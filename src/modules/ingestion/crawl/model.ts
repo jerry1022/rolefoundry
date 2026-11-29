@@ -75,8 +75,10 @@ export interface CrawlContext {
   permittedFields: readonly string[];
   allowClosure: boolean;
   closeMissing: boolean;
-  /** Postings this source currently links to, stalest first. */
+  /** Postings this source currently links to; the basis for closure detection. */
   known: readonly KnownPosting[];
+  /** External IDs this source has sealed before, least recently observed first. */
+  sealed: readonly string[];
   dictionary: SkillDictionary;
 }
 

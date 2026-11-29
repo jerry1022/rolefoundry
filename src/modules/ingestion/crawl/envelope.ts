@@ -39,12 +39,17 @@ export function postingFields(
   context: CrawlContext,
   matchSkills: SkillMatcher,
 ): Record<string, unknown> | null {
-  const blocks = htmlBlocks(posting.descriptionHtml),
-    plain = blocks.map((block) => block.text).join("\n"),
-    kind = classify(posting.title, plain);
+  const sections = describe(htmlBlocks(posting.descriptionHtml)),
+    // Only role sections count as AI context; company boilerplate ("About <lab>") does not.
+    roleText = [
+      sections.summary ?? "",
+      ...sections.responsibilities,
+      ...sections.requirements,
+      ...sections.preferred,
+    ].join("\n"),
+    kind = classify(posting.title, roleText);
   if (!kind) return null;
-  const sections = describe(blocks),
-    requirements = [
+  const requirements = [
       ...sections.requirements.map((text) => ({ text, priority: "mandatory" as const })),
       ...sections.preferred.map((text) => ({ text, priority: "preferred" as const })),
     ]
@@ -77,8 +82,8 @@ export function postingFields(
 
 /**
  * Turns a complete provider listing into at most one batch of import records.
- * Order: closures, then postings this source has never linked, then known postings
- * stalest first, so large boards refresh across consecutive runs instead of truncating.
+ * Order: closures, then postings this source has never sealed, then the rest by least recent
+ * observation, so a board larger than one batch rotates through consecutive runs.
  */
 export function crawlEnvelope(
   listing: CrawlListing,
@@ -111,7 +116,8 @@ export function crawlEnvelope(
           state: "closed",
           fields: {},
         }));
-  const staleness = new Map(context.known.map((known, index) => [known.externalId, index]));
+  // Ranked by last sealed observation, not by linkage, so rows still awaiting review rotate too.
+  const staleness = new Map(context.sealed.map((externalId, index) => [externalId, index]));
   const ordered = [
     ...closures,
     ...active

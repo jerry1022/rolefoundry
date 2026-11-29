@@ -19,21 +19,23 @@ const titleRules: readonly TitleRule[] = [
   {
     specialization: "ai-research",
     pattern:
-      /research (scientist|engineer)|\bresearcher\b|alignment|interpretability|pre-?training|post-?training|reinforcement learning|\brlhf\b|frontier (model|research)/i,
+      /research (scientist|engineer)|\bresearcher\b|interpretability|pre-?training|post-?training|reinforcement learning|\brlhf\b|frontier (model|research)/i,
     needsAiContext: false,
   },
+  { specialization: "ai-research", pattern: /\balignment\b/i, needsAiContext: true },
   {
     specialization: "computer-vision-edge",
-    pattern:
-      /computer vision|\bperception\b|vision (engineer|scientist)|edge ai|on-device (ml|ai)|\bslam\b/i,
+    pattern: /computer vision|vision (engineer|scientist)|edge ai|on-device (ml|ai)|\bslam\b/i,
     needsAiContext: false,
   },
+  { specialization: "computer-vision-edge", pattern: /\bperception\b/i, needsAiContext: true },
   {
     specialization: "mlops-platform",
     pattern:
-      /\bml ?ops\b|\b(ml|ai|model|training|inference) (platform|infrastructure|infra|systems|serving|reliability)\b|\binference\b|model serving|\bgpu\b|accelerator|supercomputing/i,
+      /\bml ?ops\b|\b(ml|ai|model|training|inference) (platform|infrastructure|infra|systems|serving|reliability)\b|\binference\b|model serving|\bgpus?\b|supercomputing/i,
     needsAiContext: false,
   },
+  { specialization: "mlops-platform", pattern: /\baccelerators?\b/i, needsAiContext: true },
   {
     specialization: "ai-design-content",
     pattern:
@@ -43,7 +45,7 @@ const titleRules: readonly TitleRule[] = [
   {
     specialization: "ai-product-consulting",
     pattern:
-      /\b(product manager|product lead|product owner|pm|program manager)\b.*\b(ai|ml|models?|llms?|agents?)\b|\b(ai|ml|llm) product\b|\bai (consultant|strategist|advisor)\b|applied ai (lead|manager)/i,
+      /\b(product manager|product lead|product owner|pm|program manager)\b.*\b(ai|ml|models?|llms?|agents?)\b|\b(ai|ml|llm) product\b|\bai (consultant|strategist|advisor)\b|applied ai (lead|manager|architect\w*|architecture|delivery)|\bai architect\w*|delivery lead/i,
     needsAiContext: false,
   },
   {
@@ -82,9 +84,10 @@ const titleRules: readonly TitleRule[] = [
   {
     specialization: "ai-llm-applications",
     pattern:
-      /\bllms?\b|\bai engineer|applied ai|generative ai|\bgen ?ai\b|prompt engineer|\brag\b|\bagents?\b|\bagentic\b|\bai\b.*\b(engineer|developer)\b/i,
+      /\bllms?\b|\bai engineer|applied ai|generative ai|\bgen ?ai\b|prompt engineer|\brag\b|\bai agents?\b|\bagentic\b|\bai\b.*\b(engineer|developer)\b/i,
     needsAiContext: false,
   },
+  { specialization: "ai-llm-applications", pattern: /\bagents?\b/i, needsAiContext: true },
   {
     specialization: "ai-llm-applications",
     pattern: /\b(engineer|developer|architect)\b/i,
@@ -92,9 +95,22 @@ const titleRules: readonly TitleRule[] = [
   },
 ];
 
+/**
+ * Business functions that sit next to AI work without being it (a recruiter for an applied AI
+ * team, AI infrastructure supply chain). Hard matches are always skipped; soft matches only
+ * when the title names no technical role ("ML Engineer, Policy & Safety" stays).
+ */
+const excludedFunctions =
+  /\b(recruit\w*|talent|counsel|legal|attorney|paralegal|people (research|partner|operations)|supply chain|demand planning|cost management|accounting|payroll|tax)\b/i;
+const businessFunctions =
+  /\b(gtm|go-to-market|sales|account executive|business development|policy|compliance|enforcement|finance|financial|communications|executive assistant)\b/i;
+const technicalRole = /\b(engineer\w*|scientist|researcher|developer)\b/i;
+/** Regional or business leadership ("Head of ASEAN, Applied AI") unless it leads technical work. */
+const businessLead = /^head of (?!.*\b(engineering|research|ml|machine learning|data|science)\b)/i;
+
 const aiTerms =
   /\b(llms?|large language models?|machine learning|generative ai|neural networks?|transformers?|fine-tun\w*|embeddings?|retrieval|prompt\w*|inference|model training|deep learning|ai models?|agents?)\b/gi;
-/** Distinct AI terms a description needs before a generic title counts as AI work. */
+/** Distinct AI terms the role sections need before a generic title counts as AI work. */
 const aiContextThreshold = 3;
 
 const trackOf: Record<CareerPathId, (typeof tracks)[number]> = {
@@ -116,6 +132,12 @@ export function aiTermCount(text: string): number {
 
 /** Returns null for postings that are not AI-related; those are skipped, never closed. */
 export function classify(title: string, descriptionText: string): Classification | null {
+  if (
+    excludedFunctions.test(title) ||
+    businessLead.test(title) ||
+    (businessFunctions.test(title) && !technicalRole.test(title))
+  )
+    return null;
   let context: boolean | undefined;
   for (const rule of titleRules) {
     if (!rule.pattern.test(title)) continue;

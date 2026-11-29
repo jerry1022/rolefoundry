@@ -183,6 +183,7 @@ function context(overrides: Partial<CrawlContext> = {}): CrawlContext {
     allowClosure: true,
     closeMissing: true,
     known: [],
+    sealed: [],
     dictionary,
     ...overrides,
   };
@@ -286,6 +287,27 @@ describe("classification", () => {
     });
     expect(classify("Product Manager, Agents", "")?.track).toBe("Product & strategy");
     expect(classify("Revenue Accounting Manager", "")).toBeNull();
+  });
+
+  it("skips business functions around AI teams but keeps technical roles in them", () => {
+    for (const title of [
+      "Recruiter, Applied AI",
+      "Senior Counsel, AI Product",
+      "Supply Chain Program Manager - AI Infrastructure",
+      "Head of ASEAN, Applied AI",
+      "Model Policy Manager, Agentic Safety",
+      "People Research Scientist, Recruiting",
+    ])
+      expect(classify(title, "")).toBeNull();
+    expect(classify("Senior Machine Learning Engineer - Policy & Safety", "")?.specialization).toBe(
+      "machine-learning",
+    );
+    expect(classify("Applied AI Architect, Startups", "")?.specialization).toBe(
+      "ai-product-consulting",
+    );
+    // Ambiguous words need AI context from the role sections.
+    expect(classify("Customer Support Agent", "Answer tickets.")).toBeNull();
+    expect(classify("Perception Lead", "Brand perception surveys.")).toBeNull();
   });
 
   it("requires an AI-dense description for generic titles", () => {
@@ -401,28 +423,27 @@ describe("crawl envelope", () => {
     expect(summary).toMatchObject({ closures: 0, closuresWithheld: 30 });
   });
 
-  it("puts new postings first, then known postings stalest first, within the row limit", () => {
+  it("puts never-sealed postings first, then the least recently sealed, within the row limit", () => {
     const jobs = Array.from({ length: crawlLimits.records + 20 }, (_, index) => ({
       ...greenhouseListing.jobs[0],
       id: 5000 + index,
       absolute_url: `https://job-boards.greenhouse.io/example/jobs/${5000 + index}`,
     }));
-    const known = jobs.slice(0, 110).map((job, index) => ({
-      externalId: String(job.id),
-      url: job.absolute_url,
-      lastSeenAt: new Date(Date.UTC(2026, 0, 1 + (index % 50))).toISOString(),
-    }));
-    const { records, summary } = crawl(
-      "greenhouse",
-      JSON.stringify({ jobs, meta: { total: jobs.length } }),
-      context({ known }),
+    const text = JSON.stringify({ jobs, meta: { total: jobs.length } });
+    // Run 1 has nothing sealed yet, so it takes the first 100 in listing order.
+    const first = crawl("greenhouse", text, context());
+    expect(first.records).toHaveLength(crawlLimits.records);
+    expect(first.summary.deferred).toBe(20);
+    // Run 2 (rows may still await review, so nothing is linked): the other 20 come first,
+    // followed by the 80 least recently sealed rows from run 1.
+    const sealed = first.records.map((record) => record.externalId);
+    const second = crawl("greenhouse", text, context({ sealed }));
+    expect(second.records.slice(0, 20).map((record) => record.externalId)).toEqual(
+      jobs.slice(crawlLimits.records).map((job) => String(job.id)),
     );
-    expect(records).toHaveLength(crawlLimits.records);
-    expect(summary.deferred).toBe(20);
-    expect(records.slice(0, 10).map((record) => record.externalId)).toEqual(
-      jobs.slice(110).map((job) => String(job.id)),
+    expect(second.records.slice(20).map((record) => record.externalId)).toEqual(
+      sealed.slice(0, 80),
     );
-    expect(records[10].externalId).toBe(known[0].externalId);
   });
 
   it("produces rows the reviewed import planner accepts without blocking issues", () => {
@@ -506,7 +527,12 @@ describe("crawler feed definitions and handler", () => {
   }
 
   it("seals only AI-related postings as an ordinary import batch", async () => {
-    const { handler, lease, sealed } = harness({ closeMissing: false, known: [], dictionary });
+    const { handler, lease, sealed } = harness({
+      closeMissing: false,
+      known: [],
+      sealed: [],
+      dictionary,
+    });
     await handler.execute(lease, new AbortController().signal);
     expect(sealed[0].rows.map((row) => row.externalId)).toEqual(["1001"]);
     expect(sealed[0].rejected).toEqual([]);

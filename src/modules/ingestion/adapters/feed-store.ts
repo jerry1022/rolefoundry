@@ -107,6 +107,7 @@ export class SupabaseFeedExecutionStore implements FeedExecutionStore, FeedSched
           .object({
             closeMissing: z.boolean(),
             known: z.array(knownPostingSchema).max(5000),
+            sealed: z.array(z.string().min(1).max(200)).max(5000),
             dictionary: dictionarySchema,
           })
           .optional(),

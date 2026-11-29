@@ -41,6 +41,7 @@ export class FeedImportHandler implements TaskHandler {
           allowClosure: parsed.data.allowClosure,
           closeMissing: input.crawl.closeMissing,
           known: input.crawl.known,
+          sealed: input.crawl.sealed,
           dictionary: input.crawl.dictionary,
         });
         envelope = JSON.stringify({ records });

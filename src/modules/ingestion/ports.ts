@@ -173,6 +173,7 @@ export interface FeedExecutionStore {
 export interface FeedCrawlInput {
   closeMissing: boolean;
   known: import("./crawl").KnownPosting[];
+  sealed: string[];
   dictionary: import("../skills/model").SkillDictionary;
 }
 export interface FeedScheduleStore {

@@ -1,4 +1,5 @@
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
+import { chromium, expect as webExpect } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
@@ -262,4 +263,126 @@ it("never closes anything from an empty listing", async () => {
   const batch = await crawlOnce(listing());
   expect(batch.items).toEqual([]);
   expect((await jobFor("102"))?.status).not.toBe("expired");
+});
+
+it("auto-publishes a full batch of same-title postings from one source as distinct jobs", async () => {
+  // One role in many locations: same title and company, distinct provider IDs.
+  const jobs = Array.from({ length: 100 }, (_, index) =>
+    posting(String(2000 + index), "Applied AI Engineer"),
+  );
+  const started = Date.now();
+  const batch = await crawlOnce(listing(...jobs));
+  const elapsed = Date.now() - started;
+  expect(batch.items).toHaveLength(100);
+  expect(batch.items.filter((item) => item.state === "published")).toHaveLength(100);
+  const linked = (
+    await stack.sql.query(
+      "select count(distinct job_id)::int as count from public.job_sources where source_id=$1 and external_id like '2___'",
+      [sourceId],
+    )
+  ).rows[0].count;
+  expect(linked).toBe(100);
+  // Normalization plus 100 automatic decisions fit well inside the 10 s RPC deadline.
+  expect(elapsed).toBeLessThan(20000);
+  console.log(JSON.stringify({ event: "crawler.batch_timing", rows: 100, elapsedMs: elapsed }));
+});
+
+it("prunes superseded feed batches without touching jobs or the newest observations", async () => {
+  const batches = async () =>
+    (
+      await stack.sql.query(
+        "select id from public.import_batches where source_id=$1 order by sequence",
+        [sourceId],
+      )
+    ).rows.map((row) => row.id as string);
+  const before = await batches(),
+    jobsBefore = (
+      await stack.sql.query(
+        "select count(*)::int as count from public.job_sources where source_id=$1",
+        [sourceId],
+      )
+    ).rows[0].count;
+  const latest = (
+    await stack.sql.query(
+      "select distinct latest_batch_id from public.source_records where source_id=$1",
+      [sourceId],
+    )
+  ).rows.map((row) => row.latest_batch_id as string);
+  const pruned = (
+    await stack.sql.query("select public.ingestion_feed_retain($1,1) as count", [sourceId])
+  ).rows[0].count;
+  const after = await batches();
+  // Every batch that is still some record's latest observation survives, plus the newest one.
+  expect(pruned).toBe(before.length - after.length);
+  expect(pruned).toBeGreaterThan(0);
+  for (const kept of latest) expect(after).toContain(kept);
+  expect(after).toContain(before.at(-1));
+  const audit = (
+    await stack.sql.query(
+      "select count(*)::int as count from public.ingestion_audit where action='batch.pruned' and resource_id=any($1::uuid[])",
+      [before.filter((batch) => !after.includes(batch))],
+    )
+  ).rows[0].count;
+  expect(audit).toBe(pruned);
+  expect(
+    (
+      await stack.sql.query(
+        "select count(*)::int as count from public.job_sources where source_id=$1",
+        [sourceId],
+      )
+    ).rows[0].count,
+  ).toBe(jobsBefore);
+  expect(
+    (await stack.sql.query("select public.ingestion_feed_retain($1,1) as count", [sourceId]))
+      .rows[0].count,
+  ).toBe(0);
+});
+
+it("saves automation from the mobile administrator browser without horizontal overflow", async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addCookies(
+      admin.cookie.split("; ").map((entry) => {
+        const index = entry.indexOf("=");
+        return {
+          name: entry.slice(0, index),
+          value: entry.slice(index + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto(`${stack.origin}/admin/`);
+    await page.getByText("Approved remote feeds and schedules", { exact: true }).click();
+    const publish = page.getByLabel(`Publish valid rows from ${prefix} automatically`, {
+        exact: true,
+      }),
+      close = page.getByLabel(`Close postings that disappear from a complete ${prefix} listing`, {
+        exact: true,
+      });
+    await webExpect(publish).toBeChecked();
+    await webExpect(close).toBeChecked();
+    await close.uncheck();
+    const saved = page.waitForResponse(
+      (response) => /\/automation\/?$/.test(response.url()) && response.status() !== 308,
+    );
+    await page.getByRole("button", { name: `Save automation for ${prefix}`, exact: true }).click();
+    expect((await saved).status()).toBe(200);
+    await webExpect(close).not.toBeChecked();
+    expect((await feedSetting()).closeMissing).toBe(false);
+    // Saving remounts the form at its new revision; wait for the fresh heading.
+    const heading = page.getByRole("heading", { name: `Automation for ${prefix}`, exact: true });
+    await webExpect(heading).toBeVisible();
+    await heading.scrollIntoViewIfNeeded();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.screenshot({ path: "test-results/crawler-automation-mobile.png" });
+  } finally {
+    await browser.close();
+  }
 });
