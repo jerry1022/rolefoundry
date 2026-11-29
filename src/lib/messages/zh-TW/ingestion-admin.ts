@@ -89,8 +89,18 @@ export const ingestionAdmin = {
     "無法完成資料來源請求或重新整理。重試前請先重新整理已儲存的執行紀錄。",
   "Approved feed administration": "核准資料來源管理",
   "Approved remote feeds and schedules": "核准的遠端資料來源與排程",
-  "Fetch only deployment-approved feeds. Retrieved data becomes a batch for review; it is never published automatically. Missing rows do not close existing records.":
-    "只擷取部署環境核准的資料來源。擷取的資料會成為待審核的批次，絕不會自動發布；缺少的資料列也不會關閉既有紀錄。",
+  "Fetch only deployment-approved feeds. Retrieved data becomes a review batch. Rows are published, and missing postings closed, only for job sources whose owner enables automation; otherwise every row waits for review.":
+    "只擷取部署環境核准的資料來源。擷取的資料會成為待審核的批次。只有負責人啟用自動化的職缺來源，才會自動發布資料列並關閉已下架的職缺；其他情況下每一列都會等待審核。",
+  "Automation for {name}": "{name} 的自動化",
+  "Publish valid rows from {name} automatically": "自動發布 {name} 中通過驗證的資料列",
+  "Close postings that disappear from a complete {name} listing":
+    "當 {name} 的完整清單中不再出現某職缺時，自動關閉該職缺",
+  "Automatic decisions are recorded under your administrator account. Rows with blocking issues or possible duplicates still wait for review. Closing missing postings needs explicit closure enabled for the source, and is skipped when a listing is partial, empty or suspiciously smaller than before.":
+    "自動決定會以你的管理員帳號記錄。有阻擋性問題或可能重複的資料列仍會等待審核。自動關閉下架職缺需要先為該來源啟用明確關閉；若清單不完整、為空，或比先前異常地少，就不會關閉任何職缺。",
+  "Save automation for {name}": "儲存 {name} 的自動化設定",
+  "Feed automation applies to job sources.": "自動化只適用於職缺來源。",
+  "Enable explicit closure in the source settings before closing missing postings.":
+    "請先在來源設定中啟用明確關閉，才能自動關閉下架的職缺。",
   "Loading feed settings…": "正在載入資料來源設定…",
   "No approved feeds are available on this deployment. An operator must register an authorized feed before retrieval can be enabled.":
     "這個部署環境沒有可用的核准資料來源。營運人員必須先登記授權的資料來源，才能啟用擷取。",

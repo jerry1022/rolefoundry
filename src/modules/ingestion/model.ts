@@ -309,6 +309,9 @@ export const feedSettingSchema = z.object({
   pauseUntil: z.string().nullable(),
   providerWait: z.string().nullable(),
   lastError: z.string().nullable(),
+  /** Older databases without crawler automation report both as off. */
+  autoPublish: z.boolean().default(false),
+  closeMissing: z.boolean().default(false),
 });
 export type FeedSetting = z.infer<typeof feedSettingSchema>;
 export const feedRunSchema = z.object({
@@ -328,6 +331,7 @@ export const approvedFeedOptionSchema = z.object({
   kind: importKindSchema,
   format: importFormatSchema,
   revision: z.string(),
+  adapter: z.string().optional(),
 });
 export type ApprovedFeedOption = z.infer<typeof approvedFeedOptionSchema>;
 export const feedConfigurationSchema = z
@@ -340,3 +344,12 @@ export const feedConfigurationSchema = z
   })
   .strict();
 export type FeedConfiguration = z.infer<typeof feedConfigurationSchema>;
+/** Owner-enabled automation for one feed source; both default to off. */
+export const feedAutomationSchema = z
+  .object({
+    expectedRevision: z.number().int().positive(),
+    autoPublish: z.boolean(),
+    closeMissing: z.boolean(),
+  })
+  .strict();
+export type FeedAutomation = z.infer<typeof feedAutomationSchema>;

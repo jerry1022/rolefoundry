@@ -12,5 +12,14 @@
     "format": "csv",
     "url": "https://feed.test.invalid/courses.csv",
     "allowedHosts": ["feed.test.invalid"]
+  },
+  {
+    "id": "fixture-greenhouse-crawler",
+    "kind": "jobs",
+    "format": "json",
+    "url": "https://boards-api.test.invalid/v1/boards/example/jobs?content=true",
+    "allowedHosts": ["boards-api.test.invalid"],
+    "adapter": "greenhouse",
+    "company": "Fixture Labs"
   }
 ]

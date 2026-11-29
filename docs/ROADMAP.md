@@ -35,7 +35,9 @@ See [module-by-module delivery status](MODULE_DEVELOPMENT.md). Every designed mo
 ## v0.3 — Real catalogs and reviewed evidence
 
 - [x] Module 03 source policies, reviewed publication/expiry, anonymous catalog and private bookmarks.
-- [ ] Module 10 authorized live source adapters and reviewed content population.
+- [x] Module 10 crawler adapters for public Greenhouse, Lever and Ashby job boards, with AI-role classification and opt-in automatic publication/closure ([crawler](INGESTION_SETUP.md#crawler-adapters-for-public-ats-job-boards)).
+- [ ] Choose real boards, confirm reuse terms, configure hosted web/worker definitions and populate the catalog from them.
+- [ ] Generic HTML careers-page crawling (schema.org `JobPosting`, robots.txt, page caps).
 - [x] Module 04 bilingual dictionary/aliases, immutable versions, relation DAGs and reviewed admin merges.
 - [x] Private versioned assessments, reviewed bank UI, autosave and deterministic grading/evidence.
 - [ ] External editorial calibration of skill mappings and assessment rubrics.

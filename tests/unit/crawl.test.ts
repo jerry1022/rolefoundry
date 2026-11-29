@@ -1,0 +1,521 @@
+import { describe, expect, it } from "vitest";
+import {
+  crawl,
+  crawlAdapters,
+  crawlLimits,
+  type CrawlContext,
+} from "../../src/modules/ingestion/crawl";
+import { classify, inferLevel, experienceYears } from "../../src/modules/ingestion/crawl/classify";
+import { htmlBlocks } from "../../src/modules/ingestion/crawl/html";
+import { describe as sections, headingKind } from "../../src/modules/ingestion/crawl/sections";
+import { skillMatcher } from "../../src/modules/ingestion/crawl/skills";
+import { StaticFeedRegistry } from "../../src/modules/ingestion/adapters/safe-feed";
+import { FeedImportHandler } from "../../src/modules/ingestion/feed-handler";
+import { sanitizeImport } from "../../src/modules/ingestion/input";
+import { planImport } from "../../src/modules/ingestion/normalizer";
+import { Sha256ImportDigest, Sha256ImportKey } from "../../src/modules/ingestion/adapters/identity";
+import type {
+  ImportSource,
+  SanitizedImport,
+  SkillDictionary,
+} from "../../src/modules/ingestion/model";
+import type { FeedExecutionStore } from "../../src/modules/ingestion/ports";
+import { TaskFailure } from "../../src/modules/tasks/model";
+import { publicationFields } from "../../src/modules/jobs/model";
+
+const dictionary: SkillDictionary = {
+  version: 1,
+  createdAt: "2026-11-29T00:00:00Z",
+  skills: [
+    {
+      id: "python",
+      nameEn: "Python",
+      nameZhTw: "Python",
+      description: "",
+      status: "active",
+      redirectTo: null,
+    },
+    {
+      id: "rag",
+      nameEn: "Retrieval-augmented generation",
+      nameZhTw: "檢索增強生成",
+      description: "",
+      status: "active",
+      redirectTo: null,
+    },
+    {
+      id: "evaluation",
+      nameEn: "Evaluation",
+      nameZhTw: "評估",
+      description: "",
+      status: "active",
+      redirectTo: null,
+    },
+    {
+      id: "old-evals",
+      nameEn: "Evals",
+      nameZhTw: "評測",
+      description: "",
+      status: "merged",
+      redirectTo: "evaluation",
+    },
+    { id: "go", nameEn: "Go", nameZhTw: "Go", description: "", status: "active", redirectTo: null },
+  ],
+  aliases: [
+    { skillId: "rag", locale: "en", alias: "RAG", normalizedAlias: "rag" },
+    // "agents" names two concepts, so it is ambiguous and never emitted.
+    { skillId: "python", locale: "en", alias: "agents", normalizedAlias: "agents" },
+    { skillId: "rag", locale: "en", alias: "agents", normalizedAlias: "agents" },
+  ],
+  relations: [],
+  trackSkills: [],
+};
+
+const description = `
+<h2><strong>About Example Labs</strong></h2><p>Example Labs builds dependable assistants.</p>
+<h3>About the role</h3><p>You will build retrieval systems that answer questions with cited sources.</p>
+<h3>Responsibilities</h3><ul><li><p>Ship RAG pipelines to production</p></li><li><p>Design offline evals for answer quality</p></li></ul>
+<h3>You may be a good fit if you have</h3><ul><li><p>5+ years of Python experience</p></li><li><p>Experience with large language models</p></li></ul>
+<h3>Preferred qualifications</h3><ul><li>Experience with Go services</li></ul>
+<h3>Benefits</h3><ul><li>Generous leave</li></ul>`;
+
+const greenhouseListing = {
+  jobs: [
+    {
+      id: 1001,
+      absolute_url: "https://job-boards.greenhouse.io/example/jobs/1001",
+      title: "Senior Applied AI Engineer",
+      company_name: "Example Labs",
+      location: { name: "Taipei" },
+      metadata: [{ name: "Location Type", value: "Hybrid" }],
+      content: description
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .concat(
+          '&lt;div class="pay-range"&gt;&lt;span&gt;$190,000&lt;/span&gt;&lt;span class="divider"&gt;&amp;mdash;&lt;/span&gt;&lt;span&gt;$230,000 USD&lt;/span&gt;&lt;/div&gt;',
+        ),
+    },
+    {
+      id: 1002,
+      absolute_url: "https://job-boards.greenhouse.io/example/jobs/1002",
+      title: "Revenue Accounting Manager",
+      company_name: "Example Labs",
+      location: { name: "Taipei" },
+      metadata: null,
+      content: "&lt;p&gt;Close the books.&lt;/p&gt;",
+    },
+  ],
+  meta: { total: 2 },
+};
+
+const leverListing = [
+  {
+    id: "lever-1",
+    text: "Machine Learning Engineer",
+    hostedUrl: "https://jobs.lever.co/example/lever-1",
+    categories: { location: "Remote, Taiwan" },
+    workplaceType: "remote",
+    descriptionPlain: "Join the ranking team.\nWe train recommendation models.",
+    lists: [
+      { text: "What you'll do", content: "<li>Train ranking models</li>" },
+      { text: "Requirements", content: "<li>Python and evaluation experience</li>" },
+    ],
+    salaryRange: { min: 1200000, max: 1800000, currency: "TWD", interval: "per-year-salary" },
+  },
+];
+
+const ashbyListing = {
+  jobs: [
+    {
+      id: "ashby-1",
+      title: "Research Engineer, Post-Training",
+      jobUrl: "https://jobs.ashbyhq.com/example/ashby-1",
+      location: "San Francisco",
+      workplaceType: "OnSite",
+      isListed: true,
+      descriptionHtml: description,
+      compensation: {
+        summaryComponents: [
+          {
+            compensationType: "Salary",
+            interval: "1 YEAR",
+            currencyCode: "USD",
+            minValue: 250000,
+            maxValue: 300000,
+          },
+          {
+            compensationType: "EquityCashValue",
+            interval: "1 YEAR",
+            currencyCode: "USD",
+            minValue: null,
+            maxValue: null,
+          },
+        ],
+      },
+    },
+    {
+      id: "ashby-hidden",
+      title: "Research Engineer",
+      jobUrl: "https://jobs.ashbyhq.com/example/ashby-hidden",
+      isListed: false,
+      descriptionHtml: description,
+    },
+  ],
+};
+
+const source: ImportSource = {
+  id: crypto.randomUUID(),
+  kind: "jobs",
+  status: "active",
+  fingerprint: "crawler-policy-v1",
+  allowedHosts: ["job-boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com"],
+  permittedFields: [...publicationFields],
+  allowClosure: true,
+  provider: null,
+};
+
+function context(overrides: Partial<CrawlContext> = {}): CrawlContext {
+  return {
+    company: "Example Labs",
+    allowedHosts: source.allowedHosts,
+    permittedFields: source.permittedFields,
+    allowClosure: true,
+    closeMissing: true,
+    known: [],
+    dictionary,
+    ...overrides,
+  };
+}
+
+describe("provider adapters", () => {
+  it("parses Greenhouse escaped content, workplace metadata and pay ranges", () => {
+    const listing = crawlAdapters.greenhouse.parse(JSON.stringify(greenhouseListing));
+    expect(listing.complete).toBe(true);
+    expect(listing.postings).toHaveLength(2);
+    const [first] = listing.postings;
+    expect(first).toMatchObject({
+      externalId: "1001",
+      company: "Example Labs",
+      workplace: "Hybrid",
+      salary: { min: 190000, max: 230000, currency: "USD", interval: "year" },
+    });
+    expect(first.descriptionHtml).toContain("<h3>Responsibilities</h3>");
+  });
+
+  it("treats a Greenhouse listing shorter than its reported total as partial", () => {
+    const listing = crawlAdapters.greenhouse.parse(
+      JSON.stringify({ ...greenhouseListing, meta: { total: 9 } }),
+    );
+    expect(listing.complete).toBe(false);
+  });
+
+  it("parses Lever lists and structured salary ranges", () => {
+    const [posting] = crawlAdapters.lever.parse(JSON.stringify(leverListing)).postings;
+    expect(posting).toMatchObject({
+      company: null,
+      workplace: "Remote",
+      salary: { min: 1200000, max: 1800000, currency: "TWD", interval: "year" },
+    });
+    expect(posting.descriptionHtml).toContain("<h3>Requirements</h3>");
+  });
+
+  it("excludes unlisted Ashby postings and keeps salary components only", () => {
+    const listing = crawlAdapters.ashby.parse(JSON.stringify(ashbyListing));
+    expect(listing.postings.map((posting) => posting.externalId)).toEqual(["ashby-1"]);
+    expect(listing.postings[0]).toMatchObject({
+      workplace: "On-site",
+      salary: { min: 250000, max: 300000, currency: "USD", interval: "year" },
+    });
+  });
+
+  it("rejects malformed provider replies and marks skipped postings as partial", () => {
+    expect(() => crawlAdapters.ashby.parse("{")).toThrow();
+    expect(() => crawlAdapters.lever.parse(JSON.stringify({ jobs: [] }))).toThrow();
+    const listing = crawlAdapters.lever.parse(JSON.stringify([...leverListing, { id: "x" }]));
+    expect(listing.postings).toHaveLength(1);
+    expect(listing.complete).toBe(false);
+  });
+});
+
+describe("description parsing", () => {
+  it("reads headings, list items wrapped in paragraphs and bold-paragraph headings", () => {
+    const blocks = htmlBlocks(
+      "<p><strong>What you'll do:</strong></p><ul><li><p>Build &amp; ship</p></li></ul><p>• Plain bullet</p><script>x()</script>",
+    );
+    expect(blocks).toEqual([
+      { kind: "heading", text: "What you'll do" },
+      { kind: "item", text: "Build & ship" },
+      { kind: "item", text: "Plain bullet" },
+    ]);
+  });
+
+  it("orders heading rules so preferred and thrive phrases are not misfiled", () => {
+    expect(headingKind("Preferred qualifications")).toBe("preferred");
+    expect(headingKind("You might thrive in this role if you")).toBe("requirements");
+    expect(headingKind("In this role, you will")).toBe("responsibilities");
+    expect(headingKind("About OpenAI")).toBe("other");
+    expect(headingKind("About the team")).toBe("summary");
+    expect(headingKind("Benefits")).toBe("other");
+  });
+
+  it("splits a description into summary, responsibilities and requirements", () => {
+    const result = sections(htmlBlocks(description));
+    expect(result.summary).toBe(
+      "You will build retrieval systems that answer questions with cited sources.",
+    );
+    expect(result.responsibilities).toEqual([
+      "Ship RAG pipelines to production",
+      "Design offline evals for answer quality",
+    ]);
+    expect(result.requirements).toEqual([
+      "5+ years of Python experience",
+      "Experience with large language models",
+    ]);
+    expect(result.preferred).toEqual(["Experience with Go services"]);
+  });
+});
+
+describe("classification", () => {
+  it("assigns AI career paths from titles and skips non-AI roles", () => {
+    expect(classify("Research Engineer, Post-Training", "")?.specialization).toBe("ai-research");
+    expect(classify("Software Engineer, Inference", "")?.specialization).toBe("mlops-platform");
+    expect(classify("Senior Applied AI Engineer", "")).toEqual({
+      specialization: "ai-llm-applications",
+      track: "Engineering & data",
+    });
+    expect(classify("Product Manager, Agents", "")?.track).toBe("Product & strategy");
+    expect(classify("Revenue Accounting Manager", "")).toBeNull();
+  });
+
+  it("requires an AI-dense description for generic titles", () => {
+    const dense = "We fine-tune large language models, build retrieval and run inference.";
+    expect(classify("Data Analyst", "Weekly sales dashboards.")).toBeNull();
+    expect(classify("Data Analyst", dense)?.specialization).toBe("data-analytics-science");
+    expect(classify("Software Engineer", "Build payment flows.")).toBeNull();
+    expect(classify("Software Engineer", dense)?.specialization).toBe("ai-llm-applications");
+  });
+
+  it("sets level and experience only from explicit signals", () => {
+    expect(inferLevel("Senior ML Engineer")).toBe("Senior");
+    expect(inferLevel("ML Engineer")).toBeNull();
+    expect(inferLevel("Machine Learning Intern")).toBe("Intern");
+    expect(experienceYears(["3+ years with Python", "5 years in ML"])).toBe(3);
+    expect(experienceYears(["Strong Python"])).toBeNull();
+  });
+});
+
+describe("dictionary skills", () => {
+  it("returns unambiguous active canonical IDs and skips short or ambiguous terms", () => {
+    const match = skillMatcher(dictionary);
+    expect(match("Python, RAG and evals with agents in Go", 9).sort()).toEqual([
+      "evaluation",
+      "python",
+      "rag",
+    ]);
+    expect(match("Python python RAG", 1)).toHaveLength(1);
+  });
+});
+
+describe("crawl envelope", () => {
+  it("emits AI postings with only known, permitted fields", () => {
+    const { records, summary } = crawl("greenhouse", JSON.stringify(greenhouseListing), context());
+    expect(summary).toMatchObject({ listed: 2, aiRelated: 1, closures: 0, emitted: 1 });
+    expect(records[0].fields).toMatchObject({
+      title: "Senior Applied AI Engineer",
+      company: "Example Labs",
+      specialization: "ai-llm-applications",
+      level: "Senior",
+      workplace: "Hybrid",
+      conditions: { experienceYears: 5 },
+      requirements: [
+        { text: "5+ years of Python experience", priority: "mandatory", skills: ["python"] },
+        { text: "Experience with large language models", priority: "mandatory", skills: [] },
+        { text: "Experience with Go services", priority: "preferred", skills: [] },
+      ],
+    });
+    const narrow = crawl(
+      "greenhouse",
+      JSON.stringify(greenhouseListing),
+      context({
+        permittedFields: ["title", "company", "track", "specialization", "summary", "requirements"],
+      }),
+    );
+    expect(Object.keys(narrow.records[0].fields).sort()).toEqual([
+      "company",
+      "requirements",
+      "specialization",
+      "summary",
+      "title",
+      "track",
+    ]);
+  });
+
+  it("skips postings outside the source's allowed hosts", () => {
+    const { records } = crawl(
+      "greenhouse",
+      JSON.stringify(greenhouseListing),
+      context({ allowedHosts: ["careers.example.invalid"] }),
+    );
+    expect(records).toEqual([]);
+  });
+
+  it("closes missing known postings only from a complete, non-empty listing", () => {
+    const known = [
+      {
+        externalId: "1001",
+        url: "https://job-boards.greenhouse.io/example/jobs/1001",
+        lastSeenAt: null,
+      },
+      {
+        externalId: "gone",
+        url: "https://job-boards.greenhouse.io/example/jobs/gone",
+        lastSeenAt: null,
+      },
+    ];
+    const listing = JSON.stringify(greenhouseListing);
+    expect(crawl("greenhouse", listing, context({ known })).records[0]).toEqual({
+      externalId: "gone",
+      url: known[1].url,
+      state: "closed",
+      fields: {},
+    });
+    for (const blocked of [
+      context({ known, closeMissing: false }),
+      context({ known, allowClosure: false }),
+    ])
+      expect(crawl("greenhouse", listing, blocked).summary.closures).toBe(0);
+    const partial = JSON.stringify({ ...greenhouseListing, meta: { total: 5 } });
+    expect(crawl("greenhouse", partial, context({ known })).summary.closures).toBe(0);
+    const empty = JSON.stringify({ jobs: [], meta: { total: 0 } });
+    expect(crawl("greenhouse", empty, context({ known })).summary.closures).toBe(0);
+  });
+
+  it("withholds a mass closure that looks like a provider fault", () => {
+    const known = Array.from({ length: 30 }, (_, index) => ({
+      externalId: `old-${index}`,
+      url: `https://job-boards.greenhouse.io/example/jobs/old-${index}`,
+      lastSeenAt: null,
+    }));
+    const { summary } = crawl("greenhouse", JSON.stringify(greenhouseListing), context({ known }));
+    expect(summary).toMatchObject({ closures: 0, closuresWithheld: 30 });
+  });
+
+  it("puts new postings first, then known postings stalest first, within the row limit", () => {
+    const jobs = Array.from({ length: crawlLimits.records + 20 }, (_, index) => ({
+      ...greenhouseListing.jobs[0],
+      id: 5000 + index,
+      absolute_url: `https://job-boards.greenhouse.io/example/jobs/${5000 + index}`,
+    }));
+    const known = jobs.slice(0, 110).map((job, index) => ({
+      externalId: String(job.id),
+      url: job.absolute_url,
+      lastSeenAt: new Date(Date.UTC(2026, 0, 1 + (index % 50))).toISOString(),
+    }));
+    const { records, summary } = crawl(
+      "greenhouse",
+      JSON.stringify({ jobs, meta: { total: jobs.length } }),
+      context({ known }),
+    );
+    expect(records).toHaveLength(crawlLimits.records);
+    expect(summary.deferred).toBe(20);
+    expect(records.slice(0, 10).map((record) => record.externalId)).toEqual(
+      jobs.slice(110).map((job) => String(job.id)),
+    );
+    expect(records[10].externalId).toBe(known[0].externalId);
+  });
+
+  it("produces rows the reviewed import planner accepts without blocking issues", () => {
+    const { records } = crawl("ashby", JSON.stringify(ashbyListing), context());
+    const content = sanitizeImport(JSON.stringify({ records }), "json", source);
+    expect(content.rejected).toEqual([]);
+    const plan = planImport(
+      content,
+      { source, dictionary, existing: [], matches: [] },
+      new Sha256ImportKey(),
+    );
+    expect(plan.rows[0].issues.filter((issue) => issue.blocking)).toEqual([]);
+    expect(plan.rows[0].candidate).toMatchObject({ company: "Example Labs", level: null });
+  });
+});
+
+describe("crawler feed definitions and handler", () => {
+  const definition = {
+    id: "example-greenhouse",
+    kind: "jobs",
+    format: "json",
+    url: "https://boards-api.greenhouse.io/v1/boards/example/jobs?content=true",
+    allowedHosts: ["boards-api.greenhouse.io"],
+  };
+
+  it("keeps existing definition revisions and validates adapter definitions", () => {
+    const plain = new StaticFeedRegistry([definition]).find("example-greenhouse", "jobs")!;
+    const crawler = new StaticFeedRegistry([{ ...definition, adapter: "greenhouse" }]).find(
+      "example-greenhouse",
+      "jobs",
+    )!;
+    expect(plain.adapter).toBeUndefined();
+    expect(crawler.adapter).toBe("greenhouse");
+    expect(crawler.revision).not.toBe(plain.revision);
+    expect(new StaticFeedRegistry([definition]).find("example-greenhouse", "jobs")!.revision).toBe(
+      plain.revision,
+    );
+    expect(() => new StaticFeedRegistry([{ ...definition, adapter: "monster" }])).toThrow();
+    expect(
+      () => new StaticFeedRegistry([{ ...definition, format: "csv", adapter: "greenhouse" }]),
+    ).toThrow();
+    expect(
+      () => new StaticFeedRegistry([{ ...definition, kind: "courses", adapter: "lever" }]),
+    ).toThrow();
+  });
+
+  function harness(crawlInput: Awaited<ReturnType<FeedExecutionStore["load"]>>["crawl"]) {
+    const registry = new StaticFeedRegistry([
+      { ...definition, adapter: "greenhouse", company: "Example Labs" },
+    ]);
+    const feed = registry.find("example-greenhouse", "jobs")!;
+    const sealed: SanitizedImport[] = [];
+    const store: FeedExecutionStore = {
+      load: async () => ({
+        source,
+        feedId: feed.id,
+        feedRevision: feed.revision,
+        waitSeconds: 0,
+        crawl: crawlInput,
+      }),
+      prepare: async (_lease, content) => {
+        sealed.push(content);
+        return crypto.randomUUID();
+      },
+      failure: async () => {},
+    };
+    const handler = new FeedImportHandler(
+      store,
+      registry,
+      { read: async () => JSON.stringify(greenhouseListing) },
+      new Sha256ImportDigest(),
+    );
+    const lease = {
+      taskId: crypto.randomUUID(),
+      messageId: "1",
+      kind: "catalog.fetch",
+      token: crypto.randomUUID(),
+      leaseSeconds: 30,
+    } as Parameters<FeedImportHandler["execute"]>[0];
+    return { handler, lease, sealed };
+  }
+
+  it("seals only AI-related postings as an ordinary import batch", async () => {
+    const { handler, lease, sealed } = harness({ closeMissing: false, known: [], dictionary });
+    await handler.execute(lease, new AbortController().signal);
+    expect(sealed[0].rows.map((row) => row.externalId)).toEqual(["1001"]);
+    expect(sealed[0].rejected).toEqual([]);
+  });
+
+  it("fails closed when the database does not supply crawl context", async () => {
+    const { handler, lease } = harness(undefined);
+    await expect(handler.execute(lease, new AbortController().signal)).rejects.toBeInstanceOf(
+      TaskFailure,
+    );
+  });
+});

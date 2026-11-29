@@ -2,6 +2,7 @@ import { TaskFailure } from "../tasks/model";
 import type { TaskHandler } from "../tasks/ports";
 import { FeedFailure, ImportFailure, importSourceSchema } from "./model";
 import { sanitizeImport } from "./input";
+import { crawl } from "./crawl";
 import type {
   FeedExecutionStore,
   FeedReader,
@@ -29,7 +30,22 @@ export class FeedImportHandler implements TaskHandler {
     try {
       const text = await this.reader.read(feed, signal);
       if (signal.aborted) throw new TaskFailure("canceled");
-      const content = sanitizeImport(text, feed.format, parsed.data);
+      let envelope = text;
+      if (feed.adapter) {
+        // Provider listing -> AI-related postings -> the ordinary import envelope.
+        if (!input.crawl) throw new TaskFailure("validation");
+        const { records } = crawl(feed.adapter, text, {
+          company: feed.company ?? null,
+          allowedHosts: parsed.data.allowedHosts,
+          permittedFields: parsed.data.permittedFields,
+          allowClosure: parsed.data.allowClosure,
+          closeMissing: input.crawl.closeMissing,
+          known: input.crawl.known,
+          dictionary: input.crawl.dictionary,
+        });
+        envelope = JSON.stringify({ records });
+      }
+      const content = sanitizeImport(envelope, feed.adapter ? "json" : feed.format, parsed.data);
       await this.store.prepare(lease, content, this.digest.sha256(text), signal);
     } catch (error) {
       if (signal.aborted) throw new TaskFailure("canceled");
