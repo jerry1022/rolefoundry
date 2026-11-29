@@ -126,3 +126,13 @@ Apply `20261114180000_course_link_checks.sql`. Set `ROLEFOUNDRY_COURSE_LINK_SOUR
 ## AI Gateway
 
 `ROLEFOUNDRY_AI_POLICY` is empty by default, which disables every model purpose. Provider keys (`OPENAI_API_KEY`, `LUNAROUTE_API_KEY` with an explicit `ROLEFOUNDRY_LUNAROUTE_BASE_URL`) are server/worker-only and never shared between providers. Set the policy and keys on the worker to enable opt-in matching tie ordering (`matching.semantic-rank`) and resume wording suggestions (`resume.wording`); an invalid policy, or a route without credentials, fails worker startup. Optional `providerLimits` per provider set cross-worker `concurrency` and rolling 24-hour `dailyTokens`, backed by the provider slot and budget migrations. Apply `20261114190000` through `20261114250000` first. Administrators must also approve recipients for each current consent version (empty by default), and owners must consent. See [policy format, failure semantics and evaluation](AI_GATEWAY_SETUP.md).
+
+## Hosted connection progress on 29 November 2026
+
+The dedicated `rolefoundry` Supabase project has all 43 committed migrations applied through `20261114380000_translation_followups.sql`. A read-only verification found 113 public-schema tables with RLS enabled and two private Storage buckets. Public policy reads succeed; anonymous access to private profiles is denied.
+
+Hosted Auth now uses `https://rolefoundry.vercel.app`, six-digit OTPs with a ten-minute expiry, email confirmation and `public.identity_before_user_created` as its enabled invitation admission hook. Supabase credentials and the exact app origin are stored as production secrets in the existing Vercel project. Identity and catalog activation flags remain false until the hosted sign-in path is verified. No credential values are committed.
+
+The free project's default email provider rejected OTP email-template changes with `entitlement_required`. The current code-entry login requires templates containing the token, so a custom SMTP service is still required before activating hosted sign-in. Do not infer working login from the successful migrations. General recipient delivery also needs a configured mail service.
+
+OpenAI and LunaRoute adapters exist, but neither inference key is configured. Provider routes remain disabled pending credential selection and live evaluation. The independent worker still needs its hosted runtime and end-to-end verification.
