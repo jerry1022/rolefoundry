@@ -2,7 +2,12 @@ import { z } from "zod";
 import type { GatewayRequest } from "../gateway/model";
 import type { OutputSpec } from "../gateway/service";
 import { minimizeText } from "../gateway/prompt";
-import { feedbackSchema, type Feedback, type InterviewSession, type InterviewReport } from "./model";
+import {
+  feedbackSchema,
+  type Feedback,
+  type InterviewSession,
+  type InterviewReport,
+} from "./model";
 import { promptFor, skillForQuestion } from "./questions";
 import { courseSchema } from "../learning/model";
 type Course = z.infer<typeof courseSchema>;
@@ -20,25 +25,39 @@ export const interviewTemplate = {
 };
 export const interviewSpec: OutputSpec<Feedback> = {
   schema: feedbackSchema,
-  jsonSchema: { name: "interview_feedback", schema: z.toJSONSchema(feedbackSchema) as Record<string, unknown> },
-  references: value => value.reviews.map(r => r.answerRef),
+  jsonSchema: {
+    name: "interview_feedback",
+    schema: z.toJSONSchema(feedbackSchema) as Record<string, unknown>,
+  },
+  references: (value) => value.reviews.map((r) => r.answerRef),
   verify: (value, request) => {
-    const answers = new Map(request.segments.filter(s => s.label === "answer").map(s => [s.ref, s.text]));
+    const answers = new Map(
+      request.segments.filter((s) => s.label === "answer").map((s) => [s.ref, s.text]),
+    );
     if (value.reviews.length !== answers.size) return false;
     const seen = new Set<string>();
-    return value.reviews.every(r => {
+    return value.reviews.every((r) => {
       const text = answers.get(r.answerRef);
-      if (seen.has(r.answerRef) || !text || !text.includes(r.quote) || r.quote.trim().length < 4) return false;
+      if (seen.has(r.answerRef) || !text || !text.includes(r.quote) || r.quote.trim().length < 4)
+        return false;
       seen.add(r.answerRef);
       return (r.improvement === null) === (r.practice === null);
     });
   },
 };
-export function reportRequest(session: InterviewSession, ownerId: string, taskId: string): GatewayRequest {
-  const answers = Object.entries(session.answers).filter(([, a]) => a.trim());
+export function reportRequest(
+  session: InterviewSession,
+  ownerId: string,
+  taskId: string,
+): GatewayRequest {
+  const answers = Object.entries(session.answers).filter(([, a]) => a.trim().length >= 4);
   return {
-    taskId, ownerId, purpose: "interview.report", inputVersion: `${session.id}:${session.revision}`,
-    templateVersion: interviewTemplate.version, locale: session.locale,
+    taskId,
+    ownerId,
+    purpose: "interview.report",
+    inputVersion: `${session.id}:${session.revision}`,
+    templateVersion: interviewTemplate.version,
+    locale: session.locale,
     instructions: `Provide formative feedback at ${session.level} level. The question and answer refs share an ID. Review only submitted answers.`,
     segments: answers.flatMap(([ref, text]) => [
       { ref: `${ref}-question`, label: "question", text: promptFor(session.locale, ref) ?? "" },
@@ -47,26 +66,62 @@ export function reportRequest(session: InterviewSession, ownerId: string, taskId
     allowedRefs: answers.map(([ref]) => ref),
   };
 }
-export function buildReport(session: InterviewSession, feedback: Feedback, courses: readonly Course[], provider: string, model: string, now: string): InterviewReport {
-  const priorities = feedback.reviews.filter(r => r.improvement && r.practice).slice(0, 3);
+export function buildReport(
+  session: InterviewSession,
+  feedback: Feedback,
+  courses: readonly Course[],
+  provider: string,
+  model: string,
+  now: string,
+): InterviewReport {
+  const priorities = feedback.reviews.filter((r) => r.improvement && r.practice).slice(0, 3);
   const selected: InterviewReport["courses"] = [];
   const plan: InterviewReport["plan"] = [];
   const weekly = Math.floor(session.weekly_hours * 60);
   for (const week of [1, 2]) {
     let remaining = weekly;
     for (const item of priorities) {
-      const skill = skillForQuestion[item.answerRef.replace(/-followup$/, "") as keyof typeof skillForQuestion];
-      const course = courses.find(c => {
+      const skill =
+        skillForQuestion[item.answerRef.replace(/-followup$/, "") as keyof typeof skillForQuestion];
+      const course = courses.find((c) => {
         const url = new URL(c.url);
-        return c.availability === "available" && !c.source.isDemo && c.skills.includes(skill) &&
-          url.protocol === "https:" && ["www.deeplearning.ai", "deeplearning.ai", "learn.deeplearning.ai"].includes(url.hostname);
+        return (
+          c.availability === "available" &&
+          !c.source.isDemo &&
+          c.skills.includes(skill) &&
+          url.protocol === "https:" &&
+          ["www.deeplearning.ai", "deeplearning.ai", "learn.deeplearning.ai"].includes(url.hostname)
+        );
       });
       const minutes = Math.min(remaining, Math.max(20, Math.floor(weekly / priorities.length)));
       if (!minutes) break;
-      plan.push({ week, answerRef: item.answerRef, practice: item.practice!, minutes, courseId: course?.id ?? null });
+      plan.push({
+        week,
+        answerRef: item.answerRef,
+        practice: item.practice!,
+        minutes,
+        courseId: course?.id ?? null,
+      });
       remaining -= minutes;
-      if (course && !selected.some(c => c.id === course.id)) selected.push({ id: course.id, versionId: course.versionId, title: course.title, url: course.url, language: course.language, skill, minutes: course.editorialMinutes ?? course.officialMinutes ?? minutes });
+      if (course && !selected.some((c) => c.id === course.id))
+        selected.push({
+          id: course.id,
+          versionId: course.versionId,
+          title: course.title,
+          url: course.url,
+          language: course.language,
+          skill,
+          minutes: course.editorialMinutes ?? course.officialMinutes ?? minutes,
+        });
     }
   }
-  return { feedback, courses: selected.slice(0, 3), plan, provider, model, templateVersion: "interview-report-v1", generatedAt: now };
+  return {
+    feedback,
+    courses: selected.slice(0, 3),
+    plan,
+    provider,
+    model,
+    templateVersion: "interview-report-v1",
+    generatedAt: now,
+  };
 }

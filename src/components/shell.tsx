@@ -70,14 +70,23 @@ function ShellContent({ children }: { children: ReactNode }) {
   const commandDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setCommand(value => !value); }
+      if (event.key === "Escape") {
+        setCommand(false);
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommand((value) => !value);
+      }
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   useEffect(() => {
-    if (command) { commandDialog.current?.showModal(); setCommandQuery(""); }
-    else commandDialog.current?.close();
+    if (command) {
+      commandDialog.current?.showModal();
+      setCommandQuery("");
+    } else commandDialog.current?.close();
   }, [command]);
   const { t } = useI18n();
   const offCanvas = useMediaQuery("(max-width: 760px)");
@@ -107,13 +116,49 @@ function ShellContent({ children }: { children: ReactNode }) {
   );
   return (
     <div className="app-shell">
-      <dialog ref={commandDialog} className="command-dialog" onCancel={() => setCommand(false)} onClick={event => { if (event.target === event.currentTarget) setCommand(false); }} aria-label={t("Quick navigation")}>
+      <dialog
+        ref={commandDialog}
+        className="command-dialog"
+        onCancel={() => setCommand(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setCommand(false);
+        }}
+        aria-label={t("Quick navigation")}
+      >
         <div className="command-content">
-          <div className="section-heading"><h2>{t("Quick navigation")}</h2><button className="button secondary" onClick={() => setCommand(false)}>{t("Close navigation")}</button></div>
+          <div className="section-heading">
+            <h2>{t("Quick navigation")}</h2>
+            <button className="button secondary" onClick={() => setCommand(false)}>
+              {t("Close navigation")}
+            </button>
+          </div>
           <label htmlFor="command-query">{t("Find a workspace page")}</label>
-          <input autoFocus id="command-query" type="search" value={commandQuery} onChange={event => setCommandQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); commandDialog.current?.querySelector<HTMLAnchorElement>("nav a")?.click(); } }} />
+          <input
+            autoFocus
+            id="command-query"
+            type="search"
+            value={commandQuery}
+            onChange={(event) => setCommandQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commandDialog.current?.querySelector<HTMLAnchorElement>("nav a")?.click();
+              }
+            }}
+          />
           <nav aria-label={t("Quick navigation")}>
-            {navigation.filter(item => `${t(item.label)} ${item.label}`.toLocaleLowerCase().includes(commandQuery.toLocaleLowerCase())).map(item => <Link key={item.href} href={item.href} onClick={() => setCommand(false)}><item.icon size={18}/>{t(item.label)}</Link>)}
+            {navigation
+              .filter((item) =>
+                `${t(item.label)} ${item.label}`
+                  .toLocaleLowerCase()
+                  .includes(commandQuery.toLocaleLowerCase()),
+              )
+              .map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setCommand(false)}>
+                  <item.icon size={18} />
+                  {t(item.label)}
+                </Link>
+              ))}
           </nav>
         </div>
       </dialog>
@@ -142,7 +187,9 @@ function ShellContent({ children }: { children: ReactNode }) {
         <div className="workspace-tag">
           <span className="status-dot" /> {t("YOUR NEXT CHAPTER")}
         </div>
-        <button className="button secondary command-trigger" onClick={() => setCommand(true)}>{t("Quick navigation")} <kbd>⌘K / Ctrl K</kbd></button>
+        <button className="button secondary command-trigger" onClick={() => setCommand(true)}>
+          {t("Quick navigation")} <kbd>⌘K / Ctrl K</kbd>
+        </button>
         <p className="nav-label">{t("WORKSPACE")}</p>
         <nav aria-label={t("Main navigation")}>
           {navigation.map((item) => (

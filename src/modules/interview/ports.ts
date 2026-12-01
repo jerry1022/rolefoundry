@@ -9,13 +9,34 @@ export interface InterviewRepository {
   save(id: string, input: z.infer<typeof saveSchema>): Promise<InterviewSession>;
   seal(id: string, revision: number): Promise<InterviewSession>;
   delete(id: string): Promise<void>;
-  claim(id: string, owner: string): Promise<{ completed: true } | { session: InterviewSession; taskId: string; token: string }>;
-  settle(id: string, owner: string, token: string, report: InterviewReport | null, metadata: unknown, code: string | null): Promise<boolean>;
+  claim(
+    id: string,
+    owner: string,
+  ): Promise<{ completed: true } | { session: InterviewSession; taskId: string; token: string }>;
+  settle(
+    id: string,
+    owner: string,
+    token: string,
+    report: InterviewReport | null,
+    metadata: unknown,
+    code: string | null,
+  ): Promise<boolean>;
 }
 export interface InterviewAnalyzer {
   enabled(): boolean;
-  analyze(session: InterviewSession, owner: string, taskId: string, signal: AbortSignal): Promise<{
-    feedback: Feedback | null; provider: string | null; model: string | null; code: string | null; metadata: unknown;
+  analyze(
+    session: InterviewSession,
+    owner: string,
+    taskId: string,
+    signal: AbortSignal,
+  ): Promise<{
+    feedback: Feedback | null;
+    provider: string | null;
+    model: string | null;
+    code: string | null;
+    metadata: unknown;
   }>;
 }
-export interface InterviewCourses { list(): Promise<z.infer<typeof courseSchema>[]> }
+export interface InterviewCourses {
+  list(): Promise<z.infer<typeof courseSchema>[]>;
+}
