@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { interviewTemplate } from "../interview/report";
 import type { GatewayRequest } from "./model";
 import type { PurposeTemplate } from "./ports";
 import type { OutputSpec } from "./service";
 
 /** Reviewed purpose templates. Changing wording requires a new version and re-evaluation. */
 export const gatewayTemplates: PurposeTemplate[] = [
+  interviewTemplate,
   {
     purpose: "assessment.short-answer",
     version: "short-answer-v1",

@@ -17,6 +17,7 @@ export const apiFamilies = [
   "courses",
   "evidence",
   "identity",
+  "interviews",
   "jobs",
   "learning-plans",
   "learning-progress",

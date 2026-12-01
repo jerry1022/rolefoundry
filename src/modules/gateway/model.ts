@@ -6,6 +6,7 @@ export const gatewayPurposes = [
   "resume.wording",
   "assessment.short-answer",
   "resume.skill-extraction",
+  "interview.report",
 ] as const;
 export type GatewayPurpose = (typeof gatewayPurposes)[number];
 
@@ -65,7 +66,7 @@ export const gatewayRequestSchema = z
     ownerId: z.uuid(),
     inputVersion: z.string().min(1).max(200),
     templateVersion: z.string().min(1).max(60),
-    locale: z.enum(["en", "zh-TW"]),
+    locale: z.enum(["en", "zh-TW", "ja"]),
     instructions: z.string().min(1).max(4000),
     segments: z.array(segment).min(1).max(64),
     /** References the output may contain; anything else is rejected as fabricated. */

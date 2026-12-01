@@ -1,0 +1,157 @@
+"use client";
+import "./styles.css";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { PageHeading } from "../ui/page-heading";
+import { createBrowserTransport } from "@/modules/platform/browser-http";
+import { ApplicationError } from "@/modules/platform/errors";
+import { questions } from "@/modules/interview/questions";
+import { sessionSchema, type InterviewSession, type InterviewLocale } from "@/modules/interview/model";
+import { z } from "zod";
+const request = createBrowserTransport();
+const listing = z.object({ sessions: z.array(sessionSchema), reportEnabled: z.boolean(), recipients: z.array(z.string()) });
+export function InterviewWorkspace() {
+  const { t, locale, fmt } = useI18n();
+  const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
+  const [sessions,setSessions] = useState<InterviewSession[]>([]);
+  const [session,setSession] = useState<InterviewSession | null>(null);
+  const [answers,setAnswers] = useState<Record<string,string>>({});
+  const [language,setLanguage] = useState<InterviewLocale>(locale);
+  const [level,setLevel] = useState<"junior" | "mid" | "senior">("mid");
+  const [hours,setHours] = useState(3);
+  const [index,setIndex] = useState(0);
+  const [busy,setBusy] = useState(false);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  const [ready,setReady] = useState(false);
+  const [enabled,setEnabled] = useState(false);
+  const [recipients,setRecipients] = useState<string[]>([]);
+  const [deleteConfirm,setDeleteConfirm] = useState(false);
+  const [createKey,setCreateKey] = useState(() => crypto.randomUUID());
+  const latest = useRef({ session, answers }); latest.current = { session,answers };
+  const saved = useRef("{}");
+  const inFlight = useRef<Promise<void> | null>(null);
+  const failed = useCallback((err:unknown) => setError(err instanceof ApplicationError ? t(err.message) : t("The service is temporarily unavailable.")),[t]);
+  const refresh = useCallback(async () => {
+    const data=listing.parse((await request("interviews")).data);
+    setSessions(data.sessions);setEnabled(data.reportEnabled);setRecipients(data.recipients);setReady(true);
+  },[]);
+  useEffect(() => { if(connected) void refresh().catch(failed); },[connected,refresh,failed]);
+  const open = (value: InterviewSession) => {
+    setSession(value);setAnswers(value.answers);saved.current=JSON.stringify(value.answers);setIndex(0);setDeleteConfirm(false);setError("");
+  };
+  const flush = useCallback(async () => {
+    if(inFlight.current) await inFlight.current;
+    const current=latest.current;
+    const encoded=JSON.stringify(current.answers);
+    if(!current.session || current.session.state!=="active" || encoded===saved.current) return;
+    setSaving(true);
+    const work=(async () => {
+      const result=sessionSchema.parse((await request(`interviews/${current.session!.id}/answers`,{method:"PATCH",body:{expectedRevision:current.session!.revision,answers:current.answers}})).data);
+      saved.current=encoded;
+      latest.current.session=result;
+      setSession(result);
+      setSessions(items=>items.map(s=>s.id===result.id?result:s));
+    })();
+    inFlight.current=work;
+    try { await work; } finally {inFlight.current=null;setSaving(false);}
+  },[]);
+  useEffect(() => {
+    if(!session || session.state!=="active" || JSON.stringify(answers)===saved.current) return;
+    const timer=setTimeout(()=>void flush().catch(failed),900);
+    return()=>clearTimeout(timer);
+  },[answers,session,saving,flush,failed]);
+  useEffect(() => {
+    const leave=(e:BeforeUnloadEvent)=>{if(latest.current.session?.state==="active" && JSON.stringify(latest.current.answers)!==saved.current){e.preventDefault();}};
+    window.addEventListener("beforeunload",leave);return()=>window.removeEventListener("beforeunload",leave);
+  },[]);
+  const work=async(action:()=>Promise<void>)=>{setBusy(true);setError("");try{await action();}catch(err){failed(err);}finally{setBusy(false);}};
+  const start=async(retake?:InterviewSession)=>{
+    const body={locale:retake?.locale??language,level:retake?.level??level,weeklyHours:retake?.weekly_hours??hours,...(retake?{retakeOf:retake.id}:{})};
+    const key=retake?crypto.randomUUID():createKey;
+    open(sessionSchema.parse((await request("interviews",{method:"POST",body,idempotencyKey:key})).data));
+    setCreateKey(crypto.randomUUID());await refresh();
+  };
+  const finish=async()=>{
+    await flush();
+    // Flush any edit that arrived while the previous autosave was in flight.
+    await flush();
+    const current=latest.current.session!;
+    open(sessionSchema.parse((await request(`interviews/${current.id}/finish`,{method:"POST",body:{expectedRevision:current.revision}})).data));
+    await refresh();
+  };
+  const generate=async()=>{
+    const value=sessionSchema.parse((await request(`interviews/${session!.id}/report`,{method:"POST",body:{}})).data);
+    open(value);await refresh();
+  };
+  const qs=questions(session?.locale??language);
+  const q=qs[index];
+  const answered=Object.values(answers).filter(a=>a.trim()).length;
+  const report=session?.report;
+  const previous=sessions.find(s=>s.id===session?.retake_of);
+  const dirty=JSON.stringify(answers)!==saved.current;
+  return <>
+    <PageHeading eyebrow={t("PRACTICE WITH PURPOSE")} title={t("Mock interview")} description={t("Turn your answers into a focused practice plan. Five core questions, optional follow-ups, and evidence-linked AI feedback.")} />
+    <div className="interview-intro panel">
+      <div className="interview-orb"><Mic size={32}/></div>
+      <div><h2>{t("Your next conversation starts here.")}</h2><p>{t("AI application engineering · 15–20 minutes · text practice")}</p></div>
+      <span className="badge"><Clock3 size={14}/>{t("Pause and return anytime")}</span>
+    </div>
+    {error && <div className="notice" role="alert"><p>{error}</p><Link href="/account/">{t("Account & privacy")}</Link> <button className="button secondary" onClick={()=>void work(refresh)}>{t("Reload")}</button></div>}
+    {!connected && <div className="notice"><h2>{t("Explore the interview questions")}</h2><p>{t("Private interviews and AI reports require a configured sign-in service. This preview does not save answers or generate a report.")}</p><Link href="/account/">{t("Account & privacy")}</Link></div>}
+    {connected && !ready && !error && <p role="status">{t("Loading interviews…")}</p>}
+    {!session && <section className="panel interview-setup">
+      <div className="section-heading"><div><p className="eyebrow">{t("MAKE IT YOURS")}</p><h2>{t("Prepare your practice")}</h2></div><Sparkles size={24}/></div>
+      <div className="interview-fields">
+        <label>{t("Interview language")}<select value={language} onChange={e=>setLanguage(e.target.value as InterviewLocale)}><option value="en">English</option><option value="zh-TW">繁體中文</option><option value="ja">日本語</option></select></label>
+        <label>{t("Experience level")}<select value={level} onChange={e=>setLevel(e.target.value as typeof level)}><option value="junior">{t("Junior")}</option><option value="mid">{t("Mid-level")}</option><option value="senior">{t("Senior")}</option></select></label>
+        <label>{t("Weekly practice hours")}<input type="number" min="1" max="10" step="0.5" value={hours} onChange={e=>setHours(Number(e.target.value))}/></label>
+      </div>
+      <p>{t("Only your submitted answers are analyzed. Skip questions freely; missing evidence is never scored as zero.")}</p>
+      <button className="button primary" disabled={!connected||!ready||busy||hours<1||hours>10} onClick={()=>void work(()=>start())}>{busy?t("Starting…"):t("Start practice")}</button>
+      <div className="interview-preview">{qs.map((item,i)=><article key={item.id}><span className="interview-step">{i+1}</span><p>{item.prompt}</p></article>)}</div>
+    </section>}
+    {session && <div className="interview-grid">
+      <aside className="panel interview-outline"><h2>{t("Your conversation")}</h2><p>{t("{count} answers saved",{count:Object.values(session.answers).filter(Boolean).length})}</p>
+        <nav aria-label={t("Interview questions")}>{qs.map((item,i)=><button key={item.id} className={`interview-question-tab ${i===index?"selected":""}`} aria-current={i===index?"step":undefined} onClick={()=>setIndex(i)}><span>{i+1}</span><span>{item.prompt}</span>{answers[item.id]&&<CheckCircle2 size={16}/>}</button>)}</nav>
+        <p className="muted">{t("Keep personal contact details and confidential employer information out of your answers.")}</p>
+        <button className="button secondary" disabled={busy||saving||dirty} onClick={()=>{setSession(null);setAnswers({});}}>{t("Interview history")}</button>
+      </aside>
+      <section className="panel interview-conversation" aria-busy={busy}>
+        <p className="eyebrow">{t("QUESTION {number} OF 5",{number:index+1})}</p><h2>{q.prompt}</h2>
+        {session.state==="active" ? <>
+          <label className="sr-only" htmlFor="interview-answer">{t("Your answer")}</label>
+          <textarea id="interview-answer" maxLength={4000} rows={9} value={answers[q.id]??""} onChange={e=>setAnswers(a=>({...a,[q.id]:e.target.value}))} placeholder={t("Describe your reasoning, tradeoffs and a concrete example…")}/>
+          <div className="interview-save" role="status"><span>{saving?t("Saving…"):dirty?t("Unsaved changes"):t("All answers saved")}</span><span>{(answers[q.id]??"").length}/4000</span></div>
+          <details key={q.id}><summary>{t("Optional follow-up")}</summary><label htmlFor="interview-followup">{q.followup}</label><textarea id="interview-followup" rows={5} maxLength={4000} value={answers[`${q.id}-followup`]??""} onChange={e=>setAnswers(a=>({...a,[`${q.id}-followup`]:e.target.value}))}/></details>
+          <div className="interview-actions"><button className="button secondary" disabled={busy} onClick={()=>void work(async()=>{await flush();setIndex(i=>(i+1)%5);})}>{t("Save and next question")}</button><button className="button primary" disabled={busy||!answered} onClick={()=>void work(finish)}>{t("Finish and review")}</button></div>
+          <p className="muted">{t("Finishing seals this transcript. You can generate feedback now or return later.")}</p>
+        </> : <>
+          <p className="interview-transcript">{session.answers[q.id]||t("Not enough evidence")}</p>
+          {session.answers[`${q.id}-followup`]&&<><h3>{q.followup}</h3><p className="interview-transcript">{session.answers[`${q.id}-followup`]}</p></>}
+          {!report && <div className="interview-report-empty"><Sparkles size={28}/><h3>{t("Your transcript is ready")}</h3><p>{t("AI feedback uses your submitted answers and may be inaccurate. It is not a hiring prediction or a certified skill score.")}</p><p>{t("AI recipients")}: {recipients.join(", ")||t("Not configured")}</p><Link href="/account/">{t("Review interview consent and allowance")}</Link>
+            <button className="button primary" disabled={busy||!enabled||session.attempts>=3||(session.state==="generating"&&Date.parse(session.lease_until??"")>Date.now())} onClick={()=>void work(generate)}>{busy?t("Analyzing your answers…"):t("Generate feedback")}</button>
+            {!enabled&&<p>{t("AI reporting is not configured. Your transcript remains saved.")}</p>}
+            {session.error_code&&<p role="status">{t("Report generation did not complete. Your answers are safe; retry when the service is available.")}</p>}
+            {session.state==="generating"&&<button className="button secondary" disabled={busy} onClick={()=>void work(async()=>open(sessionSchema.parse((await request(`interviews/${session.id}`)).data)))}>{t("Check report status")}</button>}
+          </div>}
+        </>}
+      </section>
+      {report && <section className="panel interview-report"><div className="section-heading"><div><p className="eyebrow">{t("TURN INSIGHT INTO ACTION")}</p><h2>{t("Your practice report")}</h2></div><BookOpen size={24}/></div>
+        <p>{t("Formative AI feedback, grounded in your submitted answers. Review suggestions critically; no ability score is assigned.")}</p>
+        <p className="muted">{report.provider} · {report.model} · {fmt.date(report.generatedAt)}</p>
+        {report.feedback.reviews.map(review=><article className="interview-feedback" key={review.answerRef}><h3>{qs.find(item=>review.answerRef.startsWith(item.id))?.prompt}</h3><blockquote>{review.quote}</blockquote>{review.strength&&<p><strong>{t("Observed strength")}</strong><br/>{review.strength}</p>}{review.improvement&&<p><strong>{t("What to strengthen")}</strong><br/>{review.improvement}</p>}{review.practice&&<p><strong>{t("Try this next")}</strong><br/>{review.practice}</p>}</article>)}
+        <h3>{t("Coverage and limits")}</h3><ul>{qs.filter(item=>!session.answers[item.id]?.trim()).map(item=><li key={item.id}>{item.prompt} — {t("Not enough evidence")}</li>)}</ul>
+        <h3>{t("Your next two weeks")}</h3><p>{t("Practice time includes resource exploration, not a promise to complete an entire course.")}</p>
+        {report.plan.map((item,i)=><article className="interview-plan" key={i}><span className="badge">{t("Week {number}",{number:item.week})} · {t("{minutes} minutes",{minutes:item.minutes})}</span><p>{item.practice}</p></article>)}
+        <h3>{t("Resources for your gaps")}</h3>{report.courses.length?report.courses.map(course=><article className="interview-course" key={course.id}><a href={course.url} target="_blank" rel="noreferrer">{course.title}</a><p>{course.skill} · {course.language??t("Language unknown")}</p><small>{t("Course availability, teaching language and pricing are controlled by the provider.")}</small></article>):<p>{t("No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.")}</p>}
+        {previous?.report&&<div className="notice"><h3>{t("Retake reflection")}</h3><p>{t("Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.")}</p><p>{t("Previous answers: {before}. Current answers: {after}.",{before:previous.report.feedback.reviews.length,after:report.feedback.reviews.length})}</p></div>}
+        <button className="button primary" disabled={busy} onClick={()=>void work(()=>start(session))}><RotateCcw size={16}/>{t("Practice again")}</button>
+      </section>}
+      <div className="interview-delete">{deleteConfirm?<><p>{t("Delete this transcript and report permanently?")}</p><button className="button danger" disabled={busy} onClick={()=>void work(async()=>{await request(`interviews/${session.id}`,{method:"DELETE"});setSession(null);setAnswers({});await refresh();})}>{t("Delete interview")}</button><button className="button secondary" onClick={()=>setDeleteConfirm(false)}>{t("Cancel")}</button></>:<button className="button secondary" disabled={busy||saving} onClick={()=>setDeleteConfirm(true)}><Trash2 size={16}/>{t("Delete interview")}</button>}</div>
+    </div>}
+    {!session && sessions.length>0 && <section className="panel"><h2>{t("Interview history")}</h2><div className="interview-history">{sessions.map(item=><button key={item.id} className="interview-history-item" disabled={busy} onClick={()=>open(item)}><strong>{t("AI application engineering")}</strong><span>{item.locale} · {fmt.date(item.created_at)} · {item.report?t("Report ready"):t("Continue practice")}</span></button>)}</div></section>}
+  </>;
+}
