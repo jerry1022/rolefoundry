@@ -16,14 +16,14 @@ Work branch: `feat/ai-interview`. This is an implementation in progress, not a r
 
 ## Verified so far
 
-Production build, TypeScript, translation completeness and architecture checks pass. All 281 unit tests pass, including seven report and next-action tests. Chromium, Firefox and WebKit pass the preview, command navigation and accessibility check. Local PostgreSQL transaction tests cover idempotent creation, revision conflicts, owner isolation, sealing, consent admission/revocation, duplicate and expired leases, account export and deletion. Tests roll back all changes; hosted migration has not been applied.
+Production build, TypeScript, translation completeness and architecture checks pass. All 305 unit tests pass, including seven report and next-action tests. Chromium, Firefox and WebKit pass the preview, command navigation and accessibility check. Local PostgreSQL transaction tests cover idempotent creation, revision conflicts, owner isolation, sealing, consent admission/revocation, duplicate and expired leases, account export and deletion. Tests roll back all local fixture changes. Hosted crawler and interview migrations were applied successfully on 2026-12-02.
 
 ## Remaining acceptance work
 
 - Full hosted sign-in/report browser testing. Mocked connected-mode Chromium verifies latest-answer autosave and revision sealing.
 - Final-attempt exhaustion testing. Concurrent-tab conflict recovery passes Chromium; failed autosaves pause and drafts can be downloaded before reloading. Successful terminal publication and profile-cascade deletion pass the local SQL rehearsal.
 - Verify email delivery and the full hosted sign-in flow before enabling production identity.
-- Configure and evaluate a LunaRoute model with approved recipients and user consent; the existing local credential successfully queried the model catalog; DeepSeek 4.1 Flash generated two valid evidence-linked synthetic reports, one in 31.96 seconds under the 45-second deadline. GLM probes timed out. A five-answer probe timed out at the current 45-second deadline; full-length reporting is not release-ready.
+- Configure and evaluate a LunaRoute model with approved recipients and user consent; the existing local credential successfully queried the model catalog; DeepSeek 4.1 Flash generated two valid evidence-linked synthetic reports, one in 31.96 seconds under the 45-second deadline. GLM probes timed out. A five-answer probe timed out at 45 seconds and then passed schema/evidence checks in 54.93 seconds with a 120-second deadline. The HTTP deadline is now 120 seconds, the function limit 150 seconds, and the database lease 180 seconds. Hosted end-to-end reporting still needs verification.
 - Reviewed course content, end-to-end report generation and publication.
 
 ## Accepted extension backlog

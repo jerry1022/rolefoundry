@@ -82,7 +82,7 @@ declare u uuid:=public.interview_lock();s public.interview_sessions%rowtype;begi
  return public.interview_view(s);
 end $$;
 -- Server-only lease: duplicate report requests cannot incur concurrent provider calls. A
--- crashed request may be retried after 90 seconds; at most three runs share one reservation.
+-- crashed request may be retried after 180 seconds; at most three runs share one reservation.
 create function public.interview_claim(p_id uuid,p_owner uuid) returns jsonb language plpgsql security definer set search_path='' as $$
 declare s public.interview_sessions%rowtype; t uuid;token uuid:=gen_random_uuid();v jsonb;begin
  perform pg_advisory_xact_lock(hashtextextended('identity:'||p_owner::text,0));
@@ -97,7 +97,7 @@ declare s public.interview_sessions%rowtype; t uuid;token uuid:=gen_random_uuid(
  else t:=s.task_id;end if;
  v:=public.identity_start_task(t);
  if v->>'status'<>'running' or not public.identity_task_authorized(t) then raise exception 'RF_CONSENT_REQUIRED';end if;
- update public.interview_sessions set state='generating',task_id=t,lease_token=token,lease_until=clock_timestamp()+interval '90 seconds',attempts=attempts+1,error_code=null,updated_at=clock_timestamp() where id=p_id returning * into s;
+ update public.interview_sessions set state='generating',task_id=t,lease_token=token,lease_until=clock_timestamp()+interval '180 seconds',attempts=attempts+1,error_code=null,updated_at=clock_timestamp() where id=p_id returning * into s;
  insert into public.interview_runs(id,session_id) values(token,s.id);
  return jsonb_build_object('session',public.interview_view(s),'taskId',t,'token',token);
 end $$;

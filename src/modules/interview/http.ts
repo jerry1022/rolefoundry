@@ -71,7 +71,7 @@ export async function interviewHttp(request: Request, action: string[]) {
         await service.report(
           action[0],
           actor.userId,
-          AbortSignal.any([request.signal, AbortSignal.timeout(45000)]),
+          AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
         ),
       );
     }
