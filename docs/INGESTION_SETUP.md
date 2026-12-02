@@ -183,7 +183,7 @@ Authored fixtures are removed after tests. No live offering, copying permission,
 
 ## Bounded Vercel crawler schedule
 
-`vercel.json` schedules `GET /api/v1/admin/imports/cron` once daily at `0 21 * * *` (UTC; the 05:00 hour in Taipei). This uses the Hobby-compatible daily frequency; it is not a promise of minute-precise execution. Configure a random production `CRON_SECRET` of at least 32 characters. The endpoint accepts only the exact bearer secret and rejects untrusted callers before database work.
+`vercel.json` schedules `GET /api/v1/admin/imports/cron/` once daily at `0 21 * * *` (UTC; the 05:00 hour in Taipei). This uses the Hobby-compatible daily frequency; it is not a promise of minute-precise execution. Configure a random production `CRON_SECRET` of at least 32 characters. The endpoint accepts only the exact bearer secret and rejects untrusted callers before database work.
 
 The invocation schedules due approved definitions and processes only `catalog.fetch` and `catalog.import` leases. It stops after 20 batches, queue exhaustion or 240 seconds, below the 300-second function limit. Database leases and source/window guards handle overlapping invocations; provider retry times remain persisted for a later run. This is not a replacement for the worker that handles resume, matching, account exports or account deletion. Large queues may require a continuously running worker.
 
