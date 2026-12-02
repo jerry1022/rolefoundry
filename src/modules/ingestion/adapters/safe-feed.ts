@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { FeedFailure, ingestionLimits, importKindSchema, importFormatSchema } from "../model";
 import type { ApprovedFeed, FeedRegistry, FeedReader } from "../ports";
+import { crawlAdapterIdSchema, crawlLimits } from "../crawl";
 export interface FeedResponse {
   status: number;
   headers: Record<string, string | undefined>;
@@ -15,7 +16,12 @@ export interface FeedResponse {
 }
 export interface FeedNetwork {
   resolve(host: string, signal: AbortSignal): Promise<PublicAddress[]>;
-  get(url: URL, address: PublicAddress, signal: AbortSignal): Promise<FeedResponse>;
+  get(
+    url: URL,
+    address: PublicAddress,
+    signal: AbortSignal,
+    maxBytes?: number,
+  ): Promise<FeedResponse>;
   sleep(milliseconds: number, signal: AbortSignal): Promise<void>;
   now(): number;
 }
@@ -53,8 +59,14 @@ const definitionSchema = z
       .array(z.string().regex(/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/))
       .min(1)
       .max(10),
+    // Optional so definitions without them keep their original revision hash.
+    adapter: crawlAdapterIdSchema.optional(),
+    company: z.string().trim().min(1).max(200).optional(),
   })
-  .strict();
+  .strict()
+  .refine((value) => !value.adapter || (value.kind === "jobs" && value.format === "json"), {
+    message: "Crawler adapters read JSON job listings.",
+  });
 /** Construct only from deployment-owned configuration, not any administrator request. */
 export class StaticFeedRegistry implements FeedRegistry {
   private readonly feeds: Map<string, ApprovedFeed>;
@@ -104,6 +116,7 @@ export function pinnedHttpsGet(
   url: URL,
   address: PublicAddress,
   signal: AbortSignal,
+  maxBytes: number = ingestionLimits.bytes,
 ): Promise<FeedResponse> {
   if (
     url.protocol !== "https:" ||
@@ -152,7 +165,7 @@ export function pinnedHttpsGet(
         let bytes = 0;
         response.on("data", (chunk: Buffer) => {
           bytes += chunk.length;
-          if (bytes > ingestionLimits.bytes) {
+          if (bytes > maxBytes) {
             response.destroy(new FeedFailure("too-large"));
             return;
           }
@@ -200,7 +213,9 @@ export class SafeFeedReader implements FeedReader {
   constructor(private readonly network: FeedNetwork = nodeFeedNetwork) {}
   async read(feed: ApprovedFeed, outer: AbortSignal): Promise<string> {
     const signal = AbortSignal.any([outer, AbortSignal.timeout(ingestionLimits.fetchDeadlineMs)]),
-      started = this.network.now();
+      started = this.network.now(),
+      // Provider listings are reduced to a bounded import envelope after parsing.
+      maxBytes = feed.adapter ? crawlLimits.rawBytes : ingestionLimits.bytes;
     let last: FeedFailure = new FeedFailure("network");
     for (let attempt = 0; attempt < 3; attempt++) {
       if (signal.aborted) throw new FeedFailure("timeout");
@@ -217,7 +232,10 @@ export class SafeFeedReader implements FeedReader {
             addresses.some((address) => !isPublicAddress(address))
           )
             throw new FeedFailure("blocked");
-          const response = await abortable(this.network.get(url, addresses[0], signal), signal);
+          const response = await abortable(
+            this.network.get(url, addresses[0], signal, maxBytes),
+            signal,
+          );
           signal.throwIfAborted();
           if ([301, 302, 303, 307, 308].includes(response.status)) {
             if (redirects >= ingestionLimits.redirects || !response.headers.location)
@@ -252,7 +270,7 @@ export class SafeFeedReader implements FeedReader {
             (encoding && encoding.toLowerCase() !== "identity")
           )
             throw new FeedFailure("media-type");
-          if (response.body.length > ingestionLimits.bytes) throw new FeedFailure("too-large");
+          if (response.body.length > maxBytes) throw new FeedFailure("too-large");
           try {
             return new TextDecoder("utf-8", { fatal: true }).decode(response.body);
           } catch {

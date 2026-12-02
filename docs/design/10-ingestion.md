@@ -6,7 +6,7 @@ Turn authorized job/course inputs into reviewable catalog records. Preserve prov
 
 ## Implemented delivery
 
-The configured server implements authorized JSON/CSV uploads, deployment-approved remote retrieval, source-specific schedules and administrator review/publication. Actual workers use ID-only tasks, source/owner/lease checks and immutable sealed input. Separate upload/feed capabilities, reviewed duplicate targets, partial record failures, canonical skill mapping, source/dictionary/target conflicts and explicit closure retain their producer/version contracts. Network failures preserve prior versions and mark availability uncertain; provider delays survive queue redelivery and a crash before backoff publication. Long/unknown waits pause retrieval and cannot be cleared by an early resume or a definition/interval change.
+The configured server implements authorized JSON/CSV uploads, deployment-approved remote retrieval, source-specific schedules and administrator review/publication. Actual workers use ID-only tasks, source/owner/lease checks and immutable sealed input. Separate upload/feed capabilities, reviewed duplicate targets, partial record failures, canonical skill mapping, source/dictionary/target conflicts and explicit closure retain their producer/version contracts. Network failures preserve prior versions and mark availability uncertain; provider delays survive queue redelivery and a crash before backoff publication. Long/unknown waits pause retrieval and cannot be cleared by an early resume or a definition/interval change. Crawler adapters read public Greenhouse, Lever and Ashby job-board APIs, keep AI-related postings and map them into the same import envelope. Per job source, an administrator can opt in to automatic publication of rows that pass every check and to closure of postings that disappear from a complete listing; decisions run through the reviewed decision function under that administrator's identity and are audited like manual ones.
 
 [Ingestion setup](../INGESTION_SETUP.md) documents the API/browser flow, empty default registry, configuration, boundaries and verification scope. Successful feed responses/DNS in local integration are injected; database/PGMQ/worker engine/Next/browser behavior is real, and the actual Node adapter's network-failure path is exercised. Real source permission/metadata, matching hosted web/worker definitions and an owned successful deployment run remain explicit release gates. The public demo remains authored fixtures and original provider links.
 
@@ -22,8 +22,8 @@ The configured server implements authorized JSON/CSV uploads, deployment-approve
 4. Deduplicate by source/external ID; propose cross-source matches for review.
 5. Map explicit skills through the dictionary; retain unmapped text.
 6. Produce a diff rather than overwriting curated fields blindly.
-7. Review new/changed records, then publish accepted versions.
-8. Check freshness and explicit closure on the source-specific schedule.
+7. Review new/changed records, then publish accepted versions. Sources with owner-enabled automation publish rows without blocking issues or duplicate candidates automatically; the rest wait for review.
+8. Check freshness and explicit closure on the source-specific schedule. A crawler feed with closure automation closes linked postings missing from a complete, non-empty listing, unless the missing share looks like a provider fault.
 
 Repeated batch IDs return the existing result. Per-record errors do not discard a whole valid batch; report accepted, rejected and pending-review counts. A missing field and a removed field must be distinguishable when applying updates.
 

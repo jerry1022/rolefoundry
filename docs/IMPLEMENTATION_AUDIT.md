@@ -61,7 +61,7 @@ The integration suite runs against actual local GoTrue, PostgREST, PostgreSQL an
 ## 10 — Ingestion and source governance
 
 - Design: [10-ingestion.md](design/10-ingestion.md).
-- Status: Authorized uploads, deployment-approved remote retrieval, source schedules, administrator browser review, immutable previews/origins and publication implemented and locally verified. See [ingestion setup and deployment gates](INGESTION_SETUP.md). No live source rights, hosted schedule or successful external-provider retrieval is claimed by injected feed responses.
+- Status: Authorized uploads, deployment-approved remote retrieval, source schedules, administrator browser review, immutable previews/origins and publication implemented and locally verified. See [ingestion setup and deployment gates](INGESTION_SETUP.md). No live source rights, hosted schedule or successful external-provider retrieval is claimed by injected feed responses. Crawler adapters for public Greenhouse/Lever/Ashby boards, AI-role classification, opt-in automatic publication/closure and feed batch retention are implemented and locally verified; generic HTML careers-page crawling and real board selection remain open.
 - Required acceptance scope: Exercise duplicate batches, cross-source duplicates, partial failures, malformed CSV, undisclosed salary, stale records, revoked source rights, redirects, private-network URLs and explicit closure. Audit every publication back to its batch and reviewer.
 
 ## 11 — AI Gateway

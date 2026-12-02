@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Actor } from "../identity/core";
 import { ApplicationError } from "../platform/errors";
-import { feedConfigurationSchema } from "./model";
+import { feedAutomationSchema, feedConfigurationSchema } from "./model";
 import type { FeedAdministrationStore, FeedRegistry, ImportAuthorization } from "./ports";
 export class FeedAdministrationService {
   constructor(
@@ -23,9 +23,13 @@ export class FeedAdministrationService {
     await this.auth.authorize(actor, "catalog:write");
     return {
       settings: await this.store.feedSettings(),
-      definitions: this.registry
-        .list()
-        .map(({ id, kind, format, revision }) => ({ id, kind, format, revision })),
+      definitions: this.registry.list().map(({ id, kind, format, revision, adapter }) => ({
+        id,
+        kind,
+        format,
+        revision,
+        ...(adapter ? { adapter } : {}),
+      })),
     };
   }
   async configure(actor: Actor, id: unknown, input: unknown) {
@@ -41,6 +45,26 @@ export class FeedAdministrationService {
         "Select a deployment-approved feed for this source kind.",
       );
     return this.store.configureFeed(sourceId, value, feed.revision);
+  }
+  /** Automatic publication/closure is an explicit, separately saved owner decision. */
+  async automate(actor: Actor, id: unknown, input: unknown) {
+    await this.auth.authorize(actor, "catalog:write");
+    const sourceId = this.parse(z.uuid(), id),
+      value = this.parse(feedAutomationSchema, input),
+      source = await this.store.source(sourceId);
+    if (source.kind !== "jobs")
+      throw new ApplicationError(
+        "RF_INVALID_INPUT",
+        400,
+        "Feed automation applies to job sources.",
+      );
+    if (value.closeMissing && !source.allowClosure)
+      throw new ApplicationError(
+        "RF_CONFLICT",
+        409,
+        "Enable explicit closure in the source settings before closing missing postings.",
+      );
+    return this.store.automateFeed(sourceId, value);
   }
   async request(actor: Actor, id: unknown, key: unknown) {
     await this.auth.authorize(actor, "catalog:write");

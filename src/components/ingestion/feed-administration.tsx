@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FeedAdminClient } from "@/modules/ingestion/ports";
 import type {
   FeedSetting,
+  FeedAutomation,
   FeedConfiguration,
   FeedRun,
   ApprovedFeedOption,
@@ -156,6 +157,62 @@ function FeedSettingsForm({
     </form>
   );
 }
+/** Separate from retrieval settings: automation is an explicit owner decision per job source. */
+function FeedAutomationForm({
+  setting,
+  busy,
+  save,
+}: {
+  setting: FeedSetting;
+  busy: boolean;
+  save: (input: FeedAutomation) => Promise<void>;
+}) {
+  const { t } = useI18n();
+  const [autoPublish, setAutoPublish] = useState(setting.autoPublish),
+    [closeMissing, setCloseMissing] = useState(setting.closeMissing);
+  return (
+    <form
+      className="panel section-block"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save({ expectedRevision: setting.revision, autoPublish, closeMissing });
+      }}
+    >
+      <h4>{t("Automation for {name}", { name: setting.name })}</h4>
+      <fieldset
+        className="profile-form-fields"
+        disabled={busy || setting.sourceStatus !== "active"}
+      >
+        <label>
+          <input
+            type="checkbox"
+            checked={autoPublish}
+            onChange={(event) => setAutoPublish(event.target.checked)}
+          />
+          {t("Publish valid rows from {name} automatically", { name: setting.name })}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={closeMissing}
+            onChange={(event) => setCloseMissing(event.target.checked)}
+          />
+          {t("Close postings that disappear from a complete {name} listing", {
+            name: setting.name,
+          })}
+        </label>
+        <p className="muted">
+          {t(
+            "Automatic decisions are recorded under your administrator account. Rows with blocking issues or possible duplicates still wait for review. Closing missing postings needs explicit closure enabled for the source, and is skipped when a listing is partial, empty or suspiciously smaller than before.",
+          )}
+        </p>
+        <button className="button secondary" type="submit">
+          {t("Save automation for {name}", { name: setting.name })}
+        </button>
+      </fieldset>
+    </form>
+  );
+}
 export function FeedAdministration({
   client,
   onOpenBatch,
@@ -264,7 +321,7 @@ export function FeedAdministration({
       <summary>{t("Approved remote feeds and schedules")}</summary>
       <p>
         {t(
-          "Fetch only deployment-approved feeds. Retrieved data becomes a batch for review; it is never published automatically. Missing rows do not close existing records.",
+          "Fetch only deployment-approved feeds. Retrieved data becomes a review batch. Rows are published, and missing postings closed, only for job sources whose owner enables automation; otherwise every row waits for review.",
         )}
       </p>
       {error && (
@@ -293,34 +350,50 @@ export function FeedAdministration({
         {t("Refresh approved feeds and runs")}
       </button>
       {data?.settings.map((setting) => (
-        <FeedSettingsForm
-          key={`${setting.sourceId}:${setting.revision}:${setting.manualPause}:${setting.pauseUntil}`}
-          setting={setting}
-          definitions={data.definitions}
-          busy={busy}
-          save={(input) =>
-            perform(async () => {
-              await client.configure(setting.sourceId, input);
-              setData(await client.settings());
-              await onSettingsChanged();
-            })
-          }
-          fetchNow={() =>
-            perform(async () => {
-              const identity = `${setting.sourceId}:${setting.revision}`;
-              let key = pending.current.get(identity);
-              if (!key) {
-                key = crypto.randomUUID();
-                pending.current.set(identity, key);
+        <div key={setting.sourceId}>
+          <FeedSettingsForm
+            key={`${setting.sourceId}:${setting.revision}:${setting.manualPause}:${setting.pauseUntil}`}
+            setting={setting}
+            definitions={data.definitions}
+            busy={busy}
+            save={(input) =>
+              perform(async () => {
+                await client.configure(setting.sourceId, input);
+                setData(await client.settings());
+                await onSettingsChanged();
+              })
+            }
+            fetchNow={() =>
+              perform(async () => {
+                const identity = `${setting.sourceId}:${setting.revision}`;
+                let key = pending.current.get(identity);
+                if (!key) {
+                  key = crypto.randomUUID();
+                  pending.current.set(identity, key);
+                }
+                const run = await client.request(setting.sourceId, key);
+                pending.current.delete(identity);
+                await open(run);
+                setRuns(await client.list());
+                setData(await client.settings());
+              })
+            }
+          />
+          {setting.kind === "jobs" && setting.revision > 0 && (
+            <FeedAutomationForm
+              key={`${setting.sourceId}:${setting.revision}:automation`}
+              setting={setting}
+              busy={busy}
+              save={(input) =>
+                perform(async () => {
+                  await client.automate(setting.sourceId, input);
+                  setData(await client.settings());
+                  await onSettingsChanged();
+                })
               }
-              const run = await client.request(setting.sourceId, key);
-              pending.current.delete(identity);
-              await open(run);
-              setRuns(await client.list());
-              setData(await client.settings());
-            })
-          }
-        />
+            />
+          )}
+        </div>
       ))}
       <h3>{t("Recent feed runs")}</h3>
       {!runs.length && <p>{t("No retrieval runs yet.")}</p>}

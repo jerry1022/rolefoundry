@@ -5,6 +5,8 @@ import { safeDatabaseError } from "../../platform/database-errors";
 import { ApplicationError } from "../../platform/errors";
 import { TaskFailure } from "../../tasks/model";
 import { feedRunSchema, feedSettingSchema, importSourceSchema } from "../model";
+import { knownPostingSchema } from "../crawl";
+import { dictionarySchema } from "../../skills/model";
 import type { FeedAdministrationStore, FeedExecutionStore, FeedScheduleStore } from "../ports";
 async function rpc(
   client: SupabaseClient,
@@ -40,6 +42,16 @@ export class SupabaseFeedAdministrationStore implements FeedAdministrationStore 
         p_enabled: input.enabled,
         p_minutes: input.intervalMinutes,
         p_resume: input.resume,
+      }),
+    );
+  }
+  async automateFeed(id: string, input: Parameters<FeedAdministrationStore["automateFeed"]>[1]) {
+    return feedSettingSchema.parse(
+      await rpc(this.client, "ingestion_feed_automation", {
+        p_source: id,
+        p_expected: input.expectedRevision,
+        p_auto: input.autoPublish,
+        p_close: input.closeMissing,
       }),
     );
   }
@@ -91,6 +103,14 @@ export class SupabaseFeedExecutionStore implements FeedExecutionStore, FeedSched
         feedId: z.string(),
         feedRevision: z.string(),
         waitSeconds: z.number().int().min(0).max(86400),
+        crawl: z
+          .object({
+            closeMissing: z.boolean(),
+            known: z.array(knownPostingSchema).max(5000),
+            sealed: z.array(z.string().min(1).max(200)).max(5000),
+            dictionary: dictionarySchema,
+          })
+          .optional(),
       })
       .parse(await this.call("ingestion_feed_load", lease, signal));
   }

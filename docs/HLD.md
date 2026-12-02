@@ -118,7 +118,7 @@ Aggregate important gaps → retrieve reviewed course records → check prerequi
 
 ### Catalog import
 
-Confirm source usage rights → normalize a batch → deduplicate by source ID and stable attributes → extract skills → queue human review → publish → recheck validity → retire expired records. A failed fetch does not prove that a job has closed.
+Confirm source usage rights → normalize a batch → deduplicate by source ID and stable attributes → extract skills → queue human review (owner-enabled crawler feeds publish rows that pass every check automatically) → publish → recheck validity → retire expired records. A failed fetch does not prove that a job has closed.
 
 ## 7. API and task boundaries
 

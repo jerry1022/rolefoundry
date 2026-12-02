@@ -43,6 +43,15 @@ export async function ingestionHttp(request: Request, action: string[]) {
     if (
       action.length === 3 &&
       action[0] === "feeds" &&
+      action[2] === "automation" &&
+      request.method === "PATCH"
+    )
+      return send(
+        await feeds.automate(actor, action[1], await readJsonBody(request, z.unknown(), 1024)),
+      );
+    if (
+      action.length === 3 &&
+      action[0] === "feeds" &&
       action[2] === "fetch" &&
       request.method === "POST"
     ) {
