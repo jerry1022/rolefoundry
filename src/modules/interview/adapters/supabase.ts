@@ -44,6 +44,11 @@ export class SupabaseInterviewRepository implements InterviewRepository {
       }),
     );
   }
+  async practice(id: string, input: Parameters<InterviewRepository["practice"]>[1]) {
+    return sessionSchema.parse(
+      await rpc(this.client, "interview_practice", { p_id: id, p_input: input }),
+    );
+  }
   async seal(id: string, revision: number) {
     return sessionSchema.parse(
       await rpc(this.client, "interview_seal", { p_id: id, p_revision: revision }),
@@ -68,18 +73,16 @@ export class SupabaseInterviewRepository implements InterviewRepository {
     metadata: unknown,
     code: string | null,
   ) {
-    return z
-      .boolean()
-      .parse(
-        await rpc(this.privileged, "interview_settle", {
-          p_id: id,
-          p_owner: owner,
-          p_token: token,
-          p_report: report,
-          p_metadata: metadata,
-          p_code: code,
-        }),
-      );
+    return z.boolean().parse(
+      await rpc(this.privileged, "interview_settle", {
+        p_id: id,
+        p_owner: owner,
+        p_token: token,
+        p_report: report,
+        p_metadata: metadata,
+        p_code: code,
+      }),
+    );
   }
 }
 export class PublishedInterviewCourses implements InterviewCourses {

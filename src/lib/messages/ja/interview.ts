@@ -102,4 +102,31 @@ export const interview = {
     "文字起こしを確認・修正してから回答に追加してください。追加後は面接記録と一緒に保存されます。",
   "Add transcript to answer": "文字起こしを回答に追加",
   "Answer space remaining: {count} characters": "回答の残り文字数：{count}",
+  "Private evidence link (optional)": "非公開の実践記録リンク（任意）",
+  "Use an HTTPS link without embedded credentials.":
+    "認証情報を含まない HTTPS リンクを使用してください。",
+  "Save evidence link": "実践記録のリンクを保存",
+  "Mark practice reviewed": "練習の振り返りを記録",
+  "Practice reviews: {count}": "振り返り回数：{count}",
+  "Next review: {date}": "次回の振り返り：{date}",
+  "Your next three practice actions": "次の三つの練習アクション",
+  "A focused queue from your saved interviews and due practice reviews.":
+    "保存済みの面接と期限を迎えた復習から、次の行動を選びます。",
+  "Review a practice task": "練習課題を振り返る",
+  "Target role or job description (optional)": "志望職種または求人内容（任意）",
+  "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
+    "公開されている求人要件を貼り付けると、フィードバックに反映されます。個人情報や機密情報は除いてください。",
+  "Target role context": "志望職種の情報",
+  "Relate your answer to this role where relevant. The job description is context, not evidence of your experience.":
+    "関連する場合は、この職種と回答を結び付けてください。求人内容は背景情報であり、あなたの経験の証拠ではありません。",
+  "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.":
+    "実践記録のリンクは非公開です。復習の間隔は順に 1、3、7、14 日です。練習の目安であり、能力の評価ではありません。",
+  "Autosave is paused. Your edits are still here. Save a copy before loading a newer version.":
+    "自動保存を一時停止しています。編集内容はこのページに残っています。新しい版を読み込む前にコピーを保存してください。",
+  "Retry saving answers": "回答の保存を再試行",
+  "Download unsaved answers": "未保存の回答をダウンロード",
+  "Load the latest saved version": "最新の保存版を読み込む",
+  "This replaces the edits on this page with the saved version. Download your draft first if you need it.":
+    "このページの編集内容を保存版に置き換えます。必要な場合は先に下書きをダウンロードしてください。",
+  "Replace with saved answers": "保存済みの回答に置き換える",
 };

@@ -1,6 +1,8 @@
 "use client";
 import "./styles.css";
 import Link from "next/link";
+import { InterviewPracticeTask } from "./practice-task";
+import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
@@ -30,9 +32,11 @@ export function InterviewWorkspace() {
   const [language, setLanguage] = useState<InterviewLocale>(locale);
   const [level, setLevel] = useState<"junior" | "mid" | "senior">("mid");
   const [hours, setHours] = useState(3);
+  const [roleContext, setRoleContext] = useState("");
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -68,6 +72,7 @@ export function InterviewWorkspace() {
     saved.current = JSON.stringify(value.answers);
     setIndex(0);
     setDeleteConfirm(false);
+    setSaveBlocked(false);
     setError("");
   };
   const flush = useCallback(async () => {
@@ -93,16 +98,26 @@ export function InterviewWorkspace() {
     inFlight.current = work;
     try {
       await work;
+      setSaveBlocked(false);
+    } catch (error) {
+      setSaveBlocked(true);
+      throw error;
     } finally {
       inFlight.current = null;
       setSaving(false);
     }
   }, []);
   useEffect(() => {
-    if (!session || session.state !== "active" || JSON.stringify(answers) === saved.current) return;
+    if (
+      saveBlocked ||
+      !session ||
+      session.state !== "active" ||
+      JSON.stringify(answers) === saved.current
+    )
+      return;
     const timer = setTimeout(() => void flush().catch(failed), 900);
     return () => clearTimeout(timer);
-  }, [answers, session, saving, flush, failed]);
+  }, [answers, session, saving, saveBlocked, flush, failed]);
   useEffect(() => {
     const leave = (e: BeforeUnloadEvent) => {
       if (
@@ -131,6 +146,7 @@ export function InterviewWorkspace() {
       locale: retake?.locale ?? language,
       level: retake?.level ?? level,
       weeklyHours: retake?.weekly_hours ?? hours,
+      roleContext: retake?.role_context ?? roleContext,
       ...(retake ? { retakeOf: retake.id } : {}),
     };
     const key = retake ? crypto.randomUUID() : createKey;
@@ -166,6 +182,20 @@ export function InterviewWorkspace() {
     open(value);
     await refresh();
   };
+  const savePractice = async (itemIndex: number, evidenceUrl: string, reviewed: boolean) => {
+    const current = latest.current.session!;
+    const updated = sessionSchema.parse(
+      (
+        await request(`interviews/${current.id}/practice`, {
+          method: "PATCH",
+          body: { expectedRevision: current.revision, index: itemIndex, evidenceUrl, reviewed },
+        })
+      ).data,
+    );
+    setSession(updated);
+    await refresh();
+  };
+  const nextActions = nextPracticeActions(sessions, Date.now());
   const qs = questions(session?.locale ?? language);
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
@@ -215,6 +245,32 @@ export function InterviewWorkspace() {
         </div>
       )}
       {connected && !ready && !error && <p role="status">{t("Loading interviews…")}</p>}
+      {!session && nextActions.length > 0 && (
+        <section className="panel interview-next-actions">
+          <h2>{t("Your next three practice actions")}</h2>
+          <p>{t("A focused queue from your saved interviews and due practice reviews.")}</p>
+          {nextActions.map((action) => (
+            <button
+              className="interview-history-item"
+              key={`${action.session.id}:${action.index ?? action.kind}`}
+              onClick={() => open(action.session)}
+            >
+              <strong>
+                {action.kind === "continue"
+                  ? t("Continue practice")
+                  : action.kind === "report"
+                    ? t("Generate feedback")
+                    : t("Review a practice task")}
+              </strong>
+              <span>
+                {action.kind === "practice"
+                  ? action.session.report?.plan[action.index!].practice
+                  : fmt.date(action.session.created_at)}
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
       {!session && (
         <section className="panel interview-setup">
           <div className="section-heading">
@@ -256,6 +312,20 @@ export function InterviewWorkspace() {
               />
             </label>
           </div>
+          <label>
+            {t("Target role or job description (optional)")}
+            <textarea
+              rows={4}
+              maxLength={4000}
+              value={roleContext}
+              onChange={(event) => setRoleContext(event.target.value)}
+            />
+          </label>
+          <p className="muted">
+            {t(
+              "Paste public role requirements to tailor feedback. Remove personal and confidential information.",
+            )}
+          </p>
           <p>
             {t(
               "Only your submitted answers are analyzed. Skip questions freely; missing evidence is never scored as zero.",
@@ -320,12 +390,24 @@ export function InterviewWorkspace() {
           <section className="panel interview-conversation" aria-busy={busy}>
             <p className="eyebrow">{t("QUESTION {number} OF 5", { number: index + 1 })}</p>
             <h2>{q.prompt}</h2>
+            {session.role_context && (
+              <details>
+                <summary>{t("Target role context")}</summary>
+                <p className="interview-transcript">{session.role_context}</p>
+                <p>
+                  {t(
+                    "Relate your answer to this role where relevant. The job description is context, not evidence of your experience.",
+                  )}
+                </p>
+              </details>
+            )}
             {session.state === "active" ? (
               <>
                 <label className="sr-only" htmlFor="interview-answer">
                   {t("Your answer")}
                 </label>
                 <textarea
+                  disabled={busy}
                   id="interview-answer"
                   maxLength={4000}
                   rows={9}
@@ -339,6 +421,60 @@ export function InterviewWorkspace() {
                   </span>
                   <span>{(answers[q.id] ?? "").length}/4000</span>
                 </div>
+                {saveBlocked && (
+                  <div className="notice" role="alert">
+                    <p>
+                      {t(
+                        "Autosave is paused. Your edits are still here. Save a copy before loading a newer version.",
+                      )}
+                    </p>
+                    <button
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={() => void work(flush)}
+                    >
+                      {t("Retry saving answers")}
+                    </button>
+                    <button
+                      className="button secondary"
+                      onClick={() => {
+                        const url = URL.createObjectURL(
+                          new Blob([JSON.stringify({ sessionId: session.id, answers }, null, 2)], {
+                            type: "application/json",
+                          }),
+                        );
+                        const anchor = document.createElement("a");
+                        anchor.href = url;
+                        anchor.download = "interview-draft.json";
+                        anchor.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      }}
+                    >
+                      {t("Download unsaved answers")}
+                    </button>
+                    <details>
+                      <summary>{t("Load the latest saved version")}</summary>
+                      <p>
+                        {t(
+                          "This replaces the edits on this page with the saved version. Download your draft first if you need it.",
+                        )}
+                      </p>
+                      <button
+                        className="button secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void work(async () =>
+                            open(
+                              sessionSchema.parse((await request(`interviews/${session.id}`)).data),
+                            ),
+                          )
+                        }
+                      >
+                        {t("Replace with saved answers")}
+                      </button>
+                    </details>
+                  </div>
+                )}
                 <InterviewVoiceInput
                   key={`${session.id}:${q.id}`}
                   locale={session.locale}
@@ -358,6 +494,7 @@ export function InterviewWorkspace() {
                   <summary>{t("Optional follow-up")}</summary>
                   <label htmlFor="interview-followup">{q.followup}</label>
                   <textarea
+                    disabled={busy}
                     id="interview-followup"
                     rows={5}
                     maxLength={4000}
@@ -521,14 +658,19 @@ export function InterviewWorkspace() {
                   "Practice time includes resource exploration, not a promise to complete an entire course.",
                 )}
               </p>
+              <p className="muted">
+                {t(
+                  "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.",
+                )}
+              </p>
               {report.plan.map((item, i) => (
-                <article className="interview-plan" key={i}>
-                  <span className="badge">
-                    {t("Week {number}", { number: item.week })} ·{" "}
-                    {t("{minutes} minutes", { minutes: item.minutes })}
-                  </span>
-                  <p>{item.practice}</p>
-                </article>
+                <InterviewPracticeTask
+                  key={`${session.id}:${i}:${session.revision}`}
+                  item={item}
+                  progress={session.practice[String(i)]}
+                  busy={busy}
+                  onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
+                />
               ))}
               <h3>{t("Resources for your gaps")}</h3>
               {report.courses.length ? (

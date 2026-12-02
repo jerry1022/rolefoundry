@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApplicationError } from "../platform/errors";
-import { startSchema, saveSchema, type InterviewSession } from "./model";
+import { startSchema, saveSchema, practiceUpdateSchema, type InterviewSession } from "./model";
 import { buildReport } from "./report";
 import type { InterviewRepository, InterviewAnalyzer, InterviewCourses } from "./ports";
 const unavailable = () =>
@@ -22,6 +22,9 @@ export class InterviewService {
   }
   save(id: string, input: unknown) {
     return this.store.save(z.uuid().parse(id), saveSchema.parse(input));
+  }
+  practice(id: string, input: unknown) {
+    return this.store.practice(z.uuid().parse(id), practiceUpdateSchema.parse(input));
   }
   seal(id: string, revision: number) {
     return this.store.seal(z.uuid().parse(id), z.number().int().positive().parse(revision));

@@ -22,6 +22,7 @@ export const startSchema = z
     level: z.enum(["junior", "mid", "senior"]),
     weeklyHours: z.number().min(1).max(10),
     retakeOf: z.uuid().optional(),
+    roleContext: z.string().trim().max(4000).default(""),
   })
   .strict();
 export const saveSchema = z
@@ -67,7 +68,34 @@ export const reportSchema = z.object({
   generatedAt: z.string(),
 });
 export type InterviewReport = z.infer<typeof reportSchema>;
+export const practiceUpdateSchema = z
+  .object({
+    expectedRevision: z.number().int().positive(),
+    index: z.number().int().min(0).max(5),
+    evidenceUrl: z
+      .string()
+      .max(2000)
+      .refine((value) => {
+        if (!value) return true;
+        try {
+          const url = new URL(value);
+          return url.protocol === "https:" && !url.username && !url.password;
+        } catch {
+          return false;
+        }
+      }),
+    reviewed: z.boolean(),
+  })
+  .strict();
+export const practiceEntrySchema = z.object({
+  evidenceUrl: z.string(),
+  reviews: z.number().int().nonnegative(),
+  reviewedAt: z.string().nullable(),
+  nextDue: z.string().nullable(),
+});
 export const sessionSchema = z.object({
+  role_context: z.string().max(4000).default(""),
+  practice: z.record(z.string(), practiceEntrySchema).default({}),
   id: z.uuid(),
   locale: interviewLocale,
   level: z.enum(["junior", "mid", "senior"]),

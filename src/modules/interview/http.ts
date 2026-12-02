@@ -11,7 +11,7 @@ import {
   PublishedInterviewCourses,
   SupabaseInterviewRepository,
 } from "./adapters/supabase";
-import { startSchema, saveSchema } from "./model";
+import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
   const send = (data: unknown, status = 200) =>
@@ -54,6 +54,10 @@ export async function interviewHttp(request: Request, action: string[]) {
     }
     if (action.length === 2 && action[1] === "answers" && request.method === "PATCH")
       return send(await service.save(action[0], await readJsonBody(request, saveSchema, 180000)));
+    if (action.length === 2 && action[1] === "practice" && request.method === "PATCH")
+      return send(
+        await service.practice(action[0], await readJsonBody(request, practiceUpdateSchema)),
+      );
     if (action.length === 2 && action[1] === "finish" && request.method === "POST") {
       const input = await readJsonBody(
         request,

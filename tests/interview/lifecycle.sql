@@ -35,8 +35,21 @@ declare u uuid:=gen_random_uuid();other_user uuid:=gen_random_uuid();s jsonb;c j
  s:=public.interview_create('{"locale":"en","level":"mid","weeklyHours":1}', 'test-success-1');id:=(s->>'id')::uuid;
  perform public.interview_save(id,1,'{"project":"I built a test baseline."}');perform public.interview_seal(id,2);
  perform public.identity_grant_consent('interview','2026-12-01');c:=public.interview_claim(id,u);
- if not public.interview_settle(id,u,(c->>'token')::uuid,'{"feedback":{"reviews":[]}}','{}',null) then raise exception 'publish failed';end if;
+ if not public.interview_settle(id,u,(c->>'token')::uuid,'{"feedback":{"reviews":[]},"plan":[{"week":1,"practice":"Build a baseline"}]}','{}',null) then raise exception 'publish failed';end if;
  if public.interview_claim(id,u)->>'completed'<>'true' then raise exception 'completed claim not idempotent';end if;
+ -- Practice evidence is private, revision checked and protected against repeated review clicks.
+ s:=public.interview_find(id);
+ s:=public.interview_practice(id,jsonb_build_object('expectedRevision',s->'revision','index',0,'evidenceUrl','https://example.com/project','reviewed',true));
+ if s->'practice'->'0'->>'reviews'<>'1' or (s->'practice'->'0'->>'nextDue')::timestamptz<clock_timestamp()+interval '23 hours' then raise exception 'review schedule incorrect';end if;
+ begin perform public.interview_practice(id,jsonb_build_object('expectedRevision',s->'revision','index',0,'evidenceUrl','','reviewed',true));raise exception 'duplicate review accepted';exception when others then if sqlerrm<>'RF_CONFLICT' then raise;end if;end;
+ begin perform public.interview_practice(id,jsonb_build_object('expectedRevision',(s->>'revision')::integer-1,'index',0,'evidenceUrl','','reviewed',false));raise exception 'stale practice accepted';exception when others then if sqlerrm<>'RF_CONFLICT' then raise;end if;end;
+ begin perform public.interview_practice(id,jsonb_build_object('expectedRevision',s->'revision','index',0,'evidenceUrl','javascript:alert(1)','reviewed',false));raise exception 'unsafe evidence accepted';exception when others then if sqlerrm<>'RF_INVALID_INPUT' then raise;end if;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',other_user,'role','authenticated')::text,true);
+ begin perform public.interview_practice(id,jsonb_build_object('expectedRevision',s->'revision','index',0,'evidenceUrl','','reviewed',false));raise exception 'foreign practice accepted';exception when others then if sqlerrm<>'RF_NOT_FOUND' then raise;end if;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ s:=public.interview_create('{"locale":"en","level":"mid","weeklyHours":1,"roleContext":"Build a reliable RAG platform"}', 'context-create-1');
+ if s->>'role_context'<>'Build a reliable RAG platform' then raise exception 'missing role context';end if;
+ begin perform public.interview_create('{"locale":"en","level":"mid","weeklyHours":1,"roleContext":"Changed context"}', 'context-create-1');raise exception 'context idempotency accepted';exception when others then if sqlerrm<>'RF_CONFLICT' then raise;end if;end;
  -- Profile cascade removes both the transcript and its run metadata.
  delete from public.profiles where user_id=u;
  if exists(select 1 from public.interview_sessions where user_id=u) then raise exception 'profile cascade failed';end if;

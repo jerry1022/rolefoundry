@@ -1,12 +1,13 @@
 import type { InterviewSession, InterviewReport, Feedback } from "./model";
 import type { z } from "zod";
-import type { startSchema, saveSchema } from "./model";
+import type { startSchema, saveSchema, practiceUpdateSchema } from "./model";
 import type { courseSchema } from "../learning/model";
 export interface InterviewRepository {
   list(): Promise<InterviewSession[]>;
   find(id: string): Promise<InterviewSession>;
   create(input: z.infer<typeof startSchema>, key: string): Promise<InterviewSession>;
   save(id: string, input: z.infer<typeof saveSchema>): Promise<InterviewSession>;
+  practice(id: string, input: z.infer<typeof practiceUpdateSchema>): Promise<InterviewSession>;
   seal(id: string, revision: number): Promise<InterviewSession>;
   delete(id: string): Promise<void>;
   claim(

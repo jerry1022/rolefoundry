@@ -86,3 +86,64 @@ test("autosave preserves the latest edit and finish seals the saved revision", a
   expect(saves).toBeGreaterThanOrEqual(1);
   await expect(page.getByRole("button", { name: "Generate feedback", exact: true })).toBeDisabled();
 });
+
+test("a conflicting tab pauses autosave and keeps the unsaved draft recoverable", async ({
+  page,
+}) => {
+  test.skip(process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true", "Requires connected UI flag.");
+  const session = {
+    id: "00000000-0000-4000-8000-000000000001",
+    locale: "en",
+    level: "mid",
+    weekly_hours: 2,
+    revision: 2,
+    state: "active",
+    answers: { project: "Saved in another tab." },
+    report: null,
+    error_code: null,
+    attempts: 0,
+    retake_of: null,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+    lease_until: null,
+  };
+  let saves = 0;
+  await page.route("**/api/v1/interviews**", async (route) => {
+    if (route.request().method() === "PATCH") {
+      saves++;
+      await route.fulfill({
+        status: 409,
+        json: {
+          error: {
+            code: "RF_CONFLICT",
+            message: "The resource has changed. Please refresh and try again.",
+          },
+        },
+      });
+    } else
+      await route.fulfill({
+        json: {
+          data: route.request().url().includes(session.id)
+            ? session
+            : { sessions: [session], reportEnabled: false, recipients: [] },
+        },
+      });
+  });
+  await page.goto("/interviews/");
+  await page.getByRole("button", { name: "AI application engineering", exact: false }).click();
+  const answer = page.getByRole("textbox", { name: "Your answer", exact: true });
+  await answer.fill("My unsaved work in this tab.");
+  await expect(
+    page.getByRole("button", { name: "Retry saving answers", exact: true }),
+  ).toBeVisible();
+  await expect(answer).toHaveValue("My unsaved work in this tab.");
+  // Longer than the debounce verifies conflicts do not form an automatic request loop.
+  await page.waitForTimeout(1400);
+  expect(saves).toBe(1);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download unsaved answers", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe("interview-draft.json");
+  await page.getByText("Load the latest saved version", { exact: true }).click();
+  await page.getByRole("button", { name: "Replace with saved answers", exact: true }).click();
+  await expect(answer).toHaveValue("Saved in another tab.");
+});

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { interviewSpec, reportRequest, buildReport } from "../../src/modules/interview/report";
+import { nextPracticeActions } from "../../src/modules/interview/next-actions";
 import { sessionSchema } from "../../src/modules/interview/model";
 const session = sessionSchema.parse({
   id: "00000000-0000-4000-8000-000000000001",
@@ -61,6 +62,46 @@ describe("interview evidence and plan boundaries", () => {
     );
     expect(value.locale).toBe("ja");
     expect(JSON.stringify(value)).not.toContain("private@example.com");
+  });
+  it("treats the role as context rather than answer evidence", () => {
+    const value = reportRequest(
+      { ...session, role_context: "RAG engineer contact hiring@example.com" },
+      request.ownerId,
+      request.taskId,
+    );
+    expect(value.segments.find((segment) => segment.label === "job context")?.text).not.toContain(
+      "hiring@example.com",
+    );
+    expect(value.allowedRefs).not.toContain("target-role");
+    expect(
+      interviewSpec.verify!({ reviews: [{ ...review, answerRef: "target-role" }] }, value),
+    ).toBe(false);
+  });
+  it("shows only three due actions and defers future spaced reviews", () => {
+    const report = buildReport(
+      session,
+      { reviews: [review] },
+      [],
+      "lunaroute",
+      "test",
+      "2026-12-01T00:00:00Z",
+    );
+    const completed = {
+      ...session,
+      state: "completed" as const,
+      report,
+      practice: {
+        "0": { reviews: 1, reviewedAt: "2026-12-01", nextDue: "2026-12-02", evidenceUrl: "" },
+      },
+    };
+    expect(nextPracticeActions([completed], Date.parse("2026-12-01T12:00:00Z"))).toEqual([]);
+    expect(nextPracticeActions([completed], Date.parse("2026-12-03"))).toHaveLength(1);
+    const active = Array.from({ length: 5 }, (_, index) => ({
+      ...session,
+      id: String(index),
+      state: "active" as const,
+    }));
+    expect(nextPracticeActions(active, Date.now())).toHaveLength(3);
   });
   it("keeps practice within each week's budget without inventing courses", () => {
     const report = buildReport(

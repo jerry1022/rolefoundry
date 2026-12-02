@@ -100,4 +100,30 @@ export const interview = {
     "請先檢查並修正轉寫文字，再加入回答。加入後會隨面試紀錄儲存。",
   "Add transcript to answer": "將轉寫加入回答",
   "Answer space remaining: {count} characters": "回答剩餘空間：{count} 字元",
+  "Private evidence link (optional)": "私人實作證據連結（選填）",
+  "Use an HTTPS link without embedded credentials.": "請使用不含帳密的 HTTPS 連結。",
+  "Save evidence link": "儲存實作連結",
+  "Mark practice reviewed": "記錄已完成練習回顧",
+  "Practice reviews: {count}": "練習回顧次數：{count}",
+  "Next review: {date}": "下次回顧：{date}",
+  "Your next three practice actions": "接下來的三項練習",
+  "A focused queue from your saved interviews and due practice reviews.":
+    "根據已儲存的面試與到期的複習，安排下一步。",
+  "Review a practice task": "回顧一項練習任務",
+  "Target role or job description (optional)": "目標職位或職缺描述（選填）",
+  "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
+    "貼上公開的職缺需求，讓回饋更貼近目標。請移除個人與機密資訊。",
+  "Target role context": "目標職位情境",
+  "Relate your answer to this role where relevant. The job description is context, not evidence of your experience.":
+    "可以結合這個職位說明回答。職缺描述只提供情境，不代表你的實際經驗。",
+  "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.":
+    "實作連結保持私人。複習依序間隔 1、3、7、14 天；這是練習提醒，不是能力評分。",
+  "Autosave is paused. Your edits are still here. Save a copy before loading a newer version.":
+    "自動儲存已暫停，你的修改仍保留在此頁。載入新版本前請先下載副本。",
+  "Retry saving answers": "重試儲存回答",
+  "Download unsaved answers": "下載尚未儲存的回答",
+  "Load the latest saved version": "載入最新儲存版本",
+  "This replaces the edits on this page with the saved version. Download your draft first if you need it.":
+    "這會以已儲存版本取代此頁的修改。如需保留草稿，請先下載。",
+  "Replace with saved answers": "以已儲存回答取代",
 };
