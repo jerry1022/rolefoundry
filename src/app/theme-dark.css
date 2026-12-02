@@ -1002,3 +1002,9 @@
     border-radius: 24px;
   }
 }
+:root[data-theme="dark"] .command-dialog {
+  box-shadow: 0 24px 100px rgb(0 0 0 / 48%);
+}
+:root[data-theme="dark"] .command-dialog::backdrop {
+  background: rgb(16 36 29 / 60%);
+}
