@@ -94,6 +94,12 @@ export const practiceEntrySchema = z.object({
   nextDue: z.string().nullable(),
 });
 export const sessionSchema = z.object({
+  custom_questions: z
+    .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
+    .default({}),
+  coaching: z
+    .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
+    .default({}),
   role_context: z.string().max(4000).default(""),
   practice: z.record(z.string(), practiceEntrySchema).default({}),
   id: z.uuid(),

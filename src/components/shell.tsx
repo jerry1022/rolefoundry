@@ -39,6 +39,8 @@ import { PointerGlow } from "./ui/pointer-glow";
 
 const navigation = [
   { href: "/", label: msg("Overview"), icon: LayoutDashboard },
+  { href: "/workspace/", label: msg("Career command center"), icon: CircuitBoard },
+  { href: "/showcase/", label: msg("Portfolio showcase"), icon: PanelsTopLeft },
   { href: "/jobs/", label: msg("Discover roles"), icon: Compass },
   { href: "/skills/", label: msg("My skill profile"), icon: Target },
   { href: "/assessments/", label: msg("Skill check"), icon: Sparkles },
@@ -71,6 +73,9 @@ function ShellContent({ children }: { children: ReactNode }) {
   const [command, setCommand] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandDialog = useRef<HTMLDialogElement>(null);
+  // Keep the modal open through native link activation. Closing it during the
+  // click can cancel WebKit's default navigation; close after the route changes.
+  useEffect(() => setCommand(false), [path]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -157,7 +162,7 @@ function ShellContent({ children }: { children: ReactNode }) {
                   .includes(commandQuery.toLocaleLowerCase()),
               )
               .map((item) => (
-                <Link key={item.href} href={item.href} onClick={() => setCommand(false)}>
+                <Link prefetch={false} key={item.href} href={item.href}>
                   <item.icon size={18} aria-hidden="true" />
                   <span>{t(item.label)}</span>
                   <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
@@ -180,7 +185,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         // A closed off-canvas panel must not be reachable by Tab or screen readers.
         inert={offCanvas && !menu}
       >
-        <Link href="/" className="brand" onClick={() => setMenu(false)}>
+        <Link prefetch={false} href="/" className="brand" onClick={() => setMenu(false)}>
           <span className="brand-mark">
             <CircuitBoard size={23} strokeWidth={1.7} aria-hidden="true" />
           </span>
@@ -202,6 +207,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         <nav aria-label={t("Main navigation")}>
           {navigation.map((item) => (
             <Link
+              prefetch={false}
               key={item.href}
               href={item.href}
               onClick={() => setMenu(false)}
@@ -211,7 +217,9 @@ function ShellContent({ children }: { children: ReactNode }) {
               <item.icon size={19} />
               <span>{t(item.label)}</span>
               <span className="nav-trailing">
-                {item.href === "/learning/" && <span className="nav-count">{courses.length}</span>}
+                {!connected && item.href === "/learning/" && (
+                  <span className="nav-count">{courses.length}</span>
+                )}
                 {active(item.href) && <ChevronRight size={13} aria-hidden="true" />}
               </span>
             </Link>
@@ -230,11 +238,12 @@ function ShellContent({ children }: { children: ReactNode }) {
               <br />
               {t("A career that fits.")}
             </p>
-            <Link href="/learning/" onClick={() => setMenu(false)}>
+            <Link prefetch={false} href="/learning/" onClick={() => setMenu(false)}>
               {t("Find your next step")} <ArrowUpRight size={15} />
             </Link>
           </div>
           <Link
+            prefetch={false}
             className={`nav-item ${active("/architecture/") ? "active" : ""}`}
             href="/architecture/"
             onClick={() => setMenu(false)}
@@ -243,6 +252,7 @@ function ShellContent({ children }: { children: ReactNode }) {
             {t("Architecture")}
           </Link>
           <Link
+            prefetch={false}
             className={`nav-item ${active("/admin/") ? "active" : ""}`}
             href="/admin/"
             onClick={() => setMenu(false)}

@@ -1,3 +1,4 @@
+import { career } from "./career";
 import { interview } from "./interview";
 import { account } from "./account";
 import { admin } from "./admin";
@@ -25,6 +26,7 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const zhTWSections = {
+  career,
   interview,
   vocabulary,
   common,

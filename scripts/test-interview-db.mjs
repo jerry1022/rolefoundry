@@ -1,12 +1,28 @@
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-// Local-only rehearsal. Every schema and fixture mutation is rolled back.
-const migration = await readFile("supabase/migrations/20261201000000_mock_interviews.sql", "utf8");
-const extension = await readFile(
-  "supabase/migrations/20261201010000_interview_practice.sql",
-  "utf8",
-);
-const checks = await readFile("tests/interview/lifecycle.sql", "utf8");
+// Local-only rehearsal. Existing schemas are retained; all fixtures and any
+// pending feature migrations are rolled back. Never targets a remote database.
+const migrations = [
+  ["20261201000000_mock_interviews.sql", "to_regclass('public.interview_sessions') is null"],
+  [
+    "20261201010000_interview_practice.sql",
+    "not exists(select 1 from information_schema.columns where table_schema='public' and table_name='interview_sessions' and column_name='practice')",
+  ],
+  [
+    "20261203000000_interview_coaching.sql",
+    "not exists(select 1 from information_schema.columns where table_schema='public' and table_name='interview_sessions' and column_name='coaching')",
+  ],
+  ["20261203010000_profile_showcase.sql", "to_regclass('public.profile_showcases') is null"],
+  [
+    "20261203020000_interview_coaching_allowance.sql",
+    "not exists(select 1 from public.quota_policies where feature='interview' and effective_from='2026-11-30T00:00:00Z')",
+  ],
+];
+let input = "begin;\n";
+for (const [file, condition] of migrations)
+  input += `select ${condition} as needed \\gset\n\\if :needed\n${await readFile(`supabase/migrations/${file}`, "utf8")}\n\\endif\n`;
+input += await readFile("tests/interview/lifecycle.sql", "utf8");
+input += "\n" + (await readFile("tests/interview/career-workspace.sql", "utf8")) + "\nrollback;";
 const result = spawnSync(
   "docker",
   [
@@ -19,7 +35,7 @@ const result = spawnSync(
     "-v",
     "ON_ERROR_STOP=1",
   ],
-  { input: `begin;\n${migration}\n${extension}\n${checks}\nrollback;`, encoding: "utf8" },
+  { input, encoding: "utf8" },
 );
 process.stdout.write(result.stdout ?? "");
 process.stderr.write(result.stderr ?? "");

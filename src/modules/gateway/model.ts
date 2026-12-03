@@ -7,6 +7,7 @@ export const gatewayPurposes = [
   "assessment.short-answer",
   "resume.skill-extraction",
   "interview.report",
+  "interview.coach",
 ] as const;
 export type GatewayPurpose = (typeof gatewayPurposes)[number];
 

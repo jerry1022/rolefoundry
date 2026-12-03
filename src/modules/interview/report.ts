@@ -65,7 +65,16 @@ export function reportRequest(
         ? [{ ref: "target-role", label: "job context", text: minimizeText(session.role_context) }]
         : []),
       ...answers.flatMap(([ref, text]) => [
-        { ref: `${ref}-question`, label: "question", text: promptFor(session.locale, ref) ?? "" },
+        {
+          ref: `${ref}-question`,
+          label: "question",
+          text:
+            (ref.endsWith("-followup")
+              ? session.coaching[ref.replace(/-followup$/, "")]?.prompt
+              : session.custom_questions[ref]?.prompt) ??
+            promptFor(session.locale, ref) ??
+            "",
+        },
         { ref, label: "answer", text: minimizeText(text) },
       ]),
     ],

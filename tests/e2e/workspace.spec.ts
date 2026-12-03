@@ -84,6 +84,8 @@ test("all workspace routes render without client errors", async ({ page }) => {
     "/architecture/",
     "/account/",
     "/dictionary/",
+    "/workspace/",
+    "/showcase/",
   ]) {
     await page.goto(route);
     await expect(page.locator("h1")).toBeVisible();
@@ -187,6 +189,8 @@ test("mobile routes fit the viewport and navigation works", async ({ page }) => 
     "/architecture/",
     "/account/",
     "/dictionary/",
+    "/workspace/",
+    "/showcase/",
   ]) {
     await page.goto(route);
     await expect(page.locator("h1")).toBeVisible();
@@ -330,12 +334,14 @@ test("demo routes meet WCAG 2.1 AA in light and dark themes and all three langua
     "/architecture/",
     "/account/",
     "/dictionary/",
+    "/workspace/",
+    "/showcase/",
     "/admin/",
   ];
   const cases = [
     ...routes.map((route) => ({ route, theme: "light", locale: "en" })),
     ...routes.map((route) => ({ route, theme: "dark", locale: "en" })),
-    ...["/", "/jobs/", "/learning/"].flatMap((route) => [
+    ...["/", "/jobs/", "/learning/", "/workspace/", "/showcase/"].flatMap((route) => [
       { route, theme: "light", locale: "zh-TW" },
       { route, theme: "dark", locale: "zh-TW" },
       { route, theme: "light", locale: "ja" },

@@ -17,6 +17,7 @@ const windowLabels: Record<UsageWindow, string> = {
   30: msg("30 days"),
 };
 const purposeLabels: Record<UsageReport["purposes"][number]["purpose"], string> = {
+  "interview.coach": msg("Interview coaching"),
   "interview.report": msg("Mock interview feedback"),
   "resume.wording": msg("Resume wording"),
   "matching.semantic-rank": msg("Semantic ordering"),

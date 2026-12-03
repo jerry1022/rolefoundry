@@ -12,6 +12,8 @@ import {
   SupabaseInterviewRepository,
 } from "./adapters/supabase";
 import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
+import { coachingInput } from "./coaching";
+import { coachInterview } from "./adapters/coaching";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
   const send = (data: unknown, status = 200) =>
@@ -22,18 +24,27 @@ export async function interviewHttp(request: Request, action: string[]) {
     const actor = await identity.service.currentActor();
     const privileged = identity.privileged();
     const runtime = gatewayRuntimeFromEnvironment(privileged);
+    const policy = parseGatewayPolicy(process.env.ROLEFOUNDRY_AI_POLICY);
+    let approvals: ReturnType<typeof identity.service.policies> | undefined;
+    const approvedRecipients = async (purpose: "interview.report" | "interview.coach") => {
+      const route = policy.routes[purpose];
+      if (!route || !runtime.enabled(purpose)) return false;
+      const approved =
+        (await (approvals ??= identity.service.policies())).find((p) => p.purpose === "interview")
+          ?.recipients ?? [];
+      return routeRecipients(route).every((recipient) => approved.includes(recipient));
+    };
     const service = new InterviewService(
       new SupabaseInterviewRepository(identity.client, privileged),
       new GatewayInterviewAnalyzer(runtime),
       new PublishedInterviewCourses(identity.client),
     );
     if (action.length === 0 && request.method === "GET") {
-      const route = parseGatewayPolicy(process.env.ROLEFOUNDRY_AI_POLICY).routes[
-        "interview.report"
-      ];
+      const route = policy.routes["interview.report"];
       return send({
         sessions: await service.list(),
-        reportEnabled: service.enabled(),
+        reportEnabled: service.enabled() && (await approvedRecipients("interview.report")),
+        coachingEnabled: await approvedRecipients("interview.coach"),
         recipients: route ? routeRecipients(route) : [],
       });
     }
@@ -48,6 +59,23 @@ export async function interviewHttp(request: Request, action: string[]) {
     if (!z.uuid().safeParse(action[0]).success)
       throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
     if (action.length === 1 && request.method === "GET") return send(await service.find(action[0]));
+    if (action.length === 2 && action[1] === "coach" && request.method === "POST") {
+      if (!(await approvedRecipients("interview.coach")))
+        throw new ApplicationError(
+          "RF_NOT_CONFIGURED",
+          503,
+          "This service is not configured for this deployment.",
+        );
+      await coachInterview(
+        privileged,
+        runtime,
+        action[0],
+        actor.userId,
+        await readJsonBody(request, coachingInput),
+        AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
+      );
+      return send(await service.find(action[0]));
+    }
     if (action.length === 1 && request.method === "DELETE") {
       await service.delete(action[0]);
       return send({ deleted: true });
@@ -66,6 +94,12 @@ export async function interviewHttp(request: Request, action: string[]) {
       return send(await service.seal(action[0], input.expectedRevision));
     }
     if (action.length === 2 && action[1] === "report" && request.method === "POST") {
+      if (!(await approvedRecipients("interview.report")))
+        throw new ApplicationError(
+          "RF_NOT_CONFIGURED",
+          503,
+          "This service is not configured for this deployment.",
+        );
       await readJsonBody(request, z.object({}).strict());
       return send(
         await service.report(

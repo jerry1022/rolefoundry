@@ -4,6 +4,8 @@ import Link from "next/link";
 import { InterviewPracticeTask } from "./practice-task";
 import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
+import { InterviewGrowth } from "./growth";
+import { ReportProgress } from "./report-progress";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -21,6 +23,7 @@ const request = createBrowserTransport();
 const listing = z.object({
   sessions: z.array(sessionSchema),
   reportEnabled: z.boolean(),
+  coachingEnabled: z.boolean().default(false),
   recipients: z.array(z.string()),
 });
 export function InterviewWorkspace() {
@@ -35,11 +38,13 @@ export function InterviewWorkspace() {
   const [roleContext, setRoleContext] = useState("");
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(false);
+  const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
@@ -56,10 +61,12 @@ export function InterviewWorkspace() {
       ),
     [t],
   );
+  const deepLinkOpened = useRef(false);
   const refresh = useCallback(async () => {
     const data = listing.parse((await request("interviews")).data);
     setSessions(data.sessions);
     setEnabled(data.reportEnabled);
+    setCoachingEnabled(data.coachingEnabled);
     setRecipients(data.recipients);
     setReady(true);
   }, []);
@@ -75,6 +82,13 @@ export function InterviewWorkspace() {
     setSaveBlocked(false);
     setError("");
   };
+  useEffect(() => {
+    if (deepLinkOpened.current || !sessions.length) return;
+    const id = new URLSearchParams(window.location.search).get("session");
+    const value = sessions.find((item) => item.id === id);
+    deepLinkOpened.current = true;
+    if (value) open(value);
+  }, [sessions]);
   const flush = useCallback(async () => {
     if (inFlight.current) await inFlight.current;
     const current = latest.current;
@@ -176,11 +190,16 @@ export function InterviewWorkspace() {
     await refresh();
   };
   const generate = async () => {
-    const value = sessionSchema.parse(
-      (await request(`interviews/${session!.id}/report`, { method: "POST", body: {} })).data,
-    );
-    open(value);
-    await refresh();
+    setGenerating(true);
+    try {
+      const value = sessionSchema.parse(
+        (await request(`interviews/${session!.id}/report`, { method: "POST", body: {} })).data,
+      );
+      open(value);
+      await refresh();
+    } finally {
+      setGenerating(false);
+    }
   };
   const savePractice = async (itemIndex: number, evidenceUrl: string, reviewed: boolean) => {
     const current = latest.current.session!;
@@ -196,7 +215,26 @@ export function InterviewWorkspace() {
     await refresh();
   };
   const nextActions = nextPracticeActions(sessions, Date.now());
-  const qs = questions(session?.locale ?? language);
+  const qs = questions(session?.locale ?? language).map((question) => ({
+    ...question,
+    prompt: session?.custom_questions[question.id]?.prompt ?? question.prompt,
+    followup: session?.coaching[question.id]?.prompt ?? question.followup,
+  }));
+  const coach = async (kind: "questions" | "followup") => {
+    await flush();
+    const current = latest.current.session!;
+    const updated = sessionSchema.parse(
+      (
+        await request(`interviews/${current.id}/coach`, {
+          method: "POST",
+          body: { expectedRevision: current.revision, kind, question: qs[index].id },
+        })
+      ).data,
+    );
+    setSession(updated);
+    latest.current.session = updated;
+    await refresh();
+  };
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
@@ -233,6 +271,7 @@ export function InterviewWorkspace() {
           </button>
         </div>
       )}
+      {!session && sessions.length > 0 && <InterviewGrowth sessions={sessions} onOpen={open} />}
       {!connected && (
         <div className="notice">
           <h2>{t("Explore the interview questions")}</h2>
@@ -401,6 +440,38 @@ export function InterviewWorkspace() {
                 </p>
               </details>
             )}
+            {session.state === "active" && coachingEnabled && (
+              <div className="notice">
+                <p>
+                  {t(
+                    "AI coaching uses one interview allowance per request. Review consent before sending.",
+                  )}
+                </p>
+                <Link href="/account/">{t("Review interview consent and allowance")}</Link>
+                {session.role_context.trim().length >= 12 &&
+                  Object.keys(session.answers).length === 0 &&
+                  Object.keys(session.custom_questions).length === 0 && (
+                    <button
+                      className="button secondary"
+                      disabled={busy || saving || dirty}
+                      onClick={() => void work(() => coach("questions"))}
+                    >
+                      {t("Create questions for this role")}
+                    </button>
+                  )}
+                {!session.coaching[q.id] &&
+                  !answers[`${q.id}-followup`] &&
+                  (answers[q.id]?.trim().length ?? 0) >= 4 && (
+                    <button
+                      className="button secondary"
+                      disabled={busy || saving}
+                      onClick={() => void work(() => coach("followup"))}
+                    >
+                      {busy ? t("Analyzing your answers…") : t("Ask an answer-specific follow-up")}
+                    </button>
+                  )}
+              </div>
+            )}
             {session.state === "active" ? (
               <>
                 <label className="sr-only" htmlFor="interview-answer">
@@ -492,6 +563,16 @@ export function InterviewWorkspace() {
                 />
                 <details key={q.id}>
                   <summary>{t("Optional follow-up")}</summary>
+                  {session.coaching[q.id] && (
+                    <div className="interview-coach">
+                      <h3>{t("Answer coach")}</h3>
+                      <blockquote>{session.coaching[q.id].quote}</blockquote>
+                      <p>{session.coaching[q.id].hint}</p>
+                      <p className="muted">
+                        {t("Use your own experience. Clearly label hypothetical examples.")}
+                      </p>
+                    </div>
+                  )}
                   <label htmlFor="interview-followup">{q.followup}</label>
                   <textarea
                     disabled={busy}
@@ -555,6 +636,7 @@ export function InterviewWorkspace() {
                       {t("AI recipients")}: {recipients.join(", ") || t("Not configured")}
                     </p>
                     <Link href="/account/">{t("Review interview consent and allowance")}</Link>
+                    {generating && <ReportProgress />}
                     <button
                       className="button primary"
                       disabled={
