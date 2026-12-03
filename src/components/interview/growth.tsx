@@ -3,7 +3,7 @@ import "../career/styles.css";
 import { useState } from "react";
 import { useI18n, msg } from "@/lib/i18n";
 import type { InterviewSession } from "@/modules/interview/model";
-import { questions } from "@/modules/interview/questions";
+import { sessionQuestions } from "@/modules/interview/questions";
 
 export function InterviewGrowth({
   sessions,
@@ -35,6 +35,8 @@ export function InterviewGrowth({
           <li key={s.id}>
             <button className="button secondary" onClick={() => onOpen(s)}>
               {fmt.date(s.created_at)} · {s.level} · {s.locale}
+              {" · "}
+              {t("Question set {number}", { number: s.question_form + 1 })}
             </button>
             <p>
               {t("{count} answers reviewed", { count: s.report!.feedback.reviews.length })} ·{" "}
@@ -79,7 +81,7 @@ export function InterviewGrowth({
               )}
             </p>
           )}
-          {questions(last.locale).map((q) => (
+          {sessionQuestions(last).map((q) => (
             <details key={q.id}>
               <summary>{q.prompt}</summary>
               <div className="growth-comparison">
@@ -88,10 +90,7 @@ export function InterviewGrowth({
                   return (
                     <article key={`${s.id}:${i}`}>
                       <h3>{t(i === 0 ? "Earlier transcript" : "Later transcript")}</h3>
-                      <p>
-                        {s.custom_questions[q.id]?.prompt ??
-                          questions(s.locale).find((item) => item.id === q.id)?.prompt}
-                      </p>
+                      <p>{sessionQuestions(s).find((item) => item.id === q.id)?.prompt}</p>
                       <blockquote className="interview-transcript">
                         {s.answers[q.id] || t("Not enough evidence")}
                       </blockquote>

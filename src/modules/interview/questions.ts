@@ -1,4 +1,5 @@
-import type { InterviewLocale, QuestionId } from "./model";
+import type { InterviewLocale, QuestionId, InterviewSession } from "./model";
+import { variantPrompts } from "./question-variants";
 /** Versioned engineering practice prompts. No uncalibrated ability scores are assigned. */
 export const interviewVersion = "engineering-v1";
 export const skillForQuestion: Record<QuestionId, string> = {
@@ -76,12 +77,25 @@ const prompts: Record<InterviewLocale, Record<QuestionId, [string, string]>> = {
     ],
   },
 };
-export function questions(locale: InterviewLocale) {
-  return Object.entries(prompts[locale]).map(([id, [prompt, followup]]) => ({
+export function questions(locale: InterviewLocale, form: 0 | 1 | 2 = 0) {
+  const selected = form === 0 ? prompts[locale] : variantPrompts[locale][form];
+  return Object.entries(selected).map(([id, [prompt, followup]]) => ({
     id: id as QuestionId,
     prompt,
     followup,
     skill: skillForQuestion[id as QuestionId],
+  }));
+}
+/** Prefer the immutable session snapshot. Legacy sessions retain the original form. */
+export function sessionQuestions(session: InterviewSession) {
+  const snapshot =
+    session.question_set.length === 5
+      ? session.question_set
+      : questions(session.locale, session.question_form as 0 | 1 | 2);
+  return snapshot.map((question) => ({
+    ...question,
+    prompt: session.custom_questions[question.id]?.prompt ?? question.prompt,
+    followup: session.coaching[question.id]?.prompt ?? question.followup,
   }));
 }
 export function promptFor(locale: InterviewLocale, ref: string) {

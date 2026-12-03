@@ -22,9 +22,14 @@ export const startSchema = z
     level: z.enum(["junior", "mid", "senior"]),
     weeklyHours: z.number().min(1).max(10),
     retakeOf: z.uuid().optional(),
+    retakeMode: z.enum(["same", "alternate"]).default("same"),
     roleContext: z.string().trim().max(4000).default(""),
   })
-  .strict();
+  .strict()
+  .refine((input) => input.retakeMode !== "alternate" || Boolean(input.retakeOf), {
+    message: "A different set requires a previous interview.",
+    path: ["retakeMode"],
+  });
 export const saveSchema = z
   .object({ expectedRevision: z.number().int().positive(), answers: answersSchema })
   .strict();
@@ -94,6 +99,22 @@ export const practiceEntrySchema = z.object({
   nextDue: z.string().nullable(),
 });
 export const sessionSchema = z.object({
+  question_form: z.number().int().min(0).max(2).default(0),
+  retake_mode: z.enum(["initial", "same", "alternate"]).default("initial"),
+  question_set: z
+    .array(
+      z.object({
+        id: z.enum(questionIds),
+        prompt: z.string(),
+        followup: z.string(),
+        skill: z.string(),
+      }),
+    )
+    .refine(
+      (items) =>
+        items.length === 0 || (items.length === 5 && new Set(items.map((q) => q.id)).size === 5),
+    )
+    .default([]),
   custom_questions: z
     .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
     .default({}),

@@ -1,4 +1,10 @@
 export const career = {
+  "Question set {number}": "題組 {number}",
+  "These questions cover the same skill areas with different scenarios. Difficulty varies; use the comparison to reflect on your reasoning.":
+    "這些題目涵蓋相同能力，但使用不同情境。難度可能不同，請透過比較檢視自己的推理。",
+  "Practice again starts a different question set and keeps your language, level and target role.":
+    "再次練習會使用不同題組，保留原本的語言、職級與目標職缺。",
+  "Repeat core questions": "重做原核心題",
   "Withdraw published showcase": "撤下公開展示頁",
   "AI is reviewing your submitted answers and checking references.":
     "AI 正在檢視已提交的回答並檢查引用。",

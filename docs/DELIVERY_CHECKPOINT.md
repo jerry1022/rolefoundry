@@ -49,3 +49,12 @@ configured server-side, with recipient approval checked before quota reservation
 No actual hosted owner sign-in, first crawl or stored production report is claimed.
 The latest read-only audit still shows zero verified users/profiles. The pending
 question asks whether the owner received the email and could sign in.
+
+## Item-by-item continuation
+
+The prior career-workspace release at `7ea9c90` passed all jobs in GitHub run
+`47010765255` and deployed as `dpl_GwHXbdb4zhtpPpujuwPvJNdUPu3U`.
+The user then requested one completed item per compaction checkpoint and continued
+work afterwards. [Continuation checkpoint](CONTINUATION.md) describes the parallel
+interview-form item, validation and the next work. This environment cannot directly
+invoke compact; a saved handoff must not be represented as actual compaction.

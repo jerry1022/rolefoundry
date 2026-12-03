@@ -3,7 +3,7 @@ import type { GatewayRequest } from "../gateway/model";
 import type { OutputSpec } from "../gateway/service";
 import type { InterviewSession } from "./model";
 import { questionIds } from "./model";
-import { questions } from "./questions";
+import { sessionQuestions } from "./questions";
 import { minimizeText } from "../gateway/prompt";
 
 export const coachingInput = z
@@ -88,8 +88,7 @@ export function coachingRequest(
   ownerId: string,
   taskId: string,
 ): GatewayRequest {
-  const base = questions(session.locale).find((q) => q.id === input.question)!;
-  const prompt = session.custom_questions[input.question]?.prompt ?? base.prompt;
+  const prompt = sessionQuestions(session).find((q) => q.id === input.question)!.prompt;
   return {
     taskId,
     ownerId,

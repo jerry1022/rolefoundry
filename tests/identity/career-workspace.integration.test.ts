@@ -13,6 +13,7 @@ it("enforces coaching leases and showcase revocation in the actual database", as
   try {
     await client.query("begin");
     await client.query(await readFile("tests/interview/career-workspace.sql", "utf8"));
+    await client.query(await readFile("tests/interview/retakes.sql", "utf8"));
     const result = await client.query(`select
       has_table_privilege('anon','public.profile_showcases','select') as table_read,
       has_function_privilege('anon','public.profile_showcase_read()','execute') as private_read,

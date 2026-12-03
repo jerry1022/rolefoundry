@@ -1,4 +1,10 @@
 export const career = {
+  "Question set {number}": "質問セット {number}",
+  "These questions cover the same skill areas with different scenarios. Difficulty varies; use the comparison to reflect on your reasoning.":
+    "同じスキル領域を異なる状況で練習します。難易度は異なる場合があります。比較して自分の考え方を振り返りましょう。",
+  "Practice again starts a different question set and keeps your language, level and target role.":
+    "再練習では言語、レベル、対象の求人を保ちながら別の質問セットを使います。",
+  "Repeat core questions": "元の主要な質問を繰り返す",
   "Withdraw published showcase": "ポートフォリオの公開を取り消す",
   "AI is reviewing your submitted answers and checking references.":
     "AI が提出した回答と引用を確認しています。",

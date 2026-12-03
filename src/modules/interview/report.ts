@@ -8,7 +8,7 @@ import {
   type InterviewSession,
   type InterviewReport,
 } from "./model";
-import { promptFor, skillForQuestion } from "./questions";
+import { sessionQuestions, skillForQuestion } from "./questions";
 import { courseSchema } from "../learning/model";
 type Course = z.infer<typeof courseSchema>;
 
@@ -52,6 +52,7 @@ export function reportRequest(
   taskId: string,
 ): GatewayRequest {
   const answers = Object.entries(session.answers).filter(([, a]) => a.trim().length >= 4);
+  const prompts = sessionQuestions(session);
   return {
     taskId,
     ownerId,
@@ -68,12 +69,10 @@ export function reportRequest(
         {
           ref: `${ref}-question`,
           label: "question",
-          text:
-            (ref.endsWith("-followup")
-              ? session.coaching[ref.replace(/-followup$/, "")]?.prompt
-              : session.custom_questions[ref]?.prompt) ??
-            promptFor(session.locale, ref) ??
-            "",
+          text: (() => {
+            const q = prompts.find((q) => q.id === ref.replace(/-followup$/, ""));
+            return (ref.endsWith("-followup") ? q?.followup : q?.prompt) ?? "";
+          })(),
         },
         { ref, label: "answer", text: minimizeText(text) },
       ]),

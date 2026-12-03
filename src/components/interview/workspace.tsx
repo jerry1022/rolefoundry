@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { createBrowserTransport } from "@/modules/platform/browser-http";
 import { ApplicationError } from "@/modules/platform/errors";
-import { questions } from "@/modules/interview/questions";
+import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
   sessionSchema,
   type InterviewSession,
@@ -48,6 +48,7 @@ export function InterviewWorkspace() {
   const [recipients, setRecipients] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
+  const retakeKeys = useRef(new Map<string, string>());
   const latest = useRef({ session, answers });
   latest.current = { session, answers };
   const saved = useRef("{}");
@@ -155,20 +156,27 @@ export function InterviewWorkspace() {
       setBusy(false);
     }
   };
-  const start = async (retake?: InterviewSession) => {
+  const start = async (
+    retake?: InterviewSession,
+    retakeMode: "same" | "alternate" = "alternate",
+  ) => {
     const body = {
       locale: retake?.locale ?? language,
       level: retake?.level ?? level,
       weeklyHours: retake?.weekly_hours ?? hours,
       roleContext: retake?.role_context ?? roleContext,
-      ...(retake ? { retakeOf: retake.id } : {}),
+      ...(retake ? { retakeOf: retake.id, retakeMode } : {}),
     };
-    const key = retake ? crypto.randomUUID() : createKey;
+    const requestScope = retake ? `${retake.id}:${retakeMode}` : null;
+    if (requestScope && !retakeKeys.current.has(requestScope))
+      retakeKeys.current.set(requestScope, crypto.randomUUID());
+    const key = requestScope ? retakeKeys.current.get(requestScope)! : createKey;
     open(
       sessionSchema.parse(
         (await request("interviews", { method: "POST", body, idempotencyKey: key })).data,
       ),
     );
+    if (requestScope) retakeKeys.current.delete(requestScope);
     setCreateKey(crypto.randomUUID());
     await refresh();
   };
@@ -215,11 +223,7 @@ export function InterviewWorkspace() {
     await refresh();
   };
   const nextActions = nextPracticeActions(sessions, Date.now());
-  const qs = questions(session?.locale ?? language).map((question) => ({
-    ...question,
-    prompt: session?.custom_questions[question.id]?.prompt ?? question.prompt,
-    followup: session?.coaching[question.id]?.prompt ?? question.followup,
-  }));
+  const qs = session ? sessionQuestions(session) : questions(language);
   const coach = async (kind: "questions" | "followup") => {
     await flush();
     const current = latest.current.session!;
@@ -429,6 +433,16 @@ export function InterviewWorkspace() {
           <section className="panel interview-conversation" aria-busy={busy}>
             <p className="eyebrow">{t("QUESTION {number} OF 5", { number: index + 1 })}</p>
             <h2>{q.prompt}</h2>
+            <p className="badge">
+              {t("Question set {number}", { number: (session.question_form ?? 0) + 1 })}
+            </p>
+            {session.retake_mode === "alternate" && (
+              <p className="muted">
+                {t(
+                  "These questions cover the same skill areas with different scenarios. Difficulty varies; use the comparison to reflect on your reasoning.",
+                )}
+              </p>
+            )}
             {session.role_context && (
               <details>
                 <summary>{t("Target role context")}</summary>
@@ -801,6 +815,18 @@ export function InterviewWorkspace() {
               >
                 <RotateCcw size={16} />
                 {t("Practice again")}
+              </button>
+              <p className="muted">
+                {t(
+                  "Practice again starts a different question set and keeps your language, level and target role.",
+                )}
+              </p>
+              <button
+                className="button secondary"
+                disabled={busy}
+                onClick={() => void work(() => start(session, "same"))}
+              >
+                {t("Repeat core questions")}
               </button>
             </section>
           )}
