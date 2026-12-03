@@ -1,0 +1,141 @@
+import { z } from "zod";
+export const interviewLocale = z.enum(["en", "zh-TW", "ja"]);
+export type InterviewLocale = z.infer<typeof interviewLocale>;
+export const questionIds = [
+  "project",
+  "retrieval",
+  "evaluation",
+  "safety",
+  "collaboration",
+] as const;
+export type QuestionId = (typeof questionIds)[number];
+export const answerId = z.enum(
+  questionIds.flatMap((id) => [id, `${id}-followup`]) as [string, ...string[]],
+);
+export const answersSchema = z.record(
+  z.string().refine((value) => answerId.safeParse(value).success),
+  z.string().trim().max(4000),
+);
+export const startSchema = z
+  .object({
+    locale: interviewLocale,
+    level: z.enum(["junior", "mid", "senior"]),
+    weeklyHours: z.number().min(1).max(10),
+    retakeOf: z.uuid().optional(),
+    retakeMode: z.enum(["same", "alternate"]).default("same"),
+    roleContext: z.string().trim().max(4000).default(""),
+  })
+  .strict()
+  .refine((input) => input.retakeMode !== "alternate" || Boolean(input.retakeOf), {
+    message: "A different set requires a previous interview.",
+    path: ["retakeMode"],
+  });
+export const saveSchema = z
+  .object({ expectedRevision: z.number().int().positive(), answers: answersSchema })
+  .strict();
+export const reviewSchema = z
+  .object({
+    answerRef: z.string().max(40),
+    quote: z.string().min(1).max(600),
+    strength: z.string().min(1).max(800).nullable(),
+    improvement: z.string().min(1).max(800).nullable(),
+    practice: z.string().min(1).max(800).nullable(),
+  })
+  .strict();
+export const feedbackSchema = z.object({ reviews: z.array(reviewSchema).min(1).max(10) }).strict();
+export type Feedback = z.infer<typeof feedbackSchema>;
+export const recommendationSchema = z.object({
+  id: z.uuid(),
+  versionId: z.uuid(),
+  title: z.string(),
+  url: z.url(),
+  skill: z.string(),
+  language: z.string().nullable(),
+  minutes: z.number().int().positive(),
+});
+export const reportSchema = z.object({
+  feedback: feedbackSchema,
+  courses: z.array(recommendationSchema).max(3),
+  plan: z
+    .array(
+      z.object({
+        week: z.number().int().min(1).max(2),
+        answerRef: z.string(),
+        practice: z.string(),
+        minutes: z.number().int().positive(),
+        courseId: z.uuid().nullable(),
+      }),
+    )
+    .max(6),
+  provider: z.string(),
+  model: z.string(),
+  templateVersion: z.literal("interview-report-v1"),
+  generatedAt: z.string(),
+});
+export type InterviewReport = z.infer<typeof reportSchema>;
+export const practiceUpdateSchema = z
+  .object({
+    expectedRevision: z.number().int().positive(),
+    index: z.number().int().min(0).max(5),
+    evidenceUrl: z
+      .string()
+      .max(2000)
+      .refine((value) => {
+        if (!value) return true;
+        try {
+          const url = new URL(value);
+          return url.protocol === "https:" && !url.username && !url.password;
+        } catch {
+          return false;
+        }
+      }),
+    reviewed: z.boolean(),
+  })
+  .strict();
+export const practiceEntrySchema = z.object({
+  evidenceUrl: z.string(),
+  reviews: z.number().int().nonnegative(),
+  reviewedAt: z.string().nullable(),
+  nextDue: z.string().nullable(),
+});
+export const sessionSchema = z.object({
+  question_form: z.number().int().min(0).max(2).default(0),
+  retake_mode: z.enum(["initial", "same", "alternate"]).default("initial"),
+  question_set: z
+    .array(
+      z.object({
+        id: z.enum(questionIds),
+        prompt: z.string(),
+        followup: z.string(),
+        skill: z.string(),
+      }),
+    )
+    .refine(
+      (items) =>
+        items.length === 0 || (items.length === 5 && new Set(items.map((q) => q.id)).size === 5),
+    )
+    .default([]),
+  custom_questions: z
+    .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
+    .default({}),
+  coaching: z
+    .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
+    .default({}),
+  role_context: z.string().max(4000).default(""),
+  practice: z.record(z.string(), practiceEntrySchema).default({}),
+  id: z.uuid(),
+  locale: interviewLocale,
+  level: z.enum(["junior", "mid", "senior"]),
+  weekly_hours: z.number(),
+  revision: z.number().int().positive(),
+  state: z.enum(["active", "sealed", "generating", "completed"]),
+  answers: answersSchema,
+  report: reportSchema.nullable(),
+  error_code: z.string().nullable(),
+  attempts: z.number().int(),
+  retake_of: z.uuid().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  lease_until: z.string().nullable(),
+});
+export type InterviewSession = z.infer<typeof sessionSchema>;

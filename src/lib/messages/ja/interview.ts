@@ -1,0 +1,132 @@
+export const interview = {
+  "Quick navigation": "クイックナビゲーション",
+  "Find a workspace page": "ワークスペースのページを検索",
+  "Mock interview feedback": "模擬面接のフィードバック",
+  "interview feedback": "面接フィードバック",
+  "PRACTICE WITH PURPOSE": "目的を持って練習",
+  "Mock interview": "模擬面接",
+  "Turn your answers into a focused practice plan. Five core questions, optional follow-ups, and evidence-linked AI feedback.":
+    "回答を具体的な練習計画へ。5つの基本質問、任意の追加質問、回答に基づく AI フィードバック。",
+  "Your next conversation starts here.": "次の対話はここから。",
+  "AI application engineering · 15–20 minutes · text practice":
+    "AI アプリ開発 · 15〜20分 · テキスト練習",
+  "Pause and return anytime": "いつでも中断して再開",
+  Reload: "再読み込み",
+  "Explore the interview questions": "面接の質問を見る",
+  "Private interviews and AI reports require a configured sign-in service. This preview does not save answers or generate a report.":
+    "非公開の面接と AI レポートにはログインが必要です。このプレビューでは回答の保存やレポートの生成は行いません。",
+  "Loading interviews…": "面接を読み込み中…",
+  "MAKE IT YOURS": "自分に合った練習",
+  "Prepare your practice": "練習の準備",
+  "Interview language": "面接の言語",
+  "Experience level": "経験レベル",
+  Junior: "初級",
+  "Weekly practice hours": "週の練習時間",
+  "Only your submitted answers are analyzed. Skip questions freely; missing evidence is never scored as zero.":
+    "提出済みの回答だけを分析します。質問はスキップできます。証拠の不足を0点とは評価しません。",
+  "Starting…": "開始中…",
+  "Start practice": "練習を開始",
+  "Your conversation": "あなたの対話",
+  "{count} answers saved": "{count} 件の回答を保存済み",
+  "Interview questions": "面接の質問",
+  "Keep personal contact details and confidential employer information out of your answers.":
+    "個人の連絡先や勤務先の機密情報を回答に含めないでください。",
+  "Interview history": "面接履歴",
+  "QUESTION {number} OF 5": "全5問中の第 {number} 問",
+  "Your answer": "あなたの回答",
+  "Describe your reasoning, tradeoffs and a concrete example…":
+    "考え方、トレードオフ、具体例を説明してください…",
+  "Saving…": "保存中…",
+  "Unsaved changes": "未保存の変更",
+  "All answers saved": "すべての回答を保存済み",
+  "Optional follow-up": "任意の追加質問",
+  "Save and next question": "保存して次の質問へ",
+  "Finish and review": "終了して確認",
+  "Finishing seals this transcript. You can generate feedback now or return later.":
+    "終了すると回答が確定します。今すぐ、または後でフィードバックを生成できます。",
+  "Not enough evidence": "証拠が不十分",
+  "Your transcript is ready": "回答記録の準備ができました",
+  "AI feedback uses your submitted answers and may be inaccurate. It is not a hiring prediction or a certified skill score.":
+    "AI フィードバックには誤りが含まれる場合があります。採用予測や認定スコアではありません。",
+  "Not configured": "未設定",
+  "Review interview consent and allowance": "面接分析への同意と利用枠を確認",
+  "Analyzing your answers…": "回答を分析中…",
+  "Generate feedback": "フィードバックを生成",
+  "AI reporting is not configured. Your transcript remains saved.":
+    "AI レポートは未設定です。回答記録は保存されています。",
+  "Report generation did not complete. Your answers are safe; retry when the service is available.":
+    "レポートの生成が完了しませんでした。回答は保存されています。サービス復旧後に再試行できます。",
+  "TURN INSIGHT INTO ACTION": "気づきを行動へ",
+  "Your practice report": "練習レポート",
+  "Formative AI feedback, grounded in your submitted answers. Review suggestions critically; no ability score is assigned.":
+    "提出した回答に基づく練習用 AI フィードバックです。提案を吟味してください。能力の採点は行いません。",
+  "Observed strength": "確認できた強み",
+  "What to strengthen": "強化したい点",
+  "Try this next": "次に試すこと",
+  "Coverage and limits": "対象範囲と限界",
+  "Your next two weeks": "これからの2週間",
+  "Practice time includes resource exploration, not a promise to complete an entire course.":
+    "練習時間には教材の確認を含みます。コース全体の修了を保証するものではありません。",
+  "Week {number}": "第 {number} 週",
+  "{minutes} minutes": "{minutes} 分",
+  "Resources for your gaps": "強化のための教材",
+  "Language unknown": "言語情報なし",
+  "Course availability, teaching language and pricing are controlled by the provider.":
+    "提供状況、授業の言語、料金はコース提供者が決定します。",
+  "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
+    "該当する公開済みの DeepLearning.AI 教材はありません。上記の練習課題に取り組んでください。",
+  "Retake reflection": "再練習の振り返り",
+  "Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.":
+    "2回の回答と提案を比較しましょう。対象範囲の違いは能力向上の測定値ではありません。",
+  "Previous answers: {before}. Current answers: {after}.":
+    "前回の回答数：{before}。今回の回答数：{after}。",
+  "Practice again": "もう一度練習",
+  "Delete this transcript and report permanently?": "この回答記録とレポートを完全に削除しますか？",
+  "Delete interview": "面接を削除",
+  "AI application engineering": "AI アプリ開発",
+  "Report ready": "レポート準備完了",
+  "Continue practice": "練習を続ける",
+  "Voice draft": "音声下書き",
+  "Voice input is unavailable in this browser. You can still type your answer.":
+    "このブラウザーは音声入力に対応していません。回答は入力できます。",
+  "I agree to use my browser's speech service. Audio may be processed by its provider; RoleFoundry does not store the recording.":
+    "ブラウザーの音声サービスの利用に同意します。音声はサービス提供者が処理する場合があります。RoleFoundry は録音を保存しません。",
+  "Start voice draft": "音声入力を開始",
+  "Stop recording": "録音を停止",
+  "Listening… Stop recording before editing the transcript.":
+    "録音中…文字を編集する前に録音を停止してください。",
+  "Voice input stopped. Check microphone access or continue typing; your draft is preserved.":
+    "音声入力が停止しました。マイクの権限を確認するか、入力を続けてください。下書きは保持されています。",
+  "Review voice transcript": "音声の文字起こしを確認",
+  "Review and correct the transcript before adding it to your answer. It will then be saved with your interview.":
+    "文字起こしを確認・修正してから回答に追加してください。追加後は面接記録と一緒に保存されます。",
+  "Add transcript to answer": "文字起こしを回答に追加",
+  "Answer space remaining: {count} characters": "回答の残り文字数：{count}",
+  "Private evidence link (optional)": "非公開の実践記録リンク（任意）",
+  "Use an HTTPS link without embedded credentials.":
+    "認証情報を含まない HTTPS リンクを使用してください。",
+  "Save evidence link": "実践記録のリンクを保存",
+  "Mark practice reviewed": "練習の振り返りを記録",
+  "Practice reviews: {count}": "振り返り回数：{count}",
+  "Next review: {date}": "次回の振り返り：{date}",
+  "Your next three practice actions": "次の三つの練習アクション",
+  "A focused queue from your saved interviews and due practice reviews.":
+    "保存済みの面接と期限を迎えた復習から、次の行動を選びます。",
+  "Review a practice task": "練習課題を振り返る",
+  "Target role or job description (optional)": "志望職種または求人内容（任意）",
+  "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
+    "公開されている求人要件を貼り付けると、フィードバックに反映されます。個人情報や機密情報は除いてください。",
+  "Target role context": "志望職種の情報",
+  "Relate your answer to this role where relevant. The job description is context, not evidence of your experience.":
+    "関連する場合は、この職種と回答を結び付けてください。求人内容は背景情報であり、あなたの経験の証拠ではありません。",
+  "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.":
+    "実践記録のリンクは非公開です。復習の間隔は順に 1、3、7、14 日です。練習の目安であり、能力の評価ではありません。",
+  "Autosave is paused. Your edits are still here. Save a copy before loading a newer version.":
+    "自動保存を一時停止しています。編集内容はこのページに残っています。新しい版を読み込む前にコピーを保存してください。",
+  "Retry saving answers": "回答の保存を再試行",
+  "Download unsaved answers": "未保存の回答をダウンロード",
+  "Load the latest saved version": "最新の保存版を読み込む",
+  "This replaces the edits on this page with the saved version. Download your draft first if you need it.":
+    "このページの編集内容を保存版に置き換えます。必要な場合は先に下書きをダウンロードしてください。",
+  "Replace with saved answers": "保存済みの回答に置き換える",
+};

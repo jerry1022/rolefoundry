@@ -1,0 +1,207 @@
+.career-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.showcase-editor > label,
+.showcase-editor fieldset > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.showcase-editor input:not([type="checkbox"]),
+.showcase-editor textarea {
+  width: 100%;
+}
+.showcase-editor fieldset {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.showcase-preview > section {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+.showcase-url {
+  overflow-wrap: anywhere;
+}
+.career-stats .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.career-stats strong {
+  font-size: 2.2rem;
+  color: var(--accent-strong);
+}
+.career-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+.career-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding-left: 1.5rem;
+}
+.career-actions li,
+.career-reminders li {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.career-reminders {
+  padding-left: 1.2rem;
+}
+.skill-map-layout,
+.growth-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.skill-constellation {
+  position: relative;
+  aspect-ratio: 1;
+  max-width: 600px;
+  isolation: isolate;
+}
+.skill-constellation svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.skill-map-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--accent-strong);
+  text-align: center;
+  max-width: 24%;
+}
+.skill-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24%;
+  min-height: 4.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.skill-node[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent-strong) 18%, transparent);
+}
+.skill-node small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.skill-map-detail article {
+  border-bottom: 1px solid var(--line);
+  padding: 0.75rem 0;
+}
+.growth-timeline {
+  border-left: 2px solid var(--line);
+  margin: 1.5rem 0;
+  padding-left: 1.5rem;
+  list-style: none;
+}
+.growth-timeline li {
+  margin-bottom: 1rem;
+}
+.growth-comparison article {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interview-growth details {
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.interview-growth summary {
+  cursor: pointer;
+}
+.interview-feedback {
+  animation: report-reveal 0.35s ease both;
+}
+@keyframes report-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .skill-map-layout,
+  .growth-comparison {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .career-stats,
+  .career-actions {
+    grid-template-columns: 1fr;
+  }
+  .skill-node {
+    position: static;
+    transform: none;
+    width: 100%;
+    min-height: 5rem;
+    font-size: 0.875rem;
+    overflow-wrap: normal;
+  }
+  .skill-constellation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    aspect-ratio: auto;
+    padding-block: 1rem;
+  }
+  .skill-constellation svg,
+  .skill-map-center {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interview-feedback {
+    animation: none;
+  }
+  .skill-node {
+    transition: none;
+  }
+}
+
+.career-center > .panel {
+  margin-block: 1.5rem;
+}
+.interview-processing {
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface-2);
+}
+.interview-processing progress {
+  width: 100%;
+  accent-color: var(--accent);
+}

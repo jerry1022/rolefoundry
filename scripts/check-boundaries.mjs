@@ -30,6 +30,7 @@ for (const file of [
   ...(await files("src/modules/learning")),
   ...(await files("src/modules/resume")),
   ...(await files("src/modules/applications")),
+  ...(await files("src/modules/notifications")),
   ...(await files("src/modules/ingestion")),
   ...(await files("src/modules/operations")),
   ...(await files("src/modules/account-data")),
@@ -43,6 +44,7 @@ for (const file of [
   ...(await files("src/components/learning")),
   ...(await files("src/components/resume")),
   ...(await files("src/components/applications")),
+  ...(await files("src/components/notifications")),
   ...(await files("src/components/ingestion")),
   ...(await files("src/components/operations")),
   ...(await files("src/components/admin")),
@@ -57,6 +59,7 @@ for (const file of [
     true,
   );
   const domain =
+    /^src\/modules\/notifications\/model\.ts$/.test(file) ||
     /^src\/modules\/identity\/(admin|admin-service)\.ts$/.test(file) ||
     /^src\/modules\/tasks\/resources\.ts$/.test(file) ||
     /^src\/modules\/telemetry\/(model|ports|observer|metrics|service)\.ts$/.test(file) ||
@@ -69,6 +72,7 @@ for (const file of [
       file,
     );
   const component =
+    /^src\/components\/notifications\//.test(file) ||
     /^src\/components\/(profile|jobs|skills|assessment|matching|learning|resume|applications|ingestion|operations|identity|admin|account-data|account-deletion)\//.test(
       file,
     );
@@ -108,6 +112,7 @@ for (const file of await files("src/app/api")) {
   const family = file
     .replace("src/app/api/v1/", "")
     .replace(/\/(\[\[?[^/]+\]?\])\/route\.ts$/, "")
+    .replace(/\/route\.ts$/, "")
     .replaceAll("/", ".");
   routeFamilies.add(family);
   if (!registeredFamilies.includes(family) || !/^[a-z][a-z0-9.-]{0,48}$/.test(family))

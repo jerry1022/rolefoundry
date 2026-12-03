@@ -1,0 +1,121 @@
+import "server-only";
+import { z } from "zod";
+import { identityContext } from "../identity/server";
+import { gatewayRuntimeFromEnvironment } from "../gateway/adapters/runtime";
+import { parseGatewayPolicy, routeRecipients } from "../gateway/policy";
+import { errorResponse, privateHeaders, readJsonBody, requireSameOrigin } from "../platform/http";
+import { ApplicationError } from "../platform/errors";
+import { InterviewService } from "./service";
+import {
+  GatewayInterviewAnalyzer,
+  PublishedInterviewCourses,
+  SupabaseInterviewRepository,
+} from "./adapters/supabase";
+import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
+import { coachingInput } from "./coaching";
+import { coachInterview } from "./adapters/coaching";
+export async function interviewHttp(request: Request, action: string[]) {
+  const requestId = crypto.randomUUID();
+  const send = (data: unknown, status = 200) =>
+    Response.json({ data }, { status, headers: privateHeaders(requestId) });
+  try {
+    const identity = await identityContext();
+    requireSameOrigin(request, identity.config.appOrigin);
+    const actor = await identity.service.currentActor();
+    const privileged = identity.privileged();
+    const runtime = gatewayRuntimeFromEnvironment(privileged);
+    const policy = parseGatewayPolicy(process.env.ROLEFOUNDRY_AI_POLICY);
+    let approvals: ReturnType<typeof identity.service.policies> | undefined;
+    const approvedRecipients = async (purpose: "interview.report" | "interview.coach") => {
+      const route = policy.routes[purpose];
+      if (!route || !runtime.enabled(purpose)) return false;
+      const approved =
+        (await (approvals ??= identity.service.policies())).find((p) => p.purpose === "interview")
+          ?.recipients ?? [];
+      return routeRecipients(route).every((recipient) => approved.includes(recipient));
+    };
+    const service = new InterviewService(
+      new SupabaseInterviewRepository(identity.client, privileged),
+      new GatewayInterviewAnalyzer(runtime),
+      new PublishedInterviewCourses(identity.client),
+    );
+    if (action.length === 0 && request.method === "GET") {
+      const route = policy.routes["interview.report"];
+      return send({
+        sessions: await service.list(),
+        reportEnabled: service.enabled() && (await approvedRecipients("interview.report")),
+        coachingEnabled: await approvedRecipients("interview.coach"),
+        recipients: route ? routeRecipients(route) : [],
+      });
+    }
+    if (action.length === 0 && request.method === "POST")
+      return send(
+        await service.create(
+          await readJsonBody(request, startSchema),
+          request.headers.get("idempotency-key") || "",
+        ),
+        201,
+      );
+    if (!z.uuid().safeParse(action[0]).success)
+      throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+    if (action.length === 1 && request.method === "GET") return send(await service.find(action[0]));
+    if (action.length === 2 && action[1] === "coach" && request.method === "POST") {
+      if (!(await approvedRecipients("interview.coach")))
+        throw new ApplicationError(
+          "RF_NOT_CONFIGURED",
+          503,
+          "This service is not configured for this deployment.",
+        );
+      await coachInterview(
+        privileged,
+        runtime,
+        action[0],
+        actor.userId,
+        await readJsonBody(request, coachingInput),
+        AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
+      );
+      return send(await service.find(action[0]));
+    }
+    if (action.length === 1 && request.method === "DELETE") {
+      await service.delete(action[0]);
+      return send({ deleted: true });
+    }
+    if (action.length === 2 && action[1] === "answers" && request.method === "PATCH")
+      return send(await service.save(action[0], await readJsonBody(request, saveSchema, 180000)));
+    if (action.length === 2 && action[1] === "practice" && request.method === "PATCH")
+      return send(
+        await service.practice(action[0], await readJsonBody(request, practiceUpdateSchema)),
+      );
+    if (action.length === 2 && action[1] === "finish" && request.method === "POST") {
+      const input = await readJsonBody(
+        request,
+        z.object({ expectedRevision: z.number().int().positive() }).strict(),
+      );
+      return send(await service.seal(action[0], input.expectedRevision));
+    }
+    if (action.length === 2 && action[1] === "report" && request.method === "POST") {
+      if (!(await approvedRecipients("interview.report")))
+        throw new ApplicationError(
+          "RF_NOT_CONFIGURED",
+          503,
+          "This service is not configured for this deployment.",
+        );
+      await readJsonBody(request, z.object({}).strict());
+      return send(
+        await service.report(
+          action[0],
+          actor.userId,
+          AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
+        ),
+      );
+    }
+    throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+  } catch (error) {
+    return errorResponse(
+      error instanceof z.ZodError
+        ? new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.")
+        : error,
+      requestId,
+    );
+  }
+}

@@ -88,6 +88,7 @@ These private/no-store routes derive the verified administrator and use the same
 | --- | --- |
 | GET `/api/v1/admin/imports/feeds` | `{data:{settings,definitions}}`; no privileged feed URL or transport settings |
 | PATCH `/api/v1/admin/imports/feeds/{sourceId}` | `{expectedRevision,feedId,enabled,intervalMinutes,resume}`; interval 15–10,080 minutes, exact deployment definition revision bound server-side |
+| PATCH `/api/v1/admin/imports/feeds/{sourceId}/automation` | `{expectedRevision,autoPublish,closeMissing}` for a job source with a configured feed; `closeMissing` needs the source's explicit closure capability (`409` otherwise); returns the updated `feedSetting` |
 | POST `/api/v1/admin/imports/feeds/{sourceId}/fetch` | Empty JSON object and `Idempotency-Key` (8–120 chars); `202 {data:feedRun}`; one pending run per source/configuration |
 | GET `/api/v1/admin/imports/feed-runs` | `{data:feedRun[]}`; twenty most recent bounded run summaries |
 | GET `/api/v1/admin/imports/feed-runs/{id}` | `{data:feedRun}`; source/definition/task IDs, fetch status, safe error, created time and optional sealed batch ID |

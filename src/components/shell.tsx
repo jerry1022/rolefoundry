@@ -1,10 +1,14 @@
 "use client";
 import Link from "next/link";
+import "./shell-ai.css";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
   Compass,
+  CircuitBoard,
+  ChevronRight,
+  Search,
   FileText,
   Github,
   GraduationCap,
@@ -15,7 +19,6 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
-  Sprout,
   Target,
   X,
 } from "lucide-react";
@@ -36,9 +39,12 @@ import { PointerGlow } from "./ui/pointer-glow";
 
 const navigation = [
   { href: "/", label: msg("Overview"), icon: LayoutDashboard },
+  { href: "/workspace/", label: msg("Career command center"), icon: CircuitBoard },
+  { href: "/showcase/", label: msg("Portfolio showcase"), icon: PanelsTopLeft },
   { href: "/jobs/", label: msg("Discover roles"), icon: Compass },
   { href: "/skills/", label: msg("My skill profile"), icon: Target },
   { href: "/assessments/", label: msg("Skill check"), icon: Sparkles },
+  { href: "/interviews/", label: msg("Mock interview"), icon: Sparkles },
   { href: "/matches/", label: msg("Matching & gaps"), icon: Network },
   { href: "/learning/", label: msg("Learning path"), icon: GraduationCap },
   { href: "/resume/", label: msg("Resume studio"), icon: FileText },
@@ -64,6 +70,31 @@ function ShellContent({ children }: { children: ReactNode }) {
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const { state, ready, storageWarning } = useWorkspace();
   const [menu, setMenu] = useState(false);
+  const [command, setCommand] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const commandDialog = useRef<HTMLDialogElement>(null);
+  // Also close when a route changes through another workspace control.
+  useEffect(() => setCommand(false), [path]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setCommand(false);
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommand((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  useEffect(() => {
+    if (command) {
+      commandDialog.current?.showModal();
+      setCommandQuery("");
+    } else commandDialog.current?.close();
+  }, [command]);
   const { t } = useI18n();
   const offCanvas = useMediaQuery("(max-width: 760px)");
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -91,7 +122,54 @@ function ShellContent({ children }: { children: ReactNode }) {
       (path.startsWith("/admin") ? msg("Catalog studio") : msg("System architecture")),
   );
   return (
-    <div className="app-shell">
+    <div className="app-shell ai-shell">
+      <dialog
+        ref={commandDialog}
+        className="command-dialog"
+        onCancel={() => setCommand(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setCommand(false);
+        }}
+        aria-label={t("Quick navigation")}
+      >
+        <div className="command-content">
+          <div className="section-heading">
+            <h2>{t("Quick navigation")}</h2>
+            <button className="button secondary" onClick={() => setCommand(false)}>
+              {t("Close navigation")}
+            </button>
+          </div>
+          <label htmlFor="command-query">{t("Find a workspace page")}</label>
+          <input
+            autoFocus
+            id="command-query"
+            type="search"
+            value={commandQuery}
+            onChange={(event) => setCommandQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commandDialog.current?.querySelector<HTMLAnchorElement>("nav a")?.click();
+              }
+            }}
+          />
+          <nav aria-label={t("Quick navigation")}>
+            {navigation
+              .filter((item) =>
+                `${t(item.label)} ${item.label}`
+                  .toLocaleLowerCase()
+                  .includes(commandQuery.toLocaleLowerCase()),
+              )
+              .map((item) => (
+                <a key={item.href} href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${item.href}`}>
+                  <item.icon size={18} aria-hidden="true" />
+                  <span>{t(item.label)}</span>
+                  <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
+                </a>
+              ))}
+          </nav>
+        </div>
+      </dialog>
       {menu && (
         <button
           className="mobile-scrim"
@@ -106,9 +184,9 @@ function ShellContent({ children }: { children: ReactNode }) {
         // A closed off-canvas panel must not be reachable by Tab or screen readers.
         inert={offCanvas && !menu}
       >
-        <Link href="/" className="brand" onClick={() => setMenu(false)}>
+        <Link prefetch={false} href="/" className="brand" onClick={() => setMenu(false)}>
           <span className="brand-mark">
-            <Sprout size={23} strokeWidth={2.1} />
+            <CircuitBoard size={23} strokeWidth={1.7} aria-hidden="true" />
           </span>
           <span>
             rolefoundry<span className="brand-dot">.</span>
@@ -117,10 +195,18 @@ function ShellContent({ children }: { children: ReactNode }) {
         <div className="workspace-tag">
           <span className="status-dot" /> {t("YOUR NEXT CHAPTER")}
         </div>
+        <button className="button secondary command-trigger" onClick={() => setCommand(true)}>
+          <Search size={16} aria-hidden="true" />
+          <span>{t("Quick navigation")}</span>
+          <kbd aria-hidden="true" title="⌘K / Ctrl K">
+            ⌘ K
+          </kbd>
+        </button>
         <p className="nav-label">{t("WORKSPACE")}</p>
         <nav aria-label={t("Main navigation")}>
           {navigation.map((item) => (
             <Link
+              prefetch={false}
               key={item.href}
               href={item.href}
               onClick={() => setMenu(false)}
@@ -129,13 +215,18 @@ function ShellContent({ children }: { children: ReactNode }) {
             >
               <item.icon size={19} />
               <span>{t(item.label)}</span>
-              {item.href === "/learning/" && <span className="nav-count">{courses.length}</span>}
+              <span className="nav-trailing">
+                {!connected && item.href === "/learning/" && (
+                  <span className="nav-count">{courses.length}</span>
+                )}
+                {active(item.href) && <ChevronRight size={13} aria-hidden="true" />}
+              </span>
             </Link>
           ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-note">
-            <span className="tiny-star">✳</span>
+            <CircuitBoard className="tiny-star" size={22} strokeWidth={1.4} aria-hidden="true" />
             <h3>
               {t("Built for your")}
               <br />
@@ -146,11 +237,12 @@ function ShellContent({ children }: { children: ReactNode }) {
               <br />
               {t("A career that fits.")}
             </p>
-            <Link href="/learning/" onClick={() => setMenu(false)}>
+            <Link prefetch={false} href="/learning/" onClick={() => setMenu(false)}>
               {t("Find your next step")} <ArrowUpRight size={15} />
             </Link>
           </div>
           <Link
+            prefetch={false}
             className={`nav-item ${active("/architecture/") ? "active" : ""}`}
             href="/architecture/"
             onClick={() => setMenu(false)}
@@ -159,6 +251,7 @@ function ShellContent({ children }: { children: ReactNode }) {
             {t("Architecture")}
           </Link>
           <Link
+            prefetch={false}
             className={`nav-item ${active("/admin/") ? "active" : ""}`}
             href="/admin/"
             onClick={() => setMenu(false)}
@@ -243,7 +336,8 @@ function ShellContent({ children }: { children: ReactNode }) {
         </main>
         <footer className="footer">
           <span>
-            <Sprout size={14} /> RoleFoundry · {t("A little more direction.")}
+            <CircuitBoard size={14} aria-hidden="true" /> RoleFoundry ·{" "}
+            {t("A little more direction.")}
           </span>
           <span>{t("Sample roles. Real learning possibilities.")}</span>
         </footer>

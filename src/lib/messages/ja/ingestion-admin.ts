@@ -86,8 +86,18 @@ export const ingestionAdmin = {
     "フィード要求または更新を完了できませんでした。再試行前に保存済み実行を更新してください。",
   "Approved feed administration": "承認済みフィード管理",
   "Approved remote feeds and schedules": "承認済みリモートフィードとスケジュール",
-  "Fetch only deployment-approved feeds. Retrieved data becomes a batch for review; it is never published automatically. Missing rows do not close existing records.":
-    "デプロイで承認済みのフィードのみ取得します。取得データはレビュー用バッチとなり、自動公開しません。行がないことを終了とは扱いません。",
+  "Fetch only deployment-approved feeds. Retrieved data becomes a review batch. Rows are published, and missing postings closed, only for job sources whose owner enables automation; otherwise every row waits for review.":
+    "デプロイで承認済みのフィードのみ取得します。取得データはレビュー用バッチになります。担当者が自動化を有効にした求人ソースに限り、行を自動公開し、掲載が終了した求人を自動で終了します。それ以外では、すべての行がレビュー待ちになります。",
+  "Automation for {name}": "{name} の自動化",
+  "Publish valid rows from {name} automatically": "{name} の検証済みの行を自動公開する",
+  "Close postings that disappear from a complete {name} listing":
+    "{name} の完全な一覧から消えた求人を自動で終了する",
+  "Automatic decisions are recorded under your administrator account. Rows with blocking issues or possible duplicates still wait for review. Closing missing postings needs explicit closure enabled for the source, and is skipped when a listing is partial, empty or suspiciously smaller than before.":
+    "自動判断はあなたの管理者アカウントで記録されます。ブロッキングの問題や重複の可能性がある行は、引き続きレビュー待ちになります。消えた求人の自動終了には、ソースで明示的な終了を有効にする必要があります。一覧が不完全、空、または以前より不自然に少ない場合は、何も終了しません。",
+  "Save automation for {name}": "{name} の自動化設定を保存",
+  "Feed automation applies to job sources.": "自動化は求人ソースにのみ適用されます。",
+  "Enable explicit closure in the source settings before closing missing postings.":
+    "消えた求人を自動で終了するには、先にソース設定で明示的な終了を有効にしてください。",
   "Loading feed settings…": "フィード設定を読み込み中…",
   "No approved feeds are available on this deployment. An operator must register an authorized feed before retrieval can be enabled.":
     "このデプロイに承認済みフィードはありません。運用担当者による許諾済みフィードの登録後に取得を有効化できます。",

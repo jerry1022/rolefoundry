@@ -140,7 +140,7 @@ src/modules/resume   Private sources, confirmed facts/claims, grounded revisions
 src/modules/tasks    Queue/handler ports, lease-aware engine and Supabase adapter
 src/modules/platform Safe application errors and bounded HTTP helpers
 src/modules/applications Private cycles, source snapshots, fixed resume links, event history and UTC follow-ups
-src/modules/ingestion Authorized uploads/approved feeds/source schedules and reviewed publication through replaceable ports
+src/modules/ingestion Authorized uploads/approved feeds/source schedules, ATS job-board crawler and reviewed or opt-in automatic publication through replaceable ports
 supabase/            Identity/profile/catalog/dictionary/assessment/matching/learning/resume/tracking migrations, owner RLS and local OTP templates
 apps/worker/         Independent queue consumer and explicit dry-run example
 docs/                HLD, 13 module designs, API, data model and deployment

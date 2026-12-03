@@ -1,6 +1,6 @@
 # Authorized ingestion — sources, feeds and reviewed publication
 
-Module 10 implements authorized upload and remote ingestion with explicit human review. Its configured backend accepts authorized JSON/CSV uploads, creates durable `catalog.import` tasks, runs the actual Node worker, preserves immutable review previews and publishes explicitly reviewed job/course versions with origin/reviewer records. The administrator browser workflow, approved feed execution and source-specific scheduling are connected to the actual worker. The default deployment has an empty feed registry; no live source, redistribution permission or hosted scheduled operation is implied by implementation tests.
+Module 10 implements authorized upload and remote ingestion with human review by default, plus an opt-in crawler for public ATS job boards whose valid rows an administrator can choose to publish automatically ([crawler section](#crawler-adapters-for-public-ats-job-boards)). Its configured backend accepts authorized JSON/CSV uploads, creates durable `catalog.import` tasks, runs the actual Node worker, preserves immutable review previews and publishes explicitly reviewed job/course versions with origin/reviewer records. The administrator browser workflow, approved feed execution and source-specific scheduling are connected to the actual worker. The default deployment has an empty feed registry; no live source, redistribution permission or hosted scheduled operation is implied by implementation tests.
 
 ## Local setup and authority
 
@@ -100,22 +100,74 @@ On `/admin/`, expand **Approved remote feeds and schedules**, refresh settings a
 
 At most three short attempts are made; a valid longer `Retry-After` is returned as structured metadata. A delay beyond one day requires a manual pause, not a shortened one-day retry. Service-only `task_fail_after` releases the task lease and persists supported waits in both `tasks.next_run_at` and actual pgmq visibility. Stale/expired leases cannot reschedule work, and visibility does not shorten existing backoff. The integrated `catalog.fetch` handler consumes this authority. It loads current source/owner/lease/configuration before retrieval, validates the deployment definition revision, filters the input and atomically seals a new immutable feed-origin batch plus a `catalog.import` task. Only after that transaction commits does the fetch task succeed. Retries cannot replace or refetch a previously sealed input. Both tasks use ID-only messages. Old upload batches cannot be relabelled as feed input or use feed-only permissions to rebase.
 
-Every worker process checks due schedules at startup and at most once per minute thereafter. The service-only scheduler atomically queues at most ten sources per tick, binds a source/configuration/window, and serializes concurrent scheduling. Pending work for the same configuration blocks overlapping windows. Only definitions present with the exact revision on that worker can be scheduled. No external cron or Vercel request loop is needed; a continuously running worker is required. `--once`/`--drain` are bounded development/test modes rather than hosted schedulers.
+Every worker process checks due schedules at startup and at most once per minute thereafter. The service-only scheduler atomically queues at most ten sources per tick, binds a source/configuration/window, and serializes concurrent scheduling. Pending work for the same configuration blocks overlapping windows. Only definitions present with the exact revision on that worker can be scheduled. The standalone mode requires a continuously running worker. The bounded Vercel cron mode below is an alternative for daily catalog fetch/import work. `--once`/`--drain` are bounded development/test modes rather than hosted schedulers.
 
-Failures record bounded issue codes, retain published metadata/versions and mark the affected producer's availability uncertain. Closed job links and retired courses stay closed/retired. Missing rows, including an empty valid feed, never imply closure. Successful retrieval only creates review proposals; human confirmation/publication is what restores confirmed availability.
+Failures record bounded issue codes, retain published metadata/versions and mark the affected producer's availability uncertain. Closed job links and retired courses stay closed/retired. For ordinary feeds, missing rows, including an empty valid feed, never imply closure, and successful retrieval only creates review proposals; human confirmation/publication is what restores confirmed availability. Crawler feeds with owner-enabled automation are the exception described below.
 
 Short provider waits are persisted in source settings and queue visibility. On redelivery the handler reads the persisted wait before any network access, including a crash between recording a provider reply and writing queue backoff. Longer-than-one-day waits pause automatic retrieval, retain the reported delay and become terminal task failures. An explicit resume is rejected before the stored provider deadline, even after interval or approved-definition changes. Unbounded/unrepresentable waits use an indefinite pause; an operator must resolve the provider policy rather than force a shortened retry. Disabling and re-enabling retrieval does not erase a wait. Source configuration/revocation, owner deletion or lease expiry prevents sealing and failure-side effects from committing under stale authority.
 
+## Crawler adapters for public ATS job boards
+
+A feed definition can name an `adapter` for a provider's public, unauthenticated job-board API. The worker reads the provider listing, keeps AI-related postings, maps them into the ordinary `{records}` envelope and seals it like any other feed batch. Everything after that — sanitization, dictionary mapping, duplicate suggestions, review items, producer validation and publication audit — is the existing pipeline.
+
+| `adapter` | Definition `url` (exact) | Posting host to allow on the source |
+| --- | --- | --- |
+| `greenhouse` | `https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | `job-boards.greenhouse.io` (older boards: `boards.greenhouse.io`) |
+| `lever` | `https://api.lever.co/v0/postings/{company}?mode=json` | `jobs.lever.co` |
+| `ashby` | `https://api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true` | `jobs.ashbyhq.com` |
+
+```json
+[
+  {
+    "id": "example-ai-greenhouse",
+    "kind": "jobs",
+    "format": "json",
+    "url": "https://boards-api.greenhouse.io/v1/boards/example/jobs?content=true",
+    "allowedHosts": ["boards-api.greenhouse.io"],
+    "adapter": "greenhouse",
+    "company": "Example AI"
+  }
+]
+```
+
+`adapter` requires `kind: "jobs"` and `format: "json"`. `company` is the display name for providers whose listing omits it (Lever, Ashby); Greenhouse supplies its own. Both keys are optional, so existing definitions keep their configuration revision. Register one job source per board with the provider API host on the definition and the posting host on the source (`allowedHosts`); postings that link to any other host, such as a custom careers domain, are skipped rather than rejected one by one. Provider listings with full descriptions are large (a 600-posting board is roughly 10–15 MiB), so adapter feeds use a 32 MiB raw-body bound; the sealed envelope stays under the 2 MiB import limit.
+
+The pure crawl step lives in `src/modules/ingestion/crawl/`. Each provider is one parser that returns provider-neutral postings; filtering, field mapping and batching are shared, so a new provider is one file plus a registry entry.
+
+- **AI relevance and career path.** Title rules assign one of the ten career paths and its track. Generic titles (software engineer, data analyst, solutions engineer) count only when the description names at least three distinct AI terms. Other postings are skipped; skipping never closes a record.
+- **Fields.** Summary, responsibilities and requirements come from the description's own headings and lists. Level and minimum experience are set only from explicit title/"N+ years" signals. Workplace, location and salary come from provider fields (Greenhouse's pay-transparency block, Lever `salaryRange`, Ashby compensation). Unknown values are omitted, never guessed, and fields the source does not permit are dropped before sealing.
+- **Skills.** Requirement text is matched against the reviewed dictionary's names and aliases. Only unambiguous active canonical IDs are emitted, so crawler output never creates unmapped-skill issues. Terms shorter than three characters are ignored.
+- **Batching.** One run seals at most 100 records: closures first, then postings the source has never sealed, then the rest ordered by their last sealed observation, oldest first. Rows still awaiting review rotate too, so a board larger than one batch is covered across consecutive scheduled runs instead of repeating the same 100. At 150–200 AI postings, two runs cover a board.
+- **Same-title postings.** One role advertised in several locations has one title and company but distinct provider IDs. Duplicate suggestions are cross-source only: another job that the same source links under a different external ID is not offered as a duplicate candidate, so those postings publish as separate jobs. Equal URLs still produce a suggestion.
+
+A posting the crawler cannot complete (for example, no recognizable requirements section) is still sealed. Its missing required fields are blocking issues, so it waits for manual review even when automation is on.
+
+## Automatic publication and closure
+
+Each job source with a configured feed has a separate **Automation** form under **Approved remote feeds and schedules** (`PATCH /api/v1/admin/imports/feeds/{sourceId}/automation`). Both switches default to off, and saving either bumps the feed settings revision, which stales queued runs.
+
+- **Publish valid rows automatically.** When a feed batch finishes normalization, `ingestion_auto_publish` decides eligible rows in the same transaction through the unchanged `ingestion_review_decide` function, acting as the administrator who queued the run. Eligible rows are new or changed active rows with no blocking issue and no duplicate candidate (publish), unchanged rows (confirm, which refreshes freshness), and closure rows for linked records (close). Each decision is recorded in `ingestion_publications` with that administrator as reviewer and the reason "Automatic … from an approved feed with automation enabled." A row that fails any check is rolled back on its own, audited as `review.auto_skipped` and stays pending. Rows from manual uploads are never auto-decided.
+- **Close postings that disappear.** Requires the source's explicit closure capability (`allowClosure`). The crawl step emits a closure for each linked posting absent from the provider listing only when the listing is complete (every posting parsed and, for Greenhouse, the count matches `meta.total`) and non-empty. If more than half of the linked postings (and more than ten) would close at once, the run closes nothing and treats it as a provider fault. Closure keeps prior versions, application snapshots and notes; the job leaves search because its only source link is closed.
+
+Automation does not change what a source is allowed to copy. It only removes the manual click for rows that already pass every check a reviewer's publication would run. With automatic publication on, the provider listing is the source of truth for crawler-derived fields: a later crawl that sees a changed posting republishes it from the provider data, replacing an administrator's edits to those fields. Edit such jobs through the provider, or turn automation off for that source.
+
+### Feed retention
+
+Every scheduled run seals a batch, so the per-source bounds (200 import batches, 500 fetch runs) would otherwise stop an hourly crawler within days. When a feed batch is sealed, `ingestion_feed_retain` prunes feed batches beyond the newest 100 for that source, but only batches that are no longer any source record's latest observation (their open items are superseded and can no longer be decided) and whose task has finished. It removes those batches' review items, preview versions, publication links and decision receipts, and records one `batch.pruned` row per batch in `ingestion_audit`. Jobs, job versions, source links and the catalog audit trail are untouched. Fetch runs that sealed nothing, beyond the newest 300 per source, are pruned the same way. Upload batches are never pruned.
+
 ## Deployment and editorial gates
 
+- Choose crawler boards deliberately: confirm the provider's terms permit reuse of public listing metadata for this purpose, and turn on automatic publication only after reviewing a few manual runs from that board.
 - Supply real authorized metadata and document publisher permission, permitted fields, feed/original-host mapping, refresh interval and closure policy. The empty default registry remains intentional until these are available.
 - Apply reviewed migrations to the hosted database, configure matching web/worker definitions, deploy the independent worker and verify an owned end-to-end run before enabling a production schedule.
 - Review duplicate targets, unmapped skills, proposed changes, freshness and each publication's origin. The API validates controlled identities and versions; it cannot establish the truth of externally supplied metadata or a copying agreement.
-- Hosted worker monitoring, recovery, source retention/limits and broader administration continue under modules 12/13. Each source is bounded to 500 fetch runs and 200 import batches, and one administrator to twenty queued/running tasks; reaching a bound stops new work instead of deleting review/audit history silently.
+- Hosted worker monitoring, recovery and broader administration continue under modules 12/13; feed batch retention is described above. Each source is bounded to 500 fetch runs and 200 import batches, and one administrator to twenty queued/running tasks; reaching a bound stops new work instead of deleting review/audit history silently.
 
 ## Verification
 
 The processing core has twenty tests covering JSON/CSV/permission erasure/bounds/partial patches/normalization/dictionary ambiguity/duplicates/provider paths/closure and approved-feed DNS/redirect/media/body/retry/cancellation decisions. The additional comparison case distinguishes JSON object key ordering from meaningful array changes. A worker test covers persisted-delay handoff. Three actual database/queue cases cover backoff visibility and lease/service authority. Seventeen new real-stack cases cover configured administrator APIs, actual Node job/course/CSV processing, ID-only dispatch, source revoke/reactivate, source/target/lease guards, immutable inputs/previews, reviewed publication/provenance/idempotence, current-policy rebase, different-source duplicates, course closure and superseded source rows; real mobile/desktop browsers additionally register sources, upload files, retain editorial edits on conflicts, rebuild previews, publish job/course corrections, reload decisions, save source settings and deny anonymous/member controls. Actual screenshots: [mobile](assets/ingestion-mobile.png), [desktop](assets/ingestion-desktop.png). Twelve additional feed integration cases cover approved-ID selection, feed-only permissions, concurrent manual requests and schedules, pinned redirect decisions with real queue/database execution, sealed input retention, actual Node DNS/network failure, provider delay/visibility, crash-before-backoff redelivery, long manual pauses and early-resume rejection, revoked/different definitions, mid-commit lease rollback, malformed input, empty feeds, provider CSV/course publication/failure/closure, browser configuration/fetch/review/reload, and raw/worker-helper access denial. The successful remote responses and DNS are injected through `SafeFeedReader`'s network port while task/PGMQ/PostgreSQL/Next/browser operations are real. The actual Node HTTPS adapter's fail-closed address checks are separately tested; successful external TLS/provider retrieval is an explicit deployment gate rather than a fixture claim.
+
+Crawler coverage: `tests/unit/crawl.test.ts` (21 cases) exercises hand-authored Greenhouse/Lever/Ashby replies, partial-listing detection, heading and list parsing, career-path classification with the AI-context threshold, explicit-only level/experience, dictionary skill matching (merged, ambiguous and short terms), permitted-field and host filtering, closure guards (disabled, no closure capability, partial, empty, mass disappearance), batch ordering across the 100-row limit, planner compatibility, definition revisions and the fetch handler. `tests/identity/ingestion-crawler.integration.test.ts` (3 real-stack cases) covers the automation API's role, closure-capability and revision checks, then three crawls through the real queue, worker and database: automatic publication under the administrator's identity with an audited reason, an incomplete posting left pending, a non-AI posting skipped, a changed posting revised in place, a vanished posting closed and removed from search, and an empty listing that closes nothing. Provider replies are injected; the adapters were also checked by hand against live public boards during development, which is not a fixture claim.
 
 The worker Docker image builds and resolves the new handler imports; missing configuration fails closed.
 
@@ -123,8 +175,16 @@ The worker Docker image builds and resolves the new handler imports; missing con
 npm run typecheck
 npm test
 npm run architecture:check
-npm run identity:test -- tests/identity/ingestion-batches.integration.test.ts tests/identity/ingestion-feeds.integration.test.ts
+npm run identity:test -- tests/identity/ingestion-batches.integration.test.ts tests/identity/ingestion-feeds.integration.test.ts tests/identity/ingestion-crawler.integration.test.ts
 npm run identity:test
 ```
 
 Authored fixtures are removed after tests. No live offering, copying permission, hosted worker, network sandbox, model quality or human editorial review is established by those fixtures. Keep [configuration status](CONFIGURATION.md) and the [complete implementation audit](IMPLEMENTATION_AUDIT.md) as the authoritative remaining goal/release checklist.
+
+## Bounded Vercel crawler schedule
+
+`vercel.json` schedules `GET /api/v1/admin/imports/cron/` once daily at `0 21 * * *` (UTC; the 05:00 hour in Taipei). This uses the Hobby-compatible daily frequency; it is not a promise of minute-precise execution. Configure a random production `CRON_SECRET` of at least 32 characters. The endpoint accepts only the exact bearer secret and rejects untrusted callers before database work.
+
+The invocation schedules due approved definitions and processes only `catalog.fetch` and `catalog.import` leases. It stops after 20 batches, queue exhaustion or 240 seconds, below the 300-second function limit. Database leases and source/window guards handle overlapping invocations; provider retry times remain persisted for a later run. This is not a replacement for the worker that handles resume, matching, account exports or account deletion. Large queues may require a continuously running worker.
+
+With no `ROLEFOUNDRY_APPROVED_FEEDS`, the authenticated result is explicitly `status: no-sources` with zero scheduled/processed tasks. A registered cron is not proof of a successful crawl. Sources still require an active administrator, exact approved feed definition, source registration and enabled retrieval. Automatic publication and closure remain opt-in. Verify `ingestion_feed_runs`, published jobs and worker presence after the first configured run.

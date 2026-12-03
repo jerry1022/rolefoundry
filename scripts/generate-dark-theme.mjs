@@ -14,28 +14,31 @@ const ROOT = ':root[data-theme="dark"]';
 /** Hand-tuned tokens: the generated rules handle literals, tokens define the palette. */
 const tokens = `${ROOT} {
   color-scheme: dark;
-  --glow-strong: rgb(200 241 105 / 19%);
-  --glow-soft: rgb(76 195 138 / 8%);
-  --aurora-a: rgb(200 241 105 / 6%);
-  --aurora-b: rgb(42 155 111 / 13%);
-  --aurora-c: rgb(138 124 240 / 7%);
-  --bg: #0b1512;
-  --surface: #121e1a;
-  --surface-2: #17251f;
-  --ink: #e8f1ec;
-  --ink-2: #c9d8cf;
-  --muted: #9cb0a5;
-  --muted-2: #8fa398;
-  --line: #24352e;
-  --line-strong: #31473e;
-  --mint: #16302a;
-  --lime-soft: #1d3320;
-  --text-gradient: linear-gradient(100deg, #f1f8f3 0%, #b9ecc9 45%, #8fe0a8 75%, #c8f169 100%);
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 35%);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 22px -12px rgb(0 0 0 / 60%);
-  --shadow-md: 0 2px 4px rgb(0 0 0 / 30%), 0 20px 44px -18px rgb(0 0 0 / 70%);
-  --green: #9ee6b4;
-  --emerald: #4cc38a;
+  --bg: #080f1d;
+  --surface: #101d30;
+  --surface-2: #14243b;
+  --ink: #edf5ff;
+  --ink-2: #cfdef1;
+  --muted: #a5b7ce;
+  --muted-2: #a1b3ca;
+  --line: #26374e;
+  --line-strong: #3c5675;
+  --accent: #76d9ef;
+  --accent-strong: #a5eaff;
+  --accent-soft: #102d43;
+  --green: var(--accent);
+  --emerald: #76d9ef;
+  --mint: var(--accent-soft);
+  --lime-soft: #253821;
+  --glow-strong: rgb(94 188 241 / 10%);
+  --glow-soft: rgb(79 143 219 / 4%);
+  --aurora-a: rgb(46 139 201 / 10%);
+  --aurora-b: rgb(53 100 176 / 7%);
+  --aurora-c: rgb(96 148 208 / 4%);
+  --text-gradient: linear-gradient(110deg, #edf5ff 0%, #b4e6ff 70%, #76d9ef 100%);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 20%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 15%), 0 10px 24px -18px rgb(0 0 0 / 45%);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 20%), 0 20px 44px -20px rgb(0 0 0 / 55%);
 }
 /* Token-based components whose light colors would invert badly. */
 ${ROOT} .round-button {
@@ -44,7 +47,7 @@ ${ROOT} .round-button {
 }
 ${ROOT} .eyebrow,
 ${ROOT} .demo-pill {
-  color: var(--lime);
+  color: var(--accent);
 }
 ${ROOT} .segmented button.selected {
   background: var(--surface-2);
@@ -95,8 +98,8 @@ function oklchToRgb([L, C, H]) {
   return rgb.map((v) => Math.round(Math.min(1, Math.max(0, toSrgb(v))) * 255));
 }
 
-// Near-neutral surfaces take a faint brand-green tint instead of flat gray.
-const brandHue = 2.6;
+// Near-neutral surfaces take a faint brand-blue tint instead of flat gray.
+const brandHue = 4.45;
 const tint = (chroma) => Math.max(chroma, 0.012);
 const hue = (chroma, h) => (chroma < 0.01 ? brandHue : h);
 

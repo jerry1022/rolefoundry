@@ -19,6 +19,10 @@ export interface ApprovedFeed {
   readonly url: string;
   readonly allowedHosts: readonly string[];
   readonly revision: string;
+  /** A provider listing parsed by the crawl step instead of the import envelope. */
+  readonly adapter?: import("./crawl").CrawlAdapterId;
+  /** Display company name for providers whose listing omits it. */
+  readonly company?: string;
 }
 /** Deployment-owned definitions, never an administrator supplied worker URL. */
 export interface FeedRegistry {
@@ -132,6 +136,10 @@ export interface FeedAdministrationStore {
     input: import("./model").FeedConfiguration,
     revision: string,
   ): Promise<import("./model").FeedSetting>;
+  automateFeed(
+    id: string,
+    input: import("./model").FeedAutomation,
+  ): Promise<import("./model").FeedSetting>;
   requestFeed(id: string, key: string): Promise<import("./model").FeedRun>;
   feedRun(id: string): Promise<import("./model").FeedRun>;
   feedRuns(): Promise<import("./model").FeedRun[]>;
@@ -140,7 +148,14 @@ export interface FeedExecutionStore {
   load(
     lease: TaskLease,
     signal: AbortSignal,
-  ): Promise<{ source: ImportSource; feedId: string; feedRevision: string; waitSeconds: number }>;
+  ): Promise<{
+    source: ImportSource;
+    feedId: string;
+    feedRevision: string;
+    waitSeconds: number;
+    /** Present on databases with crawler support; required only by adapter feeds. */
+    crawl?: FeedCrawlInput;
+  }>;
   prepare(
     lease: TaskLease,
     content: SanitizedImport,
@@ -154,6 +169,12 @@ export interface FeedExecutionStore {
     manual: boolean,
     signal: AbortSignal,
   ): Promise<void>;
+}
+export interface FeedCrawlInput {
+  closeMissing: boolean;
+  known: import("./crawl").KnownPosting[];
+  sealed: string[];
+  dictionary: import("../skills/model").SkillDictionary;
 }
 export interface FeedScheduleStore {
   due(
@@ -169,6 +190,10 @@ export interface FeedAdminClient {
   configure(
     id: string,
     input: import("./model").FeedConfiguration,
+  ): Promise<import("./model").FeedSetting>;
+  automate(
+    id: string,
+    input: import("./model").FeedAutomation,
   ): Promise<import("./model").FeedSetting>;
   request(id: string, key: string): Promise<import("./model").FeedRun>;
   find(id: string): Promise<import("./model").FeedRun>;

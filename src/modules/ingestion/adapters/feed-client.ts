@@ -18,6 +18,15 @@ export function createFeedAdminClient(fetcher: typeof fetch = fetch): FeedAdminC
         (await request(`${base}/feeds/${encodeURIComponent(id)}`, { method: "PATCH", body: input }))
           .data,
       ),
+    automate: async (id, input) =>
+      feedSettingSchema.parse(
+        (
+          await request(`${base}/feeds/${encodeURIComponent(id)}/automation`, {
+            method: "PATCH",
+            body: input,
+          })
+        ).data,
+      ),
     request: async (id, key) =>
       feedRunSchema.parse(
         (

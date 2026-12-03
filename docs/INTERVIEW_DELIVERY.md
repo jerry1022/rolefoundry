@@ -1,0 +1,35 @@
+# Interview delivery progress
+
+Work branch: `feat/ai-interview`. This is an implementation in progress, not a release record.
+
+## Implemented, awaiting end-to-end validation
+
+- Private owner interview sessions and bounded history, revision-checked saves, immutable sealed answers, report leases with bounded retries, and account export/deletion integration.
+- Engineering question prompts and optional fixed follow-ups in English, Traditional Chinese, and Japanese. Follow-ups are predefined; adaptive AI follow-ups are not implemented.
+- Gateway report purpose, independent consent and quota, exact answer quote checks, original practice tasks, and two-week time allocations. No numerical ability score is assigned.
+- Recommendations restricted to available, non-demo, published DeepLearning.AI catalog resources. An empty catalog produces an explicit missing-resource state.
+- Interview workspace, transcript/report view, retake link and history; shell command palette.
+- Browser voice drafts in English, Traditional Chinese and Japanese, explicit speech-service consent, editable transcript and manual insertion. Browser support varies; no audio is stored by RoleFoundry. Mocked-recognition Chromium test verifies consent, review, insertion and subsequent autosave.
+
+- Optional job-description context is saved and minimized before feedback generation. Core questions remain fixed.
+- Private practice evidence links and revision-checked review tracking, with 1/3/7/14-day reminders and a three-item interview action queue. SQL tests cover ownership, stale revisions, unsafe links and duplicate review clicks.
+
+## Verified so far
+
+Production build, TypeScript, translation completeness and architecture checks pass. All 305 unit tests pass, including seven report and next-action tests. Chromium, Firefox and WebKit pass the preview, command navigation and accessibility check. Local PostgreSQL transaction tests cover idempotent creation, revision conflicts, owner isolation, sealing, consent admission/revocation, duplicate and expired leases, account export and deletion. Tests roll back all local fixture changes. Hosted crawler and interview migrations were applied successfully on 2026-12-02.
+
+## Remaining acceptance work
+
+- Full hosted sign-in/report browser testing. Mocked connected-mode Chromium verifies latest-answer autosave and revision sealing.
+- Final-attempt exhaustion testing. Concurrent-tab conflict recovery passes Chromium; failed autosaves pause and drafts can be downloaded before reloading. Successful terminal publication and profile-cascade deletion pass the local SQL rehearsal.
+- Verify email delivery and the full hosted sign-in flow before enabling production identity.
+- Configure and evaluate a LunaRoute model with approved recipients and user consent; the existing local credential successfully queried the model catalog; DeepSeek 4.1 Flash generated two valid evidence-linked synthetic reports, one in 31.96 seconds under the 45-second deadline. GLM probes timed out. A five-answer probe timed out at 45 seconds and then passed schema/evidence checks in 54.93 seconds with a 120-second deadline. The HTTP deadline is now 120 seconds, the function limit 150 seconds, and the database lease 180 seconds. Hosted end-to-end reporting still needs verification.
+- Reviewed course content, end-to-end report generation and publication.
+
+## Accepted extension backlog
+
+Adaptive follow-ups and role-specific generated questions; factual answer coaching; equivalent-question retakes; growth timeline; job change/deadline/follow-up notifications; public portfolio; interactive skill graph; cross-workspace daily next actions.
+
+These extensions are authorized but not yet implemented. Existing core question retakes do not measure improvement or transfer to unseen equivalent questions.
+
+Reproduce local database checks with `node scripts/test-interview-db.mjs`. Reproduce connected UI autosave with `ROLEFOUNDRY_IDENTITY_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/interview-connected.spec.ts --project chromium`. The latter mocks transport and does not establish working hosted authentication.

@@ -1,3 +1,5 @@
+import { career } from "./career";
+import { interview } from "./interview";
 import { account } from "./account";
 import { admin } from "./admin";
 import { applications } from "./applications";
@@ -24,6 +26,8 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const jaSections = {
+  career,
+  interview,
   vocabulary,
   common,
   shell,

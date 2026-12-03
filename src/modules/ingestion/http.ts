@@ -1,4 +1,5 @@
 import "server-only";
+import { runScheduledCrawler } from "./adapters/cron";
 import { z } from "zod";
 import { ingestionContext } from "./server";
 import { ApplicationError } from "../platform/errors";
@@ -19,6 +20,8 @@ export async function ingestionHttp(request: Request, action: string[]) {
       )
     )
       throw new ApplicationError("RF_INVALID_INPUT", 400, "The query is invalid.");
+    if (action.length === 1 && action[0] === "cron" && request.method === "GET")
+      return send(await runScheduledCrawler(request));
     const { actor, config, submission, admin, review, feeds } = await ingestionContext();
     requireSameOrigin(request, config.appOrigin);
     if (!action.length && request.method === "GET")
@@ -39,6 +42,15 @@ export async function ingestionHttp(request: Request, action: string[]) {
     if (action.length === 2 && action[0] === "feeds" && request.method === "PATCH")
       return send(
         await feeds.configure(actor, action[1], await readJsonBody(request, z.unknown(), 8192)),
+      );
+    if (
+      action.length === 3 &&
+      action[0] === "feeds" &&
+      action[2] === "automation" &&
+      request.method === "PATCH"
+    )
+      return send(
+        await feeds.automate(actor, action[1], await readJsonBody(request, z.unknown(), 1024)),
       );
     if (
       action.length === 3 &&

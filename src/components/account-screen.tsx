@@ -26,11 +26,13 @@ const purposeTitles: Record<AnalysisFeature, string> = {
   assessment: msg("Assessment analysis"),
   resume: msg("Resume analysis"),
   matching: msg("Semantic role ranking"),
+  interview: msg("Mock interview feedback"),
 };
 const allowanceLabels: Record<AnalysisFeature, string> = {
   assessment: msg("assessment analysis"),
   resume: msg("resume analysis"),
   matching: msg("semantic ranking"),
+  interview: msg("interview feedback"),
 };
 
 const identityAdminClient = createIdentityAdminClient();

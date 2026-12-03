@@ -27,7 +27,8 @@ jobs:
       - run: npm run worker:demo
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:e2e
+      - name: Verify built app across Chromium, Firefox and WebKit
+        run: E2E_USE_BUILD=true npm run test:e2e
       - run: NEXT_PUBLIC_BASE_PATH=/rolefoundry npm run build:pages
       - run: test ! -d out/api
       - uses: actions/upload-artifact@v4
@@ -49,6 +50,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run identity:start
       - run: npm run identity:test
+      - name: Verify connected interview and career UI
+        run: ROLEFOUNDRY_IDENTITY_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/interview-connected.spec.ts tests/e2e/interview-coaching.spec.ts tests/e2e/interview-retakes.spec.ts tests/e2e/career-connected.spec.ts --project chromium
       - name: Verify private scrape, firing and resolved monitoring pipeline
         run: npm run metrics:rehearse
       - name: Verify failed monitoring startup cleans owned resources

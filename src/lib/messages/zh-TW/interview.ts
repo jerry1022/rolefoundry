@@ -1,0 +1,129 @@
+export const interview = {
+  "Quick navigation": "快速導覽",
+  "Find a workspace page": "搜尋工作區頁面",
+  "Mock interview feedback": "模擬面試回饋",
+  "interview feedback": "面試回饋",
+  "PRACTICE WITH PURPOSE": "有目標地練習",
+  "Mock interview": "模擬面試",
+  "Turn your answers into a focused practice plan. Five core questions, optional follow-ups, and evidence-linked AI feedback.":
+    "將回答化為具體練習計畫。五道核心題、選擇性追問，以及附回答依據的 AI 回饋。",
+  "Your next conversation starts here.": "下一場對話，從這裡開始。",
+  "AI application engineering · 15–20 minutes · text practice":
+    "AI 應用工程 · 15–20 分鐘 · 文字練習",
+  "Pause and return anytime": "隨時暫停，之後繼續",
+  Reload: "重新載入",
+  "Explore the interview questions": "瀏覽面試題目",
+  "Private interviews and AI reports require a configured sign-in service. This preview does not save answers or generate a report.":
+    "私人面試與 AI 報告需要啟用登入服務。此預覽不會儲存回答或產生報告。",
+  "Loading interviews…": "正在載入面試…",
+  "MAKE IT YOURS": "打造你的練習",
+  "Prepare your practice": "準備開始練習",
+  "Interview language": "面試語言",
+  "Experience level": "經驗程度",
+  Junior: "初階",
+  "Weekly practice hours": "每週練習時數",
+  "Only your submitted answers are analyzed. Skip questions freely; missing evidence is never scored as zero.":
+    "只分析已提交的回答。可以自由跳題；缺乏證據不會被計為零分。",
+  "Starting…": "正在開始…",
+  "Start practice": "開始練習",
+  "Your conversation": "你的對話",
+  "{count} answers saved": "已儲存 {count} 則回答",
+  "Interview questions": "面試題目",
+  "Keep personal contact details and confidential employer information out of your answers.":
+    "回答中請勿包含私人聯絡資訊或雇主機密。",
+  "Interview history": "面試歷程",
+  "QUESTION {number} OF 5": "第 {number} 題，共 5 題",
+  "Your answer": "你的回答",
+  "Describe your reasoning, tradeoffs and a concrete example…": "描述你的推理、取捨與具體例子…",
+  "Saving…": "儲存中…",
+  "Unsaved changes": "尚未儲存的變更",
+  "All answers saved": "所有回答已儲存",
+  "Optional follow-up": "選擇性追問",
+  "Save and next question": "儲存並前往下一題",
+  "Finish and review": "結束並檢視",
+  "Finishing seals this transcript. You can generate feedback now or return later.":
+    "結束後將鎖定本次回答。你可以現在產生回饋，或之後再回來。",
+  "Not enough evidence": "證據不足",
+  "Your transcript is ready": "你的作答紀錄已備妥",
+  "AI feedback uses your submitted answers and may be inaccurate. It is not a hiring prediction or a certified skill score.":
+    "AI 回饋根據已提交的回答產生，可能有誤；不代表錄取預測或能力認證分數。",
+  "Not configured": "尚未設定",
+  "Review interview consent and allowance": "檢視面試分析同意與額度",
+  "Analyzing your answers…": "正在分析回答…",
+  "Generate feedback": "產生回饋",
+  "AI reporting is not configured. Your transcript remains saved.":
+    "AI 報告尚未設定。你的回答紀錄仍已儲存。",
+  "Report generation did not complete. Your answers are safe; retry when the service is available.":
+    "報告產生未完成。回答已保留，服務恢復後可以重試。",
+  "TURN INSIGHT INTO ACTION": "將洞察化為行動",
+  "Your practice report": "你的練習報告",
+  "Formative AI feedback, grounded in your submitted answers. Review suggestions critically; no ability score is assigned.":
+    "根據已提交回答產生的 AI 練習回饋。請審慎評估建議；不提供能力評分。",
+  "Observed strength": "觀察到的優勢",
+  "What to strengthen": "值得加強的部分",
+  "Try this next": "下一步練習",
+  "Coverage and limits": "涵蓋範圍與限制",
+  "Your next two weeks": "接下來兩週",
+  "Practice time includes resource exploration, not a promise to complete an entire course.":
+    "練習時間包含探索資源，不代表能完成整門課程。",
+  "Week {number}": "第 {number} 週",
+  "{minutes} minutes": "{minutes} 分鐘",
+  "Resources for your gaps": "補強資源",
+  "Language unknown": "語言資訊不明",
+  "Course availability, teaching language and pricing are controlled by the provider.":
+    "課程供應、授課語言與價格由課程提供者決定。",
+  "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
+    "目前沒有符合的已發布 DeepLearning.AI 資源。請先進行上方的原創練習任務。",
+  "Retake reflection": "重測反思",
+  "Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.":
+    "比較兩次回答紀錄與建議。涵蓋範圍的差異不代表能力的量化進步。",
+  "Previous answers: {before}. Current answers: {after}.":
+    "上次回答：{before}。本次回答：{after}。",
+  "Practice again": "再次練習",
+  "Delete this transcript and report permanently?": "永久刪除此作答紀錄與報告？",
+  "Delete interview": "刪除面試",
+  "AI application engineering": "AI 應用工程",
+  "Report ready": "報告已完成",
+  "Continue practice": "繼續練習",
+  "Voice draft": "語音草稿",
+  "Voice input is unavailable in this browser. You can still type your answer.":
+    "此瀏覽器不支援語音輸入，你仍可直接輸入回答。",
+  "I agree to use my browser's speech service. Audio may be processed by its provider; RoleFoundry does not store the recording.":
+    "我同意使用瀏覽器的語音服務。音訊可能由該服務商處理；RoleFoundry 不儲存錄音。",
+  "Start voice draft": "開始語音草稿",
+  "Stop recording": "停止錄音",
+  "Listening… Stop recording before editing the transcript.": "聆聽中⋯請先停止錄音再編輯轉寫內容。",
+  "Voice input stopped. Check microphone access or continue typing; your draft is preserved.":
+    "語音輸入已停止。請檢查麥克風權限或繼續打字；草稿仍保留。",
+  "Review voice transcript": "檢查語音轉寫",
+  "Review and correct the transcript before adding it to your answer. It will then be saved with your interview.":
+    "請先檢查並修正轉寫文字，再加入回答。加入後會隨面試紀錄儲存。",
+  "Add transcript to answer": "將轉寫加入回答",
+  "Answer space remaining: {count} characters": "回答剩餘空間：{count} 字元",
+  "Private evidence link (optional)": "私人實作證據連結（選填）",
+  "Use an HTTPS link without embedded credentials.": "請使用不含帳密的 HTTPS 連結。",
+  "Save evidence link": "儲存實作連結",
+  "Mark practice reviewed": "記錄已完成練習回顧",
+  "Practice reviews: {count}": "練習回顧次數：{count}",
+  "Next review: {date}": "下次回顧：{date}",
+  "Your next three practice actions": "接下來的三項練習",
+  "A focused queue from your saved interviews and due practice reviews.":
+    "根據已儲存的面試與到期的複習，安排下一步。",
+  "Review a practice task": "回顧一項練習任務",
+  "Target role or job description (optional)": "目標職位或職缺描述（選填）",
+  "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
+    "貼上公開的職缺需求，讓回饋更貼近目標。請移除個人與機密資訊。",
+  "Target role context": "目標職位情境",
+  "Relate your answer to this role where relevant. The job description is context, not evidence of your experience.":
+    "可以結合這個職位說明回答。職缺描述只提供情境，不代表你的實際經驗。",
+  "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.":
+    "實作連結保持私人。複習依序間隔 1、3、7、14 天；這是練習提醒，不是能力評分。",
+  "Autosave is paused. Your edits are still here. Save a copy before loading a newer version.":
+    "自動儲存已暫停，你的修改仍保留在此頁。載入新版本前請先下載副本。",
+  "Retry saving answers": "重試儲存回答",
+  "Download unsaved answers": "下載尚未儲存的回答",
+  "Load the latest saved version": "載入最新儲存版本",
+  "This replaces the edits on this page with the saved version. Download your draft first if you need it.":
+    "這會以已儲存版本取代此頁的修改。如需保留草稿，請先下載。",
+  "Replace with saved answers": "以已儲存回答取代",
+};

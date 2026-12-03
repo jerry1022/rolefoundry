@@ -48,7 +48,7 @@ export function Dashboard() {
         title={t("Good things ahead, {name}.", { name: state.name })}
         description={t("Find your direction. Build the skills. Make your next move.")}
         action={
-          <Link href="/jobs/" className="button secondary">
+          <Link prefetch={false} href="/jobs/" className="button secondary">
             {t("Explore opportunities")}
             <ArrowUpRight size={16} />
           </Link>
@@ -68,7 +68,7 @@ export function Dashboard() {
             {t("Discover AI roles that fit you, see where you can grow,")}
             <br className="desktop-br" /> {t("and turn your curiosity into a concrete next step.")}
           </p>
-          <Link href="/assessments/" className="button dark">
+          <Link prefetch={false} href="/assessments/" className="button dark">
             {t("Find my starting point")}
             <ArrowUpRight size={17} />
           </Link>
@@ -202,7 +202,7 @@ export function Dashboard() {
                     })
                   : t("Try a short scenario to make your skills more tangible.")}
               </p>
-              <Link href="/assessments/" className="text-link">
+              <Link prefetch={false} href="/assessments/" className="text-link">
                 {t("Take a skill check")}
                 <ArrowRight size={15} />
               </Link>
@@ -228,6 +228,7 @@ export function Dashboard() {
               d<span>DeepLearning.AI</span>
             </span>
             <Link
+              prefetch={false}
               href="/learning/"
               className="round-button"
               aria-label={t("Explore your learning path")}

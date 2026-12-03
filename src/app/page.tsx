@@ -1,2 +1,2 @@
-import { Dashboard } from "@/components/demo/dashboard";
-export default Dashboard;
+import { CareerHome } from "@/components/career/entry";
+export default CareerHome;

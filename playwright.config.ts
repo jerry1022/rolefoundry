@@ -16,7 +16,10 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: `npm run dev -- --port ${port}`,
+    command:
+      process.env.E2E_USE_BUILD === "true"
+        ? `node scripts/serve-built-e2e.mjs ${port}`
+        : `npm run dev -- --port ${port}`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120000,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse, privateHeaders, readJsonBody, requireSameOrigin } from "../platform/http";
 import { ProfileError } from "./model";
 import { profileContext } from "./server";
+import { showcaseHttp } from "./adapters/showcase";
 
 export async function profileHttp(
   request: Request,
@@ -13,6 +14,8 @@ export async function profileHttp(
   const send = (data: unknown, status = 200) =>
     Response.json({ data }, { status, headers: privateHeaders(requestId) });
   try {
+    if (resource === "profile" && action[0] === "showcase")
+      return await showcaseHttp(request, action, requestId);
     const { actor, config, service } = await profileContext();
     requireSameOrigin(request, config.appOrigin);
     if (resource === "profile") {
