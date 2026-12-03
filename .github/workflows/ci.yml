@@ -8,7 +8,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Cold browser/dependency installation can take five minutes; the full
+    # three-engine suite takes another eight. Preserve room for both builds.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
