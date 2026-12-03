@@ -64,3 +64,10 @@ a published page while preserving an invalid, unsaved draft. The WebKit producti
 prefetch cancellation failure was fixed by disabling bulk shell/dashboard prefetch.
 CI run `47008396706` is testing the initial delivery; worker image passed, other
 jobs were pending at this update. The withdrawal refinement awaits its next commit.
+
+Further verification: all 295 local backend integration tests passed (29 files).
+The withdrawal fix shipped in `2de9501` as production deployment
+`dpl_4BVNB96Q2Up5BhXCKQ21RLA52JcC`. Mobile skill controls now use a three-column
+card layout after screenshot review. Calendar events include explicit 15-minute
+display alarms and retain their follow-up UID when a due date changes. These small
+refinements passed unit tests and both Chromium/WebKit connected UI checks.

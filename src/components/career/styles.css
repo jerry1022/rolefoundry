@@ -163,7 +163,23 @@
     grid-template-columns: 1fr;
   }
   .skill-node {
-    font-size: 0.8rem;
+    position: static;
+    transform: none;
+    width: 100%;
+    min-height: 5rem;
+    font-size: 0.875rem;
+    overflow-wrap: normal;
+  }
+  .skill-constellation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    aspect-ratio: auto;
+    padding-block: 1rem;
+  }
+  .skill-constellation svg,
+  .skill-map-center {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

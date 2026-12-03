@@ -88,11 +88,16 @@ export function agendaCalendar(items: readonly AgendaItem[], now: string) {
       .filter((i) => i.due && Number.isFinite(Date.parse(i.due)))
       .flatMap((i) => [
         "BEGIN:VEVENT",
-        `UID:${escape(i.id)}@rolefoundry`,
+        `UID:${escape(i.id.startsWith("followup:") ? i.id.split(":").slice(0, 2).join(":") : i.id)}@rolefoundry`,
         `DTSTAMP:${stamp(now)}`,
         `DTSTART:${stamp(i.due!)}`,
         `SUMMARY:${escape(i.title)}`,
         `DESCRIPTION:${escape(i.detail)}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT15M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${escape(i.title)}`,
+        "END:VALARM",
         "END:VEVENT",
       ]),
     "END:VCALENDAR",

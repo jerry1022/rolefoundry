@@ -81,7 +81,8 @@ describe("career workspace", () => {
       "2026-12-03T00:00:00Z",
     );
     expect(ics).toContain("DTSTART:20261205T010000Z");
-    expect(ics).not.toContain("\r\nBEGIN:VALARM");
+    expect(ics.match(/^BEGIN:VALARM\r$/gm)).toHaveLength(1);
+    expect(ics).toContain("TRIGGER:-PT15M");
     expect(ics).toContain("a\\,b\\;c\\\\d");
     expect(ics.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(
       true,

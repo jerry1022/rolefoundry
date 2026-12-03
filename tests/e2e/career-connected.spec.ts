@@ -102,6 +102,10 @@ test("command center renders private actions, calendar and a keyboard-selectable
         true,
       );
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement)?.blur();
+        window.scrollTo(0, 0);
+      });
       await page.screenshot({
         path: info.outputPath(`career-${width}-${theme}.png`),
         fullPage: true,
