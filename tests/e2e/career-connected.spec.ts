@@ -122,12 +122,17 @@ test("showcase requires a matching preview before publishing and can revoke its 
 }) => {
   let revision = 0,
     published = false;
+  let releaseSave!: () => void;
+  const saveGate = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
   await page.route("**/api/v1/profile/showcase**", async (route) => {
     if (route.request().method() === "POST") {
       const input = route.request().postDataJSON();
       expect(input.expectedRevision).toBe(revision);
       revision++;
       published = input.publish;
+      if (input.publish) await saveGate;
       await route.fulfill({
         json: {
           data: { revision, content: input.content, published, token: published ? id : null },
@@ -150,6 +155,8 @@ test("showcase requires a matching preview before publishing and can revoke its 
   await expect(publish).toBeDisabled();
   await page.getByRole("button", { name: "Preview selected content", exact: true }).click();
   await publish.click();
+  await expect(page.getByRole("textbox", { name: "Showcase title", exact: true })).toBeDisabled();
+  releaseSave();
   await expect(page.getByRole("link", { name: "Open published showcase" })).toHaveAttribute(
     "href",
     new RegExp(`view=${id}`),

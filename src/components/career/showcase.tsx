@@ -140,6 +140,7 @@ export function ShowcaseWorkspace() {
                 <label>
                   {t("Showcase title")}
                   <input
+                    disabled={busy}
                     maxLength={120}
                     value={content.title}
                     onChange={(e) => setContent({ ...content, title: e.target.value })}
@@ -148,6 +149,7 @@ export function ShowcaseWorkspace() {
                 <label>
                   {t("About your work")}
                   <textarea
+                    disabled={busy}
                     rows={5}
                     maxLength={2000}
                     value={content.bio}
@@ -160,6 +162,7 @@ export function ShowcaseWorkspace() {
                     {Object.entries(skillLabels).map(([id, label]) => (
                       <label key={id}>
                         <input
+                          disabled={busy}
                           type="checkbox"
                           checked={content.skills.includes(id as Skill)}
                           onChange={(e) =>
@@ -183,6 +186,7 @@ export function ShowcaseWorkspace() {
                     <label>
                       {t("Project title")}
                       <input
+                        disabled={busy}
                         maxLength={160}
                         value={p.title}
                         onChange={(e) =>
@@ -198,6 +202,7 @@ export function ShowcaseWorkspace() {
                     <label>
                       {t("Project summary")}
                       <textarea
+                        disabled={busy}
                         maxLength={1000}
                         value={p.summary}
                         onChange={(e) =>
@@ -213,6 +218,7 @@ export function ShowcaseWorkspace() {
                     <label>
                       {t("Public project URL")}
                       <input
+                        disabled={busy}
                         type="url"
                         value={p.url}
                         maxLength={2048}
@@ -228,6 +234,7 @@ export function ShowcaseWorkspace() {
                     </label>
                     <button
                       className="button secondary"
+                      disabled={busy}
                       onClick={() =>
                         setContent({
                           ...content,
@@ -241,7 +248,7 @@ export function ShowcaseWorkspace() {
                 ))}
                 <button
                   className="button secondary"
-                  disabled={content.projects.length >= 12}
+                  disabled={busy || content.projects.length >= 12}
                   onClick={() =>
                     setContent({
                       ...content,
