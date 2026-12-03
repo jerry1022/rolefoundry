@@ -38,6 +38,7 @@ function Preview({ content }: { content: ShowcaseContent }) {
 export function ShowcaseWorkspace() {
   const { t } = useI18n();
   const [content, setContent] = useState<ShowcaseContent>(empty),
+    [storedContent, setStoredContent] = useState<ShowcaseContent>(empty),
     [revision, setRevision] = useState(0),
     [token, setToken] = useState<string | null>(null);
   const [publicView, setPublicView] = useState(false),
@@ -62,6 +63,7 @@ export function ShowcaseWorkspace() {
         .then((r) => {
           const s = showcaseSchema.parse(r.data);
           setContent(s.content ?? empty);
+          setStoredContent(s.content ?? empty);
           setRevision(s.revision);
           setToken(s.token);
           setReady(true);
@@ -75,7 +77,7 @@ export function ShowcaseWorkspace() {
   }, []);
   const encoded = JSON.stringify(content),
     valid = showcaseContent.safeParse(content).success;
-  const save = async (publish: boolean) => {
+  const save = async (publish: boolean, withdraw = false) => {
     setBusy(true);
     setError("");
     setSaved(false);
@@ -84,11 +86,16 @@ export function ShowcaseWorkspace() {
         (
           await request("profile/showcase", {
             method: "POST",
-            body: { expectedRevision: revision, content: showcaseContent.parse(content), publish },
+            body: {
+              expectedRevision: revision,
+              content: showcaseContent.parse(withdraw ? storedContent : content),
+              publish,
+            },
           })
         ).data,
       );
-      setContent(s.content!);
+      if (!withdraw) setContent(s.content!);
+      setStoredContent(s.content!);
       setRevision(s.revision);
       setToken(s.token);
       setSaved(true);
@@ -279,11 +286,20 @@ export function ShowcaseWorkspace() {
                 </p>
                 {saved && <p role="status">{t("Saved")}</p>}
                 {shareUrl && (
-                  <p>
-                    <a href={shareUrl}>{t("Open published showcase")}</a>
-                    <br />
-                    <code className="showcase-url">{shareUrl}</code>
-                  </p>
+                  <>
+                    <button
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={() => void save(false, true)}
+                    >
+                      {t("Withdraw published showcase")}
+                    </button>
+                    <p>
+                      <a href={shareUrl}>{t("Open published showcase")}</a>
+                      <br />
+                      <code className="showcase-url">{shareUrl}</code>
+                    </p>
+                  </>
                 )}
               </section>
               {preview === encoded && valid && <Preview content={showcaseContent.parse(content)} />}

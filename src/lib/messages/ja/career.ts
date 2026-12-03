@@ -1,4 +1,5 @@
 export const career = {
+  "Withdraw published showcase": "ポートフォリオの公開を取り消す",
   "AI is reviewing your submitted answers and checking references.":
     "AI が提出した回答と引用を確認しています。",
   "Report generation in progress": "レポートを生成中",

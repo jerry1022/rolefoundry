@@ -150,8 +150,11 @@ test("showcase requires a matching preview before publishing and can revoke its 
     "href",
     new RegExp(`view=${id}`),
   );
-  await page.getByRole("button", { name: "Save privately and withdraw public page" }).click();
+  // Revocation must remain possible even while the unsaved draft is invalid.
+  await page.getByRole("textbox", { name: "Showcase title", exact: true }).fill("");
+  await page.getByRole("button", { name: "Withdraw published showcase" }).click();
   await expect(page.getByRole("link", { name: "Open published showcase" })).toHaveCount(0);
   expect(published).toBe(false);
+  await expect(page.getByRole("textbox", { name: "Showcase title", exact: true })).toHaveValue("");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

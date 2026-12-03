@@ -9,7 +9,7 @@ Requested 2026-12-03: finish the recommended features, including production veri
 - [x] Skill graph: evidence and relevant published learning resources.
 - [x] Notifications: checked job changes, stored follow-up dates and calendar export.
 - [x] Portfolio: owner-selected content, preview, explicit publish and revocation.
-- [ ] Motion: report reveal and processing states, reduced-motion support.
+- [x] Motion: report reveal and elapsed-time processing states, reduced-motion support.
 - [ ] Production: actual SMTP login, crawler import, LunaRoute stored report.
 - [ ] Validate EN / Traditional Chinese / Japanese, mobile, accessibility and deployment.
 
@@ -31,7 +31,8 @@ LunaRoute synthetic calls passed strict schema and literal quote verification fo
 five role questions (18.51 s) and one answer-specific follow-up (8.64 s). Initial
 free-form quotes were rejected; the provider schema now constrains quote choices.
 
-Production migrations through `20261203010000` are applied. Server-only LunaRoute
+Production migrations through `20261203020000` are applied. Interview allowance is
+20 requests per week to accommodate role questions, follow-ups and reports. Server-only LunaRoute
 credentials, base URL and routing are configured with one attempt, a 120 s deadline,
 two concurrent calls and a rolling 100,000 token cap. No user report has been generated.
 The current model catalog reports `deepseek-4.1-flash` as owned by LunaRoute; the
@@ -48,3 +49,18 @@ published catalog has no matching resource.
 
 Latest production read-only audit: zero profiles, zero verified users, zero completed
 reports. User confirmation of real inbox delivery/login remains pending.
+
+Initial production delivery: commit `554f5fc`, deployment
+`dpl_C5vCsTyBZxYGAfU8im3ePz7rdXh3`, https://rolefoundry.vercel.app.
+Home, workspace, showcase and interview pages return 200; private interviews return
+401 to an anonymous visitor; an unknown public showcase token returns 404.
+Cron rejects anonymous requests with 403; authenticated response reports three
+configured feeds but zero scheduled/processed jobs. This is not a completed crawl.
+
+Built-app checks: 58 browser tests pass with 17 connected-mode skips; the connected
+suite separately passes all 15 cases across Chromium, Firefox and WebKit. That suite
+also covers role questions, answer-specific coaching, autosave conflicts and revoking
+a published page while preserving an invalid, unsaved draft. The WebKit production
+prefetch cancellation failure was fixed by disabling bulk shell/dashboard prefetch.
+CI run `47008396706` is testing the initial delivery; worker image passed, other
+jobs were pending at this update. The withdrawal refinement awaits its next commit.

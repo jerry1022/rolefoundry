@@ -1,4 +1,5 @@
 export const career = {
+  "Withdraw published showcase": "撤下公開展示頁",
   "AI is reviewing your submitted answers and checking references.":
     "AI 正在檢視已提交的回答並檢查引用。",
   "Report generation in progress": "正在產生報告",

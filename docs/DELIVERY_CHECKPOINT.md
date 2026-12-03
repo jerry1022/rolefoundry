@@ -37,3 +37,15 @@ Commit `fcbfaf0` was pushed and deployed to production as `dpl_8tHJa94sSRQgpYxAy
 Root validation: desktop/mobile design and command tests passed; corrected Japanese journey passed all three engines; gradient contrast passed both themes. GitHub run `47003336334` tests commit `fcbfaf0`: worker-image passed, identity and verify were pending at checkpoint. Previous run's identity and worker-image passed, while verify failed only on the now-fixed Japanese h2 locator. Check the new run before claiming CI green.
 
 Pending user response: whether the RoleFoundry OTP was received at the previously configured mailbox. Browser access host was unavailable during the last attempt. No inbox receipt or hosted sign-in completion is asserted.
+
+## Career workspace follow-up
+
+The 2026-12-03 requested feature batch is implemented in commits `25d386b`, `9add6fa`
+and `554f5fc`. See [Career workspace delivery](CAREER_WORKSPACE_DELIVERY.md) for
+features, tests and limits. Initial production deployment is now
+`dpl_C5vCsTyBZxYGAfU8im3ePz7rdXh3`. Supabase has coaching/showcase migrations and
+the 20-request weekly interview policy through `20261203020000`. LunaRoute is
+configured server-side, with recipient approval checked before quota reservation.
+No actual hosted owner sign-in, first crawl or stored production report is claimed.
+The latest read-only audit still shows zero verified users/profiles. The pending
+question asks whether the owner received the email and could sign in.
