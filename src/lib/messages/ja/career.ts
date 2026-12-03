@@ -1,4 +1,30 @@
 export const career = {
+  "Background email reminders": "バックグラウンドのメール通知",
+  "Receive a daily summary at your verified email, even when this site is closed. Messages contain counts and a workspace link. Turn it off here at any time.":
+    "サイトを閉じていても認証済みメールアドレスで毎日のまとめを受け取れます。メールには件数とワークスペースへのリンクのみを含み、ここでいつでも停止できます。",
+  "Email reminder preferences": "メール通知の設定",
+  "Enable daily email summary": "毎日のまとめメールを有効にする",
+  "Due and overdue follow-ups": "期限が近い・期限超過のフォローアップ",
+  "Changes to tracked jobs": "追跡中の求人の変更",
+  "New published roles since enabling": "有効化後に公開された求人",
+  "Save email preferences": "メール設定を保存",
+  "Dates use your saved follow-ups. Job expiry dates are not treated as application deadlines. New roles cover the published catalog, without personalized matching.":
+    "日付には保存したフォローアップを使います。求人の掲載終了日は応募締切とは扱いません。新着通知は公開済みの求人が対象で、個別のマッチングは行いません。",
+  "Recent email activity": "最近のメール送信状況",
+  "Email queued": "メール送信待ち",
+  "Email sending": "メール送信中",
+  "Accepted by mail server": "メールサーバーが受理",
+  "Delivery uncertain; not resent": "送信結果不明・再送なし",
+  "Email canceled": "メール送信取消済み",
+  "Email failed": "メール送信失敗",
+  "Mail server acceptance does not confirm inbox delivery.":
+    "メールサーバーの受理は受信トレイへの到着を保証しません。",
+  "Email reminder settings could not be loaded. Sign in and try again.":
+    "メール設定を読み込めません。ログインして再試行してください。",
+  "Email reminder preferences saved.": "メール通知設定を保存しました。",
+  "Email reminder settings could not be saved. Refresh activity and try again.":
+    "メール設定を保存できません。ページを更新して再試行してください。",
+
   "Question set {number}": "質問セット {number}",
   "These questions cover the same skill areas with different scenarios. Difficulty varies; use the comparison to reflect on your reasoning.":
     "同じスキル領域を異なる状況で練習します。難易度は異なる場合があります。比較して自分の考え方を振り返りましょう。",

@@ -21,6 +21,10 @@ const migrations = [
     "20261203030000_interview_retake_forms.sql",
     "not exists(select 1 from information_schema.columns where table_schema='public' and table_name='interview_sessions' and column_name='question_set')",
   ],
+  [
+    "20261203040000_background_notifications.sql",
+    "to_regclass('public.notification_preferences') is null",
+  ],
 ];
 let input = "begin;\n";
 for (const [file, condition] of migrations)
@@ -31,6 +35,8 @@ input +=
   (await readFile("tests/interview/career-workspace.sql", "utf8")) +
   "\n" +
   (await readFile("tests/interview/retakes.sql", "utf8")) +
+  "\n" +
+  (await readFile("tests/interview/notifications.sql", "utf8")) +
   "\nrollback;";
 const result = spawnSync(
   "docker",

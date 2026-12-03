@@ -67,6 +67,7 @@ import {
   Sha256ImportDigest,
 } from "../../../src/modules/ingestion/adapters/identity";
 import { SupabaseImportExecutionStore } from "../../../src/modules/ingestion/adapters/supabase";
+import { notificationDelivery } from "../../../src/modules/notifications/adapters/delivery";
 const config = z
   .object({
     url: z.url(),
@@ -76,6 +77,7 @@ const config = z
     documents: z.coerce.number().int().min(0).max(8),
     fetches: z.coerce.number().int().min(0).max(8),
     general: z.coerce.number().int().min(0).max(8),
+    runMilliseconds: z.coerce.number().int().min(5000).max(600000).optional(),
   })
   .safeParse({
     url: process.env.SUPABASE_URL,
@@ -85,6 +87,7 @@ const config = z
     documents: process.env.WORKER_DOCUMENT_CONCURRENCY || 1,
     fetches: process.env.WORKER_FETCH_CONCURRENCY || 1,
     general: process.env.WORKER_GENERAL_CONCURRENCY || process.env.WORKER_CONCURRENCY || 2,
+    runMilliseconds: process.env.WORKER_RUN_MILLISECONDS,
   });
 if (!config.success)
   throw new Error("Worker configuration is missing or invalid; no credentials are printed.");
@@ -128,6 +131,7 @@ const revisionStore = new SupabaseResumeRevisionStore(client);
 // One gateway for every purpose so per-adapter concurrency is shared; invalid policy fails startup.
 const gatewayRuntime = gatewayRuntimeFromEnvironment(client);
 const controller = new AbortController();
+const notifications = notificationDelivery(client);
 const invalidationDispatcher = new InvalidationDispatcher(new SupabaseInvalidationStore(client));
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => controller.abort());
 const feedRegistry = deploymentFeedRegistry(),
@@ -135,6 +139,7 @@ const feedRegistry = deploymentFeedRegistry(),
   feedScheduler = new FeedScheduler(feedStore, feedRegistry);
 let nextFeedScheduleAt = 0;
 let nextAnalysisSweepAt = 0;
+let nextNotificationAt = 0;
 const handlers = {
   "account.delete": new AccountDeletionHandler(
     new SupabaseDeletionExecution(client),
@@ -224,9 +229,26 @@ controller.signal.addEventListener("abort", draining, { once: true });
 if (controller.signal.aborted) draining();
 await presence.report(declaration.state);
 const presenceTimer = setInterval(() => void presence.report(declaration.state), 10000);
+// Hosted scheduled runs drain normally on the same path as SIGTERM.
+const runtimeTimer = config.data.runMilliseconds
+  ? setTimeout(() => controller.abort(), config.data.runMilliseconds)
+  : undefined;
 try {
   while (!controller.signal.aborted) {
     try {
+      if (notifications && Date.now() >= nextNotificationAt) {
+        nextNotificationAt = Date.now() + 60000;
+        try {
+          const processed = await notifications.tick(controller.signal);
+          if (processed) nextNotificationAt = Date.now() + 1000;
+          if (processed)
+            console.log(JSON.stringify({ event: "notification.processed", processed }));
+        } catch {
+          console.error(
+            JSON.stringify({ event: "notification.unavailable", code: "RF_UNAVAILABLE" }),
+          );
+        }
+      }
       try {
         const result = await invalidationDispatcher.tick(controller.signal);
         if (result.completed || result.canceled)
@@ -312,6 +334,7 @@ try {
     }
   }
 } finally {
+  clearTimeout(runtimeTimer);
   clearInterval(presenceTimer);
   controller.signal.removeEventListener("abort", draining);
   await presence.report("stopped");

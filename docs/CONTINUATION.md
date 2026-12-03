@@ -48,3 +48,28 @@ The configured feed registry alone does not constitute a successful crawl.
 Active checkout `/tmp/rolefoundry-interview`, branch `feat/ai-interview`, PR #73.
 Do not modify the original checkout's user-owned `.env.example` change. Secrets
 remain in ignored files/environment variables and must never be printed.
+
+## Six-item completion goal — background reminders / worker checkpoint
+
+Implemented opt-in private daily email digests, EN/zh-TW/ja preferences and recent
+outcomes, durable event deduplication, SMTP pre-DATA retry and ambiguous-delivery
+fencing, confirmed-owner checks, fresh follow-up/source validation, exports and
+account deletion. Migration `20261203040000_background_notifications.sql` is
+applied locally and hosted. SMTP TLS/authentication verified with Brevo; no test
+message was sent and inbox receipt remains unverified.
+
+Added `production-worker.yml`: all ten handlers and maintenance run for 230s on
+GitHub-hosted Linux every five minutes. `production-worker` environment secrets
+are installed and deployment branch restriction is `main`. Schedule requires the
+workflow on default `main`; do not claim it runs before merging and observing a
+successful actual workflow/presence record. See [operations](BACKGROUND_NOTIFICATIONS.md).
+
+Validation so far: 318 unit tests, SQL lifecycle/retake/notification assertions,
+real-stack identity integration, typecheck/i18n (2086 labels)/architecture/docs/theme,
+and nine connected career browser cases across three engines. New SQL fixtures
+also cover currently visible job changes/new jobs and revoked-source cancellation.
+
+Hosted audit still has zero profiles, verified users, admins, published jobs and
+courses. Async owner-login question is pending. No verified identity was forged.
+Official DeepLearning.AI pages now fetch HTTP 200 via Node even though the web
+reader fails; course metadata review/import can proceed after source review.

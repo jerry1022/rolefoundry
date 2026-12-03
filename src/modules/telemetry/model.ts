@@ -22,6 +22,7 @@ export const apiFamilies = [
   "learning-plans",
   "learning-progress",
   "matches",
+  "notifications",
   "profile",
   "resume-downloads",
   "resume-exports",

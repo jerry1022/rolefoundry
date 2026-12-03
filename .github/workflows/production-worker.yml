@@ -1,0 +1,44 @@
+name: Production worker
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-worker
+  cancel-in-progress: false
+jobs:
+  worker:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: production-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Run all durable task handlers and private email digests
+        run: npm run worker:start
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ROLEFOUNDRY_APP_ORIGIN: https://rolefoundry.vercel.app
+          ROLEFOUNDRY_APPROVED_FEEDS: ${{ secrets.ROLEFOUNDRY_APPROVED_FEEDS }}
+          ROLEFOUNDRY_AI_POLICY: ${{ secrets.ROLEFOUNDRY_AI_POLICY }}
+          LUNAROUTE_API_KEY: ${{ secrets.LUNAROUTE_API_KEY }}
+          ROLEFOUNDRY_LUNAROUTE_BASE_URL: https://gw.lunaroute.com/v1
+          ROLEFOUNDRY_NOTIFICATIONS_ENABLED: 'true'
+          SMTP_HOST: smtp-relay.brevo.com
+          SMTP_PORT: '587'
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: jerryhung1022@gmail.com
+          WORKER_RUN_MILLISECONDS: '230000'
+          WORKER_CONCURRENCY: '2'
+          WORKER_DOCUMENT_CONCURRENCY: '1'
+          WORKER_FETCH_CONCURRENCY: '1'
+          WORKER_GENERAL_CONCURRENCY: '2'

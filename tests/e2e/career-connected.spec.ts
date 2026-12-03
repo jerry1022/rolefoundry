@@ -75,6 +75,18 @@ test("command center renders private actions, calendar and a keyboard-selectable
         revision: 1,
         dictionaryVersion: 1,
       };
+    if (path.includes("/notifications"))
+      json = {
+        data: {
+          revision: 0,
+          enabled: false,
+          locale: "en",
+          followups: true,
+          jobChanges: true,
+          newJobs: false,
+          history: [],
+        },
+      };
     if (path.includes("/learning-plans")) json = { data: [], nextCursor: null };
     await route.fulfill({ json });
   });
@@ -168,4 +180,45 @@ test("showcase requires a matching preview before publishing and can revoke its 
   expect(published).toBe(false);
   await expect(page.getByRole("textbox", { name: "Showcase title", exact: true })).toHaveValue("");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("email summary saves explicit opt-in and can be disabled after reload", async ({ page }) => {
+  let state = {
+    revision: 0,
+    enabled: false,
+    locale: "en",
+    followups: true,
+    jobChanges: true,
+    newJobs: false,
+    history: [],
+  };
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.includes("/notifications")) {
+      if (route.request().method() === "PATCH") {
+        const input = route.request().postDataJSON();
+        expect(input.expectedRevision).toBe(state.revision);
+        expect(input).not.toHaveProperty("email");
+        const { expectedRevision: _expected, ...preferences } = input;
+        state = { ...state, ...preferences, revision: state.revision + 1 };
+      }
+      await route.fulfill({ json: { data: state } });
+    } else if (path.includes("/interviews"))
+      await route.fulfill({
+        json: { data: { sessions: [], reportEnabled: false, recipients: [] } },
+      });
+    else await route.fulfill({ json: { data: [], nextCursor: null } });
+  });
+  await page.goto("/workspace/");
+  const enabled = page.getByRole("checkbox", { name: "Enable daily email summary", exact: true });
+  await expect(enabled).not.toBeChecked();
+  await enabled.check();
+  await page.getByRole("button", { name: "Save email preferences" }).click();
+  await expect(page.getByRole("status")).toHaveText("Email reminder preferences saved.");
+  await page.reload();
+  await expect(enabled).toBeChecked();
+  await enabled.uncheck();
+  await page.getByRole("button", { name: "Save email preferences" }).click();
+  await expect(page.getByRole("status")).toHaveText("Email reminder preferences saved.");
+  expect(state.enabled).toBe(false);
 });

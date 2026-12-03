@@ -18,6 +18,7 @@ import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { skillLabels, type Skill } from "@/modules/skills/catalog";
 import { InterviewGrowth } from "../interview/growth";
 import type { LearningPlan } from "@/modules/learning/model";
+import { NotificationSettings } from "../notifications/settings";
 
 const apps = createApplicationClient(),
   profile = createHttpProfileClient(),
@@ -317,6 +318,7 @@ export function CareerCenter() {
           ))}
         </ul>
       </section>
+      {connected && <NotificationSettings />}
       <section className="panel">
         <p className="eyebrow">{t("EVIDENCE CONSTELLATION")}</p>
         <h2>{t("Interactive skill map")}</h2>

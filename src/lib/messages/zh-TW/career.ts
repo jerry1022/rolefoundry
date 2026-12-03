@@ -1,4 +1,29 @@
 export const career = {
+  "Background email reminders": "背景電子郵件提醒",
+  "Receive a daily summary at your verified email, even when this site is closed. Messages contain counts and a workspace link. Turn it off here at any time.":
+    "即使網站關閉，也能透過已驗證信箱收到每日摘要。信件只含數量與工作區連結，可隨時在此關閉。",
+  "Email reminder preferences": "郵件提醒偏好",
+  "Enable daily email summary": "啟用每日郵件摘要",
+  "Due and overdue follow-ups": "即將到期與已逾期的追蹤事項",
+  "Changes to tracked jobs": "追蹤職缺的異動",
+  "New published roles since enabling": "啟用後新發布的職缺",
+  "Save email preferences": "儲存郵件偏好",
+  "Dates use your saved follow-ups. Job expiry dates are not treated as application deadlines. New roles cover the published catalog, without personalized matching.":
+    "日期依據已儲存的追蹤事項，職缺下架日期不視為投遞截止日。新職缺通知涵蓋已發布目錄，不包含個人化配對。",
+  "Recent email activity": "近期郵件活動",
+  "Email queued": "郵件待寄送",
+  "Email sending": "郵件寄送中",
+  "Accepted by mail server": "郵件伺服器已接受",
+  "Delivery uncertain; not resent": "寄送結果不明，未重寄",
+  "Email canceled": "郵件已取消",
+  "Email failed": "郵件寄送失敗",
+  "Mail server acceptance does not confirm inbox delivery.": "伺服器接受不代表信件已送達收件匣。",
+  "Email reminder settings could not be loaded. Sign in and try again.":
+    "無法載入郵件設定，請登入後重試。",
+  "Email reminder preferences saved.": "已儲存郵件提醒偏好。",
+  "Email reminder settings could not be saved. Refresh activity and try again.":
+    "無法儲存郵件設定，請重新載入頁面後重試。",
+
   "Question set {number}": "題組 {number}",
   "These questions cover the same skill areas with different scenarios. Difficulty varies; use the comparison to reflect on your reasoning.":
     "這些題目涵蓋相同能力，但使用不同情境。難度可能不同，請透過比較檢視自己的推理。",
