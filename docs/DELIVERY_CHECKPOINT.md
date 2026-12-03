@@ -29,3 +29,11 @@ Global navy/cyan semantic tokens, technical grid, circuit identity, compact shel
 Adaptive follow-ups and generated role questions; factual answer coaching; equivalent-question retakes; growth timeline; job changes/deadline/follow-up notifications; public portfolio; interactive skill graph; cross-workspace daily actions. Do not mark these complete based on fixed prompts or existing retake links.
 
 Secrets remain only in ignored `.local`/environment files. Do not print them. User asked to finish this batch, preserve the checkpoint, then compact. There is no compaction tool exposed; do not claim one was executed.
+
+## Confirmed after design deployment
+
+Commit `fcbfaf0` was pushed and deployed to production as `dpl_8tHJa94sSRQgpYxAyyLrYhfJZUSN`. Production `/interviews/` and `/account/` returned HTTP 200 with the new `ai-shell` markup. Interview preview text is absent with production identity enabled. Authenticated cron returned HTTP 200 with `{configuredFeeds:3, scheduled:0, processed:0, status:"completed"}`: the definitions are deployed, but no source schedule has been bound yet. Do not call that a successful crawl.
+
+Root validation: desktop/mobile design and command tests passed; corrected Japanese journey passed all three engines; gradient contrast passed both themes. GitHub run `47003336334` tests commit `fcbfaf0`: worker-image passed, identity and verify were pending at checkpoint. Previous run's identity and worker-image passed, while verify failed only on the now-fixed Japanese h2 locator. Check the new run before claiming CI green.
+
+Pending user response: whether the RoleFoundry OTP was received at the previously configured mailbox. Browser access host was unavailable during the last attempt. No inbox receipt or hosted sign-in completion is asserted.
