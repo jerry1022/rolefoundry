@@ -73,3 +73,31 @@ Hosted audit still has zero profiles, verified users, admins, published jobs and
 courses. Async owner-login question is pending. No verified identity was forged.
 Official DeepLearning.AI pages now fetch HTTP 200 via Node even though the web
 reader fails; course metadata review/import can proceed after source review.
+
+## Live course / LunaRoute review checkpoint
+
+- 30 official DeepLearning.AI resources checked with live HTTP 200, structured
+  titles, visible durations/levels and SHA-256 proof. The source manifest and
+  original editorial practice/mappings are tracked in `data/courses/`.
+- An atomic operator content release (not schema migration/test seed) is applied
+  to hosted Supabase. Anonymous `PublishedInterviewCourses.list()` verified 30
+  available, non-demo courses covering all nine skill IDs. Exact replay was
+  rehearsed twice inside a rolled-back local transaction. Catalog feature flag
+  is set true for the next production build.
+- Fixed the report resource reader to follow all catalog pages with an explicit
+  200-resource limit. Total unit count is now 320. Type/i18n (2089 labels),
+  architecture/docs and actual public metadata validation pass.
+- LunaRoute hosted-model ownership/capabilities rechecked live. Standard hosted
+  text-inference retention docs and terms reviewed. Operator approval for only
+  `interview:2026-12-01:lunaroute` is applied and audited; it grants no user consent.
+  Trilingual consent-screen explanation/provider link added.
+- `bootstrap-hosted-owner.mjs` is ready; `--check` currently confirms no verified
+  signed-in owner. It never creates/verifies Auth users or forges sessions.
+- Latest audit: 1 unverified Auth user, 0 verified users/profiles/admins, 0 published
+  jobs, 30 published courses. Owner login and job-content permission questions
+  are pending. Public ATS API docs establish retrieval, not a publisher-specific
+  republication agreement. Do not invent either a verified identity or rights.
+- Background notification/worker commit: `4a95b10`; CI run `47133141464` is live
+  (identity and worker-image green; verify browser suite still running at this
+  checkpoint). Notification production deployment is `dpl_8RbJ1GtVXbXw2SMr8TNoH4KoJQaJ`.
+  Actual default-branch worker activation still needs green-CI merge and observed run.

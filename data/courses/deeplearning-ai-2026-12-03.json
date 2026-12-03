@@ -1,0 +1,1051 @@
+{
+  "reviewedAt": "2026-12-03T15:04:09.900Z",
+  "reviewMethod": "Operator release assisted by live official-page/structured-data checks. Original RoleFoundry summaries, skill/prerequisite mappings and practice exercises are editorial guidance, not provider endorsement or certification.",
+  "source": {
+    "id": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+    "name": "DeepLearning.AI public course references",
+    "publisher": "DeepLearning.AI",
+    "authorizationBasis": "Independent factual references to public official catalog pages, checked 2026-12-03. Store names, URLs, displayed level/duration and original RoleFoundry editorial guidance. No contractual permission, partnership or license for course materials is asserted. No lessons or syllabus bodies are mirrored.",
+    "rightsSummary": "Official names identify linked resources. Learning notes, skill mappings and exercises are RoleFoundry editorial guidance. Course materials belong to their owners; no endorsement or affiliation is implied."
+  },
+  "courses": [
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/chatgpt-prompt-eng",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:02.571Z",
+        "pageSha256": "ed4f157f410446c44847deb605a4d4d1e1d4b954307a659bd69595789c30e185"
+      },
+      "course": {
+        "key": "dl-prompt",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "ChatGPT Prompt Engineering for Developers",
+        "url": "https://www.deeplearning.ai/courses/chatgpt-prompt-eng",
+        "summary": "Build a repeatable approach to prompting and test it on a real application.",
+        "skills": [
+          "prompting"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 100,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Compare three prompts against ten fixed examples. Record failure cases.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/retrieval-augmented-generation",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:03.013Z",
+        "pageSha256": "74b430134aefda02d9e8cc1790bad23e22d79680f5b856b4716d1d0824e9ee1b"
+      },
+      "course": {
+        "key": "dl-rag",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Retrieval Augmented Generation (RAG)",
+        "url": "https://www.deeplearning.ai/courses/retrieval-augmented-generation",
+        "summary": "Connect your retrieval knowledge to a document assistant with traceable answers.",
+        "skills": [
+          "rag",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "prompting"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Course",
+        "officialMinutes": 1563,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Build a small document assistant and test source coverage on ten questions.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/agentic-ai",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:03.374Z",
+        "pageSha256": "f943f774c851f384b1e362e11b1132b70550e83a8f3c1eb4dd9575780b6eb737"
+      },
+      "course": {
+        "key": "dl-agent",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Agentic AI",
+        "url": "https://www.deeplearning.ai/courses/agentic-ai",
+        "summary": "Explore multi-step AI workflows with explicit evaluation and recovery paths.",
+        "skills": [
+          "agents",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "prompting"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Course",
+        "officialMinutes": 595,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Build a two-step workflow with a human approval point and a failure test.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/specializations/machine-learning",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:03.726Z",
+        "pageSha256": "aa555d396ccd2961c9fa423c6c33b4708e2c3c242a824d0d0930b4ac2727bdac"
+      },
+      "course": {
+        "key": "dl-ml",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Machine Learning Specialization",
+        "url": "https://www.deeplearning.ai/specializations/machine-learning",
+        "summary": "Develop foundations for model building, evaluation and practical machine learning.",
+        "skills": [
+          "python",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Specialization",
+        "officialMinutes": 5698,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Compare a baseline and a trained model on a held-out dataset.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/ai-for-everyone",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:04.117Z",
+        "pageSha256": "58277e3b05cc5e1d071558662d14a7404b175c8f279f462b653230a200db3fb3"
+      },
+      "course": {
+        "key": "dl-everyone",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "AI for Everyone",
+        "url": "https://www.deeplearning.ai/courses/ai-for-everyone",
+        "summary": "Understand where AI can help, what it cannot do, and how to frame a useful project.",
+        "skills": [
+          "product",
+          "automation"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Course",
+        "officialMinutes": 414,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Write a one-page opportunity brief with a baseline, risks and success criteria.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/generative-ai-for-everyone",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:04.500Z",
+        "pageSha256": "a7e2ac8ee4e627df30c1c131308fd6608241e84ca214081a0743cc06894e9576"
+      },
+      "course": {
+        "key": "dl-genai",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Generative AI for Everyone",
+        "url": "https://www.deeplearning.ai/courses/generative-ai-for-everyone",
+        "summary": "Explore generative AI use cases and responsible workflows across different roles.",
+        "skills": [
+          "prompting",
+          "content",
+          "product"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Course",
+        "officialMinutes": 301,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Create a content workflow with a review checklist and documented limitations.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:04.834Z",
+        "pageSha256": "99e100d4c161d7fd3e684c455cfbfec8aec6061ecabc6a3f9990b14e4d7dd13a"
+      },
+      "course": {
+        "key": "dl-advanced-rag",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building and Evaluating Advanced RAG",
+        "url": "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+        "summary": "Learn advanced retrieval methods such as sentence-window and auto-merging retrieval, then evaluate and iterate on a RAG pipeline.",
+        "skills": [
+          "rag",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 125,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Compare two retrieval settings on the same ten questions and record which answers lose their sources.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-applications-vector-databases",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:05.203Z",
+        "pageSha256": "c344e9b40966e1ea063f2835e12852a721ccf104faccbf215aecdab1bfa720d9"
+      },
+      "course": {
+        "key": "dl-vector-apps",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Applications with Vector Databases",
+        "url": "https://www.deeplearning.ai/courses/building-applications-vector-databases",
+        "summary": "Build applications powered by vector databases, including semantic search, retrieval augmented generation and anomaly detection.",
+        "skills": [
+          "rag"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 93,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Index twenty documents and measure how often the right one appears in the top three results.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/preprocessing-unstructured-data-for-llm-applications",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:05.520Z",
+        "pageSha256": "a11c4427091da87d6438e0b4a5897a2988109595ad6c7ed60538570c351b4019"
+      },
+      "course": {
+        "key": "dl-unstructured",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Preprocessing Unstructured Data for LLM Applications",
+        "url": "https://www.deeplearning.ai/courses/preprocessing-unstructured-data-for-llm-applications",
+        "summary": "Extract and normalize content from PDFs, slides and HTML so a RAG system can retrieve diverse document types.",
+        "skills": [
+          "rag",
+          "automation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 82,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Convert three document formats into one clean schema and list what was lost in each.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-multimodal-search-and-rag",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:05.860Z",
+        "pageSha256": "6455bb8cb601c742c8cbb175eae7166e70472fbc130d1f10be54749247d80ff7"
+      },
+      "course": {
+        "key": "dl-multimodal-rag",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Multimodal Search and RAG",
+        "url": "https://www.deeplearning.ai/courses/building-multimodal-search-and-rag",
+        "summary": "Build search and RAG applications that retrieve and generate across text and images.",
+        "skills": [
+          "rag"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "prompting"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 94,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Add image descriptions to a small search index and test five mixed text-and-image queries.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-agentic-rag-with-llamaindex",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:06.243Z",
+        "pageSha256": "8d26018fdfcbf4f5720f835110cfae51579af7169350bd3bb37a9a99818efe3f"
+      },
+      "course": {
+        "key": "dl-agentic-rag",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Agentic RAG with Llamaindex",
+        "url": "https://www.deeplearning.ai/courses/building-agentic-rag-with-llamaindex",
+        "summary": "Develop agentic RAG systems that route questions, answer over documents and summarize them, with guidance on debugging agent reasoning.",
+        "skills": [
+          "rag",
+          "agents"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 54,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Build a router between two document sets and log every question it sends to the wrong one.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:06.363Z",
+        "pageSha256": "4a1c11e2ee54ab599ff6105979ebe4d17703ad0165c0036c60b9b01ab9ff8b5c"
+      },
+      "course": {
+        "key": "dl-eval-agents",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Evaluating AI Agents",
+        "url": "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+        "summary": "Systematically evaluate, improve and iterate on AI agents using structured assessments.",
+        "skills": [
+          "evaluation",
+          "agents"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 161,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Write five test cases for one agent step and track the pass rate across two prompt versions.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/evaluating-and-improving-agentic-applications",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:06.700Z",
+        "pageSha256": "55ec267a5e13883456082560d7b92b51fb05aa204fff0b7b7adc0b691cb53f53"
+      },
+      "course": {
+        "key": "dl-improve-agentic",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Evaluating and Improving Agentic Applications",
+        "url": "https://www.deeplearning.ai/courses/evaluating-and-improving-agentic-applications",
+        "summary": "Build tests that show where an agent falls short, automate grading with code evaluators and validated LLM judges, and check whether each change is an improvement.",
+        "skills": [
+          "evaluation",
+          "agents"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "prompting"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Course",
+        "officialMinutes": 907,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Validate an LLM judge against ten hand-graded outputs before relying on it.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-and-evaluating-data-agents",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:06.797Z",
+        "pageSha256": "45595c8112706c3c766222d769bc7ba28442e85a48a58d91f0de065bf8f996f0"
+      },
+      "course": {
+        "key": "dl-data-agents",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building and Evaluating Data Agents",
+        "url": "https://www.deeplearning.ai/courses/building-and-evaluating-data-agents",
+        "summary": "Build, evaluate and improve a multi-agent system that plans its steps, connects to data sources and provides insights.",
+        "skills": [
+          "agents",
+          "sql",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "sql"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 119,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Ask one data question three ways and compare the queries the agent writes.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-your-own-database-agent",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:07.108Z",
+        "pageSha256": "31d68d6bb4c23dbedd87341bd9edd600389460052b4a9cf3d4ecad7fed4fe9b7"
+      },
+      "course": {
+        "key": "dl-db-agent",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Your Own Database Agent",
+        "url": "https://www.deeplearning.ai/courses/building-your-own-database-agent",
+        "summary": "Interact with tabular data and SQL databases using natural language for more efficient and accessible analysis.",
+        "skills": [
+          "sql",
+          "agents"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 68,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Check ten generated SQL queries against hand-written ones and note every mismatch.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/specializations/data-analytics",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:07.493Z",
+        "pageSha256": "1d3e0fae03037a25d9cd608802b409aaf9b7c126faa217252510dbcd01c56037"
+      },
+      "course": {
+        "key": "dl-data-analytics",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Data Analytics",
+        "url": "https://www.deeplearning.ai/specializations/data-analytics",
+        "summary": "Build a data analytics foundation with industry-standard and AI tools to extract insights, make decisions and solve business problems.",
+        "skills": [
+          "sql",
+          "python"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Specialization",
+        "officialMinutes": 8831,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Answer one business question with a query, a chart and a clearly stated limitation.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:07.823Z",
+        "pageSha256": "a632448fe760b84cb0f7681c40e7c6c7e4a3951ea06ec898d83b7fe529032abc"
+      },
+      "course": {
+        "key": "dl-python",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "AI Python for Beginners",
+        "url": "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+        "summary": "Learn Python fundamentals with AI assistance and apply them to automate practical tasks.",
+        "skills": [
+          "python",
+          "automation"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Course",
+        "officialMinutes": 690,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Automate one repetitive file task and record the time it saves over a week.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/jupyter-ai-coding-in-notebooks",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:08.195Z",
+        "pageSha256": "8484517dfa0ca96e6b76b49788078e5c883c2f097acc7bb7951fea17514a7539"
+      },
+      "course": {
+        "key": "dl-jupyter-ai",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Jupyter AI: AI Coding in Notebooks",
+        "url": "https://www.deeplearning.ai/courses/jupyter-ai-coding-in-notebooks",
+        "summary": "Use Jupyter AI to generate code, get explanations and analyze data in notebooks.",
+        "skills": [
+          "python"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 74,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Reproduce one analysis with and without AI help and compare the code you would keep.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/ai-prompting-for-everyone",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:08.537Z",
+        "pageSha256": "708c5e73b1c89a1fca8a05d0f9e21edaaaea30a7821d8b038c797b4fe50ef070"
+      },
+      "course": {
+        "key": "dl-prompting-everyone",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "AI Prompting for Everyone",
+        "url": "https://www.deeplearning.ai/courses/ai-prompting-for-everyone",
+        "summary": "Develop prompting skills that get useful results from current AI models, from finding information to building apps.",
+        "skills": [
+          "prompting"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Course",
+        "officialMinutes": 424,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Rewrite one prompt three times and keep a log of what changed in each output.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/context-engineering",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:08.643Z",
+        "pageSha256": "eee2b8b63e166cdb9ac6590e3d9b4d7c997a1f25f8e41c5b70cdbb30d6899dde"
+      },
+      "course": {
+        "key": "dl-context",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Context Engineering",
+        "url": "https://www.deeplearning.ai/courses/context-engineering",
+        "summary": "Learn to give AI agents the right information, in the right format, at the right time.",
+        "skills": [
+          "prompting",
+          "agents",
+          "rag"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "prompting"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Course",
+        "officialMinutes": 1196,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Cut an agent's context in half and test whether five tasks still succeed.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/chatgpt-building-system",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:09.063Z",
+        "pageSha256": "5186b697e584c57ac454a759e18bbde4b3a8d43a2a08caf273b6e140c4a91bef"
+      },
+      "course": {
+        "key": "dl-chatgpt-system",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Systems with the ChatGPT API",
+        "url": "https://www.deeplearning.ai/courses/chatgpt-building-system",
+        "summary": "Break down complex tasks, chain LLM calls, automate workflows and evaluate inputs and outputs for safety and relevance.",
+        "skills": [
+          "prompting",
+          "automation",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 115,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Split one task into three chained calls and add a check after each step.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/multi-ai-agent-systems-with-crewai",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:09.569Z",
+        "pageSha256": "a21b935f8917158f8e30eb9e7ef6a97e3bbb52725e1d8b4046376fa536fddba5"
+      },
+      "course": {
+        "key": "dl-crewai",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Multi AI Agent Systems with crewAI",
+        "url": "https://www.deeplearning.ai/courses/multi-ai-agent-systems-with-crewai",
+        "summary": "Automate business workflows by designing and prompting a team of AI agents through natural language.",
+        "skills": [
+          "agents",
+          "automation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 186,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Give two agents distinct roles and document where their outputs conflict.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/event-driven-agentic-document-workflows",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:10.003Z",
+        "pageSha256": "f5c1936711f062e7faa0236eee5ec788b00892577394e33f7ebe6188c8ea0bcd"
+      },
+      "course": {
+        "key": "dl-doc-workflows",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Event-Driven Agentic Document Workflows",
+        "url": "https://www.deeplearning.ai/courses/event-driven-agentic-document-workflows",
+        "summary": "Build an event-driven agentic workflow that processes documents and fills forms using RAG and human-in-the-loop feedback.",
+        "skills": [
+          "automation",
+          "agents",
+          "rag"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 79,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Process five forms and record each field a person had to correct.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/specializations/generative-ai-for-software-development",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:10.360Z",
+        "pageSha256": "ff23bdba9a9a1c150140590690cdca459ad8a0a3ed0ad4751c62d86fde609987"
+      },
+      "course": {
+        "key": "dl-genai-software",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Generative AI for Software Development",
+        "url": "https://www.deeplearning.ai/specializations/generative-ai-for-software-development",
+        "summary": "Learn practical prompt engineering and pair programming with LLMs to write, test and improve code.",
+        "skills": [
+          "prompting",
+          "python"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Specialization",
+        "officialMinutes": 1892,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Ask an LLM for tests of one function and check which tests actually catch an introduced bug.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/prompt-engineering-for-vision-models",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:10.696Z",
+        "pageSha256": "b99f208efe8c5e1d5f722ed920f74cdc1123dffc80007b2a6369c10f81747e10"
+      },
+      "course": {
+        "key": "dl-vision-prompting",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Prompt Engineering for Vision Models",
+        "url": "https://www.deeplearning.ai/courses/prompt-engineering-for-vision-models",
+        "summary": "Learn prompt engineering for vision models with Stable Diffusion, including object detection and in-painting.",
+        "skills": [
+          "content",
+          "prompting"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 92,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Generate one image set with a fixed seed and document how each prompt change altered it.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/ai-agents-for-image-and-video-generation",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:11.104Z",
+        "pageSha256": "add6b57449cd4dfeeff7b7604c7ea08dc02818d3bc94d4c97ebc099b57a6dd3f"
+      },
+      "course": {
+        "key": "dl-media-agents",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "AI Agents for Image and Video Generation",
+        "url": "https://www.deeplearning.ai/courses/ai-agents-for-image-and-video-generation",
+        "summary": "Build agents that generate images and videos, evaluate output automatically and iterate until results meet a quality standard.",
+        "skills": [
+          "content",
+          "agents",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python",
+          "prompting"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 94,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Define three measurable quality checks for generated images and apply them to ten outputs.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/generative-ai-with-llms",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:11.497Z",
+        "pageSha256": "90a26cb0202a2bb31d6135084b35a40c5746d42214daeb3b3a04c2beafaebcef"
+      },
+      "course": {
+        "key": "dl-genai-llms",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Generative AI with Large Language Models",
+        "url": "https://www.deeplearning.ai/courses/generative-ai-with-llms",
+        "summary": "Learn how large language models work and how to adapt and apply them, from prompting to fine-tuning.",
+        "skills": [
+          "prompting",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Course",
+        "officialMinutes": 798,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Compare a prompting and a fine-tuning approach for one task on cost and accuracy.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/machine-learning-in-production",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:12.032Z",
+        "pageSha256": "0aa4d545acbd5a7de8250c030904f8e6eb5104abb37482629cfce48fe802f234"
+      },
+      "course": {
+        "key": "dl-ml-production",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Machine Learning in Production",
+        "url": "https://www.deeplearning.ai/courses/machine-learning-in-production",
+        "summary": "Learn to design, deploy and monitor machine learning systems in production.",
+        "skills": [
+          "evaluation",
+          "automation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Intermediate",
+        "format": "Course",
+        "officialMinutes": 659,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Write a monitoring plan with two data checks and one rollback trigger.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/microsoft-semantic-kernel",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:12.433Z",
+        "pageSha256": "8225a96e2b3738d41c2566c764cefbc0ff7d641cee0c39a0cefa26153c3bf492"
+      },
+      "course": {
+        "key": "dl-semantic-kernel",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "How Business Thinkers Can Start Building AI Plugins With Semantic Kernel",
+        "url": "https://www.deeplearning.ai/courses/microsoft-semantic-kernel",
+        "summary": "Use Microsoft's open-source Semantic Kernel orchestrator and LLM building blocks such as memory, connectors, chains and planners.",
+        "skills": [
+          "product",
+          "automation"
+        ],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 86,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Sketch one plugin for a team process and list the data it would need.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/safe-and-reliable-ai-via-guardrails",
+        "status": 200,
+        "observedAt": "2026-12-03T15:02:12.513Z",
+        "pageSha256": "3351ded0f750debb6aa4c37dc087f9a81bd19d7a1a337ebca8efb02c2cd09604"
+      },
+      "course": {
+        "key": "dl-guardrails",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Safe and reliable AI via guardrails",
+        "url": "https://www.deeplearning.ai/courses/safe-and-reliable-ai-via-guardrails",
+        "summary": "Add guardrails that check and correct LLM application outputs to make them safer and more reliable.",
+        "skills": [
+          "evaluation",
+          "product"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": "English",
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 102,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "List three failure modes for one assistant and write a guardrail test for each.",
+          "completionCriteria": "Save the test inputs, your observations, and one limitation. This is self-reported independent practice, not provider certification.",
+          "minutes": 30
+        }
+      }
+    }
+  ]
+}
