@@ -1,5 +1,50 @@
 # One-item delivery checkpoints
 
+## Current six-item goal status (2026-12-03)
+
+Active checkout is still `/tmp/rolefoundry-interview`; current branch is now
+`feat/approved-remoteok-source`. PRs #73 and #74 are merged. Their complete CI runs
+`47133141464` and `47136436780` are green. Production has the notification UI,
+30 published course references and trilingual LunaRoute consent disclosure.
+Public production course API verified 30 resources across two pages; mobile
+load-more and zh-TW/ja layouts pass. Latest inspected production deployment:
+`dpl_HekcvfiaoXzAajnZaoHBneE9p4bb` (main can also deploy the identical merged code).
+
+The full main-only GitHub worker workflow is active. Real hosted dispatch
+`47136304561` succeeded, with all ten task kinds observed in Supabase as active,
+then stopped after 230s and no service-error log events. This is bounded recurring
+execution, not always-on hosting. An actual automatic schedule trigger still
+needs observation. The feed environment secret was minified after the first run
+to avoid GitHub masking each JSON brace as a multiline-secret fragment.
+
+Owner audit remains: invitation available, one unverified Auth user, zero verified
+signed-in owners/profiles/admins, zero personal interview consents or reports.
+Two async user questions are pending (owner sign-in; rights for the original three
+ATS boards). The connected Gmail account is different and a tightly scoped search
+found no forwarded owner verification mail. Do not forge an Auth confirmation or
+grant personal consent to manufacture a successful end-to-end result.
+
+A new alternative source has explicit public aggregator instructions: Remote OK.
+The adapter, manifest, policy review and operator source preparation are being
+delivered in this branch. Real SafeFeedReader retrieved 100 postings; classification
+with the live public dictionary yields six candidates. Hosted source/settings are
+prepared, disabled and ownerless: no stored crawl or publication is claimed.
+See [Remote OK deployment order](REMOTEOK_SOURCE_SETUP.md). **Do not add its new
+adapter ID to production feed environment definitions until compatible web AND
+default-branch worker code are deployed.** Then owner binding/first crawl/review
+still requires the real signed-in administrator. The three ATS boards stay pending
+their documented rights; Remote OK does not grant rights to those boards.
+
+Current code validation is 324 unit tests (including four Remote OK cases), type,
+architecture and i18n checks. New Remote OK branch CI/deploy identifiers belong in
+the PR and ignored `.local/latest-delivery.json` after actual verification.
+
+Remaining real goal work: finish this source's code/registry rollout, observe a
+scheduled worker event, complete genuine owner sign-in/admin bootstrap, bind and
+crawl/review/publish authorized sources, verify actual inbox delivery and create
+the first owner-consented stored interview report. The six-item goal is active;
+do not mark it achieved from these implementation and probe results alone.
+
 User request: finish the remaining work one item at a time, compact after each item,
 then continue. This tool environment has no conversation-compaction operation.
 Saving this file is a handoff checkpoint, not a claim that compaction occurred.
