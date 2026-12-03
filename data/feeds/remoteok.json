@@ -1,0 +1,41 @@
+{
+  "reviewedAt": "2026-12-03T15:34:14.705Z",
+  "documentationUrl": "https://remoteok.com/faq",
+  "termsUrl": "https://remoteok.com/api",
+  "termsSha256": "1701b2025cb4100e9e0e930f9fb4b8627351583d36184361c3a60fe6c5dba6af",
+  "feed": {
+    "id": "remoteok-public",
+    "kind": "jobs",
+    "format": "json",
+    "url": "https://remoteok.com/api",
+    "allowedHosts": [
+      "remoteok.com"
+    ],
+    "adapter": "remoteok"
+  },
+  "feedRevision": "48dfd12e86ec3e45390af6d925034c55de440277c738466487adef4a740d3f08",
+  "source": {
+    "id": "6f690df3-84f4-4b57-b632-4ff33eeec168",
+    "name": "Remote OK",
+    "publisher": "Remote OK",
+    "allowedHosts": [
+      "remoteok.com"
+    ],
+    "authorizationBasis": "Public feed aggregation described at https://remoteok.com/faq and subject to the live API notice at https://remoteok.com/api, reviewed 2026-12-03. Preserve named Remote OK attribution and a follow link to each canonical listing; do not use its logo. The parser pins the reviewed notice SHA-256 and blocks changed terms.",
+    "rightsSummary": "Source: Remote OK. Public-feed listings link to the canonical Remote OK posting with source credit. No Remote OK logo is used. Check the original posting for current details and application instructions."
+  },
+  "policy": {
+    "intervalMinutes": 60,
+    "uploadsEnabled": false,
+    "allowClosure": false,
+    "autoPublish": false,
+    "closeMissing": false,
+    "enabled": false,
+    "ownerRequired": true
+  },
+  "liveProbe": {
+    "listed": 100,
+    "complete": false,
+    "reader": "SafeFeedReader with real DNS/TLS and response limits"
+  }
+}

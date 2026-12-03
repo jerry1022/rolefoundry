@@ -1,6 +1,7 @@
 import { ashbyAdapter } from "./adapters/ashby";
 import { greenhouseAdapter } from "./adapters/greenhouse";
 import { leverAdapter } from "./adapters/lever";
+import { remoteOKAdapter } from "./adapters/remoteok";
 import { crawlEnvelope } from "./envelope";
 import type { CrawlAdapter, CrawlAdapterId, CrawlContext } from "./model";
 
@@ -13,6 +14,7 @@ export const crawlAdapters: Readonly<Record<CrawlAdapterId, CrawlAdapter>> = {
   greenhouse: greenhouseAdapter,
   lever: leverAdapter,
   ashby: ashbyAdapter,
+  remoteok: remoteOKAdapter,
 };
 
 /** Pure: provider listing text in, the existing import JSON envelope out. */
