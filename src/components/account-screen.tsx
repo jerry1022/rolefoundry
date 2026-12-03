@@ -319,6 +319,21 @@ export function AccountScreen() {
                         </span>
                         <h3>{t(purposeTitles[policy.purpose])}</h3>
                         <p>{policy.description}</p>
+                        {policy.purpose === "interview" &&
+                          policy.recipients.includes("lunaroute") && (
+                            <p>
+                              {t(
+                                "LunaRoute receives selected interview questions, target-role context and submitted answers for coaching and feedback. Its hosted inference policy states that bodies are not retained; usage metadata is kept. Your reports remain private in RoleFoundry.",
+                              )}{" "}
+                              <a
+                                href="https://docs.lunaroute.com/concepts/zero-data-retention/"
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {t("Read LunaRoute data policy")}
+                              </a>
+                            </p>
+                          )}
                         <p className="consent-recipients">
                           {policy.recipients.length
                             ? t("Approved recipients: {recipients}", {

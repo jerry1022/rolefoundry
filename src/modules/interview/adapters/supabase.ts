@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeDatabaseError } from "../../platform/database-errors";
+import { ApplicationError } from "../../platform/errors";
 import { databaseError } from "../../identity/core";
 import { sessionSchema } from "../model";
 import type { InterviewRepository, InterviewCourses, InterviewAnalyzer } from "../ports";
@@ -89,8 +90,20 @@ export class PublishedInterviewCourses implements InterviewCourses {
   constructor(private readonly client: SupabaseClient) {}
   async list() {
     const catalog = new SupabaseCourseCatalog(this.client);
-    const first = await catalog.list({});
-    return first.data;
+    const records: Awaited<ReturnType<typeof catalog.list>>["data"] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await catalog.list(cursor ? { cursor } : {});
+      records.push(...page.data);
+      cursor = page.nextCursor ?? undefined;
+      if (records.length > 200)
+        throw new ApplicationError(
+          "RF_LEARNING_LIMIT",
+          409,
+          "Too many course resources. Narrow the published catalog before generating a report.",
+        );
+    } while (cursor);
+    return records;
   }
 }
 export class GatewayInterviewAnalyzer implements InterviewAnalyzer {

@@ -1,0 +1,50 @@
+# Reviewed DeepLearning.AI references
+
+The initial live content release contains 30 independently curated official
+DeepLearning.AI references. Its source manifest is
+[`data/courses/deeplearning-ai-2026-12-03.json`](../data/courses/deeplearning-ai-2026-12-03.json).
+Each record includes the canonical official URL, observed HTTP status/time and
+page SHA-256, plus a typed course draft. Official resource names, visible levels,
+language and displayed total duration were checked on the live pages. Search
+snippets can have older durations and are not the duration source. A successful
+page fetch proves the public catalog page is available; it does not guarantee
+enrollment, pricing, account access or course completion.
+
+Summaries, nine-skill mappings, suggested prerequisites and independent practice
+exercises are RoleFoundry editorial guidance. They are not official provider
+outcomes or certification. No lessons or syllabus bodies are stored. The public
+source summary distinguishes resource ownership from our learning guidance and
+does not claim a partnership or a redistribution license. The source policy
+records this limited operator decision; it does not grant third-party rights.
+
+The content release is separate from schema migrations so development/CI stacks
+retain their isolated authored fixtures. It uses reviewed operator SQL with a
+null audit actor, explicitly identified as an operator-assisted content release.
+It never creates a fake signed-in administrator or grants owner consent.
+Application administrator changes continue to require a verified real account.
+
+```bash
+# Schema/provenance shape only; no network check or database mutation.
+node --import tsx scripts/prepare-course-release.ts --check
+# Requires each actual page observation to be less than 24 hours old.
+node --import tsx scripts/prepare-course-release.ts
+# First rehearse the generated SQL inside a local BEGIN/ROLLBACK transaction.
+# Then apply to the explicitly selected hosted project:
+npx supabase db query --remote=<reviewed-project-ref> --file .local/reviewed-course-release.sql --yes
+```
+
+The generated release locks catalog/dictionary/course administration in their
+established order, registers official `/specializations/` URLs alongside the
+existing course paths, validates every draft through the database contract,
+writes immutable versions, and records review/publication audit events. Exact
+replays skip identical records. A conflicting source or edited existing draft
+fails atomically instead of overwriting an administrator's work. Review dates
+remain the actual page-observation times. Normal review-expiry, retirement and
+source-revocation rules remain in force. New releases require refreshed evidence.
+
+Interview recommendations read all catalog pages up to an explicit 200-resource
+limit. They only select available, non-demo DeepLearning.AI resources matching
+the answer's competency mapping. The model cannot invent course links. Historical
+reports retain their exact course/version references. The general learning UI
+also needs the deployed catalog feature flag; published database records alone
+do not prove that browser feature is enabled.
