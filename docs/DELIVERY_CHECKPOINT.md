@@ -1,0 +1,31 @@
+# Delivery checkpoint — 2026-12-03
+
+Active worktree: `/tmp/rolefoundry-interview`, branch `feat/ai-interview`, PR #73. The original workspace remains on `feat/job-crawler` with a user-owned `.env.example` change; do not overwrite it.
+
+## Implemented
+
+Private EN/Traditional Chinese/Japanese interviews, sealed transcripts, LunaRoute gateway integration, quote validation, two-week practice plans, optional role context, consented browser voice drafts, private evidence links, spaced reviews and a three-action interview queue. Local database tests cover ownership, revisions, consent, leases, exports/deletion and practice replay protection. 305 unit tests pass. Full five-answer synthetic LunaRoute DeepSeek report passed schema/evidence checks in 54.93 seconds; HTTP timeout is 120 seconds, function 150 seconds, lease 180 seconds.
+
+Crawler branch has been merged into this branch. Hosted Supabase migrations through `20261202000000` have been applied. Daily Vercel cron uses the canonical `/api/v1/admin/imports/cron/` path with a secret bearer credential. Production endpoint was checked: unauthorized 403, authorized 200 with explicit `no-sources` before feed configuration. Three deployment feed definitions were then configured: OpenAI Ashby (862 postings), Anthropic Greenhouse (635), Mistral Ashby (274), each read through the real SafeFeedReader. These counts are observations, not published catalog counts.
+
+## Deployment and configuration limits
+
+Last confirmed production deployment before the AI design overhaul: `dpl_4276jCB1SDweVodzsLzz1CdHCbpC`. The AI design overhaul still requires commit/deployment verification at this checkpoint. Production identity flag was set true for the next build; catalog remains false. Do not present the demo catalog as live crawled content.
+
+SMTP accepts OTP requests (HTTP 200), but inbox delivery and hosted sign-in remain unverified. Hosted database had zero verified users/profiles and no active administrator. Feed definitions alone cannot schedule: source registration, administrator owner binding and enabled retrieval are still required. No source authorization or publication record should be fabricated. Never bypass email verification by generating a session or confirming a user administratively.
+
+LunaRoute production routing and version-specific recipient approval remain to configure and test with owner consent. No production report completion is claimed.
+
+## CI
+
+Original failures were stale generated dark theme, account usage count still expecting three purposes, and interview consent wording missing the current-version recipient rule. Fixed via commits 881395a and 4c774c6. Identity and worker-image then passed. Remaining verify failure was a Japanese test using the first h2, now the hidden command dialog heading. Changed locator to `main h2`; the targeted Japanese journey passes Chromium, Firefox and WebKit locally. Await the CI run for the next committed head before claiming all green.
+
+## Design validation
+
+Global navy/cyan semantic tokens, technical grid, circuit identity, compact shell/command palette and redesigned interview surfaces are authored. Global generator remains authoritative for theme-dark.css. Existing full route/theme/locale axe checks passed in the design agent. Root desktop/mobile/command tests passed Chromium and screenshots were inspected. Gradient contrast is being rechecked after the learning focus label correction. Root test file: `tests/e2e/design-system.spec.ts`.
+
+## Authorized backlog
+
+Adaptive follow-ups and generated role questions; factual answer coaching; equivalent-question retakes; growth timeline; job changes/deadline/follow-up notifications; public portfolio; interactive skill graph; cross-workspace daily actions. Do not mark these complete based on fixed prompts or existing retake links.
+
+Secrets remain only in ignored `.local`/environment files. Do not print them. User asked to finish this batch, preserve the checkpoint, then compact. There is no compaction tool exposed; do not claim one was executed.

@@ -1,0 +1,391 @@
+/* Application chrome: quiet technical detail, clear navigation and compact controls.
+   Sidebar colors deliberately stay dark in both themes; content follows shared tokens. */
+:root .app-shell.ai-shell .sidebar {
+  --shell-accent: #8ce4f7;
+  --shell-ink: #edf5ff;
+  --shell-muted: #a7bad1;
+  padding: 27px 18px 0;
+  background:
+    radial-gradient(ellipse at 0 0, rgb(31 100 154 / 20%), transparent 52%),
+    linear-gradient(180deg, #0d1b2d, #091322);
+  border-right: 1px solid #27384e;
+  box-shadow: 8px 0 32px rgb(3 12 25 / 6%);
+  scrollbar-color: #33465f transparent;
+}
+:root .app-shell.ai-shell .brand {
+  color: var(--shell-ink);
+  gap: 9px;
+  font-size: 22px;
+  letter-spacing: -0.9px;
+  padding-inline: 4px;
+}
+:root .app-shell.ai-shell .brand-mark {
+  width: 34px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--shell-accent);
+  background: #142c44;
+  border: 1px solid #345670;
+  box-shadow: inset 0 1px 0 rgb(174 230 255 / 10%);
+  transform: none;
+}
+:root .app-shell.ai-shell .brand-dot {
+  color: var(--shell-accent);
+}
+:root .app-shell.ai-shell .workspace-tag {
+  color: var(--shell-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  margin: 18px 4px 20px;
+}
+:root .app-shell.ai-shell .workspace-tag .status-dot {
+  background: var(--shell-accent);
+  box-shadow: none;
+  animation: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+}
+:root .app-shell.ai-shell .command-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0 0 25px;
+  padding: 9px 10px;
+  border: 1px solid #35485f;
+  border-radius: 9px;
+  background: rgb(27 45 66 / 65%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+  color: #c8d8eb;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: normal;
+  text-align: left;
+}
+:root .app-shell.ai-shell .command-trigger > svg {
+  flex-shrink: 0;
+  color: var(--shell-muted);
+}
+:root .app-shell.ai-shell .command-trigger > span {
+  min-width: 0;
+  flex: 1;
+}
+:root .app-shell.ai-shell .command-trigger:hover {
+  border-color: #5c899f;
+  background: #20384f;
+  transform: none;
+}
+:root .app-shell.ai-shell .command-trigger kbd {
+  flex-shrink: 0;
+  border: 1px solid #435a73;
+  border-radius: 4px;
+  background: #101e30;
+  padding: 2px 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  line-height: 1.3;
+  color: #b8cce2;
+}
+:root .app-shell.ai-shell .nav-label {
+  color: #93abc7;
+  margin: 0 12px 9px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+:root .app-shell.ai-shell .sidebar .nav-item {
+  position: relative;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px 11px;
+  margin: 3px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #b0c2d9;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+:root .app-shell.ai-shell .sidebar .nav-item > svg {
+  flex-shrink: 0;
+  color: #95aec9;
+}
+:root .app-shell.ai-shell .sidebar .nav-item > span:not(.nav-trailing) {
+  min-width: 0;
+}
+:root .app-shell.ai-shell .sidebar .nav-item:hover {
+  color: #f0f7ff;
+  background: #172b42;
+  border-color: #304861;
+  transform: none;
+}
+:root .app-shell.ai-shell .sidebar .nav-item.active {
+  color: #d4f5ff;
+  background: linear-gradient(100deg, #1d3b54, #173047);
+  border-color: #3d627d;
+  box-shadow: inset 0 1px 0 rgb(180 225 255 / 6%);
+}
+:root .app-shell.ai-shell .sidebar .nav-item.active::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 11px auto 11px -1px;
+  width: 2px;
+  height: auto;
+  border-radius: 2px;
+  background: var(--shell-accent);
+  box-shadow: none;
+}
+:root .app-shell.ai-shell .sidebar .nav-item.active > svg {
+  color: var(--shell-accent);
+}
+:root .app-shell.ai-shell .nav-trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+:root .app-shell.ai-shell .nav-count {
+  margin-left: 0;
+  border: 1px solid #38516a;
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: #1b3047;
+  color: #b6d7ec;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+:root .app-shell.ai-shell .sidebar-bottom {
+  padding-top: 24px;
+}
+:root .app-shell.ai-shell .sidebar-note {
+  border: 1px solid #2d455f;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, transparent 95%, rgb(112 183 230 / 5%) 95%) 0 0 / 20px 20px,
+    linear-gradient(0deg, transparent 95%, rgb(112 183 230 / 5%) 95%) 0 0 / 20px 20px,
+    #12243a;
+  padding: 17px 14px;
+  margin-bottom: 18px;
+  box-shadow: none;
+  overflow: hidden;
+}
+:root .app-shell.ai-shell .sidebar-note::after {
+  display: none;
+}
+:root .app-shell.ai-shell .sidebar-note .tiny-star {
+  color: #87bcd9;
+  top: 15px;
+  right: 13px;
+  animation: none;
+}
+:root .app-shell.ai-shell .sidebar-note h3 {
+  color: #e0edfb;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.25px;
+  max-width: 145px;
+}
+:root .app-shell.ai-shell .sidebar-note p {
+  color: var(--shell-muted);
+  font-size: 11px;
+  line-height: 1.7;
+  margin-top: 9px;
+}
+:root .app-shell.ai-shell .sidebar-note a {
+  color: #a1e2f4;
+  font-size: 11px;
+  margin-top: 15px;
+}
+:root .app-shell.ai-shell .sidebar-bottom > .nav-item {
+  font-size: 11px;
+  min-height: 36px;
+  padding-block: 8px;
+}
+:root .app-shell.ai-shell .sidebar-profile {
+  border-top: 1px solid #2a3c53;
+  padding: 18px 3px;
+  margin-top: 14px;
+}
+:root .app-shell.ai-shell .sidebar-profile .avatar {
+  background: #1d354e;
+  color: #c2e8f7;
+  border: 1px solid #405a74;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+:root .app-shell.ai-shell .sidebar-profile strong {
+  color: #dfeafa;
+}
+:root .app-shell.ai-shell .sidebar-profile small {
+  color: #9fb3cc;
+}
+:root .app-shell.ai-shell .profile-dots {
+  color: #9fb3cc;
+}
+:root .app-shell.ai-shell .topbar {
+  min-height: 72px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: blur(18px);
+}
+:root .app-shell.ai-shell .breadcrumb {
+  font-size: 11px;
+  gap: 10px;
+  color: var(--muted);
+}
+:root .app-shell.ai-shell .breadcrumb > svg {
+  color: var(--accent, var(--green));
+}
+:root .app-shell.ai-shell .breadcrumb strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+:root .app-shell.ai-shell .breadcrumb .slash {
+  color: var(--muted);
+  opacity: 0.6;
+}
+:root .app-shell.ai-shell .topbar-right {
+  gap: 12px;
+}
+:root .app-shell.ai-shell .demo-pill {
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  letter-spacing: -0.1px;
+}
+:root .app-shell.ai-shell .demo-pill .status-dot {
+  background: var(--accent, var(--green));
+  animation: none;
+  box-shadow: none;
+}
+:root .app-shell.ai-shell .github-link {
+  color: var(--muted);
+  font-size: 11px;
+}
+:root .app-shell.ai-shell .footer {
+  border-top-color: var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+:root .app-shell.ai-shell .command-dialog {
+  width: min(580px, calc(100vw - 2rem));
+  max-height: min(640px, 85dvh);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 32px 100px rgb(0 8 25 / 35%);
+}
+:root .app-shell.ai-shell .command-dialog::backdrop {
+  background: rgb(3 10 23 / 68%);
+  backdrop-filter: blur(6px);
+}
+:root .app-shell.ai-shell .command-content {
+  padding: 20px;
+}
+:root .app-shell.ai-shell .command-content h2 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+:root .app-shell.ai-shell .command-content .section-heading {
+  align-items: center;
+  margin-bottom: 18px;
+}
+:root .app-shell.ai-shell .command-content .section-heading button {
+  padding: 6px 9px;
+  font-size: 11px;
+  min-height: 32px;
+}
+:root .app-shell.ai-shell .command-content label {
+  color: var(--muted);
+  font-size: 11px;
+}
+:root .app-shell.ai-shell .command-content input {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  padding: 13px;
+  font-size: 14px;
+}
+:root .app-shell.ai-shell .command-content nav a {
+  padding: 11px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+:root .app-shell.ai-shell .command-content nav a > svg:first-child {
+  color: var(--muted);
+}
+:root .app-shell.ai-shell .command-result-arrow {
+  margin-left: auto;
+  color: var(--muted);
+  opacity: 0.7;
+}
+:root .app-shell.ai-shell .command-content nav a:hover,
+:root .app-shell.ai-shell .command-content nav a:focus-visible {
+  background: var(--accent-soft, var(--mint));
+}
+:root .app-shell.ai-shell .sidebar :is(a, button):focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  :root .app-shell.ai-shell .topbar {
+    padding-inline: 24px;
+  }
+  :root .app-shell.ai-shell .topbar-right {
+    gap: 8px;
+  }
+  :root .app-shell.ai-shell .github-link span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :root .app-shell.ai-shell .sidebar {
+    padding-top: 23px;
+  }
+  :root .app-shell.ai-shell .topbar {
+    min-height: 64px;
+    padding-inline: 16px;
+  }
+  :root .app-shell.ai-shell .breadcrumb {
+    gap: 8px;
+  }
+  :root .app-shell.ai-shell .command-content {
+    padding: 16px;
+  }
+}
+@media (max-width: 480px) {
+  :root .app-shell.ai-shell .topbar-right {
+    gap: 5px;
+  }
+  :root .app-shell.ai-shell .topbar-right .demo-pill {
+    display: none;
+  }
+  :root .app-shell.ai-shell .breadcrumb > svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .app-shell.ai-shell .sidebar .nav-item {
+    transition: none;
+  }
+}

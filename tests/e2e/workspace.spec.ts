@@ -419,7 +419,7 @@ test("Japanese translates content, survives reload and fits a phone", async ({
   await page.getByLabel("求人を検索", { exact: true }).fill("AIアプリケーション");
   await expect(page.locator(".job-card")).toHaveCount(1);
   await page.goto("/assessments/");
-  await expect(page.locator("h2").first()).toContainText("引用が誤っています");
+  await expect(page.locator("main h2").first()).toContainText("引用が誤っています");
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ["/", "/jobs/", "/learning/", "/resume/", "/applications/"]) {
     await page.goto(route);

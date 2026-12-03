@@ -1,10 +1,14 @@
 "use client";
 import Link from "next/link";
+import "./shell-ai.css";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
   Compass,
+  CircuitBoard,
+  ChevronRight,
+  Search,
   FileText,
   Github,
   GraduationCap,
@@ -15,7 +19,6 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
-  Sprout,
   Target,
   X,
 } from "lucide-react";
@@ -115,7 +118,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       (path.startsWith("/admin") ? msg("Catalog studio") : msg("System architecture")),
   );
   return (
-    <div className="app-shell">
+    <div className="app-shell ai-shell">
       <dialog
         ref={commandDialog}
         className="command-dialog"
@@ -155,8 +158,9 @@ function ShellContent({ children }: { children: ReactNode }) {
               )
               .map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setCommand(false)}>
-                  <item.icon size={18} />
-                  {t(item.label)}
+                  <item.icon size={18} aria-hidden="true" />
+                  <span>{t(item.label)}</span>
+                  <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
                 </Link>
               ))}
           </nav>
@@ -178,7 +182,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       >
         <Link href="/" className="brand" onClick={() => setMenu(false)}>
           <span className="brand-mark">
-            <Sprout size={23} strokeWidth={2.1} />
+            <CircuitBoard size={23} strokeWidth={1.7} aria-hidden="true" />
           </span>
           <span>
             rolefoundry<span className="brand-dot">.</span>
@@ -188,7 +192,11 @@ function ShellContent({ children }: { children: ReactNode }) {
           <span className="status-dot" /> {t("YOUR NEXT CHAPTER")}
         </div>
         <button className="button secondary command-trigger" onClick={() => setCommand(true)}>
-          {t("Quick navigation")} <kbd>⌘K / Ctrl K</kbd>
+          <Search size={16} aria-hidden="true" />
+          <span>{t("Quick navigation")}</span>
+          <kbd aria-hidden="true" title="⌘K / Ctrl K">
+            ⌘ K
+          </kbd>
         </button>
         <p className="nav-label">{t("WORKSPACE")}</p>
         <nav aria-label={t("Main navigation")}>
@@ -202,13 +210,16 @@ function ShellContent({ children }: { children: ReactNode }) {
             >
               <item.icon size={19} />
               <span>{t(item.label)}</span>
-              {item.href === "/learning/" && <span className="nav-count">{courses.length}</span>}
+              <span className="nav-trailing">
+                {item.href === "/learning/" && <span className="nav-count">{courses.length}</span>}
+                {active(item.href) && <ChevronRight size={13} aria-hidden="true" />}
+              </span>
             </Link>
           ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-note">
-            <span className="tiny-star">✳</span>
+            <CircuitBoard className="tiny-star" size={22} strokeWidth={1.4} aria-hidden="true" />
             <h3>
               {t("Built for your")}
               <br />
@@ -316,7 +327,8 @@ function ShellContent({ children }: { children: ReactNode }) {
         </main>
         <footer className="footer">
           <span>
-            <Sprout size={14} /> RoleFoundry · {t("A little more direction.")}
+            <CircuitBoard size={14} aria-hidden="true" /> RoleFoundry ·{" "}
+            {t("A little more direction.")}
           </span>
           <span>{t("Sample roles. Real learning possibilities.")}</span>
         </footer>
