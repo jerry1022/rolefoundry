@@ -71,3 +71,10 @@ The withdrawal fix shipped in `2de9501` as production deployment
 card layout after screenshot review. Calendar events include explicit 15-minute
 display alarms and retain their follow-up UID when a due date changes. These small
 refinements passed unit tests and both Chromium/WebKit connected UI checks.
+
+Remote run `47008396706` finished with identity and worker-image passing. Verify
+failed on Linux WebKit's command palette navigation: the trace contained a 200
+resume RSC response, but the modal and old route remained visible. Command results
+now use ordinary same-origin anchors (including the configured base path), avoiding
+that modal client-transition path. All nine targeted command/preview checks passed
+locally across three engines; the next CI run must verify the remote fix.

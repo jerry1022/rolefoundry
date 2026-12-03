@@ -73,8 +73,7 @@ function ShellContent({ children }: { children: ReactNode }) {
   const [command, setCommand] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandDialog = useRef<HTMLDialogElement>(null);
-  // Keep the modal open through native link activation. Closing it during the
-  // click can cancel WebKit's default navigation; close after the route changes.
+  // Also close when a route changes through another workspace control.
   useEffect(() => setCommand(false), [path]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -162,11 +161,11 @@ function ShellContent({ children }: { children: ReactNode }) {
                   .includes(commandQuery.toLocaleLowerCase()),
               )
               .map((item) => (
-                <Link prefetch={false} key={item.href} href={item.href}>
+                <a key={item.href} href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${item.href}`}>
                   <item.icon size={18} aria-hidden="true" />
                   <span>{t(item.label)}</span>
                   <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
-                </Link>
+                </a>
               ))}
           </nav>
         </div>
