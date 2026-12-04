@@ -130,4 +130,6 @@ export const career = {
   "Sign in to manage your portfolio showcase.": "ログインしてポートフォリオを管理してください。",
   "The showcase could not be saved. Your edits are still here. Reload if another tab changed it.":
     "保存できませんでした。編集内容はこの画面に残っています。他のタブで変更した場合は再読み込みしてください。",
+  "Save applications, reminders and interview practice in your private workspace.":
+    "非公開のワークスペースに応募記録、リマインダー、面接練習を保存できます。",
 };
