@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { packetSchema, packetPageSchema } from "../../src/modules/outcomes/model";
 let stack: LocalFixtures, owner: LocalMember, other: LocalMember;
@@ -207,6 +208,106 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await browser.close();
   }
 });
+it("round trips a guest private draft locally and requires confirmation before replacement", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    }),
+    page = await context.newPage(),
+    writes: string[] = [];
+  try {
+    page.on("request", (r) => {
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+        writes.push(new URL(r.url()).pathname);
+    });
+    await page.goto(stack.origin + "/prepare/");
+    await webExpect(
+      page.getByRole("button", { name: "Build preparation packet", exact: true }),
+    ).toBeEnabled();
+    await page.getByLabel("Role title", { exact: true }).fill("Local portable draft");
+    await page.getByLabel("Job description", { exact: true }).fill(input.description);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const letter = "Authored private letter · 日本語 · 繁體中文\nKeep this exact text.";
+    await page.getByLabel("Editable cover-letter draft", { exact: true }).fill(letter);
+    await page.locator(".preparation-result fieldset input").first().check();
+    await page.locator(".preparation-transfer summary").click();
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download private draft", exact: true }).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe("rolefoundry-private-draft.json");
+    const stream = await download.createReadStream(),
+      chunks: Buffer[] = [];
+    for await (const chunk of stream!) chunks.push(chunk);
+    const buffer = Buffer.concat(chunks),
+      payload = JSON.parse(buffer.toString("utf8"));
+    expect(payload.letter).toBe(letter);
+    expect(payload.target).not.toHaveProperty("resumeVersionId");
+    expect(payload).not.toHaveProperty("checked");
+    expect(payload).not.toHaveProperty("ownerId");
+    await page.getByLabel("Role title", { exact: true }).fill("Unsaved current draft");
+    await page
+      .getByLabel("Restore private draft", { exact: true })
+      .setInputFiles({ name: "private.json", mimeType: "application/json", buffer });
+    await webExpect(page.locator(".preparation-transfer h3")).toHaveText("Local portable draft");
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Unsaved current draft",
+    );
+    await page.getByRole("button", { name: "Replace current draft", exact: true }).click();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Local portable draft",
+    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
+      input.description,
+    );
+    await webExpect(page.getByLabel("Editable cover-letter draft", { exact: true })).toHaveValue(
+      letter,
+    );
+    await webExpect(page.locator(".preparation-input select")).toHaveValue("");
+    await webExpect(page.locator(".preparation-result fieldset input:checked")).toHaveCount(0);
+    await page.getByLabel("Restore private draft", { exact: true }).setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          ...payload,
+          target: { ...payload.target, resumeVersionId: crypto.randomUUID() },
+        }),
+      ),
+    });
+    await webExpect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "This private draft file is invalid or too large." }),
+    ).toBeVisible();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Local portable draft",
+    );
+    await page.getByLabel("Restore private draft", { exact: true }).setInputFiles({
+      name: "oversize.json",
+      mimeType: "application/json",
+      buffer: Buffer.alloc(256 * 1024 + 1, 120),
+    });
+    await webExpect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "This private draft file is invalid or too large." }),
+    ).toBeVisible();
+    for (const language of ["中文 繁體中文", "日本語 日本語"]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    await webExpect(page.locator(".preparation-result textarea")).toHaveValue(letter);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({ path: ".local/portable-draft-mobile.png", fullPage: true });
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
 it("supports a narrow mobile preview, private save and reload without applying", async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -260,6 +361,68 @@ it("supports a narrow mobile preview, private save and reload without applying",
     await browser.close();
   }
 });
+it("keeps an explicit local restore when an owner saved-record lookup finishes later", async () => {
+  const created = await create(crypto.randomUUID(), { ...input, title: "Saved deep-link record" }),
+    saved = (await created.json()).data;
+  const browser = await chromium.launch(),
+    context = await browser.newContext();
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.route("**/api/v1/outcomes/packets/**", async (route) => {
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response });
+    });
+    await page.goto(stack.origin + "/prepare/?record=" + saved.id);
+    await page.locator(".preparation-transfer summary").click();
+    await webExpect(page.getByLabel("Restore private draft", { exact: true })).toBeEnabled();
+    const draft = {
+      format: "rolefoundry-preparation-draft",
+      version: 1,
+      target: {
+        title: "Explicit file restore",
+        company: "Fictional",
+        description: input.description,
+        locale: "en",
+      },
+      letter: "Locally restored authored letter",
+    };
+    await page.getByLabel("Restore private draft", { exact: true }).setInputFiles({
+      name: "draft.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(draft)),
+    });
+    await page.getByRole("button", { name: "Replace current draft", exact: true }).click();
+    release();
+    await webExpect(page.getByRole("button", { name: /Saved deep-link record/ })).toBeVisible();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Explicit file restore",
+    );
+    await webExpect(page.getByLabel("Editable cover-letter draft", { exact: true })).toHaveValue(
+      draft.letter,
+    );
+  } finally {
+    release();
+    await context.close();
+    await browser.close();
+  }
+});
 it("clears previously loaded private preparation when the owner session is lost", async () => {
   const browser = await chromium.launch(),
     context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -282,11 +445,32 @@ it("clears previously loaded private preparation when the owner session is lost"
     await webExpect(page.getByLabel("Editable cover-letter draft")).toHaveValue(
       "Owner-authored mobile letter. No application sent.",
     );
+    await page.locator(".preparation-transfer summary").click();
+    const staged = {
+      format: "rolefoundry-preparation-draft",
+      version: 1,
+      target: {
+        title: "Owner-staged local draft",
+        company: "Fictional",
+        description: input.description,
+        locale: "en",
+      },
+      letter: "Private authored file",
+    };
+    await page.getByLabel("Restore private draft", { exact: true }).setInputFiles({
+      name: "private.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(staged)),
+    });
+    await webExpect(page.locator(".preparation-transfer h3")).toHaveText(
+      "Owner-staged local draft",
+    );
     await context.clearCookies();
     await page.getByRole("button", { name: "Refresh", exact: true }).click();
     await webExpect(
       page.getByRole("alert").filter({ hasText: "Sign in to continue." }),
     ).toBeVisible();
+    await webExpect(page.locator(".preparation-transfer h3")).toHaveCount(0);
     await webExpect(page.getByLabel("Editable cover-letter draft")).toHaveCount(0);
     await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue("");
     await webExpect(
