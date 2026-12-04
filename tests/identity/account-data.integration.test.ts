@@ -229,6 +229,7 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "learningSteps",
     "matchResults",
     "matchRuns",
+    "portfolioProjects",
     "portfolioReferences",
     "practice",
     "preferences",

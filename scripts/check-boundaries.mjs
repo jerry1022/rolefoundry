@@ -61,7 +61,7 @@ for (const file of [
     true,
   );
   const domain =
-    /^src\/modules\/outcomes\/(model|ports|planner|service|analytics)\.ts$/.test(file) ||
+    /^src\/modules\/outcomes\/(model|ports|planner|service|analytics|projects)\.ts$/.test(file) ||
     /^src\/modules\/notifications\/model\.ts$/.test(file) ||
     /^src\/modules\/identity\/(admin|admin-service)\.ts$/.test(file) ||
     /^src\/modules\/tasks\/resources\.ts$/.test(file) ||

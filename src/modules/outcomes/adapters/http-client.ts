@@ -4,6 +4,34 @@ import { packetPageSchema, packetSchema } from "../model";
 import type { PacketClient } from "../ports";
 import type { OutcomeClient } from "../ports";
 import { outcomePageSchema } from "../analytics";
+import type { ProjectClient } from "../ports";
+import { projectPageSchema, portfolioProjectSchema } from "../projects";
+export function createProjectClient(fetcher: typeof fetch = fetch): ProjectClient {
+  const request = createBrowserTransport(fetcher);
+  return {
+    list: async () => projectPageSchema.parse((await request("outcomes/projects")).data),
+    create: async (body, idempotencyKey) =>
+      portfolioProjectSchema.parse(
+        (await request("outcomes/projects", { method: "POST", body, idempotencyKey })).data,
+      ),
+    edit: async (id, body) =>
+      portfolioProjectSchema.parse(
+        (await request(`outcomes/projects/${encodeURIComponent(id)}`, { method: "PATCH", body }))
+          .data,
+      ),
+    remove: async (id, expectedRevision) =>
+      z
+        .object({ deleted: z.literal(true) })
+        .parse(
+          (
+            await request(`outcomes/projects/${encodeURIComponent(id)}`, {
+              method: "DELETE",
+              body: { expectedRevision },
+            })
+          ).data,
+        ),
+  };
+}
 export function createOutcomeClient(fetcher: typeof fetch = fetch): OutcomeClient {
   const request = createBrowserTransport(fetcher);
   return {

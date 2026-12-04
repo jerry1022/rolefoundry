@@ -51,6 +51,7 @@ const navigation = [
   { href: "/applications/", label: msg("Applications"), icon: BriefcaseBusiness },
   { href: "/prepare/", label: msg("Application preparation"), icon: FileText },
   { href: "/outcomes/", label: msg("Application outcomes"), icon: BriefcaseBusiness },
+  { href: "/projects/", label: msg("Portfolio projects"), icon: PanelsTopLeft },
   { href: "/dictionary/", label: msg("Skill dictionary"), icon: Network },
   { href: "/account/", label: msg("Account & privacy"), icon: ShieldCheck },
 ];
