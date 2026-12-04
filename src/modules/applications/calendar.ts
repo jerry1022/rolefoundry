@@ -31,34 +31,70 @@ function fold(line: string) {
   }
   return output;
 }
+export interface CalendarReminder {
+  uid: string;
+  title: string;
+  description: string;
+  dueAt: string;
+  stamp: string;
+  updatedAt?: string;
+  revision?: number;
+  alarm?: boolean;
+}
+/** Shared by the existing agenda export and the selected follow-up download. */
+export function reminderCalendar(items: readonly CalendarReminder[]) {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//RoleFoundry//Career reminders//EN",
+    "CALSCALE:GREGORIAN",
+  ];
+  for (const item of items) {
+    lines.push("BEGIN:VEVENT", `UID:${text(item.uid)}`, `DTSTAMP:${timestamp(item.stamp)}`);
+    if (item.updatedAt) lines.push(`LAST-MODIFIED:${timestamp(item.updatedAt)}`);
+    if (item.revision !== undefined) {
+      if (!Number.isSafeInteger(item.revision) || item.revision < 1)
+        throw Error("Invalid revision");
+      lines.push(`SEQUENCE:${item.revision}`);
+    }
+    lines.push(
+      `DTSTART:${timestamp(item.dueAt)}`,
+      `SUMMARY:${text(item.title)}`,
+      `DESCRIPTION:${text(item.description)}`,
+      "CLASS:PRIVATE",
+      "TRANSP:TRANSPARENT",
+    );
+    if (item.alarm)
+      lines.push(
+        "BEGIN:VALARM",
+        "TRIGGER:-PT15M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${text(item.title)}`,
+        "END:VALARM",
+      );
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
 export function followUpCalendar(
-  record: Pick<Application, "id" | "revision" | "title" | "company" | "followUps" | "updatedAt">,
+  record: Pick<Application, "revision" | "title" | "company" | "followUps" | "updatedAt">,
   followUpId: string,
   description: string,
 ) {
   const item = record.followUps.find((x) => x.id === followUpId);
   if (!item || item.completed) throw Error("An open reminder is required");
   z.uuid().parse(item.id);
-  if (!Number.isSafeInteger(record.revision) || record.revision < 1)
-    throw Error("Invalid revision");
-  // An instantaneous, transparent reminder: no meeting duration, attendees, invite or auto-alarm.
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//RoleFoundry//Private Follow-up Reminder//EN",
-    "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT",
-    `UID:${item.id}@rolefoundry.vercel.app`,
-    `DTSTAMP:${timestamp(item.createdAt)}`,
-    `LAST-MODIFIED:${timestamp(record.updatedAt)}`,
-    `SEQUENCE:${record.revision}`,
-    `DTSTART:${timestamp(item.dueAt)}`,
-    `SUMMARY:${text(item.title)}`,
-    `DESCRIPTION:${text(description + "\n" + record.company + " — " + record.title)}`,
-    "CLASS:PRIVATE",
-    "TRANSP:TRANSPARENT",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ];
-  return lines.map(fold).join("\r\n") + "\r\n";
+  // Preserve the UID used by the existing workspace agenda, so both entry points agree.
+  return reminderCalendar([
+    {
+      uid: `followup:${item.id}@rolefoundry`,
+      title: item.title,
+      description: description + "\n" + record.company + " — " + record.title,
+      dueAt: item.dueAt,
+      stamp: record.updatedAt,
+      updatedAt: record.updatedAt,
+      revision: record.revision,
+    },
+  ]);
 }

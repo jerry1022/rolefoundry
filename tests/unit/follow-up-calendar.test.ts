@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { agendaCalendar } from "../../src/modules/applications/agenda";
 import { followUpCalendar } from "../../src/modules/applications/calendar";
 const id = "00000000-0000-4000-8000-000000000001";
 const record = {
@@ -47,6 +48,25 @@ test("calendar exports only the selected open reminder, without private applicat
       "Reminder",
     ),
   ).toThrow();
-  expect(followUpCalendar(record, id, "Reminder")).toContain(`UID:${id}@rolefoundry.vercel.app`);
+  expect(followUpCalendar(record, id, "Reminder")).toContain(`UID:followup:${id}@rolefoundry`);
   expect(followUpCalendar({ ...record, revision: 4 }, id, "Reminder")).toContain("SEQUENCE:4");
+});
+
+test("single and bulk exports retain the same follow-up UID", () => {
+  const single = followUpCalendar(record, id, "Reminder");
+  const bulk = agendaCalendar(
+    [
+      {
+        id: `followup:${id}:${record.followUps[0].dueAt}`,
+        title: "Reminder",
+        detail: "Role",
+        due: record.followUps[0].dueAt,
+        href: "/applications/",
+        kind: "followup",
+      },
+    ],
+    record.updatedAt,
+  );
+  expect(single.match(/^UID:(.*)$/m)?.[1]).toBe(bulk.match(/^UID:(.*)$/m)?.[1]);
+  expect(bulk).toContain("BEGIN:VALARM");
 });
