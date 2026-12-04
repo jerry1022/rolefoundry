@@ -35,9 +35,9 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
     {
       title: t("Practice what needs work"),
       description: t(
-        "Revisit a real question, improve your answer and keep the feedback in your workspace.",
+        "Practice an answer from your own experience and download your next improvement. No account required.",
       ),
-      href: "/feedback/",
+      href: "/warmup/",
       Icon: MessageSquare,
     },
   ];

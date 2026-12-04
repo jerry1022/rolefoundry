@@ -6,8 +6,6 @@ export const landing = {
   "Turn a job description into a checklist and a draft grounded in confirmed resume facts.":
     "求人票をチェックリストと下書きに整理し、確認済みの経歴を根拠に準備します。",
   "Practice what needs work": "改善したい部分を練習する",
-  "Revisit a real question, improve your answer and keep the feedback in your workspace.":
-    "記録した質問を振り返り、回答を改善し、フィードバックをワークスペースに残します。",
   "AI JOB SEARCH · FROM ROLE TO ACTION": "AI分野の転職活動・求人から行動へ",
   "Find AI roles worth your time.": "時間をかける価値のあるAI求人を。",
   "Start with a real opening or paste a job description. Build an application from your own evidence, then practice what needs work.":

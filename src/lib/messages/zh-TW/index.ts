@@ -1,3 +1,4 @@
+import { warmup } from "./warmup";
 import { interviewFeedback } from "./interview-feedback";
 import { radar } from "./radar";
 import { daily } from "./daily";
@@ -35,6 +36,7 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const zhTWSections = {
+  warmup,
   landing,
   publicRole,
   daily,

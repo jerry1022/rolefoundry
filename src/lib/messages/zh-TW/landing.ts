@@ -6,8 +6,6 @@ export const landing = {
   "Turn a job description into a checklist and a draft grounded in confirmed resume facts.":
     "將職缺描述整理成檢查清單與草稿，內容以確認過的履歷事實為依據。",
   "Practice what needs work": "練習需要加強的部分",
-  "Revisit a real question, improve your answer and keep the feedback in your workspace.":
-    "回顧實際記錄的問題、改善回答，並將回饋保留在工作區。",
   "AI JOB SEARCH · FROM ROLE TO ACTION": "AI 求職・從職缺走向行動",
   "Find AI roles worth your time.": "找到值得投入的 AI 職缺。",
   "Start with a real opening or paste a job description. Build an application from your own evidence, then practice what needs work.":

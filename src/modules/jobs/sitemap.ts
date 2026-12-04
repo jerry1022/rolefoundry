@@ -5,7 +5,9 @@ export async function publicRoleSitemap(
   origin: string,
   now = Date.now(),
 ) {
-  const entries = ["/", "/jobs/", "/radar/", "/prepare/"].map((path) => ({ url: origin + path }));
+  const entries = ["/", "/jobs/", "/radar/", "/prepare/", "/warmup/"].map((path) => ({
+    url: origin + path,
+  }));
   if (!catalog) return entries;
   entries.push(
     { url: origin + "/zh-tw/" },
