@@ -748,8 +748,27 @@ it("supports explicit mobile recovery, lost-response retry and inspection of the
     await page.goto(`${stack.origin}/admin/`);
     const panel = page.getByLabel("Task and worker diagnostics", { exact: true });
     await panel.locator("summary").click();
+    // Opening diagnostics starts its own request and temporarily locks actions.
+    // Wait for that initial snapshot before issuing the explicit task lookup.
+    await webExpect(
+      panel.getByRole("heading", { name: "Queue and lease observations", exact: true }),
+    ).toBeVisible();
     await panel.getByLabel("Diagnostic task identifier").fill(original.taskId);
-    await panel.getByRole("button", { name: "Inspect task identifier", exact: true }).click();
+    const [lookupResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.replace(/\/$/, "") ===
+            `/api/v1/admin/operations/tasks/${original.taskId}` &&
+          (response.status() < 300 || response.status() >= 400),
+      ),
+      panel.getByRole("button", { name: "Inspect task identifier", exact: true }).click(),
+    ]);
+    expect(lookupResponse.status()).toBe(200);
+    await webExpect(
+      panel
+        .getByLabel("Selected task diagnostics", { exact: true })
+        .getByText(`${original.taskId} · resume.parse · failed`, { exact: true }),
+    ).toBeVisible();
     const control = panel.getByLabel("Task recovery", { exact: true });
     await control.getByRole("button", { name: "Check recovery eligibility", exact: true }).click();
     await webExpect(
