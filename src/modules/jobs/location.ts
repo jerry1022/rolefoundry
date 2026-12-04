@@ -1,0 +1,27 @@
+import aliases from "./location-aliases.json";
+const normalize = (value: string) =>
+  value.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en");
+const phrase = (value: string) =>
+  normalize(value)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+const groups = aliases.map((group) => group.map(phrase));
+/** Known names are synonyms only. No city/country hierarchy, remote eligibility or geocoding. */
+export function knownLocationMatches(location: string, preference: string): boolean | null {
+  const key = phrase(preference);
+  if (!key) return null;
+  const group = groups.find((names) => names.includes(key));
+  if (!group) return null;
+  const haystack = ` ${phrase(location)} `;
+  return group.some((name) => haystack.includes(` ${name} `));
+}
+/** Unknown names retain the radar's literal phrase boundaries, including punctuation. */
+export function locationMatches(location: string, preference: string) {
+  const known = knownLocationMatches(location, preference);
+  if (known !== null) return known;
+  const needle = normalize(preference).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!needle) return false;
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${needle}(?:$|[^\\p{L}\\p{N}])`, "u").test(
+    normalize(location),
+  );
+}

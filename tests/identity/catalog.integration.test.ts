@@ -4,6 +4,8 @@ import { createServer } from "node:net";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields, type JobDraft, type PublishedJob } from "../../src/modules/jobs/model";
+import locationAliases from "../../src/modules/jobs/location-aliases.json";
+import { locationMatches } from "../../src/modules/jobs/location";
 import { careerPaths } from "../../src/modules/jobs/specializations";
 let stack: LocalFixtures, admin: LocalMember, owner: LocalMember, other: LocalMember;
 const prefix = `rf-cat-${crypto.randomUUID()}`;
@@ -143,6 +145,54 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(rendered).toContain(prefix);
     const raw = await owner.client.from("jobs").select("*");
     expect(raw.error !== null).toBe(true);
+  });
+  it("matches multilingual location names through the anonymous catalog and the database helper", async () => {
+    const singapore = await published({ location: "Singapore (Hybrid)" });
+    for (const location of ["新加坡", "シンガポール", "Ｓｉｎｇａｐｏｒｅ"]) {
+      const response = await search({ location });
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.data.map((j: PublishedJob) => j.id)).toContain(singapore.id);
+      expect(body.data.find((j: PublishedJob) => j.id === singapore.id).location).toBe(
+        "Singapore (Hybrid)",
+      );
+      expect(body.appliedFilters.location).toBe(location);
+    }
+    const usa = await published({ location: "United States" });
+    const australia = await published({ location: "Australia" });
+    const us = await (await search({ location: "US" })).json();
+    expect(us.data.map((j: PublishedJob) => j.id)).toContain(usa.id);
+    expect(us.data.map((j: PublishedJob) => j.id)).not.toContain(australia.id);
+    // Exercise PostgreSQL's Unicode character classes, not just duplicated JSON definitions.
+    for (const group of locationAliases)
+      for (const alias of group) {
+        const location = `Hybrid · ${group[0]}`;
+        const { rows } = await stack.sql.query(
+          "select public.catalog_location_matches($1,$2) as matches",
+          [location, alias],
+        );
+        expect(rows[0].matches, `${location} / ${alias}`).toBe(locationMatches(location, alias));
+      }
+    for (const [location, query] of [
+      ["Australia", "US"],
+      ["Russia", "US"],
+      ["Remote", "新加坡"],
+      ["Singaporean", "新加坡"],
+      ["Seoul", "韓国"],
+      ["North Korea", "韓国"],
+    ]) {
+      const { rows } = await stack.sql.query(
+        "select public.catalog_location_matches($1,$2) as matches",
+        [location, query],
+      );
+      expect(rows[0].matches).toBe(false);
+    }
+    // The helper is an implementation detail; anonymous access stays through bounded catalog RPC.
+    const rpc = await owner.client.rpc("catalog_location_matches", {
+      p_location: "Singapore",
+      p_preference: "新加坡",
+    });
+    expect(rpc.error).not.toBeNull();
   });
   it("retains all ten original specialization seeds and supports bilingual AND queries with combined filters", async () => {
     const seeded = await stack.sql.query(

@@ -24,8 +24,8 @@ export const radar = {
   "Salary currency": "給与の通貨",
   "Salary period": "給与の計算期間",
   "Keep roles with unknown filter information": "条件が不明な求人も表示する",
-  "Location uses the source's literal wording, including explicit worldwide listings. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.":
-    "勤務地は原文の語句で照合し、明記された全世界対象の求人も含みます。リモート勤務は就労資格を保証しません。年数は自己申告であり、職位や言語要件は別途確認が必要です。",
+  "Common English, Chinese and Japanese place names are recognized. Original locations stay visible; city and country are not inferred. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.":
+    "一般的な英語・中国語・日本語の地名に対応します。元の所在地を表示し、都市と国の関係は推測しません。リモート勤務は就労資格を保証しません。経験年数は自己申告で、職位と言語要件は確認が必要です。",
   "Salary compares the advertised lower bound in the same currency and period. Overlapping ranges, missing lower bounds and other currencies remain unknown; no exchange rates or annualization are assumed.":
     "給与は同じ通貨・期間の記載下限で比較します。希望額をまたぐ範囲、下限不明、異なる通貨は不明とします。為替換算や年収への換算は行いません。",
   "Find my shortlist": "候補を見つける",

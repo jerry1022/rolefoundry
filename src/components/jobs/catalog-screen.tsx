@@ -240,6 +240,7 @@ export function CatalogScreen({
                 <input
                   className="text-input"
                   aria-label={t("Location")}
+                  placeholder={t("e.g. Singapore, 新加坡, シンガポール")}
                   maxLength={200}
                   value={filters.location}
                   onChange={(event) => setFilters({ ...filters, location: event.target.value })}

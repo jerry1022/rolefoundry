@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { locationMatches } from "../jobs/location";
+export { locationMatches } from "../jobs/location";
 import { jobLevels, workplaces, type PublishedJob } from "../jobs/model";
 import type { CatalogClient } from "../jobs/ports";
 import { tracks } from "../skills/catalog";
@@ -71,13 +73,6 @@ export type RadarField = "track" | "workplace" | "level" | "location" | "experie
 export type RadarCheck = { field: RadarField; status: "match" | "conflict" | "unknown" };
 const normalize = (v: string) =>
   v.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en");
-/** Phrase boundaries prevent US from matching Australia/Russia. This is text matching, not geocoding. */
-export function locationMatches(location: string, preference: string) {
-  const needle = normalize(preference).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${needle}(?:$|[^\\p{L}\\p{N}])`, "u").test(
-    normalize(location),
-  );
-}
 export function radarChecks(job: PublishedJob, p: RadarPreferences): RadarCheck[] {
   const checks: RadarCheck[] = [];
   const add = (field: RadarField, result: boolean | null) =>
