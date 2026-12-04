@@ -175,7 +175,7 @@ export function PublicRolePage({
             ))}
           </section>
         </div>
-        <aside>
+        <div>
           <section className="panel">
             <h2>{t("Conditions")}</h2>
             <dl>
@@ -229,7 +229,7 @@ export function PublicRolePage({
               </div>
             ))}
           </section>
-        </aside>
+        </div>
       </div>
       <p className="muted">
         {t(
