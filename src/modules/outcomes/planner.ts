@@ -1,3 +1,4 @@
+import { letterTemplatePrompts } from "./letter";
 import type { ResumeVersion } from "../resume/model";
 import type { SkillDictionary } from "../skills/model";
 import { canonicalSkillResolver, skillMatcher } from "../skills/match-terms";
@@ -55,20 +56,20 @@ export function preparePacket(
     en: [
       `Dear hiring team,\n\nI am interested in ${target}.`,
       "The following excerpts from my confirmed resume may be relevant:",
-      "[Add a truthful, specific example relevant to this role.]",
-      "[Explain your interest in this team and verify every statement before sending.]\n\n[Your name]",
+      letterTemplatePrompts.en[0],
+      `${letterTemplatePrompts.en[1]}\n\n${letterTemplatePrompts.en[2]}`,
     ],
     "zh-TW": [
       `招募團隊您好：\n\n我對 ${target} 有興趣。`,
       "以下是我已確認履歷中可能相關的原文摘錄：",
-      "[補上與這份工作相關、真實且具體的例子。]",
-      "[說明對團隊的興趣，寄出前逐項核對內容。]\n\n[姓名]",
+      letterTemplatePrompts["zh-TW"][0],
+      `${letterTemplatePrompts["zh-TW"][1]}\n\n${letterTemplatePrompts["zh-TW"][2]}`,
     ],
     ja: [
       `採用ご担当者様\n\n${target} に関心があります。`,
       "確認済みの職務経歴書から、関連する可能性のある記述を引用します。",
-      "[この職種に関連する、事実に基づく具体例を追記してください。]",
-      "[チームへの志望理由を追記し、送信前に各記述を確認してください。]\n\n[氏名]",
+      letterTemplatePrompts.ja[0],
+      `${letterTemplatePrompts.ja[1]}\n\n${letterTemplatePrompts.ja[2]}`,
     ],
   }[input.locale];
   return {

@@ -1,4 +1,11 @@
 export const outcomes = {
+  "Draft copied. Review it before sending.": "下書きをコピーしました。送信前に確認してください。",
+  "Could not copy. Select the letter text and copy it manually.":
+    "コピーできませんでした。手紙の本文を選択し、手動でコピーしてください。",
+  "{n} known template placeholders remain. Replace them before sending.":
+    "既知のテンプレート入力欄が {n} 件残っています。送信前に置き換えてください。",
+  "Copy draft letter": "応募文の下書きをコピー",
+  "Download letter only": "応募文のみダウンロード",
   "Resources for detected JD topics": "求人票から検出したテーマの学習リソース",
   "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
     "求人票から検出したテーマです。リソースのリンクは能力評価ではなく、完了状態も変更しません。",

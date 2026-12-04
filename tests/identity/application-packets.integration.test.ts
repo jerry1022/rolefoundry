@@ -163,6 +163,23 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(
       page.getByRole("button", { name: "Save preparation", exact: true }),
     ).toBeDisabled();
+    await webExpect(
+      page.getByRole("status").filter({ hasText: "3 known template placeholders remain." }),
+    ).toBeVisible();
+    const authoredLetter =
+      "Dear hiring team,\n\nThis is an authored practice draft for a browser download check.\n\nLocal fixture author";
+    await page.getByLabel("Editable cover-letter draft", { exact: true }).fill(authoredLetter);
+    await webExpect(
+      page.getByRole("status").filter({ hasText: "known template placeholders remain." }),
+    ).toHaveCount(0);
+    const pendingDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download letter only", exact: true }).click();
+    const download = await pendingDownload;
+    expect(download.suggestedFilename()).toBe("cover-letter.txt");
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream!) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString("utf8")).toBe(authoredLetter);
     const resources = page.getByRole("link", { name: "Explore Python resources ↗", exact: true });
     await webExpect(resources).toHaveAttribute("href", "/courses/?skill=python");
     await webExpect(resources).toHaveAttribute("target", "_blank");
