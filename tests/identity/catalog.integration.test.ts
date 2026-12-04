@@ -158,6 +158,9 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(
         page.getByRole("checkbox", { name: `Compare ${four.job.title}`, exact: true }),
       ).toBeDisabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
       const privateReads: string[] = [],
         writes: string[] = [];
       page.on("request", (r) => {

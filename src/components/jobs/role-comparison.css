@@ -85,3 +85,8 @@
     scroll-snap-align: start;
   }
 }
+.catalog-comparison .button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
