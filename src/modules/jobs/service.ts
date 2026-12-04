@@ -23,6 +23,9 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 export class JobCatalogService {
   constructor(private readonly repository: CatalogRepository) {}
+  recent(limit: number = 6) {
+    return this.repository.recent(parse(z.number().int().min(1).max(12), limit));
+  }
   list(input: unknown) {
     return this.repository.list(parse(querySchema, input));
   }

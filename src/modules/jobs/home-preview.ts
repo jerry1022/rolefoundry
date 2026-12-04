@@ -2,8 +2,8 @@ import "server-only";
 import { publicCatalogContext } from "./server";
 import { publicRolePreview } from "./preview";
 export async function homeRolePreviews() {
-  const page = await publicCatalogContext().list({ limit: 12 });
-  return page.data
+  const jobs = await publicCatalogContext().recent(6);
+  return jobs
     .filter(
       (job) =>
         job.sources.some((s) => !s.isDemo) &&

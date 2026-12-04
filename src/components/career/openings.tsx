@@ -18,11 +18,11 @@ export function CareerOpenings({
       aria-busy={loading}
       id="openings"
       className="section-block"
-      aria-label={t("Recent published openings")}
+      aria-label={t("Recently added to RoleFoundry")}
     >
       <div className="section-heading">
         <div>
-          <p className="eyebrow">{t("REAL LISTINGS · VISIBLE SOURCES")}</p>
+          <p className="eyebrow">{t("Recently added to RoleFoundry")}</p>
           <h2>{t("Start with an opening.")}</h2>
         </div>
         <Link prefetch={false} className="text-link" href="/jobs/">

@@ -19,8 +19,7 @@ export const landing = {
   "Open my workspace": "自分のワークスペースを開く",
   "From a role to your next action": "求人から次の行動へ",
   "ONE ROLE. A CLEAR NEXT STEP.": "一つの求人から、明確な次の一歩へ。",
-  "Recent published openings": "最近公開された求人",
-  "REAL LISTINGS · VISIBLE SOURCES": "実際の求人・明確な情報源",
+  "Recently added to RoleFoundry": "RoleFoundry に最近追加された求人",
   "Start with an opening.": "一つの求人から始めましょう。",
   "See the published catalog": "公開済みの求人を見る",
   "Published roles could not load. Please try again.":

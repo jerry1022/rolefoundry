@@ -70,10 +70,17 @@ describe("catalog contracts and replaceable adapters", () => {
   it("keeps public browsing independent of identity and passes only normalized queries to persistence", async () => {
     const repository = {
       list: vi.fn().mockResolvedValue({ data: [] }),
+      recent: vi.fn().mockResolvedValue([]),
       find: vi.fn(),
     } satisfies CatalogRepository;
     await new JobCatalogService(repository).list({ q: " PYTHON " });
     expect(repository.list).toHaveBeenCalledWith({ q: "python", limit: 20 });
+    const service = new JobCatalogService(repository);
+    await service.recent();
+    await service.recent(12);
+    expect(repository.recent.mock.calls).toEqual([[6], [12]]);
+    for (const limit of [0, 13, 1.5, NaN]) expect(() => service.recent(limit)).toThrowError();
+    expect(repository.recent).toHaveBeenCalledTimes(2);
     expect(() => new JobCatalogService(repository).find("bad-id")).toThrowError();
   });
   it("does not reach bookmark persistence after authorization failure", async () => {

@@ -1,4 +1,5 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import { createClient } from "@supabase/supabase-js";
 import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -30,7 +31,7 @@ const baseJob: JobDraft = {
   conditions: { workAuthorization: null, education: null, experienceYears: null },
   expiresAt: null,
 };
-async function source(fields: readonly string[] = publicationFields) {
+async function source(fields: readonly string[] = publicationFields, isDemo = true) {
   const response = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-${++sequence}`,
     publisher: "Local fixture publisher",
@@ -38,7 +39,7 @@ async function source(fields: readonly string[] = publicationFields) {
     rightsSummary: "Fictional test fixture, not a real recruiting opportunity.",
     allowedHosts: ["jobs.test.invalid"],
     permittedFields: fields,
-    isDemo: true,
+    isDemo,
   });
   expect(response.status).toBe(201);
   return (await response.json()).data.id as string;
@@ -76,8 +77,8 @@ async function transition(job: { id: string; revision: number }, status: string)
   job.revision = result.revision;
   return result;
 }
-async function published(overrides: Partial<JobDraft> = {}) {
-  const job = await draft(overrides);
+async function published(overrides: Partial<JobDraft> = {}, sourceId?: string) {
+  const job = await draft(overrides, sourceId);
   await transition(job, "review");
   await transition(job, "published");
   return job;
@@ -125,6 +126,62 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("returns recent real openings in publication order with deterministic ties and safe source eligibility", async () => {
+    const real = await source(publicationFields, false);
+    const openings = await Promise.all([
+      published({}, real),
+      published({}, real),
+      published({}, real),
+    ]);
+    const sorted = openings.map((j) => j.id).sort();
+    // Newest UUID sorts last, so an ID-based implementation cannot pass.
+    for (const [index, id] of sorted.entries())
+      await stack.sql.query("update public.jobs set published_at=$2::timestamptz where id=$1", [
+        id,
+        index === 0 ? "2090-01-01T00:00:00Z" : "2091-01-01T00:00:00Z",
+      ]);
+    const demo = await published();
+    const expired = await published({}, real);
+    const revokedSource = await source(publicationFields, false);
+    const revoked = await published({}, revokedSource);
+    const closed = await published({}, real);
+    const mixed = await published();
+    const restricted = await source(["title"], false);
+    await stack.sql.query(
+      "update public.jobs set published_at='2099-01-01' where id=any($1::uuid[])",
+      [[demo.id, expired.id, revoked.id, closed.id, mixed.id]],
+    );
+    await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+      expired.id,
+    ]);
+    await stack.sql.query("update public.sources set status='revoked' where id=$1", [
+      revokedSource,
+    ]);
+    await stack.sql.query("update public.job_sources set freshness='closed' where job_id=$1", [
+      closed.id,
+    ]);
+    await stack.sql.query(
+      "insert into public.job_sources(job_id,source_id,external_id,original_url) values($1,$2,$3,'https://jobs.test.invalid/restricted')",
+      [mixed.id, restricted, `${prefix}-restricted`],
+    );
+    const anon = createClient(stack.env.API_URL, stack.env.ANON_KEY, {
+      auth: { persistSession: false },
+    });
+    const latest = await anon.rpc("catalog_recent_jobs", { p_limit: 3 });
+    expect(latest.error).toBeNull();
+    expect((latest.data as PublishedJob[]).map((j) => j.id)).toEqual([
+      sorted[1],
+      sorted[2],
+      sorted[0],
+    ]);
+    const single = await anon.rpc("catalog_recent_jobs", { p_limit: 1 });
+    expect(single.error).toBeNull();
+    expect((single.data as PublishedJob[]).map((j) => j.id)).toEqual([sorted[1]]);
+    for (const p_limit of [0, 13, null]) {
+      const invalid = await anon.rpc("catalog_recent_jobs", { p_limit });
+      expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+    }
+  });
   it("renders filtered search links before JavaScript and supports native GET search", async () => {
     const taipei = await published({
       title: `${prefix} link-native Taipei`,
