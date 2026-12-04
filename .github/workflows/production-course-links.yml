@@ -1,0 +1,39 @@
+name: Production course links
+on:
+  schedule:
+    - cron: '11,31,51 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-course-links
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: production-worker
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require an explicitly configured source policy
+        env:
+          ROLEFOUNDRY_COURSE_LINK_SOURCES: ${{ vars.ROLEFOUNDRY_COURSE_LINK_SOURCES }}
+        run: |
+          node --input-type=module <<'JS'
+          let policy;
+          try { policy = JSON.parse(process.env.ROLEFOUNDRY_COURSE_LINK_SOURCES || '[]'); }
+          catch { throw Error('Course link source policy is invalid; configuration is not printed.'); }
+          if (!Array.isArray(policy) || !policy.length) throw Error('Configure the approved course source policy before running this job.');
+          JS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Observe one due public course link
+        run: npm run courses:check -- --once
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ROLEFOUNDRY_COURSE_LINK_SOURCES: ${{ vars.ROLEFOUNDRY_COURSE_LINK_SOURCES }}
