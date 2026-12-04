@@ -29,6 +29,7 @@ export class FeedAdministrationService {
         format,
         revision,
         ...(adapter ? { adapter } : {}),
+        ...(adapter === "jobicy" ? { minimumIntervalMinutes: 60 } : {}),
       })),
     };
   }
@@ -43,6 +44,12 @@ export class FeedAdministrationService {
         "RF_INVALID_INPUT",
         400,
         "Select a deployment-approved feed for this source kind.",
+      );
+    if (feed.adapter === "jobicy" && value.intervalMinutes < 60)
+      throw new ApplicationError(
+        "RF_INVALID_INPUT",
+        400,
+        "Check the approved feed, source and schedule settings.",
       );
     return this.store.configureFeed(sourceId, value, feed.revision);
   }

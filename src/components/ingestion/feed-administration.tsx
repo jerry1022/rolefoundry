@@ -29,6 +29,7 @@ function FeedSettingsForm({
     [enabled, setEnabled] = useState(setting.enabled),
     [minutes, setMinutes] = useState(setting.intervalMinutes),
     [resume, setResume] = useState(false),
+    minimumMinutes = options.find((feed) => feed.id === feedId)?.minimumIntervalMinutes ?? 15,
     current = definitions.some(
       (feed) => feed.id === setting.feedId && feed.revision === setting.feedRevision,
     ),
@@ -95,7 +96,12 @@ function FeedSettingsForm({
             aria-label={t("Approved feed for {name}", { name: setting.name })}
             required
             value={feedId}
-            onChange={(event) => setFeedId(event.target.value)}
+            onChange={(event) => {
+              const id = event.target.value;
+              setFeedId(id);
+              const minimum = options.find((feed) => feed.id === id)?.minimumIntervalMinutes ?? 15;
+              setMinutes((value) => Math.max(value, minimum));
+            }}
           >
             <option value="">{t("Select an approved feed")}</option>
             {options.map((feed) => (
@@ -119,7 +125,7 @@ function FeedSettingsForm({
             className="text-input"
             aria-label={t("Refresh interval for {name}", { name: setting.name })}
             type="number"
-            min={15}
+            min={minimumMinutes}
             max={10080}
             step={1}
             required

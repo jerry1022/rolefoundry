@@ -332,6 +332,7 @@ export const approvedFeedOptionSchema = z.object({
   format: importFormatSchema,
   revision: z.string(),
   adapter: z.string().optional(),
+  minimumIntervalMinutes: z.number().int().min(15).max(10080).optional(),
 });
 export type ApprovedFeedOption = z.infer<typeof approvedFeedOptionSchema>;
 export const feedConfigurationSchema = z

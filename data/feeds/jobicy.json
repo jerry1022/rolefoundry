@@ -1,0 +1,47 @@
+{
+  "reviewedAt": "2026-12-04T06:29:17.018Z",
+  "documentationUrl": "https://jobicy.com/jobs-rss-feed",
+  "termsUrl": "https://jobicy.com/jobs-rss-feed#fair-use",
+  "noticeSha256": "d8b0a1f0ec3d5387b59d8b215aa24153c9d3f4670d24d91286b2cb5aacf4568b",
+  "feed": {
+    "id": "jobicy-public",
+    "kind": "jobs",
+    "format": "json",
+    "url": "https://jobicy.com/api/jobs?count=100",
+    "allowedHosts": [
+      "jobicy.com"
+    ],
+    "adapter": "jobicy"
+  },
+  "source": {
+    "name": "Jobicy public remote jobs",
+    "publisher": "Jobicy",
+    "allowedHosts": [
+      "jobicy.com"
+    ],
+    "authorizationBasis": "Jobicy's public Jobs API documentation and fair-use section explicitly permit use in job boards and discovery products without individual approval. Reviewed 2026-12-04. Retain Jobicy credit and returned canonical listing URLs; use no paid ATS links or logos. Cache results and start automated synchronization at most hourly, away from minute 00. The parser pins the reviewed public attribution notice and blocks changes.",
+    "rightsSummary": "Source: Jobicy. Public API listings retain Jobicy credit and link to the original Jobicy posting. The feed covers a recent seven-day publication window with a provider delay. Check the original page for current availability and eligibility.",
+    "id": "6c264bd5-4a0f-4305-a391-75319ca4db6b"
+  },
+  "policy": {
+    "intervalMinutes": 360,
+    "minimumIntervalMinutes": 60,
+    "uploadsEnabled": false,
+    "allowClosure": false,
+    "autoPublish": false,
+    "closeMissing": false,
+    "enabled": false,
+    "ownerRequired": true,
+    "complete": false
+  },
+  "liveProbe": {
+    "listed": 500,
+    "aiRelated": 33,
+    "closures": 0,
+    "reader": "SafeFeedReader with actual public DNS, TLS and response limits",
+    "storedProductionRun": false,
+    "withSummaryAndRequirements": 31,
+    "pagesAtMost": 5
+  },
+  "feedRevision": "a72a840f96129b0d11df6570f65e6f4d263cf051c1112aba392c81a9f473e8f9"
+}
