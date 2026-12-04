@@ -25,8 +25,8 @@ export const applications = {
     "未完了のリマインダーをダウンロードしてカレンダーに取り込めます。ファイルには件名、会社名、期限が含まれます。以降の変更は同期されません。",
   "Download calendar reminder": "カレンダー用リマインダーをダウンロード",
   "Recruiter message draft": "採用担当者へのメッセージ下書き",
-  "Create an editable inquiry or follow-up from the saved role and your reported stage. Private notes and resume content are excluded. Editing stays in this tab; sending is up to you.":
-    "保存した求人と自己申告した段階に応じて、問い合わせや確認の下書きを作成します。個人メモや職務経歴書の内容は取り込みません。編集はこのタブ内に留まり、送信はご自身で行います。",
+  "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.":
+    "保存した求人と自己申告した段階に応じて、問い合わせや確認の下書きを作成します。個人メモや職務経歴書の内容は取り込みません。再読み込みや記録の切り替え前にコピーまたはダウンロードしてください。下書きは自動保存されません。",
   "Message language": "メッセージの言語",
   "Creating a new draft replaces the edited subject and message below.":
     "新しい下書きを作成すると、以下で編集した件名と本文が置き換わります。",
@@ -49,4 +49,16 @@ export const applications = {
     "メッセージをコピーしました。ご自身で送信する前に宛先と本文をご確認ください。",
   "Could not copy. Select the message text and copy it manually.":
     "コピーできませんでした。本文を選択して手動でコピーしてください。",
+  "Track a role from elsewhere": "外部で見つけた求人を記録",
+  "Privately record a role from a company website, referral or another job board. This creates preparation only. The listing and link are not independently checked or published to the catalog.":
+    "企業サイト・紹介・他の求人サイトで見つけた求人を非公開で記録します。追加時は準備中です。求人やリンクの確認、公開カタログへの掲載は行いません。",
+  "Enter a role title, company and an optional valid HTTPS link without embedded credentials.":
+    "職種名と企業名を入力してください。任意のリンクは認証情報を含まない有効な HTTPS URL を指定してください。",
+  "External role title": "外部求人の職種名",
+  "External company": "外部求人の企業名",
+  "External role link (optional)": "外部求人のリンク（任意）",
+  "Save private external role": "外部求人を非公開で保存",
+  "Private external target, entered by you. Availability has not been checked.":
+    "ご自身で入力した非公開の外部求人です。募集状況は確認していません。",
+  "Open your provided link ↗": "入力したリンクを開く ↗",
 } satisfies Messages;

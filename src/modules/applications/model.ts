@@ -11,6 +11,36 @@ const text = (maximum: number) =>
     .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value));
 const timestamp = z.iso.datetime({ offset: true });
 export const trackSchema = z.object({ jobId: uuid }).strict();
+export const externalUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((v) => !/[\\\s]/u.test(v))
+  .pipe(z.url())
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return (
+        u.protocol === "https:" &&
+        u.port !== "0" &&
+        !u.username &&
+        !u.password &&
+        /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(u.hostname)
+      );
+    } catch {
+      return false;
+    }
+  })
+  .transform((v) => new URL(v).href);
+export const externalTrackSchema = z
+  .object({
+    title: text(200).trim().min(1),
+    company: text(200).trim().min(1),
+    externalUrl: externalUrlSchema.nullable(),
+  })
+  .strict();
+export type ExternalTrackInput = z.infer<typeof externalTrackSchema>;
+
 export const editSchema = z
   .object({
     expectedRevision: revisionSchema,
@@ -55,25 +85,33 @@ export const followUpRecordSchema = z.object({
   completed: z.boolean(),
   createdAt: timestamp,
 });
-export const applicationSchema = z.object({
-  id: uuid,
-  ownerId: uuid,
-  revision: revisionSchema,
-  cycle: revisionSchema,
-  jobId: uuid,
-  jobVersionId: uuid,
-  title: z.string(),
-  company: z.string(),
-  sources: z.array(sourceSchema),
-  available: z.boolean(),
-  stage: stageSchema,
-  note: z.string(),
-  confirmationReference: z.string().nullable(),
-  resume: resumeReferenceSchema.nullable(),
-  followUps: z.array(followUpRecordSchema).max(50),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-});
+export const applicationSchema = z
+  .object({
+    id: uuid,
+    ownerId: uuid,
+    revision: revisionSchema,
+    cycle: revisionSchema,
+    targetKind: z.enum(["catalog", "external"]).default("catalog"),
+    jobId: uuid.nullable(),
+    jobVersionId: uuid.nullable(),
+    externalUrl: externalUrlSchema.nullable().default(null),
+    title: z.string(),
+    company: z.string(),
+    sources: z.array(sourceSchema),
+    available: z.boolean(),
+    stage: stageSchema,
+    note: z.string(),
+    confirmationReference: z.string().nullable(),
+    resume: resumeReferenceSchema.nullable(),
+    followUps: z.array(followUpRecordSchema).max(50),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  })
+  .refine((v) =>
+    v.targetKind === "external"
+      ? v.jobId === null && v.jobVersionId === null && v.sources.length === 0 && !v.available
+      : v.jobId !== null && v.jobVersionId !== null && v.externalUrl === null,
+  );
 export const eventSchema = z.object({
   id: z.string(),
   revision: revisionSchema,

@@ -25,7 +25,8 @@ export function applicationAgenda(
           href: "/applications/",
           kind: "followup" as const,
         })),
-      ...(!a.available || a.sources.some((s) => !s.available || s.freshness === "closed")
+      ...(a.targetKind !== "external" &&
+      (!a.available || a.sources.some((s) => !s.available || s.freshness === "closed"))
         ? [
             {
               id: `source:${a.id}:${a.jobVersionId}`,
@@ -37,7 +38,7 @@ export function applicationAgenda(
             },
           ]
         : []),
-      ...(changed.has(a.jobId)
+      ...(a.jobId && changed.has(a.jobId)
         ? [
             {
               id: `change:${a.id}:${a.jobVersionId}`,

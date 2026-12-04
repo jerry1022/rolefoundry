@@ -26,8 +26,8 @@ export const applications = {
     "下載未完成的提醒並匯入行事曆。檔案包含提醒標題、公司與到期時間；之後的修改不會同步。",
   "Download calendar reminder": "下載行事曆提醒",
   "Recruiter message draft": "招募聯絡訊息草稿",
-  "Create an editable inquiry or follow-up from the saved role and your reported stage. Private notes and resume content are excluded. Editing stays in this tab; sending is up to you.":
-    "依已儲存的職缺與你回報的階段，建立可編輯的詢問或跟進訊息。私人筆記與履歷內容不會帶入；編輯保留在此分頁，由你自行送出。",
+  "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.":
+    "依已儲存的職缺與你回報的階段，建立可編輯的詢問或跟進訊息。私人筆記與履歷內容不會帶入；重新整理或切換紀錄前，請先複製或下載；草稿不會自動儲存。",
   "Message language": "訊息語言",
   "Creating a new draft replaces the edited subject and message below.":
     "建立新草稿會替換下方已編輯的主旨與訊息。",
@@ -50,4 +50,16 @@ export const applications = {
     "已複製訊息。自行送出前，請核對收件對象與文字。",
   "Could not copy. Select the message text and copy it manually.":
     "無法複製。請選取訊息文字後手動複製。",
+  "Track a role from elsewhere": "追蹤站外職缺",
+  "Privately record a role from a company website, referral or another job board. This creates preparation only. The listing and link are not independently checked or published to the catalog.":
+    "私人記錄公司官網、人脈推薦或其他求職網站的職缺。新增後僅為準備中；職缺與連結未經獨立查核，也不會發布到公開目錄。",
+  "Enter a role title, company and an optional valid HTTPS link without embedded credentials.":
+    "請填寫職稱與公司；選填連結須為有效的 HTTPS 網址，且不得包含帳號密碼。",
+  "External role title": "站外職缺職稱",
+  "External company": "站外職缺公司",
+  "External role link (optional)": "站外職缺連結（選填）",
+  "Save private external role": "儲存私人站外職缺",
+  "Private external target, entered by you. Availability has not been checked.":
+    "你自行輸入的私人站外職缺，目前是否仍開放尚未查核。",
+  "Open your provided link ↗": "開啟你提供的連結 ↗",
 } satisfies Messages;

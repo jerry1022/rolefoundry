@@ -10,7 +10,7 @@ const names = { en: "[Your name]", "zh-TW": "[你的姓名]", ja: "[お名前]" 
 export function hasMessageNamePlaceholder(text: string) {
   return Object.values(names).some((name) => text.includes(name));
 }
-/** Only public snapshot labels enter the template; private application fields are excluded. */
+/** Only target title/company labels enter the template; notes and other application fields are excluded. */
 export function recruiterMessage(
   record: Pick<Application, "title" | "company" | "stage">,
   language: MessageLanguage,
