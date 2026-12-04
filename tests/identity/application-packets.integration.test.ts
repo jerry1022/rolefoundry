@@ -149,7 +149,15 @@ it("supports a narrow mobile preview, private save and reload without applying",
       .fill("Owner-authored mobile letter. No application sent.");
     const save = page.getByRole("button", { name: "Save preparation", exact: true });
     await webExpect(save).toBeEnabled();
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        response.status() === 200 &&
+        response.url().includes("/outcomes/packets/"),
+    );
     await save.click();
+    await saved;
+    await webExpect(save).toBeEnabled();
     await webExpect(
       page.getByRole("button", { name: "Delete preparation", exact: true }),
     ).toBeVisible();
