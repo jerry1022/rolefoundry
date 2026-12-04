@@ -11,6 +11,7 @@ import {
   type ApplicationPacket,
   type PacketInput,
 } from "@/modules/outcomes/model";
+import { letterPlaceholderCount } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
 import { localizedSkillName } from "@/modules/skills/model";
@@ -35,6 +36,7 @@ type Props = {
 };
 export function PreparationScreen({ packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
+  const [letterNotice, setLetterNotice] = useState("");
   const [input, setInput] = useState<PacketInput>({
     title: "",
     company: "",
@@ -209,6 +211,23 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     setRecord(null);
     setConfirmDelete(false);
   };
+  useEffect(() => setLetterNotice(""), [letter]);
+  function downloadText(body: string, filename: string) {
+    const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function copyLetter() {
+    try {
+      await navigator.clipboard.writeText(letter);
+      setLetterNotice(msg("Draft copied. Review it before sending."));
+    } catch {
+      setLetterNotice(msg("Could not copy. Select the letter text and copy it manually."));
+    }
+  }
   function exportPacket() {
     if (!plan) return;
     const body = [
@@ -227,12 +246,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
       letter,
       ...packetChecks.map((id) => `${checked.includes(id) ? "[x]" : "[ ]"} ${t(checkLabels[id])}`),
     ].join("\n");
-    const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "application-preparation.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(body, "application-preparation.txt");
   }
   return (
     <div className="preparation-workspace">
@@ -468,6 +482,34 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
               "This is a template using completed, confirmed facts. Review names, claims and placeholders before use.",
             )}
           </p>
+          {letterPlaceholderCount(letter) > 0 && (
+            <p className="notice" role="status">
+              {t("{n} known template placeholders remain. Replace them before sending.", {
+                n: letterPlaceholderCount(letter),
+              })}
+            </p>
+          )}
+          <div className="button-row">
+            <button
+              className="button secondary"
+              disabled={busy || !letter.trim()}
+              onClick={() => void copyLetter()}
+            >
+              {t("Copy draft letter")}
+            </button>
+            <button
+              className="button secondary"
+              disabled={busy || !letter.trim()}
+              onClick={() => downloadText(letter, "cover-letter.txt")}
+            >
+              {t("Download letter only")}
+            </button>
+          </div>
+          {letterNotice && (
+            <p className="notice" role="status">
+              {t(letterNotice)}
+            </p>
+          )}
           <fieldset disabled={busy}>
             <legend>{t("Preparation checklist")}</legend>
             {packetChecks.map((id) => (

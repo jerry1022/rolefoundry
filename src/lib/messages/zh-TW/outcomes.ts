@@ -1,4 +1,11 @@
 export const outcomes = {
+  "Draft copied. Review it before sending.": "草稿已複製，寄出前請再核對。",
+  "Could not copy. Select the letter text and copy it manually.":
+    "無法複製，請選取信件文字後手動複製。",
+  "{n} known template placeholders remain. Replace them before sending.":
+    "仍有 {n} 處已知範本待填文字，寄出前請替換。",
+  "Copy draft letter": "複製求職信草稿",
+  "Download letter only": "只下載求職信",
   "Resources for detected JD topics": "職缺描述中出現主題的相關資源",
   "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
     "這些主題來自職缺描述。資源連結不代表能力評估，也不會將任何項目標示為完成。",
