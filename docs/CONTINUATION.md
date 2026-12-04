@@ -146,3 +146,35 @@ reader fails; course metadata review/import can proceed after source review.
   (identity and worker-image green; verify browser suite still running at this
   checkpoint). Notification production deployment is `dpl_8RbJ1GtVXbXw2SMr8TNoH4KoJQaJ`.
   Actual default-branch worker activation still needs green-CI merge and observed run.
+
+
+## Five-item production verification — 2026-12-04
+
+Four requirements now have real production evidence:
+
+- Owner completed the normal received-email OTP flow, activated a profile and
+  passed trusted administrator bootstrap. Auth/session readback confirms admin.
+- Remote OK owned run `9b230d17-6205-4ecb-b1db-1a497b8977de` succeeded,
+  producing stored review batch `7c600d46-389d-40b3-8fe3-b538d9120bb6`.
+  Two reviewed jobs were published with named source credit/canonical URLs;
+  one incomplete candidate remains pending. Hourly retrieval is enabled,
+  automatic publication and missing-posting closure remain disabled.
+- Interview `283e4a88-ff1f-404e-8aca-8327f50cf43f` is completed with a stored
+  LunaRoute report, five answer-grounded reviews, two-week practice plan and
+  three published DeepLearning.AI references. Answers are explicitly hypothetical
+  functional-verification practice, not the owner's claimed experience. Report
+  readback and authenticated desktop/mobile rendering were checked.
+- Opt-in notification delivery `377c44f7-416a-4deb-bca7-64103db4162e` was accepted
+  by SMTP at 02:46:32 UTC. The owner explicitly confirmed actual receipt; folder
+  was not specified. The labeled test follow-up was completed afterward.
+
+The remaining requirement is actual automatic worker execution. Main manual
+runs `47253547847` and `47254136926` succeeded, but no native `schedule` runs
+were observed through 04:10 UTC. Workflow active/default-main/Actions permissions
+were checked; changing cron and disable/enable did not produce an event.
+`production-runtime.yml` replaces the old workflow registration and shifts the
+offset by one minute while keeping twelve invocations per hour, the same main-only
+environment and shared concurrency group. This is an unproven registration recovery
+attempt, not evidence of automatic execution. Observe the new native schedule run,
+its successful full handler startup/shutdown and matching stored worker presence
+before declaring all five requirements complete.
