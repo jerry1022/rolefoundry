@@ -41,7 +41,11 @@ jobs:
       - name: Verify built app across Chromium, Firefox and WebKit
         run: E2E_USE_BUILD=true npm run test:e2e
       - run: NEXT_PUBLIC_BASE_PATH=/rolefoundry npm run build:pages
-      - run: test ! -d out/api
+      - name: Verify static demo excludes live routes
+        run: |
+          test ! -d out/api
+          test ! -d out/roles
+          test ! -f out/sitemap.xml
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

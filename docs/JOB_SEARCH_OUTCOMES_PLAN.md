@@ -4,7 +4,7 @@ User-approved scope (2026-12-04): complete all six recommended improvements,
 including a JD-based preparation entry point. Preserve English, Traditional
 Chinese and Japanese, verified-owner privacy and actual production evidence.
 The existing five-item production verification remains separate: four items
-are complete and native automatic worker scheduling is externally blocked.
+are complete and native automatic worker scheduling remains unverified.
 
 | Item | Deliverable | Acceptance evidence | Status |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ window showed 94% remaining at 2026-12-04T12:24:22Z. Recheck periodically with t
 
 1. Personal job radar: implement `/radar/`, explicit saved constraints, explained shortlist,
    truthful salary/geography uncertainty, bounded multi-page catalog scan and owner privacy.
-   PR 85 passed all three CI jobs; production migration is being applied before merge and browser verification.
+   Delivered in PR 85 (ca97582); all three CI jobs passed, production migration applied, and anonymous location/salary plus trilingual/mobile and genuine-owner API smoke verified.
 2. Resume studio already supports role-specific, fact-preserving proposals and fixed PDF
    exports. Editable DOCX export is a real remaining gap, deferred while the documents
    skill's required bundled rendering environment is unavailable; no implementation is claimed.
@@ -45,5 +45,5 @@ window showed 94% remaining at 2026-12-04T12:24:22Z. Recheck periodically with t
    and radar actions; implemented exact-record links and failed-refresh privacy protection.
    355 unit tests and 13 focused integration cases passed (daily three rerun after fixture
    corrections). Full release CI and production verification remain pending.
-4. Improve the anonymous first-use path and evidence-grounded public job entry points.
+4. Implemented anonymous SSR role permalinks, canonical/share metadata, source-first navigation, unavailable recovery, and bounded public sitemap/robots. 358 unit tests, five local real-stack/browser cases, static-export exclusion, i18n and architecture/docs checks passed. Full CI and production release remain pending.
 5. Continue investigating native scheduling without counting manual dispatch as automatic proof.

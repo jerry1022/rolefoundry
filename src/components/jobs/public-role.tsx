@@ -1,0 +1,261 @@
+"use client";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { Copy, Compass } from "lucide-react";
+import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
+import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import { useI18n, msg } from "@/lib/i18n";
+import { levelLabels } from "./job-card";
+import type { BookmarkClient } from "@/modules/jobs/ports";
+import { ApplicationError } from "@/modules/platform/errors";
+import "./public-role.css";
+export function PublicRolePage({
+  job,
+  shareUrl,
+  client,
+}: {
+  job: PublishedJob;
+  shareUrl: string;
+  client: BookmarkClient;
+}) {
+  const { t, fmt, locale } = useI18n(),
+    text = localizedJobText(job, locale);
+  const [notice, setNotice] = useState(""),
+    [manualCopy, setManualCopy] = useState(false);
+  const copyField = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false),
+    [saved, setSaved] = useState(false),
+    [login, setLogin] = useState(false),
+    [saveError, setSaveError] = useState("");
+  async function save() {
+    setSaving(true);
+    setSaveError("");
+    setLogin(false);
+    try {
+      await client.save(job.id);
+      setSaved(true);
+      setNotice(msg("Role saved privately to your account. No application was sent."));
+    } catch (e) {
+      if (e instanceof ApplicationError && e.status === 401) setLogin(true);
+      else
+        setSaveError(
+          e instanceof ApplicationError ? e.message : msg("Unable to save this role. Try again."),
+        );
+    } finally {
+      setSaving(false);
+    }
+  }
+  const primarySource =
+    job.sources.find((s) => !s.isDemo && s.freshness === "current") ??
+    job.sources.find((s) => !s.isDemo) ??
+    job.sources[0];
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setNotice(msg("Public role link copied."));
+    } catch {
+      setManualCopy(true);
+      setNotice(msg("Copy the public role link from the field below."));
+      requestAnimationFrame(() => {
+        copyField.current?.focus();
+        copyField.current?.select();
+      });
+    }
+  }
+  return (
+    <article className="public-role">
+      <Link className="text-link" prefetch={false} href="/jobs/">
+        <Compass size={16} aria-hidden="true" />
+        {t("Browse roles")}
+      </Link>
+      <header className="page-heading">
+        <div>
+          <p className="eyebrow">{job.company}</p>
+          <h1 lang={text.lang}>{text.title}</h1>
+          <p className="page-description" lang={text.lang}>
+            {text.summary}
+          </p>
+        </div>
+      </header>
+      <div className="tags">
+        <span className="skill-tag">
+          {job.workplace ? t(job.workplace) : t("Workplace not specified")}
+        </span>
+        <span className="skill-tag">{job.location || t("Location not specified")}</span>
+        <span className="skill-tag">
+          {job.level ? t(levelLabels[job.level]) : t("Level not specified")}
+        </span>
+      </div>
+      {job.sources.some((s) => s.isDemo) && (
+        <p className="notice">{t("Demonstration listing; fictional data")}</p>
+      )}
+      <p className="muted">
+        {t("Added to RoleFoundry {date}", { date: fmt.date(job.publishedAt) })} ·{" "}
+        {job.salary
+          ? `${job.salary.currency} ${job.salary.min === null ? t("Unknown lower bound") : fmt.number(job.salary.min)} – ${job.salary.max === null ? t("Unknown upper bound") : fmt.number(job.salary.max)} / ${t(job.salary.interval)}`
+          : t("Salary undisclosed")}
+      </p>
+      <div className="button-row">
+        <a
+          className="button primary"
+          href={primarySource.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("View original opening")}
+        </a>
+        <Link className="button primary" prefetch={false} href={`/matches/?job=${job.id}`}>
+          {t("Compare with my evidence")}
+        </Link>
+        <Link className="button secondary" prefetch={false} href={`/resume/?job=${job.id}`}>
+          {t("Review resume for this role")}
+        </Link>
+        <button className="button secondary" onClick={() => void copy()}>
+          <Copy size={16} aria-hidden="true" />
+          {t("Copy public role link")}
+        </button>
+        <button className="button secondary" disabled={saving || saved} onClick={() => void save()}>
+          {saved ? t("Saved") : t("Save role")}
+        </button>
+      </div>
+      {login && (
+        <p className="notice">
+          <Link href="/account/">{t("Sign in to save roles")}</Link>
+        </p>
+      )}
+      {saveError && (
+        <p className="notice" role="alert">
+          {t(saveError)}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {t(notice)}
+        </p>
+      )}
+      {manualCopy && (
+        <label>
+          {t("Public role link")}
+          <input
+            ref={copyField}
+            className="text-input"
+            aria-label={t("Public role link")}
+            readOnly
+            value={shareUrl}
+          />
+        </label>
+      )}
+      <div className="public-role-columns">
+        <div>
+          <section className="panel">
+            <h2>{t("Responsibilities")}</h2>
+            <ul lang={text.lang}>
+              {text.responsibilities.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+          </section>
+          <section className="panel">
+            <h2>{t("Requirements")}</h2>
+            {job.requirements.map((r, i) => (
+              <div className="public-role-requirement" key={i}>
+                <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
+                <p lang="en">{r.text}</p>
+                <div className="tags">
+                  {r.skills.map((skill) => (
+                    <span className="skill-tag" key={skill}>
+                      {skillLabel(
+                        skill,
+                        labelsForLocale(locale, { en: r.skillLabels, zhTw: r.skillLabelsZhTw }),
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
+        <aside>
+          <section className="panel">
+            <h2>{t("Conditions")}</h2>
+            <dl>
+              <dt>{t("Work authorization")}</dt>
+              <dd>{job.conditions.workAuthorization || t("Unknown / not supplied")}</dd>
+              <dt>{t("Education")}</dt>
+              <dd>{job.conditions.education || t("Unknown / not supplied")}</dd>
+              <dt>{t("Experience")}</dt>
+              <dd>
+                {job.conditions.experienceYears === null
+                  ? t("Unknown / not supplied")
+                  : t("{years} years stated by the source", {
+                      years: job.conditions.experienceYears,
+                    })}
+              </dd>
+            </dl>
+            <p className="muted">
+              {t(
+                "Check location and work authorization with the original publisher before preparing an application.",
+              )}
+            </p>
+          </section>
+          <section className="panel">
+            <h2>{t("Sources and freshness")}</h2>
+            {job.sources.map((source) => (
+              <div key={source.id} className="public-role-source">
+                <h3>
+                  {source.publisher} · {source.name}
+                </h3>
+                <p>{source.rightsSummary}</p>
+                <p className="muted">
+                  {source.freshness === "uncertain"
+                    ? t("The latest check failed; availability is uncertain.")
+                    : t("Last observed as active; check the original source before applying.")}
+                </p>
+                <p className="muted">
+                  {source.lastValidatedAt
+                    ? t("Last successful validation: {date}.", {
+                        date: fmt.date(source.lastValidatedAt),
+                      })
+                    : t("Last successful validation: Not yet independently validated.")}
+                </p>
+                <a
+                  className="button secondary"
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("Visit original source ↗")}
+                </a>
+              </div>
+            ))}
+          </section>
+        </aside>
+      </div>
+      <p className="muted">
+        {t(
+          "Opening a link or saving this role does not submit an application. No hiring probability is implied. Job version {version}.",
+          { version: job.version },
+        )}
+      </p>
+      <Link className="button secondary" prefetch={false} href="/radar/">
+        {t("Personal job radar")}
+      </Link>
+    </article>
+  );
+}
+export function PublicRoleUnavailable() {
+  const { t } = useI18n();
+  return (
+    <section className="panel section-block">
+      <h1>{t("This public role is unavailable.")}</h1>
+      <p>
+        {t(
+          "It may have expired or been removed. Browse current openings and verify their original sources.",
+        )}
+      </p>
+      <Link className="button primary" href="/jobs/">
+        {t("Browse roles")}
+      </Link>
+    </section>
+  );
+}

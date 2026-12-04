@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { localizedJobText, type jobLevels, type PublishedJob } from "@/modules/jobs/model";
 import { msg, useI18n } from "@/lib/i18n";
 
@@ -83,6 +84,9 @@ export function JobCard({
               count: job.sources.length,
             })}
       </small>
+      <Link className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
+        {t("Full role details and sources")}
+      </Link>
     </article>
   );
 }

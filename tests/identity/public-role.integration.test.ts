@@ -1,0 +1,227 @@
+import { beforeAll, afterAll, it, expect } from "vitest";
+import { chromium, expect as webExpect } from "@playwright/test";
+import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { publicationFields } from "../../src/modules/jobs/model";
+let stack: LocalFixtures,
+  admin: LocalMember,
+  role: string,
+  demo: string,
+  draft: string,
+  expired: string;
+const prefix = `rf-public-${crypto.randomUUID()}`,
+  ids: string[] = [];
+async function create(isDemo = false, publish = true) {
+  const source = await stack.request("admin/catalog/sources", admin, "POST", {
+    name: `${prefix}-${crypto.randomUUID()}`,
+    publisher: "Authored publisher",
+    authorizationBasis:
+      "Authored isolated fixture exercising public-source behavior, not a real opening.",
+    rightsSummary: "Authored local fixture only",
+    allowedHosts: ["jobs.test.invalid"],
+    permittedFields: publicationFields,
+    isDemo,
+  });
+  expect(source.status).toBe(201);
+  const sourceId = (await source.json()).data.id;
+  const response = await stack.request("admin/catalog/jobs", admin, "POST", {
+    job: {
+      canonicalKey: `${prefix}-${crypto.randomUUID()}`,
+      company: prefix,
+      title: "Authored AI engineer <review>",
+      track: "Engineering & data",
+      specialization: "ai-llm-applications",
+      location: "Singapore",
+      workplace: "Remote",
+      level: "Mid",
+      salary: null,
+      summary: "An authored local fixture for independent public job pages.",
+      responsibilities: ["Build a documented evaluation"],
+      requirements: [
+        {
+          text: "Authored Python requirement with failure analysis",
+          priority: "mandatory",
+          skills: ["python"],
+        },
+      ],
+      conditions: { workAuthorization: null, education: null, experienceYears: null },
+      expiresAt: null,
+    },
+    source: {
+      sourceId,
+      externalId: crypto.randomUUID(),
+      url: "https://jobs.test.invalid/authored",
+    },
+  });
+  expect(response.status).toBe(201);
+  const record = (await response.json()).data;
+  ids.push(record.id);
+  if (publish)
+    for (const status of ["review", "published"]) {
+      const r = await stack.request(`admin/catalog/jobs/${record.id}/status`, admin, "POST", {
+        status,
+        expectedRevision: record.revision,
+      });
+      expect(r.status).toBe(200);
+      record.revision = (await r.json()).data.revision;
+    }
+  return record.id as string;
+}
+beforeAll(async () => {
+  stack = await LocalFixtures.open();
+  admin = await stack.member(true);
+  role = await create();
+  demo = await create(true);
+  draft = await create(false, false);
+  expired = await create();
+  await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+    expired,
+  ]);
+});
+afterAll(async () => {
+  if (!stack) return;
+  try {
+    await stack.sql.query("delete from public.bookmarks where job_id=any($1::uuid[])", [ids]);
+    await stack.sql.query(
+      "delete from public.job_skill_links where requirement_id in(select r.id from public.job_requirements r join public.job_versions v on v.id=r.job_version_id where v.job_id=any($1::uuid[]))",
+      [ids],
+    );
+    await stack.sql.query(
+      "delete from public.job_requirements where job_version_id in(select id from public.job_versions where job_id=any($1::uuid[]))",
+      [ids],
+    );
+    await stack.sql.query("delete from public.job_versions where job_id=any($1::uuid[])", [ids]);
+    await stack.sql.query("delete from public.job_sources where job_id=any($1::uuid[])", [ids]);
+    await stack.sql.query("delete from public.jobs where id=any($1::uuid[])", [ids]);
+    await stack.sql.query("delete from public.catalog_audit where actor_id=$1", [admin.id]);
+    await stack.sql.query("delete from public.sources where name like $1", [prefix + "%"]);
+    await stack.sql.query("delete from public.companies where name=$1", [prefix]);
+  } finally {
+    await stack.close();
+  }
+});
+it("serves complete anonymous HTML and canonical share metadata without rendering source markup", async () => {
+  const response = await fetch(`${stack.origin}/roles/${role}/`),
+    html = await response.text();
+  expect(response.status).toBe(200);
+  expect(html).toContain("Authored Python requirement with failure analysis");
+  expect(html).toContain("Build a documented evaluation");
+  expect(html).toContain("Authored AI engineer &lt;review&gt;");
+  expect(html).not.toContain("<review>");
+  expect(html).toContain(`https://rolefoundry.vercel.app/roles/${role}/`);
+  expect(html).toContain('property="og:title"');
+  expect(html).toContain('rel="canonical"');
+});
+it("returns unavailable for private, missing and expired jobs, and keeps demos out of search metadata and sitemaps", async () => {
+  for (const id of [draft, expired, crypto.randomUUID(), "invalid"]) {
+    const response = await fetch(`${stack.origin}/roles/${id}/`, {
+      headers: { "User-Agent": "Googlebot" },
+    });
+    expect(response.status).toBe(404);
+    // Non-streaming bot errors can use Next's RSC fallback shell. The browser recovery UI
+    // is verified independently below; bots must receive 404/noindex and no private job text.
+    const unavailableHtml = await response.text();
+    expect(unavailableHtml).toContain('name="robots" content="noindex');
+    expect(unavailableHtml).not.toContain("Authored AI engineer");
+  }
+  const demoResponse = await fetch(`${stack.origin}/roles/${demo}/`),
+    demoHtml = await demoResponse.text();
+  expect(demoResponse.status).toBe(200);
+  expect(demoHtml).toContain("noindex");
+  const response = await fetch(`${stack.origin}/sitemap.xml`),
+    xml = await response.text();
+  expect(response.status).toBe(200);
+  expect(xml).toContain(`/roles/${role}/`);
+  for (const id of [draft, expired, demo]) expect(xml).not.toContain(`/roles/${id}/`);
+  const robots = await fetch(`${stack.origin}/robots.txt`);
+  expect(await robots.text()).toContain("Sitemap: https://rolefoundry.vercel.app/sitemap.xml");
+});
+it("supports mobile source review, safe clipboard fallback and all interface languages without signing in", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async () => {
+            throw Error("Blocked fixture clipboard");
+          },
+        },
+      });
+    });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    await webExpect(
+      page.getByRole("heading", { name: "Authored AI engineer <review>", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Copy public role link", exact: true }).click();
+    await webExpect(page.getByLabel("Public role link", { exact: true })).toHaveValue(
+      `https://rolefoundry.vercel.app/roles/${role}/`,
+    );
+    await webExpect(
+      page.getByRole("link", { name: "Visit original source ↗", exact: true }),
+    ).toHaveAttribute("rel", "noopener noreferrer");
+    await page.getByRole("button", { name: /繁體中文/ }).click();
+    await webExpect(page.getByRole("heading", { name: "來源與時效", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /日本語/ }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: ".local/public-role-mobile.png", fullPage: true });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("renders the unavailable-role recovery view in the actual browser", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    for (const id of [draft, expired, crypto.randomUUID(), "invalid"]) {
+      await page.goto(`${stack.origin}/roles/${id}/`);
+      await webExpect(
+        page.getByRole("heading", { name: "This public role is unavailable.", exact: true }),
+      ).toBeVisible();
+      await webExpect(page.getByRole("link", { name: "Browse roles", exact: true })).toBeVisible();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+it("saves a public role only after genuine sign-in", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    await page.getByRole("button", { name: "Save role", exact: true }).click();
+    await webExpect(
+      page.getByRole("link", { name: "Sign in to save roles", exact: true }),
+    ).toBeVisible();
+    await context.addCookies(
+      admin.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    await page.getByRole("button", { name: "Save role", exact: true }).click();
+    await webExpect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
+    const response = await stack.request("bookmarks?limit=50", admin);
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.some((b: { jobId: string }) => b.jobId === role)).toBe(
+      true,
+    );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
