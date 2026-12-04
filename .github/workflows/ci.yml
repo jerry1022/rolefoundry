@@ -46,6 +46,7 @@ jobs:
           test ! -d out/api
           test ! -d out/zh-tw
           test ! -d out/courses
+          test ! -d out/compare
           test ! -d out/ja
           test ! -d out/roles
           test ! -f out/sitemap.xml
