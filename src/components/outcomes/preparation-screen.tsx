@@ -1,6 +1,7 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { PageHeading } from "../ui/page-heading";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
@@ -17,6 +18,9 @@ import {
   portableDraftMaxBytes,
   type PortableDraft,
 } from "@/modules/outcomes/portable-draft";
+import type { CatalogClient } from "@/modules/jobs/ports";
+import type { PublishedJob } from "@/modules/jobs/model";
+import { preparationJobId, preparationFromJob } from "@/modules/outcomes/job-draft";
 import { letterPlaceholderCount } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -34,14 +38,53 @@ const checkLabels = {
   letter: msg("Personalize the letter and remove every placeholder."),
   destination: msg("Confirm the application destination before sending yourself."),
 };
+type LinkedRole =
+  { status: "loading" } | { status: "ready"; job: PublishedJob } | { status: "error" };
+function PreparationRoleRequest({
+  catalog,
+  onChange,
+}: {
+  catalog: Pick<CatalogClient, "find">;
+  onChange: (value: LinkedRole | null) => void;
+}) {
+  const search = useSearchParams().toString();
+  useEffect(() => {
+    if (!new URLSearchParams(search).has("job")) {
+      onChange(null);
+      return;
+    }
+    const id = preparationJobId(search);
+    if (!id) {
+      onChange({ status: "error" });
+      return;
+    }
+    let cancelled = false;
+    onChange({ status: "loading" });
+    void catalog
+      .find(id)
+      .then((job) => {
+        if (!cancelled) onChange({ status: "ready", job });
+      })
+      .catch(() => {
+        if (!cancelled) onChange({ status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [catalog, search, onChange]);
+  return null;
+}
 type Props = {
+  catalog: Pick<CatalogClient, "find"> | null;
   packets: PacketClient;
   skills: SkillClient;
   resumes: ResumeClient;
   applications: ApplicationClient;
 };
-export function PreparationScreen({ packets, skills, resumes, applications }: Props) {
+export function PreparationScreen({ catalog, packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
+  const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
+    [roleNotice, setRoleNotice] = useState("");
   const [letterNotice, setLetterNotice] = useState("");
   const [portable, setPortable] = useState<PortableDraft | null>(null),
     [transferError, setTransferError] = useState(""),
@@ -77,6 +120,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     keys = useRef(new Map<string, string>());
   const clear = useCallback(() => {
     transferEpoch.current++;
+    setRoleNotice("");
     setPortable(null);
     setTransferError("");
     setTransferNotice("");
@@ -156,6 +200,46 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
       window.removeEventListener("focus", focus);
     };
   }, [skills, load, fail]);
+  const linkedRoleChanged = useCallback((value: LinkedRole | null) => {
+    if (value) {
+      autoOpened.current = true;
+      setRoleNotice("");
+    }
+    setLinkedRole(value);
+  }, []);
+  function useLinkedRole() {
+    if (linkedRole?.status !== "ready" || locked.current) return;
+    const next = preparationFromJob(linkedRole.job, locale);
+    if (!next) {
+      setRoleNotice(
+        msg(
+          "This role is too long for a preparation draft. Paste the relevant requirements instead.",
+        ),
+      );
+      return;
+    }
+    transferEpoch.current++;
+    autoOpened.current = true;
+    selected.current = null;
+    keys.current.clear();
+    setPortable(null);
+    setTransferError("");
+    setTransferNotice("");
+    setInput(next);
+    setVersion(null);
+    setRecord(null);
+    setPlan(null);
+    setLetter("");
+    setChecked([]);
+    setConfirmDelete(false);
+    setError("");
+    setLinkedRole(null);
+    setRoleNotice(
+      msg(
+        "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
+      ),
+    );
+  }
   async function run(task: () => Promise<void>) {
     if (locked.current) return;
     locked.current = true;
@@ -214,6 +298,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
   useEffect(() => {
     if (autoOpened.current || !ready || !dictionary) return;
     autoOpened.current = true;
+    if (new URLSearchParams(location.search).has("job")) return;
     const id = new URLSearchParams(location.search).get("record");
     const saved = records.find((item) => item.id === id);
     if (saved && !selected.current) select(saved);
@@ -343,6 +428,55 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
       {error && (
         <p role="alert" className="notice">
           {t(error)} {!ready && <Link href="/account/">{t("Account & privacy")}</Link>}
+        </p>
+      )}
+      {catalog && (
+        <Suspense fallback={null}>
+          <PreparationRoleRequest catalog={catalog} onChange={linkedRoleChanged} />
+        </Suspense>
+      )}
+      {linkedRole && (
+        <section className="panel">
+          <h2>{t("Prepare from a public role")}</h2>
+          {linkedRole.status === "loading" ? (
+            <p role="status">{t("Loading the current public role…")}</p>
+          ) : linkedRole.status === "error" ? (
+            <p role="alert">
+              {t(
+                "This public role could not be loaded. You can paste a JD instead. Your current draft is unchanged.",
+              )}
+            </p>
+          ) : (
+            <>
+              <h3 lang="en">{linkedRole.job.title}</h3>
+              <p>{linkedRole.job.company}</p>
+              <p>
+                {t(
+                  "Use this published role to replace your current draft? The original text and source links will be copied for review. Resume links, letter and checklist selections will be reset.",
+                )}
+              </p>
+              <div className="button-row">
+                <button className="button secondary" disabled={busy} onClick={useLinkedRole}>
+                  {t("Use this role")}
+                </button>
+                <Link className="text-link" prefetch={false} href={`/roles/${linkedRole.job.id}/`}>
+                  {t("Review public role")}
+                </Link>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => setLinkedRole(null)}
+                >
+                  {t("Cancel")}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+      {roleNotice && (
+        <p className="notice" role="status">
+          {t(roleNotice)}
         </p>
       )}
       <details className="panel preparation-transfer">

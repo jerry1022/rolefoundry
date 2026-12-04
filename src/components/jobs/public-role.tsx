@@ -104,6 +104,9 @@ export function PublicRolePage({
         >
           {t("View original opening")}
         </a>
+        <Link className="button secondary" prefetch={false} href={`/prepare/?job=${job.id}`}>
+          {t("Prepare for this role")}
+        </Link>
         <Link className="button primary" prefetch={false} href={`/matches/?job=${job.id}`}>
           {t("Compare with my evidence")}
         </Link>

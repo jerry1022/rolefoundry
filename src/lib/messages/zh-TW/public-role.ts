@@ -13,4 +13,5 @@ export const publicRole = {
   "This public role is unavailable.": "此公開職缺目前無法使用。",
   "It may have expired or been removed. Browse current openings and verify their original sources.":
     "職缺可能已過期或下架，請瀏覽目前職缺並核對原始來源。",
+  "Prepare for this role": "為此職缺準備申請",
 };

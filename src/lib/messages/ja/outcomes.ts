@@ -69,4 +69,16 @@ export const outcomes = {
   "Delete preparation": "準備資料を削除",
   "Delete this private packet and its edited letter?":
     "この個人用資料と編集した応募文を削除しますか？",
+  "Prepare from a public role": "公開求人から応募準備を始める",
+  "Loading the current public role…": "現在公開されている求人を読み込み中…",
+  "This public role could not be loaded. You can paste a JD instead. Your current draft is unchanged.":
+    "この公開求人を読み込めませんでした。求人票を貼り付けて準備できます。現在の下書きは変更されていません。",
+  "Use this published role to replace your current draft? The original text and source links will be copied for review. Resume links, letter and checklist selections will be reset.":
+    "この公開求人で現在の下書きを置き換えますか？確認用に原文と出典リンクを取り込みます。職務経歴書のリンク、応募文、チェック項目の選択はリセットされます。",
+  "Use this role": "この求人を使う",
+  "Review public role": "公開求人を確認",
+  "This role is too long for a preparation draft. Paste the relevant requirements instead.":
+    "この求人は下書きの文字数上限を超えています。関連する要件を貼り付けてください。",
+  "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.":
+    "確認用に公開求人の原文を取り込みました。職務経歴書のリンク、応募文、チェック項目の選択はリセットされました。保存・送信は行われていません。",
 };

@@ -1,0 +1,69 @@
+import { expect, it } from "vitest";
+import type { PublishedJob } from "../../src/modules/jobs/model";
+import { preparationFromJob, preparationJobId } from "../../src/modules/outcomes/job-draft";
+const job = {
+  id: "d33989ee-65e0-4da3-b1d3-0b016008d6af",
+  version: 2,
+  title: "Original role",
+  company: "Authored fixture",
+  summary: "Independent public summary.",
+  requirements: [
+    { priority: "preferred", text: "Explore retrieval evaluation." },
+    { priority: "mandatory", text: "Use Python to build APIs.\nExplain your own contribution." },
+  ],
+  responsibilities: ["Build a documented experiment."],
+  location: "Taipei",
+  workplace: null,
+  level: "Intern",
+  salary: null,
+  conditions: { education: null, experienceYears: null, workAuthorization: null },
+  sources: [{ url: "https://jobs.test.invalid/original" }],
+} as unknown as PublishedJob;
+it("admits only one public job UUID without a conflicting private-record link", () => {
+  expect(preparationJobId(`?job=${job.id.toUpperCase()}`)).toBe(job.id);
+  for (const search of [
+    "",
+    "?job=invalid",
+    `?job=${job.id}&job=${job.id}`,
+    `?job=${job.id}&record=private`,
+  ])
+    expect(preparationJobId(search)).toBeNull();
+});
+it("preserves public source facts and priorities without carrying resume or prior packet state", () => {
+  const result = preparationFromJob(job, "ja")!;
+  expect(result).toMatchObject({
+    title: job.title,
+    company: job.company,
+    resumeVersionId: null,
+    locale: "ja",
+  });
+  expect(result.description.startsWith("Mandatory: " + job.requirements[1].text)).toBe(true);
+  expect(result.description).toContain("Preferred: " + job.requirements[0].text);
+  expect(result.description).toContain("Work authorization: Not supplied by the source");
+  expect(result.description).toContain("Workplace: Not supplied by the source");
+  expect(result.description).toContain(`RoleFoundry reference: /roles/${job.id}/ (version 2)`);
+  expect(result.description).toContain("Original source: https://jobs.test.invalid/original");
+  expect(job.requirements[0].priority).toBe("preferred");
+  expect(Object.keys(result).sort()).toEqual([
+    "company",
+    "description",
+    "locale",
+    "resumeVersionId",
+    "title",
+  ]);
+});
+it("refuses overlong public text instead of silently dropping requirements", () => {
+  expect(
+    preparationFromJob(
+      {
+        ...job,
+        summary: "s".repeat(3000),
+        requirements: Array.from({ length: 20 }, (_, i) => ({
+          ...job.requirements[0],
+          text: `${i}:` + "x".repeat(995),
+        })),
+      },
+      "en",
+    ),
+  ).toBeNull();
+});
