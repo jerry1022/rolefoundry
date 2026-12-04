@@ -240,6 +240,16 @@ describe("module 03 published catalog and private bookmarks", () => {
         page.getByRole("button", { name: singapore.job.title, exact: true }),
       ).toBeVisible();
       await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("Singapore");
+      await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+      await page.getByRole("link", { name: "Discover roles", exact: true }).click();
+      await webExpect(page).toHaveURL(stack.origin + "/jobs/");
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("");
+      await page.getByLabel("Search jobs", { exact: true }).fill(prefix + " link-history");
+      await page.getByLabel("Location", { exact: true }).fill("Singapore");
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await webExpect(
+        page.getByRole("button", { name: singapore.job.title, exact: true }),
+      ).toBeVisible();
       const path = page.url();
       for (const language of ["中文 繁體中文", "日本語 日本語"]) {
         await page.getByRole("button", { name: language, exact: true }).click();
