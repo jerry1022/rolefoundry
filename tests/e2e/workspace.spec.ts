@@ -317,11 +317,7 @@ test("dark theme applies before paint, persists and follows the system setting",
   expect(luminance).toBeGreaterThan(0.4);
 });
 
-test("demo routes meet WCAG 2.1 AA in light and dark themes and all three languages", async ({
-  browser,
-}) => {
-  test.setTimeout(180000);
-  const { default: AxeBuilder } = await import("@axe-core/playwright");
+test.describe("demo routes meet WCAG 2.1 AA", () => {
   const routes = [
     "/",
     "/jobs/",
@@ -338,44 +334,46 @@ test("demo routes meet WCAG 2.1 AA in light and dark themes and all three langua
     "/showcase/",
     "/admin/",
   ];
-  const cases = [
-    ...routes.map((route) => ({ route, theme: "light", locale: "en" })),
-    ...routes.map((route) => ({ route, theme: "dark", locale: "en" })),
-    ...["/", "/jobs/", "/learning/", "/workspace/", "/showcase/"].flatMap((route) => [
-      { route, theme: "light", locale: "zh-TW" },
-      { route, theme: "dark", locale: "zh-TW" },
-      { route, theme: "light", locale: "ja" },
-      { route, theme: "dark", locale: "ja" },
-    ]),
-  ];
-  const failures: string[] = [];
-  for (const { route, theme, locale } of cases) {
-    const context = await browser.newContext({ reducedMotion: "reduce" });
-    await context.addInitScript(
-      ([t, l]) => {
-        localStorage.setItem("rolefoundry.theme.v1", t);
-        localStorage.setItem("rolefoundry.locale.v1", l);
-      },
-      [theme, locale],
-    );
-    const page = await context.newPage();
-    await page.goto(route);
-    await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    const result = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    for (const violation of result.violations)
-      failures.push(
-        `${route} [${theme}/${locale}] ${violation.id}: ${violation.nodes
-          .map((node) => node.target.join(" "))
-          .slice(0, 3)
-          .join(", ")}`,
-      );
-    await context.close();
-  }
-  expect(failures).toEqual([]);
+  const translatedRoutes = ["/", "/jobs/", "/learning/", "/workspace/", "/showcase/"];
+  // Preserve all 48 route/theme/locale combinations while giving each language/theme
+  // its own bounded test budget. One slow Firefox scan must not exhaust the entire matrix.
+  for (const locale of ["en", "zh-TW", "ja"])
+    for (const theme of ["light", "dark"])
+      test(`${locale}/${theme} routes`, async ({ browser }) => {
+        test.setTimeout(120000);
+        const { default: AxeBuilder } = await import("@axe-core/playwright");
+        const failures: string[] = [];
+        for (const route of locale === "en" ? routes : translatedRoutes) {
+          const context = await browser.newContext({ reducedMotion: "reduce" });
+          try {
+            await context.addInitScript(
+              ([t, l]) => {
+                localStorage.setItem("rolefoundry.theme.v1", t);
+                localStorage.setItem("rolefoundry.locale.v1", l);
+              },
+              [theme, locale],
+            );
+            const page = await context.newPage();
+            await page.goto(route);
+            await expect(page.locator("h1")).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+            await expect(page.locator("html")).toHaveAttribute("lang", locale);
+            const result = await new AxeBuilder({ page })
+              .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+              .analyze();
+            for (const violation of result.violations)
+              failures.push(
+                `${route} [${theme}/${locale}] ${violation.id}: ${violation.nodes
+                  .map((node) => node.target.join(" "))
+                  .slice(0, 3)
+                  .join(", ")}`,
+              );
+          } finally {
+            await context.close();
+          }
+        }
+        expect(failures).toEqual([]);
+      });
 });
 
 test("mobile navigation is keyboard operable and hidden from Tab while closed", async ({
