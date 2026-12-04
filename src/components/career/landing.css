@@ -154,3 +154,8 @@
 .career-landing #openings {
   scroll-margin-top: 90px;
 }
+
+/* Location/workplace chips remain readable on the softly tinted landing cards. */
+.career-landing .landing-role .skill-tag {
+  color: var(--ink);
+}

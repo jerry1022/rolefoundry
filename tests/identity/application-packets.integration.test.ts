@@ -144,12 +144,10 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await page.getByLabel("Job description", { exact: true }).fill(input.description);
     release();
     await webExpect(
-      page
-        .getByRole("status")
-        .filter({
-          hasText:
-            "Preview a pasted JD without an account. Sign in when you want to save your preparation.",
-        }),
+      page.getByRole("status").filter({
+        hasText:
+          "Preview a pasted JD without an account. Sign in when you want to save your preparation.",
+      }),
     ).toBeVisible();
     await webExpect(page.locator(".preparation-workspace").getByRole("alert")).toHaveCount(0);
     await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
@@ -165,6 +163,15 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(
       page.getByRole("button", { name: "Save preparation", exact: true }),
     ).toBeDisabled();
+    await page.getByRole("button", { name: /繁體中文/ }).click();
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+    expect(new URL(page.url()).pathname).toBe("/prepare/");
+    await webExpect(page.locator(".preparation-input input").first()).toHaveValue(
+      "Anonymous authored role",
+    );
+    await webExpect(page.locator(".preparation-input textarea").first()).toHaveValue(
+      input.description,
+    );
   } finally {
     release();
     await context.close();
