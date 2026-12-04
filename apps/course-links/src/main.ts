@@ -1,17 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { CourseLinkChecker } from "../../../src/modules/course-links/service";
-import { linkPolicySchema } from "../../../src/modules/course-links/model";
+import { readCourseLinkPolicies } from "../../../src/modules/course-links/config";
 import { SafeCourseLinkProbe } from "../../../src/modules/course-links/adapters/head";
 import { SupabaseCourseLinkStore } from "../../../src/modules/course-links/adapters/supabase";
-let policies;
-try {
-  const raw = process.env.ROLEFOUNDRY_COURSE_LINK_SOURCES || "[]";
-  if (Buffer.byteLength(raw) > 32768) throw Error();
-  policies = linkPolicySchema.array().max(20).parse(JSON.parse(raw));
-  if (new Set(policies.map((p) => p.sourceId)).size !== policies.length) throw Error();
-} catch {
-  throw Error("Course link policy is invalid; no configuration is printed.");
-}
+const policies = readCourseLinkPolicies(process.env.ROLEFOUNDRY_COURSE_LINK_SOURCES);
 const url = process.env.SUPABASE_URL,
   key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) throw Error("Course link storage configuration is missing.");

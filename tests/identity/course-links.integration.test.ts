@@ -8,6 +8,7 @@ import {
   type LinkTarget,
   type LinkPolicy,
 } from "../../src/modules/course-links/model";
+import { runWorker } from "../../apps/worker/src/runtime";
 import { CourseLinkChecker } from "../../src/modules/course-links/service";
 import {
   SafeCourseLinkProbe,
@@ -20,6 +21,7 @@ const courses: string[] = [],
   sources: string[] = [],
   providers: string[] = [],
   hosts: string[] = [];
+const workerIds: string[] = [];
 beforeAll(async () => {
   stack = await LocalFixtures.open();
   admin = await stack.member(true);
@@ -59,6 +61,9 @@ afterAll(async () => {
   await stack.sql.query("delete from public.sources where id=any($1::uuid[])", [sources]);
   await stack.sql.query("delete from public.course_providers where id=any($1::text[])", [
     providers,
+  ]);
+  await stack.sql.query("delete from public.worker_instances where id=any($1::uuid[])", [
+    workerIds,
   ]);
   await stack.close();
 });
@@ -475,4 +480,124 @@ it("does not claim course URLs that the probe cannot check", async () => {
   );
   expect(await claim(policy)).toBeNull();
   expect((await state(course.id)).availability).toBe("available");
+});
+
+function idleWorkerEnvironment(policy: unknown) {
+  vi.stubEnv("SUPABASE_URL", stack.env.API_URL);
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", stack.env.SERVICE_ROLE_KEY);
+  vi.stubEnv("WORKER_CONCURRENCY", "1");
+  vi.stubEnv("WORKER_DOCUMENT_CONCURRENCY", "0");
+  vi.stubEnv("WORKER_FETCH_CONCURRENCY", "0");
+  vi.stubEnv("WORKER_GENERAL_CONCURRENCY", "0");
+  vi.stubEnv("ROLEFOUNDRY_NOTIFICATIONS_ENABLED", "false");
+  vi.stubEnv("ROLEFOUNDRY_APPROVED_FEEDS", "[]");
+  vi.stubEnv(
+    "ROLEFOUNDRY_COURSE_LINK_SOURCES",
+    typeof policy === "string" ? policy : JSON.stringify([policy]),
+  );
+}
+it("the real idle worker records one injected course observation without any task slots", async () => {
+  const f = await fixture(),
+    id = crypto.randomUUID();
+  workerIds.push(id);
+  idleWorkerEnvironment(f.policy);
+  const probe = {
+    check: vi.fn(async () => ({
+      reason: "ok" as const,
+      httpStatus: 200,
+      notBefore: null,
+      manualPause: false,
+    })),
+  };
+  try {
+    const result = await runWorker({
+      once: true,
+      workerId: id,
+      courseLinkProbe: probe,
+      runMilliseconds: 5000,
+    });
+    expect(result).toMatchObject({ failed: false, courseChecks: 1, batches: 1 });
+    expect(probe.check).toHaveBeenCalledTimes(1);
+    const { rows } = await stack.sql.query(
+      "select reason,http_status,checked_at from public.course_link_checks where course_id=$1",
+      [f.course.id],
+    );
+    expect(rows[0]).toMatchObject({ reason: "ok", http_status: 200 });
+    expect(rows[0].checked_at).not.toBeNull();
+    const next = crypto.randomUUID();
+    workerIds.push(next);
+    expect(
+      (
+        await runWorker({
+          once: true,
+          workerId: next,
+          courseLinkProbe: probe,
+          runMilliseconds: 5000,
+        })
+      ).courseChecks,
+    ).toBe(0);
+    expect(probe.check).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+it("optional course failures leave task worker completion and editorial availability intact", async () => {
+  const f = await fixture(),
+    id = crypto.randomUUID();
+  workerIds.push(id);
+  idleWorkerEnvironment(f.policy);
+  const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const result = await runWorker({
+      once: true,
+      workerId: id,
+      courseLinkProbe: {
+        check: async () => {
+          throw Error("private-probe-diagnostic");
+        },
+      },
+      runMilliseconds: 5000,
+    });
+    expect(result).toMatchObject({ failed: false, courseChecks: 0 });
+    expect(errorLog.mock.calls.flat().join(" ")).not.toContain("private-probe-diagnostic");
+    expect((await state(f.course.id)).availability).toBe("available");
+  } finally {
+    errorLog.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});
+it("invalid optional policy is sanitized and an already aborted worker does not probe", async () => {
+  const id = crypto.randomUUID();
+  workerIds.push(id);
+  idleWorkerEnvironment("private-invalid-policy");
+  const errorLog = vi.spyOn(console, "error").mockImplementation(() => {}),
+    probe = { check: vi.fn() };
+  try {
+    expect(
+      await runWorker({ once: true, workerId: id, courseLinkProbe: probe, runMilliseconds: 5000 }),
+    ).toMatchObject({ failed: false, courseChecks: 0 });
+    expect(errorLog.mock.calls.flat().join(" ")).not.toContain("private-invalid-policy");
+    expect(probe.check).not.toHaveBeenCalled();
+    const f = await fixture(),
+      next = crypto.randomUUID(),
+      controller = new AbortController();
+    workerIds.push(next);
+    controller.abort();
+    idleWorkerEnvironment(f.policy);
+    expect(
+      (
+        await runWorker({
+          once: true,
+          workerId: next,
+          courseLinkProbe: probe,
+          runMilliseconds: 5000,
+          signal: controller.signal,
+        })
+      ).courseChecks,
+    ).toBe(0);
+    expect(probe.check).not.toHaveBeenCalled();
+  } finally {
+    errorLog.mockRestore();
+    vi.unstubAllEnvs();
+  }
 });

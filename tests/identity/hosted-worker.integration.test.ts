@@ -83,7 +83,7 @@ test("standalone bundle renders/parses readiness document and drains real worker
   for (const invalid of [null, 4, "text", [], { unexpected: true }])
     expect((await pulse(capability.token, invalid)).status).toBe(400);
   const response = await pulse(capability.token);
-  expect(await response.json()).toEqual({ code: "RF_COMPLETED" });
+  expect(await response.json()).toEqual({ code: "RF_COMPLETED", courseChecks: 0 });
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toContain("no-store");
   const row = (

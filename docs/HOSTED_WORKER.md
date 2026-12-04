@@ -29,3 +29,12 @@ A completed drain means the runner returned successfully, not that every individ
 PR 89 passed all three CI gates (run 47349164486), applied migration 20261204080000 and deployed as merge a45ae81. A genuine operator trigger returned HTTP 200 after deployed document readiness and task drain. Native Supabase cron job 1 then completed at 14:15 and 14:20 UTC: both dispatches match actual cron run IDs, pg_net HTTP 200 responses and stopped worker presence. The second run processed three batches and retrieved the enabled Mistral feed, creating review batch `5f18d6fc-d920-4f76-9467-7998cad4c5b5`. Feed auto-publication and missing-posting closure remain disabled.
 
 GitHub's first observed native schedule also succeeded: run [47348801893](https://github.com/jerry1022/rolefoundry/actions/runs/47348801893), with successful stored Remote OK and Jobicy fetches at 13:57 UTC. The earlier absence of GitHub events is historical, not a current claim that it never runs.
+
+## Optional course-link maintenance
+
+A configured `ROLEFOUNDRY_COURSE_LINK_SOURCES` policy enables one existing lease-fenced
+HEAD-only course check when a hosted worker reaches an idle task tick. It shares the request
+deadline, takes no task slots and runs after task admission reports an idle tick. The response
+adds a minimized `courseChecks` observation count. Missing policy disables it; invalid policy
+or source failure cannot fail the primary task worker. See [course link setup](COURSE_LINKS_SETUP.md)
+for admission, native/fallback configuration and the separate proof required for automation.
