@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { identityContext } from "../identity/server";
 import { safeDatabaseError } from "../platform/database-errors";
@@ -6,6 +7,14 @@ import { ApplicationError } from "../platform/errors";
 import { errorResponse, privateHeaders, readJsonBody, requireSameOrigin } from "../platform/http";
 import { packetInputSchema, packetEditSchema, packetSchema, packetPageSchema } from "./model";
 import { outcomePageSchema, attributionSchema } from "./analytics";
+import {
+  projectCreateSchema,
+  projectEditSchema,
+  projectPageSchema,
+  portfolioProjectSchema,
+} from "./projects";
+import { shareInputSchema, evidenceShareSchema, sharePageSchema } from "./sharing";
+import { publicEvidenceHttp } from "./public-http";
 
 export async function outcomesHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
@@ -14,6 +23,8 @@ export async function outcomesHttp(request: Request, action: string[]) {
   try {
     if (new URL(request.url).search)
       throw new ApplicationError("RF_INVALID_INPUT", 400, "The query is invalid.");
+    if (action.join("/") === "public-evidence" && request.method === "POST")
+      return publicEvidenceHttp(request);
     const identity = await identityContext();
     requireSameOrigin(request, identity.config.appOrigin);
     await identity.service.currentActor();
@@ -24,6 +35,122 @@ export async function outcomesHttp(request: Request, action: string[]) {
       if (error) throw safeDatabaseError(error);
       return data;
     };
+    if (action.join("/") === "shares") {
+      if (request.method === "GET")
+        return send(sharePageSchema.parse(await rpc("evidence_share_list")));
+      if (request.method === "POST") {
+        const key = z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]{8,120}$/)
+          .safeParse(request.headers.get("idempotency-key"));
+        if (!key.success)
+          throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+        const token = randomBytes(32).toString("base64url"),
+          hash = createHash("sha256").update(token).digest("hex");
+        const result = await rpc("evidence_share_create", {
+          p_input: await readJsonBody(request, shareInputSchema, 8192),
+          p_hash: hash,
+          p_key: key.data,
+        });
+        return send(
+          {
+            share: evidenceShareSchema.parse(result.share),
+            token: result.created === true ? token : null,
+          },
+          201,
+        );
+      }
+    }
+    if (action.length >= 2 && action.length <= 3 && action[0] === "shares") {
+      const id = z.uuid().safeParse(action[1]);
+      if (!id.success)
+        throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+      if (action.length === 3 && action[2] === "rotate" && request.method === "POST") {
+        const input = await readJsonBody(
+          request,
+          z
+            .object({
+              expectedRevision: z.number().int().positive(),
+              publishConsent: z.literal(true),
+            })
+            .strict(),
+        );
+        const token = randomBytes(32).toString("base64url"),
+          hash = createHash("sha256").update(token).digest("hex");
+        const share = evidenceShareSchema.parse(
+          await rpc("evidence_share_change", {
+            p_id: id.data,
+            p_expected: input.expectedRevision,
+            p_operation: "rotate",
+            p_hash: hash,
+            p_consent: true,
+          }),
+        );
+        return send({ share, token });
+      }
+      if (
+        (action.length === 3 && action[2] === "revoke" && request.method === "POST") ||
+        (action.length === 2 && request.method === "DELETE")
+      ) {
+        const input = await readJsonBody(
+          request,
+          z.object({ expectedRevision: z.number().int().positive() }).strict(),
+        );
+        const result = await rpc("evidence_share_change", {
+          p_id: id.data,
+          p_expected: input.expectedRevision,
+          p_operation: request.method === "DELETE" ? "delete" : "revoke",
+        });
+        return send(request.method === "DELETE" ? result : evidenceShareSchema.parse(result));
+      }
+    }
+    if (action.join("/") === "projects") {
+      if (request.method === "GET")
+        return send(projectPageSchema.parse(await rpc("portfolio_project_list")));
+      if (request.method === "POST") {
+        const key = z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]{8,120}$/)
+          .safeParse(request.headers.get("idempotency-key"));
+        if (!key.success)
+          throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+        return send(
+          portfolioProjectSchema.parse(
+            await rpc("portfolio_project_create", {
+              p_input: await readJsonBody(request, projectCreateSchema, 8192),
+              p_key: key.data,
+            }),
+          ),
+          201,
+        );
+      }
+    }
+    if (action.length === 2 && action[0] === "projects") {
+      const id = z.uuid().safeParse(action[1]);
+      if (!id.success)
+        throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+      if (request.method === "PATCH")
+        return send(
+          portfolioProjectSchema.parse(
+            await rpc("portfolio_project_edit", {
+              p_id: id.data,
+              p_data: await readJsonBody(request, projectEditSchema, 20000),
+            }),
+          ),
+        );
+      if (request.method === "DELETE") {
+        const input = await readJsonBody(
+          request,
+          z.object({ expectedRevision: z.number().int().positive() }).strict(),
+        );
+        return send(
+          await rpc("portfolio_project_delete", {
+            p_id: id.data,
+            p_expected: input.expectedRevision,
+          }),
+        );
+      }
+    }
     if (action.join("/") === "applications" && request.method === "GET")
       return send(outcomePageSchema.parse(await rpc("application_outcomes")));
     if (action.length === 2 && action[0] === "applications" && request.method === "PATCH") {
