@@ -19,6 +19,10 @@
   overflow: auto;
   max-width: 100%;
 }
+.outcome-table:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
 .outcome-table table {
   border-collapse: collapse;
   width: 100%;
@@ -53,6 +57,38 @@
   border-radius: 12px;
   max-width: 100%;
   font: inherit;
+}
+.outcome-review-period {
+  display: grid;
+  gap: 1rem;
+  margin: 1.3rem 0;
+  overflow-wrap: anywhere;
+}
+.outcome-review-period form {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 30rem;
+}
+.outcome-active-period {
+  font-weight: 600;
+}
+.outcome-review-period input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.outcome-review-period input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.outcome-review-period .button {
+  white-space: normal;
 }
 @media (max-width: 760px) {
   .outcome-metrics {

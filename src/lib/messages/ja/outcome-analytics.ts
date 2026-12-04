@@ -1,4 +1,23 @@
 export const outcomeAnalytics = {
+  "Review an application period": "応募期間を振り返る",
+  "Filter statistics by the recorded Applied date, using inclusive UTC calendar days. Replies, interviews and offers include everything recorded afterward, not only events within these dates.":
+    "記録した応募日をUTCの暦日で絞り込みます。開始日と終了日を含みます。返信・面接・内定は、その後に記録された結果も含み、この期間中に発生したものだけには限定しません。",
+  "Last {n} UTC days": "直近{n}日（UTC）",
+  "All retained history": "保存中の全履歴",
+  "Applied from (UTC)": "応募開始日（UTC）",
+  "Applied through (UTC)": "応募終了日（UTC）",
+  "Apply review dates": "期間を適用",
+  "Choose valid dates with the start on or before the end. The current statistics are unchanged.":
+    "有効な日付を選び、開始日を終了日以前にしてください。現在の統計は変更していません。",
+  "Review period: {from} through {to} (UTC).": "対象期間：{from}〜{to}（UTC）。",
+  "Review period: all retained history.": "対象期間：保存中の全履歴。",
+  "Only retained records in your account are available. Deleted history is not included. This filter does not change your records or the editor below.":
+    "アカウントに保存中の記録のみが対象で、削除した履歴は含みません。絞り込みによって記録や下の編集一覧は変更されません。",
+  "Outside this review period: {outside}. Unusable Applied dates: {invalid}. These records are excluded from the statistics.":
+    "期間外：{outside}件。応募日を判読できない記録：{invalid}件。これらは統計に含みません。",
+  "No recorded applications in this review period. Try a wider range or review your application records.":
+    "この期間に記録された応募はありません。期間を広げるか、応募記録を確認してください。",
+
   "Channel not recorded": "応募経路の記録なし",
   "Company careers site": "企業の採用サイト",
   "Job board": "求人サイト",

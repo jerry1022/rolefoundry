@@ -17,6 +17,8 @@ import {
   type Cohort,
 } from "@/modules/outcomes/analytics";
 import "./outcomes.css";
+import { ReviewPeriod } from "./review-period";
+import { outcomesInPeriod, type OutcomePeriod } from "@/modules/outcomes/review-period";
 const channelLabels = {
   unknown: msg("Channel not recorded"),
   company: msg("Company careers site"),
@@ -39,6 +41,7 @@ export function OutcomesScreen({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
+  const [period, setPeriod] = useState<OutcomePeriod | null>(null);
   const live = useRef(true),
     generation = useRef(0),
     locked = useRef(false),
@@ -49,6 +52,7 @@ export function OutcomesScreen({
       setPage(null);
       setSelected(null);
       setChoices({ data: [], nextCursor: null });
+      setPeriod(null);
       owner.current = null;
     }
     setError(
@@ -61,6 +65,7 @@ export function OutcomesScreen({
     if (owner.current && owner.current !== value.ownerId) {
       setSelected(null);
       setChoices({ data: [], nextCursor: null });
+      setPeriod(null);
     }
     owner.current = value.ownerId;
     setPage(value);
@@ -104,7 +109,8 @@ export function OutcomesScreen({
       if (live.current) setBusy(false);
     }
   }
-  const totals = page ? summarizeOutcomes(page.data) : null;
+  const review = page ? outcomesInPeriod(page.data, period) : null;
+  const totals = review ? summarizeOutcomes(review.data) : null;
   const record = page?.data.find((x) => x.id === selected);
   function rate(n: number, d: number) {
     return d < minimumOutcomeSample
@@ -150,6 +156,20 @@ export function OutcomesScreen({
       </button>
       {totals && (
         <>
+          <ReviewPeriod key={page!.ownerId} period={period} onChange={setPeriod} />
+          <p className="muted">
+            {t(
+              "Outside this review period: {outside}. Unusable Applied dates: {invalid}. These records are excluded from the statistics.",
+              { outside: review!.outsidePeriod, invalid: review!.invalidDates },
+            )}
+          </p>
+          {totals.summary.total === 0 && (
+            <p>
+              {t(
+                "No recorded applications in this review period. Try a wider range or review your application records.",
+              )}
+            </p>
+          )}
           <section className="outcome-metrics" aria-label={t("Recorded milestones")}>
             {[
               [t("Recorded applications"), totals.summary.total],
@@ -182,7 +202,12 @@ export function OutcomesScreen({
           </p>
           <section className="panel outcome-comparison">
             <h2>{t("Compare reported channels")}</h2>
-            <div className="outcome-table">
+            <div
+              className="outcome-table"
+              role="region"
+              aria-label={t("Compare reported channels")}
+              tabIndex={0}
+            >
               <table>
                 <thead>
                   <tr>
@@ -213,7 +238,12 @@ export function OutcomesScreen({
                 "Only versions you explicitly identify as used are grouped. The current tracker resume is not assumed to be submitted.",
               )}
             </p>
-            <div className="outcome-table">
+            <div
+              className="outcome-table"
+              role="region"
+              aria-label={t("Compare submitted resume versions")}
+              tabIndex={0}
+            >
               <table>
                 <thead>
                   <tr>
