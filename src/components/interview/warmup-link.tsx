@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useId } from "react";
 import { useI18n } from "@/lib/i18n";
 
@@ -14,9 +13,9 @@ export function InterviewWarmupLink() {
           "A local written rehearsal with self-review and download. No account or AI request is needed.",
         )}
       </p>
-      <Link prefetch={false} className="button secondary" href="/warmup/">
+      <a className="button secondary" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/`}>
         {t("Open interview warm-up")}
-      </Link>
+      </a>
     </section>
   );
 }

@@ -7,7 +7,14 @@ test("guests can reach local interview practice from private practice entry page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const writes: string[] = [];
+  let warmupDocuments = 0;
   page.on("request", (request) => {
+    if (
+      request.isNavigationRequest() &&
+      request.frame() === page.mainFrame() &&
+      new URL(request.url()).pathname === "/warmup/"
+    )
+      warmupDocuments++;
     if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method())) writes.push(request.url());
   });
   await page.route("**/api/v1/**", (route) =>
@@ -40,4 +47,5 @@ test("guests can reach local interview practice from private practice entry page
     ).toBeVisible();
   }
   expect(writes).toEqual([]);
+  expect(warmupDocuments).toBe(2);
 });
