@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { documentRuntimeTrace } from "./scripts/document-runtime-trace.mjs";
 const exporting = process.env.STATIC_EXPORT === "1";
 const config: NextConfig = {
   // Live database pages, metadata and Route Handlers use .ts to stay out of the static demo.
@@ -11,6 +12,9 @@ const config: NextConfig = {
   },
   turbopack: { root: process.cwd() },
   devIndicators: false,
+  outputFileTracingIncludes: exporting
+    ? {}
+    : { "/api/v1/admin/operations/*": documentRuntimeTrace() },
   ...(exporting ? { output: "export" } : { output: "standalone" }),
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
   trailingSlash: true,

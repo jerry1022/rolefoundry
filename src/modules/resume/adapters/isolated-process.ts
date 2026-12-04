@@ -2,6 +2,7 @@ import { extractedText, resumeRenderSections } from "../rules";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { dirname, resolve, join, sep } from "node:path";
 import { z } from "zod";
 import {
   confirmedResumeSchema,
@@ -12,10 +13,7 @@ import {
 } from "../model";
 import type { ConfirmedResume, ResumeMedia } from "../model";
 import type { ResumeParser, ResumeRenderer } from "../ports";
-const root = fileURLToPath(new URL("../../../../", import.meta.url));
-const entry = fileURLToPath(
-  new URL("../../../../apps/worker/src/resume/process.mjs", import.meta.url),
-);
+const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const responseSchema = z.union([
   z
     .object({
@@ -45,7 +43,15 @@ const responseSchema = z.union([
 // The process boundary bounds parser crashes/time/memory, and Node permissions restrict JS IO.
 // It is not an OS sandbox for malicious native code; run workers with container resource/egress policy.
 export class IsolatedResumeProcessor implements ResumeParser, ResumeRenderer {
-  constructor(private readonly timeoutMilliseconds = resumeLimits.processMilliseconds) {}
+  private readonly root: string;
+  private readonly entry: string;
+  constructor(
+    private readonly timeoutMilliseconds = resumeLimits.processMilliseconds,
+    runtimeRoot = defaultRoot,
+  ) {
+    this.root = resolve(runtimeRoot) + sep;
+    this.entry = join(this.root, "apps/worker/src/resume/process.mjs");
+  }
   private async execute(request: unknown, signal: AbortSignal) {
     signal.throwIfAborted();
     return await new Promise<z.infer<typeof responseSchema>>((resolve, reject) => {
@@ -55,14 +61,18 @@ export class IsolatedResumeProcessor implements ResumeParser, ResumeRenderer {
           "--max-old-space-size=192",
           "--permission",
           "--allow-addons",
-          `--allow-fs-read=${root}node_modules`,
-          `--allow-fs-read=${root}apps/worker/src/resume`,
-          `--allow-fs-read=${root}src/modules/resume/limits.json`,
-          `--allow-fs-read=${root}assets/fonts`,
-          `--allow-fs-read=${root}package.json`,
-          entry,
+          `--allow-fs-read=${this.root}node_modules`,
+          `--allow-fs-read=${this.root}apps/worker/src/resume`,
+          `--allow-fs-read=${this.root}src/modules/resume/limits.json`,
+          `--allow-fs-read=${this.root}assets/fonts`,
+          `--allow-fs-read=${this.root}package.json`,
+          this.entry,
         ],
-        { cwd: root, env: { NODE_ENV: "production", TZ: "UTC" }, stdio: ["pipe", "pipe", "pipe"] },
+        {
+          cwd: this.root,
+          env: { NODE_ENV: "production", TZ: "UTC" },
+          stdio: ["pipe", "pipe", "pipe"],
+        },
       );
       let stdout = "",
         settled = false;
