@@ -32,3 +32,20 @@ without reading dynamic search parameters and uses its existing fictional local 
   history/reload/reset, cross-filter comparison selection, trilingual mobile and zero writes.
 - Normal and static builds validate the live and demo branches separately.
 - Production checks use genuine published roles and read-only navigation only.
+
+## Japanese career keywords
+
+All ten existing career categories include common Japanese aliases, alongside their retained
+English and Traditional Chinese aliases. Examples include Japanese equivalents of AI
+engineer, machine learning, data analysis and model operations. These are category search
+terms, not translations of employer
+requirements, reviewed Japanese job copy, proof of applicant skills or eligibility judgments.
+The existing lexical AND search still combines every keyword with the selected filters.
+Both the connected catalog and fictional demo recognize compatible full-width input through
+NFKC normalization; source facts remain unchanged.
+
+The migration appends unique aliases without replacing existing entries, takes the catalog
+writer lock and advances its revision so previous pagination snapshots expire. Real-stack
+coverage compares all category seeds, searches each Japanese category with combined filters,
+checks unrelated-keyword exclusions and verifies original titles, requirements, conditions
+and translation state. Production verification uses actual public openings separately.

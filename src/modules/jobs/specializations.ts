@@ -32,6 +32,9 @@ export const careerPaths: CareerPath[] = [
       "AI application",
       "AI 工程師",
       "LLM 應用工程師",
+      "AIエンジニア",
+      "LLMエンジニア",
+      "生成AIエンジニア",
     ],
     work: "Build document assistants, knowledge search, tool integrations and dependable AI applications.",
     learning: [
@@ -50,7 +53,7 @@ export const careerPaths: CareerPath[] = [
   {
     id: "machine-learning",
     title: "Machine learning engineering",
-    aliases: ["ML engineer", "機器學習工程師", "模型工程師"],
+    aliases: ["ML engineer", "機器學習工程師", "模型工程師", "機械学習エンジニア", "機械学習"],
     work: "Develop classification, prediction, recommendation and anomaly-detection systems.",
     learning: [
       "Python, SQL, statistics and linear algebra",
@@ -75,6 +78,9 @@ export const careerPaths: CareerPath[] = [
       "資料分析師",
       "資料科學家",
       "數據分析",
+      "データアナリスト",
+      "データサイエンティスト",
+      "データ分析",
     ],
     work: "Turn data into business insight, experiments, decision support and appropriate predictive models.",
     learning: [
@@ -93,7 +99,15 @@ export const careerPaths: CareerPath[] = [
   {
     id: "data-engineering",
     title: "Data engineering",
-    aliases: ["Data engineer", "ETL", "ELT", "資料工程師", "資料管線"],
+    aliases: [
+      "Data engineer",
+      "ETL",
+      "ELT",
+      "資料工程師",
+      "資料管線",
+      "データエンジニア",
+      "データ基盤",
+    ],
     work: "Build data ingestion, transformation, storage and quality foundations for analytics and AI teams.",
     learning: [
       "SQL and Python",
@@ -111,7 +125,16 @@ export const careerPaths: CareerPath[] = [
   {
     id: "mlops-platform",
     title: "MLOps & AI platform engineering",
-    aliases: ["MLOps", "AI platform", "ML platform", "DevOps", "AI 平台工程師", "模型部署"],
+    aliases: [
+      "MLOps",
+      "AI platform",
+      "ML platform",
+      "DevOps",
+      "AI 平台工程師",
+      "模型部署",
+      "AIプラットフォームエンジニア",
+      "モデル運用",
+    ],
     work: "Make model services reproducible, deployable, observable and recoverable.",
     learning: [
       "Linux and Python",
@@ -129,7 +152,17 @@ export const careerPaths: CareerPath[] = [
   {
     id: "computer-vision-edge",
     title: "Computer vision & Edge AI",
-    aliases: ["Computer vision", "Edge AI", "Vision engineer", "電腦視覺", "邊緣 AI", "視覺檢測"],
+    aliases: [
+      "Computer vision",
+      "Edge AI",
+      "Vision engineer",
+      "電腦視覺",
+      "邊緣 AI",
+      "視覺檢測",
+      "コンピュータビジョン",
+      "画像認識",
+      "エッジAI",
+    ],
     work: "Build detection, recognition and segmentation applications, including device-side inference.",
     learning: [
       "Python and image processing",
@@ -154,6 +187,8 @@ export const careerPaths: CareerPath[] = [
       "Solutions consultant",
       "AI 產品經理",
       "AI 導入顧問",
+      "AIプロダクトマネージャー",
+      "AI導入コンサルタント",
     ],
     work: "Discover valuable AI opportunities, define products and guide adoption with measurable outcomes.",
     learning: [
@@ -172,7 +207,16 @@ export const careerPaths: CareerPath[] = [
   {
     id: "ai-automation-operations",
     title: "AI automation & operations",
-    aliases: ["AI automation", "Workflow specialist", "n8n", "流程自動化", "AI 營運", "自動化工程"],
+    aliases: [
+      "AI automation",
+      "Workflow specialist",
+      "n8n",
+      "流程自動化",
+      "AI 營運",
+      "自動化工程",
+      "業務自動化",
+      "AI運用",
+    ],
     work: "Improve document, reporting, support and administrative workflows using AI and automation.",
     learning: [
       "Process decomposition and data preparation",
@@ -196,6 +240,8 @@ export const careerPaths: CareerPath[] = [
       "Research scientist",
       "AI 研究員",
       "研究工程師",
+      "AI研究者",
+      "リサーチエンジニア",
     ],
     work: "Investigate methods, reproduce papers and design rigorous model-training experiments.",
     learning: [
@@ -214,7 +260,15 @@ export const careerPaths: CareerPath[] = [
   {
     id: "ai-design-content",
     title: "AI design & content",
-    aliases: ["Content designer", "Generative designer", "AI 設計", "生成式內容", "AI 影音"],
+    aliases: [
+      "Content designer",
+      "Generative designer",
+      "AI 設計",
+      "生成式內容",
+      "AI 影音",
+      "AIデザイン",
+      "生成AIコンテンツ",
+    ],
     work: "Combine creative judgment and AI workflows to produce usable, audience-appropriate design and content.",
     learning: [
       "Audience, briefs and creative constraints",

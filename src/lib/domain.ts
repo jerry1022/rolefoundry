@@ -95,7 +95,7 @@ export function searchJobs(
   skills: Skill[],
   specialization: CareerPathId | "all" = "all",
 ) {
-  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const terms = query.normalize("NFKC").toLowerCase().trim().split(/\s+/).filter(Boolean);
   return jobs
     .filter((job) => {
       const text = [
@@ -108,6 +108,7 @@ export function searchJobs(
         ...(job.searchAliases ?? []),
       ]
         .join(" ")
+        .normalize("NFKC")
         .toLowerCase();
       return (
         terms.every((term) => text.includes(term)) &&

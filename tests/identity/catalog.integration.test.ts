@@ -545,6 +545,71 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect((await stack.request("jobs?workplace=Anywhere")).status).toBe(400);
     expect((await stack.request("jobs?limit=2&limit=3")).status).toBe(400);
   });
+  it("finds all ten career categories with Japanese queries while retaining source facts and AND filters", async () => {
+    const cases = [
+      ["ai-llm-applications", "ＡＩエンジニア"],
+      ["machine-learning", "機械学習"],
+      ["data-analytics-science", "データ分析"],
+      ["data-engineering", "データエンジニア"],
+      ["mlops-platform", "モデル運用"],
+      ["computer-vision-edge", "画像認識"],
+      ["ai-product-consulting", "AI導入コンサルタント"],
+      ["ai-automation-operations", "業務自動化"],
+      ["ai-research", "AI研究者"],
+      ["ai-design-content", "生成AIコンテンツ"],
+    ] as const;
+    const sourceId = await source();
+    for (const [specialization, term] of cases) {
+      const job = await published(
+        {
+          title: `${prefix} independent original title`,
+          specialization,
+          location: "Taipei",
+          workplace: "Hybrid",
+        },
+        sourceId,
+      );
+      const response = await search({
+        q: `${prefix} ${term}`,
+        location: "タイペイ",
+        workplace: "Hybrid",
+        specialization,
+      });
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.data.map((j: PublishedJob) => j.id)).toContain(job.id);
+      const found = body.data.find((j: PublishedJob) => j.id === job.id);
+      expect(found.title).toBe(job.job.title);
+      expect(
+        found.requirements.map((r: PublishedJob["requirements"][number]) => ({
+          text: r.text,
+          priority: r.priority,
+          skills: [...r.skills].sort(),
+        })),
+      ).toEqual(job.job.requirements.map((r) => ({ ...r, skills: [...r.skills].sort() })));
+      expect(found.conditions).toEqual(job.job.conditions);
+      expect(found.translations).toEqual({});
+      expect(body.recipe).toBe("lexical-v1");
+      expect(body.counts[specialization]).toBeGreaterThan(0);
+      expect(
+        (
+          await (
+            await search({
+              q: `${prefix} ${term} impossible-japanese-search-token`,
+              specialization,
+            })
+          ).json()
+        ).data,
+      ).toEqual([]);
+      expect(
+        (
+          await (
+            await search({ q: `${prefix} ${term}`, specialization, workplace: "On-site" })
+          ).json()
+        ).data,
+      ).toEqual([]);
+    }
+  });
   it("requires real admin authorization, review transitions and complete publication rights", async () => {
     expect((await stack.request("admin/catalog/jobs", owner, "POST", {})).status).toBe(403);
     expect((await stack.request("admin/catalog/jobs", undefined, "POST", {})).status).toBe(401);

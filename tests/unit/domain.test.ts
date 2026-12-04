@@ -35,7 +35,7 @@ describe("job discovery and evidence boundaries", () => {
       searchJobs(jobs, "", "Product & strategy", "Any workplace", [], "machine-learning"),
     ).toEqual([]);
   });
-  it("searches original role names and Traditional Chinese category aliases", () => {
+  it("searches original role names and Traditional Chinese/Japanese category aliases", () => {
     expect(
       searchJobs(jobs, "AI Application", "All tracks", "Any workplace", []).map((job) => job.id),
     ).toEqual(["rf-01", "rf-02"]);
@@ -45,6 +45,15 @@ describe("job discovery and evidence boundaries", () => {
     expect(
       searchJobs(jobs, "資料科學家", "All tracks", "Any workplace", []).map((job) => job.id),
     ).toEqual(["rf-08"]);
+    expect(
+      searchJobs(jobs, "データ分析", "All tracks", "Any workplace", []).map((j) => j.id),
+    ).toEqual(["rf-08"]);
+    expect(
+      searchJobs(jobs, "ＡＩエンジニア", "All tracks", "Any workplace", []).map((j) => j.id),
+    ).toEqual(["rf-01", "rf-02"]);
+    expect(
+      searchJobs(jobs, "AI導入コンサルタント nonexistent", "All tracks", "Any workplace", []),
+    ).toEqual([]);
   });
   it("combines keywords, track and workplace without returning unrelated roles", () => {
     expect(
