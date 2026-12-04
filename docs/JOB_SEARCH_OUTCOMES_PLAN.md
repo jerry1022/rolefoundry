@@ -3,8 +3,8 @@
 User-approved scope (2026-12-04): complete all six recommended improvements,
 including a JD-based preparation entry point. Preserve English, Traditional
 Chinese and Japanese, verified-owner privacy and actual production evidence.
-The existing five-item production verification remains separate: four items
-are complete and native automatic worker scheduling remains unverified.
+Native automatic scheduling now has observed production evidence; see
+[the hosted worker rollout](HOSTED_WORKER.md).
 
 | Item | Deliverable | Acceptance evidence | Status |
 | --- | --- | --- | --- |
@@ -46,10 +46,21 @@ window showed 94% remaining at 2026-12-04T12:24:22Z. Recheck periodically with t
    355 unit tests and 13 focused integration cases passed (daily three rerun after fixture
    corrections). Delivered in PR 86 (a24bd54), with all CI jobs passed after one startup retry, production migration applied and genuine-owner mobile/API smoke verified.
 4. Implemented anonymous SSR role permalinks, canonical/share metadata, source-first navigation, unavailable recovery, and bounded public sitemap/robots. 358 unit tests, five local real-stack/browser cases, static-export exclusion, i18n and architecture/docs checks passed. Delivered in PR 87 (f0b3ef5): all CI jobs passed and actual public role, sitemap, save gate, 404 recovery and trilingual mobile checks passed in production.
-5. Continue investigating native scheduling without counting manual dispatch as automatic proof.
+5. Native scheduling verified: GitHub schedule run 47348801893 succeeded and retrieved both original feeds. PR 89 also deployed the bounded hosted worker; two actual Supabase cron cycles returned HTTP 200, with the second retrieving Mistral and storing a review batch. GitHub now becomes the hourly fallback.
 
 6. Public first-use home: replace the connected homepage's private command center with an
    anonymous SSR preview and direct browsing/JD entry. Preserve `/workspace/` and the static
    demo. Compact source-grounded previews avoid shipping unused requirements. 359 unit tests,
    six real-stack/browser cases and static build pass; latest visitor case rerun after the
-   direct-to-openings CTA. Accessibility passes in desktop/mobile light/dark. Release pending.
+   direct-to-openings CTA. Accessibility passes in desktop/mobile light/dark. Delivered in PR 88 (0190876), merged as a7481c5; actual anonymous home, real role links, browse anchor and Chinese/Japanese mobile smoke passed without private API requests.
+
+7. Added two independently summarized, current employer postings from the public Mistral
+   ATS: Applied AI Engineer in Singapore and Applied Scientist in Seoul. Original application
+   links and factual constraints are preserved; unknown salary/work authorization are not
+   inferred, and Korean fluency remains explicit for Seoul. Anonymous detail pages, mobile
+   layout and Singapore filtering passed. The approved Mistral feed now runs every six hours
+   with review required and no inferred closure.
+8. Per-reminder calendar downloads in the application tracker (PR 90) share the existing
+   workspace agenda serializer and preserve stable IDs. 363 unit tests and all 15 local
+   application integration cases pass, including an actual mobile download. Release pending
+   final CI on the shared-serializer revision.
