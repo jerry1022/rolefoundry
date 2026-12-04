@@ -1,7 +1,7 @@
 import { classify, experienceYears, inferLevel } from "./classify";
 import { htmlBlocks } from "./html";
 import { crawlLimits, type CrawlContext, type CrawledPosting, type CrawlListing } from "./model";
-import { describe } from "./sections";
+import { describe, hasChoiceQualifier } from "./sections";
 import { skillMatcher, type SkillMatcher } from "./skills";
 
 /** The existing import input shape: `{records: [{externalId, url, state, fields}]}`. */
@@ -56,7 +56,9 @@ export function postingFields(
       .slice(0, crawlLimits.requirements)
       .map((item) => ({
         ...item,
-        skills: matchSkills(item.text, crawlLimits.skillsPerRequirement),
+        skills: hasChoiceQualifier(item.text)
+          ? []
+          : matchSkills(item.text, crawlLimits.skillsPerRequirement),
       })),
     years = experienceYears(sections.requirements),
     level = inferLevel(posting.title),
