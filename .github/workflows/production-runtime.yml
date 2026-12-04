@@ -1,9 +1,9 @@
 name: Production runtime
 on:
   schedule:
-    # A new workflow registration replaces the untriggered legacy schedule.
-    # Keep twelve offset runs per hour and the shared concurrency group.
-    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
+    # Supabase native cron is the verified five-minute primary scheduler.
+    # Keep one hourly fallback and the manual dispatch entry point.
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - run: npm ci --omit=dev
       - name: Run all durable task handlers and private email digests
-        run: npm run worker:start
+        run: npm run worker:start -- --drain
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

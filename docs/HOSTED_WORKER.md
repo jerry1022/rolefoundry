@@ -1,6 +1,6 @@
 # Durable hosted worker
 
-The public site uses the same ten task handlers as the CLI worker. A bounded HTTP drain allows the existing Supabase database scheduler to wake it every five minutes, rather than relying on unobserved GitHub scheduled events. The GitHub worker remains a fallback; task leases and database provider slots still fence concurrent work.
+The public site uses the same ten task handlers as the CLI worker. A bounded HTTP drain allows the existing Supabase database scheduler to wake it every five minutes, rather than relying exclusively on GitHub scheduled events. The GitHub worker remains an hourly, early-draining fallback with manual dispatch; task leases and database provider slots still fence concurrent work.
 
 ## Deployment order
 
@@ -23,3 +23,9 @@ A completed drain means the runner returned successfully, not that every individ
 ## Verification
 
 `tests/identity/hosted-worker.integration.test.ts` uses the production standalone bundle and local fixture database: permission denial, admin diagnostics, expired/replayed/unknown triggers, global admission, fenced completion, real document readiness and real task drain. Startup diagnostics emit only an allowlisted category, SQLSTATE and migration basename; raw startup logs remain private and are never CI artifacts.
+
+## Observed production rollout (2026-12-04)
+
+PR 89 passed all three CI gates (run 47349164486), applied migration 20261204080000 and deployed as merge a45ae81. A genuine operator trigger returned HTTP 200 after deployed document readiness and task drain. Native Supabase cron job 1 then completed at 14:15 and 14:20 UTC: both dispatches match actual cron run IDs, pg_net HTTP 200 responses and stopped worker presence. The second run processed three batches and retrieved the enabled Mistral feed, creating review batch `5f18d6fc-d920-4f76-9467-7998cad4c5b5`. Feed auto-publication and missing-posting closure remain disabled.
+
+GitHub's first observed native schedule also succeeded: run [47348801893](https://github.com/jerry1022/rolefoundry/actions/runs/47348801893), with successful stored Remote OK and Jobicy fetches at 13:57 UTC. The earlier absence of GitHub events is historical, not a current claim that it never runs.
