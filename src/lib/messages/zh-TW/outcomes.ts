@@ -1,4 +1,18 @@
 export const outcomes = {
+  "Continue a private draft later": "稍後繼續私人草稿",
+  "The file contains your JD and edited letter. It excludes resume versions, saved record IDs and checklist results. Files are read in this browser and are not uploaded.":
+    "檔案包含職缺描述與已編輯的求職信，不含履歷版本、儲存紀錄 ID 與檢查清單結果。檔案僅在此瀏覽器讀取，不會上傳。",
+  "Download private draft": "下載私人草稿",
+  "Restore private draft": "從檔案還原私人草稿",
+  "Replace the current draft with this file? Resume links and checklist selections will be reset.":
+    "要使用此檔案取代目前草稿嗎？履歷連結與已勾選的檢查項目將會重設。",
+  "Replace current draft": "取代目前草稿",
+  "Build a valid preparation preview before downloading a private draft.":
+    "請先建立有效的準備預覽，再下載私人草稿。",
+  "This private draft file is invalid or too large. Your current draft is unchanged.":
+    "私人草稿檔案無效或過大，目前草稿未變更。",
+  "Draft restored locally. Resume links and checklist selections were reset.":
+    "已在本機還原草稿，履歷連結與檢查項目的勾選已重設。",
   "Draft copied. Review it before sending.": "草稿已複製，寄出前請再核對。",
   "Could not copy. Select the letter text and copy it manually.":
     "無法複製，請選取信件文字後手動複製。",

@@ -11,6 +11,12 @@ import {
   type ApplicationPacket,
   type PacketInput,
 } from "@/modules/outcomes/model";
+import {
+  parsePortableDraft,
+  serializePortableDraft,
+  portableDraftMaxBytes,
+  type PortableDraft,
+} from "@/modules/outcomes/portable-draft";
 import { letterPlaceholderCount } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -37,6 +43,10 @@ type Props = {
 export function PreparationScreen({ packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
   const [letterNotice, setLetterNotice] = useState("");
+  const [portable, setPortable] = useState<PortableDraft | null>(null),
+    [transferError, setTransferError] = useState(""),
+    [transferNotice, setTransferNotice] = useState("");
+  const transferEpoch = useRef(0);
   const [input, setInput] = useState<PacketInput>({
     title: "",
     company: "",
@@ -66,6 +76,10 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     locked = useRef(false),
     keys = useRef(new Map<string, string>());
   const clear = useCallback(() => {
+    transferEpoch.current++;
+    setPortable(null);
+    setTransferError("");
+    setTransferNotice("");
     selected.current = null;
     setRecords([]);
     setRecord(null);
@@ -212,13 +226,66 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     setConfirmDelete(false);
   };
   useEffect(() => setLetterNotice(""), [letter]);
-  function downloadText(body: string, filename: string) {
-    const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+  function downloadText(body: string, filename: string, mime = "text/plain;charset=utf-8") {
+    const url = URL.createObjectURL(new Blob([body], { type: mime }));
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = filename;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportPrivateDraft() {
+    try {
+      downloadText(
+        serializePortableDraft(input, letter),
+        "rolefoundry-private-draft.json",
+        "application/json;charset=utf-8",
+      );
+      setTransferError("");
+    } catch {
+      setTransferError(
+        msg("Build a valid preparation preview before downloading a private draft."),
+      );
+    }
+  }
+  async function readPrivateDraft(file: File) {
+    const epoch = ++transferEpoch.current,
+      startingOwner = owner.current;
+    setPortable(null);
+    setTransferError("");
+    setTransferNotice("");
+    try {
+      if (file.size > portableDraftMaxBytes) throw Error();
+      const draft = parsePortableDraft(await file.text());
+      if (live.current && epoch === transferEpoch.current && startingOwner === owner.current)
+        setPortable(draft);
+    } catch {
+      if (live.current && epoch === transferEpoch.current && startingOwner === owner.current)
+        setTransferError(
+          msg("This private draft file is invalid or too large. Your current draft is unchanged."),
+        );
+    }
+  }
+  function restorePrivateDraft() {
+    if (!portable || !dictionary) return;
+    const next = { ...portable.target, resumeVersionId: null };
+    const result = preparePacket(next, null, dictionary);
+    transferEpoch.current++;
+    autoOpened.current = true;
+    selected.current = null;
+    keys.current.clear();
+    setInput(next);
+    setVersion(null);
+    setRecord(null);
+    setPlan(result);
+    setLetter(portable.letter);
+    setChecked([]);
+    setConfirmDelete(false);
+    setPortable(null);
+    setTransferError("");
+    setTransferNotice(
+      msg("Draft restored locally. Resume links and checklist selections were reset."),
+    );
   }
   async function copyLetter() {
     try {
@@ -278,6 +345,74 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           {t(error)} {!ready && <Link href="/account/">{t("Account & privacy")}</Link>}
         </p>
       )}
+      <details className="panel preparation-transfer">
+        <summary>{t("Continue a private draft later")}</summary>
+        <p className="muted">
+          {t(
+            "The file contains your JD and edited letter. It excludes resume versions, saved record IDs and checklist results. Files are read in this browser and are not uploaded.",
+          )}
+        </p>
+        <div className="button-row">
+          <button
+            className="button secondary"
+            disabled={busy || !plan}
+            onClick={exportPrivateDraft}
+          >
+            {t("Download private draft")}
+          </button>
+          <label>
+            {t("Restore private draft")}
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={busy || !dictionary}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void readPrivateDraft(file);
+              }}
+            />
+          </label>
+        </div>
+        {portable && (
+          <div className="notice">
+            <h3>{portable.target.title}</h3>
+            <p>
+              {t(
+                "Replace the current draft with this file? Resume links and checklist selections will be reset.",
+              )}
+            </p>
+            <div className="button-row">
+              <button
+                className="button secondary"
+                disabled={busy || !dictionary}
+                onClick={restorePrivateDraft}
+              >
+                {t("Replace current draft")}
+              </button>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  transferEpoch.current++;
+                  setPortable(null);
+                }}
+              >
+                {t("Cancel")}
+              </button>
+            </div>
+          </div>
+        )}
+        {transferError && (
+          <p className="notice" role="alert">
+            {t(transferError)}
+          </p>
+        )}
+        {transferNotice && (
+          <p className="notice" role="status">
+            {t(transferNotice)}
+          </p>
+        )}
+      </details>
       <div className="preparation-columns">
         <section className="panel preparation-input">
           <h2>{t("Target role")}</h2>
@@ -428,7 +563,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
             ))}
           </div>
           {dictionary && plan.requirements.some((r) => r.skillIds.length > 0) && (
-            <aside className="panel">
+            <section className="panel">
               <h3>{t("Resources for detected JD topics")}</h3>
               <p className="muted">
                 {t(
@@ -455,7 +590,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
                     );
                   })}
               </div>
-            </aside>
+            </section>
           )}
           <h3>{t("Resume focus")}</h3>
           <p>

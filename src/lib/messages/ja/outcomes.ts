@@ -1,4 +1,18 @@
 export const outcomes = {
+  "Continue a private draft later": "非公開の下書きを後で再開",
+  "The file contains your JD and edited letter. It excludes resume versions, saved record IDs and checklist results. Files are read in this browser and are not uploaded.":
+    "ファイルには求人票と編集済みの応募文が含まれます。職務経歴書のバージョン、保存レコードID、チェック結果は含みません。読み込みはこのブラウザー内で行い、アップロードしません。",
+  "Download private draft": "非公開の下書きをダウンロード",
+  "Restore private draft": "非公開の下書きをファイルから復元",
+  "Replace the current draft with this file? Resume links and checklist selections will be reset.":
+    "このファイルで現在の下書きを置き換えますか？職務経歴書へのリンクとチェック項目の選択はリセットされます。",
+  "Replace current draft": "現在の下書きを置き換える",
+  "Build a valid preparation preview before downloading a private draft.":
+    "非公開の下書きをダウンロードする前に、有効な応募準備プレビューを作成してください。",
+  "This private draft file is invalid or too large. Your current draft is unchanged.":
+    "非公開の下書きファイルが無効か大きすぎます。現在の下書きは変更していません。",
+  "Draft restored locally. Resume links and checklist selections were reset.":
+    "下書きをブラウザー内に復元しました。職務経歴書へのリンクとチェック項目の選択はリセットされました。",
   "Draft copied. Review it before sending.": "下書きをコピーしました。送信前に確認してください。",
   "Could not copy. Select the letter text and copy it manually.":
     "コピーできませんでした。手紙の本文を選択し、手動でコピーしてください。",

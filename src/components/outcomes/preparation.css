@@ -85,3 +85,16 @@
     padding: 1rem;
   }
 }
+
+.preparation-transfer {
+  margin: 1rem 0;
+}
+.preparation-transfer summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.preparation-transfer .button-row > label {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 15rem;
+}
