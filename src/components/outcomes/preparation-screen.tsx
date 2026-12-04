@@ -76,7 +76,13 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     (e: unknown) => {
       if (!live.current) return;
       if (e instanceof ApplicationError && [401, 403].includes(e.status)) {
-        clear();
+        if (owner.current) clear();
+        else {
+          setRecords([]);
+          setRecord(null);
+          setChoices({ data: [], nextCursor: null });
+          setReady(false);
+        }
         owner.current = null;
       }
       setError(
@@ -154,7 +160,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     if (!dictionary) return;
     const parsed = packetInputSchema.safeParse({ ...input, locale });
     if (!parsed.success) {
-      setError(t("Enter a role title and at least 30 characters of job description."));
+      setError(msg("Enter a role title and at least 30 characters of job description."));
       return;
     }
     const result = preparePacket(parsed.data, version, dictionary);
@@ -255,6 +261,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           <label>
             {t("Job description")}
             <textarea
+              aria-label={t("Job description")}
               rows={12}
               maxLength={20000}
               value={input.description}
@@ -265,6 +272,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           <label>
             {t("Confirmed resume version")}
             <select
+              aria-label={t("Confirmed resume version")}
               value={input.resumeVersionId ?? ""}
               disabled={busy || !ready}
               onChange={(e) => {
@@ -277,6 +285,11 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
               }}
             >
               <option value="">{t("Prepare without a resume")}</option>
+              {version && !choices.data.some((choice) => choice.id === version.id) && (
+                <option value={version.id}>
+                  {t("Confirmed version {version}", { version: version.version })}
+                </option>
+              )}
               {choices.data.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.filename} · v{r.version}
@@ -385,6 +398,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           <label>
             {t("Editable cover-letter draft")}
             <textarea
+              aria-label={t("Editable cover-letter draft")}
               rows={12}
               maxLength={12000}
               value={letter}
