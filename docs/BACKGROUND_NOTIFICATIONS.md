@@ -39,9 +39,13 @@ are supported; saving preferences stores the current interface language.
 
 ## Hosted execution
 
-`.github/workflows/production-worker.yml` runs the complete independent worker
-on GitHub-hosted Linux every five minutes, offset from the hour, and on manual
-dispatch. Each process runs for 230 seconds and then uses the normal graceful
+`.github/workflows/production-runtime.yml` requests the complete independent
+worker on GitHub-hosted Linux every five minutes, offset from the hour, and on
+manual dispatch. This replaces the legacy `production-worker.yml` registration,
+which accepted manual runs but produced no native scheduled events during the
+2026-12-04 verification. Renaming/re-registering is a recovery attempt; automatic
+execution remains unverified until a real `schedule` run and stored worker
+presence are observed. Each process runs for 230 seconds and then uses the normal graceful
 shutdown path. This is recurring bounded processing, not an always-on process
 or a guarantee of five-minute latency. GitHub schedules can be delayed/dropped;
 public-repository schedules can be disabled after prolonged inactivity. Inspect

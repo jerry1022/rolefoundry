@@ -1,9 +1,9 @@
-name: Production worker
+name: Production runtime
 on:
   schedule:
-    # Re-register the equivalent schedule with explicit minutes after no
-    # automatic runs were observed; keep twelve offset runs per hour.
-    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+    # A new workflow registration replaces the untriggered legacy schedule.
+    # Keep twelve offset runs per hour and the shared concurrency group.
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
