@@ -28,7 +28,16 @@ jobs:
       - run: npm run theme:check
       - run: npm run worker:demo
       - run: npm run build
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install browser dependencies
+        timeout-minutes: 5
+        run: |
+          # The Azure archive mirror stalled a production-branch run for 20 minutes.
+          # Preserve the runner's package sources and signature checks, but use
+          # Ubuntu's canonical HTTPS archive for this mirror-list entry.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          npx playwright install --with-deps chromium firefox webkit
       - name: Verify built app across Chromium, Firefox and WebKit
         run: E2E_USE_BUILD=true npm run test:e2e
       - run: NEXT_PUBLIC_BASE_PATH=/rolefoundry npm run build:pages
@@ -49,7 +58,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Install identity browser dependencies
+        timeout-minutes: 5
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          npx playwright install --with-deps chromium
       - run: npm run identity:start
       - run: npm run identity:test
       - name: Verify connected interview and career UI
