@@ -1,0 +1,61 @@
+.outcome-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.outcomes-workspace .panel {
+  padding: 1.3rem;
+}
+.outcome-metrics strong {
+  font-size: 2.3rem;
+  color: var(--green);
+}
+.outcome-comparison,
+.outcome-editor {
+  margin: 1.3rem 0;
+}
+.outcome-table {
+  overflow: auto;
+  max-width: 100%;
+}
+.outcome-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.outcome-table td,
+.outcome-table th {
+  padding: 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  min-width: 130px;
+}
+.outcome-records {
+  display: grid;
+  gap: 0.6rem;
+}
+.outcome-records button {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.outcome-editor label {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.outcome-editor select {
+  padding: 0.8rem;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-width: 100%;
+  font: inherit;
+}
+@media (max-width: 760px) {
+  .outcome-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

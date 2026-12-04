@@ -2,6 +2,23 @@ import { z } from "zod";
 import { createBrowserTransport } from "../../platform/browser-http";
 import { packetPageSchema, packetSchema } from "../model";
 import type { PacketClient } from "../ports";
+import type { OutcomeClient } from "../ports";
+import { outcomePageSchema } from "../analytics";
+export function createOutcomeClient(fetcher: typeof fetch = fetch): OutcomeClient {
+  const request = createBrowserTransport(fetcher);
+  return {
+    list: async () => outcomePageSchema.parse((await request("outcomes/applications")).data),
+    edit: async (id, body) =>
+      outcomePageSchema.parse(
+        (
+          await request(`outcomes/applications/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            body,
+          })
+        ).data,
+      ),
+  };
+}
 export function createPacketClient(fetcher: typeof fetch = fetch): PacketClient {
   const request = createBrowserTransport(fetcher);
   return {

@@ -210,6 +210,7 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "accountActivity",
     "analysisTasks",
     "applicationEvents",
+    "applicationOutcomes",
     "applicationPackets",
     "applications",
     "assessmentItems",
