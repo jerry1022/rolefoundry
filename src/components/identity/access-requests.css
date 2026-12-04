@@ -1,0 +1,68 @@
+.access-request-page {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.access-request-form {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+  padding: 1.5rem;
+  min-width: 0;
+}
+.access-request-form input[type="email"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.access-request-form input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.access-request-permission {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  min-height: 44px;
+  padding-block: 0.5rem;
+}
+.access-request-permission input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+.access-request-page .button {
+  white-space: normal;
+}
+.access-request-cards {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.access-request-administration {
+  display: grid;
+  gap: 1rem;
+}
+.access-request-administration > .button {
+  justify-self: start;
+}
+.access-request-card {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.access-request-administration .button {
+  white-space: normal;
+}
+.access-request-confirm {
+  display: grid;
+  gap: 0.8rem;
+}

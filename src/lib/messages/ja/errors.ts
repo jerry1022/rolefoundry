@@ -1,6 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 
 export const errors = {
+  "Too many access requests. Try again later.": "利用申請の回数が多すぎます。しばらくしてから再試行してください。",
   "Invalid archive reference.": "アーカイブ参照が無効です。",
   "Private export storage is temporarily unavailable.":
     "非公開エクスポート用ストレージを一時的に利用できません。",

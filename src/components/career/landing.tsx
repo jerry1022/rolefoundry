@@ -62,6 +62,13 @@ export function CareerLanding({ children }: { children?: ReactNode }) {
               {t("Open my workspace")}
             </Link>
           </p>
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+            <p className="muted">
+              <Link prefetch={false} href="/request-access/">
+                {t("Need an invitation? Request workspace access.")}
+              </Link>
+            </p>
+          )}
         </div>
         <aside className="panel landing-flow" aria-label={t("From a role to your next action")}>
           <p className="eyebrow">{t("ONE ROLE. A CLEAR NEXT STEP.")}</p>

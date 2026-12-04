@@ -1,5 +1,6 @@
 import "server-only";
 import { identityAdminDirectoryHttp } from "./admin-http";
+import { accessRequestsHttp } from "./access-requests-http";
 import { recipientAdminHttp, usageReportHttp } from "../gateway/http";
 import {
   readJsonBody as body,
@@ -32,6 +33,8 @@ const quota = z
 const refund = z.object({ taskId: z.uuid(), reason: z.string().trim().min(1).max(1000) }).strict();
 
 export async function identityHttp(request: Request, action: string[]) {
+  if (action[0] === "access-requests" || (action[0] === "admin" && action[1] === "access-requests"))
+    return accessRequestsHttp(request, action);
   if (action.length === 2 && action[0] === "admin" && action[1] === "ai-recipients")
     return recipientAdminHttp(request);
   if (action.length === 2 && action[0] === "admin" && action[1] === "ai-usage")

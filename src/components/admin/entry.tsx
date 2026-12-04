@@ -14,6 +14,7 @@ import { IdentityAdministration } from "../identity/administration";
 import { createSkillClient, createSkillAdminClient } from "@/modules/skills/adapters/http-client";
 import { createAssessmentAdminClient } from "@/modules/assessment/adapters/http-client";
 import { createIdentityAdminClient } from "@/modules/identity/adapters/admin-client";
+import { createAccessRequestClient } from "@/modules/identity/adapters/access-requests-client";
 import { createImportAdminClient } from "@/modules/ingestion/adapters/http-client";
 import { createFeedAdminClient } from "@/modules/ingestion/adapters/feed-client";
 import { createTaskReplayClient } from "@/modules/operations/adapters/replay-client";
@@ -53,6 +54,7 @@ function PrivateAdminWorkspace() {
     skillAdmin,
     bank,
     identity,
+    accessRequests,
     courseLinks,
     aiRecipients,
     aiUsage,
@@ -71,6 +73,7 @@ function PrivateAdminWorkspace() {
       skillAdmin: createSkillAdminClient(fetcher),
       bank: createAssessmentAdminClient(fetcher),
       identity: createIdentityAdminClient(fetcher),
+      accessRequests: createAccessRequestClient(fetcher),
       courseLinks: createCourseLinkClient(fetcher),
       aiRecipients: createRecipientClient(fetcher),
       aiUsage: createUsageClient(fetcher),
@@ -124,7 +127,7 @@ function PrivateAdminWorkspace() {
             <CourseTranslationAdministration courses={courses} admin={learningAdmin} />
           </AdminSection>
           <AdminSection title={t("Invitations and allowances")}>
-            <IdentityAdministration client={identity} />
+            <IdentityAdministration client={identity} accessRequests={accessRequests} />
           </AdminSection>
           <AdminSection title={t("AI recipients")}>
             <AiRecipientAdministration client={aiRecipients} />

@@ -4,14 +4,18 @@ import type { IdentityAdminClient, InvitationPage, QuotaPage } from "@/modules/i
 import { featureSchema, utcWeekStart, type AnalysisFeature } from "@/modules/identity/core";
 import { ApplicationError } from "@/modules/platform/errors";
 import { useI18n } from "@/lib/i18n";
+import { AccessRequestAdministration } from "./access-requests-admin";
+import type { AccessRequestClient } from "@/modules/identity/access-requests";
 export function IdentityAdministration({
   client,
   onChanged,
   onUnavailable,
+  accessRequests,
 }: {
   client: IdentityAdminClient;
   onChanged?: () => Promise<void>;
   onUnavailable?: () => void;
+  accessRequests?: AccessRequestClient;
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false),
@@ -347,6 +351,9 @@ export function IdentityAdministration({
           </button>
         )}
       </section>
+      {accessRequests && (
+        <AccessRequestAdministration client={accessRequests} onUnavailable={onUnavailable} />
+      )}
     </section>
   );
 }
