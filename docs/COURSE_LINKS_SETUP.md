@@ -59,3 +59,23 @@ npm run identity:test -- tests/identity/course-links.integration.test.ts
 Twelve unit cases exercise address pinning, pre-DNS rejection, mixed/special DNS results, redirect revalidation/loops/limits, status categories, long and unrepresentable `Retry-After`, hung DNS/HEAD deadlines, cancellation, overlapping ticks, policy authority over replacement stores and fair source rotation. Eight integration cases use real PostgREST/PostgreSQL and the production web build: raw/client claim denial and administrator protection, shared host admission across concurrent instances with forged/duplicate result rejection, expired lease reclamation without late overwrite, the real checker/store against an injected HEAD transport with immutable content, discard after withdrawal/retirement/revision, persisted waits and audited recovery, mobile administrator rendering with access-loss clearing, and bounded pagination.
 
 No test contacts a real course provider. Running against a real provider requires its permission and reviewed source records; hosted scheduling, notification ownership and real catalog review remain [release gates](IMPLEMENTATION_AUDIT.md).
+
+## Independent hosted schedule
+
+`.github/workflows/production-course-links.yml` runs the existing one-shot checker every
+20 minutes, separately from task-worker slots and its workflow concurrency group. It uses
+the main-only `production-worker` environment's existing Supabase secrets and the explicit
+environment variable `ROLEFOUNDRY_COURSE_LINK_SOURCES` (a JSON array of reviewed source UUIDs
+and allowed hosts). An absent or empty policy fails the scheduled job visibly; the generic
+CLI and Docker empty-policy guard still remain available for intentional disabled operation.
+
+Configure the environment variable before enabling the workflow. Each run observes at most
+one due URL. PostgreSQL still owns host pauses, leases, the minimum probe interval and the
+24-hour next-check threshold; the schedule does not shorten them. The checker uses only the
+public link and never receives personal resumes, application notes, AI credentials or SMTP
+credentials. Dependency installation runs before service keys enter the checker step.
+
+A workflow dispatch or an operator probe proves only that invocation. Automatic execution
+must be verified from an actual GitHub `schedule` event together with a new stored course
+observation. A successful link response does not replace human editorial review or establish
+that a learner can enroll, has completed the course or has acquired a skill.
