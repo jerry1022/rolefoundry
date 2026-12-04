@@ -53,6 +53,7 @@ describe("career workspace", () => {
       updatedAt: "2026-12-03T00:00:00Z",
     });
     expect(applicationAgenda([a])).toHaveLength(1);
+    expect(applicationAgenda([a])[0].href).toBe(`/applications/?application=${uuid}`);
     expect(
       applicationAgenda([{ ...a, followUps: [{ ...a.followUps[0], completed: true }] }]),
     ).toEqual([]);
@@ -65,6 +66,9 @@ describe("career workspace", () => {
         (r) => r.kind === "source" && r.due === null,
       ),
     ).toBe(true);
+    expect(
+      applicationAgenda([{ ...a, available: false }]).find((r) => r.kind === "source")?.href,
+    ).toBe(`/applications/?application=${uuid}`);
   });
   it("escapes calendar injection and folds multibyte lines within 75 bytes", () => {
     const ics = agendaCalendar(
