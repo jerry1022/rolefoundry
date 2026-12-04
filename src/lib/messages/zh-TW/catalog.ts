@@ -2,6 +2,10 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "This search link is invalid. Showing all published roles.":
+    "搜尋連結無效，目前顯示所有已刊登職缺。",
+  "Your search link contains public filters, not saved roles or private matching results.":
+    "搜尋連結僅包含公開篩選條件，不含私人收藏或個人匹配結果。",
   "Role comparison cards": "職缺比較卡片",
   "Swipe or scroll horizontally to compare roles.": "左右滑動或水平捲動，比較不同職缺。",
   "Not stated by the source": "來源未提供",

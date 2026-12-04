@@ -1,6 +1,10 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "This search link is invalid. Showing all published roles.":
+    "検索リンクが無効なため、公開済みの求人をすべて表示しています。",
+  "Your search link contains public filters, not saved roles or private matching results.":
+    "検索リンクには公開の絞り込み条件のみが含まれ、保存した求人や非公開のマッチング結果は含まれません。",
   "Role comparison cards": "求人比較カード",
   "Swipe or scroll horizontally to compare roles.":
     "左右にスワイプまたは横にスクロールして求人を比較できます。",
