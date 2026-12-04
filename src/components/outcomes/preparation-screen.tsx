@@ -304,7 +304,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           <p className="muted">
             {t("Without a confirmed resume, the packet contains prompts to fill in yourself.")}
           </p>
-          <button className="button" disabled={busy || !dictionary} onClick={preview}>
+          <button className="button primary" disabled={busy || !dictionary} onClick={preview}>
             {t("Build preparation packet")}
           </button>
         </section>
@@ -416,7 +416,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           </fieldset>
           <div className="button-row">
             <button
-              className="button"
+              className="button primary"
               disabled={busy || !ready}
               onClick={() =>
                 void run(async () => {
@@ -467,7 +467,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
             <div className="notice">
               <p>{t("Delete this private packet and its edited letter?")}</p>
               <button
-                className="button"
+                className="button primary"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {

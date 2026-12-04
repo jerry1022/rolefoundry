@@ -14,6 +14,44 @@ import {
 } from "../sharing";
 import type { ShareClient, PublicShareClient } from "../ports";
 import { ApplicationError } from "../../platform/errors";
+import type { FeedbackClient } from "../ports";
+import { feedbackPageSchema, interviewFeedbackRecord, feedbackPracticeResult } from "../feedback";
+export function createFeedbackClient(fetcher: typeof fetch = fetch): FeedbackClient {
+  const request = createBrowserTransport(fetcher);
+  return {
+    list: async () => feedbackPageSchema.parse((await request("outcomes/feedback")).data),
+    create: async (body, idempotencyKey) =>
+      interviewFeedbackRecord.parse(
+        (await request("outcomes/feedback", { method: "POST", body, idempotencyKey })).data,
+      ),
+    edit: async (id, body) =>
+      interviewFeedbackRecord.parse(
+        (await request(`outcomes/feedback/${encodeURIComponent(id)}`, { method: "PATCH", body }))
+          .data,
+      ),
+    practice: async (id, body, idempotencyKey) =>
+      feedbackPracticeResult.parse(
+        (
+          await request(`outcomes/feedback/${encodeURIComponent(id)}/practice`, {
+            method: "POST",
+            body,
+            idempotencyKey,
+          })
+        ).data,
+      ),
+    remove: async (id, expectedRevision) =>
+      z
+        .object({ deleted: z.literal(true) })
+        .parse(
+          (
+            await request(`outcomes/feedback/${encodeURIComponent(id)}`, {
+              method: "DELETE",
+              body: { expectedRevision },
+            })
+          ).data,
+        ),
+  };
+}
 export function createShareClient(fetcher: typeof fetch = fetch): ShareClient {
   const request = createBrowserTransport(fetcher);
   return {

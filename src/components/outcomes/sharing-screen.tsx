@@ -304,7 +304,7 @@ export function SharingScreen({ client, packets, projects }: Props) {
                 ))}
               </fieldset>
               <button
-                className="button"
+                className="button primary"
                 disabled={busy || !draft}
                 onClick={() => {
                   setPreview(true);
@@ -391,7 +391,7 @@ export function SharingScreen({ client, packets, projects }: Props) {
           <div className="button-row">
             {!record ? (
               <button
-                className="button"
+                className="button primary"
                 disabled={busy || !consent || !draft}
                 onClick={() =>
                   void run(async () => {
@@ -419,7 +419,7 @@ export function SharingScreen({ client, packets, projects }: Props) {
             ) : (
               <>
                 <button
-                  className="button"
+                  className="button primary"
                   disabled={busy || !consent || !rotationAvailable}
                   onClick={() =>
                     void run(async () => {
@@ -480,7 +480,7 @@ export function SharingScreen({ client, packets, projects }: Props) {
             <div className="notice">
               <p>{t("Delete this share record and permanently disable its link?")}</p>
               <button
-                className="button"
+                className="button primary"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {

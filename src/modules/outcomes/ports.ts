@@ -3,6 +3,25 @@ import type { OutcomeAttribution, OutcomePage } from "./analytics";
 import type { ProjectPage, PortfolioProject, ProjectEdit, projectCreateSchema } from "./projects";
 import type { z } from "zod";
 import type { ShareInput, SharePage, ShareResult, EvidenceShare, PublicShare } from "./sharing";
+import type {
+  FeedbackPage,
+  InterviewFeedbackInput,
+  InterviewFeedbackEdit,
+  InterviewFeedbackRecord,
+  FeedbackPracticeInput,
+  feedbackPracticeResult,
+} from "./feedback";
+export interface FeedbackClient {
+  list(): Promise<FeedbackPage>;
+  create(input: InterviewFeedbackInput, key: string): Promise<InterviewFeedbackRecord>;
+  edit(id: string, input: InterviewFeedbackEdit): Promise<InterviewFeedbackRecord>;
+  practice(
+    id: string,
+    input: FeedbackPracticeInput,
+    key: string,
+  ): Promise<z.infer<typeof feedbackPracticeResult>>;
+  remove(id: string, expectedRevision: number): Promise<{ deleted: true }>;
+}
 export interface ShareClient {
   list(): Promise<SharePage>;
   create(input: ShareInput, key: string): Promise<ShareResult>;

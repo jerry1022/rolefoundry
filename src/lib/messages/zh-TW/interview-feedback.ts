@@ -1,0 +1,53 @@
+export const interviewFeedback = {
+  "One question is pinned from your recorded notes; other prompts are practice questions.":
+    "其中一道題目固定使用你記錄的原文，其他題目是練習提示。",
+  "Actual interview (my notes)": "實際面試（我的紀錄）",
+  "Practice or self-reflection": "練習或自我回顧",
+  "Open recorded interview notes": "開啟面試紀錄",
+  "Recorded question": "已記錄的問題",
+  "Project and impact": "專案與影響",
+  "Retrieval and grounding": "檢索與依據",
+  "Evaluation and testing": "評估與測試",
+  "Safety and tool use": "安全與工具使用",
+  "Collaboration and decisions": "協作與決策",
+  "Interview feedback loop": "面試回饋循環",
+  "Record a question you encountered, compare your answers and turn the next attempt into focused practice.":
+    "記錄遇到的問題，比較回答，讓下一次嘗試成為有目標的練習。",
+  "These are your own notes, not verified employer feedback. Saving notes or creating practice sends nothing to an employer or AI provider.":
+    "這些是你自己的紀錄，不是經雇主驗證的回饋。儲存紀錄或建立練習，不會傳送給雇主或 AI 供應商。",
+  "Record an interview question": "記錄面試問題",
+  "Record source": "紀錄來源",
+  "Interview date (optional)": "面試日期（選填）",
+  "Question as you recorded it": "你記錄的問題原文",
+  "Your original answer (optional)": "原本的回答（選填）",
+  "Feedback you recorded (optional)": "你記錄的回饋（選填）",
+  "The source question and notes stay fixed. Add later reflection separately, or create a corrected record.":
+    "來源問題與紀錄儲存後會固定保留。後續回顧可另外補充，需要更正原文時請建立新紀錄。",
+  "Enter a role title and the question you recorded.": "請輸入職稱與你記錄的問題。",
+  "Save recorded question": "儲存問題紀錄",
+  "Your recorded questions": "已記錄的問題",
+  "Original recorded answer": "原始回答紀錄",
+  "Original answer not recorded.": "尚未記錄原始回答。",
+  "Recorded feedback": "回饋紀錄",
+  "No feedback recorded.": "尚未記錄回饋。",
+  "Reflection and next action": "回顧與下一步行動",
+  "Next answer draft": "下一次回答草稿",
+  "I reviewed these notes and my next answer.": "我已檢閱這些紀錄與下一次回答。",
+  "Save reflection": "儲存回顧",
+  "Practice this recorded question": "練習這道已記錄的問題",
+  "The selected question stays verbatim in the mock interview. Other questions are practice prompts. Original recorded answers and feedback notes are not copied into the AI request.":
+    "選取的問題會原文保留在模擬面試中，其他題目是練習提示。原始回答與回饋備註不會複製進 AI 請求。",
+  "Practice category": "練習分類",
+  "Practice level": "練習程度",
+  "Request AI feedback inside the linked mock interview under your existing interview consent and allowance. Its report includes practice and course recommendations.":
+    "可在連結的模擬面試中，依既有面試同意與額度要求 AI 回饋，報告會提供練習與課程建議。",
+  "Create linked practice": "建立連結練習",
+  "Compare linked practice answers": "比較連結練習的回答",
+  "Open linked mock interview": "開啟連結的模擬面試",
+  "No practice answer saved yet.": "尚未儲存練習回答。",
+  "AI review of this practice answer": "這份練習回答的 AI 回饋",
+  "No AI review saved for this practice yet.": "這份練習尚無已儲存的 AI 回饋。",
+  "Delete feedback record": "刪除回饋紀錄",
+  "Delete these notes and all linked practice sessions, answers and reports?":
+    "要刪除此紀錄，以及所有連結的練習面試、回答與報告嗎？",
+};

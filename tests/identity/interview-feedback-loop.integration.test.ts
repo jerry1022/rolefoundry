@@ -1,0 +1,294 @@
+import { beforeAll, afterAll, it, expect } from "vitest";
+import { chromium, expect as webExpect } from "@playwright/test";
+import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import {
+  interviewFeedbackRecord,
+  feedbackPracticeResult,
+  feedbackPageSchema,
+} from "../../src/modules/outcomes/feedback";
+import { sessionSchema, type InterviewSession } from "../../src/modules/interview/model";
+import { sessionQuestions } from "../../src/modules/interview/questions";
+let stack: LocalFixtures,
+  owner: LocalMember,
+  other: LocalMember,
+  recordId: string,
+  sessionId: string;
+const source = {
+  title: "Authored feedback role",
+  company: "Synthetic employer",
+  question: "Which failure cases would you measure before releasing this AI change?",
+  originalAnswer: "Private original answer, recorded in an authored fixture.",
+  feedback: "Private interviewer-note fixture, not an actual employer statement.",
+  interviewDate: "2026-12-03",
+  origin: "practice",
+};
+const key = crypto.randomUUID();
+beforeAll(async () => {
+  stack = await LocalFixtures.open();
+  owner = await stack.member();
+  other = await stack.member();
+});
+afterAll(async () => {
+  await stack?.close();
+});
+async function practice(id = recordId, user = owner, requestKey = crypto.randomUUID()) {
+  return stack.request(
+    `outcomes/feedback/${id}/practice`,
+    user,
+    "POST",
+    { expectedRevision: 1, questionId: "evaluation", locale: "en", level: "mid", weeklyHours: 1 },
+    { "Idempotency-Key": requestKey },
+  );
+}
+it("stores immutable owner-reported source notes and isolates editable reflections", async () => {
+  expect((await stack.request("outcomes/feedback")).status).toBe(401);
+  const create = await stack.request("outcomes/feedback", owner, "POST", source, {
+    "Idempotency-Key": key,
+  });
+  expect(create.status).toBe(201);
+  const record = interviewFeedbackRecord.parse((await create.json()).data);
+  recordId = record.id;
+  expect(record.origin).toBe("practice");
+  const repeated = await stack.request("outcomes/feedback", owner, "POST", source, {
+    "Idempotency-Key": key,
+  });
+  expect((await repeated.json()).data.id).toBe(recordId);
+  expect(
+    (
+      await stack.request(
+        "outcomes/feedback",
+        owner,
+        "POST",
+        { ...source, question: "A changed question" },
+        { "Idempotency-Key": key },
+      )
+    ).status,
+  ).toBe(409);
+  const otherList = await stack.request("outcomes/feedback", other);
+  expect((await otherList.json()).data.data).toEqual([]);
+  const edit = {
+    expectedRevision: 1,
+    reflection: "Own reflection",
+    nextAnswer: "A revised draft",
+    reviewed: true,
+  };
+  expect((await stack.request(`outcomes/feedback/${recordId}`, other, "PATCH", edit)).status).toBe(
+    404,
+  );
+  expect((await owner.client.from("interview_feedback").select("*")).error).not.toBeNull();
+  await expect(
+    stack.sql.query("update public.interview_feedback set question='Changed source' where id=$1", [
+      recordId,
+    ]),
+  ).rejects.toThrow("RF_CONFLICT");
+});
+it("creates exactly one linked practice, pins the actual question and sends no analysis task", async () => {
+  expect((await practice(recordId, other)).status).toBe(404);
+  const requestKey = crypto.randomUUID(),
+    response = await practice(recordId, owner, requestKey);
+  expect(response.status).toBe(201);
+  const result = feedbackPracticeResult.parse((await response.json()).data);
+  sessionId = result.sessionId;
+  const repeated = await practice(recordId, owner, requestKey);
+  expect((await repeated.json()).data.sessionId).toBe(sessionId);
+  const loaded = await stack.request(`interviews/${sessionId}`, owner);
+  const session = sessionSchema.parse((await loaded.json()).data);
+  expect(session.feedback_ref).toBe(recordId);
+  expect(session.feedback_origin).toBe("practice");
+  expect(sessionQuestions(session).find((q) => q.id === "evaluation")?.prompt).toBe(
+    source.question,
+  );
+  expect(session.role_context).not.toContain(source.feedback);
+  expect(session.role_context).not.toContain(source.originalAnswer);
+  expect(session.answers).toEqual({});
+  const tasks = await stack.sql.query(
+    "select count(*) from public.identity_tasks where user_id=$1",
+    [owner.id],
+  );
+  expect(Number(tasks.rows[0].count)).toBe(0);
+  const coach = await stack.privileged.rpc("interview_coach_claim", {
+    p_id: sessionId,
+    p_owner: owner.id,
+    p_revision: 1,
+    p_kind: "questions",
+    p_question: "evaluation",
+  });
+  expect(coach.error?.message).toBe("RF_CONFLICT");
+  const edit = {
+    expectedRevision: 1,
+    reflection: "Own reflection",
+    nextAnswer: "A revised draft",
+    reviewed: true,
+  };
+  expect((await stack.request(`outcomes/feedback/${recordId}`, owner, "PATCH", edit)).status).toBe(
+    200,
+  );
+  expect((await stack.request(`outcomes/feedback/${recordId}`, owner, "PATCH", edit)).status).toBe(
+    409,
+  );
+});
+it("preserves literal source provenance across ordinary same/alternate retakes and exposes answer evidence", async () => {
+  const answer = "I would freeze a held-out set, compare a baseline and record failed cases.";
+  expect(
+    (
+      await stack.request(`interviews/${sessionId}/answers`, owner, "PATCH", {
+        expectedRevision: 1,
+        answers: { evaluation: answer },
+      })
+    ).status,
+  ).toBe(200);
+  // Authored completed report fixture exercises retakes; no external model call is claimed.
+  const report = {
+    feedback: {
+      reviews: [
+        {
+          answerRef: "evaluation",
+          quote: "freeze a held-out set",
+          strength: "Authored observation",
+          improvement: "Authored improvement",
+          practice: "Authored practice",
+        },
+      ],
+    },
+    courses: [],
+    plan: [],
+    provider: "authored-local-fixture",
+    model: "no-external-call",
+    templateVersion: "interview-report-v1",
+    generatedAt: new Date().toISOString(),
+  };
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2 where id=$1",
+    [sessionId, report],
+  );
+  for (const retakeMode of ["same", "alternate"]) {
+    const response = await stack.request(
+      "interviews",
+      owner,
+      "POST",
+      {
+        locale: "en",
+        level: "mid",
+        weeklyHours: 1,
+        retakeOf: sessionId,
+        retakeMode,
+        roleContext: `${source.title} · ${source.company}`,
+      },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(response.status).toBe(201);
+    const session = sessionSchema.parse((await response.json()).data);
+    expect(session.feedback_ref).toBe(recordId);
+    expect(sessionQuestions(session).find((q) => q.id === "evaluation")?.prompt).toBe(
+      source.question,
+    );
+  }
+  const list = await stack.request("outcomes/feedback", owner);
+  const page = feedbackPageSchema.parse((await list.json()).data);
+  const record = page.data.find((r) => r.id === recordId)!;
+  expect(record.practices).toHaveLength(3);
+  expect(record.practices.find((p) => p.id === sessionId)?.answer).toBe(answer);
+  expect(record.practices.find((p) => p.id === sessionId)?.reviews[0].quote).toBe(
+    "freeze a held-out set",
+  );
+  const exported = await stack.sql.query("select public.account_export_snapshot($1) as payload", [
+    owner.id,
+  ]);
+  expect(
+    exported.rows[0].payload.data.interviewFeedback.some((r: { id: string }) => r.id === recordId),
+  ).toBe(true);
+});
+it("runs mobile record/reflection/reload and opens the recorded question directly in practice", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(`${stack.origin}/feedback/?record=${recordId}`);
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(page.getByRole("heading", { name: "面試回饋循環", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "面接の振り返り", exact: true }),
+    ).toBeVisible();
+    await webExpect(page.locator("blockquote").first()).toHaveText(source.question);
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await page
+      .getByLabel("Next answer draft", { exact: true })
+      .fill("Authored improved answer draft for the next attempt.");
+    const saved = page.waitForResponse(
+      (r) =>
+        r.status() === 200 &&
+        r.request().method() === "PATCH" &&
+        r.url().includes("/outcomes/feedback/"),
+    );
+    await page.getByRole("button", { name: "Save reflection", exact: true }).click();
+    await saved;
+    await page.reload();
+    await webExpect(page.getByLabel("Next answer draft", { exact: true })).toHaveValue(
+      "Authored improved answer draft for the next attempt.",
+    );
+    const created = page.waitForResponse(
+      (r) =>
+        r.status() === 201 && r.request().method() === "POST" && r.url().includes("/practice/"),
+    );
+    await page.getByRole("button", { name: "Create linked practice", exact: true }).click();
+    const createdId = (await (await created).json()).data.sessionId;
+    const link = page.locator(`a[href="/interviews/?session=${createdId}"]`);
+    await webExpect(link).toBeVisible();
+    await link.click();
+    await webExpect(
+      page.getByRole("heading", { name: source.question, exact: true }),
+    ).toBeVisible();
+    await webExpect(page.getByText("Recorded question", { exact: true })).toBeVisible();
+    await webExpect(
+      page.getByRole("button", { name: "Create questions for this role", exact: true }),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("deletes source notes and every linked practice/report, including retakes, without request resurrection", async () => {
+  expect(
+    (await stack.request(`outcomes/feedback/${recordId}`, other, "DELETE", { expectedRevision: 3 }))
+      .status,
+  ).toBe(404);
+  const before = await stack.sql.query(
+    "select revision from public.interview_feedback where id=$1",
+    [recordId],
+  );
+  const revision = before.rows[0].revision;
+  expect(
+    (
+      await stack.request(`outcomes/feedback/${recordId}`, owner, "DELETE", {
+        expectedRevision: revision,
+      })
+    ).status,
+  ).toBe(200);
+  expect((await stack.request(`interviews/${sessionId}`, owner)).status).toBe(404);
+  const remaining = await stack.sql.query(
+    "select count(*) from public.interview_sessions where feedback_ref=$1",
+    [recordId],
+  );
+  expect(Number(remaining.rows[0].count)).toBe(0);
+  expect(
+    (await stack.request("outcomes/feedback", owner, "POST", source, { "Idempotency-Key": key }))
+      .status,
+  ).toBe(404);
+});
