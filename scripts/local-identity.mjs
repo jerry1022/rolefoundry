@@ -1,3 +1,4 @@
+import { startupDiagnostic } from "./startup-diagnostic.mjs";
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 
@@ -32,8 +33,15 @@ if (action === "start") {
     "no",
   ]);
   await writeFile(".local/identity-start.log", result.stdout + result.stderr, { mode: 0o600 });
-  if (result.code)
+  if (result.code) {
+    console.error(
+      JSON.stringify({
+        event: "identity.start_failed",
+        ...startupDiagnostic(result.stdout + result.stderr),
+      }),
+    );
     throw new Error("Local identity startup failed. Inspect .local/identity-start.log privately.");
+  }
   const status = await command(cli, ["status", "--output", "json"]);
   if (status.code) throw new Error("Local identity status is unavailable.");
   const env = JSON.parse(status.stdout);
