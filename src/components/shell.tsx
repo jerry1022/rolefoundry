@@ -50,6 +50,7 @@ const navigation = [
   { href: "/resume/", label: msg("Resume studio"), icon: FileText },
   { href: "/applications/", label: msg("Applications"), icon: BriefcaseBusiness },
   { href: "/prepare/", label: msg("Application preparation"), icon: FileText },
+  { href: "/outcomes/", label: msg("Application outcomes"), icon: BriefcaseBusiness },
   { href: "/dictionary/", label: msg("Skill dictionary"), icon: Network },
   { href: "/account/", label: msg("Account & privacy"), icon: ShieldCheck },
 ];

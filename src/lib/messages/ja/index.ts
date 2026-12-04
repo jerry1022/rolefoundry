@@ -1,3 +1,4 @@
+import { outcomeAnalytics } from "./outcome-analytics";
 import { outcomes } from "./outcomes";
 import { career } from "./career";
 import { interview } from "./interview";
@@ -27,6 +28,7 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const jaSections = {
+  outcomeAnalytics,
   outcomes,
   career,
   interview,

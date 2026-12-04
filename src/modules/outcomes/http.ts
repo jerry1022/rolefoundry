@@ -5,6 +5,7 @@ import { safeDatabaseError } from "../platform/database-errors";
 import { ApplicationError } from "../platform/errors";
 import { errorResponse, privateHeaders, readJsonBody, requireSameOrigin } from "../platform/http";
 import { packetInputSchema, packetEditSchema, packetSchema, packetPageSchema } from "./model";
+import { outcomePageSchema, attributionSchema } from "./analytics";
 
 export async function outcomesHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
@@ -23,6 +24,19 @@ export async function outcomesHttp(request: Request, action: string[]) {
       if (error) throw safeDatabaseError(error);
       return data;
     };
+    if (action.join("/") === "applications" && request.method === "GET")
+      return send(outcomePageSchema.parse(await rpc("application_outcomes")));
+    if (action.length === 2 && action[0] === "applications" && request.method === "PATCH") {
+      const id = z.uuid().safeParse(action[1]);
+      if (!id.success)
+        throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+      const input = await readJsonBody(request, attributionSchema, 4096);
+      return send(
+        outcomePageSchema.parse(
+          await rpc("application_outcome_edit", { p_id: id.data, p_data: input }),
+        ),
+      );
+    }
     if (action.join("/") === "packets") {
       if (request.method === "GET")
         return send(packetPageSchema.parse(await rpc("application_packet_list")));
