@@ -11,6 +11,7 @@ import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
 import { ApplicationEditor } from "./application-editor";
+import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
 import { EventHistory } from "./event-history";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
@@ -445,6 +446,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 onMoreResumes={() => void moreResumes()}
                 onSave={(input) => mutate(() => client.edit(record.id, input))}
               />
+              <RecruiterMessageDraft record={record} busy={busy} />
               <FollowUps
                 record={record}
                 busy={busy}

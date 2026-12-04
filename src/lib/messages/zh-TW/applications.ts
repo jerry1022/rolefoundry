@@ -25,4 +25,29 @@ export const applications = {
   "Download an open reminder to import into your calendar. The file includes its title, company and due time; later edits do not sync.":
     "下載未完成的提醒並匯入行事曆。檔案包含提醒標題、公司與到期時間；之後的修改不會同步。",
   "Download calendar reminder": "下載行事曆提醒",
+  "Recruiter message draft": "招募聯絡訊息草稿",
+  "Create an editable inquiry or follow-up from the saved role and your reported stage. Private notes and resume content are excluded. Editing stays in this tab; sending is up to you.":
+    "依已儲存的職缺與你回報的階段，建立可編輯的詢問或跟進訊息。私人筆記與履歷內容不會帶入；編輯保留在此分頁，由你自行送出。",
+  "Message language": "訊息語言",
+  "Creating a new draft replaces the edited subject and message below.":
+    "建立新草稿會替換下方已編輯的主旨與訊息。",
+  "Replace message draft": "替換訊息草稿",
+  "Create message draft": "建立訊息草稿",
+  "New message drafts are available for preparation, applied and interview stages.":
+    "準備中、已投遞與面試中階段可建立新訊息草稿。",
+  "The reported application stage changed. Review this message before using it; your edits were retained.":
+    "回報的申請階段已變更，使用前請重新核對訊息；你的編輯已保留。",
+  "Verify the names, facts and recipient before using this draft.":
+    "使用草稿前，請核對姓名、事實與收件對象。",
+  "Message subject": "訊息主旨",
+  "Recruiter message": "招募聯絡訊息",
+  "Replace the name placeholder in the message before using it.":
+    "使用前，請替換訊息中的姓名佔位文字。",
+  "Copy message": "複製訊息",
+  "Download message draft": "下載訊息草稿",
+  "Clear message draft": "清除訊息草稿",
+  "Message copied. Review the recipient and text before sending it yourself.":
+    "已複製訊息。自行送出前，請核對收件對象與文字。",
+  "Could not copy. Select the message text and copy it manually.":
+    "無法複製。請選取訊息文字後手動複製。",
 } satisfies Messages;

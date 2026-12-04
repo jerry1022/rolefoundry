@@ -69,3 +69,7 @@ npm run identity:test
 ```
 
 Tests use actual local Auth/PostgREST/PostgreSQL, the production Next server, Node resume workers and Chromium with an Asia/Taipei browser timezone. Authored test content and ignored screenshots are not real applications, employers or user data. They do not establish hosted operations, external submission confirmation or hiring outcomes. See the [complete implementation audit](IMPLEMENTATION_AUDIT.md) for remaining modules and release gates.
+
+The selected record also provides [local recruiter message drafts](RECRUITER_MESSAGES.md)
+for preparation, application follow-up and interview-process questions. Draft creation,
+editing, copying and downloading do not change a reported stage or send a message.
