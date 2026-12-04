@@ -1,7 +1,7 @@
 "use client";
 import "./styles.css";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useI18n, msg } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
@@ -19,6 +19,27 @@ import { skillLabels, type Skill } from "@/modules/skills/catalog";
 import { InterviewGrowth } from "../interview/growth";
 import type { LearningPlan } from "@/modules/learning/model";
 import { NotificationSettings } from "../notifications/settings";
+import { ApplicationError } from "@/modules/platform/errors";
+import {
+  dailySnapshotSchema,
+  dailySuggestions,
+  selectDailyActions,
+  type DailySnapshot,
+  type DailyKind,
+} from "@/modules/outcomes/daily";
+const dailyLabels: Record<DailyKind, string> = {
+  "packet-source": msg("Verify the opening for your saved preparation"),
+  "packet-evidence": msg("Check the evidence in your preparation"),
+  "packet-letter": msg("Personalize your saved cover letter"),
+  "packet-destination": msg("Confirm where to submit your application"),
+  "project-baseline": msg("Work on your project's baseline"),
+  "project-evaluation": msg("Test your project and record failures"),
+  "project-readme": msg("Explain your project in its README"),
+  "feedback-review": msg("Reflect on your recorded interview feedback"),
+  "feedback-draft": msg("Draft a stronger answer to your recorded question"),
+  "radar-setup": msg("Choose constraints for your job radar"),
+  "radar-review": msg("Review your job radar for new openings"),
+};
 
 const apps = createApplicationClient(),
   profile = createHttpProfileClient(),
@@ -39,36 +60,64 @@ export function CareerCenter() {
   const [selected, setSelected] = useState<Skill>("rag");
   const [notification, setNotification] = useState("");
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
+  const [daily, setDaily] = useState<DailySnapshot | null>(null),
+    [dailyMinutes, setDailyMinutes] = useState(30);
+  const generation = useRef(0);
   const refresh = useCallback(async () => {
     if (!connected) {
       setBusy(false);
       return;
     }
+    const stamp = ++generation.current;
+    // Clear the prior snapshot before requests: a failed refresh must not retain private activity.
     setBusy(true);
+    setApplications([]);
+    setSessions([]);
+    setEvidence([]);
+    setPlans([]);
+    setChanged(new Set());
+    setDaily(null);
+    setErrors([]);
     const failures: string[] = [];
+    let denied = false,
+      ownerId: string | null = null;
+    let records: Application[] = [],
+      interviews: InterviewSession[] = [],
+      observations: CapabilityEvidence[] = [],
+      history: typeof plans = [],
+      updates = new Set<string>(),
+      snapshot: DailySnapshot | null = null;
+    const ownerMatches = (id: string) => {
+      if (ownerId && ownerId !== id) denied = true;
+      ownerId = id;
+    };
+    const failed = (e: unknown, message: string) => {
+      if (e instanceof ApplicationError && [401, 403].includes(e.status)) denied = true;
+      failures.push(message);
+    };
     await Promise.allSettled([
       (async () => {
         try {
           let cursor: string | undefined;
-          const records: Application[] = [];
+          const cursors = new Set<string>();
           do {
             const page = await apps.list(cursor);
+            ownerMatches(page.ownerId);
             records.push(...page.data);
             cursor = page.nextCursor ?? undefined;
+            if (cursor && cursors.has(cursor)) throw Error("repeated cursor");
+            if (cursor) cursors.add(cursor);
           } while (cursor && records.length < 500);
-          setApplications(records);
           if (cursor) failures.push(msg("More records are available in the full workspace."));
           if (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true") {
             const results = await Promise.allSettled(
               records.slice(0, 30).map(async (a) => ({ a, job: await catalog.find(a.jobId) })),
             );
-            setChanged(
-              new Set(
-                results.flatMap((r) =>
-                  r.status === "fulfilled" && r.value.job.versionId !== r.value.a.jobVersionId
-                    ? [r.value.a.jobId]
-                    : [],
-                ),
+            updates = new Set(
+              results.flatMap((r) =>
+                r.status === "fulfilled" && r.value.job.versionId !== r.value.a.jobVersionId
+                  ? [r.value.a.jobId]
+                  : [],
               ),
             );
             if (results.some((r) => r.status === "rejected") || records.length > 30)
@@ -78,59 +127,101 @@ export function CareerCenter() {
                 ),
               );
           }
-        } catch {
-          failures.push(msg("Application reminders could not be loaded."));
+        } catch (e) {
+          records = [];
+          failed(e, msg("Application reminders could not be loaded."));
         }
       })(),
       (async () => {
         try {
-          setSessions(
-            z.object({ sessions: z.array(sessionSchema) }).parse((await request("interviews")).data)
-              .sessions,
-          );
-        } catch {
-          failures.push(msg("Interview activity could not be loaded."));
+          interviews = z
+            .object({ sessions: z.array(sessionSchema) })
+            .parse((await request("interviews")).data).sessions;
+        } catch (e) {
+          failed(e, msg("Interview activity could not be loaded."));
         }
       })(),
       (async () => {
         try {
-          const records: CapabilityEvidence[] = [];
           let cursor: string | undefined;
+          const cursors = new Set<string>();
           do {
             const page = await profile.list({ limit: 100, ...(cursor ? { cursor } : {}) });
-            records.push(...page.data);
+            observations.push(...page.data);
             cursor = page.nextCursor ?? undefined;
-          } while (cursor && records.length < 500);
-          setEvidence(records);
+            if (cursor && cursors.has(cursor)) throw Error("repeated cursor");
+            if (cursor) cursors.add(cursor);
+          } while (cursor && observations.length < 500);
           if (cursor) failures.push(msg("More records are available in the full workspace."));
-        } catch {
-          failures.push(msg("Skill evidence could not be loaded."));
+        } catch (e) {
+          observations = [];
+          failed(e, msg("Skill evidence could not be loaded."));
         }
       })(),
       (async () => {
         try {
-          const history = await learning.list();
-          setPlans(history.data);
-          if (history.nextCursor)
+          const page = await learning.list();
+          history = page.data;
+          if (page.nextCursor)
             failures.push(msg("More records are available in the full workspace."));
-        } catch {
-          failures.push(msg("Learning activity could not be loaded."));
+        } catch (e) {
+          failed(e, msg("Learning activity could not be loaded."));
+        }
+      })(),
+      (async () => {
+        try {
+          snapshot = dailySnapshotSchema.parse((await request("outcomes/daily/")).data);
+          ownerMatches(snapshot.ownerId);
+        } catch (e) {
+          failed(e, msg("Saved preparation, project and feedback actions could not be loaded."));
         }
       })(),
     ]);
-    setErrors([...new Set(failures)]);
+    if (stamp !== generation.current) return;
+    if (denied)
+      setErrors([
+        msg("Your account changed or signed out. Sign in and refresh your private activity."),
+      ]);
+    else {
+      setApplications(records);
+      setSessions(interviews);
+      setEvidence(observations);
+      setPlans(history);
+      setChanged(updates);
+      setDaily(snapshot);
+      setErrors([...new Set(failures)]);
+    }
     setBusy(false);
   }, [connected]);
   useEffect(() => {
     void refresh();
+    return () => {
+      generation.current++;
+    };
   }, [refresh]);
   const agenda = applicationAgenda(applications, changed);
   const practice = nextPracticeActions(sessions, Date.now());
   const activePlan = plans.find((p) => p.status === "succeeded");
-  const actions = [
+  const candidates = [
     ...agenda
       .filter((a) => a.due && Date.parse(a.due) <= Date.now() + 86400000)
-      .map((a) => ({ key: a.id, label: a.title, detail: a.detail, href: a.href })),
+      .map((a) => ({
+        key: a.id,
+        label: a.title,
+        detail: a.detail,
+        href: a.href,
+        minutes: 10,
+        priority: 0,
+        order: Date.parse(a.due!),
+        category: "followup",
+      })),
+    ...(daily
+      ? dailySuggestions(daily, Date.now()).map((a) => ({
+          ...a,
+          label: t(dailyLabels[a.kind]),
+          category: a.kind.split("-")[0],
+        }))
+      : []),
     ...practice.map((a) => ({
       key: a.session.id + ":" + a.kind + ":" + (a.index ?? 0),
       label: t(
@@ -142,18 +233,27 @@ export function CareerCenter() {
       ),
       detail: fmt.date(a.session.created_at),
       href: `/interviews/?session=${a.session.id}`,
+      minutes: a.kind === "report" ? 5 : 20,
+      priority: 40,
+      order: Date.parse(a.session.created_at),
+      category: "practice",
     })),
-    ...(activePlan
+    ...(activePlan && daily?.weeklyHours !== 0
       ? [
           {
             key: "learning",
             label: t("Learning path"),
             detail: t("Continue your saved learning plan."),
             href: "/learning/",
+            minutes: 20,
+            priority: 60,
+            order: 0,
+            category: "learning",
           },
         ]
       : []),
-  ].slice(0, 3);
+  ];
+  const actions = selectDailyActions(candidates, dailyMinutes);
   const selectedEvidence = evidence.filter((e) =>
     (e.canonicalSkills ?? e.skills).includes(selected),
   );
@@ -237,6 +337,34 @@ export function CareerCenter() {
       </section>
       <section className="panel">
         <h2>{t("Today's three actions")}</h2>
+        <p>
+          {t(
+            "Choose time you have today. These estimates suggest small next steps; they do not complete work or send applications.",
+          )}
+        </p>
+        <label className="daily-time">
+          {t("Available time today")}
+          <select
+            className="text-input"
+            aria-label={t("Available time today")}
+            value={dailyMinutes}
+            onChange={(event) => setDailyMinutes(Number(event.target.value))}
+          >
+            {[15, 30, 60].map((minutes) => (
+              <option value={minutes} key={minutes}>
+                {t("{minutes} minutes", { minutes })}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!busy && actions.length > 0 && (
+          <p>
+            {t("{count} steps · about {minutes} minutes", {
+              count: actions.length,
+              minutes: actions.reduce((n, a) => n + a.minutes, 0),
+            })}
+          </p>
+        )}
         {actions.length ? (
           <ol className="career-actions">
             {actions.map((a) => (
@@ -245,6 +373,7 @@ export function CareerCenter() {
                   {a.label}
                 </Link>
                 <p>{a.detail}</p>
+                <small>{t("About {minutes} minutes", { minutes: a.minutes })}</small>
               </li>
             ))}
           </ol>
@@ -256,6 +385,9 @@ export function CareerCenter() {
           </p>
         )}
         <div className="career-links">
+          <Link prefetch={false} className="button secondary" href="/radar/">
+            {t("Personal job radar")}
+          </Link>
           <Link prefetch={false} className="button secondary" href="/jobs/">
             {t("Discover roles")}
           </Link>

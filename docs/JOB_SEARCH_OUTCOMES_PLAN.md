@@ -30,16 +30,20 @@ application submission, public-sharing consent or automatic scheduling.
 ## Continuing autonomous improvements
 
 The user authorized further improvements focused on acquisition and job-search outcomes.
-The weekly remaining-allowance stop point is 40%; the account percentage is not exposed by
-available tools, and a read-only account rate-limit request timed out. A user clarification
-is pending; do not substitute this goal's token counter for the weekly allowance.
+The weekly remaining-allowance stop point is 40%. The official app-server
+`account/rateLimits/read` request works through a task-owned stdio process; its 10080-minute
+window showed 94% remaining at 2026-12-04T12:24:22Z. Recheck periodically with the ignored
+`.local/check-weekly.mjs`; do not substitute this goal's token counter for weekly allowance.
 
 1. Personal job radar: implement `/radar/`, explicit saved constraints, explained shortlist,
    truthful salary/geography uncertainty, bounded multi-page catalog scan and owner privacy.
-   Implementation and focused local verification are underway; release is not yet claimed.
-2. Audit the existing Resume studio against the promised role-specific downloadable resume
-   journey before deciding which actual gaps to implement.
-3. Extend the existing Career command center's daily actions to include useful new packet,
-   project and feedback steps; avoid duplicating its current reminders and practice actions.
+   PR 85 passed all three CI jobs; production migration is being applied before merge and browser verification.
+2. Resume studio already supports role-specific, fact-preserving proposals and fixed PDF
+   exports. Editable DOCX export is a real remaining gap, deferred while the documents
+   skill's required bundled rendering environment is unavailable; no implementation is claimed.
+3. Extended the existing Career command center with time-bounded packet, project, feedback
+   and radar actions; implemented exact-record links and failed-refresh privacy protection.
+   355 unit tests and 13 focused integration cases passed (daily three rerun after fixture
+   corrections). Full release CI and production verification remain pending.
 4. Improve the anonymous first-use path and evidence-grounded public job entry points.
 5. Continue investigating native scheduling without counting manual dispatch as automatic proof.

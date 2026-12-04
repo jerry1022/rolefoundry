@@ -88,6 +88,17 @@ test("command center renders private actions, calendar and a keyboard-selectable
         },
       };
     if (path.includes("/learning-plans")) json = { data: [], nextCursor: null };
+    if (path.includes("/outcomes/daily"))
+      json = {
+        data: {
+          ownerId: id,
+          weeklyHours: 5,
+          packets: [],
+          projects: [],
+          feedback: [],
+          radar: { hasPreferences: false, lastReviewedAt: null },
+        },
+      };
     await route.fulfill({ json });
   });
   await page.goto("/workspace/");
