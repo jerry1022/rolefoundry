@@ -71,6 +71,8 @@ jobs:
           npx playwright install --with-deps chromium
       - run: npm run identity:start
       - run: npm run identity:test
+      - name: Verify public hero streams before a delayed catalog
+        run: npm run home:streaming:test
       - name: Verify connected interview and career UI
         run: ROLEFOUNDRY_IDENTITY_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/interview-connected.spec.ts tests/e2e/interview-coaching.spec.ts tests/e2e/interview-retakes.spec.ts tests/e2e/career-connected.spec.ts --project chromium
       - name: Verify private scrape, firing and resolved monitoring pipeline

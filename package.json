@@ -39,7 +39,8 @@
     "theme:generate": "node scripts/generate-dark-theme.mjs",
     "theme:check": "node scripts/generate-dark-theme.mjs --check",
     "gateway:calibrate": "node --import tsx apps/gateway-eval/src/calibrate.ts",
-    "gateway:skills": "node --import tsx apps/gateway-eval/src/skills.ts"
+    "gateway:skills": "node --import tsx apps/gateway-eval/src/skills.ts",
+    "home:streaming:test": "node scripts/check-home-streaming.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
