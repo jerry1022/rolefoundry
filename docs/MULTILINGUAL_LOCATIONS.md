@@ -2,6 +2,8 @@
 
 The catalog's **Location** filter and personal radar recognize a small curated dictionary of English, Chinese and Japanese place names. For example, the Traditional Chinese and Japanese names for Singapore match a source location of `Singapore (Hybrid)`; the Traditional Chinese and Japanese names for Seoul match `Seoul`. The original source location remains visible.
 
+The migration coordinates with catalog writers and advances the catalog revision, so an old pagination cursor must restart rather than mixing search semantics.
+
 Aliases live in `src/modules/jobs/location-aliases.json`. The database migration contains the same bounded payload, with an equality test preventing drift. Integration tests exercise PostgreSQL's actual Unicode normalization and catalog results, including non-Latin names and fullwidth English input. A future dictionary change needs a new migration as well as a JSON update.
 
 Known names match complete phrases: `US` recognizes `United States` but excludes `Australia`, `Russia` and `Austin`. Cities and countries are separate groups: searching for Japan does not infer Japan from a source saying only Tokyo. Korea alone is ambiguous and is not an alias for South Korea. Unknown names retain the catalog's existing substring search and the radar's existing phrase search. General keyword search is unchanged.

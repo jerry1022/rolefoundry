@@ -1,3 +1,5 @@
+-- Coordinate with catalog writers; invalidate old pagination snapshots after search semantics change.
+select pg_advisory_xact_lock(hashtextextended('catalog:write',0));
 -- Synonyms for explicit location filters. No hierarchy or eligibility inference.
 -- Alias payload matches src/modules/jobs/location-aliases.json (covered by parity tests).
 create function public.catalog_location_matches(p_location text,p_preference text) returns boolean
@@ -41,3 +43,5 @@ begin
  into v_data,v_last,v_more,v_counts;
  return jsonb_build_object('data',v_data,'lastId',case when v_more then v_last end,'revision',v_revision,'counts',v_counts);
 end $$;
+
+update public.catalog_state set revision=revision+1 where singleton;
