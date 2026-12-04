@@ -431,7 +431,8 @@ function ProjectEditor({
         />
       </label>
       <p className="muted">
-        {t("Saving a URL records your reference; it does not verify the project or publish it.")}
+        {t("Saving a URL records your reference; it does not verify the project or publish it.")}{" "}
+        {t("Updating shared project evidence or progress revokes its existing share links.")}
       </p>
       <div className="button-row">
         <button

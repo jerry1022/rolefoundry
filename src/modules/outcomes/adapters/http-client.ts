@@ -6,6 +6,77 @@ import type { OutcomeClient } from "../ports";
 import { outcomePageSchema } from "../analytics";
 import type { ProjectClient } from "../ports";
 import { projectPageSchema, portfolioProjectSchema } from "../projects";
+import {
+  evidenceShareSchema,
+  sharePageSchema,
+  shareResultSchema,
+  publicShareSchema,
+} from "../sharing";
+import type { ShareClient, PublicShareClient } from "../ports";
+import { ApplicationError } from "../../platform/errors";
+export function createShareClient(fetcher: typeof fetch = fetch): ShareClient {
+  const request = createBrowserTransport(fetcher);
+  return {
+    list: async () => sharePageSchema.parse((await request("outcomes/shares")).data),
+    create: async (body, idempotencyKey) =>
+      shareResultSchema.parse(
+        (await request("outcomes/shares", { method: "POST", body, idempotencyKey })).data,
+      ),
+    rotate: async (id, expectedRevision) =>
+      shareResultSchema.parse(
+        (
+          await request(`outcomes/shares/${encodeURIComponent(id)}/rotate`, {
+            method: "POST",
+            body: { expectedRevision, publishConsent: true },
+          })
+        ).data,
+      ),
+    revoke: async (id, expectedRevision) =>
+      evidenceShareSchema.parse(
+        (
+          await request(`outcomes/shares/${encodeURIComponent(id)}/revoke`, {
+            method: "POST",
+            body: { expectedRevision },
+          })
+        ).data,
+      ),
+    remove: async (id, expectedRevision) =>
+      z.object({ deleted: z.literal(true) }).parse(
+        (
+          await request(`outcomes/shares/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+            body: { expectedRevision },
+          })
+        ).data,
+      ),
+  };
+}
+export function createPublicShareClient(fetcher: typeof fetch = fetch): PublicShareClient {
+  return {
+    read: async (token) => {
+      const r = await fetcher(
+        `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/v1/outcomes/public-evidence/`,
+        {
+          method: "POST",
+          credentials: "omit",
+          cache: "no-store",
+          referrerPolicy: "no-referrer",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+          signal: AbortSignal.timeout(15000),
+        },
+      );
+      const value = await r.json();
+      if (!r.ok)
+        throw new ApplicationError(
+          value.error?.code ?? "RF_UNAVAILABLE",
+          r.status,
+          value.error?.message ?? "The service is temporarily unavailable.",
+        );
+      return publicShareSchema.parse(value.data);
+    },
+  };
+}
 export function createProjectClient(fetcher: typeof fetch = fetch): ProjectClient {
   const request = createBrowserTransport(fetcher);
   return {
@@ -20,16 +91,14 @@ export function createProjectClient(fetcher: typeof fetch = fetch): ProjectClien
           .data,
       ),
     remove: async (id, expectedRevision) =>
-      z
-        .object({ deleted: z.literal(true) })
-        .parse(
-          (
-            await request(`outcomes/projects/${encodeURIComponent(id)}`, {
-              method: "DELETE",
-              body: { expectedRevision },
-            })
-          ).data,
-        ),
+      z.object({ deleted: z.literal(true) }).parse(
+        (
+          await request(`outcomes/projects/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+            body: { expectedRevision },
+          })
+        ).data,
+      ),
   };
 }
 export function createOutcomeClient(fetcher: typeof fetch = fetch): OutcomeClient {
