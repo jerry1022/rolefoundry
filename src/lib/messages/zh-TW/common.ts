@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 /** Generic UI words shared by several product areas; keep area-specific wording in its own file. */
 export const common = {
+  "e.g. Singapore, 新加坡, シンガポール": "例如：Singapore、新加坡、シンガポール",
   Skill: "技能",
   "Choose a published role": "選擇已發布的職缺",
   "Review reason": "審核原因",

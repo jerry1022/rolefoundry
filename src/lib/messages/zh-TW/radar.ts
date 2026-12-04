@@ -23,8 +23,8 @@ export const radar = {
   "Salary currency": "薪資幣別",
   "Salary period": "薪資計算週期",
   "Keep roles with unknown filter information": "保留篩選資訊尚未明確的職缺",
-  "Location uses the source's literal wording, including explicit worldwide listings. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.":
-    "地點依來源原文比對，包含明確標示全球的職缺。遠端不代表符合工作許可；年資為自行填報，職級與語言要求仍須確認。",
+  "Common English, Chinese and Japanese place names are recognized. Original locations stay visible; city and country are not inferred. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.":
+    "支援常見的英、中、日地名，保留原始地點，不推定城市與國家的關係。遠端不代表具備工作許可；年資由你自行填寫，職級與語言要求仍需確認。",
   "Salary compares the advertised lower bound in the same currency and period. Overlapping ranges, missing lower bounds and other currencies remain unknown; no exchange rates or annualization are assumed.":
     "薪資以相同幣別與週期的公告下限比較。區間跨越門檻、缺少下限或幣別不同均列為未知，不自行換匯或換算年薪。",
   "Find my shortlist": "找出適合探索的職缺",

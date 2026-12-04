@@ -1,6 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 
 export const common = {
+  "e.g. Singapore, 新加坡, シンガポール": "例：Singapore、新加坡、シンガポール",
   Skill: "スキル",
   "Choose a published role": "公開済みの求人を選択",
   "Review reason": "レビュー理由",

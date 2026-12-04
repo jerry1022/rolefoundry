@@ -70,6 +70,18 @@ it("does not treat remote as location eligibility or US as a substring of Russia
     shortlistJobs([job({ location: "Not worldwide" })], { ...base, location: "Taiwan" }),
   ).toHaveLength(0);
 });
+it("uses native location names in the radar without hiding unknown facts", () => {
+  const result = shortlistJobs([job({ location: "Singapore" }), job({ location: "Remote" })], {
+    ...base,
+    location: "新加坡",
+  });
+  expect(result).toHaveLength(1);
+  expect(result[0].job.location).toBe("Singapore");
+  expect(result[0].job.conditions.workAuthorization).toBeNull();
+  expect(radarChecks(job({ location: null }), { ...base, location: "シンガポール" })).toEqual([
+    { field: "location", status: "unknown" },
+  ]);
+});
 it("keeps salary uncertainty distinct from conflicts without currency or period conversions", () => {
   const salary = { min: 80000, max: 120000, currency: "USD", interval: "year" } as const;
   const p = { ...base, minimumSalary: 100000 };

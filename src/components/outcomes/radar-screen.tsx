@@ -279,6 +279,7 @@ export function RadarScreen({
             {t("Preferred location phrase")}
             <input
               aria-label={t("Preferred location phrase")}
+              placeholder={t("e.g. Singapore, 新加坡, シンガポール")}
               maxLength={200}
               value={draft.location}
               onChange={(e) => edit({ location: e.target.value })}
@@ -389,7 +390,7 @@ export function RadarScreen({
         </label>
         <p className="muted">
           {t(
-            "Location uses the source's literal wording, including explicit worldwide listings. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.",
+            "Common English, Chinese and Japanese place names are recognized. Original locations stay visible; city and country are not inferred. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.",
           )}
         </p>
         <p className="muted">
