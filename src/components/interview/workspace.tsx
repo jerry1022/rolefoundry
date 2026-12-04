@@ -5,6 +5,7 @@ import { InterviewPracticeTask } from "./practice-task";
 import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
+import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
@@ -340,6 +341,7 @@ export function InterviewWorkspace() {
           {t("Pause and return anytime")}
         </span>
       </div>
+      {(!connected || (!ready && !!error)) && <InterviewWarmupLink />}
       {error && (
         <div className="notice" role="alert">
           <p>{error}</p>
