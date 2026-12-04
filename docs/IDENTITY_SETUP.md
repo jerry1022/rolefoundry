@@ -34,6 +34,8 @@ The integration suite creates and removes its own fixture users. It exercises ac
 
 Local test credentials are written with owner-only permissions to ignored `.local/identity-env.json`. Startup and web logs also stay under `.local`; do not publish those logs or copy the fixture credentials into a hosted deployment. `IDENTITY_TEST_PORT` and `IDENTITY_DEV_PORT` can override port 3200. Do not run multiple Next development servers against the same build directory simultaneously.
 
+If startup fails, its public summary contains only a fixed diagnostic category, a recognized SQLSTATE and an explicitly named failed migration basename. Normal migration progress and waiting for health checks are not failure evidence. Later registry, network or container-health failures do not blame the last applied migration; unknown failures remain unknown. A database error with no explicitly named failed migration leaves that field null. Inspect `.local/identity-start.log` privately for the underlying cause; the summary does not replace the original log or make startup successful.
+
 ## Hosted Supabase and Next.js
 
 Use a dedicated Supabase project and review/apply the migration in `supabase/migrations`. Do not apply it blindly to a project with unrelated `profiles` or other colliding tables. Configure these **server-side** environment variables in the hosting secret manager:
