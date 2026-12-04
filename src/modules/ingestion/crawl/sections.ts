@@ -52,6 +52,31 @@ function clip(text: string, max: number): string {
 
 const usable = (text: string) => text.length >= 3 && /[\p{L}]/u.test(text);
 
+const choiceIntro = /\b(?:at least one|one or more|any one|one)\s+of\s*:?$/i;
+/** The skill-tag array cannot represent alternatives within one requirement. */
+export const hasChoiceQualifier = (text: string) =>
+  /\b(?:at least one|one or more|any one|one)\s+of\s*:/i.test(text);
+
+/** Some ATS lists put Japanese bullet continuations in a div after the parent li. */
+function groupChoiceContinuations(blocks: readonly TextBlock[]): TextBlock[] {
+  const grouped: TextBlock[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i],
+      options: string[] = [];
+    if (block.kind !== "heading" && choiceIntro.test(block.text)) {
+      while (blocks[i + 1]?.kind === "text" && /^・\s*\S/u.test(blocks[i + 1].text)) {
+        options.push(blocks[++i].text.replace(/^・\s*/u, ""));
+      }
+    }
+    grouped.push(
+      options.length
+        ? { ...block, text: `${block.text.replace(/:$/, "")}: ${options.join("; ")}` }
+        : block,
+    );
+  }
+  return grouped;
+}
+
 /** Map description blocks into publishable sections without inventing content. */
 export function describe(blocks: readonly TextBlock[]): DescriptionSections {
   const result: DescriptionSections = {
@@ -62,7 +87,7 @@ export function describe(blocks: readonly TextBlock[]): DescriptionSections {
     },
     summary: string[] = [];
   let section: SectionKind = "summary";
-  for (const block of blocks) {
+  for (const block of groupChoiceContinuations(blocks)) {
     if (block.kind === "heading") {
       section = headingKind(block.text);
       continue;

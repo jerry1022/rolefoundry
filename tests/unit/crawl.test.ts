@@ -240,6 +240,35 @@ describe("provider adapters", () => {
 });
 
 describe("description parsing", () => {
+  it("keeps explicit at-least-one alternatives together across ATS paragraph bullets", () => {
+    const result = sections(
+      htmlBlocks(
+        "<h3>Minimum qualifications</h3><li>Experience with at least one of:</li>" +
+          "<div>　・self-supervised learning<br>　・4D scene reconstruction<br>　・video generation<br>　・large-scale pretraining</div>" +
+          "<li>Good English proficiency</li><h3>Nice to haves</h3><li>Japanese proficiency</li>",
+      ),
+    );
+    expect(result.requirements).toEqual([
+      "Experience with at least one of: self-supervised learning; 4D scene reconstruction; video generation; large-scale pretraining",
+      "Good English proficiency",
+    ]);
+    expect(result.preferred).toEqual(["Japanese proficiency"]);
+  });
+  it("does not turn all-of or unqualified bullets into an alternative group", () => {
+    const result = sections(
+      htmlBlocks(
+        "<h3>Requirements</h3><li>Experience with all of:</li><div>・Python<br>・Go</div>" +
+          "<li>Experience with one of:</li><h3>Preferred qualifications</h3><div>・RAG</div>",
+      ),
+    );
+    expect(result.requirements).toEqual([
+      "Experience with all of",
+      "・Python",
+      "・Go",
+      "Experience with one of",
+    ]);
+    expect(result.preferred).toEqual(["・RAG"]);
+  });
   it("preserves role sections in standalone bold headings with line breaks", () => {
     const result = sections(
       htmlBlocks(
@@ -366,6 +395,27 @@ describe("dictionary skills", () => {
 });
 
 describe("crawl envelope", () => {
+  it("does not assert every alternative skill as mandatory while retaining separate required skills", () => {
+    const listing = [
+      {
+        id: "choice",
+        text: "ML Engineer",
+        hostedUrl: "https://jobs.lever.co/example/choice",
+        lists: [
+          {
+            text: "Minimum qualifications",
+            content:
+              "<li>Experience with at least one of:</li><div>・Python<br>・Go</div><li>RAG experience</li>",
+          },
+        ],
+      },
+    ];
+    const { records } = crawl("lever", JSON.stringify(listing), context());
+    expect(records[0].fields.requirements).toEqual([
+      { text: "Experience with at least one of: Python; Go", priority: "mandatory", skills: [] },
+      { text: "RAG experience", priority: "mandatory", skills: ["rag"] },
+    ]);
+  });
   it("emits AI postings with only known, permitted fields", () => {
     const { records, summary } = crawl("greenhouse", JSON.stringify(greenhouseListing), context());
     expect(summary).toMatchObject({ listed: 2, aiRelated: 1, closures: 0, emitted: 1 });
