@@ -49,3 +49,18 @@ writer lock and advances its revision so previous pagination snapshots expire. R
 coverage compares all category seeds, searches each Japanese category with combined filters,
 checks unrelated-keyword exclusions and verifies original titles, requirements, conditions
 and translation state. Production verification uses actual public openings separately.
+
+## Published conditions in keyword search
+
+Keyword search includes the explicitly published work-authorization and education text.
+Visitors can find a phrase such as visa sponsorship when it appears only in those public
+conditions. Unknown values add no synthetic search text. Existing source permissions,
+visibility, lexical AND matching, filters and deterministic pagination still apply; the
+migration takes the catalog writer lock and advances its revision.
+
+This remains literal discovery: a negative statement containing the same keywords can also
+match. The original condition text is preserved for review; search does not classify a
+statement as sponsorship approval or decide an applicant's eligibility. Real-stack tests
+cover positive and negative statements, unknowns, unpublished/expired jobs, revoked field
+permissions and combined terms/filters. Production checks use the current independent Appier
+editorial records and verify the source statements separately.

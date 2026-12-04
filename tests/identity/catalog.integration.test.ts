@@ -610,6 +610,62 @@ describe("module 03 published catalog and private bookmarks", () => {
       ).toEqual([]);
     }
   });
+  it("searches explicit public conditions without treating unknown or negated conditions as eligibility", async () => {
+    const conditions = {
+      workAuthorization: "Employer states Japan visa sponsorship for international candidates.",
+      education: "Relevant technical postgraduate degree",
+      experienceYears: null,
+    };
+    const yes = await published({
+      title: "Explicit public conditions",
+      location: "Tokyo",
+      conditions,
+    });
+    const no = await published({
+      title: "Explicit negative conditions",
+      location: "Tokyo",
+      conditions: {
+        ...conditions,
+        workAuthorization: "Employer says no visa sponsorship is available.",
+        education: null,
+      },
+    });
+    const unknown = await published({ title: "Unknown public conditions", location: "Tokyo" });
+    await draft({ location: "Tokyo", conditions });
+    const expired = await published({ location: "Tokyo", conditions });
+    await transition(expired, "expired");
+    const restrictedSource = await source();
+    const restricted = await published({ location: "Tokyo", conditions }, restrictedSource);
+    await stack.sql.query(
+      "update public.sources set permitted_fields=array_remove(permitted_fields,'conditions') where id=$1",
+      [restrictedSource],
+    );
+    const result = await search({ q: `${prefix} visa sponsorship`, location: "東京" });
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    expect(body.data.map((j: PublishedJob) => j.id).sort()).toEqual([yes.id, no.id].sort());
+    expect(body.data.find((j: PublishedJob) => j.id === no.id).conditions.workAuthorization).toBe(
+      "Employer says no visa sponsorship is available.",
+    );
+    expect(
+      (await (await search({ q: `${prefix} postgraduate`, location: "東京" })).json()).data.map(
+        (j: PublishedJob) => j.id,
+      ),
+    ).toEqual([yes.id]);
+    expect(
+      (
+        await (
+          await search({
+            q: `${prefix} visa sponsorship unrelated-condition-token`,
+            location: "東京",
+          })
+        ).json()
+      ).data,
+    ).toEqual([]);
+    expect((await find(restricted.id)).status).toBe(404);
+    expect((await find(unknown.id)).status).toBe(200);
+    expect(body.recipe).toBe("lexical-v1");
+  });
   it("requires real admin authorization, review transitions and complete publication rights", async () => {
     expect((await stack.request("admin/catalog/jobs", owner, "POST", {})).status).toBe(403);
     expect((await stack.request("admin/catalog/jobs", undefined, "POST", {})).status).toBe(401);
@@ -644,7 +700,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(writes.error !== null).toBe(true);
   });
   it("deduplicates canonical openings and external source IDs without losing multiple sources", async () => {
-    const job = await published();
+    const job = await published({ title: `Deduplicated public opening ${crypto.randomUUID()}` });
     const secondSource = await source();
     const link = {
       sourceId: secondSource,
@@ -659,7 +715,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     ).toBe(200);
     const detail = (await (await find(job.id)).json()).data;
     expect(detail.sources).toHaveLength(2);
-    const results = (await (await search()).json()).data;
+    const results = (await (await search({ q: `${prefix} ${job.job.title}` })).json()).data;
     expect(results.filter((item: PublishedJob) => item.id === job.id)).toHaveLength(1);
     const duplicate = await stack.request("admin/catalog/jobs", admin, "POST", {
       job: job.job,
