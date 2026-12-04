@@ -68,6 +68,11 @@ import {
 } from "../../../src/modules/ingestion/adapters/identity";
 import { SupabaseImportExecutionStore } from "../../../src/modules/ingestion/adapters/supabase";
 import { notificationDelivery } from "../../../src/modules/notifications/adapters/delivery";
+import { readCourseLinkPolicies } from "../../../src/modules/course-links/config";
+import { CourseLinkChecker } from "../../../src/modules/course-links/service";
+import { SafeCourseLinkProbe } from "../../../src/modules/course-links/adapters/head";
+import { SupabaseCourseLinkStore } from "../../../src/modules/course-links/adapters/supabase";
+import type { CourseLinkProbe } from "../../../src/modules/course-links/ports";
 export interface WorkerRunOptions {
   signal?: AbortSignal;
   once?: boolean;
@@ -75,6 +80,8 @@ export interface WorkerRunOptions {
   runMilliseconds?: number;
   workerId?: string;
   documentRoot?: string;
+  /** Trusted composition/test port; HTTP callers cannot supply a probe or policy. */
+  courseLinkProbe?: CourseLinkProbe;
 }
 /** Shared composition root; callers own process signals and exit status. */
 export async function runWorker(options: WorkerRunOptions = {}) {
@@ -120,6 +127,22 @@ export async function runWorker(options: WorkerRunOptions = {}) {
         }),
     },
   });
+  let courseLinks: CourseLinkChecker | undefined;
+  try {
+    const policies = readCourseLinkPolicies(process.env.ROLEFOUNDRY_COURSE_LINK_SOURCES);
+    if (policies.length)
+      courseLinks = new CourseLinkChecker(
+        new SupabaseCourseLinkStore(client),
+        options.courseLinkProbe ?? new SafeCourseLinkProbe(),
+        policies,
+      );
+  } catch {
+    console.error(
+      JSON.stringify({ event: "course_links.policy_invalid", code: "RF_INVALID_INPUT" }),
+    );
+  }
+  let nextCourseLinkAt = 0,
+    courseChecks = 0;
   const resumeProcessor = new IsolatedResumeProcessor(undefined, options.documentRoot),
     resumeStorage = new SupabaseResumeStorage(client),
     resumeDigest = new Sha256ResumeDigest();
@@ -333,6 +356,26 @@ export async function runWorker(options: WorkerRunOptions = {}) {
         }
         const count = await worker.tick(controller.signal);
         batches++;
+        // Task work has priority. One sequential probe on idle ticks uses the same request deadline.
+        if (
+          count === 0 &&
+          courseLinks &&
+          Date.now() >= nextCourseLinkAt &&
+          !controller.signal.aborted
+        ) {
+          nextCourseLinkAt = Date.now() + 60000;
+          try {
+            const completed = await courseLinks.tick(controller.signal);
+            courseChecks += completed;
+            if (completed)
+              console.log(JSON.stringify({ event: "course_links.observed", completed }));
+          } catch {
+            if (!controller.signal.aborted)
+              console.error(
+                JSON.stringify({ event: "course_links.unavailable", code: "RF_UNAVAILABLE" }),
+              );
+          }
+        }
         if (once || (drain && (count === 0 || batches >= 100))) break;
         if (!count)
           await new Promise<void>((resolve) => {
@@ -362,5 +405,5 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   }
   console.log(JSON.stringify({ event: "worker.stopped" }));
 
-  return { workerId, batches, failed };
+  return { workerId, batches, failed, courseChecks };
 }

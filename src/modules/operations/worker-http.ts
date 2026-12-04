@@ -7,7 +7,11 @@ import { privateHeaders } from "../platform/http";
 /** No browser session can mint a trigger. A database-issued capability is consumed once. */
 export async function hostedWorkerHttp(request: Request) {
   const headers = privateHeaders(crypto.randomUUID());
-  const respond = (status: number, code: string) => Response.json({ code }, { status, headers });
+  const respond = (status: number, code: string, courseChecks?: number) =>
+    Response.json(
+      { code, ...(courseChecks === undefined ? {} : { courseChecks }) },
+      { status, headers },
+    );
   if (process.env.ROLEFOUNDRY_SCHEDULED_WORKER_ENABLED !== "true")
     return respond(503, "RF_UNAVAILABLE");
   const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get("authorization") ?? "")?.[1];
@@ -57,7 +61,8 @@ export async function hostedWorkerHttp(request: Request) {
   });
   let admission: { id: string; leaseToken: string } | undefined,
     failed = true,
-    batches = 0;
+    batches = 0,
+    courseChecks = 0;
   try {
     const claim = await client.rpc("hosted_worker_claim", {
       p_hash: createHash("sha256").update(token).digest("hex"),
@@ -77,6 +82,7 @@ export async function hostedWorkerHttp(request: Request) {
     });
     failed = result.failed || signal.aborted;
     batches = result.batches;
+    courseChecks = result.courseChecks;
   } catch {
     failed = true;
   }
@@ -92,5 +98,5 @@ export async function hostedWorkerHttp(request: Request) {
   } catch {
     return respond(503, "RF_UNAVAILABLE");
   }
-  return respond(failed ? 503 : 200, failed ? "RF_UNAVAILABLE" : "RF_COMPLETED");
+  return respond(failed ? 503 : 200, failed ? "RF_UNAVAILABLE" : "RF_COMPLETED", courseChecks);
 }

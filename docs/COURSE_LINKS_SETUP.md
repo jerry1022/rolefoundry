@@ -56,26 +56,43 @@ npm run architecture:check
 npm run identity:test -- tests/identity/course-links.integration.test.ts
 ```
 
-Twelve unit cases exercise address pinning, pre-DNS rejection, mixed/special DNS results, redirect revalidation/loops/limits, status categories, long and unrepresentable `Retry-After`, hung DNS/HEAD deadlines, cancellation, overlapping ticks, policy authority over replacement stores and fair source rotation. Eight integration cases use real PostgREST/PostgreSQL and the production web build: raw/client claim denial and administrator protection, shared host admission across concurrent instances with forged/duplicate result rejection, expired lease reclamation without late overwrite, the real checker/store against an injected HEAD transport with immutable content, discard after withdrawal/retirement/revision, persisted waits and audited recovery, mobile administrator rendering with access-loss clearing, and bounded pagination.
+Unit cases exercise address pinning, pre-DNS rejection, mixed/special DNS results, redirect revalidation/loops/limits, status categories, long and unrepresentable `Retry-After`, hung DNS/HEAD deadlines, cancellation, overlapping ticks, policy authority over replacement stores and fair source rotation. Eight integration cases use real PostgREST/PostgreSQL and the production web build: raw/client claim denial and administrator protection, shared host admission across concurrent instances with forged/duplicate result rejection, expired lease reclamation without late overwrite, the real checker/store against an injected HEAD transport with immutable content, discard after withdrawal/retirement/revision, persisted waits and audited recovery, mobile administrator rendering with access-loss clearing, and bounded pagination.
+
+Worker integration additionally exercises a real idle worker with zero task slots and an injected probe, persisted observation/cadence, optional failure isolation, sanitized invalid policy and cancellation. The hosted HTTP contract still proves single-use capability admission and absence of process-global signal handlers.
 
 No test contacts a real course provider. Running against a real provider requires its permission and reviewed source records; hosted scheduling, notification ownership and real catalog review remain [release gates](IMPLEMENTATION_AUDIT.md).
 
-## Independent hosted schedule
+## Native worker and independent fallback
 
-`.github/workflows/production-course-links.yml` runs the existing one-shot checker every
-20 minutes, separately from task-worker slots and its workflow concurrency group. It uses
-the main-only `production-worker` environment's existing Supabase secrets and the explicit
-environment variable `ROLEFOUNDRY_COURSE_LINK_SOURCES` (a JSON array of reviewed source UUIDs
-and allowed hosts). An absent or empty policy fails the scheduled job visibly; the generic
-CLI and Docker empty-policy guard still remain available for intentional disabled operation.
+When `ROLEFOUNDRY_COURSE_LINK_SOURCES` contains a reviewed policy, the shared task worker
+attempts one sequential course probe after an idle task tick. Task work has priority.
+The hosted five-minute invocation drains at the first idle tick, so it performs at most
+one course observation per request; a continuously busy queue can defer this maintenance.
+Long-running workers try at most once per minute while idle. The existing AbortSignal and
+runtime deadline also bound source claims, DNS-pinned HEAD requests and completion.
 
-Configure the environment variable before enabling the workflow. Each run observes at most
-one due URL. PostgreSQL still owns host pauses, leases, the minimum probe interval and the
-24-hour next-check threshold; the schedule does not shorten them. The checker uses only the
-public link and never receives personal resumes, application notes, AI credentials or SMTP
-credentials. Dependency installation runs before service keys enter the checker step.
+Missing or empty optional policy disables course probes. Invalid policy and probe failures
+produce sanitized component diagnostics and do not stop the main task worker. The dedicated
+course-checker CLI still fails visibly on invalid policy. Both use the same parser, source
+admission, persistent host/course cadence and lease-fenced completion. The hosted response's
+`courseChecks` is the number of completed observations, including unsuccessful link results;
+it is not a count of healthy courses or refreshed editorial reviews.
 
-A workflow dispatch or an operator probe proves only that invocation. Automatic execution
-must be verified from an actual GitHub `schedule` event together with a new stored course
-observation. A successful link response does not replace human editorial review or establish
-that a learner can enroll, has completed the course or has acquired a skill.
+`.github/workflows/production-course-links.yml` is an independent 20-minute one-shot fallback.
+It uses the main-only `production-worker` environment's existing Supabase secrets and explicit
+`ROLEFOUNDRY_COURSE_LINK_SOURCES` environment variable (a JSON array of reviewed source UUIDs
+and allowed hosts). An absent or empty policy fails that scheduled job visibly. The hourly
+`production-runtime.yml` fallback passes the same optional policy to the shared worker.
+Configure the same reviewed policy in the Vercel production runtime to enable native probing.
+No service credential or user information belongs in the policy itself.
+
+Every invocation uses the same PostgreSQL host pauses, leases, minimum probe interval and
+24-hour next-check threshold; no scheduler shortens these. No response body is downloaded.
+No personal resumes, application notes, AI credentials or SMTP credentials enter the checker.
+Dependency installation in GitHub runs before service keys enter its runtime step.
+
+A workflow dispatch or an operator probe proves only that invocation. Native execution must
+be verified from an actual cron dispatch, its completed-observation count and a newly stored
+observation. The GitHub fallback separately requires an actual `schedule` event and a new
+stored observation. Successful link responses do not establish that a learner can enroll,
+has completed the course or has acquired a skill. Production evidence is recorded separately.
