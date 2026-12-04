@@ -1,7 +1,9 @@
 name: Production worker
 on:
   schedule:
-    - cron: '2-59/5 * * * *'
+    # Re-register the equivalent schedule with explicit minutes after no
+    # automatic runs were observed; keep twelve offset runs per hour.
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
