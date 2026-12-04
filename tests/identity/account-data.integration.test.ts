@@ -206,7 +206,41 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
   expect(data.account.userMetadata.portabilityMarker).toBe("owned metadata");
   expect(data.account.identities[0].provider).toBe("email");
   expect(data.data.preferences[0].name).toBe("Owned portability name");
-  expect(Object.keys(data.data)).toHaveLength(32);
+  expect(Object.keys(data.data).sort()).toEqual([
+    "accountActivity",
+    "analysisTasks",
+    "applicationEvents",
+    "applicationPackets",
+    "applications",
+    "assessmentItems",
+    "assessmentResults",
+    "assessments",
+    "bookmarks",
+    "consents",
+    "evidence",
+    "evidenceSkills",
+    "evidenceVersions",
+    "exportHistory",
+    "followUps",
+    "gapItems",
+    "learningPlans",
+    "learningProgress",
+    "learningSteps",
+    "matchResults",
+    "matchRuns",
+    "portfolioReferences",
+    "practice",
+    "preferences",
+    "responses",
+    "resumeClaims",
+    "resumeDocuments",
+    "resumeExports",
+    "resumeProposals",
+    "resumeVersions",
+    "skillClaims",
+    "tasks",
+    "usage",
+  ]);
   const text = JSON.stringify(data);
   for (const secret of [
     other.id,

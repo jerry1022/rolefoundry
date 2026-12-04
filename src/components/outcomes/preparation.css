@@ -1,0 +1,87 @@
+.preparation-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+.preparation-workspace .panel {
+  padding: 1.5rem;
+}
+.preparation-workspace label {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.preparation-workspace input:not([type="checkbox"]),
+.preparation-workspace textarea,
+.preparation-workspace select {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+.preparation-workspace textarea {
+  resize: vertical;
+}
+.preparation-saved {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.preparation-saved button {
+  width: 100%;
+  display: grid;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.preparation-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.preparation-evidence article {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.preparation-evidence blockquote {
+  margin: 0 0 0.8rem;
+  border-left: 3px solid var(--green);
+  padding-left: 0.8rem;
+}
+.preparation-workspace .preparation-check {
+  display: flex;
+  align-items: start;
+  gap: 0.7rem;
+}
+.preparation-result .button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.preparation-workspace fieldset {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+}
+.preparation-workspace li {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .preparation-columns,
+  .preparation-evidence {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preparation-workspace .panel {
+    padding: 1rem;
+  }
+}

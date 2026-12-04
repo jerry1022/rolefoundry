@@ -1,0 +1,33 @@
+# Private application preparation
+
+The `/prepare/` page accepts a pasted job description and an optional confirmed
+resume version. The preparation aid quotes up to 20 source lines (500 Unicode
+code points each), shows reviewed dictionary skill mentions and links matching
+owner-confirmed facts. This is a relevance aid, not an assessment of ability.
+Merged skill references resolve through the current dictionary. Unmatched
+requirements remain visible; no experience or skill is invented.
+
+The editable letter starts from a localized template. Only completed relevant
+resume facts may appear as quoted accomplishments. Learning goals, work in
+progress and contact facts are not used as letter accomplishments. The user
+must replace placeholders, check claims and send any application themselves.
+This feature makes no external AI request and does not modify a resume or
+application stage.
+
+Verified owners can save up to 50 private packets, edit letters and checklist
+progress, reload saved packets and download a local text copy. Saving uses a
+stable creation key and optimistic revisions. A deleted packet's creation key
+cannot recreate it. No packets are imported from demo data or browser storage.
+
+Migration `20261204010000_application_packets.sql` adds owner-scoped RPCs and
+RLS-protected tables without direct browser table access. Resume references
+are checked inside the owner transaction. Deleting a linked resume purges its
+derived packets, including edited letters; account deletion cascades. Account
+exports include the private packet collection, and packet deletion invalidates
+outstanding account export snapshots. No public sharing is enabled here.
+
+Validation includes authored unit cases for exact source spans, bounded
+excerpts, merged skills, missing facts and learning/contact exclusion, plus
+real local-stack tests for idempotency, revision conflicts, owner isolation,
+RPC validation, source deletion, export inclusion and mobile save/reload.
+Authored fixtures are not evidence of an actual application submission.
