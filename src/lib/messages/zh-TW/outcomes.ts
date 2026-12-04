@@ -1,4 +1,8 @@
 export const outcomes = {
+  "Resources for detected JD topics": "職缺描述中出現主題的相關資源",
+  "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
+    "這些主題來自職缺描述。資源連結不代表能力評估，也不會將任何項目標示為完成。",
+  "Explore {skill} resources ↗": "探索 {skill} 相關資源 ↗",
   "Verify the original opening, location and work authorization.": "核對原始職缺、地點與工作許可。",
   "Check each resume fact and explain your own contribution.":
     "核對每項履歷事實，說明自己實際的貢獻。",

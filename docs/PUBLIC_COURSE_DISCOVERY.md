@@ -1,0 +1,16 @@
+# Public course discovery from job preparation
+
+`/courses/` is an anonymous resource catalog built from the existing reviewed course API. It reads only public courses and the skill dictionary. It does not load a profile, private progress, learning plans, applications or an identity session. Existing signed-in planning and progress remain at `/learning/`.
+
+The JD preparation preview links up to five distinct detected skill topics to `/courses/?skill=<public-skill-id>`. These are optional topic resources, not a skills assessment or a claim that the user lacks a skill. Links open a separate tab so the current private or anonymous draft remains in place. Only a public dictionary identifier goes into the URL; no JD, resume, contact, private record ID or application state is included. No AI request, task or progress mutation is triggered.
+
+The course catalog accepts bounded skill/difficulty URL filters. Duplicate or invalid supported parameters produce a visible recovery message and the unfiltered catalog. Unknown extra parameters are not forwarded to the API. Existing course prerequisites, editorial duration estimates, independent summaries, availability uncertainty, official provider links and practice prompts are preserved. Empty results stay empty; no resource is invented.
+
+The public page is excluded from static demo exports, and the connected sitemap includes only its canonical path. This change does not establish external indexing, provider availability, course completion or employment outcomes. A link check may be blocked by the provider even when a person can open its page.
+
+## Validation
+
+- Unit cases validate URL admission and exclusions.
+- Real-stack browser cases verify anonymous filtered resources, zero private API requests or writes, Chinese/Japanese mobile rendering, accessibility and invalid-filter recovery.
+- A real popup test follows a JD topic to the matching resource filter while retaining the original draft.
+- Localized homepage fallbacks include a normal catalog link, so visitors without JavaScript can leave the streamed loading placeholder and browse the existing server-rendered catalog.

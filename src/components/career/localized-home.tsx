@@ -97,6 +97,9 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
           <section id="openings" className="section-block" aria-busy="true">
             <h2>{t("Start with an opening.")}</h2>
             <p role="status">{t("Loading published openings…")}</p>
+            <a className="text-link" href="/jobs/">
+              {t("See the published catalog")}
+            </a>
           </section>
         }
       >

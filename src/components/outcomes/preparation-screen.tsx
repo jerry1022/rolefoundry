@@ -13,6 +13,7 @@ import {
 } from "@/modules/outcomes/model";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
+import { localizedSkillName } from "@/modules/skills/model";
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { ResumeClient } from "@/modules/resume/ports";
 import type { ApplicationClient } from "@/modules/applications/ports";
@@ -412,6 +413,36 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
               </article>
             ))}
           </div>
+          {dictionary && plan.requirements.some((r) => r.skillIds.length > 0) && (
+            <aside className="panel">
+              <h3>{t("Resources for detected JD topics")}</h3>
+              <p className="muted">
+                {t(
+                  "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.",
+                )}
+              </p>
+              <div className="tags">
+                {[...new Set(plan.requirements.flatMap((r) => r.skillIds))]
+                  .slice(0, 5)
+                  .map((id) => {
+                    const skill = dictionary.skills.find((item) => item.id === id);
+                    return (
+                      <Link
+                        key={id}
+                        className="button secondary"
+                        href={`/courses/?skill=${encodeURIComponent(id)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("Explore {skill} resources ↗", {
+                          skill: skill ? localizedSkillName(skill, locale) : id,
+                        })}
+                      </Link>
+                    );
+                  })}
+              </div>
+            </aside>
+          )}
           <h3>{t("Resume focus")}</h3>
           <p>
             {t("Consider moving these relevant facts earlier. Your saved resume is unchanged.")}
