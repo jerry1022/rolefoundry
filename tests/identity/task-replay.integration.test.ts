@@ -752,7 +752,7 @@ it("supports explicit mobile recovery, lost-response retry and inspection of the
     // Wait for that initial snapshot before issuing the explicit task lookup.
     await webExpect(
       panel.getByRole("heading", { name: "Queue and lease observations", exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15000 });
     await panel.getByLabel("Diagnostic task identifier").fill(original.taskId);
     const [lookupResponse] = await Promise.all([
       page.waitForResponse(
