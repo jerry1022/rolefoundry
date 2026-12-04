@@ -20,4 +20,9 @@ export const applications = {
   "Keep a possibility in view.": "把機會留在視線內。",
   "Add a sample role to your local tracker. This does not send an application.":
     "將範例職缺加入本機追蹤清單，這不會送出任何應徵。",
+  "A personal job-search follow-up, not an employer meeting invitation.":
+    "個人的求職追蹤提醒，並非雇主的會議邀請。",
+  "Download an open reminder to import into your calendar. The file includes its title, company and due time; later edits do not sync.":
+    "下載未完成的提醒並匯入行事曆。檔案包含提醒標題、公司與到期時間；之後的修改不會同步。",
+  "Download calendar reminder": "下載行事曆提醒",
 } satisfies Messages;

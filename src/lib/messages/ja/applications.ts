@@ -19,4 +19,9 @@ export const applications = {
   "Keep a possibility in view.": "気になるチャンスを、見失わない。",
   "Add a sample role to your local tracker. This does not send an application.":
     "サンプル求人をブラウザー内の応募管理に追加します。応募は送信されません。",
+  "A personal job-search follow-up, not an employer meeting invitation.":
+    "個人の求職フォローアップ用リマインダーです。雇用主からの会議招待ではありません。",
+  "Download an open reminder to import into your calendar. The file includes its title, company and due time; later edits do not sync.":
+    "未完了のリマインダーをダウンロードしてカレンダーに取り込めます。ファイルには件名、会社名、期限が含まれます。以降の変更は同期されません。",
+  "Download calendar reminder": "カレンダー用リマインダーをダウンロード",
 } satisfies Messages;
