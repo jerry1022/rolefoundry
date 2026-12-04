@@ -20,7 +20,6 @@ export const landing = {
   "From a role to your next action": "從職缺走向下一步行動",
   "ONE ROLE. A CLEAR NEXT STEP.": "一個職缺，明確的下一步。",
   "Recently added to RoleFoundry": "最近加入 RoleFoundry 的職缺",
-  "REAL LISTINGS · VISIBLE SOURCES": "真實職缺・清楚的來源",
   "Start with an opening.": "先找到一個機會。",
   "See the published catalog": "查看已發布職缺",
   "Published roles could not load. Please try again.": "無法載入已發布職缺，請重試。",
