@@ -44,6 +44,12 @@ window showed 94% remaining at 2026-12-04T12:24:22Z. Recheck periodically with t
 3. Extended the existing Career command center with time-bounded packet, project, feedback
    and radar actions; implemented exact-record links and failed-refresh privacy protection.
    355 unit tests and 13 focused integration cases passed (daily three rerun after fixture
-   corrections). Full release CI and production verification remain pending.
-4. Implemented anonymous SSR role permalinks, canonical/share metadata, source-first navigation, unavailable recovery, and bounded public sitemap/robots. 358 unit tests, five local real-stack/browser cases, static-export exclusion, i18n and architecture/docs checks passed. Full CI and production release remain pending.
+   corrections). Delivered in PR 86 (a24bd54), with all CI jobs passed after one startup retry, production migration applied and genuine-owner mobile/API smoke verified.
+4. Implemented anonymous SSR role permalinks, canonical/share metadata, source-first navigation, unavailable recovery, and bounded public sitemap/robots. 358 unit tests, five local real-stack/browser cases, static-export exclusion, i18n and architecture/docs checks passed. Delivered in PR 87 (f0b3ef5): all CI jobs passed and actual public role, sitemap, save gate, 404 recovery and trilingual mobile checks passed in production.
 5. Continue investigating native scheduling without counting manual dispatch as automatic proof.
+
+6. Public first-use home: replace the connected homepage's private command center with an
+   anonymous SSR preview and direct browsing/JD entry. Preserve `/workspace/` and the static
+   demo. Compact source-grounded previews avoid shipping unused requirements. 359 unit tests,
+   six real-stack/browser cases and static build pass; latest visitor case rerun after the
+   direct-to-openings CTA. Accessibility passes in desktop/mobile light/dark. Release pending.
