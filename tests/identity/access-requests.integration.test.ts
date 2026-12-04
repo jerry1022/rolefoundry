@@ -496,21 +496,32 @@ it("exposes generic same-origin intake and admin-only review through the real HT
     expect(
       (
         await stack.request(`identity/admin/access-requests/${row.id}/review`, member, "POST", {
+          expectedOwnerId: admin.id,
           expectedRevision: row.revision,
           decision: "approve",
         })
       ).status,
     ).toBe(403);
+    expect(
+      (
+        await stack.request(`identity/admin/access-requests/${row.id}/review`, admin, "POST", {
+          expectedOwnerId: crypto.randomUUID(),
+          expectedRevision: row.revision,
+          decision: "approve",
+        })
+      ).status,
+    ).toBe(401);
     const approved = await stack.request(
       `identity/admin/access-requests/${row.id}/review`,
       admin,
       "POST",
-      { expectedRevision: row.revision, decision: "approve" },
+      { expectedOwnerId: admin.id, expectedRevision: row.revision, decision: "approve" },
     );
     expect(approved.status).toBe(200);
     expect(
       (
         await stack.request(`identity/admin/access-requests/${row.id}/review`, admin, "POST", {
+          expectedOwnerId: admin.id,
           expectedRevision: row.revision,
           decision: "approve",
         })

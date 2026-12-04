@@ -1,3 +1,4 @@
+import { accessRequests } from "./access-requests";
 import { warmup } from "./warmup";
 import { interviewFeedback } from "./interview-feedback";
 import { radar } from "./radar";
@@ -36,6 +37,7 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const jaSections = {
+  accessRequests,
   warmup,
   landing,
   publicRole,

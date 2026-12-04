@@ -82,20 +82,22 @@ export async function accessRequestsHttp(request: Request, action: string[]) {
     if (request.method === "POST" && action.length === 4 && z.uuid().safeParse(action[2]).success) {
       if (action[3] === "review") {
         const input = await readJsonBody(request, accessReviewInput, 256);
+        if (input.expectedOwnerId !== actor.userId) throw new IdentityError("RF_UNAUTHORIZED");
         await rpc("identity_access_request_review", {
           p_id: action[2],
           p_expected: input.expectedRevision,
           p_decision: input.decision,
         });
-        return Response.json({ data: { reviewed: true } }, { headers });
+        return Response.json({ data: { reviewed: true, ownerId: actor.userId } }, { headers });
       }
       if (action[3] === "retry-mail") {
         const input = await readJsonBody(request, accessMailRetryInput, 128);
+        if (input.expectedOwnerId !== actor.userId) throw new IdentityError("RF_UNAUTHORIZED");
         await rpc("identity_access_request_mail_retry", {
           p_id: action[2],
           p_expected: input.expectedRevision,
         });
-        return Response.json({ data: { queued: true } }, { headers });
+        return Response.json({ data: { queued: true, ownerId: actor.userId } }, { headers });
       }
     }
     throw new IdentityError("RF_NOT_FOUND");

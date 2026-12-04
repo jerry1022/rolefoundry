@@ -23,16 +23,24 @@ it("requires explicit contact permission and the current notice without acceptin
     { reason: "free-form private content" },
   ])
     expect(accessRequestInput.safeParse({ ...input, ...change }).success).toBe(false);
-  expect(accessReviewInput.safeParse({ expectedRevision: 1, decision: "approve" }).success).toBe(
-    true,
-  );
   expect(
     accessReviewInput.safeParse({
+      expectedOwnerId: crypto.randomUUID(),
+      expectedRevision: 1,
+      decision: "approve",
+    }).success,
+  ).toBe(true);
+  expect(
+    accessReviewInput.safeParse({
+      expectedOwnerId: crypto.randomUUID(),
       expectedRevision: 1,
       decision: "approve",
       email: "override@example.com",
     }).success,
   ).toBe(false);
+  expect(accessReviewInput.safeParse({ expectedRevision: 1, decision: "approve" }).success).toBe(
+    false,
+  );
 });
 it("localizes an approved invitation without placing recipient addresses or tokens in its body or link", () => {
   for (const locale of ["en", "zh-TW", "ja"] as const) {

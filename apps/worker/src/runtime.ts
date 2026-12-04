@@ -68,6 +68,7 @@ import {
 } from "../../../src/modules/ingestion/adapters/identity";
 import { SupabaseImportExecutionStore } from "../../../src/modules/ingestion/adapters/supabase";
 import { notificationDelivery } from "../../../src/modules/notifications/adapters/delivery";
+import { accessInvitationDelivery } from "../../../src/modules/identity/access-requests-delivery";
 import { readCourseLinkPolicies } from "../../../src/modules/course-links/config";
 import { CourseLinkChecker } from "../../../src/modules/course-links/service";
 import { SafeCourseLinkProbe } from "../../../src/modules/course-links/adapters/head";
@@ -165,6 +166,7 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   const gatewayRuntime = gatewayRuntimeFromEnvironment(client);
   const controller = new AbortController();
   const notifications = notificationDelivery(client);
+  const accessInvitations = accessInvitationDelivery(client);
   const invalidationDispatcher = new InvalidationDispatcher(new SupabaseInvalidationStore(client));
 
   const feedRegistry = deploymentFeedRegistry(),
@@ -173,6 +175,7 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   let nextFeedScheduleAt = 0;
   let nextAnalysisSweepAt = 0;
   let nextNotificationAt = 0;
+  let nextAccessInvitationAt = 0;
   const handlers = {
     "account.delete": new AccountDeletionHandler(
       new SupabaseDeletionExecution(client),
@@ -278,7 +281,23 @@ export async function runWorker(options: WorkerRunOptions = {}) {
     : undefined;
   try {
     while (!controller.signal.aborted) {
+      let accessMailProcessed = 0;
       try {
+        if (Date.now() >= nextAccessInvitationAt) {
+          nextAccessInvitationAt = Date.now() + 60000;
+          try {
+            const processed = await accessInvitations.tick(controller.signal);
+            accessMailProcessed = processed;
+            if (processed) nextAccessInvitationAt = Date.now() + (drain ? 0 : 1000);
+            if (processed)
+              console.log(JSON.stringify({ event: "access_invitation.processed", processed }));
+          } catch {
+            if (!controller.signal.aborted)
+              console.error(
+                JSON.stringify({ event: "access_invitation.unavailable", code: "RF_UNAVAILABLE" }),
+              );
+          }
+        }
         if (notifications && Date.now() >= nextNotificationAt) {
           nextNotificationAt = Date.now() + 60000;
           try {
@@ -376,7 +395,8 @@ export async function runWorker(options: WorkerRunOptions = {}) {
               );
           }
         }
-        if (once || (drain && (count === 0 || batches >= 100))) break;
+        if (once || (drain && ((count === 0 && accessMailProcessed === 0) || batches >= 100)))
+          break;
         if (!count)
           await new Promise<void>((resolve) => {
             const done = () => {

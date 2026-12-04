@@ -11,11 +11,15 @@ export const accessRequestInput = z
   .strict();
 export const accessReviewInput = z
   .object({
+    expectedOwnerId: z.uuid(),
     expectedRevision: z.number().int().positive(),
     decision: z.enum(["approve", "reject"]),
   })
   .strict();
-export const accessMailRetryInput = accessReviewInput.pick({ expectedRevision: true });
+export const accessMailRetryInput = accessReviewInput.pick({
+  expectedRevision: true,
+  expectedOwnerId: true,
+});
 const timestamp = z.iso.datetime({ offset: true });
 export const accessRequestRow = z.object({
   id: z.uuid(),
@@ -48,6 +52,16 @@ export const accessRequestPage = z.object({
 });
 export type AccessRequestPage = z.infer<typeof accessRequestPage>;
 export type AccessRequestRow = z.infer<typeof accessRequestRow>;
+export interface AccessRequestClient {
+  submit(input: z.infer<typeof accessRequestInput>, signal?: AbortSignal): Promise<void>;
+  list(cursor?: string, signal?: AbortSignal): Promise<AccessRequestPage>;
+  review(id: string, input: z.infer<typeof accessReviewInput>, signal?: AbortSignal): Promise<void>;
+  retryMail(
+    id: string,
+    input: z.infer<typeof accessMailRetryInput>,
+    signal?: AbortSignal,
+  ): Promise<void>;
+}
 export const accessInvitationMail = z.object({
   id: z.uuid(),
   email: z.email(),

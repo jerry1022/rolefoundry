@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   DeletionRequestEntry,
   DeletionProgressEntry,
@@ -9,6 +10,7 @@ import type { DeletionReceipt } from "@/modules/account-deletion/model";
 import { AccountDataEntry } from "./account-data/entry";
 import { IdentityAdministration } from "./identity/administration";
 import { createIdentityAdminClient } from "@/modules/identity/adapters/admin-client";
+import { createAccessRequestClient } from "@/modules/identity/adapters/access-requests-client";
 import { z } from "zod";
 import { msg, useI18n } from "@/lib/i18n";
 import { CheckCircle2, LogOut, Mail, ShieldCheck } from "lucide-react";
@@ -36,6 +38,7 @@ const allowanceLabels: Record<AnalysisFeature, string> = {
 };
 
 const identityAdminClient = createIdentityAdminClient();
+const accessRequestClient = createAccessRequestClient();
 const enabled = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
 const base = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/api/v1/identity`;
 class AccountRequestError extends Error {
@@ -205,6 +208,11 @@ export function AccountScreen() {
               <h2>{t("Sign in with an invitation.")}</h2>
               <p className="muted">
                 {t("Use your invited email address. Enter the code from your email to continue.")}
+              </p>
+              <p>
+                <Link prefetch={false} href="/request-access/">
+                  {t("Need an invitation? Request workspace access.")}
+                </Link>
               </p>
               <form
                 onSubmit={(event) =>
@@ -412,6 +420,7 @@ export function AccountScreen() {
               {actor.role === "admin" && (
                 <IdentityAdministration
                   client={identityAdminClient}
+                  accessRequests={accessRequestClient}
                   onChanged={refresh}
                   onUnavailable={() => void refresh().catch(() => setActor(null))}
                 />
