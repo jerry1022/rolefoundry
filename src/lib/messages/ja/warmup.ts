@@ -1,5 +1,10 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Practice without an account": "アカウントなしで練習",
+  "A local written rehearsal with self-review and download. No account or AI request is needed.":
+    "このページで回答を練習し、振り返りとダウンロードができます。アカウントもAIへの送信も不要です。",
+  "Open interview warm-up": "面接ウォームアップを開く",
+
   "Not recorded": "未記録",
   "Interview warm-up": "面接ウォームアップ",
   "PRACTICE BEFORE YOU APPLY": "応募前に練習する",

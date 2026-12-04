@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
+import { InterviewWarmupLink } from "../interview/warmup-link";
 import type { FeedbackClient } from "@/modules/outcomes/ports";
 import { ApplicationError } from "@/modules/platform/errors";
 import {
@@ -149,6 +150,7 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
           "These are your own notes, not verified employer feedback. Saving notes or creating practice sends nothing to an employer or AI provider.",
         )}
       </p>
+      {error && !owner.current && <InterviewWarmupLink />}
       {error && (
         <p role="alert" className="notice">
           {t(error)} {!owner.current && <Link href="/account/">{t("Account & privacy")}</Link>}

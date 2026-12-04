@@ -1,5 +1,10 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Practice without an account": "免登入，先練習",
+  "A local written rehearsal with self-review and download. No account or AI request is needed.":
+    "在此頁面練習文字回答、自我檢查並下載，不需帳號，也不會呼叫 AI。",
+  "Open interview warm-up": "開始面試暖身",
+
   "Not recorded": "尚未記錄",
   "Interview warm-up": "面試暖身",
   "PRACTICE BEFORE YOU APPLY": "申請前，先練習",
