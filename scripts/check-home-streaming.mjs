@@ -24,7 +24,7 @@ const proxy = createServer((req, res) => {
         headers: { ...req.headers, host: target.host },
       },
       (response) => {
-        if (req.url?.startsWith("/rest/v1/rpc/catalog_search_jobs")) replied++;
+        if (req.url?.startsWith("/rest/v1/rpc/catalog_recent_jobs")) replied++;
         res.writeHead(response.statusCode ?? 502, response.headers);
         response.pipe(res);
       },
@@ -35,7 +35,7 @@ const proxy = createServer((req, res) => {
     });
     req.pipe(upstream);
   };
-  if (req.url?.startsWith("/rest/v1/rpc/catalog_search_jobs")) {
+  if (req.url?.startsWith("/rest/v1/rpc/catalog_recent_jobs")) {
     if (failCatalog) {
       failedCatalogRequests++;
       res.writeHead(503, { "Content-Type": "application/json" });

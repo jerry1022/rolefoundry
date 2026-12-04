@@ -27,6 +27,12 @@ function decode<T>(schema: z.ZodType<T>, cursor: string): T {
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 export class SupabaseCatalogRepository implements CatalogRepository {
   constructor(private readonly client: SupabaseClient) {}
+  async recent(limit: number) {
+    return z
+      .array(publishedJobSchema)
+      .max(12)
+      .parse(await rpc(this.client, "catalog_recent_jobs", { p_limit: limit }));
+  }
   async list(query: Parameters<CatalogRepository["list"]>[0]) {
     const { limit, cursor, ...filters } = query;
     const filterKey = JSON.stringify(filters);

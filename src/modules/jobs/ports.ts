@@ -11,6 +11,7 @@ import type {
 import type { z } from "zod";
 import type { sourcePolicySchema, sourceLinkSchema } from "./model";
 export interface CatalogRepository {
+  recent(limit: number): Promise<PublishedJob[]>;
   list(query: JobQuery): Promise<CatalogPage>;
   find(id: string): Promise<PublishedJob>;
 }

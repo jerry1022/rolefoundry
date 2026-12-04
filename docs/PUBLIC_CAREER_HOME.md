@@ -6,7 +6,11 @@ workspace. Existing users have an explicit link back to it; anonymous visitors c
 real role or try JD preparation before deciding whether to sign in and save their work.
 
 The primary Browse roles action jumps directly to the live preview. The homepage reads one
-anonymous catalog batch of twelve, excludes demo/expired roles, and displays up to six. It
+anonymous `catalog_recent_jobs(6)` batch, ordered by `jobs.published_at` descending and
+UUID ascending for ties. It excludes demo/expired roles and requires an active, permitted,
+valid non-demo source before limiting the result to six. The visible section label says “Recently added
+to RoleFoundry”: this timestamp records publication on this platform, not an employer’s
+original posting date. Ordinary catalog search and its cursor order remain unchanged. It
 never invents a listing, a market-wide count or hiring outcomes. Each card links to the real
 public role page and the permitted original source. Empty/error states disclose missing
 results rather than substituting fictional employers.
@@ -41,3 +45,9 @@ the connected build/integration suite; the static demo build remains an independ
 The initial local observation delivered the hero in 116 ms with the deliberately delayed
 response completing in 1586 ms. This is a controlled regression check, not a field-performance
 guarantee.
+
+The recent feed RPC accepts only integer limits from 1 to 12. Anonymous and authenticated
+readers may call it; it returns only the existing public catalog DTO. A partial publication
+index supports the bounded feed. Integration tests reverse UUID/date order, check stable
+ties and invalid limits, and exclude demo, expired, closed and revoked sources plus a job
+whose non-demo source lacks permission even when a separate demo source is valid.
