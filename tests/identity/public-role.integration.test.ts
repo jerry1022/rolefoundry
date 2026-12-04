@@ -180,6 +180,173 @@ it("supports mobile source review, safe clipboard fallback and all interface lan
     await browser.close();
   }
 });
+it("takes a public role into an explicit guest preparation draft without writes", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    }),
+    page = await context.newPage(),
+    writes: string[] = [];
+  try {
+    page.on("request", (r) => {
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(r.method()))
+        writes.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${role}`);
+    await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
+    await page.getByLabel("Role title", { exact: true }).fill("Existing unsaved draft");
+    await page
+      .getByLabel("Job description", { exact: true })
+      .fill("Keep this personal draft until I choose to replace it.");
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Existing unsaved draft",
+    );
+    await page.getByRole("button", { name: "Use this role", exact: true }).click();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Authored AI engineer <review>",
+    );
+    const description = await page.getByLabel("Job description", { exact: true }).inputValue();
+    expect(description).toContain("Mandatory: Authored Python requirement with failure analysis");
+    expect(description).toContain("Original source: https://jobs.test.invalid/authored");
+    expect(description).toContain(`RoleFoundry reference: /roles/${role}/ (version 1)`);
+    expect(description).toContain("Work authorization: Not supplied by the source");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      page.getByRole("button", { name: "Save preparation", exact: true }),
+    ).toBeDisabled();
+    for (const language of ["中文 繁體中文", "日本語 日本語"]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("stages delayed public-role responses without replacing typed text and recovers invalid or unavailable links", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext(),
+    page = await context.newPage();
+  let release = () => {};
+  let arrived = () => {};
+  const held = new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+    requested = new Promise<void>((resolve) => {
+      arrived = resolve;
+    });
+  try {
+    await page.route(new RegExp(`/api/v1/jobs/${role}/?$`), async (route) => {
+      const response = await route.fetch();
+      arrived();
+      await held;
+      await route.fulfill({ response });
+    });
+    await page.goto(`${stack.origin}/prepare/?job=${role}`);
+    await requested;
+    await page.getByLabel("Role title", { exact: true }).fill("Typed during a delayed lookup");
+    release();
+    await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Typed during a delayed lookup",
+    );
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Typed during a delayed lookup",
+    );
+    for (const search of [
+      `?job=invalid`,
+      `?job=${role}&job=${role}`,
+      `?job=${role}&record=${crypto.randomUUID()}`,
+      `?job=${expired}`,
+    ]) {
+      await page.evaluate((search) => history.pushState(null, "", "/prepare/" + search), search);
+      await webExpect(
+        page.getByRole("alert").filter({ hasText: "This public role could not be loaded." }),
+      ).toBeVisible();
+      await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+        "Typed during a delayed lookup",
+      );
+    }
+  } finally {
+    release();
+    await context.close();
+    await browser.close();
+  }
+});
+it("does not auto-open a private packet when a public-role link conflicts with a saved-record link", async () => {
+  const created = await stack.request(
+    "outcomes/packets",
+    admin,
+    "POST",
+    {
+      title: "Private saved packet",
+      company: "Authored fixture",
+      description: "Keep this saved private packet separate from a public-role import.",
+      resumeVersionId: null,
+      locale: "en",
+    },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(created.status).toBe(201);
+  const packet = (await created.json()).data;
+  const browser = await chromium.launch(),
+    context = await browser.newContext(),
+    page = await context.newPage();
+  try {
+    await context.addCookies(
+      admin.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    await page.goto(`${stack.origin}/prepare/?job=${role}&record=${packet.id}`);
+    await webExpect(
+      page.getByRole("alert").filter({ hasText: "This public role could not be loaded." }),
+    ).toBeVisible();
+    await webExpect(page.getByRole("button", { name: /^Private saved packet/ })).toBeVisible();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue("");
+    await page.evaluate(
+      (search) => history.pushState(null, "", "/prepare/" + search),
+      `?job=${role}`,
+    );
+    await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Use this role", exact: true }).click();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Authored AI engineer <review>",
+    );
+    const refresh = page.waitForResponse(
+      (r) => r.url().includes("/outcomes/packets/") && r.request().method() === "GET" && r.ok(),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await refresh;
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Authored AI engineer <review>",
+    );
+    await webExpect(
+      page.getByRole("button", { name: "Delete preparation", exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
 it("renders the unavailable-role recovery view in the actual browser", async () => {
   const browser = await chromium.launch();
   try {

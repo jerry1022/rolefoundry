@@ -14,4 +14,5 @@ export const publicRole = {
   "This public role is unavailable.": "この公開求人は利用できません。",
   "It may have expired or been removed. Browse current openings and verify their original sources.":
     "期限切れまたは掲載終了の可能性があります。現在の求人を探し、元の掲載情報を確認してください。",
+  "Prepare for this role": "この求人の応募準備",
 };
