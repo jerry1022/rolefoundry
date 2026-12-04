@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect, type Browser } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
@@ -741,6 +742,15 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     await page.getByLabel("Due date and time", { exact: true }).fill("2026-12-02T09:00");
     await page.getByRole("button", { name: "Add follow-up", exact: true }).click();
     await webExpect(page.getByLabel("Follow-up tasks")).toContainText("Prepare mobile walkthrough");
+    const downloaded = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download calendar reminder", exact: true }).click();
+    const file = await downloaded;
+    expect(file.suggestedFilename()).toMatch(/^rolefoundry-reminder-[0-9a-f-]+\.ics$/);
+    const calendar = (await readFile((await file.path())!, "utf8")).replace(/\r\n /g, "");
+    expect(calendar).toContain("SUMMARY:Prepare mobile walkthrough\r\n");
+    expect(calendar).toContain("DTSTART:20261202T010000Z\r\n");
+    expect(calendar).not.toContain("Mobile authored note");
+    expect(calendar).not.toContain("ATTENDEE");
     await page.reload();
     await page
       .getByRole("button", { name: /Authored role primary/ })

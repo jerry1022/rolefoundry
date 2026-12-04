@@ -1,3 +1,4 @@
+import { reminderCalendar } from "./calendar";
 import type { Application } from "./model";
 export type AgendaItem = {
   id: string;
@@ -55,54 +56,18 @@ export function applicationAgenda(
         a.id.localeCompare(b.id),
     );
 }
-const escape = (s: string) =>
-  s
-    .replace(/\\/g, "\\\\")
-    .replace(/\r\n|\r|\n/g, "\\n")
-    .replace(/;/g, "\\;")
-    .replace(/,/g, "\\,");
-const stamp = (s: string) =>
-  new Date(s)
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\.\d{3}/, "");
-function fold(line: string) {
-  const lines: string[] = [];
-  let current = "";
-  for (const char of line) {
-    if (new TextEncoder().encode(current + char).length > 75) {
-      lines.push(current);
-      current = " ";
-    }
-    current += char;
-  }
-  return [...lines, current].join("\r\n");
-}
+/** The existing bulk export retains its explicit fifteen-minute calendar alarm. */
 export function agendaCalendar(items: readonly AgendaItem[], now: string) {
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//RoleFoundry//Career reminders//EN",
-    "CALSCALE:GREGORIAN",
-    ...items
+  return reminderCalendar(
+    items
       .filter((i) => i.due && Number.isFinite(Date.parse(i.due)))
-      .flatMap((i) => [
-        "BEGIN:VEVENT",
-        `UID:${escape(i.id.startsWith("followup:") ? i.id.split(":").slice(0, 2).join(":") : i.id)}@rolefoundry`,
-        `DTSTAMP:${stamp(now)}`,
-        `DTSTART:${stamp(i.due!)}`,
-        `SUMMARY:${escape(i.title)}`,
-        `DESCRIPTION:${escape(i.detail)}`,
-        "BEGIN:VALARM",
-        "TRIGGER:-PT15M",
-        "ACTION:DISPLAY",
-        `DESCRIPTION:${escape(i.title)}`,
-        "END:VALARM",
-        "END:VEVENT",
-      ]),
-    "END:VCALENDAR",
-    "",
-  ]
-    .map(fold)
-    .join("\r\n");
+      .map((i) => ({
+        uid: `${i.id.startsWith("followup:") ? i.id.split(":").slice(0, 2).join(":") : i.id}@rolefoundry`,
+        stamp: now,
+        dueAt: i.due!,
+        title: i.title,
+        description: i.detail,
+        alarm: true,
+      })),
+  );
 }

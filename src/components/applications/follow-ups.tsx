@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import type { Application, FollowUpInput, FollowUpEdit } from "@/modules/applications/model";
 import { localDateInput, localInputToUtc } from "@/modules/applications/record-state";
+import { followUpCalendar } from "@/modules/applications/calendar";
 type FollowUp = Application["followUps"][number];
 type Props = {
   record: Application;
@@ -115,12 +116,32 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove }: Props) {
   const { t } = useI18n();
   const [editing, setEditing] = useState<string | null>(null),
     [removing, setRemoving] = useState<string | null>(null);
+  function download(item: FollowUp) {
+    const body = followUpCalendar(
+      record,
+      item.id,
+      t("A personal job-search follow-up, not an employer meeting invitation."),
+    );
+    const url = URL.createObjectURL(new Blob([body], { type: "text/calendar;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `rolefoundry-reminder-${item.id}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return (
     <section className="panel" aria-label={t("Follow-up tasks")}>
       <h3>{t("Next actions")}</h3>
       <p className="muted">
         {t(
           "Dates use your device timezone and are stored in UTC. These are private reminders on this page; no email or calendar messages are sent.",
+        )}
+      </p>
+      <p className="muted">
+        {t(
+          "Download an open reminder to import into your calendar. The file includes its title, company and due time; later edits do not sync.",
         )}
       </p>
       {!record.followUps.length && <p>{t("No next action recorded.")}</p>}
@@ -163,6 +184,15 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove }: Props) {
                 >
                   {t("Remove follow-up")}
                 </button>
+                {!item.completed && (
+                  <button
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => download(item)}
+                  >
+                    {t("Download calendar reminder")}
+                  </button>
+                )}
                 {removing === item.id && (
                   <div role="group" aria-label={t("Confirm follow-up removal")}>
                     <p>{t("Remove this follow-up?")}</p>
