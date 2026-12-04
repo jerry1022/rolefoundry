@@ -101,6 +101,11 @@ it("creates exactly one linked practice, pins the actual question and sends no a
   expect(session.role_context).not.toContain(source.feedback);
   expect(session.role_context).not.toContain(source.originalAnswer);
   expect(session.answers).toEqual({});
+  const listing = await stack.request("interviews", owner);
+  expect(listing.status).toBe(200);
+  expect((await listing.json()).data.ownerId).toBe(owner.id);
+  const otherListing = await stack.request("interviews", other);
+  expect((await otherListing.json()).data.ownerId).toBe(other.id);
   const tasks = await stack.sql.query(
     "select count(*) from public.identity_tasks where user_id=$1",
     [owner.id],

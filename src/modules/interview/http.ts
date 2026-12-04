@@ -42,6 +42,7 @@ export async function interviewHttp(request: Request, action: string[]) {
     if (action.length === 0 && request.method === "GET") {
       const route = policy.routes["interview.report"];
       return send({
+        ownerId: actor.userId,
         sessions: await service.list(),
         reportEnabled: service.enabled() && (await approvedRecipients("interview.report")),
         coachingEnabled: await approvedRecipients("interview.coach"),

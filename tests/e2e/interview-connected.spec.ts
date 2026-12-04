@@ -37,7 +37,14 @@ test("autosave preserves the latest edit and finish seals the saved revision", a
     const list = req.method() === "GET" && !path.includes(session.id);
     await route.fulfill({
       json: {
-        data: list ? { sessions: [session], reportEnabled: false, recipients: [] } : session,
+        data: list
+          ? {
+              ownerId: "00000000-0000-4000-8000-0000000000a1",
+              sessions: [session],
+              reportEnabled: false,
+              recipients: [],
+            }
+          : session,
       },
     });
   });
@@ -125,7 +132,12 @@ test("a conflicting tab pauses autosave and keeps the unsaved draft recoverable"
         json: {
           data: route.request().url().includes(session.id)
             ? session
-            : { sessions: [session], reportEnabled: false, recipients: [] },
+            : {
+                ownerId: "00000000-0000-4000-8000-0000000000a1",
+                sessions: [session],
+                reportEnabled: false,
+                recipients: [],
+              },
         },
       });
   });
