@@ -22,6 +22,8 @@ Use owner/job identity to prevent accidental duplicate active records; allow an 
 
 Track a role → select a resume version → visit the original source → record actual submission → set a follow-up → record interview/outcome. Concurrent status edits use a version check rather than silently overwriting. Store timestamps in UTC and render in the user's locale. Deletion is owner-authorized and removes associated follow-ups.
 
+The private workspace's follow-up reminders and saved-source warnings link directly to their application record using the existing owner-authorized `application` query parameter. The tracker resolves that record independently of its first list page. Opening a reminder does not complete it or change the application stage.
+
 ## Acceptance tests
 
 Test idempotent additions, stage transitions, notes across reload, source closure, duplicate cycles, unauthorized access and optimistic conflicts. Verify explicitly that bookmarking, exporting a resume and opening an external page cannot mark an application successful.

@@ -22,7 +22,7 @@ export function applicationAgenda(
           title: f.title,
           detail: `${a.company} · ${a.title}`,
           due: f.dueAt,
-          href: "/applications/",
+          href: `/applications/?application=${a.id}`,
           kind: "followup" as const,
         })),
       ...(a.targetKind !== "external" &&
@@ -33,7 +33,7 @@ export function applicationAgenda(
               title: a.title,
               detail: a.company,
               due: null,
-              href: "/applications/",
+              href: `/applications/?application=${a.id}`,
               kind: "source" as const,
             },
           ]

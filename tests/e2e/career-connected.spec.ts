@@ -22,12 +22,14 @@ test("command center renders private actions, calendar and a keyboard-selectable
             ownerId: id,
             revision: 1,
             cycle: 1,
-            jobId: id,
-            jobVersionId: id,
+            targetKind: "external",
+            externalUrl: null,
+            jobId: null,
+            jobVersionId: null,
             title: "RAG engineer",
             company: "Example",
             sources: [],
-            available: true,
+            available: false,
             stage: "Saved",
             note: "",
             confirmationReference: null,
@@ -111,6 +113,11 @@ test("command center renders private actions, calendar and a keyboard-selectable
   await page.goto("/workspace/");
   await expect(page.getByRole("heading", { name: "Today's three actions" })).toBeVisible();
   await expect(page.getByText("My retrieval demo", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator(".career-reminders")
+      .getByRole("link", { name: "Ask about timeline", exact: true }),
+  ).toHaveAttribute("href", `/applications/?application=${id}`);
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export calendar reminders" }).click();

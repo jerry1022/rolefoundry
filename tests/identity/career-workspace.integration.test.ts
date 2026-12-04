@@ -1,9 +1,84 @@
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { readFile } from "node:fs/promises";
 import { LocalFixtures } from "../support/local-fixtures";
+import { chromium, expect as webExpect } from "@playwright/test";
 let stack: LocalFixtures;
 beforeAll(async () => {
   stack = await LocalFixtures.open();
+});
+it("opens the reminded application beyond the first tracker page without changing it", async () => {
+  const owner = await stack.member(),
+    id = crypto.randomUUID();
+  await stack.sql.query(
+    "insert into public.applications(id,user_id,job_key,job_snapshot,cycle,stage) values($1,$2,$3,$4,1,'Saved')",
+    [
+      id,
+      owner.id,
+      crypto.randomUUID(),
+      { targetKind: "external", title: "Synthetic older target", company: "Fixture", sources: [] },
+    ],
+  );
+  await stack.sql.query(
+    "insert into public.follow_up_tasks(application_id,title,due_at) values($1,'Synthetic target follow-up',clock_timestamp()-interval '1 hour')",
+    [id],
+  );
+  for (let i = 0; i < 21; i++)
+    await stack.sql.query(
+      "insert into public.applications(user_id,job_key,job_snapshot,cycle,stage) values($1,$2,$3,1,'Saved')",
+      [
+        owner.id,
+        crypto.randomUUID(),
+        { targetKind: "external", title: `Synthetic newer ${i}`, company: "Fixture", sources: [] },
+      ],
+    );
+  const first = await stack.request("applications", owner);
+  expect(first.status).toBe(200);
+  expect((await first.json()).data.some((r: { id: string }) => r.id === id)).toBe(false);
+  const baseline = await stack.request(`applications/${id}`, owner);
+  expect(baseline.status).toBe(200);
+  const before = await baseline.json();
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    }),
+    page = await context.newPage(),
+    writes: string[] = [];
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    page.on("request", (r) => {
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+        writes.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`${stack.origin}/workspace/`);
+    const reminder = page
+      .locator(".career-reminders")
+      .getByRole("link", { name: "Synthetic target follow-up", exact: true });
+    await webExpect(reminder).toHaveAttribute("href", `/applications/?application=${id}`);
+    await reminder.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${id}`);
+    await webExpect(
+      page.getByRole("heading", { name: "Synthetic older target", exact: true }),
+    ).toBeVisible();
+    await webExpect(page.getByText("Synthetic target follow-up", { exact: true })).toBeVisible();
+    expect(writes).toEqual([]);
+    const after = await stack.request(`applications/${id}`, owner);
+    expect(await after.json()).toEqual(before);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
 });
 afterAll(async () => {
   if (stack) await stack.close();
