@@ -31,3 +31,8 @@ excerpts, merged skills, missing facts and learning/contact exclusion, plus
 real local-stack tests for idempotency, revision conflicts, owner isolation,
 RPC validation, source deletion, export inclusion and mobile save/reload.
 Authored fixtures are not evidence of an actual application submission.
+
+The initial anonymous sign-in check cannot clear a JD being typed for public
+preview. Once a private owner has been attached, losing access still clears
+the loaded private packet and resume data. Saved historical resume versions
+remain explicitly labeled even when outside the current choices page.

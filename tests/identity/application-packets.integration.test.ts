@@ -122,6 +122,49 @@ it("exports private packets and purges derived text when its source resume is de
   );
   expect(Number(remaining.rows[0].count)).toBe(0);
 });
+it("preserves an anonymous JD draft when initial authorization finishes after typing", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    const page = await context.newPage();
+    await page.route("**/api/v1/outcomes/packets**", async (route) => {
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response });
+    });
+    await page.goto(`${stack.origin}/prepare/`);
+    await webExpect(
+      page.getByRole("button", { name: "Build preparation packet", exact: true }),
+    ).toBeEnabled();
+    await page.getByLabel("Role title", { exact: true }).fill("Anonymous authored role");
+    await page.getByLabel("Job description", { exact: true }).fill(input.description);
+    release();
+    await webExpect(
+      page.getByRole("alert").filter({ hasText: "Sign in to continue." }),
+    ).toBeVisible();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Anonymous authored role",
+    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
+      input.description,
+    );
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      page.getByRole("button", { name: "Save preparation", exact: true }),
+    ).toBeDisabled();
+  } finally {
+    release();
+    await context.close();
+    await browser.close();
+  }
+});
 it("supports a narrow mobile preview, private save and reload without applying", async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -170,6 +213,43 @@ it("supports a narrow mobile preview, private save and reload without applying",
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
     await page.screenshot({ path: ".local/application-preparation-mobile.png", fullPage: true });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("clears previously loaded private preparation when the owner session is lost", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/prepare/`);
+    await page.getByRole("button", { name: "Synthetic mobile role", exact: true }).click();
+    await webExpect(page.getByLabel("Editable cover-letter draft")).toHaveValue(
+      "Owner-authored mobile letter. No application sent.",
+    );
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    await webExpect(
+      page.getByRole("alert").filter({ hasText: "Sign in to continue." }),
+    ).toBeVisible();
+    await webExpect(page.getByLabel("Editable cover-letter draft")).toHaveCount(0);
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue("");
+    await webExpect(
+      page.getByRole("button", { name: "Synthetic mobile role", exact: true }),
+    ).toHaveCount(0);
   } finally {
     await context.close();
     await browser.close();

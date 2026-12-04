@@ -395,7 +395,7 @@ function OutcomeEditor({
         </button>
       )}
       <button
-        className="button"
+        className="button primary"
         disabled={busy || draft.expectedRevision !== record.attribution.expectedRevision}
         onClick={async () => {
           if (await save(draft)) setDirty(false);

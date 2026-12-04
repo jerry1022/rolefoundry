@@ -99,6 +99,9 @@ export const practiceEntrySchema = z.object({
   nextDue: z.string().nullable(),
 });
 export const sessionSchema = z.object({
+  feedback_ref: z.uuid().nullable().optional(),
+  feedback_question_id: z.enum(questionIds).nullable().optional(),
+  feedback_origin: z.enum(["real", "practice"]).nullable().optional(),
   question_form: z.number().int().min(0).max(2).default(0),
   retake_mode: z.enum(["initial", "same", "alternate"]).default("initial"),
   question_set: z

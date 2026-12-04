@@ -78,7 +78,14 @@ export function InterviewWorkspace() {
     setSession(value);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
-    setIndex(0);
+    setIndex(
+      value.feedback_question_id
+        ? Math.max(
+            0,
+            sessionQuestions(value).findIndex((q) => q.id === value.feedback_question_id),
+          )
+        : 0,
+    );
     setDeleteConfirm(false);
     setSaveBlocked(false);
     setError("");
@@ -433,6 +440,22 @@ export function InterviewWorkspace() {
           <section className="panel interview-conversation" aria-busy={busy}>
             <p className="eyebrow">{t("QUESTION {number} OF 5", { number: index + 1 })}</p>
             <h2>{q.prompt}</h2>
+            {session.feedback_ref && (
+              <p className="notice">
+                {t(
+                  "One question is pinned from your recorded notes; other prompts are practice questions.",
+                )}{" "}
+                {session.feedback_origin === "real"
+                  ? t("Actual interview (my notes)")
+                  : t("Practice or self-reflection")}{" "}
+                <Link href={`/feedback/?record=${session.feedback_ref}`}>
+                  {t("Open recorded interview notes")}
+                </Link>
+                {q.id === session.feedback_question_id && (
+                  <strong> {t("Recorded question")}</strong>
+                )}
+              </p>
+            )}
             <p className="badge">
               {t("Question set {number}", { number: (session.question_form ?? 0) + 1 })}
             </p>
@@ -463,6 +486,7 @@ export function InterviewWorkspace() {
                 </p>
                 <Link href="/account/">{t("Review interview consent and allowance")}</Link>
                 {session.role_context.trim().length >= 12 &&
+                  !session.feedback_ref &&
                   Object.keys(session.answers).length === 0 &&
                   Object.keys(session.custom_questions).length === 0 && (
                     <button

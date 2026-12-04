@@ -15,6 +15,14 @@ import {
 } from "./projects";
 import { shareInputSchema, evidenceShareSchema, sharePageSchema } from "./sharing";
 import { publicEvidenceHttp } from "./public-http";
+import { sessionSchema } from "../interview/model";
+import {
+  feedbackPageSchema,
+  interviewFeedbackInput,
+  interviewFeedbackEdit,
+  interviewFeedbackRecord,
+  feedbackPracticeInput,
+} from "./feedback";
 
 export async function outcomesHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
@@ -35,6 +43,73 @@ export async function outcomesHttp(request: Request, action: string[]) {
       if (error) throw safeDatabaseError(error);
       return data;
     };
+    if (action.join("/") === "feedback") {
+      if (request.method === "GET")
+        return send(feedbackPageSchema.parse(await rpc("interview_feedback_list")));
+      if (request.method === "POST") {
+        const key = z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]{8,120}$/)
+          .safeParse(request.headers.get("idempotency-key"));
+        if (!key.success)
+          throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+        return send(
+          interviewFeedbackRecord.parse(
+            await rpc("interview_feedback_create", {
+              p_input: await readJsonBody(request, interviewFeedbackInput, 100000),
+              p_key: key.data,
+            }),
+          ),
+          201,
+        );
+      }
+    }
+    if (action.length >= 2 && action.length <= 3 && action[0] === "feedback") {
+      const id = z.uuid().safeParse(action[1]);
+      if (!id.success)
+        throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+      if (action.length === 2 && request.method === "PATCH")
+        return send(
+          interviewFeedbackRecord.parse(
+            await rpc("interview_feedback_edit", {
+              p_id: id.data,
+              p_data: await readJsonBody(request, interviewFeedbackEdit, 60000),
+            }),
+          ),
+        );
+      if (action.length === 2 && request.method === "DELETE") {
+        const input = await readJsonBody(
+          request,
+          z.object({ expectedRevision: z.number().int().positive() }).strict(),
+        );
+        return send(
+          await rpc("interview_feedback_delete", {
+            p_id: id.data,
+            p_expected: input.expectedRevision,
+          }),
+        );
+      }
+      if (action.length === 3 && action[2] === "practice" && request.method === "POST") {
+        const key = z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]{8,120}$/)
+          .safeParse(request.headers.get("idempotency-key"));
+        if (!key.success)
+          throw new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+        const result = await rpc("interview_feedback_practice", {
+          p_id: id.data,
+          p_input: await readJsonBody(request, feedbackPracticeInput, 8192),
+          p_key: key.data,
+        });
+        return send(
+          {
+            record: interviewFeedbackRecord.parse(result.record),
+            sessionId: sessionSchema.parse(result.session).id,
+          },
+          201,
+        );
+      }
+    }
     if (action.join("/") === "shares") {
       if (request.method === "GET")
         return send(sharePageSchema.parse(await rpc("evidence_share_list")));

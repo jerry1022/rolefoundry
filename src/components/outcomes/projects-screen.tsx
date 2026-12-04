@@ -243,7 +243,7 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
             </p>
           )}
           <button
-            className="button"
+            className="button primary"
             disabled={busy || !requirement || hours === 0}
             onClick={() =>
               void run(async () => {
@@ -436,7 +436,7 @@ function ProjectEditor({
       </p>
       <div className="button-row">
         <button
-          className="button"
+          className="button primary"
           disabled={busy || draft.expectedRevision !== project.revision}
           onClick={async () => {
             if (await save(draft)) setDirty(false);
@@ -454,7 +454,7 @@ function ProjectEditor({
       {confirm && (
         <div className="notice">
           <p>{t("Delete this private project and its progress?")}</p>
-          <button className="button" disabled={busy} onClick={remove}>
+          <button className="button primary" disabled={busy} onClick={remove}>
             {t("Confirm deletion")}
           </button>
           <button className="button secondary" onClick={() => setConfirm(false)}>
