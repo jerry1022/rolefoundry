@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
+import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
 
 const questions = [
   msg(
@@ -55,6 +56,7 @@ export function InterviewWarmup() {
   const [selected, setSelected] = useState(0),
     [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
     [confirmReset, setConfirmReset] = useState(false);
+  const [roleContext, setRoleContext] = useState<WarmupRole | null>(null);
   const draft = drafts[selected],
     hasText = fields.some(({ key }) => draft[key].trim());
   function change(value: Partial<Draft>) {
@@ -68,6 +70,27 @@ export function InterviewWarmup() {
       t("Interview warm-up"),
       t("Self-review only. This is not an AI assessment, employer feedback or proof of skill."),
       "",
+      ...(roleContext
+        ? [
+            t("Role practice context"),
+            `${roleContext.job.title} · ${roleContext.job.company}`,
+            t("RoleFoundry version: {version}", { version: roleContext.job.version }),
+            ...roleContext.job.sources
+              .filter((source) => !source.isDemo)
+              .map((source) => source.url),
+            `${t("Education")}: ${roleContext.job.conditions.education ?? t("Not specified")}`,
+            `${t("Work authorization")}: ${roleContext.job.conditions.workAuthorization ?? t("Not specified")}`,
+            `${t("Minimum experience (years)")}: ${roleContext.job.conditions.experienceYears ?? t("Not specified")}`,
+            t("Focus on one published requirement"),
+            roleContext.focus === null
+              ? t("No requirement selected")
+              : `${roleContext.job.requirements[roleContext.focus].priority === "mandatory" ? t("Mandatory") : t("Preferred")}: ${roleContext.job.requirements[roleContext.focus].text}`,
+            t(
+              "Published requirements are practice context, not an eligibility assessment. These prompts are independently authored, not employer questions.",
+            ),
+            "",
+          ]
+        : []),
       t(questions[selected]),
       "",
       ...fields.flatMap(({ key, label }) => [t(label), draft[key].trim() || t("Not recorded"), ""]),
@@ -97,6 +120,7 @@ export function InterviewWarmup() {
           "Answers stay in this open page and are not sent to AI or saved automatically. Download before reloading or leaving. Avoid confidential details.",
         )}
       </p>
+      <WarmupRoleContext value={roleContext} onChange={setRoleContext} />
       <section className="panel">
         <label htmlFor="warmup-question">{t("Choose a practice question")}</label>
         <select

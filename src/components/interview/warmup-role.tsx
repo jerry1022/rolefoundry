@@ -1,0 +1,181 @@
+"use client";
+import { Suspense, useEffect, useId, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { z } from "zod";
+import { msg, useI18n } from "@/lib/i18n";
+import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
+import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
+
+const catalog = createCatalogClient();
+type Offer =
+  null | { status: "loading" } | { status: "error" } | { status: "ready"; job: PublishedJob };
+export type WarmupRole = { job: PublishedJob; focus: number | null };
+const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
+
+function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
+  const search = useSearchParams().toString();
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    if (!params.has("job")) {
+      onChange(null);
+      return;
+    }
+    const id = z.uuid().safeParse(params.get("job"));
+    if (
+      params.getAll("job").length !== 1 ||
+      !id.success ||
+      process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true"
+    ) {
+      onChange({ status: "error" });
+      return;
+    }
+    let cancelled = false;
+    onChange({ status: "loading" });
+    void catalog
+      .find(id.data)
+      .then((job) => {
+        if (!cancelled)
+          onChange(
+            job.id.toLowerCase() === id.data.toLowerCase() &&
+              job.sources.some((source) => !source.isDemo)
+              ? { status: "ready", job }
+              : { status: "error" },
+          );
+      })
+      .catch(() => {
+        if (!cancelled) onChange({ status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [search, onChange]);
+  return null;
+}
+
+export function WarmupRoleContext({
+  value,
+  onChange,
+}: {
+  value: WarmupRole | null;
+  onChange: (value: WarmupRole | null) => void;
+}) {
+  const { t, locale } = useI18n(),
+    selectId = useId();
+  const [offer, setOffer] = useState<Offer>(null);
+  const focused = value && value.focus !== null ? value.job.requirements[value.focus] : null;
+  return (
+    <>
+      <Suspense fallback={null}>
+        <RoleRequest onChange={setOffer} />
+      </Suspense>
+      {offer?.status === "loading" && <p role="status">{t("Loading public role context…")}</p>}
+      {offer?.status === "error" && (
+        <p className="notice" role="status">
+          {t(
+            "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+          )}
+        </p>
+      )}
+      {offer?.status === "ready" && (
+        <section className="panel warmup-role-offer">
+          <h2>{t("A role to practice for")}</h2>
+          <p lang={localizedJobText(offer.job, locale).lang}>
+            {localizedJobText(offer.job, locale).title} · {offer.job.company}
+          </p>
+          <p>
+            {t(
+              "Using a role keeps your current answers. Review their relevance when changing the role or requirement.",
+            )}
+          </p>
+          <div className="button-row">
+            <button
+              className="button secondary"
+              onClick={() => {
+                onChange({ job: offer.job, focus: null });
+                setOffer(null);
+              }}
+            >
+              {t("Use this role for practice")}
+            </button>
+            <button className="button secondary" onClick={() => setOffer(null)}>
+              {t("Keep general practice")}
+            </button>
+          </div>
+        </section>
+      )}
+      {value && (
+        <section className="panel warmup-role-context">
+          <h2>{t("Role practice context")}</h2>
+          <p lang={localizedJobText(value.job, locale).lang}>
+            {localizedJobText(value.job, locale).title} · {value.job.company}
+          </p>
+          <p className="muted">
+            {t(
+              "Published requirements are practice context, not an eligibility assessment. These prompts are independently authored, not employer questions.",
+            )}
+          </p>
+          <p>{t("RoleFoundry version: {version}", { version: value.job.version })}</p>
+          <a
+            className="text-link"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${value.job.id}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("View published role details")}
+          </a>
+          <label htmlFor={selectId}>{t("Focus on one published requirement")}</label>
+          <select
+            id={selectId}
+            autoComplete="off"
+            value={value.focus ?? ""}
+            onChange={(event) => {
+              const next = event.target.value === "" ? null : Number(event.target.value);
+              onChange({
+                ...value,
+                focus:
+                  next !== null &&
+                  Number.isInteger(next) &&
+                  next >= 0 &&
+                  next < value.job.requirements.length
+                    ? next
+                    : null,
+              });
+            }}
+          >
+            <option value="">{t("No requirement selected")}</option>
+            {(["mandatory", "preferred"] as const).map((priority) => (
+              <optgroup key={priority} label={t(priorities[priority])}>
+                {value.job.requirements.map(
+                  (requirement, i) =>
+                    requirement.priority === priority && (
+                      <option key={i} value={i} lang="en">
+                        {requirement.text}
+                      </option>
+                    ),
+                )}
+              </optgroup>
+            ))}
+          </select>
+          {focused && (
+            <p className="warmup-role-requirement" lang="en">
+              {focused.text}
+            </p>
+          )}
+          <p className="muted">
+            {t(
+              "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.",
+            )}
+          </p>
+          <p className="muted">
+            {t(
+              "Your answers stay unchanged when you change this context. Review them before downloading.",
+            )}
+          </p>
+          <button className="button secondary" onClick={() => onChange(null)}>
+            {t("Remove role context")}
+          </button>
+        </section>
+      )}
+    </>
+  );
+}

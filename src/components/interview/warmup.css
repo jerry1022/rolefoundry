@@ -15,6 +15,25 @@
 .interview-warmup h2 {
   overflow-wrap: anywhere;
 }
+.warmup-role-context p,
+.warmup-role-offer p {
+  overflow-wrap: anywhere;
+}
+.warmup-role-context,
+.warmup-role-offer {
+  display: grid;
+  gap: 0.65rem;
+}
+.warmup-role-context .button {
+  justify-self: start;
+}
+.warmup-role-offer .button-row {
+  margin-top: 0.25rem;
+}
+.warmup-role-context label {
+  display: block;
+  margin-top: 0.35rem;
+}
 .interview-warmup label,
 .interview-warmup legend {
   font-weight: 600;
