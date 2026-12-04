@@ -125,6 +125,140 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("renders filtered search links before JavaScript and supports native GET search", async () => {
+    const taipei = await published({
+      title: `${prefix} link-native Taipei`,
+      location: "Taipei",
+      workplace: "Hybrid",
+    });
+    const singapore = await published({
+      title: `${prefix} link-native Singapore`,
+      location: "Singapore",
+      workplace: "Hybrid",
+    });
+    const browser = await chromium.launch(),
+      context = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 390, height: 844 },
+      }),
+      page = await context.newPage();
+    try {
+      const params = new URLSearchParams({
+        q: prefix + " link-native",
+        location: "台北",
+        workplace: "Hybrid",
+        specialization: "ai-llm-applications",
+      });
+      expect((await page.goto(stack.origin + "/jobs/?" + params))?.status()).toBe(200);
+      await webExpect(
+        page.getByRole("button", { name: taipei.job.title, exact: true }),
+      ).toBeVisible();
+      await webExpect(
+        page.getByRole("button", { name: singapore.job.title, exact: true }),
+      ).toHaveCount(0);
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("台北");
+      await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        "https://rolefoundry.vercel.app/jobs/",
+      );
+      expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain(
+        "noindex",
+      );
+      await page.getByLabel("Location", { exact: true }).fill("シンガポール", { timeout: 5000 });
+      await page
+        .getByRole("button", { name: "Search published roles", exact: true })
+        .click({ timeout: 5000 });
+      await webExpect(
+        page.getByRole("button", { name: singapore.job.title, exact: true }),
+      ).toBeVisible();
+      expect(new URL(page.url()).searchParams.get("location")).toBe("シンガポール");
+      expect(new URL(page.url()).searchParams.get("specialization")).toBe("ai-llm-applications");
+      await page.goto(stack.origin + "/jobs/?location=Taipei&location=Singapore");
+      await webExpect(
+        page.getByRole("status").filter({ hasText: "This search link is invalid." }),
+      ).toBeVisible();
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("");
+      await page.goto(stack.origin + "/prepare/");
+      await webExpect(page.getByLabel("Job description", { exact: true })).toBeDisabled();
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+  it("keeps public search URLs, browser history and comparison selections consistent", async () => {
+    const taipei = await published({
+      title: `${prefix} link-history Taipei`,
+      location: "Taipei",
+      workplace: "Hybrid",
+    });
+    const singapore = await published({
+      title: `${prefix} link-history Singapore`,
+      location: "Singapore",
+      workplace: "Hybrid",
+    });
+    const browser = await chromium.launch(),
+      context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        reducedMotion: "reduce",
+      }),
+      page = await context.newPage(),
+      writes: string[] = [];
+    try {
+      page.on("request", (r) => {
+        if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+          writes.push(new URL(r.url()).pathname);
+      });
+      await page.goto(
+        stack.origin +
+          "/jobs/?" +
+          new URLSearchParams({ q: prefix + " link-history", location: "台北" }),
+      );
+      await page
+        .getByRole("checkbox", { name: `Compare ${taipei.job.title}`, exact: true })
+        .check();
+      await page.getByLabel("Location", { exact: true }).fill("Singapore");
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await webExpect(
+        page.getByRole("button", { name: singapore.job.title, exact: true }),
+      ).toBeVisible();
+      expect(new URL(page.url()).searchParams.get("location")).toBe("Singapore");
+      await page
+        .getByRole("checkbox", { name: `Compare ${singapore.job.title}`, exact: true })
+        .check();
+      await webExpect(
+        page.getByRole("link", { name: "Compare selected roles", exact: true }),
+      ).toHaveAttribute("href", `/compare/?jobs=${taipei.id},${singapore.id}`);
+      await page.goBack();
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("台北");
+      await webExpect(
+        page.getByRole("checkbox", { name: `Compare ${taipei.job.title}`, exact: true }),
+      ).toBeChecked();
+      await page.goForward();
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("Singapore");
+      await page.reload();
+      await webExpect(
+        page.getByRole("button", { name: singapore.job.title, exact: true }),
+      ).toBeVisible();
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("Singapore");
+      const path = page.url();
+      for (const language of ["中文 繁體中文", "日本語 日本語"]) {
+        await page.getByRole("button", { name: language, exact: true }).click();
+        await webExpect(page.locator('input[name="location"]')).toHaveValue("Singapore");
+        expect(page.url()).toBe(path);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await page.getByRole("button", { name: "Reset filters", exact: true }).click();
+      expect(new URL(page.url()).search).toBe("");
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("");
+      expect(writes).toEqual([]);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
   it("compares selected public roles without rankings, private reads or inferred salary facts", async () => {
     const one = await published({
       title: `${prefix} comparison-one`,

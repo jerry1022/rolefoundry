@@ -17,6 +17,7 @@ import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
+import { jobSearchQuery, jobSearchHref } from "@/modules/jobs/search-link";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { BookmarksPanel } from "./bookmarks-panel";
@@ -25,11 +26,15 @@ export function CatalogScreen({
   bookmarks,
   initialPage,
   initialError,
+  initialQuery,
+  initialNotice,
 }: {
   catalog: CatalogClient;
   bookmarks: BookmarkClient;
   initialPage?: CatalogPage;
   initialError?: string;
+  initialQuery?: JobQuery;
+  initialNotice?: string;
 }) {
   const { t } = useI18n();
   const [compared, setCompared] = useState<{ id: string; title: string }[]>([]);
@@ -42,19 +47,19 @@ export function CatalogScreen({
           : current,
     );
   const [filters, setFilters] = useState({
-    q: "",
-    track: "",
-    workplace: "",
-    location: "",
-    level: "",
+    q: initialQuery?.q ?? "",
+    track: initialQuery?.track ?? "",
+    workplace: initialQuery?.workplace ?? "",
+    location: initialQuery?.location ?? "",
+    level: initialQuery?.level ?? "",
   });
-  const [query, setQuery] = useState<JobQuery>(querySchema.parse({})),
+  const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [loading, setLoading] = useState(!initialPage && !initialError),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [notice, setNotice] = useState(""),
+    [notice, setNotice] = useState(initialNotice ?? ""),
     [login, setLogin] = useState(false),
     [tab, setTab] = useState<"catalog" | "saved">("catalog");
   const [saved, setSaved] = useState<Set<string>>(new Set());
@@ -98,13 +103,40 @@ export function CatalogScreen({
       });
     return () => controller.abort();
   }, [catalog, query]);
+  function commitQuery(next: JobQuery) {
+    setQuery(next);
+    setNotice("");
+    const href = jobSearchHref(next);
+    if (window.location.pathname + window.location.search !== href)
+      window.history.pushState(null, "", href);
+  }
+  useEffect(() => {
+    const restore = () => {
+      if (!/\/jobs\/?$/.test(window.location.pathname)) return;
+      const next = jobSearchQuery(new URLSearchParams(window.location.search));
+      const value = next ?? querySchema.parse({});
+      setFilters({
+        q: value.q,
+        track: value.track ?? "",
+        workplace: value.workplace ?? "",
+        location: value.location ?? "",
+        level: value.level ?? "",
+      });
+      setQuery(value);
+      setSelected(null);
+      setTab("catalog");
+      setNotice(next ? "" : msg("This search link is invalid. Showing all published roles."));
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   function apply(specialization: CareerPathId | "all" = query.specialization || "all") {
     const input = {
       ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "")),
       ...(specialization === "all" ? {} : { specialization }),
     };
     const value = querySchema.safeParse(input);
-    if (value.success) setQuery(value.data);
+    if (value.success) commitQuery(value.data);
     else setError(msg("Check the search fields and try again."));
   }
   async function open(id: string) {
@@ -196,16 +228,22 @@ export function CatalogScreen({
         <>
           <form
             className="panel catalog-search section-block"
+            method="get"
+            action="/jobs/"
             onSubmit={(event) => {
               event.preventDefault();
               apply();
             }}
           >
+            {query.specialization && (
+              <input type="hidden" name="specialization" value={query.specialization} />
+            )}
             <label>
               {t("Search jobs")}
               <input
                 className="text-input"
                 aria-label={t("Search jobs")}
+                name="q"
                 maxLength={200}
                 placeholder={t("Title, company, skills or specialization")}
                 value={filters.q}
@@ -218,6 +256,7 @@ export function CatalogScreen({
                 <select
                   className="text-input"
                   aria-label={t("Career track")}
+                  name="track"
                   value={filters.track}
                   onChange={(event) => setFilters({ ...filters, track: event.target.value })}
                 >
@@ -234,6 +273,7 @@ export function CatalogScreen({
                 <select
                   className="text-input"
                   aria-label={t("Workplace")}
+                  name="workplace"
                   value={filters.workplace}
                   onChange={(event) => setFilters({ ...filters, workplace: event.target.value })}
                 >
@@ -250,6 +290,7 @@ export function CatalogScreen({
                 <input
                   className="text-input"
                   aria-label={t("Location")}
+                  name="location"
                   placeholder={t("e.g. Singapore, 新加坡, シンガポール")}
                   maxLength={200}
                   value={filters.location}
@@ -261,6 +302,7 @@ export function CatalogScreen({
                 <select
                   className="text-input"
                   aria-label={t("Level")}
+                  name="level"
                   value={filters.level}
                   onChange={(event) => setFilters({ ...filters, level: event.target.value })}
                 >
@@ -282,12 +324,22 @@ export function CatalogScreen({
                 type="button"
                 onClick={() => {
                   setFilters({ q: "", track: "", workplace: "", location: "", level: "" });
-                  setQuery(querySchema.parse({}));
+                  commitQuery(querySchema.parse({}));
                 }}
               >
                 {t("Reset filters")}
               </button>
             </div>
+            <p className="muted">
+              {t(
+                "Your search link contains public filters, not saved roles or private matching results.",
+              )}
+            </p>
+            <noscript>
+              <a className="text-link" href="/jobs/">
+                {t("Browse roles")}
+              </a>
+            </noscript>
           </form>
           <CareerPathBrowser
             selected={query.specialization || "all"}

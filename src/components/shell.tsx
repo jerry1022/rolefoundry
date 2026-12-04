@@ -75,6 +75,9 @@ function ShellContent({ children }: { children: ReactNode }) {
   const path = usePathname();
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const { state, ready, storageWarning } = useWorkspace();
+  // Public GET search is usable before browser-only demo storage initializes.
+  const controlsReady =
+    ready || (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && /^\/jobs\/?$/.test(path));
   const [menu, setMenu] = useState(false);
   const [command, setCommand] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
@@ -326,7 +329,7 @@ function ShellContent({ children }: { children: ReactNode }) {
             </a>
           </div>
         </header>
-        <main id="main-content" aria-busy={!ready}>
+        <main id="main-content" aria-busy={!controlsReady}>
           {storageWarning && (
             <div className="notice warning" role="status">
               {t(
@@ -334,7 +337,7 @@ function ShellContent({ children }: { children: ReactNode }) {
               )}
             </div>
           )}
-          <fieldset className="workspace-controls" disabled={!ready}>
+          <fieldset className="workspace-controls" disabled={!controlsReady}>
             <legend className="sr-only">{t("Career workspace")}</legend>
             {/* Keyed by route so each navigation animates the page out and the next one in;
                 the shell around it stays still (see "Route transitions" in globals.css). */}
