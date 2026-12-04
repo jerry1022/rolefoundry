@@ -1,0 +1,133 @@
+import { it, expect, vi } from "vitest";
+import { publishedJobSchema, type PublishedJob } from "../../src/modules/jobs/model";
+import type { CatalogClient } from "../../src/modules/jobs/ports";
+import {
+  emptyRadarPreferences as base,
+  radarPreferencesSchema,
+  radarChecks,
+  locationMatches,
+  shortlistJobs,
+  loadRadarCatalog,
+} from "../../src/modules/outcomes/radar";
+function job(patch: Partial<PublishedJob> = {}): PublishedJob {
+  return publishedJobSchema.parse({
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    version: 1,
+    revision: 1,
+    company: "Authored",
+    title: "AI engineer",
+    track: "Engineering & data",
+    specialization: "ai-llm-applications",
+    location: "Australia",
+    workplace: "Remote",
+    level: "Senior",
+    salary: null,
+    summary: "An authored job used only for tests",
+    responsibilities: [],
+    requirements: [
+      {
+        text: "Python required",
+        priority: "mandatory",
+        skills: ["python"],
+        sourceSkills: ["python"],
+        skillLabels: { python: "Python" },
+      },
+    ],
+    conditions: { workAuthorization: null, education: null, experienceYears: 3 },
+    expiresAt: null,
+    publishedAt: "2026-12-01T00:00:00Z",
+    dictionaryVersion: 1,
+    sourceDictionaryVersion: 1,
+    sources: [
+      {
+        id: crypto.randomUUID(),
+        name: "Fixture",
+        publisher: "Fixture",
+        url: "https://example.com/job",
+        rightsSummary: "Authored",
+        isDemo: false,
+        freshness: "current",
+        firstSeenAt: "2026-12-01T00:00:00Z",
+        lastSeenAt: "2026-12-01T00:00:00Z",
+        lastValidatedAt: null,
+      },
+    ],
+    ...patch,
+  });
+}
+it("does not treat remote as location eligibility or US as a substring of Russia/Australia", () => {
+  expect(locationMatches("Australia", "US")).toBe(false);
+  expect(locationMatches("Russia", "US")).toBe(false);
+  expect(locationMatches("Remote, US", "US")).toBe(true);
+  expect(locationMatches("Taipei (Taiwan)", "Taiwan")).toBe(true);
+  expect(locationMatches("C++ team", "C++")).toBe(true);
+  expect(shortlistJobs([job()], { ...base, location: "Taiwan" })).toHaveLength(0);
+  expect(
+    shortlistJobs([job({ location: "Anywhere" })], { ...base, location: "Taiwan" }),
+  ).toHaveLength(1);
+  expect(
+    shortlistJobs([job({ location: "Not worldwide" })], { ...base, location: "Taiwan" }),
+  ).toHaveLength(0);
+});
+it("keeps salary uncertainty distinct from conflicts without currency or period conversions", () => {
+  const salary = { min: 80000, max: 120000, currency: "USD", interval: "year" } as const;
+  const p = { ...base, minimumSalary: 100000 };
+  expect(radarChecks(job({ salary }), p)).toEqual([{ field: "salary", status: "unknown" }]);
+  expect(radarChecks(job({ salary: { ...salary, min: 110000 } }), p)[0].status).toBe("match");
+  expect(radarChecks(job({ salary: { ...salary, max: 90000 } }), p)[0].status).toBe("conflict");
+  for (const s of [
+    null,
+    { ...salary, currency: "AUD" },
+    { ...salary, interval: "month" as const },
+    { ...salary, min: null },
+  ])
+    expect(radarChecks(job({ salary: s }), p)[0].status).toBe("unknown");
+  expect(shortlistJobs([job({ salary })], { ...p, includeUnknown: false })).toHaveLength(0);
+});
+it("filters only declared constraints, excludes demo/expired data and orders deterministic results", () => {
+  const newest = job({ publishedAt: "2026-12-03T00:00:00Z" }),
+    older = job(),
+    unknown = job({ workplace: null });
+  const demo = job();
+  demo.sources[0].isDemo = true;
+  const expired = job({ expiresAt: "2026-12-01T00:00:00Z" });
+  expect(
+    shortlistJobs([unknown, older, demo, expired, newest], { ...base, workplaces: ["Remote"] }).map(
+      (r) => r.job.id,
+    ),
+  ).toEqual([newest.id, older.id, unknown.id]);
+  expect(shortlistJobs([older], { ...base, experienceYears: 2 })).toHaveLength(0);
+  expect(shortlistJobs([older], { ...base, query: "python engineer" })).toHaveLength(1);
+  expect(radarPreferencesSchema.safeParse({ ...base, minimumSalary: -1 }).success).toBe(false);
+  expect(radarPreferencesSchema.safeParse({ ...base, ownerId: crypto.randomUUID() }).success).toBe(
+    false,
+  );
+});
+it("scans more than one catalog page and rejects revision changes and cursor loops", async () => {
+  const one = job(),
+    two = job();
+  const page = (data: PublishedJob[], nextCursor: string | null, revision = 1) => ({
+    data,
+    nextCursor,
+    revision,
+    recipe: "lexical-v1" as const,
+    counts: {},
+    appliedFilters: {},
+  });
+  const list = vi
+    .fn()
+    .mockResolvedValueOnce(page([one], "next"))
+    .mockResolvedValueOnce(page([two], null));
+  const client = { list, find: vi.fn() } as CatalogClient;
+  const signal = new AbortController().signal;
+  expect((await loadRadarCatalog(client, signal)).jobs).toHaveLength(2);
+  expect(list.mock.calls[1][0].cursor).toBe("next");
+  list.mockResolvedValueOnce(page([one], "next")).mockResolvedValueOnce(page([two], null, 2));
+  await expect(loadRadarCatalog(client, signal)).rejects.toThrow("catalog changed");
+  list.mockResolvedValue(page([one], "loop"));
+  await expect(loadRadarCatalog(client, signal)).rejects.toThrow("repeated catalog cursor");
+  let n = 0;
+  list.mockImplementation(async () => page([one], `page-${++n}`));
+  expect((await loadRadarCatalog(client, signal)).truncated).toBe(true);
+});

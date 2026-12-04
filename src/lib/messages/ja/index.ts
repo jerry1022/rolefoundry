@@ -1,4 +1,5 @@
 import { interviewFeedback } from "./interview-feedback";
+import { radar } from "./radar";
 import { evidenceSharing } from "./evidence-sharing";
 import { portfolioProjects } from "./portfolio-projects";
 import { outcomeAnalytics } from "./outcome-analytics";
@@ -31,6 +32,7 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const jaSections = {
+  radar,
   interviewFeedback,
   evidenceSharing,
   portfolioProjects,

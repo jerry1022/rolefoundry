@@ -1,0 +1,192 @@
+import { beforeAll, afterAll, it, expect } from "vitest";
+import { chromium, expect as webExpect } from "@playwright/test";
+import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { emptyRadarPreferences, radarStateSchema } from "../../src/modules/outcomes/radar";
+let stack: LocalFixtures, owner: LocalMember, other: LocalMember;
+const prefs = { ...emptyRadarPreferences, location: "Taiwan", workplaces: ["Remote"] };
+beforeAll(async () => {
+  stack = await LocalFixtures.open();
+  owner = await stack.member();
+  other = await stack.member();
+});
+afterAll(async () => {
+  await stack?.close();
+});
+it("requires genuine identity, isolates owners and rejects stale or foreign-owner writes", async () => {
+  expect((await stack.request("outcomes/radar")).status).toBe(401);
+  const fresh = await stack.request("outcomes/radar", owner);
+  expect(fresh.headers.get("cache-control")).toContain("no-store");
+  expect(radarStateSchema.parse((await fresh.json()).data)).toMatchObject({
+    revision: 0,
+    preferences: null,
+    ownerId: owner.id,
+  });
+  const input = { operation: "save", expectedRevision: 0, preferences: prefs };
+  const saved = await stack.request("outcomes/radar", owner, "PATCH", input);
+  expect(saved.status).toBe(200);
+  expect((await saved.json()).data.preferences).toEqual(prefs);
+  expect((await stack.request("outcomes/radar", owner, "PATCH", input)).status).toBe(409);
+  expect((await (await stack.request("outcomes/radar", other)).json()).data.preferences).toBeNull();
+  expect(
+    (await stack.request("outcomes/radar", owner, "PATCH", { ...input, ownerId: other.id })).status,
+  ).toBe(400);
+  const direct = await other.client.from("job_radar_preferences").select();
+  expect(direct.error).not.toBeNull();
+  const malformed = await owner.client.rpc("job_radar_change", {
+    p_data: { ...input, expectedRevision: 1, preferences: { ...prefs, workplaces: ["Anywhere"] } },
+  });
+  expect(malformed.error?.message).toContain("RF_INVALID_INPUT");
+  const crossOrigin = await stack.request(
+    "outcomes/radar",
+    owner,
+    "PATCH",
+    { ...input, expectedRevision: 1 },
+    { Origin: "https://unrelated.example" },
+  );
+  expect(crossOrigin.status).toBe(403);
+});
+it("exports only the owner's preferences; clearing retains concurrency protection and purges exported content", async () => {
+  const exported = await stack.privileged.rpc("account_export_snapshot", { u: owner.id });
+  expect(exported.error).toBeNull();
+  expect(exported.data.data.jobRadar[0].preferences).toEqual(prefs);
+  const otherExport = await stack.privileged.rpc("account_export_snapshot", { u: other.id });
+  expect(otherExport.data.data.jobRadar).toEqual([]);
+  const review = await stack.request("outcomes/radar", owner, "PATCH", {
+    operation: "review",
+    expectedRevision: 1,
+  });
+  expect(review.status).toBe(200);
+  expect((await review.json()).data.lastReviewedAt).toBeTruthy();
+  const archive = await stack.request(
+    "account/exports",
+    owner,
+    "POST",
+    {},
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(archive.status).toBe(202);
+  const archiveId = (await archive.json()).data.id;
+  const cleared = await stack.request("outcomes/radar", owner, "PATCH", {
+    operation: "clear",
+    expectedRevision: 2,
+  });
+  expect((await cleared.json()).data).toMatchObject({
+    revision: 3,
+    preferences: null,
+    lastReviewedAt: null,
+  });
+  expect(
+    (
+      await stack.request("outcomes/radar", owner, "PATCH", {
+        operation: "save",
+        expectedRevision: 0,
+        preferences: prefs,
+      })
+    ).status,
+  ).toBe(409);
+  const after = await stack.privileged.rpc("account_export_snapshot", { u: owner.id });
+  expect(after.data.data.jobRadar).toEqual([]);
+  const invalidation = await stack.sql.query(
+    "select invalidated_at from public.account_exports where id=$1 and user_id=$2",
+    [archiveId, owner.id],
+  );
+  expect(invalidation.rows[0].invalidated_at).not.toBeNull();
+});
+it("supports private mobile save/reload and clears loaded preferences after session loss", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(`${stack.origin}/radar/`);
+    await webExpect(
+      page.getByRole("button", { name: "Save radar preferences", exact: true }),
+    ).toBeEnabled();
+    await page.getByLabel("Preferred location phrase", { exact: true }).fill("Singapore");
+    const saved = page.waitForResponse(
+      (r) =>
+        r.url().includes("/outcomes/radar") &&
+        r.request().method() === "PATCH" &&
+        r.status() !== 308,
+    );
+    await page.getByRole("button", { name: "Save radar preferences", exact: true }).click();
+    expect((await saved).status()).toBe(200);
+    await page.reload();
+    await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue(
+      "Singapore",
+    );
+    await page.getByRole("button", { name: /繁體中文/ }).click();
+    await page.getByLabel("職涯方向", { exact: true }).selectOption("Engineering & data");
+    const localizedSave = page.waitForResponse(
+      (r) =>
+        r.url().includes("/outcomes/radar") &&
+        r.request().method() === "PATCH" &&
+        r.status() === 200,
+    );
+    await page.getByRole("button", { name: "儲存雷達偏好", exact: true }).click();
+    expect((await (await localizedSave).json()).data.preferences.track).toBe("Engineering & data");
+    await page.getByRole("button", { name: /日本語/ }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "パーソナル求人レーダー", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /English/ }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: ".local/radar-mobile.png", fullPage: true });
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Refresh radar", exact: true }).click();
+    await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue("");
+    await webExpect(
+      page.getByRole("button", { name: "Save radar preferences", exact: true }),
+    ).toBeDisabled();
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("preserves an anonymous draft when an initial unauthorized response arrives late", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext();
+  let release!: () => void;
+  try {
+    const page = await context.newPage();
+    await page.route("**/api/v1/outcomes/radar**", async (route) => {
+      const response = await route.fetch();
+      await new Promise<void>((r) => {
+        release = r;
+      });
+      await route.fulfill({ response });
+    });
+    await page.goto(`${stack.origin}/radar/`);
+    await page.getByLabel("Preferred location phrase", { exact: true }).fill("Taiwan");
+    await webExpect.poll(() => typeof release).toBe("function");
+    release();
+    await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue(
+      "Taiwan",
+    );
+    await page.getByRole("button", { name: "Find my shortlist", exact: true }).click();
+    await webExpect(
+      page.getByRole("button", { name: "Save radar preferences", exact: true }),
+    ).toBeDisabled();
+  } finally {
+    release?.();
+    await context.close();
+    await browser.close();
+  }
+});

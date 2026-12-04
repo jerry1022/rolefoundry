@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { radarStateSchema, type RadarClient } from "../radar";
 import { createBrowserTransport } from "../../platform/browser-http";
 import { packetPageSchema, packetSchema } from "../model";
 import type { PacketClient } from "../ports";
@@ -16,6 +17,14 @@ import type { ShareClient, PublicShareClient } from "../ports";
 import { ApplicationError } from "../../platform/errors";
 import type { FeedbackClient } from "../ports";
 import { feedbackPageSchema, interviewFeedbackRecord, feedbackPracticeResult } from "../feedback";
+export function createRadarClient(fetcher: typeof fetch = fetch): RadarClient {
+  const request = createBrowserTransport(fetcher);
+  return {
+    read: async () => radarStateSchema.parse((await request("outcomes/radar/")).data),
+    change: async (body) =>
+      radarStateSchema.parse((await request("outcomes/radar/", { method: "PATCH", body })).data),
+  };
+}
 export function createFeedbackClient(fetcher: typeof fetch = fetch): FeedbackClient {
   const request = createBrowserTransport(fetcher);
   return {
@@ -40,16 +49,14 @@ export function createFeedbackClient(fetcher: typeof fetch = fetch): FeedbackCli
         ).data,
       ),
     remove: async (id, expectedRevision) =>
-      z
-        .object({ deleted: z.literal(true) })
-        .parse(
-          (
-            await request(`outcomes/feedback/${encodeURIComponent(id)}`, {
-              method: "DELETE",
-              body: { expectedRevision },
-            })
-          ).data,
-        ),
+      z.object({ deleted: z.literal(true) }).parse(
+        (
+          await request(`outcomes/feedback/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+            body: { expectedRevision },
+          })
+        ).data,
+      ),
   };
 }
 export function createShareClient(fetcher: typeof fetch = fetch): ShareClient {

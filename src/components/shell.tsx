@@ -42,6 +42,7 @@ const navigation = [
   { href: "/workspace/", label: msg("Career command center"), icon: CircuitBoard },
   { href: "/showcase/", label: msg("Portfolio showcase"), icon: PanelsTopLeft },
   { href: "/jobs/", label: msg("Discover roles"), icon: Compass },
+  { href: "/radar/", label: msg("Personal job radar"), icon: Target },
   { href: "/skills/", label: msg("My skill profile"), icon: Target },
   { href: "/assessments/", label: msg("Skill check"), icon: Sparkles },
   { href: "/interviews/", label: msg("Mock interview"), icon: Sparkles },

@@ -1,0 +1,37 @@
+# Personal job radar
+
+`/radar/` is an anonymous entry point into real published roles. Account owners can keep one
+private set of explicit search preferences, bookmark a role, and continue into the existing
+evidence comparison. Saving a filter never applies to a job or enables email.
+
+The radar scans up to ten catalog pages of 50 roles. It rejects changing catalog revisions and
+repeated cursors, excludes demonstration and expired listings, and explicitly discloses a
+truncated scan. Results prefer fewer unknown filter fields, then newer publication dates;
+there is no hiring probability or inferred qualification score.
+
+Filters cover title/requirement keywords, career track, workplaces, levels, a literal location
+phrase, self-reported relevant experience, and advertised salary. A Remote workplace does not
+mean worldwide eligibility. Only an explicit Anywhere/Worldwide/Global location is treated as
+matching any location phrase. Phrase boundaries prevent US matching Australia or Russia.
+Language and work authorization remain source requirements for the applicant to verify.
+
+Salary comparisons require the same currency and period. A lower bound meeting the threshold
+is a match; an upper bound below it is a conflict. Overlapping ranges, absent lower bounds,
+different currencies and different periods remain unknown. No currency or period conversion
+is performed. Users can include or exclude unknown filter fields.
+
+`GET/PATCH /api/v1/outcomes/radar/` uses genuine owner identity, same-origin protection,
+strict bounded input and private no-store responses. RPCs derive ownership from identity,
+serialize changes with the existing private application lock, and reject stale revisions.
+Direct table access is revoked with RLS enabled. Clear removes the preferences and review
+timestamp while retaining a concurrency revision. Account archives include only the owner's
+active preferences; updates/clears invalidate existing exports, and account deletion cascades.
+
+Review time is explicitly recorded by the owner and highlights matching roles published since
+that time. It is not proof the publisher checked an opening, nor does it mark an application.
+Source freshness remains visible in the existing role cards and detailed source view.
+
+Verification: unit tests cover geography boundaries, salary uncertainty, eligibility filters,
+ordering, expired/demo exclusion, pagination limits, revision changes and cursor loops. Local
+real-stack tests cover owner isolation, direct RPC validation, origin checks, private exports,
+clear/stale write behavior, mobile save/reload, session loss and the anonymous auth/draft race.
