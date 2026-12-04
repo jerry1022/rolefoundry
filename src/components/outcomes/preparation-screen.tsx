@@ -54,6 +54,7 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const owner = useRef<string | null>(null),
+    autoOpened = useRef(false),
     selected = useRef<string | null>(null),
     live = useRef(true),
     generation = useRef(0),
@@ -183,6 +184,13 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     setChecked(value.checked);
     setConfirmDelete(false);
   }
+  useEffect(() => {
+    if (autoOpened.current || !ready || !dictionary) return;
+    autoOpened.current = true;
+    const id = new URLSearchParams(location.search).get("record");
+    const saved = records.find((item) => item.id === id);
+    if (saved && !selected.current) select(saved);
+  }, [ready, dictionary, records]);
   const change = (value: Partial<PacketInput>) => {
     selected.current = null;
     setInput((current) => ({ ...current, ...value }));

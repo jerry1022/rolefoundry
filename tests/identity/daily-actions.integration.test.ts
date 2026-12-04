@@ -1,0 +1,191 @@
+import { beforeAll, afterAll, it, expect } from "vitest";
+import { chromium, expect as webExpect } from "@playwright/test";
+import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { dailySnapshotSchema, dailySuggestions } from "../../src/modules/outcomes/daily";
+let stack: LocalFixtures,
+  owner: LocalMember,
+  other: LocalMember,
+  packetId: string,
+  projectId: string,
+  feedbackId: string;
+const requirement = "Build a Python data-validation pipeline and record evaluation failures.";
+const privateAnswer = "Original private answer, authored only for a fixture.";
+beforeAll(async () => {
+  stack = await LocalFixtures.open();
+  owner = await stack.member();
+  other = await stack.member();
+  const packet = await stack.request(
+    "outcomes/packets",
+    owner,
+    "POST",
+    {
+      title: "Daily preparation fixture",
+      company: "Authored company",
+      description: requirement + "\nPRIVATE DESCRIPTION MUST NOT BE IN DAILY DATA.",
+      resumeVersionId: null,
+      locale: "en",
+    },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(packet.status).toBe(201);
+  packetId = (await packet.json()).data.id;
+  const project = await stack.request(
+    "outcomes/projects",
+    owner,
+    "POST",
+    { packetId, requirement, locale: "en" },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(project.status).toBe(201);
+  projectId = (await project.json()).data.id;
+  const feedback = await stack.request(
+    "outcomes/feedback",
+    owner,
+    "POST",
+    {
+      title: "Daily feedback fixture",
+      company: "Authored company",
+      question: "How would you measure failed data validations?",
+      originalAnswer: privateAnswer,
+      feedback: "PRIVATE FEEDBACK MUST NOT BE IN DAILY DATA.",
+      interviewDate: null,
+      origin: "practice",
+    },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(feedback.status).toBe(201);
+  feedbackId = (await feedback.json()).data.id;
+});
+afterAll(async () => {
+  await stack?.close();
+});
+it("returns a private owner-only progress projection without notes, source text or AI work", async () => {
+  expect((await stack.request("outcomes/daily")).status).toBe(401);
+  const before = await stack.sql.query(
+    "select count(*)::int as n from public.tasks where user_id=$1",
+    [owner.id],
+  );
+  const response = await stack.request("outcomes/daily", owner);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  const data = (await response.json()).data,
+    snapshot = dailySnapshotSchema.parse(data);
+  expect(snapshot.ownerId).toBe(owner.id);
+  expect(snapshot.packets[0].id).toBe(packetId);
+  expect(snapshot.projects[0].id).toBe(projectId);
+  expect(snapshot.feedback[0].id).toBe(feedbackId);
+  expect(JSON.stringify(data)).not.toContain("PRIVATE");
+  expect(JSON.stringify(data)).not.toContain(privateAnswer);
+  const after = await stack.sql.query(
+    "select count(*)::int as n from public.tasks where user_id=$1",
+    [owner.id],
+  );
+  expect(after.rows).toEqual(before.rows);
+  const otherResponse = await stack.request("outcomes/daily", other),
+    otherData = (await otherResponse.json()).data;
+  expect(otherData.packets).toEqual([]);
+  expect(otherData.projects).toEqual([]);
+  expect(otherData.feedback).toEqual([]);
+  const permission = await stack.sql.query(
+    "select has_function_privilege('anon','public.career_daily_snapshot()','execute') as allowed",
+  );
+  expect(permission.rows[0].allowed).toBe(false);
+});
+it("opens the exact saved records from a time-bounded mobile daily plan and clears private activity on sign-out", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return {
+          name: part.slice(0, i),
+          value: part.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.goto(`${stack.origin}/workspace/`);
+    const feedbackLink = page.getByRole("link", {
+      name: "Reflect on your recorded interview feedback",
+      exact: true,
+    });
+    await webExpect(feedbackLink).toBeVisible();
+    await webExpect(page.getByText("2 steps · about 25 minutes", { exact: true })).toBeVisible();
+    await page.getByLabel("Available time today", { exact: true }).selectOption("60");
+    await webExpect(page.getByText("3 steps · about 45 minutes", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: ".local/daily-actions-mobile.png", fullPage: true });
+    await feedbackLink.click();
+    await webExpect(page).toHaveURL(new RegExp(`feedback/\\?record=${feedbackId}`));
+    await webExpect(
+      page
+        .locator("blockquote")
+        .filter({ hasText: "How would you measure failed data validations?" }),
+    ).toBeVisible();
+    await page.goto(`${stack.origin}/workspace/`);
+    await page
+      .getByRole("link", { name: "Verify the opening for your saved preparation", exact: true })
+      .click();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Daily preparation fixture",
+    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
+      requirement + "\nPRIVATE DESCRIPTION MUST NOT BE IN DAILY DATA.",
+    );
+    await page.goto(`${stack.origin}/workspace/`);
+    await page.getByLabel("Available time today", { exact: true }).selectOption("60");
+    await page.getByRole("link", { name: "Work on your project's baseline", exact: true }).click();
+    await webExpect(page).toHaveURL(new RegExp(`projects/\\?record=${projectId}`));
+    await webExpect(
+      page.getByRole("group", { name: "Acceptance criteria and progress", exact: true }),
+    ).toBeVisible();
+    await page.goto(`${stack.origin}/workspace/`);
+    await webExpect(feedbackLink).toBeVisible();
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Refresh activity", exact: true }).click();
+    await webExpect(
+      page.getByText(
+        "Your account changed or signed out. Sign in and refresh your private activity.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await webExpect(page.getByText("Daily feedback fixture", { exact: true })).toHaveCount(0);
+    await webExpect(
+      page.getByRole("link", { name: "Reflect on your recorded interview feedback", exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("changes recommendations only when saved progress changes and suppresses projects under zero weekly hours", async () => {
+  await stack.request(`outcomes/packets/${packetId}`, owner, "PATCH", {
+    expectedRevision: 1,
+    letter: "Authored draft",
+    checked: ["source"],
+  });
+  await stack.sql.query(
+    "insert into public.career_preferences(user_id,weekly_hours) values($1,0) on conflict(user_id) do update set weekly_hours=0",
+    [owner.id],
+  );
+  const response = await stack.request("outcomes/daily", owner),
+    snapshot = dailySnapshotSchema.parse((await response.json()).data);
+  const suggestions = dailySuggestions(snapshot, Date.now());
+  expect(snapshot.weeklyHours).toBe(0);
+  expect(suggestions.some((s) => s.kind === "packet-evidence")).toBe(true);
+  expect(suggestions.some((s) => s.kind.startsWith("project-"))).toBe(false);
+  await stack.request(`outcomes/packets/${packetId}`, owner, "DELETE", { expectedRevision: 2 });
+  const after = await stack.request("outcomes/daily", owner),
+    data = (await after.json()).data;
+  expect(data.packets).toEqual([]);
+  expect(data.projects).toEqual([]);
+});

@@ -16,6 +16,7 @@ import {
 import { shareInputSchema, evidenceShareSchema, sharePageSchema } from "./sharing";
 import { publicEvidenceHttp } from "./public-http";
 import { radarStateSchema, radarChangeSchema } from "./radar";
+import { dailySnapshotSchema } from "./daily";
 import { sessionSchema } from "../interview/model";
 import {
   feedbackPageSchema,
@@ -44,6 +45,8 @@ export async function outcomesHttp(request: Request, action: string[]) {
       if (error) throw safeDatabaseError(error);
       return data;
     };
+    if (action.join("/") === "daily" && request.method === "GET")
+      return send(dailySnapshotSchema.parse(await rpc("career_daily_snapshot")));
     if (action.join("/") === "radar") {
       if (request.method === "GET")
         return send(radarStateSchema.parse(await rpc("job_radar_read")));

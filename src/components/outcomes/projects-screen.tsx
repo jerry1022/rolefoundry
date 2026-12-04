@@ -40,6 +40,7 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
     [selected, setSelected] = useState<string | null>(null);
   const [resources, setResources] = useState<LearningCourse[]>([]);
   const live = useRef(true),
+    autoOpened = useRef(false),
     locked = useRef(false),
     generation = useRef(0),
     owner = useRef<string | null>(null),
@@ -91,6 +92,11 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
       if (live.current && stamp === generation.current) {
         setPackets(source.data);
         setHours(preferences.weeklyHours);
+        if (!autoOpened.current) {
+          autoOpened.current = true;
+          const id = new URLSearchParams(location.search).get("record");
+          if (page.data.some((item) => item.id === id)) setSelected(id);
+        }
         setError("");
       }
     } catch (e) {
