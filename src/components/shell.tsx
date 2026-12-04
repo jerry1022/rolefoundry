@@ -122,7 +122,10 @@ function ShellContent({ children }: { children: ReactNode }) {
     if (!offCanvas) setMenu(false);
   }, [offCanvas]);
   const active = (href: string) =>
-    href === "/" ? path === "/" : path.startsWith(href.replace(/\/$/, ""));
+    href === "/"
+      ? path === "/"
+      : (href === "/jobs/" && path.startsWith("/roles/")) ||
+        path.startsWith(href.replace(/\/$/, ""));
   const current = t(
     navigation.find((n) => active(n.href))?.label ||
       (path.startsWith("/admin") ? msg("Catalog studio") : msg("System architecture")),

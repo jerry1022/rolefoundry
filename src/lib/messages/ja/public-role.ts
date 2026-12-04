@@ -1,0 +1,17 @@
+export const publicRole = {
+  "Unable to save this role. Try again.": "この求人を保存できませんでした。再試行してください。",
+  "View original opening": "元の求人を見る",
+  "Full role details and sources": "求人の詳細と情報源",
+  "Open public role page": "公開求人ページを開く",
+  "Public role link copied.": "公開求人のリンクをコピーしました。",
+  "Copy the public role link from the field below.":
+    "下の欄から公開求人のリンクをコピーしてください。",
+  "Added to RoleFoundry {date}": "RoleFoundryへの追加日：{date}",
+  "Copy public role link": "公開求人のリンクをコピー",
+  "Public role link": "公開求人のリンク",
+  "Check location and work authorization with the original publisher before preparing an application.":
+    "応募準備の前に、勤務地と就労資格を元の掲載元に確認してください。",
+  "This public role is unavailable.": "この公開求人は利用できません。",
+  "It may have expired or been removed. Browse current openings and verify their original sources.":
+    "期限切れまたは掲載終了の可能性があります。現在の求人を探し、元の掲載情報を確認してください。",
+};

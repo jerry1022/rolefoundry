@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 const exporting = process.env.STATIC_EXPORT === "1";
 const config: NextConfig = {
-  // Pages/layouts use .tsx; dynamic Route Handlers use .ts and stay out of the Pages demo.
+  // Live database pages, metadata and Route Handlers use .ts to stay out of the static demo.
   pageExtensions: exporting ? ["tsx"] : ["tsx", "ts"],
   env: {
     NEXT_PUBLIC_CATALOG_ENABLED:

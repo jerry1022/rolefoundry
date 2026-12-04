@@ -1,0 +1,52 @@
+.public-role {
+  max-width: 1200px;
+  overflow-wrap: anywhere;
+}
+.public-role > .page-heading {
+  margin-top: 1.5rem;
+}
+.public-role .button-row {
+  flex-wrap: wrap;
+  margin: 1.25rem 0;
+}
+.public-role-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+.public-role-columns > * {
+  min-width: 0;
+}
+.public-role .panel {
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.public-role .panel h2 {
+  margin-bottom: 1rem;
+}
+.public-role li {
+  margin: 0.7rem 0;
+}
+.public-role-requirement + .public-role-requirement,
+.public-role-source + .public-role-source {
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+}
+.public-role dt {
+  font-weight: 650;
+  margin-top: 1rem;
+}
+.public-role dd {
+  margin: 0.35rem 0;
+}
+@media (max-width: 760px) {
+  .public-role-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .public-role .panel {
+    padding: 1rem;
+  }
+}

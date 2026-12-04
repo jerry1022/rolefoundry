@@ -30,6 +30,9 @@ export function JobDetails({ job, onClose }: { job: PublishedJob; onClose: () =>
         {text.title}
       </h2>
       <p lang={text.lang}>{text.summary}</p>
+      <Link className="button secondary" prefetch={false} href={`/roles/${job.id}/`}>
+        {t("Open public role page")}
+      </Link>
       {text.reviewedAt && (
         <p className="muted job-translation-note">
           {t("Reviewed translation of the published listing · {date}", {

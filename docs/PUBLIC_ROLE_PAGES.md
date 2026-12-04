@@ -1,0 +1,40 @@
+# Public role pages and discovery
+
+Published catalog roles have independent, anonymous URLs at `/roles/<job-id>/`. Unlike a
+modal-only result, the server-rendered page exposes the role description, responsibilities,
+mandatory/preferred requirements, salary disclosure, conditions and source attribution in
+HTML. It offers the original listing first, saves a bookmark only after genuine sign-in, and
+links into existing evidence and resume tools. Anonymous visitors can inspect and share a
+role before deciding whether to create an account.
+
+The page uses the ordinary anonymous catalog producer, never a privileged database client or
+owner profile. Draft, removed, missing and expired roles return 404/noindex. The unavailable
+view offers a recovery link in the actual browser. Next's non-streaming error response can
+use its RSC fallback shell; raw 404 HTML is checked for noindex and absence of private role
+text, while the recovery message is separately verified in a real browser.
+
+Canonical, Open Graph and Twitter metadata use the exact published title/company and a
+bounded source summary. Share URLs contain only the role ID under the deployment-controlled
+HTTPS `ROLEFOUNDRY_PUBLIC_ORIGIN` (default `https://rolefoundry.vercel.app`). Request Host
+headers, owner IDs, evidence and query strings never become share URLs. Clipboard denial
+reveals a selectable field rather than silently failing. Demo listings are explicitly labeled
+and noindexed; previews also receive noindex role metadata.
+
+The publication date is labeled "Added to RoleFoundry" to distinguish catalog publication
+from the original employer's posting date. Source freshness and the actual validation date
+remain visible. A Remote tag never establishes work eligibility. No Google JobPosting
+eligibility, hiring probability or automatic application is claimed.
+
+`/sitemap.xml` includes the public entry points and up to 500 current, non-demo roles from a
+revision-consistent paginated catalog scan. Duplicate IDs are removed; revision changes and
+cursor loops fail the scan. This is bounded discovery, not a census of the job market.
+`/robots.txt` advertises that sitemap and excludes private workspaces/API paths from crawling;
+normal identity authorization remains the privacy boundary.
+
+Live role pages/layouts and metadata use `.ts` files with React composition, which is supported
+by the installed Next pageExtensions contract. The existing static demo exports only `.tsx`,
+so no database-backed role pages, sitemap or robots metadata are baked into that artifact.
+
+Validation covers anonymous server HTML and escaped source markup, canonical metadata,
+unpublished/expired/missing roles, demo exclusion, sitemap pagination and origin restrictions,
+real-browser unavailable states, clipboard fallback, mobile layout and all UI languages.

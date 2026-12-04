@@ -1,0 +1,16 @@
+export const publicRole = {
+  "Unable to save this role. Try again.": "無法儲存這個職缺，請重試。",
+  "View original opening": "查看原始職缺",
+  "Full role details and sources": "完整職缺與來源",
+  "Open public role page": "開啟公開職缺專頁",
+  "Public role link copied.": "已複製公開職缺連結。",
+  "Copy the public role link from the field below.": "請從下方欄位複製公開職缺連結。",
+  "Added to RoleFoundry {date}": "加入 RoleFoundry 日期：{date}",
+  "Copy public role link": "複製公開職缺連結",
+  "Public role link": "公開職缺連結",
+  "Check location and work authorization with the original publisher before preparing an application.":
+    "準備申請前，請向原始發布者確認地點與工作許可。",
+  "This public role is unavailable.": "此公開職缺目前無法使用。",
+  "It may have expired or been removed. Browse current openings and verify their original sources.":
+    "職缺可能已過期或下架，請瀏覽目前職缺並核對原始來源。",
+};
