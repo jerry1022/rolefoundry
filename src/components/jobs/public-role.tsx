@@ -107,6 +107,14 @@ export function PublicRolePage({
         <Link className="button secondary" prefetch={false} href={`/prepare/?job=${job.id}`}>
           {t("Prepare for this role")}
         </Link>
+        {job.sources.some((source) => !source.isDemo) && (
+          <a
+            className="button secondary"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/?job=${job.id}`}
+          >
+            {t("Practice for this role")}
+          </a>
+        )}
         <Link className="button primary" prefetch={false} href={`/matches/?job=${job.id}`}>
           {t("Compare with my evidence")}
         </Link>

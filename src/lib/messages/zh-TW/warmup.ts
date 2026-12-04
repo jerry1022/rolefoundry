@@ -1,5 +1,28 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Minimum experience (years)": "最低年資（年）",
+  "Loading public role context…": "正在載入公開職缺背景…",
+  "The linked public role is unavailable. Your answers and current practice context are unchanged.":
+    "無法載入連結的公開職缺。你的回答與目前練習背景維持原樣。",
+  "A role to practice for": "以職缺為目標練習",
+  "Using a role keeps your current answers. Review their relevance when changing the role or requirement.":
+    "套用職缺會保留目前回答。更換職缺或要求時，請重新確認回答是否切題。",
+  "Use this role for practice": "以這份職缺練習",
+  "Keep general practice": "維持一般練習",
+  "Role practice context": "職缺練習背景",
+  "Published requirements are practice context, not an eligibility assessment. These prompts are independently authored, not employer questions.":
+    "公開要求只作為練習背景，不代表資格評估。這些練習題為獨立編寫，並非雇主提供的題目。",
+  "RoleFoundry version: {version}": "RoleFoundry 版本：{version}",
+  "View published role details": "查看公開職缺詳情",
+  "Focus on one published requirement": "選一項公開要求作為練習重點",
+  "No requirement selected": "尚未選擇要求",
+  "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.":
+    "將自己的例子連結到所選要求，說明證據能支持哪些部分，以及還需要學習什麼。",
+  "Your answers stay unchanged when you change this context. Review them before downloading.":
+    "變更背景不會修改你的回答，下載前請重新檢查。",
+  "Remove role context": "移除職缺背景",
+  "Practice for this role": "為這份職缺練習",
+
   "Practice without an account": "免登入，先練習",
   "A local written rehearsal with self-review and download. No account or AI request is needed.":
     "在此頁面練習文字回答、自我檢查並下載，不需帳號，也不會呼叫 AI。",

@@ -1,5 +1,28 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Minimum experience (years)": "最低経験年数",
+  "Loading public role context…": "公開求人の情報を読み込み中…",
+  "The linked public role is unavailable. Your answers and current practice context are unchanged.":
+    "リンク先の公開求人を読み込めません。回答と現在の練習背景は保持されています。",
+  "A role to practice for": "求人に合わせて練習する",
+  "Using a role keeps your current answers. Review their relevance when changing the role or requirement.":
+    "求人を適用しても現在の回答は保持されます。求人や要件を変える際は、回答との関連性を確認してください。",
+  "Use this role for practice": "この求人で練習する",
+  "Keep general practice": "一般的な練習を続ける",
+  "Role practice context": "求人に沿った練習",
+  "Published requirements are practice context, not an eligibility assessment. These prompts are independently authored, not employer questions.":
+    "公開要件は練習の背景情報であり、応募資格の判定ではありません。質問は独自に作成したもので、企業から提供されたものではありません。",
+  "RoleFoundry version: {version}": "RoleFoundry バージョン：{version}",
+  "View published role details": "公開求人の詳細を見る",
+  "Focus on one published requirement": "練習する公開要件を一つ選ぶ",
+  "No requirement selected": "要件は未選択",
+  "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.":
+    "選んだ要件と自分の経験を結び付け、根拠で示せる点と今後学ぶ必要がある点を説明しましょう。",
+  "Your answers stay unchanged when you change this context. Review them before downloading.":
+    "背景情報を変えても回答は変更されません。ダウンロード前に確認してください。",
+  "Remove role context": "求人情報を外す",
+  "Practice for this role": "この求人に向けて練習する",
+
   "Practice without an account": "アカウントなしで練習",
   "A local written rehearsal with self-review and download. No account or AI request is needed.":
     "このページで回答を練習し、振り返りとダウンロードができます。アカウントもAIへの送信も不要です。",

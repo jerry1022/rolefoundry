@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
@@ -557,6 +558,194 @@ it("keeps public language URLs, preferences and original job text consistent", a
       page.getByRole("heading", { name: "Find AI roles worth your time.", exact: true }),
     ).toBeVisible();
   } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("anchors guest rehearsal to an explicitly chosen public requirement and exports source context without writes", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    }),
+    page = await context.newPage(),
+    writes: string[] = [],
+    privateCalls: string[] = [];
+  try {
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method())) writes.push(path);
+      if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/jobs/")) privateCalls.push(path);
+    });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    await webExpect(
+      page.getByRole("link", { name: "Practice for this role", exact: true }),
+    ).toHaveAttribute("href", `/warmup/?job=${role}`);
+    await page.getByRole("link", { name: "Practice for this role", exact: true }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/warmup/?job=${role}`);
+    await webExpect(
+      page.getByRole("button", { name: "Use this role for practice", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByLabel("Your own actions and reasoning", { exact: true })
+      .fill("My own evaluation example stays local.");
+    await webExpect(page.locator(".warmup-role-context")).toHaveCount(0);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.getByLabel("Your own actions and reasoning", { exact: true })).toHaveValue(
+      "My own evaluation example stays local.",
+    );
+    await page.getByLabel("Focus on one published requirement", { exact: true }).selectOption("0");
+    await webExpect(page.locator(".warmup-role-requirement")).toHaveText(
+      "Authored Python requirement with failure analysis",
+    );
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const downloaded = await download,
+      text = await readFile((await downloaded.path())!, "utf8");
+    expect(text).toContain("Authored AI engineer <review>");
+    expect(text).toContain(prefix);
+    expect(text).toContain("https://jobs.test.invalid/authored");
+    expect(text).toContain("Mandatory: Authored Python requirement with failure analysis");
+    expect(text).toContain("Education: Not specified");
+    expect(text).toContain("Minimum experience (years): Not specified");
+    expect(text).toContain("Work authorization: Not specified");
+    expect(text).toContain("RoleFoundry version: 1");
+    expect(text).toContain("My own evaluation example stays local.");
+    expect(text).toContain("not an eligibility assessment");
+    for (const [language, locale] of [
+      ["EN English", "en"],
+      ["中文 繁體中文", "zh-TW"],
+      ["日本語 日本語", "ja"],
+    ]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
+      await webExpect(page.locator("#warmup-action")).toHaveValue(
+        "My own evaluation example stays local.",
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    }
+    await page
+      .locator(".warmup-role-context")
+      .screenshot({ path: ".local/role-linked-warmup-mobile.png" });
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await page.evaluate(() => history.pushState(null, "", "?job=invalid"));
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await webExpect(page.locator(".warmup-role-requirement")).toHaveText(
+      "Authored Python requirement with failure analysis",
+    );
+    await page.getByRole("button", { name: "Remove role context", exact: true }).click();
+    await webExpect(page.locator(".warmup-role-context")).toHaveCount(0);
+    await webExpect(page.locator("#warmup-action")).toHaveValue(
+      "My own evaluation example stays local.",
+    );
+    expect(writes).toEqual([]);
+    expect(privateCalls).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("ignores delayed role suggestions after query changes and keeps rehearsal on invalid, duplicate and demo links", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({ reducedMotion: "reduce" }),
+    page = await context.newPage();
+  let loads = 0,
+    release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    await page.route(`**/api/v1/jobs/${role}*`, async (route) => {
+      loads++;
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response });
+    });
+    await page.goto(stack.origin + "/warmup/");
+    await page.locator("#warmup-action").fill("Keep this answer through query changes.");
+    await page.evaluate((id) => history.pushState(null, "", `?job=${id}`), role);
+    await webExpect.poll(() => loads).toBe(1);
+    await page.evaluate(() => history.pushState(null, "", "?job=invalid"));
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    const response = page.waitForResponse((r) =>
+      new URL(r.url()).pathname.includes(`/jobs/${role}`),
+    );
+    release();
+    await (await response).finished();
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await webExpect(
+      page.getByRole("button", { name: "Use this role for practice", exact: true }),
+    ).toHaveCount(0);
+    await page.evaluate(() => history.pushState(null, "", "/warmup/"));
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toHaveCount(0);
+    await page.evaluate((id) => history.pushState(null, "", `?job=${id}&job=${id}`), role);
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    expect(loads).toBe(1);
+    const demoResponse = page.waitForResponse((r) =>
+      new URL(r.url()).pathname.includes(`/jobs/${demo}`),
+    );
+    await page.evaluate((id) => history.pushState(null, "", `?job=${id}`), demo);
+    await (await demoResponse).finished();
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.evaluate(() => history.pushState(null, "", "/warmup/"));
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toHaveCount(0);
+    const expiredResponse = page.waitForResponse(
+      (r) => new URL(r.url()).pathname.includes(`/jobs/${expired}`) && r.status() === 404,
+    );
+    await page.evaluate((id) => history.pushState(null, "", `?job=${id}`), expired);
+    await (await expiredResponse).finished();
+    await webExpect(
+      page.getByText(
+        "The linked public role is unavailable. Your answers and current practice context are unchanged.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await webExpect(page.locator("#warmup-action")).toHaveValue(
+      "Keep this answer through query changes.",
+    );
+    await webExpect(page.locator(".warmup-role-context")).toHaveCount(0);
+  } finally {
+    release?.();
     await context.close();
     await browser.close();
   }
