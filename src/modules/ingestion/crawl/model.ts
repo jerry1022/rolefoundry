@@ -3,7 +3,7 @@ import type { SkillDictionary } from "../../skills/model";
 import type { workplaces } from "../../jobs/model";
 
 /** Public ATS job-board APIs with a documented, unauthenticated JSON listing. */
-export const crawlAdapterIds = ["greenhouse", "lever", "ashby", "remoteok"] as const;
+export const crawlAdapterIds = ["greenhouse", "lever", "ashby", "remoteok", "jobicy"] as const;
 export const crawlAdapterIdSchema = z.enum(crawlAdapterIds);
 export type CrawlAdapterId = z.infer<typeof crawlAdapterIdSchema>;
 

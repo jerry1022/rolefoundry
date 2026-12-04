@@ -62,6 +62,16 @@ export function htmlBlocks(input: string): TextBlock[] {
     // Providers often wrap each list item in a paragraph: <li><p>text</p></li>.
     .replace(/<li\b[^>]*>\s*<p\b[^>]*>/gi, "<li>")
     .replace(/<\/p\s*>\s*<\/li\s*>/gi, "</li>")
+    // Some feeds use standalone bold lines with breaks inside or after the
+    // emphasis tag. A block boundary keeps inline emphasis in ordinary prose.
+    .replace(
+      /(^|<br\b[^>]*>|<\/(?:p|div|ul|ol|li|section|article)\s*>)\s*<(strong|b)\b[^>]*>([^<]{1,90}?)(?:<br\b[^>]*>\s*)+<\/\2\s*>/gi,
+      (_m, boundary: string, _tag: string, text: string) => `${boundary}\n${H}${text}\n`,
+    )
+    .replace(
+      /(^|<br\b[^>]*>|<\/(?:p|div|ul|ol|li|section|article)\s*>)\s*<(strong|b)\b[^>]*>([^<]{1,90}?)<\/\2\s*>\s*(?:<br\b[^>]*>\s*)+/gi,
+      (_m, boundary: string, _tag: string, text: string) => `${boundary}\n${H}${text}\n`,
+    )
     // A short paragraph that is entirely bold is used as a section heading.
     .replace(
       /<(p|div)\b[^>]*>\s*<(strong|b)\b[^>]*>([^<]{1,90})<\/\2\s*>\s*:?\s*<\/\1\s*>/gi,

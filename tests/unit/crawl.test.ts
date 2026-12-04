@@ -240,6 +240,32 @@ describe("provider adapters", () => {
 });
 
 describe("description parsing", () => {
+  it("preserves role sections in standalone bold headings with line breaks", () => {
+    const result = sections(
+      htmlBlocks(
+        "<strong>Job Summary<br /><br /></strong>Build retrieval systems.<br /><br />" +
+          "<strong>Key Responsibilities<br /><br /></strong><ul><li>Evaluate model outputs</li></ul>" +
+          "<strong>Required Skills And Qualifications</strong><br /><br /><ul><li>Python experience</li></ul>" +
+          "<b>Preferred Qualifications<br /></b><ul><li>RAG experience</li></ul>",
+      ),
+    );
+    expect(result).toEqual({
+      summary: "Build retrieval systems.",
+      responsibilities: ["Evaluate model outputs"],
+      requirements: ["Python experience"],
+      preferred: ["RAG experience"],
+    });
+  });
+  it("keeps inline emphasis in prose rather than treating it as a new section", () => {
+    const blocks = htmlBlocks(
+      "<p>Work with <strong>Python</strong><br />and retrieval.</p>" +
+        "<p>Experience with <b>models<br /></b>is useful.</p>",
+    );
+    expect(blocks.every((block) => block.kind === "text")).toBe(true);
+    expect(sections(blocks).summary).toBe(
+      "Work with Python and retrieval. Experience with models is useful.",
+    );
+  });
   it("reads headings, list items wrapped in paragraphs and bold-paragraph headings", () => {
     const blocks = htmlBlocks(
       "<p><strong>What you'll do:</strong></p><ul><li><p>Build &amp; ship</p></li></ul><p>• Plain bullet</p><script>x()</script>",

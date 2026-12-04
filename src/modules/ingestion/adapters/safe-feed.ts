@@ -9,6 +9,7 @@ import { z } from "zod";
 import { FeedFailure, ingestionLimits, importKindSchema, importFormatSchema } from "../model";
 import type { ApprovedFeed, FeedRegistry, FeedReader } from "../ports";
 import { crawlAdapterIdSchema, crawlLimits } from "../crawl";
+import { readJobicyPages } from "./jobicy-pages";
 export interface FeedResponse {
   status: number;
   headers: Record<string, string | undefined>;
@@ -212,6 +213,11 @@ function retryAfter(value: string | undefined, now: number): { seconds?: number;
 export class SafeFeedReader implements FeedReader {
   constructor(private readonly network: FeedNetwork = nodeFeedNetwork) {}
   async read(feed: ApprovedFeed, outer: AbortSignal): Promise<string> {
+    return feed.adapter === "jobicy"
+      ? readJobicyPages(feed, outer, (page, signal) => this.readOne(page, signal))
+      : this.readOne(feed, outer);
+  }
+  private async readOne(feed: ApprovedFeed, outer: AbortSignal): Promise<string> {
     const signal = AbortSignal.any([outer, AbortSignal.timeout(ingestionLimits.fetchDeadlineMs)]),
       started = this.network.now(),
       // Provider listings are reduced to a bounded import envelope after parsing.
