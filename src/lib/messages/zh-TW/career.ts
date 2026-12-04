@@ -131,4 +131,5 @@ export const career = {
     "在私人工作區儲存應徵紀錄、提醒與面試練習。",
   "Preview a pasted JD without an account. Sign in when you want to save your preparation.":
     "不用帳號也能預覽貼上的職缺描述。想儲存準備內容時再登入。",
+  "Loading published openings…": "正在載入已刊登職缺…",
 };

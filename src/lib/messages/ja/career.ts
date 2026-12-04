@@ -134,4 +134,5 @@ export const career = {
     "非公開のワークスペースに応募記録、リマインダー、面接練習を保存できます。",
   "Preview a pasted JD without an account. Sign in when you want to save your preparation.":
     "アカウントなしでも貼り付けた求人票の準備内容をプレビューできます。保存したいときにログインしてください。",
+  "Loading published openings…": "公開中の求人を読み込んでいます…",
 };

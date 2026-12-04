@@ -27,3 +27,17 @@ navigation, zero private homepage API requests, live role preview and anchor jum
 UI languages, 1440/390px light/dark accessibility and overflow checks, and a guest's
 homepage-to-JD-preview journey with saving disabled. Normal and static builds are release
 gates, followed by production browser verification.
+
+The hero, JD entry and preparation explanation render before the dynamic catalog query.
+A nested server component streams the compact role preview through a Suspense boundary;
+its loading status is localized and does not pretend that an unfinished query has zero
+results. Catalog failures replace only the openings section, leaving public actions usable.
+
+`npm run home:streaming:test` checks the built standalone server through an owned loopback
+proxy and the real local fixture catalog. It delays that catalog response by 1500 ms,
+requires the hero to arrive before the database reply, and verifies recovery for a failed
+catalog. It creates no records and accepts no hosted service URL. CI runs the probe after
+the connected build/integration suite; the static demo build remains an independent gate.
+The initial local observation delivered the hero in 116 ms with the deliberately delayed
+response completing in 1586 ms. This is a controlled regression check, not a field-performance
+guarantee.
