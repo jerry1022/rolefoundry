@@ -1,0 +1,513 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Radar, ArrowUpRight } from "lucide-react";
+import { PageHeading } from "../ui/page-heading";
+import { JobCard, levelLabels } from "../jobs/job-card";
+import { JobDetails } from "../jobs/job-details";
+import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
+import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
+import { tracks } from "@/modules/skills/catalog";
+import {
+  emptyRadarPreferences,
+  radarPreferencesSchema,
+  loadRadarCatalog,
+  shortlistJobs,
+  type RadarClient,
+  type RadarPreferences,
+  type RadarState,
+  type RadarField,
+} from "@/modules/outcomes/radar";
+import { ApplicationError } from "@/modules/platform/errors";
+import { msg, useI18n } from "@/lib/i18n";
+import "./preparation.css";
+import "./radar.css";
+
+const fieldLabels: Record<RadarField, string> = {
+  track: msg("Career track"),
+  workplace: msg("Workplace"),
+  level: msg("Level"),
+  location: msg("Location"),
+  experience: msg("Experience"),
+  salary: msg("Salary"),
+};
+export function RadarScreen({
+  catalog,
+  bookmarks,
+  radar,
+}: {
+  catalog: CatalogClient;
+  bookmarks: BookmarkClient;
+  radar: RadarClient;
+}) {
+  const { t, fmt } = useI18n();
+  const [draft, setDraft] = useState<RadarPreferences>(emptyRadarPreferences),
+    [applied, setApplied] = useState(emptyRadarPreferences);
+  const [state, setState] = useState<RadarState | null>(null),
+    [jobs, setJobs] = useState<PublishedJob[]>([]);
+  const [loading, setLoading] = useState(true),
+    [busy, setBusy] = useState(false),
+    [truncated, setTruncated] = useState(false),
+    [limit, setLimit] = useState(10);
+  const [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [selected, setSelected] = useState<PublishedJob | null>(null);
+  const [saved, setSaved] = useState<Set<string>>(new Set()),
+    [scan, setScan] = useState(0),
+    [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const dirty = useRef(false),
+    owner = useRef<string | null>(null),
+    alive = useRef(true);
+  function edit(value: Partial<RadarPreferences>) {
+    dirty.current = true;
+    setDraft((d) => ({ ...d, ...value }));
+  }
+  function failed(e: unknown) {
+    if (!alive.current) return;
+    if (e instanceof ApplicationError && (e.status === 401 || e.status === 403)) {
+      if (owner.current) {
+        setDraft(emptyRadarPreferences);
+        setApplied(emptyRadarPreferences);
+        setSaved(new Set());
+        dirty.current = false;
+      }
+      owner.current = null;
+      setState(null);
+    } else
+      setError(
+        e instanceof ApplicationError
+          ? e.message
+          : msg("The radar could not refresh. Retry before relying on these results."),
+      );
+  }
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    void radar
+      .read()
+      .then((value) => {
+        if (cancelled) return;
+        const switched = owner.current !== null && owner.current !== value.ownerId;
+        owner.current = value.ownerId;
+        setState(value);
+        if (switched || (!dirty.current && value.preferences)) {
+          setDraft(value.preferences || emptyRadarPreferences);
+          setApplied(value.preferences || emptyRadarPreferences);
+          dirty.current = false;
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) failed(e);
+      });
+    void bookmarks
+      .list({ limit: 50 })
+      .then((value) => {
+        if (!cancelled) setSaved(new Set(value.data.map((j) => j.jobId)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [radar, bookmarks, scan]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    setJobs([]);
+    setCheckedAt(null);
+    void loadRadarCatalog(catalog, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setJobs(result.jobs);
+        setTruncated(result.truncated);
+        setCheckedAt(new Date().toISOString());
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) failed(e);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [catalog, scan]);
+  async function change(operation: "save" | "clear" | "review") {
+    if (!state) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const value = await radar.change(
+        operation === "save"
+          ? {
+              operation,
+              expectedRevision: state.revision,
+              preferences: radarPreferencesSchema.parse(draft),
+            }
+          : { operation, expectedRevision: state.revision },
+      );
+      if (!alive.current) return;
+      owner.current = value.ownerId;
+      setState(value);
+      if (operation === "save") {
+        setApplied(value.preferences!);
+        dirty.current = false;
+      }
+      if (operation === "clear") {
+        setDraft(emptyRadarPreferences);
+        setApplied(emptyRadarPreferences);
+        dirty.current = false;
+      }
+      setNotice(
+        operation === "clear"
+          ? msg("Saved radar preferences cleared.")
+          : operation === "review"
+            ? msg("Review time recorded. No application was sent.")
+            : msg("Radar preferences saved privately."),
+      );
+    } catch (e) {
+      failed(e);
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+  async function save(job: PublishedJob) {
+    setBusy(true);
+    setError("");
+    try {
+      const removing = saved.has(job.id);
+      await (removing ? bookmarks.remove(job.id) : bookmarks.save(job.id));
+      if (alive.current)
+        setSaved((current) => {
+          const next = new Set(current);
+          removing ? next.delete(job.id) : next.add(job.id);
+          return next;
+        });
+    } catch (e) {
+      failed(e);
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+  const results = shortlistJobs(jobs, applied),
+    newCount = state?.lastReviewedAt
+      ? results.filter(({ job }) => Date.parse(job.publishedAt) > Date.parse(state.lastReviewedAt!))
+          .length
+      : null;
+  return (
+    <div className="preparation-workspace radar-workspace">
+      <PageHeading
+        eyebrow={t("YOUR SEARCH, WITH REASONS")}
+        title={t("Personal job radar")}
+        description={t(
+          "Choose your constraints. Review a short list with explicit matches and unanswered questions.",
+        )}
+      />
+      <div className="radar-summary panel">
+        <Radar size={32} aria-hidden="true" />
+        <div>
+          <strong>{t("{count} roles match the current filters", { count: results.length })}</strong>
+          <p>
+            {t(
+              "Ordered by fewer unknown filter fields, then newest publication. This is not a hiring probability.",
+            )}
+          </p>
+          {checkedAt && <small>{t("Catalog loaded {date}", { date: fmt.date(checkedAt) })}</small>}
+        </div>
+      </div>
+      {error && (
+        <p className="notice" role="alert">
+          {t(error)}
+        </p>
+      )}
+      {notice && (
+        <p className="notice" role="status">
+          {t(notice)}
+        </p>
+      )}
+      {!state && (
+        <p className="notice">
+          {t("Try the radar without an account. Sign in to keep your preferences and save roles.")}{" "}
+          <Link href="/account/">{t("Account & privacy")}</Link>
+        </p>
+      )}
+      <form
+        className="panel section-block"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const parsed = radarPreferencesSchema.safeParse(draft);
+          if (!parsed.success) {
+            setError(msg("Check the radar fields and try again."));
+            return;
+          }
+          setApplied(parsed.data);
+          setLimit(10);
+          setError("");
+        }}
+      >
+        <h2>{t("Your search preferences")}</h2>
+        <div className="catalog-filter-grid">
+          <label>
+            {t("Search jobs")}
+            <input
+              aria-label={t("Search jobs")}
+              value={draft.query}
+              maxLength={200}
+              onChange={(e) => edit({ query: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("Career track")}
+            <select
+              aria-label={t("Career track")}
+              value={draft.track}
+              onChange={(e) => edit({ track: e.target.value as RadarPreferences["track"] })}
+            >
+              <option value="">{t("All tracks")}</option>
+              {tracks.map((v) => (
+                <option key={v} value={v}>
+                  {t(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("Preferred location phrase")}
+            <input
+              aria-label={t("Preferred location phrase")}
+              maxLength={200}
+              value={draft.location}
+              onChange={(e) => edit({ location: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("My relevant years of experience")}
+            <input
+              aria-label={t("My relevant years of experience")}
+              type="number"
+              min={0}
+              max={80}
+              step="0.5"
+              value={draft.experienceYears ?? ""}
+              onChange={(e) =>
+                edit({ experienceYears: e.target.value === "" ? null : Number(e.target.value) })
+              }
+            />
+          </label>
+          <label>
+            {t("Minimum advertised salary")}
+            <input
+              aria-label={t("Minimum advertised salary")}
+              type="number"
+              min={0.01}
+              max={1e9}
+              step="any"
+              value={draft.minimumSalary ?? ""}
+              onChange={(e) =>
+                edit({ minimumSalary: e.target.value === "" ? null : Number(e.target.value) })
+              }
+            />
+          </label>
+          <label>
+            {t("Salary currency")}
+            <input
+              aria-label={t("Salary currency")}
+              maxLength={3}
+              pattern="[A-Z]{3}"
+              value={draft.currency}
+              onChange={(e) => edit({ currency: e.target.value.toUpperCase() })}
+            />
+          </label>
+          <label>
+            {t("Salary period")}
+            <select
+              aria-label={t("Salary period")}
+              value={draft.interval}
+              onChange={(e) => edit({ interval: e.target.value as RadarPreferences["interval"] })}
+            >
+              {(["hour", "month", "year"] as const).map((v) => (
+                <option value={v} key={v}>
+                  {t(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <fieldset>
+          <legend>{t("Workplace")}</legend>
+          <div className="radar-options">
+            {workplaces.map((v) => (
+              <label className="preparation-check" key={v}>
+                <input
+                  type="checkbox"
+                  checked={draft.workplaces.includes(v)}
+                  onChange={(e) =>
+                    edit({
+                      workplaces: e.target.checked
+                        ? [...draft.workplaces, v]
+                        : draft.workplaces.filter((x) => x !== v),
+                    })
+                  }
+                />
+                {t(v)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{t("Level")}</legend>
+          <div className="radar-options">
+            {jobLevels.map((v) => (
+              <label className="preparation-check" key={v}>
+                <input
+                  type="checkbox"
+                  checked={draft.levels.includes(v)}
+                  onChange={(e) =>
+                    edit({
+                      levels: e.target.checked
+                        ? [...draft.levels, v]
+                        : draft.levels.filter((x) => x !== v),
+                    })
+                  }
+                />
+                {t(levelLabels[v])}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="preparation-check">
+          <input
+            type="checkbox"
+            checked={draft.includeUnknown}
+            onChange={(e) => edit({ includeUnknown: e.target.checked })}
+          />
+          {t("Keep roles with unknown filter information")}
+        </label>
+        <p className="muted">
+          {t(
+            "Location uses the source's literal wording, including explicit worldwide listings. Remote does not establish work authorization. Years are self-reported; level and language requirements still need review.",
+          )}
+        </p>
+        <p className="muted">
+          {t(
+            "Salary compares the advertised lower bound in the same currency and period. Overlapping ranges, missing lower bounds and other currencies remain unknown; no exchange rates or annualization are assumed.",
+          )}
+        </p>
+        <div className="button-row">
+          <button className="button primary" type="submit">
+            {t("Find my shortlist")}
+          </button>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={!state || busy}
+            onClick={() => void change("save")}
+          >
+            {t("Save radar preferences")}
+          </button>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={!state?.preferences || busy}
+            onClick={() => void change("clear")}
+          >
+            {t("Clear saved preferences")}
+          </button>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={busy || loading}
+            onClick={() => setScan((v) => v + 1)}
+          >
+            {t("Refresh radar")}
+          </button>
+        </div>
+      </form>
+      <section className="section-block" aria-label={t("Radar shortlist")}>
+        <h2>{t("Radar shortlist")}</h2>
+        {loading ? (
+          <p role="status">{t("Checking published roles…")}</p>
+        ) : (
+          <p role="status">
+            {t("{count} roles match the current filters", { count: results.length })}
+          </p>
+        )}
+        {truncated && (
+          <p className="notice">
+            {t(
+              "This scan reached the 500-role limit. Browse the catalog for more; this shortlist is not exhaustive.",
+            )}
+          </p>
+        )}
+        {newCount !== null && (
+          <p>{t("{count} matching roles published since your last review", { count: newCount })}</p>
+        )}
+        <div className="button-row">
+          <button
+            className="button secondary"
+            disabled={loading || !checkedAt || !state?.preferences || busy}
+            onClick={() => void change("review")}
+          >
+            {t("Mark radar reviewed")}
+          </button>
+          <Link className="button secondary" href="/jobs/">
+            {t("Browse roles")}
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+        {!loading && checkedAt && !results.length && (
+          <div className="panel">
+            <h3>{t("No shortlist yet")}</h3>
+            <p>
+              {t(
+                "Broaden a filter or include unknown information. A missing result does not mean there are no opportunities.",
+              )}
+            </p>
+          </div>
+        )}
+        <div className="catalog-results">
+          {results.slice(0, limit).map(({ job, checks }) => (
+            <div key={job.id} className="radar-result">
+              <JobCard
+                job={job}
+                saved={saved.has(job.id)}
+                busy={busy}
+                onOpen={() => setSelected(job)}
+                onSave={() => save(job)}
+              />
+              <div className="radar-reasons">
+                <strong>{t("Why this role is here")}</strong>
+                {!checks.length && (
+                  <p>{t("No personal constraints applied; showing recent published roles.")}</p>
+                )}
+                <ul>
+                  {checks.map((c) => (
+                    <li key={c.field}>
+                      {t(fieldLabels[c.field])}:{" "}
+                      {c.status === "match" ? t("Matches your filter") : t("Needs confirmation")}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  {t("Work authorization")}:{" "}
+                  {job.conditions.workAuthorization || t("Unknown / not supplied")}
+                </p>
+                <Link href={`/matches/?job=${job.id}`}>{t("Compare with my evidence")}</Link>
+              </div>
+            </div>
+          ))}
+        </div>
+        {results.length > limit && (
+          <button className="button secondary" onClick={() => setLimit((v) => v + 10)}>
+            {t("Show ten more roles")}
+          </button>
+        )}
+      </section>
+      {selected && <JobDetails job={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}

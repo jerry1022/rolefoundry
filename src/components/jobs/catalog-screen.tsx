@@ -142,6 +142,9 @@ export function CatalogScreen({
         )}
       />
       <div className="button-row">
+        <Link className="button secondary" href="/radar/">
+          {t("Personal job radar")}
+        </Link>
         <button
           className={`button ${tab === "catalog" ? "primary" : "secondary"}`}
           onClick={() => setTab("catalog")}

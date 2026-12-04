@@ -226,6 +226,7 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "followUps",
     "gapItems",
     "interviewFeedback",
+    "jobRadar",
     "learningPlans",
     "learningProgress",
     "learningSteps",
