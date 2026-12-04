@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { telemetrySnapshotSchema } from "../../src/modules/telemetry/model";
+import { apiFamilies, telemetrySnapshotSchema } from "../../src/modules/telemetry/model";
 let stack: LocalFixtures, member: LocalMember, admin: LocalMember;
 const recorded: number[] = [];
 beforeAll(async () => {
@@ -50,6 +50,18 @@ it("restricts metrics RPCs to service authority without exposing raw aggregates 
   expect(telemetrySnapshotSchema.parse(snapshot.data).operations.kinds).toHaveLength(10);
   for (const privateValue of [member.id, member.email, admin.id, admin.email])
     expect(JSON.stringify(snapshot.data)).not.toContain(privateValue);
+});
+it("admits every registered API family through the actual closed database recorder", async () => {
+  const connection = await stack.sql.connect();
+  try {
+    await connection.query("begin");
+    await connection.query("set local role service_role");
+    for (const family of apiFamilies)
+      await connection.query("select public.telemetry_record_http($1,'HEAD',204,3)", [family]);
+  } finally {
+    await connection.query("rollback");
+    connection.release();
+  }
 });
 it("validates inputs and atomically retains every concurrent histogram observation", async () => {
   const args = { p_family: "skills", p_method: "OPTIONS", p_status: 299, p_duration_ms: 22 };
