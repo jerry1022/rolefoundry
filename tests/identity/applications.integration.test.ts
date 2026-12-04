@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect, type Browser } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
@@ -785,6 +786,157 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     await page.getByRole("button", { name: "Confirm record deletion", exact: true }).click();
     await webExpect(page.getByLabel("Selected application record")).toHaveCount(0);
     expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("keeps edited recruiter messages local across refresh/language changes and clears them on record or owner changes", async () => {
+  const firstJob = await createJob("message-first-" + id()),
+    secondJob = await createJob("message-second-" + id());
+  const app = await edit(await track(firstJob), {
+      note: "PRIVATE NOTE EXCLUDED FROM MESSAGE",
+      confirmationReference: "PRIVATE REFERENCE",
+    }),
+    otherApp = await track(secondJob);
+  const browser = await chromium.launch(),
+    context = await browserContext(browser, owner),
+    page = await context.newPage(),
+    writes: string[] = [];
+  try {
+    page.setDefaultTimeout(5000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async () => {
+            throw Error("Blocked fixture clipboard");
+          },
+        },
+      }),
+    );
+    page.on("request", (r) => {
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+        writes.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${app.id}`);
+    await page.locator(".application-message-draft > summary").click();
+    await page.getByRole("button", { name: "Create message draft", exact: true }).click();
+    const body = page.locator(".application-message-draft textarea");
+    expect(await body.inputValue()).toContain("whether applications are still open");
+    expect(await body.inputValue()).not.toContain("PRIVATE");
+    await webExpect(
+      page.getByText("Replace the name placeholder in the message before using it.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    const edited = "An owner-edited question.\nAmy";
+    await body.fill(edited);
+    await webExpect(
+      page.getByText("Replace the name placeholder in the message before using it.", {
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    for (const language of ["中文 繁體中文", "日本語 日本語"]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      await webExpect(body).toHaveValue(edited);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await page.getByRole("button", { name: "Copy message", exact: true }).click();
+    await webExpect(
+      page.getByText("Could not copy. Select the message text and copy it manually.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(body).toBeFocused();
+    expect(
+      await body.evaluate((node: HTMLTextAreaElement) => [node.selectionStart, node.selectionEnd]),
+    ).toEqual([0, edited.length]);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download message draft", exact: true }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("recruiter-message.txt");
+    const text = await readFile((await file.path())!, "utf8");
+    expect(text).toContain(edited);
+    expect(text).not.toContain("PRIVATE");
+    await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
+    await webExpect(body).toHaveValue(edited);
+    await page.getByRole("button", { name: new RegExp(otherApp.title) }).click();
+    await webExpect(
+      page
+        .getByLabel("Selected application record")
+        .getByRole("heading", { name: otherApp.title, exact: true }),
+    ).toBeVisible();
+    await page.locator(".application-message-draft > summary").click();
+    await webExpect(page.locator(".application-message-draft textarea")).toHaveCount(0);
+    await page.getByRole("button", { name: "Create message draft", exact: true }).click();
+    await webExpect(page.locator(".application-message-draft textarea")).not.toHaveValue(edited);
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
+    await webExpect(page.getByLabel("Selected application record")).toHaveCount(0);
+    expect(writes).toEqual([]);
+    const after = await find(app.id);
+    expect(after.revision).toBe(app.revision);
+    expect(after.note).toBe(app.note);
+    expect(after.followUps).toEqual(app.followUps);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("retains message edits when a reported stage changes and replaces them only on explicit generation", async () => {
+  const app = await track(await createJob("message-stage-" + id()));
+  const browser = await chromium.launch(),
+    context = await browserContext(browser, owner),
+    page = await context.newPage(),
+    writes: string[] = [];
+  try {
+    page.setDefaultTimeout(5000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    page.on("request", (r) => {
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+        writes.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${app.id}`);
+    await page.locator(".application-message-draft > summary").click();
+    await page.getByRole("button", { name: "Create message draft", exact: true }).click();
+    await page.getByLabel("Recruiter message", { exact: true }).fill("Keep this edited inquiry");
+    let updated = await edit(app, { stage: "Applied" });
+    await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
+    await webExpect(
+      page.getByText(
+        "The reported application stage changed. Review this message before using it; your edits were retained.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
+      "Keep this edited inquiry",
+    );
+    await page.getByRole("button", { name: "Replace message draft", exact: true }).click();
+    expect(await page.getByLabel("Recruiter message", { exact: true }).inputValue()).toContain(
+      "my application",
+    );
+    const previous = await page.getByLabel("Recruiter message", { exact: true }).inputValue();
+    await page.getByLabel("Message language", { exact: true }).selectOption("ja");
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(previous);
+    await page.getByRole("button", { name: "Replace message draft", exact: true }).click();
+    expect(await page.getByLabel("Recruiter message", { exact: true }).inputValue()).toContain(
+      "採用ご担当者様",
+    );
+    updated = await edit(updated, { stage: "Closed" });
+    await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
+    await webExpect(
+      page.getByRole("button", { name: "Replace message draft", exact: true }),
+    ).toHaveCount(0);
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Clear message draft", exact: true }).click();
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveCount(0);
+    expect(writes).toEqual([]);
+    expect((await find(app.id)).revision).toBe(updated.revision);
   } finally {
     await context.close();
     await browser.close();

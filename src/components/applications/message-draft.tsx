@@ -1,0 +1,172 @@
+"use client";
+import { useId, useRef, useState } from "react";
+import { useI18n, msg } from "@/lib/i18n";
+import type { Application } from "@/modules/applications/model";
+import {
+  recruiterMessage,
+  hasMessageNamePlaceholder,
+  type RecruiterMessage,
+  type MessageLanguage,
+} from "@/modules/applications/message-draft";
+
+/** Mounted inside the selected record's key; record/owner removal discards this local draft. */
+export function RecruiterMessageDraft({ record, busy }: { record: Application; busy: boolean }) {
+  const { t, locale } = useI18n(),
+    placeholderId = useId(),
+    bodyField = useRef<HTMLTextAreaElement>(null);
+  const [language, setLanguage] = useState<MessageLanguage | null>(null),
+    [draft, setDraft] = useState<RecruiterMessage | null>(null),
+    [notice, setNotice] = useState("");
+  const chosen = language ?? locale,
+    eligible = ["Saved", "Applied", "Interview"].includes(record.stage),
+    hasName = !!draft && hasMessageNamePlaceholder(draft.body),
+    stale = !!draft && draft.stage !== record.stage;
+  function generate() {
+    const value = recruiterMessage(record, chosen);
+    if (!value) return;
+    setLanguage(chosen);
+    setDraft(value);
+    setNotice("");
+  }
+  function change(fields: Partial<Pick<RecruiterMessage, "subject" | "body">>) {
+    setDraft((current) => (current ? { ...current, ...fields } : null));
+    setNotice("");
+  }
+  async function copy() {
+    if (!draft) return;
+    try {
+      await navigator.clipboard.writeText(draft.body);
+      setNotice(msg("Message copied. Review the recipient and text before sending it yourself."));
+    } catch {
+      setNotice(msg("Could not copy. Select the message text and copy it manually."));
+      bodyField.current?.focus();
+      bodyField.current?.select();
+    }
+  }
+  function download() {
+    if (!draft) return;
+    const url = URL.createObjectURL(
+        new Blob([draft.subject + "\n\n" + draft.body], { type: "text/plain;charset=utf-8" }),
+      ),
+      link = document.createElement("a");
+    link.href = url;
+    link.download = "recruiter-message.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <details className="panel application-message-draft">
+      <summary>
+        <strong>{t("Recruiter message draft")}</strong>
+      </summary>
+      <p className="muted">
+        {t(
+          "Create an editable inquiry or follow-up from the saved role and your reported stage. Private notes and resume content are excluded. Editing stays in this tab; sending is up to you.",
+        )}
+      </p>
+      {eligible ? (
+        <>
+          <label>
+            {t("Message language")}
+            <select
+              aria-label={t("Message language")}
+              value={chosen}
+              disabled={busy}
+              onChange={(e) => setLanguage(e.target.value as MessageLanguage)}
+            >
+              <option value="en">English</option>
+              <option value="zh-TW">繁體中文</option>
+              <option value="ja">日本語</option>
+            </select>
+          </label>
+          {draft && (
+            <p className="muted">
+              {t("Creating a new draft replaces the edited subject and message below.")}
+            </p>
+          )}
+          <button className="button secondary" disabled={busy} onClick={generate}>
+            {draft ? t("Replace message draft") : t("Create message draft")}
+          </button>
+        </>
+      ) : (
+        <p>
+          {t("New message drafts are available for preparation, applied and interview stages.")}
+        </p>
+      )}
+      {draft && (
+        <>
+          {stale && (
+            <p className="notice" role="status">
+              {t(
+                "The reported application stage changed. Review this message before using it; your edits were retained.",
+              )}
+            </p>
+          )}
+          <p className="muted">
+            {t("Verify the names, facts and recipient before using this draft.")}
+          </p>
+          <label>
+            {t("Message subject")}
+            <input
+              aria-label={t("Message subject")}
+              value={draft.subject}
+              maxLength={600}
+              disabled={busy}
+              onChange={(e) => change({ subject: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("Recruiter message")}
+            <textarea
+              aria-label={t("Recruiter message")}
+              ref={bodyField}
+              rows={10}
+              value={draft.body}
+              maxLength={8000}
+              disabled={busy}
+              aria-describedby={hasName ? placeholderId : undefined}
+              onChange={(e) => change({ body: e.target.value })}
+            />
+          </label>
+          {hasName && (
+            <p className="notice" role="status" id={placeholderId}>
+              {t("Replace the name placeholder in the message before using it.")}
+            </p>
+          )}
+          <div className="button-row">
+            <button
+              className="button secondary"
+              disabled={busy || !draft.body.trim()}
+              onClick={() => void copy()}
+            >
+              {t("Copy message")}
+            </button>
+            <button
+              className="button secondary"
+              disabled={busy || !draft.body.trim()}
+              onClick={download}
+            >
+              {t("Download message draft")}
+            </button>
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={() => {
+                setDraft(null);
+                setLanguage(null);
+                setNotice("");
+              }}
+            >
+              {t("Clear message draft")}
+            </button>
+          </div>
+        </>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {t(notice)}
+        </p>
+      )}
+    </details>
+  );
+}

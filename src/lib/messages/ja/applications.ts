@@ -24,4 +24,29 @@ export const applications = {
   "Download an open reminder to import into your calendar. The file includes its title, company and due time; later edits do not sync.":
     "未完了のリマインダーをダウンロードしてカレンダーに取り込めます。ファイルには件名、会社名、期限が含まれます。以降の変更は同期されません。",
   "Download calendar reminder": "カレンダー用リマインダーをダウンロード",
+  "Recruiter message draft": "採用担当者へのメッセージ下書き",
+  "Create an editable inquiry or follow-up from the saved role and your reported stage. Private notes and resume content are excluded. Editing stays in this tab; sending is up to you.":
+    "保存した求人と自己申告した段階に応じて、問い合わせや確認の下書きを作成します。個人メモや職務経歴書の内容は取り込みません。編集はこのタブ内に留まり、送信はご自身で行います。",
+  "Message language": "メッセージの言語",
+  "Creating a new draft replaces the edited subject and message below.":
+    "新しい下書きを作成すると、以下で編集した件名と本文が置き換わります。",
+  "Replace message draft": "メッセージ下書きを置き換える",
+  "Create message draft": "メッセージ下書きを作成",
+  "New message drafts are available for preparation, applied and interview stages.":
+    "準備中・応募済み・面接中の段階で新しい下書きを作成できます。",
+  "The reported application stage changed. Review this message before using it; your edits were retained.":
+    "申告した応募段階が変更されました。使用前に内容をご確認ください。編集内容は保持されています。",
+  "Verify the names, facts and recipient before using this draft.":
+    "下書きを使用する前に、氏名・事実・宛先をご確認ください。",
+  "Message subject": "メッセージの件名",
+  "Recruiter message": "採用担当者へのメッセージ",
+  "Replace the name placeholder in the message before using it.":
+    "使用前に本文中の氏名のプレースホルダーを置き換えてください。",
+  "Copy message": "メッセージをコピー",
+  "Download message draft": "メッセージ下書きをダウンロード",
+  "Clear message draft": "メッセージ下書きを消去",
+  "Message copied. Review the recipient and text before sending it yourself.":
+    "メッセージをコピーしました。ご自身で送信する前に宛先と本文をご確認ください。",
+  "Could not copy. Select the message text and copy it manually.":
+    "コピーできませんでした。本文を選択して手動でコピーしてください。",
 } satisfies Messages;
