@@ -2,6 +2,7 @@ import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
+import AxeBuilder from "@axe-core/playwright";
 let stack: LocalFixtures,
   admin: LocalMember,
   role: string,
@@ -220,6 +221,73 @@ it("saves a public role only after genuine sign-in", async () => {
     expect((await response.json()).data.some((b: { jobId: string }) => b.jobId === role)).toBe(
       true,
     );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("gives a new visitor public value before sign-in, without private workspace requests", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 1440, height: 960 },
+      reducedMotion: "reduce",
+    });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const privateRequests: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && !path.startsWith("/api/v1/jobs"))
+        privateRequests.push(path);
+    });
+    const response = await page.goto(stack.origin + "/");
+    expect(response?.status()).toBe(200);
+    await webExpect(
+      page.getByRole("heading", { name: "Find AI roles worth your time.", exact: true }),
+    ).toBeVisible();
+    await webExpect(page.locator("article.landing-role").filter({ hasText: prefix })).toHaveCount(
+      1,
+    );
+    await page.getByRole("link", { name: "Browse roles", exact: true }).click();
+    await webExpect(page.locator("article.landing-role").first()).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const html = await response!.text();
+    expect(html).not.toContain("Authored Python requirement with failure analysis");
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 960 });
+      for (const theme of ["Light", "Dark"]) {
+        await page.getByRole("button", { name: `${theme} theme`, exact: true }).click();
+        await webExpect(page.locator("html")).toHaveAttribute("data-theme", theme.toLowerCase());
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      }
+    }
+    await page.screenshot({ path: ".local/public-home-mobile.png", fullPage: true });
+    await page.getByRole("button", { name: /繁體中文/ }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "找到值得投入的 AI 職缺。", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /日本語/ }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "時間をかける価値のあるAI求人を。", exact: true }),
+    ).toBeVisible();
+    expect(privateRequests).toEqual([]);
+    await page.getByRole("button", { name: /English/ }).click();
+    await page.getByRole("link", { name: "Paste a job description", exact: true }).click();
+    await page.getByLabel("Role title", { exact: true }).fill("Authored visitor target role");
+    await page
+      .getByLabel("Job description", { exact: true })
+      .fill("Evaluate a Python data workflow. Describe failed inputs and verify the results.");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      page.getByRole("button", { name: "Save preparation", exact: true }),
+    ).toBeDisabled();
   } finally {
     await context.close();
     await browser.close();
