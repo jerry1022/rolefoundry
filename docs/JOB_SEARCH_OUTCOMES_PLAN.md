@@ -62,5 +62,18 @@ window showed 94% remaining at 2026-12-04T12:24:22Z. Recheck periodically with t
    with review required and no inferred closure.
 8. Per-reminder calendar downloads in the application tracker (PR 90) share the existing
    workspace agenda serializer and preserve stable IDs. 363 unit tests and all 15 local
-   application integration cases pass, including an actual mobile download. Release pending
-   final CI on the shared-serializer revision.
+   application integration cases pass, including an actual mobile download. Delivered in
+   PR 90 (94a89f6), with all CI gates and the production private-page/mobile smoke passed.
+
+9. First-time workspace and JD visitors now receive useful sign-in/preview guidance instead
+   of an account-change error. Previously authenticated owner loss still clears private
+   activity and preparation. Delivered in PR 92 (d048029), with ten local integration cases,
+   complete CI and genuine anonymous trilingual/mobile preview-without-writes smoke.
+10. The public homepage hero streams before its dynamic openings query. Delivered in PR 93
+    (0f2e7b8); complete CI includes a controlled delayed-catalog/failure probe. Production
+    observed the hero at 427 ms and the first role card at 1829 ms in one read-only request,
+    followed by successful trilingual/mobile navigation with zero private homepage requests.
+11. Public landing language variants use `/zh-tw/` and `/ja/`, native server-rendered copy,
+    reciprocal language metadata and explicit language links. Private editing pages retain
+    in-place language selection. See [localized public home](LOCALIZED_PUBLIC_HOME.md) for
+    the implementation and verification contract; publication evidence is recorded separately.

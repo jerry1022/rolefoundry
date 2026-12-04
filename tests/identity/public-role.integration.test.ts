@@ -293,3 +293,95 @@ it("gives a new visitor public value before sign-in, without private workspace r
     await browser.close();
   }
 });
+it("serves localized landing content and reciprocal metadata before JavaScript runs", async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const [path, heading, lang] of [
+      ["/zh-tw/", "找到值得投入的 AI 職缺。", "zh-Hant"],
+      ["/ja/", "時間をかける価値のあるAI求人を。", "ja"],
+    ]) {
+      const context = await browser.newContext({
+          javaScriptEnabled: false,
+          viewport: { width: 390, height: 844 },
+        }),
+        page = await context.newPage();
+      try {
+        const response = await page.goto(stack.origin + path);
+        expect(response?.status()).toBe(200);
+        await webExpect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+        await webExpect(page.locator(".career-landing")).toHaveAttribute("lang", lang);
+        await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+          "href",
+          "https://rolefoundry.vercel.app" + path,
+        );
+        for (const [code, target] of [
+          ["en", "/"],
+          ["zh-TW", "/zh-tw/"],
+          ["ja", "/ja/"],
+        ])
+          await webExpect(
+            page.locator(`link[rel="alternate"][hreflang="${code}"]`),
+          ).toHaveAttribute("href", "https://rolefoundry.vercel.app" + target);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  const sitemap = await fetch(stack.origin + "/sitemap.xml"),
+    xml = await sitemap.text();
+  expect(xml).toContain("/zh-tw/");
+  expect(xml).toContain("/ja/");
+  expect(xml).not.toContain("/workspace/");
+});
+
+it("keeps public language URLs, preferences and original job text consistent", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    }),
+    page = await context.newPage();
+  try {
+    const privateCalls: string[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname.startsWith("/api/v1/"))
+        privateCalls.push(new URL(r.url()).pathname);
+    });
+    await page.goto(stack.origin + "/ja/");
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await webExpect(page.locator("article.landing-role").filter({ hasText: prefix })).toHaveCount(
+      1,
+    );
+    await webExpect(
+      page
+        .locator("article.landing-role")
+        .filter({ hasText: prefix })
+        .getByRole("link", { name: "Authored AI engineer <review>", exact: true }),
+    ).toHaveAttribute("lang", "en");
+    expect(privateCalls).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({ path: ".local/localized-home-ja-mobile.png", fullPage: true });
+    await page.getByRole("button", { name: /繁體中文/ }).click();
+    await webExpect(page).toHaveURL(stack.origin + "/zh-tw/");
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+    await webExpect(page.locator("#openings")).toHaveAttribute("aria-busy", "false");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("link", { name: "English", exact: true }).click();
+    await webExpect(page).toHaveURL(stack.origin + "/");
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "en");
+    await webExpect(
+      page.getByRole("heading", { name: "Find AI roles worth your time.", exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
