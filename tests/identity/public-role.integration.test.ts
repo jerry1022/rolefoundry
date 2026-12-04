@@ -165,9 +165,12 @@ it("supports mobile source review, safe clipboard fallback and all interface lan
     await webExpect(
       page.getByRole("link", { name: "Visit original source ↗", exact: true }),
     ).toHaveAttribute("rel", "noopener noreferrer");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole("button", { name: /繁體中文/ }).click();
     await webExpect(page.getByRole("heading", { name: "來源與時效", exact: true })).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole("button", { name: /日本語/ }).click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
