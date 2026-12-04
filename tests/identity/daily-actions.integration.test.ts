@@ -189,3 +189,45 @@ it("changes recommendations only when saved progress changes and suppresses proj
   expect(data.packets).toEqual([]);
   expect(data.projects).toEqual([]);
 });
+it("welcomes a first-time anonymous workspace visitor without claiming an account change", async () => {
+  const browser = await chromium.launch(),
+    context = await browser.newContext({ viewport: { width: 390, height: 844 } }),
+    page = await context.newPage();
+  try {
+    await page.goto(`${stack.origin}/workspace/`);
+    await webExpect(
+      page.getByRole("heading", {
+        name: "Sign in to connect your private career activity.",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(page.getByRole("link", { name: "Browse roles", exact: true })).toHaveAttribute(
+      "href",
+      "/#openings",
+    );
+    await webExpect(
+      page.getByRole("link", { name: "Paste a job description", exact: true }),
+    ).toHaveAttribute("href", "/prepare/");
+    expect((await page.getByRole("alert").allTextContents()).filter((text) => text.trim())).toEqual(
+      [],
+    );
+    await webExpect(page.getByLabel("Career activity", { exact: true })).toHaveCount(0);
+    for (const [language, heading] of [
+      ["中文 繁體中文", "登入後即可整合你的私人求職活動。"],
+      ["日本語 日本語", "ログインして非公開のキャリア活動を表示しましょう。"],
+    ]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      await webExpect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

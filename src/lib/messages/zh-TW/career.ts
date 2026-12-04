@@ -127,4 +127,8 @@ export const career = {
   "Sign in to manage your portfolio showcase.": "請登入以管理成果展示頁。",
   "The showcase could not be saved. Your edits are still here. Reload if another tab changed it.":
     "無法儲存展示頁，你的修改仍保留在這裡。若其他分頁已修改內容，請重新載入。",
+  "Save applications, reminders and interview practice in your private workspace.":
+    "在私人工作區儲存應徵紀錄、提醒與面試練習。",
+  "Preview a pasted JD without an account. Sign in when you want to save your preparation.":
+    "不用帳號也能預覽貼上的職缺描述。想儲存準備內容時再登入。",
 };

@@ -144,8 +144,14 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await page.getByLabel("Job description", { exact: true }).fill(input.description);
     release();
     await webExpect(
-      page.getByRole("alert").filter({ hasText: "Sign in to continue." }),
+      page
+        .getByRole("status")
+        .filter({
+          hasText:
+            "Preview a pasted JD without an account. Sign in when you want to save your preparation.",
+        }),
     ).toBeVisible();
+    await webExpect(page.locator(".preparation-workspace").getByRole("alert")).toHaveCount(0);
     await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
       "Anonymous authored role",
     );

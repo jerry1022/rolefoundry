@@ -62,7 +62,9 @@ export function CareerCenter() {
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const [daily, setDaily] = useState<DailySnapshot | null>(null),
     [dailyMinutes, setDailyMinutes] = useState(30);
-  const generation = useRef(0);
+  const generation = useRef(0),
+    hadPrivateActivity = useRef(false);
+  const [guest, setGuest] = useState(false);
   const refresh = useCallback(async () => {
     if (!connected) {
       setBusy(false);
@@ -78,8 +80,11 @@ export function CareerCenter() {
     setChanged(new Set());
     setDaily(null);
     setErrors([]);
+    setGuest(false);
     const failures: string[] = [];
     let denied = false,
+      unauthorized = false,
+      forbidden = false,
       ownerId: string | null = null;
     let records: Application[] = [],
       interviews: InterviewSession[] = [],
@@ -92,7 +97,11 @@ export function CareerCenter() {
       ownerId = id;
     };
     const failed = (e: unknown, message: string) => {
-      if (e instanceof ApplicationError && [401, 403].includes(e.status)) denied = true;
+      if (e instanceof ApplicationError && [401, 403].includes(e.status)) {
+        denied = true;
+        if (e.status === 401) unauthorized = true;
+        if (e.status === 403) forbidden = true;
+      }
       failures.push(message);
     };
     await Promise.allSettled([
@@ -178,11 +187,15 @@ export function CareerCenter() {
       })(),
     ]);
     if (stamp !== generation.current) return;
-    if (denied)
-      setErrors([
-        msg("Your account changed or signed out. Sign in and refresh your private activity."),
-      ]);
-    else {
+    if (denied) {
+      if (unauthorized && !forbidden && ownerId === null && !hadPrivateActivity.current)
+        setGuest(true);
+      else
+        setErrors([
+          msg("Your account changed or signed out. Sign in and refresh your private activity."),
+        ]);
+    } else {
+      if (ownerId !== null) hadPrivateActivity.current = true;
       setApplications(records);
       setSessions(interviews);
       setEvidence(observations);
@@ -293,6 +306,35 @@ export function CareerCenter() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  if (guest)
+    return (
+      <div className="career-center">
+        <PageHeading
+          eyebrow={t("YOUR NEXT CHAPTER")}
+          title={t("Career command center")}
+          description={t(
+            "Save applications, reminders and interview practice in your private workspace.",
+          )}
+        />
+        <section className="panel">
+          <h2>{t("Sign in to connect your private career activity.")}</h2>
+          <div className="button-row">
+            <Link prefetch={false} className="button primary" href="/account/">
+              {t("Account & privacy")}
+            </Link>
+            <Link prefetch={false} className="button secondary" href="/#openings">
+              {t("Browse roles")}
+            </Link>
+            <Link prefetch={false} className="button secondary" href="/prepare/">
+              {t("Paste a job description")}
+            </Link>
+          </div>
+          <button className="button secondary" disabled={busy} onClick={() => void refresh()}>
+            {busy ? t("Loading…") : t("Refresh activity")}
+          </button>
+        </section>
+      </div>
+    );
   return (
     <div className="career-center">
       <PageHeading
