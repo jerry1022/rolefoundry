@@ -1,0 +1,214 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { msg, useI18n } from "@/lib/i18n";
+import "./warmup.css";
+
+const questions = [
+  msg(
+    "Describe a project where your own contribution changed the outcome. What did you do, and what evidence supports the result?",
+  ),
+  msg(
+    "Explain a technical trade-off you made. Which alternatives did you consider, what constraints mattered, and how did you check the decision?",
+  ),
+  msg(
+    "Describe a setback in your work. How did you diagnose it, what did you change, and what would you do differently now?",
+  ),
+] as const;
+const fields = [
+  {
+    key: "context",
+    label: msg("Context and constraints"),
+    hint: msg("What was the goal, your role and the constraint that mattered?"),
+  },
+  {
+    key: "action",
+    label: msg("Your own actions and reasoning"),
+    hint: msg(
+      "Separate your contribution from the team's work. Explain why you chose this approach.",
+    ),
+  },
+  {
+    key: "evidence",
+    label: msg("Outcome and supporting evidence"),
+    hint: msg(
+      "Use only results you can explain. If a number is unavailable, describe an observable outcome or what remains unknown.",
+    ),
+  },
+  {
+    key: "next",
+    label: msg("One improvement for the next attempt"),
+    hint: msg("Name a specific detail to clarify, evidence to collect or explanation to rehearse."),
+  },
+] as const;
+const checks = [
+  msg("I explained my own contribution clearly."),
+  msg("I connected my decision to a real constraint or alternative."),
+  msg("I can support the outcome without inventing facts or numbers."),
+  msg("I chose a concrete improvement for my next attempt."),
+] as const;
+type Draft = Record<(typeof fields)[number]["key"], string> & { checked: number[] };
+const empty = (): Draft => ({ context: "", action: "", evidence: "", next: "", checked: [] });
+
+export function InterviewWarmup() {
+  const { t } = useI18n();
+  const [selected, setSelected] = useState(0),
+    [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
+    [confirmReset, setConfirmReset] = useState(false);
+  const draft = drafts[selected],
+    hasText = fields.some(({ key }) => draft[key].trim());
+  function change(value: Partial<Draft>) {
+    setDrafts((current) =>
+      current.map((item, i) => (i === selected ? { ...item, ...value } : item)),
+    );
+    setConfirmReset(false);
+  }
+  function download() {
+    const text = [
+      t("Interview warm-up"),
+      t("Self-review only. This is not an AI assessment, employer feedback or proof of skill."),
+      "",
+      t(questions[selected]),
+      "",
+      ...fields.flatMap(({ key, label }) => [t(label), draft[key].trim() || t("Not recorded"), ""]),
+      t("Your self-review"),
+      ...checks.map((check, i) => `${draft.checked.includes(i) ? "[x]" : "[ ]"} ${t(check)}`),
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "interview-warmup.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <div className="interview-warmup">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">{t("PRACTICE BEFORE YOU APPLY")}</p>
+          <h1>{t("Interview warm-up")}</h1>
+          <p className="page-description">
+            {t("Turn one experience into a clearer interview answer. No account required.")}
+          </p>
+        </div>
+      </header>
+      <p className="notice">
+        {t(
+          "Answers stay in this open page and are not sent to AI or saved automatically. Download before reloading or leaving. Avoid confidential details.",
+        )}
+      </p>
+      <section className="panel">
+        <label htmlFor="warmup-question">{t("Choose a practice question")}</label>
+        <select
+          id="warmup-question"
+          autoComplete="off"
+          value={selected}
+          onChange={(e) => {
+            setSelected(Number(e.target.value));
+            setConfirmReset(false);
+          }}
+        >
+          {questions.map((question, i) => (
+            <option key={question} value={i}>
+              {t(question)}
+            </option>
+          ))}
+        </select>
+        <p className="muted">
+          {t(
+            "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
+          )}
+        </p>
+        <h2>{t(questions[selected])}</h2>
+        <div className="warmup-fields">
+          {fields.map(({ key, label, hint }) => (
+            <div key={key}>
+              <label htmlFor={`warmup-${key}`}>{t(label)}</label>
+              <p id={`warmup-${key}-hint`} className="muted">
+                {t(hint)}
+              </p>
+              <textarea
+                id={`warmup-${key}`}
+                autoComplete="off"
+                aria-describedby={`warmup-${key}-hint`}
+                rows={4}
+                maxLength={4000}
+                value={draft[key]}
+                onChange={(e) => change({ [key]: e.target.value })}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="panel">
+        <h2>{t("Your self-review")}</h2>
+        <p className="muted">
+          {t(
+            "Self-review only. This is not an AI assessment, employer feedback or proof of skill.",
+          )}
+        </p>
+        <fieldset>
+          <legend>{t("Check each point yourself")}</legend>
+          {checks.map((check, i) => (
+            <label className="warmup-check" key={check}>
+              <input
+                type="checkbox"
+                autoComplete="off"
+                checked={draft.checked.includes(i)}
+                onChange={(e) =>
+                  change({
+                    checked: e.target.checked
+                      ? [...draft.checked, i]
+                      : draft.checked.filter((n) => n !== i),
+                  })
+                }
+              />
+              {t(check)}
+            </label>
+          ))}
+        </fieldset>
+        <div className="button-row">
+          <button className="button primary" disabled={!hasText} onClick={download}>
+            {t("Download this practice")}
+          </button>
+          <button
+            className="button secondary"
+            disabled={!hasText && !draft.checked.length}
+            onClick={() => setConfirmReset(true)}
+          >
+            {t("Clear this answer")}
+          </button>
+        </div>
+        {confirmReset && (
+          <div role="group" aria-label={t("Confirm clearing this answer")}>
+            <p>
+              {t("Clear the answer and self-review for this question? Other questions are kept.")}
+            </p>
+            <div className="button-row">
+              <button className="button secondary" onClick={() => change(empty())}>
+                {t("Confirm clear")}
+              </button>
+              <button className="button secondary" onClick={() => setConfirmReset(false)}>
+                {t("Keep this answer")}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+      <section className="panel">
+        <h2>{t("Continue your preparation")}</h2>
+        <div className="button-row">
+          <Link className="button secondary" prefetch={false} href="/prepare/">
+            {t("Build my preparation plan")}
+          </Link>
+          <Link className="button secondary" prefetch={false} href="/interviews/">
+            {t("AI mock interview · sign in required")}
+          </Link>
+          <Link className="button secondary" prefetch={false} href="/feedback/">
+            {t("Record real interview feedback · sign in required")}
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}

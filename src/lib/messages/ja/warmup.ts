@@ -1,0 +1,53 @@
+import type { Messages } from "../zh-TW/types";
+export const warmup = {
+  "Not recorded": "未記録",
+  "Interview warm-up": "面接ウォームアップ",
+  "PRACTICE BEFORE YOU APPLY": "応募前に練習する",
+  "Turn one experience into a clearer interview answer. No account required.":
+    "一つの経験を、伝わりやすい面接の回答に整理しましょう。アカウントは不要です。",
+  "Answers stay in this open page and are not sent to AI or saved automatically. Download before reloading or leaving. Avoid confidential details.":
+    "回答は開いているページ内だけに保持され、AIへの送信や自動保存は行いません。再読み込みや移動の前にダウンロードし、機密情報は入力しないでください。",
+  "Choose a practice question": "練習する質問を選ぶ",
+  "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.":
+    "独自に作成した練習用の質問で、企業から提供されたものではありません。質問を切り替えても、このページを離れるまでは各下書きを保持します。",
+  "Describe a project where your own contribution changed the outcome. What did you do, and what evidence supports the result?":
+    "自分の貢献によって結果が変わったプロジェクトを説明してください。何を行い、どのような根拠で成果を示せますか。",
+  "Explain a technical trade-off you made. Which alternatives did you consider, what constraints mattered, and how did you check the decision?":
+    "技術的なトレードオフを説明してください。検討した代替案、重要な制約、判断の検証方法は何ですか。",
+  "Describe a setback in your work. How did you diagnose it, what did you change, and what would you do differently now?":
+    "仕事での失敗や困難を説明してください。原因をどう調べ、何を変え、今ならどう改善しますか。",
+  "Context and constraints": "背景と制約",
+  "What was the goal, your role and the constraint that mattered?":
+    "目標、自分の役割、重要な制約は何でしたか。",
+  "Your own actions and reasoning": "自分の行動と判断の理由",
+  "Separate your contribution from the team's work. Explain why you chose this approach.":
+    "チーム全体の仕事と自分の貢献を区別し、その方法を選んだ理由を説明してください。",
+  "Outcome and supporting evidence": "結果と裏付けとなる根拠",
+  "Use only results you can explain. If a number is unavailable, describe an observable outcome or what remains unknown.":
+    "説明できる成果だけを使ってください。数値がなければ、観察できた結果や、まだ不明な点を記してください。",
+  "One improvement for the next attempt": "次の練習で改善すること",
+  "Name a specific detail to clarify, evidence to collect or explanation to rehearse.":
+    "明確にする具体的な点、集める根拠、練習し直す説明を一つ挙げてください。",
+  "Your self-review": "自分で振り返る",
+  "Self-review only. This is not an AI assessment, employer feedback or proof of skill.":
+    "自己振り返り用です。AI評価、企業からのフィードバック、スキルの証明ではありません。",
+  "Check each point yourself": "各項目を自分で確認する",
+  "I explained my own contribution clearly.": "自分の貢献を明確に説明した。",
+  "I connected my decision to a real constraint or alternative.":
+    "判断を実際の制約や代替案と結び付けて説明した。",
+  "I can support the outcome without inventing facts or numbers.":
+    "事実や数値を作らずに結果を裏付けられる。",
+  "I chose a concrete improvement for my next attempt.": "次の練習で改善する具体的な点を決めた。",
+  "Download this practice": "この練習をダウンロード",
+  "Clear this answer": "この回答を消去",
+  "Confirm clearing this answer": "回答の消去を確認",
+  "Clear the answer and self-review for this question? Other questions are kept.":
+    "この質問の回答と自己チェックを消去しますか。他の質問の内容は保持されます。",
+  "Confirm clear": "消去を確定",
+  "Keep this answer": "回答を保持",
+  "Continue your preparation": "準備を続ける",
+  "AI mock interview · sign in required": "AI模擬面接・ログインが必要",
+  "Record real interview feedback · sign in required": "実際の面接の振り返りを記録・ログインが必要",
+  "Practice an answer from your own experience and download your next improvement. No account required.":
+    "自分の経験をもとに回答を練習し、次の改善点をダウンロードできます。アカウントは不要です。",
+} satisfies Messages;
