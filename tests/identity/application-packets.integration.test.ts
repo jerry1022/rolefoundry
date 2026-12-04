@@ -163,6 +163,18 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(
       page.getByRole("button", { name: "Save preparation", exact: true }),
     ).toBeDisabled();
+    const resources = page.getByRole("link", { name: "Explore Python resources ↗", exact: true });
+    await webExpect(resources).toHaveAttribute("href", "/courses/?skill=python");
+    await webExpect(resources).toHaveAttribute("target", "_blank");
+    const popupPromise = page.waitForEvent("popup");
+    await resources.click();
+    const popup = await popupPromise;
+    await webExpect(popup.getByLabel("Course skill filter", { exact: true })).toHaveValue("python");
+    expect(new URL(popup.url()).search).toBe("?skill=python");
+    await popup.close();
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
+      input.description,
+    );
     await page.getByRole("button", { name: /繁體中文/ }).click();
     await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
     expect(new URL(page.url()).pathname).toBe("/prepare/");

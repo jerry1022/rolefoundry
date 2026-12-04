@@ -322,6 +322,12 @@ it("serves localized landing content and reciprocal metadata before JavaScript r
           await webExpect(
             page.locator(`link[rel="alternate"][hreflang="${code}"]`),
           ).toHaveAttribute("href", "https://rolefoundry.vercel.app" + target);
+        await webExpect(
+          page.getByRole("link", {
+            name: path === "/ja/" ? "公開済みの求人を見る" : "查看已發布職缺",
+            exact: true,
+          }),
+        ).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );

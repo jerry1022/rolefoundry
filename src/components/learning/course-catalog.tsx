@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
@@ -8,6 +8,7 @@ import { localizedSkillName, skillLabel } from "@/modules/skills/model";
 import { localizedCourseText } from "@/modules/learning/model";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
+import { courseFiltersFromSearch } from "@/modules/learning/course-links";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
 export function CourseCatalog({
   client,
@@ -27,25 +28,47 @@ export function CourseCatalog({
   privateEnabled: boolean;
 }) {
   const { t, locale } = useI18n();
+  const epoch = useRef(0);
+  const [filterReady, setFilterReady] = useState(false),
+    [invalidFilter, setInvalidFilter] = useState(false);
   const [page, setPage] = useState<CoursePage | null>(null),
     [query, setQuery] = useState<CourseQuery>({}),
     [labels, setLabels] = useState<Record<string, string>>({}),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [reload, setReload] = useState(0);
+  function changeFilters(next: CourseQuery) {
+    setQuery(next);
+    setInvalidFilter(false);
+    const url = new URL(window.location.href);
+    for (const key of ["skill", "difficulty"] as const) {
+      url.searchParams.delete(key);
+      if (next[key]) url.searchParams.set(key, next[key]);
+    }
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   function failed(error: unknown) {
     setError(
       error instanceof ApplicationError ? error.message : t("The course catalog is unavailable."),
     );
   }
   useEffect(() => {
+    const initial = courseFiltersFromSearch(window.location.search);
+    setInvalidFilter(initial === null);
+    setQuery(initial ?? {});
+    setFilterReady(true);
+  }, []);
+  useEffect(() => {
+    if (!filterReady) return;
+    const current = ++epoch.current;
     let present = true;
+    setPage(null);
     setLoading(true);
     setError("");
     void client
       .list(query)
       .then((value) => {
-        if (present) setPage(value);
+        if (present && epoch.current === current) setPage(value);
       })
       .catch((error) => {
         if (present) failed(error);
@@ -56,7 +79,7 @@ export function CourseCatalog({
     return () => {
       present = false;
     };
-  }, [client, query, reload, version]);
+  }, [client, query, reload, version, filterReady]);
   useEffect(() => {
     let present = true;
     void skills
@@ -84,6 +107,11 @@ export function CourseCatalog({
           "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.",
         )}
       </p>
+      {invalidFilter && (
+        <p className="notice" role="status">
+          {t("This course filter is invalid. Showing all reviewed resources.")}
+        </p>
+      )}
       <div className="learning-filter-row">
         <label>
           {t("Skill")}
@@ -91,9 +119,14 @@ export function CourseCatalog({
             aria-label={t("Course skill filter")}
             className="text-input"
             value={query.skill || ""}
-            onChange={(event) => setQuery({ ...query, skill: event.target.value || undefined })}
+            onChange={(event) =>
+              changeFilters({ ...query, skill: event.target.value || undefined })
+            }
           >
             <option value="">{t("All skills")}</option>
+            {query.skill && !labels[query.skill] && (
+              <option value={query.skill}>{query.skill}</option>
+            )}
             {Object.entries(labels).map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -108,7 +141,7 @@ export function CourseCatalog({
             className="text-input"
             value={query.difficulty || ""}
             onChange={(event) =>
-              setQuery({
+              changeFilters({
                 ...query,
                 difficulty: (event.target.value as CourseQuery["difficulty"]) || undefined,
               })
@@ -235,12 +268,20 @@ export function CourseCatalog({
           className="button secondary"
           disabled={loading}
           onClick={() => {
+            const current = epoch.current;
             setLoading(true);
             void client
               .list({ ...query, cursor: page.nextCursor! })
-              .then((next) => setPage({ ...next, data: [...page.data, ...next.data] }))
-              .catch(failed)
-              .finally(() => setLoading(false));
+              .then((next) => {
+                if (epoch.current === current)
+                  setPage({ ...next, data: [...page.data, ...next.data] });
+              })
+              .catch((error) => {
+                if (epoch.current === current) failed(error);
+              })
+              .finally(() => {
+                if (epoch.current === current) setLoading(false);
+              });
           }}
         >
           {t("Load more course resources")}

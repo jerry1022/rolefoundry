@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Explore resources for your next role.": "次の仕事に向けて学習リソースを探しましょう。",
+  "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.":
+    "アカウントなしでレビュー済みリソースを閲覧できます。求人票からテーマを選び、作成した実例を残しましょう。",
+  "This course filter is invalid. Showing all reviewed resources.":
+    "コースの絞り込み条件が無効なため、レビュー済みリソースをすべて表示しています。",
   "LEARN WITH A LITTLE MORE DIRECTION": "目的のある学びを",
   "Less wandering. More becoming.": "迷う時間を、育つ時間に。",
   "Connect a role you want with the skills and practice that can help you get there.":

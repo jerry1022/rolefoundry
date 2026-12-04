@@ -7,7 +7,11 @@ export async function publicRoleSitemap(
 ) {
   const entries = ["/", "/jobs/", "/radar/", "/prepare/"].map((path) => ({ url: origin + path }));
   if (!catalog) return entries;
-  entries.push({ url: origin + "/zh-tw/" }, { url: origin + "/ja/" });
+  entries.push(
+    { url: origin + "/zh-tw/" },
+    { url: origin + "/ja/" },
+    { url: origin + "/courses/" },
+  );
   let cursor: string | undefined, revision: number | undefined;
   const seen = new Set<string>(),
     ids = new Set<string>();

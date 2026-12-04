@@ -1,4 +1,5 @@
 import { beforeAll, afterAll, afterEach, describe, it, expect } from "vitest";
+import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
@@ -337,6 +338,70 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 07 reviewed courses and private learning plans", () => {
+  it("lets anonymous visitors follow a skill link to public resources without private reads or writes", async () => {
+    const browser = await chromium.launch(),
+      context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        reducedMotion: "reduce",
+      }),
+      page = await context.newPage();
+    const privateCalls: string[] = [],
+      writes: string[] = [];
+    page.on("request", (r) => {
+      const path = new URL(r.url()).pathname;
+      if (path.startsWith("/api/v1/") && !/^\/api\/v1\/(courses|skills)(\/|$)/.test(path))
+        privateCalls.push(path);
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method())) writes.push(path);
+    });
+    try {
+      expect((await page.goto(stack.origin + "/courses/?skill=rag"))?.status()).toBe(200);
+      await webExpect(page.getByLabel("Course skill filter", { exact: true })).toHaveValue("rag");
+      await webExpect(
+        page.getByRole("heading", { name: target.draft.title, exact: true }),
+      ).toBeVisible();
+      await webExpect(
+        page.getByRole("heading", { name: foundation.draft.title, exact: true }),
+      ).toHaveCount(0);
+      await page.getByLabel("Course skill filter", { exact: true }).selectOption("python");
+      expect(new URL(page.url()).searchParams.get("skill")).toBe("python");
+      await page.reload();
+      await webExpect(
+        page.getByRole("heading", { name: foundation.draft.title, exact: true }),
+      ).toBeVisible();
+      await page.getByLabel("Course skill filter", { exact: true }).selectOption("rag");
+      await webExpect(
+        page.getByRole("heading", { name: target.draft.title, exact: true }),
+      ).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.getByRole("button", { name: /繁體中文/ }).click();
+      await webExpect(
+        page.getByRole("heading", { name: "為下一份工作探索學習資源。", exact: true }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: /日本語 日本語/ }).click();
+      await webExpect(
+        page.getByRole("heading", {
+          name: "次の仕事に向けて学習リソースを探しましょう。",
+          exact: true,
+        }),
+      ).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.screenshot({ path: ".local/public-courses-mobile.png", fullPage: true });
+      expect(privateCalls).toEqual([]);
+      expect(writes).toEqual([]);
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await page.goto(stack.origin + "/courses/?skill=rag&skill=python");
+      await webExpect(
+        page.getByRole("status").filter({ hasText: "This course filter is invalid." }),
+      ).toBeVisible();
+      await webExpect(page.getByLabel("Course skill filter", { exact: true })).toHaveValue("");
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+
   it("serves reviewed metadata anonymously without private source policies and hides drafts", async () => {
     const hidden = await course({}, false);
     expect((await stack.request(`courses/${hidden.id}`)).status).toBe(404);

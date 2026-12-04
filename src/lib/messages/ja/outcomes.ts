@@ -1,4 +1,8 @@
 export const outcomes = {
+  "Resources for detected JD topics": "求人票から検出したテーマの学習リソース",
+  "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
+    "求人票から検出したテーマです。リソースのリンクは能力評価ではなく、完了状態も変更しません。",
+  "Explore {skill} resources ↗": "{skill} のリソースを見る ↗",
   "Verify the original opening, location and work authorization.":
     "元の求人、勤務地、就労資格を確認する。",
   "Check each resume fact and explain your own contribution.":

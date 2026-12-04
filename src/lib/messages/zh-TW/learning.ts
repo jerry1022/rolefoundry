@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Explore resources for your next role.": "為下一份工作探索學習資源。",
+  "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.":
+    "免登入瀏覽已審閱資源。從職缺描述選擇主題，再保留自己完成的實作範例。",
+  "This course filter is invalid. Showing all reviewed resources.":
+    "課程篩選條件無效，目前顯示所有已審閱資源。",
   "LEARN WITH A LITTLE MORE DIRECTION": "帶著方向學習",
   "Less wandering. More becoming.": "少一點徘徊，多一點成長。",
   "Connect a role you want with the skills and practice that can help you get there.":
