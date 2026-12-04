@@ -4,6 +4,7 @@ import type {
   ApplicationPage,
   EventPage,
   TrackInput,
+  ExternalTrackInput,
   EditInput,
   FollowUpInput,
   FollowUpEdit,
@@ -15,6 +16,7 @@ export interface ApplicationRepository {
   find(id: string): Promise<Application>;
   events(id: string, cursor?: string): Promise<EventPage>;
   track(input: TrackInput, key: string): Promise<Application>;
+  trackExternal(input: ExternalTrackInput, key: string): Promise<Application>;
   edit(id: string, input: EditInput): Promise<Application>;
   newCycle(id: string, expectedRevision: number, key: string): Promise<Application>;
   addFollowUp(id: string, input: FollowUpInput, key: string): Promise<Application>;

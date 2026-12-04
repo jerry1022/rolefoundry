@@ -61,7 +61,7 @@ export function RecruiterMessageDraft({ record, busy }: { record: Application; b
       </summary>
       <p className="muted">
         {t(
-          "Create an editable inquiry or follow-up from the saved role and your reported stage. Private notes and resume content are excluded. Editing stays in this tab; sending is up to you.",
+          "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.",
         )}
       </p>
       {eligible ? (

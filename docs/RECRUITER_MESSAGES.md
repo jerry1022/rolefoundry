@@ -6,7 +6,7 @@ user-reported Applied records generate an application follow-up; Interview recor
 next steps and preparation without claiming an interview already happened. Offer and Closed
 records do not generate new messages.
 
-Only the public snapshot title and company enter the template. Private notes, submission
+Only the target title and company enter the template, including owner-entered external targets. Private notes, submission
 references, resumes, contact details and account IDs are excluded. English, Traditional
 Chinese and Japanese message language can be chosen independently of interface language.
 Generating a replacement is an explicit action; changing language or refreshing the same

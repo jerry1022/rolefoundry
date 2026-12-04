@@ -73,3 +73,6 @@ Tests use actual local Auth/PostgREST/PostgreSQL, the production Next server, No
 The selected record also provides [local recruiter message drafts](RECRUITER_MESSAGES.md)
 for preparation, application follow-up and interview-process questions. Draft creation,
 editing, copying and downloading do not change a reported stage or send a message.
+
+Owners may also [track private external targets](PRIVATE_EXTERNAL_APPLICATIONS.md) without
+adding a shared catalog entry. Their availability is unchecked and public job IDs stay null.

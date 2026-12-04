@@ -119,8 +119,13 @@ export function CareerCenter() {
           } while (cursor && records.length < 500);
           if (cursor) failures.push(msg("More records are available in the full workspace."));
           if (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true") {
+            const catalogRecords = records.filter(
+              (a): a is Application & { jobId: string } => a.targetKind !== "external" && !!a.jobId,
+            );
             const results = await Promise.allSettled(
-              records.slice(0, 30).map(async (a) => ({ a, job: await catalog.find(a.jobId) })),
+              catalogRecords
+                .slice(0, 30)
+                .map(async (a) => ({ a, job: await catalog.find(a.jobId) })),
             );
             updates = new Set(
               results.flatMap((r) =>
@@ -129,7 +134,7 @@ export function CareerCenter() {
                   : [],
               ),
             );
-            if (results.some((r) => r.status === "rejected") || records.length > 30)
+            if (results.some((r) => r.status === "rejected") || catalogRecords.length > 30)
               failures.push(
                 msg(
                   "Some job changes could not be checked. Open the job catalog for current details.",

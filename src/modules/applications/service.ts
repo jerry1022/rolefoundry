@@ -4,6 +4,7 @@ import { ApplicationError } from "../platform/errors";
 import {
   uuid,
   trackSchema,
+  externalTrackSchema,
   editSchema,
   followUpSchema,
   followUpEditSchema,
@@ -56,6 +57,10 @@ export class ApplicationService {
   async track(actor: Actor, input: unknown, requestKey: unknown) {
     await this.allow(actor, true);
     return this.repository.track(parse(trackSchema, input), parse(key, requestKey));
+  }
+  async trackExternal(actor: Actor, input: unknown, requestKey: unknown) {
+    await this.allow(actor, true);
+    return this.repository.trackExternal(parse(externalTrackSchema, input), parse(key, requestKey));
   }
   async edit(actor: Actor, id: unknown, input: unknown) {
     await this.allow(actor, true);

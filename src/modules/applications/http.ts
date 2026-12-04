@@ -30,6 +30,8 @@ export async function applicationHttp(request: Request, action: string[]) {
       return Response.json(await service.list(actor, query.get("cursor") ?? undefined), {
         headers,
       });
+    if (action.join("/") === "external" && request.method === "POST")
+      return send(await service.trackExternal(actor, await body(), key()), 201);
     if (!action.length && request.method === "POST")
       return send(await service.track(actor, await body(), key()), 201);
     if (action.length === 1) {

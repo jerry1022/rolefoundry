@@ -10,6 +10,7 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
+import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
@@ -364,6 +365,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
               {t("Track selected role")}
             </button>
           </section>
+          <ExternalApplicationForm
+            key={currentOwner.current ?? "private"}
+            busy={busy}
+            onCreate={(input) => {
+              const op = `external:${JSON.stringify(input)}`;
+              return mutate(() => client.trackExternal(input, requestKey(op)), op);
+            }}
+          />
           {record && (
             <article
               className="application-detail"
@@ -384,13 +393,33 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   })}
                 </p>
                 <p className="muted">
-                  {t("Saved job snapshot.")}{" "}
-                  {record.available
-                    ? t("The catalog currently has this role; verify availability at its source.")
-                    : t(
-                        "This listing is no longer available in the catalog. Your notes and history remain accessible.",
-                      )}
+                  {record.targetKind === "external" ? (
+                    t("Private external target, entered by you. Availability has not been checked.")
+                  ) : (
+                    <>
+                      {t("Saved job snapshot.")}{" "}
+                      {record.available
+                        ? t(
+                            "The catalog currently has this role; verify availability at its source.",
+                          )
+                        : t(
+                            "This listing is no longer available in the catalog. Your notes and history remain accessible.",
+                          )}
+                    </>
+                  )}
                 </p>
+                {record.targetKind === "external" && record.externalUrl && (
+                  <p>
+                    <a
+                      className="text-link"
+                      href={record.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("Open your provided link ↗")}
+                    </a>
+                  </p>
+                )}
                 {record.sources.map((source) => (
                   <div key={source.id}>
                     <strong>
@@ -426,7 +455,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 {record.stage === "Closed" && (
                   <button
                     className="button secondary"
-                    disabled={busy || !record.available}
+                    disabled={busy || (record.targetKind !== "external" && !record.available)}
                     onClick={() => {
                       const op = `cycle:${record.id}:${record.revision}`;
                       void mutate(

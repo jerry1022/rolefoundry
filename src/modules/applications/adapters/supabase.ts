@@ -66,6 +66,11 @@ export class SupabaseApplicationRepository implements ApplicationRepository {
       await this.rpc("application_track", { p_job: input.jobId, p_key: key }),
     );
   }
+  async trackExternal(input: Parameters<ApplicationRepository["trackExternal"]>[0], key: string) {
+    return applicationSchema.parse(
+      await this.rpc("application_track_external", { p_data: input, p_key: key }),
+    );
+  }
   async edit(id: string, input: Parameters<ApplicationRepository["edit"]>[1]) {
     return applicationSchema.parse(await this.rpc("application_edit", { p_id: id, p_data: input }));
   }

@@ -36,6 +36,7 @@ export function createApplicationClient(fetcher: typeof fetch = fetch): Applicat
         await request(`${path(id)}/events${query(cursor)}`, { signal: AbortSignal.timeout(15000) }),
       ),
     track: (input, key) => send("applications", "POST", input, key),
+    trackExternal: (input, key) => send("applications/external", "POST", input, key),
     edit: (id, input) => send(path(id), "PATCH", input),
     newCycle: (id, expectedRevision, key) =>
       send(`${path(id)}/new-cycle`, "POST", { expectedRevision }, key),
