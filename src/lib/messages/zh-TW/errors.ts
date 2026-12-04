@@ -5,6 +5,7 @@ import type { Messages } from "./types";
  * with `t(error)`; `npm run i18n:check` scans `src/modules` so a new message needs a key here.
  */
 export const errors = {
+  "Too many access requests. Try again later.": "使用申請次數過多，請稍後再試。",
   "Invalid archive reference.": "無效的封存參考。",
   "Private export storage is temporarily unavailable.": "私人匯出儲存空間暫時無法使用。",
   "The private object exceeds its limit.": "私人物件超過其上限。",

@@ -23,6 +23,7 @@ const failures = {
   RF_UNAVAILABLE: [503, "Identity is temporarily unavailable."],
   RF_ORIGIN: [403, "The request origin is not permitted."],
   RF_TOO_LARGE: [413, "The request is too large."],
+  RF_ACCESS_RATE_LIMIT: [429, "Too many access requests. Try again later."],
 } as const;
 export class IdentityError extends ApplicationError {
   constructor(readonly code: keyof typeof failures) {
