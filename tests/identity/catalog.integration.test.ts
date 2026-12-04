@@ -1,4 +1,5 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { chromium, expect as webExpect } from "@playwright/test";
@@ -124,6 +125,119 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("compares selected public roles without rankings, private reads or inferred salary facts", async () => {
+    const one = await published({
+      title: `${prefix} comparison-one`,
+      location: "Singapore",
+      salary: { min: 80000, max: 120000, currency: "USD", interval: "year" },
+      conditions: { workAuthorization: null, education: null, experienceYears: 2 },
+    });
+    const two = await published({
+      title: `${prefix} comparison-two`,
+      location: "Tokyo",
+      salary: { min: 500000, max: null, currency: "JPY", interval: "month" },
+    });
+    const three = await published({
+      title: `${prefix} comparison-three`,
+      location: null,
+      salary: null,
+    });
+    const four = await published({ title: `${prefix} comparison-four` });
+    const browser = await chromium.launch(),
+      context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        reducedMotion: "reduce",
+      }),
+      page = await context.newPage();
+    try {
+      await page.goto(stack.origin + "/jobs/");
+      await page.getByLabel("Search jobs", { exact: true }).fill(prefix);
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      for (const job of [one, two, three])
+        await page.getByRole("checkbox", { name: `Compare ${job.job.title}`, exact: true }).check();
+      await webExpect(
+        page.getByRole("checkbox", { name: `Compare ${four.job.title}`, exact: true }),
+      ).toBeDisabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      const privateReads: string[] = [],
+        writes: string[] = [];
+      page.on("request", (r) => {
+        const path = new URL(r.url()).pathname;
+        if (path.startsWith("/api/v1/")) privateReads.push(path);
+        if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method())) writes.push(path);
+      });
+      await page.getByRole("link", { name: "Compare selected roles", exact: true }).click();
+      await webExpect(page).toHaveURL(/\/compare\/\?jobs=/);
+      expect(new URL(page.url()).searchParams.get("jobs")).toBe(
+        [one.id, two.id, three.id].join(","),
+      );
+      await webExpect(
+        page.getByRole("heading", { name: "Compare before you apply.", exact: true }),
+      ).toBeVisible();
+      for (const job of [one, two, three])
+        await webExpect(
+          page.getByRole("heading", { name: job.job.title, exact: true }),
+        ).toBeVisible();
+      await webExpect(page.getByText("USD 80,000 – 120,000 / year", { exact: true })).toBeVisible();
+      await webExpect(
+        page.getByText("JPY 500,000 – Unknown upper bound / month", { exact: true }),
+      ).toBeVisible();
+      await webExpect(page.getByText("Salary undisclosed", { exact: true })).toBeVisible();
+      await webExpect(page).toHaveTitle(/Compare published roles/);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      for (const language of ["中文 繁體中文", "日本語 日本語"]) {
+        await page.getByRole("button", { name: language, exact: true }).click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+      await page.screenshot({ path: ".local/role-comparison-mobile.png", fullPage: true });
+      expect(privateReads).toEqual([]);
+      expect(writes).toEqual([]);
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await transition(three, "expired");
+      await page.reload();
+      await webExpect(
+        page.getByText("This role is no longer publicly available.", { exact: true }),
+      ).toBeVisible();
+      await webExpect(
+        page.getByRole("heading", { name: three.job.title, exact: true }),
+      ).toHaveCount(0);
+      await webExpect(
+        page.getByRole("heading", { name: one.job.title, exact: true }),
+      ).toBeVisible();
+      const draftOnly = await draft({ title: `${prefix} private-draft-comparison` });
+      await page.goto(stack.origin + "/compare/?jobs=" + [one.id, draftOnly.id].join(","));
+      await webExpect(
+        page.getByRole("heading", { name: one.job.title, exact: true }),
+      ).toBeVisible();
+      await webExpect(
+        page.getByRole("heading", { name: draftOnly.job.title, exact: true }),
+      ).toHaveCount(0);
+      await page.goto(stack.origin + "/compare/?jobs=bad,ids");
+      await webExpect(
+        page.getByRole("heading", { name: "Choose two or three published roles", exact: true }),
+      ).toBeVisible();
+      expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain(
+        "noindex",
+      );
+      const native = await browser.newContext({ javaScriptEnabled: false }),
+        nativePage = await native.newPage();
+      try {
+        await nativePage.goto(stack.origin + "/compare/?jobs=" + [one.id, two.id].join(","));
+        await webExpect(
+          nativePage.getByRole("heading", { name: one.job.title, exact: true }),
+        ).toBeVisible();
+      } finally {
+        await native.close();
+      }
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
   it("publishes reviewed jobs for anonymous readers and hides drafts, permissions and unknown IDs", async () => {
     const job = await draft();
     expect((await find(job.id)).status).toBe(404);

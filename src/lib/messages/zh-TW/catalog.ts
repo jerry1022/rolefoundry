@@ -2,6 +2,37 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Role comparison cards": "職缺比較卡片",
+  "Swipe or scroll horizontally to compare roles.": "左右滑動或水平捲動，比較不同職缺。",
+  "Not stated by the source": "來源未提供",
+  "Role comparison selection": "職缺比較選擇",
+  "Choose two or three published roles": "選擇兩到三份已刊登職缺",
+  "Compare source facts before choosing where to spend your preparation time.":
+    "先比較來源條件，再決定把準備時間投入哪份申請。",
+  "{n} of 3 roles selected": "已選擇 {n} 份，最多 3 份",
+  "Remove {title} from comparison": "從比較中移除 {title}",
+  "Compare selected roles": "比較已選職缺",
+  "Compare {title}": "比較 {title}",
+  "Add to comparison": "加入比較",
+  "Compare before you apply.": "比較之後，再決定投遞。",
+  "Review source facts side by side. Missing details stay unknown; this is not an eligibility assessment or a ranking.":
+    "並排核對來源資訊，未提供的條件仍標示未知；這不是資格評估或排名。",
+  "Back to published roles": "返回已刊登職缺",
+  "Compare salary only in the same currency and pay period. Remote does not establish worldwide eligibility or work authorization.":
+    "薪資僅適合在相同幣別與計薪期間下比較。遠端不代表全球皆可應徵，也不代表具備工作許可。",
+  "Return to the catalog and select roles to compare. No account is needed.":
+    "返回職缺列表，選擇想比較的工作，不需要帳號。",
+  "Selected role {n}": "已選職缺 {n}",
+  "This role is no longer publicly available.": "這份職缺目前未公開。",
+  "This role could not load. Please try again.": "無法載入這份職缺，請再試一次。",
+  "Check this role again": "再次查看這份職缺",
+  "Minimum experience": "最低年資",
+  "{n} years": "{n} 年",
+  "Mandatory requirements": "必要條件",
+  "Preferred requirements": "加分條件",
+  "Showing {shown} of {total}; open the full role for every requirement.":
+    "顯示 {total} 項中的 {shown} 項；完整條件請開啟職缺詳情。",
+  Sources: "資訊來源",
   "POSSIBILITY LOOKS GOOD ON YOU": "可能性很適合你",
   "Find your kind of next.": "找到屬於你的下一步。",
   "Explore AI roles at the intersection of what you know and where you want to go.":

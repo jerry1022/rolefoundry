@@ -18,12 +18,18 @@ export function JobCard({
   busy,
   onOpen,
   onSave,
+  compared,
+  compareDisabled,
+  onCompare,
 }: {
   job: PublishedJob;
   saved: boolean;
   busy: boolean;
   onOpen: () => void;
   onSave: () => Promise<void>;
+  compared?: boolean;
+  compareDisabled?: boolean;
+  onCompare?: () => void;
 }) {
   const { t, fmt, locale } = useI18n();
   const text = localizedJobText(job, locale);
@@ -31,7 +37,7 @@ export function JobCard({
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
-    <article className="panel catalog-job-card">
+    <article className={`panel catalog-job-card${compared ? " comparison-selected" : ""}`}>
       <div className="catalog-card-heading">
         <div>
           <small>{job.company}</small>
@@ -84,6 +90,18 @@ export function JobCard({
               count: job.sources.length,
             })}
       </small>
+      {onCompare && (
+        <label className="catalog-compare-toggle">
+          <input
+            type="checkbox"
+            checked={compared ?? false}
+            disabled={compareDisabled}
+            onChange={onCompare}
+            aria-label={t("Compare {title}", { title: text.title })}
+          />
+          {t("Add to comparison")}
+        </label>
+      )}
       <Link className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
         {t("Full role details and sources")}
       </Link>

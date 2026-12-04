@@ -1,6 +1,39 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Role comparison cards": "求人比較カード",
+  "Swipe or scroll horizontally to compare roles.":
+    "左右にスワイプまたは横にスクロールして求人を比較できます。",
+  "Not stated by the source": "情報源に記載なし",
+  "Role comparison selection": "求人比較の選択",
+  "Choose two or three published roles": "公開済みの求人を2〜3件選択",
+  "Compare source facts before choosing where to spend your preparation time.":
+    "情報源の条件を比較して、どの応募に準備時間を使うか決めましょう。",
+  "{n} of 3 roles selected": "3件中 {n} 件を選択中",
+  "Remove {title} from comparison": "{title} を比較から削除",
+  "Compare selected roles": "選択した求人を比較",
+  "Compare {title}": "{title} を比較",
+  "Add to comparison": "比較に追加",
+  "Compare before you apply.": "応募する前に比較しましょう。",
+  "Review source facts side by side. Missing details stay unknown; this is not an eligibility assessment or a ranking.":
+    "情報源の事実を並べて確認できます。不明な情報は不明のままとし、応募資格の判定や順位付けはしません。",
+  "Back to published roles": "公開済みの求人に戻る",
+  "Compare salary only in the same currency and pay period. Remote does not establish worldwide eligibility or work authorization.":
+    "給与は同じ通貨・支払期間で比較してください。リモート勤務は世界中からの応募や就労資格を保証しません。",
+  "Return to the catalog and select roles to compare. No account is needed.":
+    "求人一覧から比較したい求人を選んでください。アカウントは不要です。",
+  "Selected role {n}": "選択した求人 {n}",
+  "This role is no longer publicly available.": "この求人は現在公開されていません。",
+  "This role could not load. Please try again.":
+    "この求人を読み込めませんでした。もう一度お試しください。",
+  "Check this role again": "この求人を再確認",
+  "Minimum experience": "最低経験年数",
+  "{n} years": "{n} 年",
+  "Mandatory requirements": "必須条件",
+  "Preferred requirements": "歓迎条件",
+  "Showing {shown} of {total}; open the full role for every requirement.":
+    "全 {total} 件中 {shown} 件を表示しています。すべての条件は求人詳細でご確認ください。",
+  Sources: "情報源",
   "POSSIBILITY LOOKS GOOD ON YOU": "あなたらしい可能性を",
   "Find your kind of next.": "自分に合う、次の一歩。",
   "Explore AI roles at the intersection of what you know and where you want to go.":
