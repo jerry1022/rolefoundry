@@ -52,8 +52,10 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     [busy, setBusy] = useState(false),
     [ready, setReady] = useState(false),
     [error, setError] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false),
+    [guest, setGuest] = useState(false);
   const owner = useRef<string | null>(null),
+    hadOwner = useRef(false),
     autoOpened = useRef(false),
     selected = useRef<string | null>(null),
     live = useRef(true),
@@ -77,6 +79,8 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
     (e: unknown) => {
       if (!live.current) return;
       if (e instanceof ApplicationError && [401, 403].includes(e.status)) {
+        const initialGuest = e.status === 401 && owner.current === null && !hadOwner.current;
+        setGuest(initialGuest);
         if (owner.current) clear();
         else {
           setRecords([]);
@@ -85,6 +89,10 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
           setReady(false);
         }
         owner.current = null;
+        if (initialGuest) {
+          setError("");
+          return;
+        }
       }
       setError(
         e instanceof ApplicationError
@@ -103,6 +111,8 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
       if (owner.current && owner.current !== page.ownerId) clear();
       if (selected.current && !page.data.some((item) => item.id === selected.current)) clear();
       owner.current = page.ownerId;
+      hadOwner.current = true;
+      setGuest(false);
       setRecords(page.data);
       setReady(true);
       setError("");
@@ -240,6 +250,14 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
       <p className="notice">
         {t("Private preparation only. Nothing is sent to an employer or an AI provider.")}
       </p>
+      {guest && (
+        <p className="notice" role="status">
+          {t(
+            "Preview a pasted JD without an account. Sign in when you want to save your preparation.",
+          )}{" "}
+          <Link href="/account/">{t("Account & privacy")}</Link>
+        </p>
+      )}
       {error && (
         <p role="alert" className="notice">
           {t(error)} {!ready && <Link href="/account/">{t("Account & privacy")}</Link>}
@@ -446,6 +464,8 @@ export function PreparationScreen({ packets, skills, resumes, applications }: Pr
                   if (page.ownerId !== owner.current) {
                     clear();
                     owner.current = page.ownerId;
+                    hadOwner.current = true;
+                    setGuest(false);
                     throw new ApplicationError(
                       "RF_UNAUTHORIZED",
                       401,
