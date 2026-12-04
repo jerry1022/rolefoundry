@@ -1,4 +1,23 @@
 export const outcomeAnalytics = {
+  "Review an application period": "檢討一段投遞期間",
+  "Filter statistics by the recorded Applied date, using inclusive UTC calendar days. Replies, interviews and offers include everything recorded afterward, not only events within these dates.":
+    "依記錄的投遞日期篩選統計，以 UTC 日曆日期計算，包含起訖兩日。回覆、面試與錄取會計入其後已記錄的結果，並非只計算日期範圍內發生的事件。",
+  "Last {n} UTC days": "最近 {n} 天（UTC）",
+  "All retained history": "全部保留紀錄",
+  "Applied from (UTC)": "投遞起日（UTC）",
+  "Applied through (UTC)": "投遞迄日（UTC）",
+  "Apply review dates": "套用檢討日期",
+  "Choose valid dates with the start on or before the end. The current statistics are unchanged.":
+    "請選擇有效日期，起日不得晚於迄日。目前統計未變更。",
+  "Review period: {from} through {to} (UTC).": "檢討期間：{from} 至 {to}（UTC）。",
+  "Review period: all retained history.": "檢討期間：全部保留紀錄。",
+  "Only retained records in your account are available. Deleted history is not included. This filter does not change your records or the editor below.":
+    "僅涵蓋帳號中仍保留的紀錄，不含已刪除的歷史。篩選不會修改紀錄，也不影響下方的編輯清單。",
+  "Outside this review period: {outside}. Unusable Applied dates: {invalid}. These records are excluded from the statistics.":
+    "期間外：{outside} 筆；投遞日期無法判讀：{invalid} 筆。這些紀錄不計入統計。",
+  "No recorded applications in this review period. Try a wider range or review your application records.":
+    "此檢討期間沒有已記錄的投遞。可擴大範圍，或檢查投遞紀錄。",
+
   "Channel not recorded": "尚未記錄管道",
   "Company careers site": "公司招募網站",
   "Job board": "求職平台",
