@@ -48,7 +48,14 @@ test("command center renders private actions, calendar and a keyboard-selectable
         nextCursor: null,
       };
     if (path.includes("/interviews"))
-      json = { data: { sessions: [], reportEnabled: false, recipients: [] } };
+      json = {
+        data: {
+          ownerId: "00000000-0000-4000-8000-0000000000a1",
+          sessions: [],
+          reportEnabled: false,
+          recipients: [],
+        },
+      };
     if (path.includes("/evidence"))
       json = {
         data: [
@@ -216,7 +223,14 @@ test("email summary saves explicit opt-in and can be disabled after reload", asy
       await route.fulfill({ json: { data: state } });
     } else if (path.includes("/interviews"))
       await route.fulfill({
-        json: { data: { sessions: [], reportEnabled: false, recipients: [] } },
+        json: {
+          data: {
+            ownerId: "00000000-0000-4000-8000-0000000000a1",
+            sessions: [],
+            reportEnabled: false,
+            recipients: [],
+          },
+        },
       });
     else await route.fulfill({ json: { data: [], nextCursor: null } });
   });

@@ -67,6 +67,7 @@ test("role questions and answer coaching stay bound to the saved revision", asyn
       json: {
         data: list
           ? {
+              ownerId: "00000000-0000-4000-8000-0000000000a1",
               sessions: [session],
               reportEnabled: true,
               coachingEnabled: true,

@@ -6,11 +6,11 @@ import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { ReportProgress } from "./report-progress";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
-import { createBrowserTransport } from "@/modules/platform/browser-http";
+import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
@@ -19,8 +19,8 @@ import {
   type InterviewLocale,
 } from "@/modules/interview/model";
 import { z } from "zod";
-const request = createBrowserTransport();
 const listing = z.object({
+  ownerId: z.uuid(),
   sessions: z.array(sessionSchema),
   reportEnabled: z.boolean(),
   coachingEnabled: z.boolean().default(false),
@@ -53,28 +53,86 @@ export function InterviewWorkspace() {
   latest.current = { session, answers };
   const saved = useRef("{}");
   const inFlight = useRef<Promise<void> | null>(null);
+  const deepLinkOpened = useRef(false),
+    accessReady = useRef(false),
+    loadGeneration = useRef(0);
+  const clearPrivateState = useCallback(() => {
+    loadGeneration.current++;
+    accessReady.current = false;
+    latest.current = { session: null, answers: {} };
+    saved.current = "{}";
+    inFlight.current = null;
+    retakeKeys.current.clear();
+    deepLinkOpened.current = false;
+    setSessions([]);
+    setSession(null);
+    setAnswers({});
+    setRoleContext("");
+    setIndex(0);
+    setReady(false);
+    setEnabled(false);
+    setCoachingEnabled(false);
+    setRecipients([]);
+    setDeleteConfirm(false);
+    setSaveBlocked(false);
+    setSaving(false);
+    setGenerating(false);
+    setBusy(false);
+    setCreateKey(crypto.randomUUID());
+    setError("");
+  }, []);
+  const { scopeKey, request, isCurrent, invalidate, acceptOwner } =
+    useInterviewOwnerScope(clearPrivateState);
   const failed = useCallback(
-    (err: unknown) =>
+    (err: unknown) => {
+      if (!isCurrent() || err instanceof ObsoleteInterviewRequest) return;
+      if (
+        err instanceof ApplicationError &&
+        ([401, 404].includes(err.status) ||
+          ["RF_FORBIDDEN", "RF_INVITATION_REQUIRED"].includes(err.code))
+      )
+        invalidate();
       setError(
         err instanceof ApplicationError
           ? t(err.message)
           : t("The service is temporarily unavailable."),
-      ),
-    [t],
+      );
+    },
+    [t, invalidate, isCurrent],
   );
-  const deepLinkOpened = useRef(false);
   const refresh = useCallback(async () => {
-    const data = listing.parse((await request("interviews")).data);
-    setSessions(data.sessions);
-    setEnabled(data.reportEnabled);
-    setCoachingEnabled(data.coachingEnabled);
-    setRecipients(data.recipients);
-    setReady(true);
-  }, []);
+    if (!isCurrent()) return;
+    const stamp = ++loadGeneration.current;
+    try {
+      const data = listing.parse((await request("interviews")).data);
+      if (stamp !== loadGeneration.current || !isCurrent() || !acceptOwner(data.ownerId)) return;
+      if (!accessReady.current) setError("");
+      accessReady.current = true;
+      setSessions(data.sessions);
+      setEnabled(data.reportEnabled);
+      setCoachingEnabled(data.coachingEnabled);
+      setRecipients(data.recipients);
+      setReady(true);
+    } catch (error) {
+      if (stamp === loadGeneration.current && isCurrent()) throw error;
+    }
+  }, [request, isCurrent, acceptOwner]);
   useEffect(() => {
-    if (connected) void refresh().catch(failed);
+    if (!connected) return;
+    const load = () => void refresh().catch(failed);
+    const visible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    load();
+    window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [connected, refresh, failed]);
   const open = (value: InterviewSession) => {
+    if (!isCurrent()) return;
     setSession(value);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
@@ -98,7 +156,9 @@ export function InterviewWorkspace() {
     if (value) open(value);
   }, [sessions]);
   const flush = useCallback(async () => {
+    if (!isCurrent()) return;
     if (inFlight.current) await inFlight.current;
+    if (!isCurrent()) return;
     const current = latest.current;
     const encoded = JSON.stringify(current.answers);
     if (!current.session || current.session.state !== "active" || encoded === saved.current) return;
@@ -112,6 +172,7 @@ export function InterviewWorkspace() {
           })
         ).data,
       );
+      if (!isCurrent()) return;
       saved.current = encoded;
       latest.current.session = result;
       setSession(result);
@@ -120,15 +181,15 @@ export function InterviewWorkspace() {
     inFlight.current = work;
     try {
       await work;
-      setSaveBlocked(false);
+      if (isCurrent()) setSaveBlocked(false);
     } catch (error) {
-      setSaveBlocked(true);
+      if (isCurrent()) setSaveBlocked(true);
       throw error;
     } finally {
-      inFlight.current = null;
-      setSaving(false);
+      if (inFlight.current === work) inFlight.current = null;
+      if (isCurrent()) setSaving(false);
     }
-  }, []);
+  }, [request, isCurrent]);
   useEffect(() => {
     if (
       saveBlocked ||
@@ -153,6 +214,7 @@ export function InterviewWorkspace() {
     return () => window.removeEventListener("beforeunload", leave);
   }, []);
   const work = async (action: () => Promise<void>) => {
+    if (!isCurrent()) return;
     setBusy(true);
     setError("");
     try {
@@ -160,7 +222,7 @@ export function InterviewWorkspace() {
     } catch (err) {
       failed(err);
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   };
   const start = async (
@@ -178,11 +240,11 @@ export function InterviewWorkspace() {
     if (requestScope && !retakeKeys.current.has(requestScope))
       retakeKeys.current.set(requestScope, crypto.randomUUID());
     const key = requestScope ? retakeKeys.current.get(requestScope)! : createKey;
-    open(
-      sessionSchema.parse(
-        (await request("interviews", { method: "POST", body, idempotencyKey: key })).data,
-      ),
+    const created = sessionSchema.parse(
+      (await request("interviews", { method: "POST", body, idempotencyKey: key })).data,
     );
+    if (!isCurrent()) return;
+    open(created);
     if (requestScope) retakeKeys.current.delete(requestScope);
     setCreateKey(crypto.randomUUID());
     await refresh();
@@ -191,6 +253,7 @@ export function InterviewWorkspace() {
     await flush();
     // Flush any edit that arrived while the previous autosave was in flight.
     await flush();
+    if (!isCurrent()) return;
     const current = latest.current.session!;
     open(
       sessionSchema.parse(
@@ -213,10 +276,11 @@ export function InterviewWorkspace() {
       open(value);
       await refresh();
     } finally {
-      setGenerating(false);
+      if (isCurrent()) setGenerating(false);
     }
   };
   const savePractice = async (itemIndex: number, evidenceUrl: string, reviewed: boolean) => {
+    if (!isCurrent()) return;
     const current = latest.current.session!;
     const updated = sessionSchema.parse(
       (
@@ -226,6 +290,7 @@ export function InterviewWorkspace() {
         })
       ).data,
     );
+    if (!isCurrent()) return;
     setSession(updated);
     await refresh();
   };
@@ -233,6 +298,7 @@ export function InterviewWorkspace() {
   const qs = session ? sessionQuestions(session) : questions(language);
   const coach = async (kind: "questions" | "followup") => {
     await flush();
+    if (!isCurrent()) return;
     const current = latest.current.session!;
     const updated = sessionSchema.parse(
       (
@@ -242,6 +308,7 @@ export function InterviewWorkspace() {
         })
       ).data,
     );
+    if (!isCurrent()) return;
     setSession(updated);
     latest.current.session = updated;
     await refresh();
@@ -252,7 +319,7 @@ export function InterviewWorkspace() {
   const previous = sessions.find((s) => s.id === session?.retake_of);
   const dirty = JSON.stringify(answers) !== saved.current;
   return (
-    <>
+    <Fragment key={scopeKey}>
       <PageHeading
         eyebrow={t("PRACTICE WITH PURPOSE")}
         title={t("Mock interview")}
@@ -864,6 +931,7 @@ export function InterviewWorkspace() {
                   onClick={() =>
                     void work(async () => {
                       await request(`interviews/${session.id}`, { method: "DELETE" });
+                      if (!isCurrent()) return;
                       setSession(null);
                       setAnswers({});
                       await refresh();
@@ -910,6 +978,6 @@ export function InterviewWorkspace() {
           </div>
         </section>
       )}
-    </>
+    </Fragment>
   );
 }
