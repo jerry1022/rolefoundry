@@ -292,6 +292,18 @@ it("removes external snapshots and request receipts with their owner", async () 
   const member = await stack.member(),
     r = await create({ ...input, title: marker + " delete owner" }, crypto.randomUUID(), member);
   expect(r.status).toBe(201);
+  // Remove only this fixture's admission/audit rows before removing its auth account.
+  await stack.sql.query("delete from public.identity_audit where actor_id=$1 or subject_id=$1", [
+    member.id,
+  ]);
+  await stack.sql.query(
+    "delete from public.invitations where email_hash=public.identity_email_hash($1)",
+    [member.email],
+  );
+  await stack.sql.query(
+    "delete from public.identity_otp_requests where email_hash=public.identity_email_hash($1)",
+    [member.email],
+  );
   const removed = await stack.privileged.auth.admin.deleteUser(member.id);
   expect(removed.error).toBeNull();
   stack.users.splice(
