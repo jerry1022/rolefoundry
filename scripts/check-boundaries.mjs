@@ -30,6 +30,7 @@ for (const file of [
   ...(await files("src/modules/learning")),
   ...(await files("src/modules/resume")),
   ...(await files("src/modules/applications")),
+  ...(await files("src/modules/outcomes")),
   ...(await files("src/modules/notifications")),
   ...(await files("src/modules/ingestion")),
   ...(await files("src/modules/operations")),
@@ -44,6 +45,7 @@ for (const file of [
   ...(await files("src/components/learning")),
   ...(await files("src/components/resume")),
   ...(await files("src/components/applications")),
+  ...(await files("src/components/outcomes")),
   ...(await files("src/components/notifications")),
   ...(await files("src/components/ingestion")),
   ...(await files("src/components/operations")),
@@ -59,6 +61,7 @@ for (const file of [
     true,
   );
   const domain =
+    /^src\/modules\/outcomes\/(model|ports|planner|service)\.ts$/.test(file) ||
     /^src\/modules\/notifications\/model\.ts$/.test(file) ||
     /^src\/modules\/identity\/(admin|admin-service)\.ts$/.test(file) ||
     /^src\/modules\/tasks\/resources\.ts$/.test(file) ||
@@ -72,6 +75,7 @@ for (const file of [
       file,
     );
   const component =
+    /^src\/components\/outcomes\//.test(file) ||
     /^src\/components\/notifications\//.test(file) ||
     /^src\/components\/(profile|jobs|skills|assessment|matching|learning|resume|applications|ingestion|operations|identity|admin|account-data|account-deletion)\//.test(
       file,

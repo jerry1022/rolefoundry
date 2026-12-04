@@ -1,0 +1,47 @@
+export const outcomes = {
+  "Verify the original opening, location and work authorization.":
+    "元の求人、勤務地、就労資格を確認する。",
+  "Check each resume fact and explain your own contribution.":
+    "職務経歴の各事実と自分の貢献を確認する。",
+  "Personalize the letter and remove every placeholder.":
+    "応募文を調整し、すべての仮入力を置き換える。",
+  "Confirm the application destination before sending yourself.":
+    "自分で送信する前に応募先を確認する。",
+  "Preparation is unavailable. Your draft has not been submitted.":
+    "準備ツールを利用できません。下書きは送信されていません。",
+  "Enter a role title and at least 30 characters of job description.":
+    "職種名と30文字以上の求人内容を入力してください。",
+  "Application preparation": "応募準備",
+  "Paste a job description. Turn confirmed resume facts into a focused preparation packet.":
+    "求人内容を貼り付け、確認済みの経歴から応募準備資料を作成します。",
+  "Private preparation only. Nothing is sent to an employer or an AI provider.":
+    "個人用の準備資料です。企業やAI提供元には送信されません。",
+  "Job description": "求人内容",
+  "Prepare without a resume": "職務経歴書なしで準備する",
+  "Load more": "さらに読み込む",
+  "Without a confirmed resume, the packet contains prompts to fill in yourself.":
+    "確認済みの経歴がない場合は、自分で記入するためのヒントを表示します。",
+  "Build preparation packet": "準備資料を作成",
+  "Saved preparation packets": "保存した準備資料",
+  "Up to 50 private packets. Deleting a linked resume also deletes its packets.":
+    "個人用資料は最大50件です。関連する経歴書を削除すると、その資料も削除されます。",
+  Refresh: "更新",
+  "Requirements and evidence": "要件と根拠",
+  "Keyword overlap suggests relevance, not proven ability. Review up to 20 source excerpts; long lines are shortened.":
+    "キーワードの一致は関連性の手がかりであり、能力の証明ではありません。原文を最大20件表示し、長い行は短縮します。",
+  "Additional source lines not shown: {n}": "表示していない原文の行数：{n}",
+  "No matching confirmed fact. Add a truthful example or plan practice.":
+    "一致する確認済みの事実がありません。実例を追加するか、練習を計画してください。",
+  "Resume focus": "経歴書の重点",
+  "Consider moving these relevant facts earlier. Your saved resume is unchanged.":
+    "次の関連する記述を前に配置することを検討してください。保存済みの経歴書は変更されません。",
+  "Editable cover-letter draft": "編集できる応募文の下書き",
+  "This is a template using completed, confirmed facts. Review names, claims and placeholders before use.":
+    "完了済みの確認済み事実を使ったテンプレートです。使用前に氏名、記述、仮入力を確認してください。",
+  "Preparation checklist": "準備チェックリスト",
+  "Save preparation": "準備資料を保存",
+  "Download preparation": "準備資料をダウンロード",
+  "Delete preparation": "準備資料を削除",
+  "Delete this private packet and its edited letter?":
+    "この個人用資料と編集した応募文を削除しますか？",
+};

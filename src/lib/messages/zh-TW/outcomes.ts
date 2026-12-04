@@ -1,0 +1,43 @@
+export const outcomes = {
+  "Verify the original opening, location and work authorization.": "核對原始職缺、地點與工作許可。",
+  "Check each resume fact and explain your own contribution.":
+    "核對每項履歷事實，說明自己實際的貢獻。",
+  "Personalize the letter and remove every placeholder.": "客製化信件，移除所有待填文字。",
+  "Confirm the application destination before sending yourself.": "親自寄出前，確認投遞對象。",
+  "Preparation is unavailable. Your draft has not been submitted.":
+    "準備工具暫時無法使用，草稿尚未送出。",
+  "Enter a role title and at least 30 characters of job description.":
+    "請輸入職稱與至少 30 字的職缺描述。",
+  "Application preparation": "申請準備",
+  "Paste a job description. Turn confirmed resume facts into a focused preparation packet.":
+    "貼上職缺描述，使用已確認的履歷事實整理專屬申請準備包。",
+  "Private preparation only. Nothing is sent to an employer or an AI provider.":
+    "僅供私人準備，不會傳送給雇主或 AI 供應商。",
+  "Job description": "職缺描述",
+  "Prepare without a resume": "先不使用履歷",
+  "Load more": "載入更多",
+  "Without a confirmed resume, the packet contains prompts to fill in yourself.":
+    "尚未選擇已確認履歷時，準備包會提供需自行填寫的提示。",
+  "Build preparation packet": "建立準備包",
+  "Saved preparation packets": "已儲存的準備包",
+  "Up to 50 private packets. Deleting a linked resume also deletes its packets.":
+    "最多儲存 50 份私人準備包；刪除連結的履歷時，也會刪除其準備包。",
+  Refresh: "重新整理",
+  "Requirements and evidence": "需求與佐證",
+  "Keyword overlap suggests relevance, not proven ability. Review up to 20 source excerpts; long lines are shortened.":
+    "關鍵字相符僅代表可能相關，不代表能力認證。最多列出 20 段原文，過長的段落會縮短。",
+  "Additional source lines not shown: {n}": "未顯示的其他原文行數：{n}",
+  "No matching confirmed fact. Add a truthful example or plan practice.":
+    "沒有相符的已確認事實。請補上真實例子，或安排練習。",
+  "Resume focus": "履歷重點",
+  "Consider moving these relevant facts earlier. Your saved resume is unchanged.":
+    "可考慮將以下相關事實移到履歷前段，已儲存履歷不會自動變更。",
+  "Editable cover-letter draft": "可編輯的求職信草稿",
+  "This is a template using completed, confirmed facts. Review names, claims and placeholders before use.":
+    "這份範本僅引用已完成且經確認的事實，使用前請核對姓名、敘述並補齊待填文字。",
+  "Preparation checklist": "準備檢查清單",
+  "Save preparation": "儲存準備包",
+  "Download preparation": "下載準備包",
+  "Delete preparation": "刪除準備包",
+  "Delete this private packet and its edited letter?": "要刪除這份私人準備包與已編輯的信件嗎？",
+};

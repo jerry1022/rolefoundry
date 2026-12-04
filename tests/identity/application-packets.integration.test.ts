@@ -1,0 +1,169 @@
+import { beforeAll, afterAll, it, expect } from "vitest";
+import { chromium, expect as webExpect } from "@playwright/test";
+import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { packetSchema, packetPageSchema } from "../../src/modules/outcomes/model";
+let stack: LocalFixtures, owner: LocalMember, other: LocalMember;
+const input = {
+  title: "Authored AI role",
+  company: "Fictional employer",
+  description: "Python engineering experience required.\nEvaluate a small synthetic model.",
+  resumeVersionId: null,
+  locale: "en",
+};
+beforeAll(async () => {
+  stack = await LocalFixtures.open();
+  owner = await stack.member();
+  other = await stack.member();
+});
+afterAll(async () => {
+  await stack?.close();
+});
+async function create(key = crypto.randomUUID(), data: unknown = input, user = owner) {
+  return stack.request("outcomes/packets", user, "POST", data, { "Idempotency-Key": key });
+}
+it("stores private packets idempotently, enforces revisions and prevents deleted request resurrection", async () => {
+  const key = crypto.randomUUID();
+  const response = await create(key);
+  expect(response.status).toBe(201);
+  const packet = packetSchema.parse((await response.json()).data);
+  expect(packet.ownerId).toBe(owner.id);
+  expect(packet.resume).toBeNull();
+  const repeated = await create(key);
+  expect((await repeated.json()).data.id).toBe(packet.id);
+  expect((await create(key, { ...input, title: "Changed input" })).status).toBe(409);
+  const edit = {
+    expectedRevision: 1,
+    letter: "Owner-authored draft, not submitted.",
+    checked: ["source"],
+  };
+  expect((await stack.request(`outcomes/packets/${packet.id}`, other, "PATCH", edit)).status).toBe(
+    404,
+  );
+  const saved = await stack.request(`outcomes/packets/${packet.id}`, owner, "PATCH", edit);
+  expect(saved.status).toBe(200);
+  expect((await saved.json()).data.revision).toBe(2);
+  expect((await stack.request(`outcomes/packets/${packet.id}`, owner, "PATCH", edit)).status).toBe(
+    409,
+  );
+  const listed = await stack.request("outcomes/packets", owner);
+  const page = packetPageSchema.parse((await listed.json()).data);
+  expect(page.data.find((p) => p.id === packet.id)?.letter).toBe(edit.letter);
+  const otherPage = await stack.request("outcomes/packets", other);
+  expect((await otherPage.json()).data.data).toEqual([]);
+  expect(
+    (await stack.request(`outcomes/packets/${packet.id}`, owner, "DELETE", { expectedRevision: 1 }))
+      .status,
+  ).toBe(409);
+  expect(
+    (await stack.request(`outcomes/packets/${packet.id}`, owner, "DELETE", { expectedRevision: 2 }))
+      .status,
+  ).toBe(200);
+  expect((await create(key)).status).toBe(404);
+});
+it("requires a verified owner and bounds both HTTP and direct RPC input", async () => {
+  expect((await stack.request("outcomes/packets")).status).toBe(401);
+  expect((await create(crypto.randomUUID(), { ...input, ownerId: other.id })).status).toBe(400);
+  expect(
+    (await create(crypto.randomUUID(), { ...input, resumeVersionId: crypto.randomUUID() })).status,
+  ).toBe(404);
+  const direct = await owner.client.rpc("application_packet_create", {
+    p_input: { ...input, title: { unsafe: "object" } },
+    p_key: crypto.randomUUID(),
+  });
+  expect(direct.error?.message).toContain("RF_INVALID_INPUT");
+  const raw = await owner.client.from("application_packets").select("*");
+  expect(raw.error).not.toBeNull();
+});
+it("exports private packets and purges derived text when its source resume is deleted", async () => {
+  const doc = crypto.randomUUID(),
+    version = crypto.randomUUID(),
+    fact = crypto.randomUUID();
+  await stack.sql.query(
+    "insert into public.resume_documents(id,user_id,filename,source_kind,request_key,request_hash,status,current_version) values($1,$2,'authored-fixture.txt','text',$3,'authored','confirmed',1)",
+    [doc, owner.id, crypto.randomUUID()],
+  );
+  const content = {
+    facts: [
+      {
+        id: fact,
+        text: "Authored Python project",
+        kind: "project",
+        state: "completed",
+        skillIds: ["python"],
+        sourceBlockId: null,
+      },
+    ],
+    sections: [{ id: fact, heading: "Projects", factIds: [fact] }],
+  };
+  await stack.sql.query(
+    "insert into public.resume_versions(id,document_id,version,content,dictionary_version) values($1,$2,1,$3,(select max(version) from public.dictionary_versions))",
+    [version, doc, content],
+  );
+  expect(
+    (await create(crypto.randomUUID(), { ...input, resumeVersionId: version }, other)).status,
+  ).toBe(404);
+  const response = await create(crypto.randomUUID(), { ...input, resumeVersionId: version });
+  expect(response.status).toBe(201);
+  const packet = packetSchema.parse((await response.json()).data);
+  expect(packet.resume?.content.facts[0].text).toBe("Authored Python project");
+  const snapshot = await stack.sql.query("select public.account_export_snapshot($1) as data", [
+    owner.id,
+  ]);
+  expect(
+    snapshot.rows[0].data.data.applicationPackets.some((p: { id: string }) => p.id === packet.id),
+  ).toBe(true);
+  await stack.sql.query(
+    "update public.resume_documents set deleted_at=clock_timestamp(),status='deleted' where id=$1",
+    [doc],
+  );
+  const remaining = await stack.sql.query(
+    "select count(*) from public.application_packets where id=$1",
+    [packet.id],
+  );
+  expect(Number(remaining.rows[0].count)).toBe(0);
+});
+it("supports a narrow mobile preview, private save and reload without applying", async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const index = part.indexOf("=");
+        return {
+          name: part.slice(0, index),
+          value: part.slice(index + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/prepare/`);
+    await page.getByLabel("Role title", { exact: true }).fill("Synthetic mobile role");
+    await page.getByLabel("Job description", { exact: true }).fill(input.description);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    await webExpect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    await page
+      .getByLabel("Editable cover-letter draft")
+      .fill("Owner-authored mobile letter. No application sent.");
+    const save = page.getByRole("button", { name: "Save preparation", exact: true });
+    await webExpect(save).toBeEnabled();
+    await save.click();
+    await webExpect(
+      page.getByRole("button", { name: "Delete preparation", exact: true }),
+    ).toBeVisible();
+    await page.reload();
+    await page.getByRole("button", { name: "Synthetic mobile role", exact: true }).click();
+    await webExpect(page.getByLabel("Editable cover-letter draft")).toHaveValue(
+      "Owner-authored mobile letter. No application sent.",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.screenshot({ path: ".local/application-preparation-mobile.png", fullPage: true });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

@@ -1,0 +1,496 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { PageHeading } from "../ui/page-heading";
+import { msg, useI18n } from "@/lib/i18n";
+import { ApplicationError } from "@/modules/platform/errors";
+import type { PacketClient } from "@/modules/outcomes/ports";
+import {
+  packetChecks,
+  packetInputSchema,
+  type ApplicationPacket,
+  type PacketInput,
+} from "@/modules/outcomes/model";
+import { preparePacket } from "@/modules/outcomes/planner";
+import type { SkillClient } from "@/modules/skills/ports";
+import type { SkillDictionary } from "@/modules/skills/model";
+import type { ResumeClient } from "@/modules/resume/ports";
+import type { ApplicationClient } from "@/modules/applications/ports";
+import type { ResumeChoicePage } from "@/modules/applications/model";
+import type { ResumeVersion } from "@/modules/resume/model";
+import "./preparation.css";
+
+const checkLabels = {
+  source: msg("Verify the original opening, location and work authorization."),
+  evidence: msg("Check each resume fact and explain your own contribution."),
+  letter: msg("Personalize the letter and remove every placeholder."),
+  destination: msg("Confirm the application destination before sending yourself."),
+};
+type Props = {
+  packets: PacketClient;
+  skills: SkillClient;
+  resumes: ResumeClient;
+  applications: ApplicationClient;
+};
+export function PreparationScreen({ packets, skills, resumes, applications }: Props) {
+  const { t, locale } = useI18n();
+  const [input, setInput] = useState<PacketInput>({
+    title: "",
+    company: "",
+    description: "",
+    resumeVersionId: null,
+    locale,
+  });
+  const [dictionary, setDictionary] = useState<SkillDictionary | null>(null),
+    [version, setVersion] = useState<ResumeVersion | null>(null);
+  const [records, setRecords] = useState<ApplicationPacket[]>([]),
+    [record, setRecord] = useState<ApplicationPacket | null>(null);
+  const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
+  const [plan, setPlan] = useState<ReturnType<typeof preparePacket> | null>(null),
+    [letter, setLetter] = useState("");
+  const [checked, setChecked] = useState<string[]>([]),
+    [busy, setBusy] = useState(false),
+    [ready, setReady] = useState(false),
+    [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const owner = useRef<string | null>(null),
+    selected = useRef<string | null>(null),
+    live = useRef(true),
+    generation = useRef(0),
+    locked = useRef(false),
+    keys = useRef(new Map<string, string>());
+  const clear = useCallback(() => {
+    selected.current = null;
+    setRecords([]);
+    setRecord(null);
+    setVersion(null);
+    setPlan(null);
+    setLetter("");
+    setChecked([]);
+    setChoices({ data: [], nextCursor: null });
+    setReady(false);
+    setInput({ title: "", company: "", description: "", resumeVersionId: null, locale: "en" });
+    keys.current.clear();
+  }, []);
+  const fail = useCallback(
+    (e: unknown) => {
+      if (!live.current) return;
+      if (e instanceof ApplicationError && [401, 403].includes(e.status)) {
+        clear();
+        owner.current = null;
+      }
+      setError(
+        e instanceof ApplicationError
+          ? e.message
+          : msg("Preparation is unavailable. Your draft has not been submitted."),
+      );
+    },
+    [clear],
+  );
+  const load = useCallback(async () => {
+    if (locked.current) return;
+    const stamp = ++generation.current;
+    try {
+      const page = await packets.list();
+      if (!live.current || stamp !== generation.current) return;
+      if (owner.current && owner.current !== page.ownerId) clear();
+      if (selected.current && !page.data.some((item) => item.id === selected.current)) clear();
+      owner.current = page.ownerId;
+      setRecords(page.data);
+      setReady(true);
+      setError("");
+      const refs = await applications.resumeChoices();
+      if (live.current && stamp === generation.current) setChoices(refs);
+    } catch (e) {
+      if (stamp === generation.current) fail(e);
+    }
+  }, [packets, applications, clear, fail]);
+  useEffect(() => {
+    live.current = true;
+    void skills
+      .get()
+      .then((d) => {
+        if (live.current) setDictionary(d);
+      })
+      .catch(fail);
+    void load();
+    const focus = () => void load();
+    window.addEventListener("focus", focus);
+    return () => {
+      live.current = false;
+      generation.current++;
+      window.removeEventListener("focus", focus);
+    };
+  }, [skills, load, fail]);
+  async function run(task: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    generation.current++;
+    setBusy(true);
+    setError("");
+    try {
+      await task();
+    } catch (e) {
+      fail(e);
+    } finally {
+      locked.current = false;
+      if (live.current) setBusy(false);
+    }
+  }
+  function accept(value: ApplicationPacket) {
+    if (value.ownerId !== owner.current) {
+      clear();
+      throw new ApplicationError(
+        "RF_UNAUTHORIZED",
+        401,
+        msg("Your account changed. Refresh the private tracker."),
+      );
+    }
+    setRecords((current) => [value, ...current.filter((x) => x.id !== value.id)]);
+    selected.current = value.id;
+    setRecord(value);
+  }
+  function preview() {
+    if (!dictionary) return;
+    const parsed = packetInputSchema.safeParse({ ...input, locale });
+    if (!parsed.success) {
+      setError(t("Enter a role title and at least 30 characters of job description."));
+      return;
+    }
+    const result = preparePacket(parsed.data, version, dictionary);
+    setInput(parsed.data);
+    setPlan(result);
+    setLetter(result.draftLetter);
+    setChecked([]);
+    setRecord(null);
+    selected.current = null;
+  }
+  function select(value: ApplicationPacket) {
+    if (!dictionary) return;
+    setInput(value.input);
+    setVersion(value.resume);
+    setRecord(value);
+    selected.current = value.id;
+    const result = preparePacket(value.input, value.resume, dictionary);
+    setPlan(result);
+    setLetter(value.letter ?? result.draftLetter);
+    setChecked(value.checked);
+    setConfirmDelete(false);
+  }
+  const change = (value: Partial<PacketInput>) => {
+    selected.current = null;
+    setInput((current) => ({ ...current, ...value }));
+    setPlan(null);
+    setRecord(null);
+    setConfirmDelete(false);
+  };
+  function exportPacket() {
+    if (!plan) return;
+    const body = [
+      `# ${input.title}`,
+      input.company,
+      ...plan.requirements.map(
+        (r) =>
+          `\n> ${r.text}\n${r.factIds
+            .map((id) => {
+              const fact = plan.relevantFacts.find((f) => f.id === id);
+              return fact ? `[${fact.state}] ${fact.text}` : "";
+            })
+            .join("\n")}`,
+      ),
+      "\n---\n",
+      letter,
+      ...packetChecks.map((id) => `${checked.includes(id) ? "[x]" : "[ ]"} ${t(checkLabels[id])}`),
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "application-preparation.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <div className="preparation-workspace">
+      <PageHeading
+        eyebrow={t("Applications")}
+        title={t("Application preparation")}
+        description={t(
+          "Paste a job description. Turn confirmed resume facts into a focused preparation packet.",
+        )}
+        action={
+          <Link className="button secondary" href="/applications/">
+            {t("Applications")}
+          </Link>
+        }
+      />
+      <p className="notice">
+        {t("Private preparation only. Nothing is sent to an employer or an AI provider.")}
+      </p>
+      {error && (
+        <p role="alert" className="notice">
+          {t(error)} {!ready && <Link href="/account/">{t("Account & privacy")}</Link>}
+        </p>
+      )}
+      <div className="preparation-columns">
+        <section className="panel preparation-input">
+          <h2>{t("Target role")}</h2>
+          <label>
+            {t("Role title")}
+            <input
+              maxLength={200}
+              value={input.title}
+              disabled={busy}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("Company")}
+            <input
+              maxLength={200}
+              value={input.company}
+              disabled={busy}
+              onChange={(e) => change({ company: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("Job description")}
+            <textarea
+              rows={12}
+              maxLength={20000}
+              value={input.description}
+              disabled={busy}
+              onChange={(e) => change({ description: e.target.value })}
+            />
+          </label>
+          <label>
+            {t("Confirmed resume version")}
+            <select
+              value={input.resumeVersionId ?? ""}
+              disabled={busy || !ready}
+              onChange={(e) => {
+                const id = e.target.value;
+                void run(async () => {
+                  const v = id ? await resumes.version(id) : null;
+                  setVersion(v);
+                  change({ resumeVersionId: v?.id ?? null });
+                });
+              }}
+            >
+              <option value="">{t("Prepare without a resume")}</option>
+              {choices.data.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.filename} · v{r.version}
+                </option>
+              ))}
+            </select>
+          </label>
+          {choices.nextCursor && (
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const next = await applications.resumeChoices(choices.nextCursor!);
+                  setChoices((current) => ({
+                    data: [...current.data, ...next.data],
+                    nextCursor: next.nextCursor,
+                  }));
+                })
+              }
+            >
+              {t("Load more")}
+            </button>
+          )}
+          <p className="muted">
+            {t("Without a confirmed resume, the packet contains prompts to fill in yourself.")}
+          </p>
+          <button className="button" disabled={busy || !dictionary} onClick={preview}>
+            {t("Build preparation packet")}
+          </button>
+        </section>
+        <aside className="panel">
+          <h2>{t("Saved preparation packets")}</h2>
+          <p className="muted">
+            {t("Up to 50 private packets. Deleting a linked resume also deletes its packets.")}
+          </p>
+          <button className="button secondary" disabled={busy} onClick={() => void load()}>
+            {t("Refresh")}
+          </button>
+          <ul className="preparation-saved">
+            {records.map((x) => (
+              <li key={x.id}>
+                <button
+                  className="button secondary"
+                  disabled={busy || !dictionary}
+                  onClick={() => select(x)}
+                >
+                  {x.input.title}
+                  <span className="muted">{x.input.company}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+      {plan && (
+        <section className="panel preparation-result">
+          <h2>{t("Requirements and evidence")}</h2>
+          <p className="muted">
+            {t(
+              "Keyword overlap suggests relevance, not proven ability. Review up to 20 source excerpts; long lines are shortened.",
+            )}
+          </p>
+          <p className="muted">
+            {t("Additional source lines not shown: {n}", { n: plan.omittedLines })}
+          </p>
+          <div className="preparation-evidence">
+            {plan.requirements.map((r, i) => (
+              <article key={i}>
+                <blockquote>{r.text}</blockquote>
+                {r.factIds.length ? (
+                  r.factIds.map((id) => {
+                    const fact = plan.relevantFacts.find((f) => f.id === id)!;
+                    return (
+                      <div key={id}>
+                        <p>{fact.text}</p>
+                        <span className="tag">
+                          {fact.state === "learning"
+                            ? t("Learning goal")
+                            : fact.state === "in-progress"
+                              ? t("In progress")
+                              : fact.state === "completed"
+                                ? t("Owner-reported complete")
+                                : t("Owner-confirmed statement")}
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="muted">
+                    {t("No matching confirmed fact. Add a truthful example or plan practice.")}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+          <h3>{t("Resume focus")}</h3>
+          <p>
+            {t("Consider moving these relevant facts earlier. Your saved resume is unchanged.")}
+          </p>
+          <ol>
+            {plan.relevantFacts.map((f) => (
+              <li key={f.id}>{f.text}</li>
+            ))}
+          </ol>
+          <label>
+            {t("Editable cover-letter draft")}
+            <textarea
+              rows={12}
+              maxLength={12000}
+              value={letter}
+              disabled={busy}
+              onChange={(e) => setLetter(e.target.value)}
+            />
+          </label>
+          <p className="muted">
+            {t(
+              "This is a template using completed, confirmed facts. Review names, claims and placeholders before use.",
+            )}
+          </p>
+          <fieldset disabled={busy}>
+            <legend>{t("Preparation checklist")}</legend>
+            {packetChecks.map((id) => (
+              <label key={id} className="preparation-check">
+                <input
+                  type="checkbox"
+                  checked={checked.includes(id)}
+                  onChange={(e) =>
+                    setChecked((current) =>
+                      e.target.checked ? [...current, id] : current.filter((x) => x !== id),
+                    )
+                  }
+                />
+                {t(checkLabels[id])}
+              </label>
+            ))}
+          </fieldset>
+          <div className="button-row">
+            <button
+              className="button"
+              disabled={busy || !ready}
+              onClick={() =>
+                void run(async () => {
+                  const page = await packets.list();
+                  if (page.ownerId !== owner.current) {
+                    clear();
+                    owner.current = page.ownerId;
+                    throw new ApplicationError(
+                      "RF_UNAUTHORIZED",
+                      401,
+                      msg("Your account changed. Refresh the private tracker."),
+                    );
+                  }
+                  let value = record;
+                  if (!value) {
+                    const encoded = JSON.stringify(input);
+                    const key = keys.current.get(encoded) ?? crypto.randomUUID();
+                    keys.current.set(encoded, key);
+                    value = await packets.create(input, key);
+                    accept(value);
+                  }
+                  accept(
+                    await packets.edit(value.id, {
+                      expectedRevision: value.revision,
+                      letter,
+                      checked: checked as ApplicationPacket["checked"],
+                    }),
+                  );
+                })
+              }
+            >
+              {t("Save preparation")}
+            </button>
+            <button className="button secondary" disabled={busy} onClick={exportPacket}>
+              {t("Download preparation")}
+            </button>
+            {record && (
+              <button
+                className="button secondary"
+                disabled={busy}
+                onClick={() => setConfirmDelete(true)}
+              >
+                {t("Delete preparation")}
+              </button>
+            )}
+          </div>
+          {confirmDelete && record && (
+            <div className="notice">
+              <p>{t("Delete this private packet and its edited letter?")}</p>
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const id = record.id;
+                    await packets.remove(id, record.revision);
+                    setRecords((current) => current.filter((x) => x.id !== id));
+                    setRecord(null);
+                    setPlan(null);
+                    setLetter("");
+                    setChecked([]);
+                    setConfirmDelete(false);
+                  })
+                }
+              >
+                {t("Confirm deletion")}
+              </button>
+              <button className="button secondary" onClick={() => setConfirmDelete(false)}>
+                {t("Cancel")}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
