@@ -21,4 +21,16 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
+  appearance: none;
+  min-height: 44px;
+  padding: 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.external-application-form input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
