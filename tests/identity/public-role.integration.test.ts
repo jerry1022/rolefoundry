@@ -364,6 +364,7 @@ it("renders the unavailable-role recovery view in the actual browser", async () 
   }
 });
 it("saves a public role only after genuine sign-in", async () => {
+  const member = await stack.member();
   const browser = await chromium.launch(),
     context = await browser.newContext();
   try {
@@ -373,21 +374,49 @@ it("saves a public role only after genuine sign-in", async () => {
     await webExpect(
       page.getByRole("link", { name: "Sign in to save roles", exact: true }),
     ).toBeVisible();
-    await context.addCookies(
-      admin.cookie.split("; ").map((part) => {
-        const i = part.indexOf("=");
-        return {
-          name: part.slice(0, i),
-          value: part.slice(i + 1),
-          url: stack.origin,
-          httpOnly: true,
-          sameSite: "Lax" as const,
-        };
+    await page.getByRole("link", { name: "Sign in to save roles", exact: true }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/account/?returnRole=${role}`);
+    await webExpect(
+      page.getByText("After signing in, you can return to the opening you selected.", {
+        exact: true,
       }),
-    );
+    ).toBeVisible();
+    await webExpect(
+      page.getByRole("link", { name: "Return to this role", exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("textbox", { name: "Email address", exact: true }).fill(member.email);
+    await page.getByRole("button", { name: "Send sign-in code", exact: true }).click();
+    const mailbox = new URL(stack.env.MAILPIT_URL);
+    expect(["127.0.0.1", "localhost"]).toContain(mailbox.hostname);
+    let code: string | undefined;
+    for (let attempt = 0; attempt < 30 && !code; attempt++) {
+      const messages = await (
+        await fetch(
+          `${mailbox.origin}/api/v1/search?query=${encodeURIComponent(`to:${member.email}`)}`,
+        )
+      ).json();
+      const found = messages.messages?.find((message: { To: { Address: string }[] }) =>
+        message.To.some((to) => to.Address === member.email),
+      );
+      if (found) {
+        const body = await (await fetch(`${mailbox.origin}/api/v1/message/${found.ID}`)).json();
+        code = `${body.Text || ""} ${body.HTML || ""}`.match(/\b\d{6}\b/)?.[0];
+      }
+      if (!code) await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    expect(code).toBeTruthy();
+    await page.getByRole("textbox", { name: "Sign-in code", exact: true }).fill(code!);
+    await page.getByRole("button", { name: "Verify and sign in", exact: true }).click();
+    const back = page.getByRole("link", { name: "Return to this role", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/roles/${role}/`);
+    const before = await stack.request("bookmarks?limit=50", member);
+    expect(before.status).toBe(200);
+    expect((await before.json()).data).toEqual([]);
+    await back.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/roles/${role}/`);
     await page.getByRole("button", { name: "Save role", exact: true }).click();
     await webExpect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
-    const response = await stack.request("bookmarks?limit=50", admin);
+    const response = await stack.request("bookmarks?limit=50", member);
     expect(response.status).toBe(200);
     expect((await response.json()).data.some((b: { jobId: string }) => b.jobId === role)).toBe(
       true,

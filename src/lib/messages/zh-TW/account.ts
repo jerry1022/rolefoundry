@@ -31,6 +31,10 @@ export const account = {
   "Sign-in code": "登入驗證碼",
   "Verify and sign in": "驗證並登入",
   "You are signed in.": "你已登入。",
+  "Return to this role": "返回這個職缺",
+  "Return to the opening to save it or continue preparing.": "回到職缺即可收藏或繼續準備。",
+  "After signing in, you can return to the opening you selected.":
+    "登入後，可以回到剛才選擇的職缺。",
   "Signed in as a {role}": "已登入，身分為{role}",
   admin: "管理員",
   member: "成員",

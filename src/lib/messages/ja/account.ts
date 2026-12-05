@@ -25,6 +25,11 @@ export const account = {
   "Sign-in code": "ログインコード",
   "Verify and sign in": "確認してログイン",
   "You are signed in.": "ログインしました。",
+  "Return to this role": "この求人に戻る",
+  "Return to the opening to save it or continue preparing.":
+    "求人に戻って保存するか、準備を続けられます。",
+  "After signing in, you can return to the opening you selected.":
+    "ログイン後、選択した求人に戻れます。",
   "Signed in as a {role}": "{role}としてログイン中",
   admin: "管理者",
   member: "メンバー",

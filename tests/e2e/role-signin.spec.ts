@@ -1,0 +1,72 @@
+import { test, expect } from "@playwright/test";
+
+test.skip(
+  process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true" ||
+    process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true",
+  "Requires both live identity and public catalog UI; transports are local fixtures.",
+);
+test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
+const id = "00000000-0000-4000-8000-0000000000a1";
+test("keeps role return explicit, localized and synchronized with URL and sign-out", async ({
+  page,
+}) => {
+  let signedIn = true;
+  const writes: string[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request(),
+      path = new URL(request.url()).pathname.replace(/\/$/, "");
+    if (request.method() !== "GET") writes.push(path);
+    if (path === "/api/v1/identity/signout") {
+      signedIn = false;
+      await route.fulfill({ json: { data: {} } });
+    } else if (path === "/api/v1/identity/session")
+      await route.fulfill(
+        signedIn
+          ? { json: { data: { userId: id, role: "member" } } }
+          : { status: 401, json: { error: { message: "Sign in to continue." } } },
+      );
+    else if (/\/identity\/(policies|consents|usage)$/.test(path))
+      await route.fulfill({ json: { data: [] } });
+    else await route.fulfill({ status: 401, json: { error: { message: "Sign in to continue." } } });
+  });
+  await page.goto(`/account/?returnRole=${id}`);
+  for (const [language, label] of [
+    ["EN English", "Return to this role"],
+    ["中文 繁體中文", "返回這個職缺"],
+    ["日本語 日本語", "この求人に戻る"],
+  ]) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.getByRole("link", { name: label, exact: true })).toHaveAttribute(
+      "href",
+      `/roles/${id}/`,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  expect(writes).toEqual([]);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const back = page.getByRole("link", { name: "Return to this role", exact: true });
+  const other = "00000000-0000-4000-8000-0000000000b2";
+  await page.evaluate((id) => history.pushState(null, "", `?returnRole=${id}`), other);
+  await expect(back).toHaveAttribute("href", `/roles/${other}/`);
+  for (const search of [
+    "",
+    "?returnRole=https%3A%2F%2Fexternal.invalid",
+    `?returnRole=${id}&returnRole=${other}`,
+  ]) {
+    await page.evaluate((query) => history.replaceState(null, "", "/account/" + query), search);
+    await expect(back).toHaveCount(0);
+  }
+  await page.evaluate((id) => history.replaceState(null, "", `?returnRole=${id}`), id);
+  await expect(back).toHaveAttribute("href", `/roles/${id}/`);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(back).toHaveCount(0);
+  await expect(
+    page.getByText("After signing in, you can return to the opening you selected.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(writes).toEqual(["/api/v1/identity/signout"]);
+  expect(new URL(page.url()).pathname).toBe("/account/");
+});

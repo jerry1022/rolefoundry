@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   DeletionRequestEntry,
@@ -12,6 +13,7 @@ import { IdentityAdministration } from "./identity/administration";
 import { createIdentityAdminClient } from "@/modules/identity/adapters/admin-client";
 import { createAccessRequestClient } from "@/modules/identity/adapters/access-requests-client";
 import { z } from "zod";
+import { roleReturnHref } from "@/modules/jobs/role-signin";
 import { msg, useI18n } from "@/lib/i18n";
 import { CheckCircle2, LogOut, Mail, ShieldCheck } from "lucide-react";
 import {
@@ -70,6 +72,27 @@ async function request(path: string, method = "GET", data?: unknown) {
 type Policy = z.infer<typeof policySchema>;
 type Consent = z.infer<typeof consentSchema>;
 type Usage = z.infer<typeof usageSchema>;
+
+function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
+  const search = useSearchParams();
+  const href = roleReturnHref(search.toString());
+  const { t } = useI18n();
+  if (!href) return null;
+  return (
+    <div className="notice">
+      {signedIn ? (
+        <>
+          <Link className="text-link" prefetch={false} href={href}>
+            {t("Return to this role")}
+          </Link>{" "}
+          {t("Return to the opening to save it or continue preparing.")}
+        </>
+      ) : (
+        t("After signing in, you can return to the opening you selected.")
+      )}
+    </div>
+  );
+}
 
 export function AccountScreen() {
   const { t } = useI18n();
@@ -193,6 +216,11 @@ export function AccountScreen() {
             <div className="notice" role="status">
               {message}
             </div>
+          )}
+          {!loading && !deletionReceipt && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+            <Suspense fallback={null}>
+              <RoleReturnNotice signedIn={actor !== null} />
+            </Suspense>
           )}
           {loading ? (
             <section className="panel" aria-live="polite">
