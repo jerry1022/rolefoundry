@@ -37,6 +37,8 @@ const fieldLabels: Record<RadarField, string> = {
   experience: msg("Experience"),
   salary: msg("Salary"),
   source: msg("Source verified in the past 7 days"),
+  "salary-disclosure": msg("Salary disclosed"),
+  "work-authorization": msg("Work authorization details stated"),
 };
 function preferenceKey({ workplaces, levels, ...fields }: RadarPreferences) {
   return JSON.stringify({
@@ -217,6 +219,8 @@ export function RadarScreen({
       location: search.location ?? "",
       levels: search.level ? [search.level] : [],
       recentValidation: search.freshness === "recent-validation" ? true : undefined,
+      salaryDisclosed: search.salaryDisclosure === "stated" ? true : undefined,
+      workAuthorizationStated: search.workAuthorizationDisclosure === "stated" ? true : undefined,
     });
     if (!next.success) {
       setError(msg("Check the radar fields and try again."));
@@ -554,6 +558,21 @@ export function RadarScreen({
           />
           {t("Source verified in the past 7 days")}
         </label>
+        {(
+          [
+            ["salaryDisclosed", fieldLabels["salary-disclosure"]],
+            ["workAuthorizationStated", fieldLabels["work-authorization"]],
+          ] as const
+        ).map(([field, label]) => (
+          <label className="preparation-check" key={field}>
+            <input
+              type="checkbox"
+              checked={!!draft[field]}
+              onChange={(e) => edit({ [field]: e.target.checked ? true : undefined })}
+            />
+            {t(label)}
+          </label>
+        ))}
         <label className="preparation-check">
           <input
             type="checkbox"
@@ -672,10 +691,11 @@ export function RadarScreen({
                     </li>
                   ))}
                 </ul>
-                <p>
-                  {t("Work authorization")}:{" "}
-                  {job.conditions.workAuthorization || t("Unknown / not supplied")}
-                </p>
+                {!job.conditions.workAuthorization?.trim() && (
+                  <p>
+                    {t("Work authorization")} · {t("Unknown / not supplied")}
+                  </p>
+                )}
                 <Link href={`/matches/?job=${job.id}`}>{t("Compare with my evidence")}</Link>
               </div>
             </div>

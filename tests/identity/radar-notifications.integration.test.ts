@@ -45,7 +45,12 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   });
   expect(source.status).toBe(201);
   sourceId = (await source.json()).data.id;
-  const publish = async (suffix: string, location = "Taipei, Taiwan", checked = true) => {
+  const publish = async (
+    suffix: string,
+    location = "Taipei, Taiwan",
+    checked = true,
+    disclose = true,
+  ) => {
     const create = await stack.request("admin/catalog/jobs", admin, "POST", {
       job: {
         canonicalKey: `${company}-${suffix}`,
@@ -60,7 +65,11 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
         summary: "Authored test only",
         responsibilities: [],
         requirements: [{ text: "Maintain test coverage", priority: "mandatory", skills: [] }],
-        conditions: { workAuthorization: null, education: null, experienceYears: 2 },
+        conditions: {
+          workAuthorization: disclose ? "Applicants must hold local work authorization." : null,
+          education: null,
+          experienceYears: 2,
+        },
         expiresAt: null,
       },
       source: { sourceId, externalId: suffix, url: `https://jobs.test.invalid/alerts/${suffix}` },
@@ -102,6 +111,8 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
         includeUnknown: false,
         minimumSalary: 70000,
         recentValidation: true,
+        salaryDisclosed: true,
+        workAuthorizationStated: true,
       },
     });
     expect(response.status).toBe(200);
@@ -173,6 +184,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
 
   const otherLocation = await publish("location-conflict", "United States");
   const missingValidation = await publish("unvalidated", "Taipei, Taiwan", false);
+  const missingDisclosure = await publish("undisclosed", "Taipei, Taiwan", true, false);
   const matched = await publish("matching");
   const rpc = async (fn: string, args = {}) => {
     const { data, error } = await stack.privileged.rpc(fn, args);
@@ -191,10 +203,19 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
     });
     return matches;
   };
+  const mixed = radarDigestSnapshot.parse(await rpc("notification_radar_snapshot"));
+  const mixedOwner = mixed.owners.find(({ ownerId }) => ownerId === owner.id)!;
+  const newerSearch = mixedOwner.searches.find(({ id }) => id === first.id)!;
+  newerSearch.preferences = { futureFilter: true };
+  expect(
+    radarDigestMatches(mixed).find(({ ownerId }) => ownerId === owner.id)?.matches,
+  ).toMatchObject([{ jobId: matched, searches: [{ id: duplicate.id }] }]);
   const matches = await scan();
   expect(matches.map(({ jobId }) => jobId)).toEqual([matched]);
   expect(matches[0].searches.map(({ id }) => id).sort()).toEqual([first.id, duplicate.id].sort());
-  expect([earlier, otherLocation, missingValidation]).not.toContain(matches[0].jobId);
+  expect([earlier, otherLocation, missingValidation, missingDisclosure]).not.toContain(
+    matches[0].jobId,
+  );
   expect(await rpc("notification_prepare")).toBeGreaterThanOrEqual(1);
   expect(await rpc("notification_claim")).toBeNull();
   const claim = await rpc("notification_claim_supported", { p_radar: true });

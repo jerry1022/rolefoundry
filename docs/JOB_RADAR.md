@@ -39,6 +39,11 @@ is a match; an upper bound below it is a conflict. Overlapping ranges, absent lo
 different currencies and different periods remain unknown. No currency or period conversion
 is performed. Users can include or exclude unknown filter fields.
 
+**Salary disclosed** requires at least one posted bound, independent of the minimum-salary filter.
+**Work authorization details stated** requires nonblank employer terms, including explicit
+restrictions. Both options carry over from the catalog and apply to named-search alerts.
+Apply `20261205190000_job_disclosure_filters.sql` for the public and private filters.
+
 `GET/PATCH /api/v1/outcomes/radar/` uses genuine owner identity, same-origin protection,
 strict bounded input and private no-store responses. RPCs derive ownership from identity,
 serialize changes with the existing private application lock, and reject stale revisions.

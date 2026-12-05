@@ -51,6 +51,8 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         lastId: z.uuid().nullable(),
         sort: z.enum(["catalog", "newest"]).optional(),
         freshness: z.literal("recent-validation").nullish(),
+        salaryDisclosure: z.literal("stated").nullish(),
+        workAuthorizationDisclosure: z.literal("stated").nullish(),
         revision,
         counts: z.record(z.string(), z.number().int().nonnegative()),
       })
@@ -73,6 +75,16 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         "RF_UNAVAILABLE",
         503,
         "Recent source validation is temporarily unavailable.",
+      );
+    if (
+      (filters.salaryDisclosure && result.salaryDisclosure !== filters.salaryDisclosure) ||
+      (filters.workAuthorizationDisclosure &&
+        result.workAuthorizationDisclosure !== filters.workAuthorizationDisclosure)
+    )
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "The job disclosure filters are temporarily unavailable.",
       );
     return catalogPageSchema.parse({
       data: result.data,

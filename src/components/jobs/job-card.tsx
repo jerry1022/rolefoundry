@@ -92,6 +92,11 @@ export function JobCard({
           ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
           : t("Salary undisclosed")}
       </p>
+      {!!job.conditions.workAuthorization?.trim() && (
+        <p className="muted">
+          <strong>{t("Work authorization")}</strong> · {job.conditions.workAuthorization}
+        </p>
+      )}
       {Number.isFinite(addedAt) && (
         <p className="muted">
           <time dateTime={job.publishedAt}>

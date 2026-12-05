@@ -17,7 +17,7 @@ export const radarDigestSnapshot = z.object({
         revision: z.number().int().positive(),
         seen: z.array(z.uuid()),
         searches: z
-          .array(searchProof.extend({ preferences: radarPreferencesSchema }))
+          .array(searchProof.extend({ preferences: z.unknown() }))
           .min(1)
           .max(8),
       }),
@@ -44,12 +44,14 @@ export function radarDigestMatches(snapshot: z.infer<typeof radarDigestSnapshot>
       .map(({ job }) => job)
       .filter(({ id }) => !alreadyDelivered.has(id));
     for (const { preferences, ...proof } of searches) {
+      const rules = radarPreferencesSchema.safeParse(preferences);
+      if (!rules.success) continue;
       const since = Date.parse(proof.since);
       const eligible = available.filter((job) => {
         const posted = Date.parse(job.publishedAt);
         return posted >= since && posted <= now;
       });
-      for (const { job } of shortlistJobs(eligible, preferences, now)) {
+      for (const { job } of shortlistJobs(eligible, rules.data, now)) {
         const current = matches.get(job.id);
         if (current) current.searches.push(proof);
         else

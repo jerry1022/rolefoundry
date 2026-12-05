@@ -34,6 +34,8 @@ export async function catalogHttp(
               "level",
               "sort",
               "freshness",
+              "salaryDisclosure",
+              "workAuthorizationDisclosure",
               "limit",
               "cursor",
             ]),
