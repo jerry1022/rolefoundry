@@ -90,7 +90,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   const { t, locale } = useI18n();
   const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
     [trackedRole, setTrackedRole] = useState<TrackedPreparation | null>(null),
-    [externalOfferHidden, setExternalOfferHidden] = useState(false),
+    [hiddenExternalId, setHiddenExternalId] = useState<string | null>(null),
     [roleNotice, setRoleNotice] = useState("");
   const [letterNotice, setLetterNotice] = useState("");
   const [portable, setPortable] = useState<PortableDraft | null>(null),
@@ -167,6 +167,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     previewBaseline.current = { letter: "", checked: [] };
     transferEpoch.current++;
     setTrackedRole(null);
+    setHiddenExternalId(null);
     setRoleNotice("");
     setPortable(null);
     setTransferError("");
@@ -273,10 +274,6 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       ),
     );
   }
-  const trackedRoleChanged = useCallback((next: TrackedPreparation | null) => {
-    setTrackedRole(next);
-    setExternalOfferHidden(false);
-  }, []);
   const ownedTrackedRole =
     ready && trackedRole?.status === "ready" && trackedRole.ownerId === owner.current
       ? trackedRole
@@ -284,7 +281,10 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   const trackedApplication = ownedTrackedRole?.id;
   const trackedResume = ownedTrackedRole?.resume;
   const linkedExternal =
-    trackedRole?.kind === "external" && !externalOfferHidden ? trackedRole : null;
+    trackedRole?.kind === "external" &&
+    (trackedRole.status !== "ready" || trackedRole.id !== hiddenExternalId)
+      ? trackedRole
+      : null;
   function useExternalRole() {
     if (
       linkedExternal?.status !== "ready" ||
@@ -300,7 +300,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       resumeVersionId: null,
       locale,
     });
-    setExternalOfferHidden(true);
+    setHiddenExternalId(linkedExternal.id);
     setRoleNotice(msg("Title and company copied. Paste the job description to continue."));
   }
   function resetForTarget(next: PacketInput) {
@@ -584,7 +584,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           applications={applications}
           ownerId={ready ? owner.current : null}
           unavailable={!ready && (guest || Boolean(error))}
-          onChange={trackedRoleChanged}
+          onChange={setTrackedRole}
         />
       </Suspense>
       {linkedExternal && (
@@ -606,7 +606,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 <button
                   className="button secondary"
                   disabled={busy}
-                  onClick={() => setExternalOfferHidden(true)}
+                  onClick={() => setHiddenExternalId(linkedExternal.id)}
                 >
                   {t("Cancel")}
                 </button>
@@ -766,6 +766,19 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 ))}
             </select>
           </label>
+          {ownedTrackedRole?.workSampleUrl && (
+            <p>
+              <a
+                className="text-link"
+                href={ownedTrackedRole.workSampleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Open saved work sample")}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </a>
+            </p>
+          )}
           {choices.nextCursor && (
             <button
               className="button secondary"

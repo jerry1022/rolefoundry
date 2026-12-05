@@ -1440,6 +1440,7 @@ it("offers private external-role details for explicit preparation only to the re
   const record = await edit(initial, {
     note: "Private tracker note excluded from preparation",
     resumeVersionId: versionId,
+    workSampleUrl: "https://work.example.test/external-preparation",
   });
   const browser = await chromium.launch();
   const context = await browserContext(browser, owner);
@@ -1476,6 +1477,9 @@ it("offers private external-role details for explicit preparation only to the re
       versions.locator('optgroup[label="Resume selected in tracker"]').locator("option"),
     ).toHaveAttribute("value", versionId);
     await webExpect(versions.locator(`option[value="${versionId}"]`)).toHaveCount(1);
+    const sample = page.getByRole("link", { name: /^Open saved work sample/ });
+    await webExpect(sample).toHaveAttribute("href", record.workSampleUrl!);
+    await webExpect(sample).toHaveAttribute("rel", "noopener noreferrer");
     const loadedVersion = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname.replace(/\/$/, "") ===
@@ -1507,6 +1511,9 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(
       unauthorized.locator('optgroup[label="Resume selected in tracker"]'),
     ).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: /^Open saved work sample/ }),
+    ).toHaveCount(0);
     const mismatch = await context.newPage();
     const lookup = mismatch.waitForResponse(
       (response) =>
@@ -1526,7 +1533,20 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(
       mismatch.getByRole("link", { name: "Back to tracked application", exact: true }),
     ).toHaveCount(0);
+    await webExpect(mismatch.getByRole("link", { name: /^Open saved work sample/ })).toHaveCount(0);
     await mismatch.close();
+    const updated = await edit(record, { workSampleUrl: "https://work.example.test/updated" });
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(sample).toHaveAttribute("href", updated.workSampleUrl!);
+    await webExpect(useRole).toHaveCount(0);
+    await webExpect(description).toHaveValue("");
+    await description.fill("Prepare a technical demo and explain how you validated the result.");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download preparation", exact: true }).click();
+    const exported = await readFile(await (await downloading).path(), "utf8");
+    expect(exported).not.toContain(updated.workSampleUrl);
     await context.clearCookies();
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await webExpect(roleTitle).toHaveValue("");
@@ -1535,6 +1555,7 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(versions.locator('optgroup[label="Resume selected in tracker"]')).toHaveCount(
       0,
     );
+    await webExpect(sample).toHaveCount(0);
   } finally {
     await stranger.close();
     await context.close();
@@ -1861,6 +1882,11 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(savedSample).toHaveAttribute("href", sample);
     const saved = await find(app.id);
     expect(saved.workSampleUrl).toBe(sample);
+    await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
+    await webExpect(page.getByRole("link", { name: /^Open saved work sample/ })).toHaveAttribute(
+      "href",
+      sample,
+    );
     expect((await edit(saved, { note: "Legacy client edit" })).workSampleUrl).toBe(sample);
     const current = await find(app.id);
     expect(

@@ -6,24 +6,13 @@ import type { Application } from "@/modules/applications/model";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import { preparationApplicationId, preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 
+type TrackedPreparationRecord = Pick<Application, "ownerId" | "id" | "resume" | "workSampleUrl"> & {
+  status: "ready";
+};
 export type TrackedPreparation =
   | { kind: "external"; status: "loading" | "error" }
-  | {
-      kind: "external";
-      status: "ready";
-      ownerId: string;
-      id: string;
-      title: string;
-      company: string;
-      resume: Application["resume"];
-    }
-  | {
-      kind: "catalog";
-      status: "ready";
-      ownerId: string;
-      id: string;
-      resume: Application["resume"];
-    };
+  | (TrackedPreparationRecord & { kind: "external"; title: string; company: string })
+  | (TrackedPreparationRecord & { kind: "catalog" });
 
 export function TrackedPreparationRequest({
   applications,
@@ -49,40 +38,54 @@ export function TrackedPreparationRequest({
     }
     onChange(external ? { kind: "external", status: "loading" } : null);
     if (!ownerId) return;
-    let cancelled = false;
-    void applications
-      .find(id)
-      .then((record) => {
-        if (cancelled) return;
-        if (record.ownerId !== ownerId || record.id !== id) {
-          onChange(error);
-          return;
-        }
-        if (external && record.targetKind === "external" && record.stage !== "Closed") {
-          onChange({
-            kind: "external",
-            status: "ready",
-            ownerId,
-            id,
-            title: record.title,
-            company: record.company,
+    const applicationId = id;
+    let generation = 0;
+    function lookup() {
+      const stamp = ++generation;
+      if (document.hidden) return;
+      void applications
+        .find(applicationId)
+        .then((record) => {
+          if (stamp !== generation) return;
+          if (record.ownerId !== ownerId || record.id !== applicationId) {
+            onChange(error);
+            return;
+          }
+          const context = {
+            status: "ready" as const,
+            ownerId: record.ownerId,
+            id: record.id,
             resume: record.resume,
-          });
-        } else if (
-          catalogTarget &&
-          record.targetKind === "catalog" &&
-          record.jobId === catalogTarget.jobId
-        ) {
-          onChange({ kind: "catalog", status: "ready", ownerId, id, resume: record.resume });
-        } else {
-          onChange(error);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) onChange(error);
-      });
+            workSampleUrl: record.workSampleUrl,
+          };
+          if (external && record.targetKind === "external" && record.stage !== "Closed") {
+            onChange({
+              ...context,
+              kind: "external",
+              title: record.title,
+              company: record.company,
+            });
+          } else if (
+            catalogTarget &&
+            record.targetKind === "catalog" &&
+            record.jobId === catalogTarget.jobId
+          ) {
+            onChange({ ...context, kind: "catalog" });
+          } else {
+            onChange(error);
+          }
+        })
+        .catch(() => {
+          if (stamp === generation) onChange(error);
+        });
+    }
+    lookup();
+    window.addEventListener("focus", lookup);
+    document.addEventListener("visibilitychange", lookup);
     return () => {
-      cancelled = true;
+      generation++;
+      window.removeEventListener("focus", lookup);
+      document.removeEventListener("visibilitychange", lookup);
     };
   }, [applications, ownerId, unavailable, search, onChange]);
   return null;
