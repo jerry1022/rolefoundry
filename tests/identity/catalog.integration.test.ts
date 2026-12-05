@@ -408,22 +408,34 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
   it("compares selected public roles without rankings, private reads or inferred salary facts", async () => {
-    const one = await published({
-      title: `${prefix} comparison-one`,
-      location: "Singapore",
-      salary: { min: 80000, max: 120000, currency: "USD", interval: "year" },
-      conditions: { workAuthorization: null, education: null, experienceYears: 2 },
-    });
-    const two = await published({
-      title: `${prefix} comparison-two`,
-      location: "Tokyo",
-      salary: { min: 500000, max: null, currency: "JPY", interval: "month" },
-    });
+    const checkedSource = await source(publicationFields, false);
+    const uncheckedSource = await source(publicationFields, false);
+    const one = await published(
+      {
+        title: `${prefix} comparison-one`,
+        location: "Singapore",
+        salary: { min: 80000, max: 120000, currency: "USD", interval: "year" },
+        conditions: { workAuthorization: null, education: null, experienceYears: 2 },
+      },
+      checkedSource,
+    );
+    const two = await published(
+      {
+        title: `${prefix} comparison-two`,
+        location: "Tokyo",
+        salary: { min: 500000, max: null, currency: "JPY", interval: "month" },
+      },
+      uncheckedSource,
+    );
     const three = await published({
       title: `${prefix} comparison-three`,
       location: null,
       salary: null,
     });
+    await stack.sql.query("update public.job_sources set last_validated_at=$1 where job_id=$2", [
+      "2026-11-30T23:30:00Z",
+      one.id,
+    ]);
     const four = await published({ title: `${prefix} comparison-four` });
     const browser = await chromium.launch(),
       context = await browser.newContext({
@@ -431,6 +443,7 @@ describe("module 03 published catalog and private bookmarks", () => {
         reducedMotion: "reduce",
       }),
       page = await context.newPage();
+    page.setDefaultTimeout(7000);
     try {
       await page.goto(stack.origin + "/jobs/");
       await page.getByLabel("Search jobs", { exact: true }).fill(prefix);
@@ -467,13 +480,36 @@ describe("module 03 published catalog and private bookmarks", () => {
         page.getByText("JPY 500,000 – Unknown upper bound / month", { exact: true }),
       ).toBeVisible();
       await webExpect(page.getByText("Salary undisclosed", { exact: true })).toBeVisible();
+      const firstCard = page.locator(".role-comparison-grid > article").nth(0);
+      const secondCard = page.locator(".role-comparison-grid > article").nth(1);
+      const demoCard = page.locator(".role-comparison-grid > article").nth(2);
+      await webExpect(firstCard.locator(".comparison-source-check time")).toHaveAttribute(
+        "datetime",
+        /2026-11-30T23:30:00/,
+      );
+      await webExpect(firstCard.locator(".comparison-source-check")).toHaveText(
+        "Last successful validation: Nov 30, 2026 UTC.",
+      );
+      await webExpect(secondCard.locator(".comparison-source-check")).toHaveText(
+        "Last successful validation: Not yet independently validated.",
+      );
+      await webExpect(demoCard.locator(".comparison-source-check")).toHaveCount(0);
       await webExpect(page).toHaveTitle(/Compare published roles/);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      for (const language of ["中文 繁體中文", "日本語 日本語"]) {
+      for (const [language, themes] of [
+        ["EN English", ["Light theme", "Dark theme"]],
+        ["中文 繁體中文", ["淺色主題", "深色主題"]],
+        ["日本語 日本語", ["ライトテーマ", "ダークテーマ"]],
+      ] as const) {
         await page.getByRole("button", { name: language, exact: true }).click();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-          true,
-        );
+        await webExpect(firstCard.locator(".comparison-source-check")).toContainText("UTC");
+        for (const theme of themes) {
+          await page.getByRole("button", { name: theme, exact: true }).click();
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          ).toBe(true);
+          expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
       }
       await page.screenshot({ path: ".local/role-comparison-mobile.png", fullPage: true });
       expect(privateReads).toEqual([]);

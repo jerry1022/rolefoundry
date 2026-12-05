@@ -6,7 +6,7 @@ import { levelLabels } from "./job-card";
 import type { ComparisonEntry } from "@/modules/jobs/comparison";
 import "./role-comparison.css";
 export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   return (
     <div className="role-comparison">
       <PageHeading
@@ -67,6 +67,25 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
                 )}
                 {entry.job.sources.some((s) => s.freshness === "uncertain") && (
                   <p className="pill">{t("Freshness uncertain")}</p>
+                )}
+                {entry.job.sources.some((source) => !source.isDemo) && (
+                  <p className="muted comparison-source-check">
+                    {entry.job.lastValidatedAt ? (
+                      <time dateTime={entry.job.lastValidatedAt}>
+                        {t("Last successful validation: {date}.", {
+                          date:
+                            new Intl.DateTimeFormat(locale, {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                              timeZone: "UTC",
+                            }).format(Date.parse(entry.job.lastValidatedAt)) + " UTC",
+                        })}
+                      </time>
+                    ) : (
+                      t("Last successful validation: Not yet independently validated.")
+                    )}
+                  </p>
                 )}
                 <dl>
                   <div>
