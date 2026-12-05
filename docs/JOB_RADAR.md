@@ -6,7 +6,7 @@ evidence comparison. Saving a filter never applies to a job or enables email.
 
 Keep up to eight named searches for different job targets. Save the current draft with a
 name, or choose an existing search and update it. Opening a named search previews its
-filters without replacing the saved active radar preferences. Each search is private and
+filters without replacing the saved active radar preferences or recording an active review. Each search is private and
 included in the owner's account archive. Deploy the schema in
 `20261205140000_named_radar_searches.sql` to enable named searches.
 

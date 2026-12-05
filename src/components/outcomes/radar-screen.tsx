@@ -294,11 +294,13 @@ export function RadarScreen({
       if (alive.current) setBusy(false);
     }
   }
-  const results = shortlistJobs(jobs, applied),
-    newCount = state?.lastReviewedAt
-      ? results.filter(({ job }) => Date.parse(job.publishedAt) > Date.parse(state.lastReviewedAt!))
-          .length
-      : null;
+  const results = shortlistJobs(jobs, applied);
+  const reviewingActive =
+    !!state?.preferences && preferenceKey(applied) === preferenceKey(state.preferences);
+  const lastReviewedAt = reviewingActive ? state?.lastReviewedAt : null;
+  const newCount = lastReviewedAt
+    ? results.filter(({ job }) => Date.parse(job.publishedAt) > Date.parse(lastReviewedAt)).length
+    : null;
   return (
     <div className="preparation-workspace radar-workspace">
       <PageHeading
@@ -580,7 +582,7 @@ export function RadarScreen({
         <div className="button-row">
           <button
             className="button secondary"
-            disabled={loading || !checkedAt || !state?.preferences || busy}
+            disabled={loading || !checkedAt || !reviewingActive || busy}
             onClick={() => void change("review")}
           >
             {t("Mark radar reviewed")}

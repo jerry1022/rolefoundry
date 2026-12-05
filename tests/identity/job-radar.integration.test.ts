@@ -413,6 +413,16 @@ it("keeps named radar searches owner-scoped, bounded and revision checked", asyn
 
 it("opens named search snapshots on mobile without replacing the active radar preferences", async () => {
   const member = await stack.member();
+  const active = { ...emptyRadarPreferences, query: "previous active search" };
+  expect(
+    (
+      await stack.request("outcomes/radar", member, "PATCH", {
+        operation: "save",
+        expectedRevision: 0,
+        preferences: active,
+      })
+    ).status,
+  ).toBe(200);
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
@@ -442,9 +452,11 @@ it("opens named search snapshots on mobile without replacing the active radar pr
       (await (await stack.request("outcomes/radar", member)).json()).data,
     );
     const id = saved.savedSearches![0].id;
-    expect(saved.preferences).toBeNull();
+    expect(saved.preferences).toEqual(active);
     await page.reload();
     await select.selectOption(id);
+    const markReviewed = page.getByRole("button", { name: "Mark radar reviewed", exact: true });
+    await webExpect(markReviewed).toBeEnabled();
     await query.fill("my other unsaved query");
     const open = page.getByRole("button", { name: "Open saved search", exact: true });
     const cancel = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
@@ -462,7 +474,8 @@ it("opens named search snapshots on mobile without replacing the active radar pr
       (await (await stack.request("outcomes/radar", member)).json()).data,
     );
     expect(afterOpen.revision).toBe(saved.revision);
-    expect(afterOpen.preferences).toBeNull();
+    expect(afterOpen.preferences).toEqual(active);
+    await webExpect(markReviewed).toBeDisabled();
     const remove = page.waitForEvent("dialog").then((dialog) => dialog.accept());
     await Promise.all([
       remove,
