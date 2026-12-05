@@ -3,7 +3,7 @@ export async function fakeVoice(page: Page, options: { unsupported?: boolean } =
   await page.addInitScript(({ unsupported }) => {
     let latest: Recorder | null = null;
     const fixture = {
-      mode: "ok" as "ok" | "denied" | "pending" | "constructor-error",
+      mode: "ok" as "ok" | "denied" | "pending" | "constructor-error" | "empty",
       requests: 0,
       started: 0,
       stopped: 0,
@@ -68,7 +68,9 @@ export async function fakeVoice(page: Page, options: { unsupported?: boolean } =
         this.state = "inactive";
         queueMicrotask(() => {
           this.ondataavailable?.({
-            data: new Blob(["authored voice protocol fixture"], { type: this.mimeType }),
+            data: new Blob(fixture.mode === "empty" ? [] : ["authored voice protocol fixture"], {
+              type: this.mimeType,
+            }),
           });
           this.onstop?.();
         });
@@ -108,8 +110,17 @@ export async function fakeVoice(page: Page, options: { unsupported?: boolean } =
 export async function nativeSyntheticVoice(page: Page) {
   await page.addInitScript(() => {
     const streams: MediaStream[] = [];
+    const cleanup: Array<() => void> = [];
+    let latestAudio: AudioContext | null = null;
     const fixture = {
       requests: 0,
+      encodedBytes: 0,
+      get audioTime() {
+        return latestAudio?.currentTime ?? 0;
+      },
+      get audioState() {
+        return latestAudio?.state ?? "not-started";
+      },
       get stopped() {
         return streams.filter((stream) =>
           stream.getTracks().every((track) => track.readyState === "ended"),
@@ -117,6 +128,20 @@ export async function nativeSyntheticVoice(page: Page) {
       },
     };
     Object.defineProperty(window, "__voiceFixture", { value: fixture });
+    // Observe the native encoder without replacing it. Release the Web Audio
+    // graph only after final dataavailable/stop, not while it is still flushing.
+    if (typeof MediaRecorder !== "undefined") {
+      const nativeStart = MediaRecorder.prototype.start;
+      MediaRecorder.prototype.start = function (timeslice?: number) {
+        this.addEventListener("dataavailable", (event) => {
+          fixture.encodedBytes += event.data.size;
+        });
+        this.addEventListener("stop", () => cleanup.splice(0).forEach((stop) => stop()), {
+          once: true,
+        });
+        return nativeStart.call(this, timeslice);
+      };
+    }
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: {
@@ -127,15 +152,13 @@ export async function nativeSyntheticVoice(page: Page) {
             destination = audio.createMediaStreamDestination();
           oscillator.connect(destination);
           oscillator.start();
+          latestAudio = audio;
           await audio.resume();
           streams.push(destination.stream);
-          const cleanup = setInterval(() => {
-            if (destination.stream.getTracks().every((track) => track.readyState === "ended")) {
-              clearInterval(cleanup);
-              oscillator.stop();
-              void audio.close();
-            }
-          }, 10);
+          cleanup.push(() => {
+            oscillator.stop();
+            void audio.close();
+          });
           return destination.stream;
         },
       },

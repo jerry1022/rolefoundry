@@ -52,6 +52,10 @@ test("native audio encodes and plays where supported, otherwise retains written 
   await expect
     .poll(async () => (await page.getByRole("timer").textContent())?.slice(0, 5))
     .not.toBe("00:00");
+  // Wall-clock UI duration does not prove the OS audio graph has delivered data.
+  // Stop only after the unchanged native encoder emits a real nonempty chunk.
+  await expect.poll(() => voiceMetric(page, "encodedBytes")).toBeGreaterThan(0);
+  expect(await voiceMetric(page, "audioTime")).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Stop recording", exact: true }).click();
   const audio = page.locator(".warmup-voice audio");
   await expect(audio).toBeVisible();
@@ -105,6 +109,24 @@ test("unsupported recording retains written practice", async ({ page }) => {
   ).toBeVisible();
   await page.locator("#warmup-action").fill("Supported written alternative.");
   expect(await voiceMetric(page, "requests")).toBe(0);
+});
+test("an empty native-style result keeps the written answer and explains retrying", async ({
+  page,
+}) => {
+  await fakeVoice(page);
+  await page.goto("/warmup/");
+  await voiceMode(page, "empty");
+  await page.locator("#warmup-action").fill("Keep this answer after an empty recording.");
+  await page.getByRole("button", { name: "Record my answer", exact: true }).click();
+  await page.getByRole("button", { name: "Stop recording", exact: true }).click();
+  await expect(
+    page.getByText("No audio was recorded. Your written answers are kept.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".warmup-voice audio")).toHaveCount(0);
+  await expect(page.locator("#warmup-action")).toHaveValue(
+    "Keep this answer after an empty recording.",
+  );
+  expect(await voiceMetric(page, "stopped")).toBe(1);
 });
 test("denied permission retains written practice", async ({ page }) => {
   await fakeVoice(page);
