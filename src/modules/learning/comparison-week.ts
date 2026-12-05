@@ -1,5 +1,6 @@
 import type { LearningCourse } from "./model";
 import { coursePracticeHref } from "./course-links";
+import { courseLessons, matchingCourseLesson } from "./course-lessons";
 
 export const comparisonWeekBudgets = [30, 60, 90] as const;
 export type ComparisonWeekBudget = (typeof comparisonWeekBudgets)[number];
@@ -8,6 +9,7 @@ export type ComparisonStudyTopic = {
   label: string;
   practiceHref: string;
   course?: LearningCourse;
+  courseTopic?: string;
 };
 
 /** Follow the role coverage order. Keep a half-session for hands-on work. */
@@ -22,13 +24,23 @@ export function planComparisonWeek(
     const minutes = perTopic + Number(i < budget % selected.length);
     const course = topic.course && !studied.has(topic.course.id) ? topic.course : undefined;
     const duration = course?.officialMinutes ?? course?.editorialMinutes;
-    const studyMinutes = course ? Math.min(duration ?? Infinity, Math.floor(minutes / 2)) : 0;
+    const studyBudget = Math.floor(minutes / 2);
+    const chapter = course && matchingCourseLesson(course.url, topic.skill);
+    const lesson =
+      chapter && courseLessons[chapter].minutes <= studyBudget ? courseLessons[chapter] : undefined;
+    const studyMinutes =
+      lesson?.minutes ?? (course ? Math.min(duration ?? Infinity, studyBudget) : 0);
     if (course) studied.add(course.id);
     return {
       ...topic,
       course,
+      ...(lesson ? { lesson } : {}),
       practiceHref: course
-        ? coursePracticeHref(topic.practiceHref, course, topic.skill)
+        ? coursePracticeHref(
+            topic.practiceHref,
+            course,
+            topic.courseTopic ? { topic: topic.courseTopic } : topic.skill,
+          )
         : topic.practiceHref,
       studyMinutes,
       practiceMinutes: minutes - studyMinutes,

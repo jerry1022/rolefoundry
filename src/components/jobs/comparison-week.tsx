@@ -1,5 +1,6 @@
 "use client";
 
+import "./study-week.css";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
@@ -11,12 +12,14 @@ import {
 } from "@/modules/learning/comparison-week";
 import { localizedCourseText } from "@/modules/learning/model";
 
-export function ComparisonWeek({
+export function WeeklyStudyPlan({
   topics,
   loading,
+  interviewHref,
 }: {
   topics: ComparisonStudyTopic[];
   loading: boolean;
+  interviewHref?: string;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
@@ -39,11 +42,13 @@ export function ComparisonWeek({
       timeLabel(budget),
       "",
       ...plan.flatMap(
-        ({ label, course, studyMinutes, partialCourse, practiceMinutes, practiceHref }) => [
+        ({ label, course, lesson, studyMinutes, partialCourse, practiceMinutes, practiceHref }) => [
           label,
           ...(course
             ? [
-                studyLabel(partialCourse, studyMinutes),
+                lesson
+                  ? `${timeLabel(studyMinutes)} · ${lesson.title}`
+                  : studyLabel(partialCourse, studyMinutes),
                 course.title,
                 course.url,
                 localizedCourseText(course, locale).practicePrompt,
@@ -58,6 +63,15 @@ export function ComparisonWeek({
           "",
         ],
       ),
+      ...(interviewHref
+        ? [
+            t("Mock interview for this role"),
+            new URL(
+              `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${interviewHref}`,
+              window.location.origin,
+            ).href,
+          ]
+        : []),
     ];
     const url = URL.createObjectURL(
       new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }),
@@ -97,16 +111,23 @@ export function ComparisonWeek({
             skill,
             label,
             course,
+            lesson,
             studyMinutes,
             partialCourse,
             practiceMinutes,
             practiceHref,
           }) => (
-            <li key={skill}>
+            <li key={`${skill}:${practiceHref}`}>
               <h2>{label}</h2>
               {course && (
                 <p>
-                  {studyLabel(partialCourse, studyMinutes)}
+                  {lesson ? (
+                    <>
+                      <span lang="en">{lesson.title}</span> · {timeLabel(studyMinutes)}
+                    </>
+                  ) : (
+                    studyLabel(partialCourse, studyMinutes)
+                  )}
                   {" · "}
                   <a
                     className="text-link"
@@ -131,9 +152,16 @@ export function ComparisonWeek({
         )}
       </ol>
       <p className="muted">{takeaway}</p>
-      <button className="button secondary" type="button" disabled={loading} onClick={download}>
-        {t("Download this week’s plan")}
-      </button>
+      <div className="comparison-week-controls">
+        <button className="button secondary" type="button" disabled={loading} onClick={download}>
+          {t("Download this week’s plan")}
+        </button>
+        {interviewHref && (
+          <Link className="text-link" href={interviewHref} prefetch={false}>
+            {t("Mock interview for this role")}
+          </Link>
+        )}
+      </div>
     </details>
   );
 }

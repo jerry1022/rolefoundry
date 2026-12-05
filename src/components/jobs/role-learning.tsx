@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
+import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { coursePracticeHref } from "@/modules/learning/course-links";
 import { localizedCourseText } from "@/modules/learning/model";
 import {
@@ -14,6 +15,7 @@ import {
   roleSkillTopics,
 } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import { WeeklyStudyPlan } from "./comparison-week";
 
 const catalog = createCourseClient();
 type Resources = {
@@ -49,6 +51,41 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
       course ? [{ key, requirementIndex, course }] : [],
     ) ?? [];
   const namedCourseIds = new Set(namedCourses.map(({ course }) => course.id));
+  const practiceHrefFor = (index: number) =>
+    `/warmup/?${new URLSearchParams({ job: job.id, version: job.versionId, requirement: String(index) })}`;
+  const skillLabelFor = (skill: string, index: number) => {
+    const { skillLabels, skillLabelsZhTw } = job.requirements[index];
+    return skillLabel(skill, labelsForLocale(locale, { en: skillLabels, zhTw: skillLabelsZhTw }));
+  };
+  const weeklyTopics = new Map<number, ComparisonStudyTopic>();
+  for (const { skill, requirementIndex: index } of topics) {
+    if (weeklyTopics.has(index)) continue;
+    weeklyTopics.set(index, {
+      skill,
+      label: skillLabelFor(skill, index),
+      practiceHref: practiceHrefFor(index),
+      course: results?.bySkill.find((entry) => entry.skill === skill)?.courses[0],
+    });
+  }
+  for (const { topic, requirementIndex: index } of namedTopics) {
+    const generic = weeklyTopics.get(index);
+    const matched = namedCourses.find(({ key }) => key === topic.key);
+    if (generic && (!matched || generic.courseTopic)) continue;
+    weeklyTopics.set(index, {
+      skill: topic.key === "advanced-retrieval" ? "rag" : (generic?.skill ?? topic.key),
+      label: topic.query,
+      practiceHref: practiceHrefFor(index),
+      course: matched?.course,
+      courseTopic: matched?.key,
+    });
+  }
+  const studyTopics = [...weeklyTopics.entries()]
+    .sort(
+      ([a], [b]) =>
+        Number(job.requirements[a].priority === "preferred") -
+          Number(job.requirements[b].priority === "preferred") || a - b,
+    )
+    .map(([, topic]) => topic);
   return (
     <details
       className="panel public-role-learning"
@@ -63,10 +100,19 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
         )}
       </p>
       {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
+      <WeeklyStudyPlan
+        topics={studyTopics}
+        loading={!results}
+        interviewHref={
+          process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true"
+            ? `/interviews/?job=${job.id}`
+            : undefined
+        }
+      />
       {namedCourses.map(({ key, requirementIndex, course }) => {
         const practice = localizedCourseText(course, locale);
         const requirement = job.requirements[requirementIndex];
-        const warmup = `/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`;
+        const warmup = practiceHrefFor(requirementIndex);
         return (
           <section className="role-learning-topic" key={key}>
             <h3>
@@ -97,17 +143,12 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
         </p>
       )}
       {topics.map(({ skill, requirementIndex }) => {
-        const requirement = job.requirements[requirementIndex];
-        const labels = labelsForLocale(locale, {
-          en: requirement.skillLabels,
-          zhTw: requirement.skillLabelsZhTw,
-        });
-        const label = skillLabel(skill, labels);
+        const label = skillLabelFor(skill, requirementIndex);
         const result = results?.bySkill.find((entry) => entry.skill === skill);
         const courses = result?.courses.filter((course) => !namedCourseIds.has(course.id)) ?? [];
         const featured = courses[0];
         const practice = featured && localizedCourseText(featured, locale);
-        const practiceHref = `/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`;
+        const practiceHref = practiceHrefFor(requirementIndex);
         return (
           <section className="role-learning-topic" key={skill}>
             <h3>{label}</h3>

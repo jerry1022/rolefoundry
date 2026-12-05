@@ -3,7 +3,7 @@ import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
 import { publicCoursePracticeHref } from "@/modules/learning/course-links";
-import { courseLessons, matchingCourseLesson } from "@/modules/interview/course-lessons";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
   practiceUpdateSchema,
   type InterviewReport,

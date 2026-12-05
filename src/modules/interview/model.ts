@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { courseLessons } from "./course-lessons";
+import { courseLessons } from "../learning/course-lessons";
 export const interviewLocale = z.enum(["en", "zh-TW", "ja"]);
 export type InterviewLocale = z.infer<typeof interviewLocale>;
 export const questionIds = [

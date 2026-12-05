@@ -8,7 +8,7 @@ import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { localizedCourseText } from "@/modules/learning/model";
 import { loadRoleCourses } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
-import { ComparisonWeek } from "./comparison-week";
+import { WeeklyStudyPlan } from "./comparison-week";
 
 const catalog = createCourseClient();
 
@@ -68,7 +68,7 @@ export function ComparisonLearning({
       {open && skills.length > 0 && !results && (
         <p role="status">{t("Checking DeepLearning.AI courses…")}</p>
       )}
-      {topics.length > 0 && <ComparisonWeek topics={topics} loading={!results} />}
+      {topics.length > 0 && <WeeklyStudyPlan topics={topics} loading={!results} />}
       <div className="comparison-learning-grid">
         {topics.map(({ skill, label, roles, result, course, practiceHref }) => {
           const minutes = course?.officialMinutes ?? course?.editorialMinutes;

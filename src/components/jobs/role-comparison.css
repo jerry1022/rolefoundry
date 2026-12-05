@@ -34,33 +34,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.comparison-week {
-  margin-block: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.85rem;
-}
-.comparison-week-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 0.75rem;
-}
-.comparison-week-steps {
-  padding-inline-start: 1.5rem;
-  overflow-wrap: anywhere;
-}
-.comparison-week-steps li + li {
-  margin-top: 0.75rem;
-}
-.comparison-week-steps h2 {
-  font-size: 1rem;
-  margin-block: 0 0.25rem;
-}
-.comparison-week-steps p {
-  margin-block: 0.25rem;
-}
 .comparison-learning-roles {
   padding-left: 1.25rem;
 }

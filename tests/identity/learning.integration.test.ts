@@ -1977,6 +1977,22 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    const week = section.locator("details.comparison-week");
+    await week.getByText("This week’s study plan", { exact: true }).click();
+    await week.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(week.locator("li")).toHaveCount(1);
+    const weeklyPractice = week.getByRole("link", { name: "Practice this requirement" });
+    await webExpect(weeklyPractice).toHaveAttribute(
+      "href",
+      new RegExp(`requirement=0&course=${matching.id}&courseVersion=[a-f\\d-]+&skill=rag$`),
+    );
+    await webExpect(
+      week.getByRole("link", { name: "Mock interview for this role" }),
+    ).toHaveAttribute("href", `/interviews/?job=${role}`);
+    const studyDownload = page.waitForEvent("download");
+    await week.getByRole("button", { name: "Download this week’s plan" }).click();
+    expect((await studyDownload).suggestedFilename()).toBe("rolefoundry-weekly-study.txt");
+    await week.getByText("This week’s study plan", { exact: true }).click();
     const coursePractice = section.getByRole("link", {
       name: "Practice with this course · Authored matching RAG practice course",
       exact: true,

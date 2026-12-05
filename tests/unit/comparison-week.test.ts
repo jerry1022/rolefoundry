@@ -5,12 +5,14 @@ import type { LearningCourse } from "../../src/modules/learning/model";
 const longCourse = {
   id: "shared",
   versionId: "shared-published",
+  url: "https://www.deeplearning.ai/courses/example-course",
   officialMinutes: 45,
   editorialMinutes: null,
 } as LearningCourse;
 const shortCourse = {
   id: "short",
   versionId: "short-published",
+  url: "https://www.deeplearning.ai/courses/example-short-course",
   officialMinutes: null,
   editorialMinutes: 10,
 } as LearningCourse;
@@ -46,4 +48,21 @@ it("counts the same course once and preserves the total practice budget", () => 
     [10, 20, false],
   ]);
   expect(planComparisonWeek([], 60)).toEqual([]);
+});
+
+it("plans a verified chapter inside the time budget and keeps the named requirement match", () => {
+  const course = {
+    ...longCourse,
+    url: "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+  };
+  const plan = planComparisonWeek(
+    [{ ...topics[0], course, courseTopic: "advanced-retrieval" }],
+    30,
+  );
+  expect(plan[0]).toMatchObject({
+    lesson: { title: "Cross-encoder re-ranking", minutes: 6 },
+    studyMinutes: 6,
+    practiceMinutes: 24,
+    practiceHref: "/rag?course=shared&courseVersion=shared-published&topic=advanced-retrieval",
+  });
 });

@@ -11,7 +11,7 @@ import {
 } from "./model";
 import { sessionQuestions } from "./questions";
 import type { LearningCourse } from "../learning/model";
-import { courseLessons, matchingCourseLesson } from "./course-lessons";
+import { courseLessons, matchingCourseLesson } from "../learning/course-lessons";
 
 export const interviewTemplate = {
   purpose: "interview.report" as const,
