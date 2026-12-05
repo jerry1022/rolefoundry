@@ -336,10 +336,11 @@ describe("module 03 published catalog and private bookmarks", () => {
   });
 
   it("shows employer observations on saved and tracked roles without changing application history", async () => {
+    const member = await stack.member();
     const title = "Tracked employer observation opening";
     const job = await published({ title }, await source(publicationFields, false));
     const original = ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
-    expect((await stack.request(`bookmarks/${job.id}`, owner, "PUT", {})).status).toBe(200);
+    expect((await stack.request(`bookmarks/${job.id}`, member, "PUT", {})).status).toBe(200);
     const tracking = await stack.request(
       "applications",
       owner,
@@ -354,7 +355,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(record.sources[0].employerCheck).toBeUndefined();
     const endpoint = `applications/${record.id}`;
     const bookmark = async () => {
-      const result = await stack.request("bookmarks", owner);
+      const result = await stack.request("bookmarks", member);
       expect(result.status).toBe(200);
       return (await result.json()).data.find((item: { jobId: string }) => item.jobId === job.id);
     };
@@ -386,7 +387,7 @@ describe("module 03 published catalog and private bookmarks", () => {
 
     const watched = await bookmark();
     const latest = applicationSchema.parse(
-      (await (await stack.request(endpoint, owner)).json()).data,
+      (await (await stack.request(endpoint, member)).json()).data,
     );
     expect(watched.employerCheck).toEqual(latest.sources[0].employerCheck);
     expect(latest.sources[0].employerCheck).toEqual({
@@ -413,7 +414,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     try {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       await context.addCookies(
-        owner.cookie
+        member.cookie
           .split("; ")
           .filter(Boolean)
           .map((entry) => {
@@ -461,7 +462,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(await bookmark()).toMatchObject({ title, available: false });
     expect((await bookmark()).employerCheck).toBeUndefined();
     const archived = applicationSchema.parse(
-      (await (await stack.request(endpoint, owner)).json()).data,
+      (await (await stack.request(endpoint, member)).json()).data,
     );
     expect(archived).toMatchObject({
       title,
