@@ -17,8 +17,10 @@ import {
   courseFiltersFromSearch,
   courseJobLocationFromSearch,
   courseJobLocationKey,
+  courseWorkSampleHref,
   publicCoursePracticeHref,
 } from "@/modules/learning/course-links";
+import { courseWorkSample } from "@/modules/learning/course-work-samples";
 import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
@@ -129,9 +131,9 @@ export function CourseCatalog({
     <section className="section-block">
       <CourseCareerTracks
         ready={filterReady}
-        onChoose={(skill) => {
-          setSearch("");
-          changeFilters({ skill });
+        onChoose={(next) => {
+          setSearch(next.q ?? "");
+          changeFilters(next);
           resultsHeading.current?.focus();
         }}
       />
@@ -319,6 +321,8 @@ export function CourseCatalog({
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
           const reviewed = isReviewedDeepLearningCourse(course);
+          const workSample = courseWorkSample(course);
+          const practiceHref = publicCoursePracticeHref(course, jobLocation);
           const lessonId = reviewed
             ? course.skills
                 .map((skill) => matchingCourseLesson(course.url, skill))
@@ -403,12 +407,18 @@ export function CourseCatalog({
               </details>
               <div className="learning-actions">
                 {reviewed && (
+                  <Link className="button primary" href={practiceHref} prefetch={false}>
+                    {t("Practice with this course")}
+                    <span className="sr-only"> · {course.title}</span>
+                  </Link>
+                )}
+                {workSample && (
                   <Link
-                    className="button primary"
-                    href={publicCoursePracticeHref(course, jobLocation)}
+                    className="button secondary"
+                    href={courseWorkSampleHref(practiceHref)}
                     prefetch={false}
                   >
-                    {t("Practice with this course")}
+                    {t("Build an interview work sample")}
                     <span className="sr-only"> · {course.title}</span>
                   </Link>
                 )}

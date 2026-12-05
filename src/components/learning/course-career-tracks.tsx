@@ -1,4 +1,8 @@
 import { msg, useI18n } from "@/lib/i18n";
+import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import { courseLessons } from "@/modules/learning/course-lessons";
+import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
+import type { CourseQuery } from "@/modules/learning/model";
 
 const tracks = [
   {
@@ -36,7 +40,7 @@ export function CourseCareerTracks({
   onChoose,
   ready,
 }: {
-  onChoose: (skill: string) => void;
+  onChoose: (query: CourseQuery) => void;
   ready: boolean;
 }) {
   const { t } = useI18n();
@@ -60,7 +64,7 @@ export function CourseCareerTracks({
                     type="button"
                     className="button secondary"
                     disabled={!ready}
-                    onClick={() => onChoose(skill)}
+                    onClick={() => onChoose({ skill })}
                   >
                     {t(label)}
                   </button>
@@ -70,6 +74,23 @@ export function CourseCareerTracks({
           </article>
         ))}
       </div>
+      <h3>{t("Guided work samples")}</h3>
+      <ul className="learning-track-topics">
+        {(Object.keys(courseWorkSamples) as CourseWorkSample[]).map((id) => (
+          <li key={id}>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={!ready}
+              onClick={() =>
+                onChoose({ q: courseWorkSamples[id].search, skill: courseLessons[id].skill })
+              }
+            >
+              {t(workSampleCopy[id].title)}
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

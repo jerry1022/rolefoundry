@@ -11,7 +11,9 @@ import {
   courseJobLocation,
   courseJobLocationFromSearch,
   courseJobLocationKey,
+  courseWorkSampleKey,
 } from "@/modules/learning/course-links";
+import { courseWorkSample, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { matchingCourseLesson, type CourseLessonId } from "@/modules/learning/course-lessons";
 import {
   courseMatchesRequirement,
@@ -33,9 +35,10 @@ export type WarmupRole = {
   focus: number | null;
   course?: LearningCourse;
   lesson?: CourseLessonId;
+  workSample?: CourseWorkSample;
 };
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
-const courseKeys = ["course", "courseVersion", "skill", "topic"] as const;
+const courseKeys = ["course", "courseVersion", "skill", "topic", courseWorkSampleKey] as const;
 
 async function publishedExercise(params: URLSearchParams, signal: AbortSignal) {
   const id = z.uuid().safeParse(params.get("course"));
@@ -80,8 +83,11 @@ async function linkedCourse(
     return;
   const teachingSkill = topic ? requirementCourseTeachingSkill(topic) : skill;
   const lesson = teachingSkill ? matchingCourseLesson(course.url, teachingSkill) : undefined;
+  const workSample = params.get(courseWorkSampleKey) === "1" ? courseWorkSample(course) : undefined;
+  if (params.has(courseWorkSampleKey) && !workSample) return;
   return {
     course,
+    workSample,
     lesson:
       lesson && params.getAll("lesson").length === 1 && params.get("lesson") === lesson
         ? lesson
@@ -93,23 +99,32 @@ export function useWarmupPublicCourse() {
   const search = useSearchParams().toString();
   const params = new URLSearchParams(search);
   const requested =
-    (params.has("course") || params.has("courseVersion")) &&
+    (params.has("course") || params.has("courseVersion") || params.has(courseWorkSampleKey)) &&
     !params.has("job") &&
     !params.has("application");
-  const [result, setResult] = useState<{ search: string; course?: LearningCourse }>();
+  const [result, setResult] = useState<{
+    search: string;
+    course?: LearningCourse;
+    workSample?: CourseWorkSample;
+  }>();
   useEffect(() => {
     if (!requested) return;
     const query = new URLSearchParams(search);
     const controller = new AbortController();
     void (
-      query.size === 2 + Number(query.has(courseJobLocationKey)) &&
+      query.size ===
+        2 + Number(query.has(courseJobLocationKey)) + Number(query.has(courseWorkSampleKey)) &&
       query.has("course") &&
       query.has("courseVersion")
         ? publishedExercise(query, controller.signal)
         : Promise.resolve(undefined)
     ).then((course) => {
       if (controller.signal.aborted) return;
-      setResult({ search, course });
+      const workSample =
+        course && query.get(courseWorkSampleKey) === "1" ? courseWorkSample(course) : undefined;
+      setResult(
+        query.has(courseWorkSampleKey) && !workSample ? { search } : { search, course, workSample },
+      );
     });
     return () => controller.abort();
   }, [search, requested]);
@@ -119,6 +134,7 @@ export function useWarmupPublicCourse() {
   return {
     status: "ready",
     course: result.course,
+    workSample: result.workSample,
     jobLocation: courseJobLocationFromSearch(search),
   } as const;
 }
@@ -254,6 +270,7 @@ export function WarmupRoleContext({
                   focus: offer.focus,
                   course: offer.course,
                   lesson: offer.lesson,
+                  workSample: offer.workSample,
                 });
                 setOffer(null);
               }}
@@ -302,6 +319,7 @@ export function WarmupRoleContext({
                 ...value,
                 course: undefined,
                 lesson: undefined,
+                workSample: undefined,
                 focus:
                   next !== null &&
                   Number.isInteger(next) &&
@@ -338,6 +356,7 @@ export function WarmupRoleContext({
             <WarmupCourseExercise
               course={value.course}
               lesson={value.lesson}
+              workSample={value.workSample}
               requirement={focused}
               jobLocation={courseJobLocation(value.job.location)}
             />

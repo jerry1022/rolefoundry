@@ -6,6 +6,8 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
+import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import type { CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
 
 type Requirement = PublishedJob["requirements"][number];
@@ -75,27 +77,35 @@ export function WarmupResources({ requirement }: { requirement: Requirement }) {
 export function WarmupCourseExercise({
   course,
   lesson,
+  workSample,
   requirement,
   jobLocation,
   standalone = false,
 }: {
   course: LearningCourse;
   lesson?: CourseLessonId;
+  workSample?: CourseWorkSample;
   requirement?: Requirement;
   jobLocation?: string;
   standalone?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const exercise = lesson
-    ? {
-        lang: locale,
-        practicePrompt: t(lessonPractice[lesson]),
-        completionCriteria: t(lessonPracticeCriteria),
-      }
-    : localizedCourseText(course, locale);
+  const sample = workSample ? workSampleCopy[workSample] : undefined;
+  const suggestedLesson = workSample ?? lesson;
+  const exercise = sample
+    ? { lang: locale, practicePrompt: t(sample.prompt), completionCriteria: t(sample.criteria) }
+    : lesson
+      ? {
+          lang: locale,
+          practicePrompt: t(lessonPractice[lesson]),
+          completionCriteria: t(lessonPracticeCriteria),
+        }
+      : localizedCourseText(course, locale);
   const Heading = standalone ? "h2" : "h3";
   const searchSkills = course.skills.filter((skill) =>
-    lesson ? courseLessons[lesson].skill === skill : requirement?.skills.includes(skill),
+    suggestedLesson
+      ? courseLessons[suggestedLesson].skill === skill
+      : requirement?.skills.includes(skill),
   );
   const labels = labelsForLocale(locale, {
     en: requirement?.skillLabels,
@@ -106,18 +116,18 @@ export function WarmupCourseExercise({
       className="warmup-resources warmup-course-exercise"
       aria-label={t("Reviewed course exercise")}
     >
-      <Heading>{t("Reviewed course exercise")}</Heading>
+      <Heading>{sample ? t(sample.title) : t("Reviewed course exercise")}</Heading>
       <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
         <span lang="en">{course.title}</span>
         <span className="sr-only"> · {t("Opens in a new tab")}</span>
       </a>
-      {lesson && (
+      {suggestedLesson && (
         <p className="muted">
-          <span lang="en">{courseLessons[lesson].title}</span> ·{" "}
-          {t("{minutes} minutes", { minutes: courseLessons[lesson].minutes })}
+          <span lang="en">{courseLessons[suggestedLesson].title}</span> ·{" "}
+          {t("{minutes} minutes", { minutes: courseLessons[suggestedLesson].minutes })}
         </p>
       )}
-      {standalone && (
+      {standalone && !sample && (
         <p className="muted">
           {t("Hands-on practice · {minutes} min", { minutes: course.practice.minutes })}
         </p>
@@ -130,6 +140,11 @@ export function WarmupCourseExercise({
         <strong>{t("Completion criteria")}</strong>{" "}
         <span lang={exercise.lang}>{exercise.completionCriteria}</span>
       </p>
+      {sample && (
+        <p>
+          <strong>{t("Interview rehearsal question")}</strong> {t(sample.question)}
+        </p>
+      )}
       <p>
         {t("Describe what you tested, what you observed and one limitation in your answer below.")}
       </p>

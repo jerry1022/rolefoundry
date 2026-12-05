@@ -2348,6 +2348,29 @@ it.each([
     skill: "rag",
     prompt: "Run six questions against two retrieval settings on the same toy document collection.",
     practiceMinutes: 15,
+    sample: {
+      title: "Build a RAG evaluation report",
+      translatedTitle: "製作 RAG 評估報告",
+      criteria: "supporting citations",
+      question: "When did your retrieval change help or hurt",
+    },
+  },
+  {
+    requirement: "Evaluate AI agents with a repeatable benchmark.",
+    topic: "agent-evaluation",
+    title: "Evaluating AI Agents",
+    path: "evaluating-ai-agents",
+    lesson: "agent-evaluation",
+    lessonName: "Adding structure to your evaluations",
+    skill: "evaluation",
+    prompt: "Evaluate two versions of one agent step on five fixed cases.",
+    practiceMinutes: 15,
+    sample: {
+      title: "Build an agent evaluation report",
+      translatedTitle: "製作 AI Agent 評估報告",
+      criteria: "one before-and-after trace",
+      question: "Which failure did you fix first",
+    },
   },
 ])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
   const role = await job([], false, entry.requirement);
@@ -2381,6 +2404,55 @@ it.each([
       resource.draft.practice.prompt,
     );
     await webExpect(page.locator(".warmup-course-exercise")).not.toContainText(entry.prompt);
+    if (entry.sample) {
+      const { sample } = entry;
+      await page.goto(`${stack.origin}/roles/${role}/`);
+      const preview = page.locator("details.public-role-learning");
+      await preview.getByText("Courses for required skills", { exact: true }).click();
+      await preview.getByRole("link", { name: /^Build an interview work sample/ }).click();
+      await page.getByRole("button", { name: "Use this role for practice" }).click();
+      const exercise = page.locator(".warmup-course-exercise");
+      await webExpect(exercise.getByRole("heading", { name: sample.title })).toBeVisible();
+      await webExpect(exercise).toContainText(sample.criteria);
+      await webExpect(exercise).toContainText(sample.question);
+      const evidence = page.getByLabel("Outcome and supporting evidence");
+      await evidence.fill("I recorded the failed cases before changing the baseline.");
+      const transfer = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+      const draft = JSON.parse(await readFile(await (await transfer).path(), "utf8"));
+      expect(draft.question).toContain(sample.question);
+      expect(draft.role.title).toBeTruthy();
+      await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+      await webExpect(
+        exercise.getByRole("heading", { name: sample.translatedTitle }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await webExpect(evidence).toHaveValue(
+        "I recorded the failed cases before changing the baseline.",
+      );
+      page.on("dialog", (dialog) => void dialog.accept());
+
+      await page.goto(`${stack.origin}/courses/`);
+      await page.getByRole("button", { name: sample.title, exact: true }).click();
+      expect(new URL(page.url()).searchParams.get("q")).toBe(entry.title);
+      const catalogLink = page
+        .locator(".learning-card")
+        .filter({ has: page.getByRole("heading", { name: entry.title, exact: true }) })
+        .getByRole("link", { name: /^Build an interview work sample/ });
+      await webExpect(catalogLink).toHaveAttribute(
+        "href",
+        new RegExp(`course=${resource.id}&.*workSample=1$`),
+      );
+      await catalogLink.click();
+      await webExpect(exercise.getByRole("heading", { name: sample.title })).toBeVisible();
+      const invalid = new URL(page.url());
+      invalid.searchParams.append("workSample", "1");
+      await page.goto(invalid.href);
+      await webExpect(
+        page.getByText("This course exercise is unavailable.", { exact: false }),
+      ).toBeVisible();
+      await webExpect(exercise).toHaveCount(0);
+    }
   } finally {
     await browser.close();
   }

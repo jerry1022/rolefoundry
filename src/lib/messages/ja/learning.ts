@@ -2,6 +2,23 @@ import type { Messages } from "../zh-TW/types";
 
 export const learning = {
   "DeepLearning.AI career tracks": "DeepLearning.AI キャリア別学習コース",
+  "Guided work samples": "ポートフォリオ制作ガイド",
+  "Build an interview work sample": "面接で紹介する制作物を作る",
+  "Rehearse your work sample": "制作物を面接で説明する練習",
+  "Build a RAG evaluation report": "RAG の評価レポートを作る",
+  "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
+    "公開資料を使い、同じ10問でキーワード検索と別の検索方式を比較します。資料からは回答できない質問を2問含めましょう。",
+  "Save a short report with the test questions, supporting citations, results for both methods, one failure case and a reproducible setup.":
+    "テストに使った質問、回答を裏付ける引用、両方式の結果、失敗例1件、再現手順を短いレポートにまとめます。",
+  "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?":
+    "検索方式の変更で、どのような場合に結果が改善し、どのような場合に悪化しましたか。引用が回答を裏付けていることはどう確認しましたか。",
+  "Build an agent evaluation report": "AI エージェントの評価レポートを作る",
+  "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.":
+    "模擬ツールを使って小規模な AI エージェントを10件の固定タスクでテストします。タイムアウトと不正なツール応答を含め、同じタスクで2つのバージョンを比較しましょう。",
+  "Save a short report with task success, latency, tool failures, one before-and-after trace and a reproducible setup.":
+    "タスクの成否、応答時間、ツールの失敗、変更前後の実行ログ1組、再現手順を短いレポートにまとめます。",
+  "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
+    "どの失敗を最初に修正しましたか。変更が有効で、以前できていた処理も引き続き成功することを示す根拠は何ですか。",
   "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
     "スキルを選んでレビュー済みのコースを探し、面接で説明できる実例を作りましょう。",
   "LLM application engineering": "LLM アプリケーション開発",

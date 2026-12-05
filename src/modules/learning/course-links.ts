@@ -3,6 +3,11 @@ import { jobSearchLocation } from "../jobs/search-link";
 import type { CourseLessonId } from "./course-lessons";
 export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
 export const courseJobLocationKey = "jobLocation";
+export const courseWorkSampleKey = "workSample";
+
+export function courseWorkSampleHref(href: string) {
+  return `${href}&${courseWorkSampleKey}=1`;
+}
 
 export function courseJobLocation(value?: string | null) {
   const location = jobSearchLocation(value);

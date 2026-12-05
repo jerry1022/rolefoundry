@@ -3386,6 +3386,9 @@ tr:last-child td {
 .learning-career-tracks {
   margin-bottom: 32px;
 }
+.learning-career-tracks > h3 {
+  margin-top: 20px;
+}
 .learning-track-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
