@@ -2,6 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { courses, jobs } from "../src/lib/fixtures";
 import { skillLabels, stages, tracks } from "../src/lib/domain";
+import { practiceReviewLabels } from "../src/modules/outcomes/portable-review";
 import { careerPaths } from "../src/lib/career-paths";
 import { zhTW, zhTWSections } from "../src/lib/messages/zh-TW/index";
 import { ja, jaSections } from "../src/lib/messages/ja/index";
@@ -47,6 +48,7 @@ for (const file of await walk("src/modules"))
 
 // Data labels that the demo renders through `t(value)`.
 const dataLabels = [
+  ...Object.values(practiceReviewLabels),
   ...Object.values(skillLabels),
   ...tracks,
   ...stages,

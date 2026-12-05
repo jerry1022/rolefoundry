@@ -130,9 +130,11 @@ function ShellContent({ children }: { children: ReactNode }) {
     navigation.find((n) => active(n.href))?.label ||
       (/^\/warmup\/?$/.test(path)
         ? msg("Interview warm-up")
-        : path.startsWith("/admin")
-          ? msg("Catalog studio")
-          : msg("System architecture")),
+        : /^\/review\/?$/.test(path)
+          ? msg("Review a practice answer")
+          : path.startsWith("/admin")
+            ? msg("Catalog studio")
+            : msg("System architecture")),
   );
   return (
     <div className="app-shell ai-shell">

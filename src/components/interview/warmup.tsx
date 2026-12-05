@@ -301,6 +301,14 @@ export function InterviewWarmup() {
           >
             {t("Download reusable draft (JSON)")}
           </button>
+          <Link
+            className="button secondary"
+            href="/review/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Open reader feedback tool ↗")}
+          </Link>
           {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
             <Link
               className="button secondary"
@@ -322,6 +330,11 @@ export function InterviewWarmup() {
         <p className="muted">
           {t(
             "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.",
+          )}
+        </p>
+        <p className="muted">
+          {t(
+            "For a second opinion, download the reusable JSON and share it with someone you trust. They can use the reader feedback tool and return a review file.",
           )}
         </p>
         {transferError && (
