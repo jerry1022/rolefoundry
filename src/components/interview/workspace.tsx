@@ -13,10 +13,13 @@ import { msg, useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
+import { practicePortfolioHref } from "@/modules/interview/practice-portfolio";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
   sessionSchema,
+  questionIds,
+  type QuestionId,
   type InterviewSession,
   type InterviewLocale,
 } from "@/modules/interview/model";
@@ -133,18 +136,17 @@ export function InterviewWorkspace() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [connected, refresh, failed]);
-  const open = (value: InterviewSession) => {
+  const open = (value: InterviewSession, focus?: QuestionId) => {
     if (!isCurrent()) return;
     setSession(value);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
+    const startQuestion = focus ?? value.feedback_question_id;
     setIndex(
-      value.feedback_question_id
-        ? Math.max(
-            0,
-            sessionQuestions(value).findIndex((q) => q.id === value.feedback_question_id),
-          )
-        : 0,
+      Math.max(
+        0,
+        sessionQuestions(value).findIndex((question) => question.id === startQuestion),
+      ),
     );
     setDeleteConfirm(false);
     setSaveBlocked(false);
@@ -152,10 +154,12 @@ export function InterviewWorkspace() {
   };
   useEffect(() => {
     if (deepLinkOpened.current || !sessions.length) return;
-    const id = new URLSearchParams(window.location.search).get("session");
+    const search = new URLSearchParams(window.location.search);
+    const id = search.get("session");
+    const focus = questionIds.find((question) => question === search.get("focus"));
     const value = sessions.find((item) => item.id === id);
     deepLinkOpened.current = true;
-    if (value) open(value);
+    if (value) open(value, focus);
   }, [sessions]);
   const flush = useCallback(async () => {
     if (!isCurrent()) return;
@@ -230,6 +234,7 @@ export function InterviewWorkspace() {
   const start = async (
     retake?: InterviewSession,
     retakeMode: "same" | "alternate" = "alternate",
+    focus?: QuestionId,
   ) => {
     const body = {
       locale: retake?.locale ?? language,
@@ -246,7 +251,13 @@ export function InterviewWorkspace() {
       (await request("interviews", { method: "POST", body, idempotencyKey: key })).data,
     );
     if (!isCurrent()) return;
-    open(created);
+    open(created, focus);
+    if (focus) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("session", created.id);
+      url.searchParams.set("focus", focus);
+      window.history.replaceState(null, "", url);
+    }
     if (requestScope) retakeKeys.current.delete(requestScope);
     setCreateKey(crypto.randomUUID());
     await refresh();
@@ -898,16 +909,31 @@ export function InterviewWorkspace() {
                   "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.",
                 )}
               </p>
-              {report.plan.map((item, i) => (
-                <InterviewPracticeTask
-                  key={`${session.id}:${i}:${session.revision}`}
-                  item={item}
-                  course={report.courses.find((course) => course.id === item.courseId)}
-                  progress={session.practice[String(i)]}
-                  busy={busy}
-                  onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
-                />
-              ))}
+              {report.plan.map((item, i) => {
+                const course = report.courses.find((entry) => entry.id === item.courseId);
+                const progress = session.practice[String(i)];
+                const focus = questionIds.find(
+                  (id) => id === item.answerRef.replace(/-followup$/, ""),
+                );
+                return (
+                  <InterviewPracticeTask
+                    key={`${session.id}:${i}:${session.revision}`}
+                    item={item}
+                    course={course}
+                    portfolioHref={
+                      course && progress?.evidenceUrl
+                        ? practicePortfolioHref(session.id, i)
+                        : undefined
+                    }
+                    onRetake={
+                      focus ? () => void work(() => start(session, "alternate", focus)) : undefined
+                    }
+                    progress={progress}
+                    busy={busy}
+                    onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
+                  />
+                );
+              })}
               <h3>{t("Resources for your gaps")}</h3>
               {report.courses.length ? (
                 report.courses.map((course) => (

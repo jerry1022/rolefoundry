@@ -14,6 +14,11 @@ Work branch: `feat/ai-interview`. This is an implementation in progress, not a r
   Course totals use the official duration when present, followed by a reviewed editorial estimate.
   Unknown course totals stay unknown. Study allocations and the reviewed course links appear in
   the browser and TXT export. Existing saved reports remain readable.
+- A saved work URL on a course-backed practice task can open a portfolio-reference draft in the
+  private skill profile. The owner-only handoff sends the saved URL, question skill, and reviewed
+  course title. The user reviews the draft and saves it through the normal evidence form. A
+  task-level retake opens the alternate question set directly at that competency and keeps the
+  focus when the new session reloads.
 - Interview workspace, transcript/report view, retake link and history; shell command palette.
 - Browser voice drafts in English, Traditional Chinese and Japanese, explicit speech-service consent, editable transcript and manual insertion. Browser support varies; no audio is stored by RoleFoundry. Mocked-recognition Chromium test verifies consent, review, insertion and subsequent autosave.
 
