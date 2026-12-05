@@ -9,6 +9,7 @@ import type { Application, ResumeChoicePage } from "@/modules/applications/model
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
 import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
@@ -21,6 +22,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   // Error and notice state hold English keys (or server messages), translated when rendered.
   const [records, setRecords] = useState<Application[]>([]),
     [record, setRecord] = useState<Application | null>(null),
+    [linkedTask, setLinkedTask] = useState<{ application: string; task: string } | null>(null),
     [cursor, setCursor] = useState<string | null>(null),
     [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null }),
     [busy, setBusy] = useState(false),
@@ -31,7 +33,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [jobCursor, setJobCursor] = useState<string | null>(null),
     [jobId, setJobId] = useState(""),
     [removeConfirm, setRemoveConfirm] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [catalogNotice, setCatalogNotice] = useState(""),
+    [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
     currentOwner = useRef<string | null>(null),
     deleted = useRef(new Set<string>()),
@@ -41,25 +45,27 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     keys = useRef(new Map<string, string>());
   const edited = useRef<{ id: string; ownerId: string; dirty: boolean } | null>(null);
   const followUpDraft = useRef<typeof edited.current>(null);
+  const recruiterDraft = useRef<typeof edited.current>(null);
+  const externalDraft = useRef(false);
   const reportDirty = useCallback((id: string, ownerId: string, dirty: boolean) => {
     if (id === activeId.current && ownerId === currentOwner.current)
       edited.current = { id, ownerId, dirty };
   }, []);
   const hasUnsaved = () =>
-    [edited.current, followUpDraft.current].some(
+    [edited.current, followUpDraft.current, recruiterDraft.current].some(
       (draft) =>
         draft?.dirty && draft.id === activeId.current && draft.ownerId === currentOwner.current,
     );
-  function confirmLeave() {
+  function confirmLeave(includeExternal = false) {
     return (
-      !hasUnsaved() ||
+      (!hasUnsaved() && !(includeExternal && externalDraft.current)) ||
       window.confirm(t("Your application changes have not been saved. Leave this draft?"))
     );
   }
-  useNavigationCheck(confirmLeave);
+  useNavigationCheck(() => confirmLeave(true));
   useEffect(() => {
     const leave = (event: BeforeUnloadEvent) => {
-      if (hasUnsaved()) event.preventDefault();
+      if (hasUnsaved() || externalDraft.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
@@ -70,6 +76,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       epoch.current++;
       activeId.current = null;
       followUpDraft.current = null;
+      recruiterDraft.current = null;
+      externalDraft.current = false;
+      setLinkedTask(null);
       edited.current = null;
       setRecord(null);
       setRecords([]);
@@ -97,12 +106,15 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       }
       setRecords((current) => mergeApplications(current, [value], deleted.current));
       if (select) {
+        const url = new URL(location.href);
         if (activeId.current !== value.id) {
           edited.current = null;
           followUpDraft.current = null;
+          recruiterDraft.current = null;
+          setLinkedTask(null);
+          url.searchParams.delete("followup");
         }
         activeId.current = value.id;
-        const url = new URL(location.href);
         url.searchParams.set("application", value.id);
         history.replaceState(null, "", url);
         setRemoveConfirm(false);
@@ -119,8 +131,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       const page = await client.list();
       if (!live.current || generation !== epoch.current) return;
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
+        externalDraft.current = false;
         activeId.current = null;
         followUpDraft.current = null;
+        recruiterDraft.current = null;
+        setLinkedTask(null);
         edited.current = null;
         setRecord(null);
         setRecords([]);
@@ -153,6 +168,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
             deleted.current.add(id);
             activeId.current = null;
             followUpDraft.current = null;
+            recruiterDraft.current = null;
             edited.current = null;
             setRecord(null);
             setRecords((current) => current.filter((item) => item.id !== id));
@@ -169,8 +185,18 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   }, [client, accept, failed]);
   useEffect(() => {
     live.current = true;
-    const selection = uuid.safeParse(new URLSearchParams(location.search).get("application"));
-    if (selection.success) activeId.current = selection.data;
+    const query = new URLSearchParams(location.search);
+    const selection = uuid.safeParse(query.get("application"));
+    const target = uuid.safeParse(query.get("followup"));
+    if (selection.success) {
+      activeId.current = selection.data;
+      if (
+        query.getAll("application").length === 1 &&
+        query.getAll("followup").length === 1 &&
+        target.success
+      )
+        setLinkedTask({ application: selection.data, task: target.data });
+    }
     void load();
     const focus = () => void load();
     window.addEventListener("focus", focus);
@@ -183,29 +209,31 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     if (!catalogEnabled) return;
     let active = true;
-    const query = new URLSearchParams(location.search),
-      id = uuid.safeParse(query.get("job"));
-    Promise.all([
+    const requested = new URLSearchParams(location.search).getAll("job");
+    const id = uuid.safeParse(requested.length === 1 ? requested[0] : null);
+    setSignInHref(id.success ? roleSignInHref(id.data, "tracking") : "/account/");
+    void Promise.allSettled([
       catalog.list({ q: "", limit: 20 }),
       id.success ? catalog.find(id.data) : Promise.resolve(null),
-    ])
-      .then(([page, target]) => {
-        if (active) {
-          setJobs([
-            ...new Map(
-              [...(target ? [target] : []), ...page.data].map((item) => [item.id, item]),
-            ).values(),
-          ]);
-          setJobCursor(page.nextCursor);
-          setJobId(target?.id ?? page.data[0]?.id ?? "");
-        }
-      })
-      .catch(() => {
-        if (active)
-          setNotice(
-            msg("Published roles could not be loaded. Existing tracker records remain available."),
-          );
-      });
+    ]).then(([catalogResult, targetResult]) => {
+      if (!active) return;
+      const page = catalogResult.status === "fulfilled" ? catalogResult.value : null;
+      const found = targetResult.status === "fulfilled" ? targetResult.value : null;
+      const target = id.success && found?.id === id.data ? found : null;
+      const available = page?.data ?? [];
+      setJobs(target ? [target, ...available.filter((job) => job.id !== target.id)] : available);
+      setJobCursor(page?.nextCursor ?? null);
+      setJobId(target?.id ?? (requested.length ? "" : (available[0]?.id ?? "")));
+      setCatalogNotice(
+        requested.length && !target
+          ? msg(
+              "This linked role is unavailable. Choose another role or add an external application.",
+            )
+          : !page
+            ? msg("Published roles could not be loaded. Existing tracker records remain available.")
+            : "",
+      );
+    });
     return () => {
       active = false;
     };
@@ -326,9 +354,12 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       setRecord(null);
       activeId.current = null;
       followUpDraft.current = null;
+      recruiterDraft.current = null;
       edited.current = null;
       const url = new URL(location.href);
       url.searchParams.delete("application");
+      url.searchParams.delete("followup");
+      setLinkedTask(null);
       history.replaceState(null, "", url);
       setRemoveConfirm(false);
       setNotice(msg("The record, event history and follow-ups were deleted."));
@@ -366,7 +397,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         <section className="panel">
           <h2>{t("Sign in for your private tracker")}</h2>
           <p>{t("Your browser-local demo is not uploaded automatically.")}</p>
-          <Link className="button primary" href="/account/">
+          <Link className="button primary" href={signInHref}>
             {t("Account and sign in")}
           </Link>
         </section>
@@ -380,6 +411,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 "This records preparation as Saved. A closed cycle stays closed until you explicitly create a new one.",
               )}
             </p>
+            {catalogNotice && (
+              <p className="notice" role="status">
+                {t(catalogNotice)}
+              </p>
+            )}
             <label>
               {t("Published role")}
               <select
@@ -388,7 +424,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 value={jobId}
                 onChange={(event) => setJobId(event.target.value)}
               >
-                {!jobs.length && <option value="">{t("No published roles available")}</option>}
+                {!jobId && (
+                  <option value="">
+                    {jobs.length ? t("Choose a published role") : t("No published roles available")}
+                  </option>
+                )}
                 {jobs.map((job) => (
                   <option key={job.id} value={job.id}>
                     {job.title} · {job.company}
@@ -419,6 +459,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           <ExternalApplicationForm
             key={currentOwner.current ?? "private"}
             busy={busy}
+            onDirtyChange={(dirty) => {
+              externalDraft.current = dirty;
+            }}
             onCreate={(input) => {
               const op = `external:${JSON.stringify(input)}`;
               return mutate(() => client.trackExternal(input, requestKey(op)), op, true);
@@ -471,6 +514,15 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     </a>
                   </p>
                 )}
+                {record.targetKind === "external" && record.stage !== "Closed" && (
+                  <Link
+                    className="button secondary"
+                    prefetch={false}
+                    href={`/prepare/?application=${record.id}`}
+                  >
+                    {t("Prepare for this role")}
+                  </Link>
+                )}
                 {record.sources.map((source) => (
                   <div key={source.id}>
                     <strong>
@@ -503,6 +555,29 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     "Opening a source does not submit an application. No automatic submission or outcome verification occurs.",
                   )}
                 </p>
+                {catalogEnabled &&
+                  record.jobId &&
+                  record.available &&
+                  record.stage !== "Closed" && (
+                    <div className="button-row">
+                      <Link
+                        className="button secondary"
+                        prefetch={false}
+                        href={`/prepare/?job=${record.jobId}`}
+                      >
+                        {t("Prepare for this role")}
+                      </Link>
+                      {record.sources.some((source) => !source.isDemo && source.available) && (
+                        <Link
+                          className="button secondary"
+                          prefetch={false}
+                          href={`/warmup/?job=${record.jobId}`}
+                        >
+                          {t("Practice for this role")}
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 {record.stage === "Closed" && (
                   <button
                     className="button secondary"
@@ -528,7 +603,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 onSave={(input) => mutate(() => client.edit(record.id, input))}
                 onDirtyChange={reportDirty}
               />
-              <RecruiterMessageDraft record={record} busy={busy} />
+              <RecruiterMessageDraft
+                record={record}
+                busy={busy}
+                onDirtyChange={(dirty) => {
+                  if (record.id === activeId.current && record.ownerId === currentOwner.current)
+                    recruiterDraft.current = { id: record.id, ownerId: record.ownerId, dirty };
+                }}
+              />
               <FollowUps
                 record={record}
                 busy={busy}
@@ -536,6 +618,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   if (record.id === activeId.current && record.ownerId === currentOwner.current)
                     followUpDraft.current = { id: record.id, ownerId: record.ownerId, dirty };
                 }}
+                targetId={record.id === linkedTask?.application ? linkedTask.task : undefined}
                 onAdd={(input) => {
                   const op = `follow:${record.id}:${JSON.stringify(input)}`;
                   return mutate(() => client.addFollowUp(record.id, input, requestKey(op)), op);

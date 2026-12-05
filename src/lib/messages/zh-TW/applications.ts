@@ -2,6 +2,8 @@ import type { Messages } from "./types";
 
 /** Manual application tracker (local demo). */
 export const applications = {
+  "This follow-up is unavailable. Review the current tasks for this application.":
+    "這筆跟進已無法開啟。請查看這份申請目前的任務。",
   "ONE PLACE FOR YOUR NEXT MOVES": "集中管理你的下一步",
   "Keep your possibilities moving.": "讓你的機會持續前進。",
   "A simple, manual tracker. Visiting a job link never counts as an application.":
@@ -31,6 +33,7 @@ export const applications = {
   "Message language": "訊息語言",
   "Creating a new draft replaces the edited subject and message below.":
     "建立新草稿會替換下方已編輯的主旨與訊息。",
+  "Discard your edits to this recruiter message?": "要捨棄招募訊息中未儲存的修改嗎？",
   "Replace message draft": "替換訊息草稿",
   "Create message draft": "建立訊息草稿",
   "New message drafts are available for preparation, applied and interview stages.":

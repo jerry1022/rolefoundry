@@ -275,12 +275,24 @@ it("supports mobile preview and explicit publication, then anonymous viewing and
     ).toBeVisible();
     await publicPage.screenshot({ path: ".local/evidence-public-mobile.png", fullPage: true });
     await webExpect(publicPage.getByText("Private contact secret", { exact: true })).toHaveCount(0);
+    const revokeResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.status() !== 308 &&
+        /\/api\/v1\/outcomes\/shares\/[^/]+\/revoke\/?$/.test(new URL(response.url()).pathname),
+    );
     await page.getByRole("button", { name: "Revoke link", exact: true }).click();
-    await webExpect(page.getByRole("button", { name: "Revoke link", exact: true })).toBeDisabled();
+    // The action is also disabled while the request is pending. Wait for the
+    // server acknowledgement and the owner view to remove the revoked URL.
+    expect((await revokeResponse).status()).toBe(200);
+    await webExpect(page.getByLabel("Copy this share URL now", { exact: true })).toHaveCount(0);
     await publicPage.reload();
     await webExpect(
       publicPage.getByText("This share is unavailable, expired or revoked.", { exact: true }),
     ).toBeVisible();
+    await webExpect(
+      publicPage.getByText("Authored completed Python project", { exact: true }),
+    ).toHaveCount(0);
   } finally {
     await context.close();
     await publicContext.close();

@@ -6,7 +6,17 @@ import { packetInputSchema, type PacketInput } from "./model";
 export function preparationJobId(search: string): string | null {
   const params = new URLSearchParams(search),
     values = params.getAll("job");
-  if (values.length !== 1 || params.has("record")) return null;
+  if (values.length !== 1 || params.has("record") || params.has("application")) return null;
+  const id = z.uuid().safeParse(values[0]);
+  return id.success ? id.data.toLowerCase() : null;
+}
+
+/** Only one target can open a preparation offer. */
+export function preparationApplicationId(search: string): string | null {
+  if (search.length > 4096) return null;
+  const params = new URLSearchParams(search),
+    values = params.getAll("application");
+  if (values.length !== 1 || params.has("job") || params.has("record")) return null;
   const id = z.uuid().safeParse(values[0]);
   return id.success ? id.data.toLowerCase() : null;
 }

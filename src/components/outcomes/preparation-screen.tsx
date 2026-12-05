@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { useSearchParams } from "next/navigation";
 import { PageHeading } from "../ui/page-heading";
 import { msg, useI18n } from "@/lib/i18n";
@@ -20,7 +20,11 @@ import {
 } from "@/modules/outcomes/portable-draft";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
-import { preparationJobId, preparationFromJob } from "@/modules/outcomes/job-draft";
+import {
+  preparationApplicationId,
+  preparationJobId,
+  preparationFromJob,
+} from "@/modules/outcomes/job-draft";
 import { letterPlaceholderCount } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -30,6 +34,10 @@ import type { ResumeClient } from "@/modules/resume/ports";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
+import {
+  ExternalPreparationRequest,
+  type LinkedExternalRole,
+} from "./external-preparation-request";
 import "./preparation.css";
 
 const checkLabels = {
@@ -84,6 +92,7 @@ type Props = {
 export function PreparationScreen({ catalog, packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
   const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
+    [linkedExternal, setLinkedExternal] = useState<LinkedExternalRole | null>(null),
     [roleNotice, setRoleNotice] = useState("");
   const [letterNotice, setLetterNotice] = useState("");
   const [portable, setPortable] = useState<PortableDraft | null>(null),
@@ -110,6 +119,43 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false),
     [guest, setGuest] = useState(false);
+  const savedInput = useRef<PacketInput | null>(null);
+  const previewBaseline = useRef<{ letter: string; checked: readonly string[] }>({
+    letter: "",
+    checked: [],
+  });
+  const editedPreview = () =>
+    letter !== previewBaseline.current.letter ||
+    checked.length !== previewBaseline.current.checked.length ||
+    checked.some((id) => !previewBaseline.current.checked.includes(id));
+  const hasUnsaved = () => {
+    const saved = savedInput.current;
+    const targetChanged = saved
+      ? input.title !== saved.title ||
+        input.company !== saved.company ||
+        input.description !== saved.description ||
+        input.resumeVersionId !== saved.resumeVersionId
+      : !!(input.title || input.company || input.description || input.resumeVersionId);
+    return targetChanged || editedPreview();
+  };
+  const confirmLeave = () =>
+    !hasUnsaved() ||
+    window.confirm(t("You have unsaved application preparation. Leave this draft?"));
+  const confirmPreview = () =>
+    !editedPreview() ||
+    window.confirm(t("Discard the unsaved letter and checklist changes for this preview?"));
+  useNavigationCheck(confirmLeave);
+  const hasUnsavedNow = useRef(hasUnsaved);
+  hasUnsavedNow.current = hasUnsaved;
+  useEffect(() => {
+    const leave = (event: BeforeUnloadEvent) => {
+      if (!hasUnsavedNow.current()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, []);
   const owner = useRef<string | null>(null),
     hadOwner = useRef(false),
     autoOpened = useRef(false),
@@ -119,7 +165,10 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     locked = useRef(false),
     keys = useRef(new Map<string, string>());
   const clear = useCallback(() => {
+    savedInput.current = null;
+    previewBaseline.current = { letter: "", checked: [] };
     transferEpoch.current++;
+    setLinkedExternal(null);
     setRoleNotice("");
     setPortable(null);
     setTransferError("");
@@ -218,6 +267,33 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       );
       return;
     }
+    resetForTarget(next);
+    setLinkedRole(null);
+    setRoleNotice(
+      msg(
+        "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
+      ),
+    );
+  }
+  function useExternalRole() {
+    if (
+      linkedExternal?.status !== "ready" ||
+      locked.current ||
+      linkedExternal.ownerId !== owner.current ||
+      preparationApplicationId(location.search) !== linkedExternal.id
+    )
+      return;
+    resetForTarget({
+      title: linkedExternal.title,
+      company: linkedExternal.company,
+      description: "",
+      resumeVersionId: null,
+      locale,
+    });
+    setLinkedExternal(null);
+    setRoleNotice(msg("Title and company copied. Paste the job description to continue."));
+  }
+  function resetForTarget(next: PacketInput) {
     transferEpoch.current++;
     autoOpened.current = true;
     selected.current = null;
@@ -225,6 +301,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setPortable(null);
     setTransferError("");
     setTransferNotice("");
+    savedInput.current = null;
+    previewBaseline.current = { letter: "", checked: [] };
     setInput(next);
     setVersion(null);
     setRecord(null);
@@ -233,12 +311,6 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setChecked([]);
     setConfirmDelete(false);
     setError("");
-    setLinkedRole(null);
-    setRoleNotice(
-      msg(
-        "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
-      ),
-    );
   }
   async function run(task: () => Promise<void>) {
     if (locked.current) return;
@@ -275,7 +347,10 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       setError(msg("Enter a role title and at least 30 characters of job description."));
       return;
     }
+    if (!confirmPreview()) return;
     const result = preparePacket(parsed.data, version, dictionary);
+    savedInput.current = null;
+    previewBaseline.current = { letter: result.draftLetter, checked: [] };
     setInput(parsed.data);
     setPlan(result);
     setLetter(result.draftLetter);
@@ -290,26 +365,36 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setRecord(value);
     selected.current = value.id;
     const result = preparePacket(value.input, value.resume, dictionary);
+    const savedLetter = value.letter ?? result.draftLetter;
+    savedInput.current = value.input;
+    previewBaseline.current = { letter: savedLetter, checked: value.checked };
     setPlan(result);
-    setLetter(value.letter ?? result.draftLetter);
+    setLetter(savedLetter);
     setChecked(value.checked);
     setConfirmDelete(false);
   }
   useEffect(() => {
     if (autoOpened.current || !ready || !dictionary) return;
     autoOpened.current = true;
-    if (new URLSearchParams(location.search).has("job")) return;
-    const id = new URLSearchParams(location.search).get("record");
+    const params = new URLSearchParams(location.search);
+    if (params.has("job") || params.has("application")) return;
+    const id = params.get("record");
     const saved = records.find((item) => item.id === id);
-    if (saved && !selected.current) select(saved);
+    if (saved && !selected.current && !hasUnsavedNow.current()) select(saved);
   }, [ready, dictionary, records]);
-  const change = (value: Partial<PacketInput>) => {
+  function updateTarget(value: Partial<PacketInput>) {
     selected.current = null;
+    previewBaseline.current = { letter: "", checked: [] };
     setInput((current) => ({ ...current, ...value }));
     setPlan(null);
+    setLetter("");
+    setChecked([]);
     setRecord(null);
     setConfirmDelete(false);
-  };
+  }
+  function change(value: Partial<PacketInput>) {
+    if (confirmPreview()) updateTarget(value);
+  }
   useEffect(() => setLetterNotice(""), [letter]);
   function downloadText(body: string, filename: string, mime = "text/plain;charset=utf-8") {
     const url = URL.createObjectURL(new Blob([body], { type: mime }));
@@ -355,6 +440,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     if (!portable || !dictionary) return;
     const next = { ...portable.target, resumeVersionId: null };
     const result = preparePacket(next, null, dictionary);
+    savedInput.current = null;
+    previewBaseline.current = { letter: result.draftLetter, checked: [] };
     transferEpoch.current++;
     autoOpened.current = true;
     selected.current = null;
@@ -474,6 +561,48 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           )}
         </section>
       )}
+      <Suspense fallback={null}>
+        <ExternalPreparationRequest
+          applications={applications}
+          ownerId={ready ? owner.current : null}
+          unavailable={!ready && (guest || Boolean(error))}
+          onChange={setLinkedExternal}
+        />
+      </Suspense>
+      {linkedExternal && (
+        <section className="panel">
+          <h2>{t("Prepare from a tracked external role")}</h2>
+          {linkedExternal.status === "ready" ? (
+            <>
+              <h3>{linkedExternal.title}</h3>
+              <p>{linkedExternal.company}</p>
+              <p>
+                {t(
+                  "Use the title and company to replace your current draft. Then paste the job description.",
+                )}
+              </p>
+              <div className="button-row">
+                <button className="button secondary" disabled={busy} onClick={useExternalRole}>
+                  {t("Use this role")}
+                </button>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => setLinkedExternal(null)}
+                >
+                  {t("Cancel")}
+                </button>
+              </div>
+            </>
+          ) : linkedExternal.status === "loading" ? (
+            <p role="status">{t("Looking up your tracked role…")}</p>
+          ) : (
+            <p role="alert">
+              {t("This tracked role is unavailable. You can enter a role manually.")}
+            </p>
+          )}
+        </section>
+      )}
       {roleNotice && (
         <p className="notice" role="status">
           {t(roleNotice)}
@@ -587,10 +716,11 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               disabled={busy || !ready}
               onChange={(e) => {
                 const id = e.target.value;
+                if (!confirmPreview()) return;
                 void run(async () => {
                   const v = id ? await resumes.version(id) : null;
                   setVersion(v);
-                  change({ resumeVersionId: v?.id ?? null });
+                  updateTarget({ resumeVersionId: v?.id ?? null });
                 });
               }}
             >
@@ -645,7 +775,9 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 <button
                   className="button secondary"
                   disabled={busy || !dictionary}
-                  onClick={() => select(x)}
+                  onClick={() => {
+                    if (confirmLeave()) select(x);
+                  }}
                 >
                   {x.input.title}
                   <span className="muted">{x.input.company}</span>
@@ -829,6 +961,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                       checked: checked as ApplicationPacket["checked"],
                     }),
                   );
+                  savedInput.current = input;
+                  previewBaseline.current = { letter, checked };
                 })
               }
             >
@@ -858,6 +992,9 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                     const id = record.id;
                     await packets.remove(id, record.revision);
                     setRecords((current) => current.filter((x) => x.id !== id));
+                    selected.current = null;
+                    savedInput.current = input;
+                    previewBaseline.current = { letter: "", checked: [] };
                     setRecord(null);
                     setPlan(null);
                     setLetter("");

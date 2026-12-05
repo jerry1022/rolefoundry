@@ -10,10 +10,19 @@ import {
 } from "@/modules/applications/message-draft";
 
 /** Mounted inside the selected record's key; record/owner removal discards this local draft. */
-export function RecruiterMessageDraft({ record, busy }: { record: Application; busy: boolean }) {
+export function RecruiterMessageDraft({
+  record,
+  busy,
+  onDirtyChange,
+}: {
+  record: Application;
+  busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const { t, locale } = useI18n(),
     placeholderId = useId(),
-    bodyField = useRef<HTMLTextAreaElement>(null);
+    bodyField = useRef<HTMLTextAreaElement>(null),
+    generated = useRef<RecruiterMessage | null>(null);
   const [language, setLanguage] = useState<MessageLanguage | null>(null),
     [draft, setDraft] = useState<RecruiterMessage | null>(null),
     [notice, setNotice] = useState("");
@@ -21,15 +30,31 @@ export function RecruiterMessageDraft({ record, busy }: { record: Application; b
     eligible = ["Saved", "Applied", "Interview"].includes(record.stage),
     hasName = !!draft && hasMessageNamePlaceholder(draft.body),
     stale = !!draft && draft.stage !== record.stage;
+  function matchesGenerated(message: RecruiterMessage) {
+    const original = generated.current;
+    return original?.subject === message.subject && original.body === message.body;
+  }
+  function confirmDiscard() {
+    return (
+      !draft ||
+      matchesGenerated(draft) ||
+      window.confirm(t("Discard your edits to this recruiter message?"))
+    );
+  }
   function generate() {
     const value = recruiterMessage(record, chosen);
-    if (!value) return;
+    if (!value || !confirmDiscard()) return;
+    generated.current = value;
+    onDirtyChange(false);
     setLanguage(chosen);
     setDraft(value);
     setNotice("");
   }
   function change(fields: Partial<Pick<RecruiterMessage, "subject" | "body">>) {
-    setDraft((current) => (current ? { ...current, ...fields } : null));
+    if (!draft) return;
+    const next = { ...draft, ...fields };
+    setDraft(next);
+    onDirtyChange(!matchesGenerated(next));
     setNotice("");
   }
   async function copy() {
@@ -152,6 +177,9 @@ export function RecruiterMessageDraft({ record, busy }: { record: Application; b
               className="button secondary"
               disabled={busy}
               onClick={() => {
+                if (!confirmDiscard()) return;
+                generated.current = null;
+                onDirtyChange(false);
                 setDraft(null);
                 setLanguage(null);
                 setNotice("");

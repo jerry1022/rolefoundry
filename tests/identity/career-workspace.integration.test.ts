@@ -8,7 +8,8 @@ beforeAll(async () => {
 });
 it("opens the reminded application beyond the first tracker page without changing it", async () => {
   const owner = await stack.member(),
-    id = crypto.randomUUID();
+    id = crypto.randomUUID(),
+    taskId = crypto.randomUUID();
   await stack.sql.query(
     "insert into public.applications(id,user_id,job_key,job_snapshot,cycle,stage) values($1,$2,$3,$4,1,'Saved')",
     [
@@ -19,8 +20,8 @@ it("opens the reminded application beyond the first tracker page without changin
     ],
   );
   await stack.sql.query(
-    "insert into public.follow_up_tasks(application_id,title,due_at) values($1,'Synthetic target follow-up',clock_timestamp()-interval '1 hour')",
-    [id],
+    "insert into public.follow_up_tasks(application_id,id,title,due_at) values($1,$2,'Synthetic target follow-up',clock_timestamp()-interval '1 hour')",
+    [id, taskId],
   );
   for (let i = 0; i < 21; i++)
     await stack.sql.query(
@@ -65,13 +66,18 @@ it("opens the reminded application beyond the first tracker page without changin
     const reminder = page
       .locator(".career-reminders")
       .getByRole("link", { name: "Synthetic target follow-up", exact: true });
-    await webExpect(reminder).toHaveAttribute("href", `/applications/?application=${id}`);
+    const destination = `/applications/?application=${id}&followup=${taskId}`;
+    await webExpect(reminder).toHaveAttribute("href", destination);
     await reminder.click();
-    await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${id}`);
+    await webExpect(page).toHaveURL(stack.origin + destination);
     await webExpect(
       page.getByRole("heading", { name: "Synthetic older target", exact: true }),
     ).toBeVisible();
-    await webExpect(page.getByText("Synthetic target follow-up", { exact: true })).toBeVisible();
+    const task = page
+      .getByRole("region", { name: "Follow-up tasks", exact: true })
+      .getByRole("listitem")
+      .filter({ hasText: "Synthetic target follow-up" });
+    await webExpect(task).toBeFocused();
     expect(writes).toEqual([]);
     const after = await stack.request(`applications/${id}`, owner);
     expect(await after.json()).toEqual(before);

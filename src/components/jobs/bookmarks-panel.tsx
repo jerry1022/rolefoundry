@@ -108,6 +108,15 @@ export function BookmarksPanel({
                   {t("View current role")}
                 </button>
               )}
+              {bookmark.available && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+                <Link
+                  className="button secondary"
+                  prefetch={false}
+                  href={`/applications/?job=${bookmark.jobId}`}
+                >
+                  {t("Prepare a tracking record")}
+                </Link>
+              )}
               <a
                 className="button secondary"
                 href={bookmark.sourceUrl}

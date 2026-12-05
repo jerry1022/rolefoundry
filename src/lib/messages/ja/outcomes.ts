@@ -46,6 +46,10 @@ export const outcomes = {
   "Load more": "さらに読み込む",
   "Without a confirmed resume, the packet contains prompts to fill in yourself.":
     "確認済みの経歴がない場合は、自分で記入するためのヒントを表示します。",
+  "You have unsaved application preparation. Leave this draft?":
+    "応募準備の変更が保存されていません。この下書きから離れますか？",
+  "Discard the unsaved letter and checklist changes for this preview?":
+    "このプレビューの未保存の応募文とチェックリストの変更を破棄しますか？",
   "Build preparation packet": "準備資料を作成",
   "Saved preparation packets": "保存した準備資料",
   "Up to 50 private packets. Deleting a linked resume also deletes its packets.":
@@ -69,6 +73,14 @@ export const outcomes = {
   "Delete preparation": "準備資料を削除",
   "Delete this private packet and its edited letter?":
     "この個人用資料と編集した応募文を削除しますか？",
+  "Prepare from a tracked external role": "記録した外部求人から応募準備を始める",
+  "Use the title and company to replace your current draft. Then paste the job description.":
+    "職種名と会社名で現在の下書きを置き換えます。その後、仕事内容を貼り付けてください。",
+  "Looking up your tracked role…": "記録した求人を読み込んでいます…",
+  "This tracked role is unavailable. You can enter a role manually.":
+    "この求人の記録を読み込めません。求人情報を手入力できます。",
+  "Title and company copied. Paste the job description to continue.":
+    "職種名と会社名を入力しました。続けるには仕事内容を貼り付けてください。",
   "Prepare from a public role": "公開求人から応募準備を始める",
   "Loading the current public role…": "現在公開されている求人を読み込み中…",
   "This public role could not be loaded. You can paste a JD instead. Your current draft is unchanged.":

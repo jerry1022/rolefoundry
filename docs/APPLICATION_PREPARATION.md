@@ -19,6 +19,11 @@ progress, reload saved packets and download a local text copy. Saving uses a
 stable creation key and optimistic revisions. A deleted packet's creation key
 cannot recreate it. No packets are imported from demo data or browser storage.
 
+Unsaved target fields, letters and checklist changes are protected on guarded
+links and browser unload. Rebuilding the preview or changing its target asks
+before replacing the edited letter and checklist. Opening a saved packet asks
+before replacing the current unsaved draft. A confirmed save clears the warning.
+
 Migration `20261204010000_application_packets.sql` adds owner-scoped RPCs and
 RLS-protected tables without direct browser table access. Resume references
 are checked inside the owner transaction. Deleting a linked resume purges its

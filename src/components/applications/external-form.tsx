@@ -6,15 +6,22 @@ import { externalTrackSchema, type ExternalTrackInput } from "@/modules/applicat
 export function ExternalApplicationForm({
   busy,
   onCreate,
+  onDirtyChange,
 }: {
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
   onCreate: (value: ExternalTrackInput) => Promise<boolean>;
 }) {
   const { t } = useI18n();
-  const [title, setTitle] = useState(""),
-    [company, setCompany] = useState(""),
-    [url, setUrl] = useState(""),
+  const empty = { title: "", company: "", url: "" };
+  const [draft, setDraft] = useState(empty),
     [error, setError] = useState("");
+  const { title, company, url } = draft;
+  function change(fields: Partial<typeof draft>) {
+    const next = { ...draft, ...fields };
+    setDraft(next);
+    onDirtyChange(Boolean(next.title || next.company || next.url));
+  }
   return (
     <details className="panel application-add external-application-form">
       <summary>
@@ -43,9 +50,8 @@ export function ExternalApplicationForm({
           }
           setError("");
           if (await onCreate(parsed.data)) {
-            setTitle("");
-            setCompany("");
-            setUrl("");
+            setDraft(empty);
+            onDirtyChange(false);
           }
         }}
       >
@@ -56,7 +62,7 @@ export function ExternalApplicationForm({
               aria-label={t("External role title")}
               maxLength={200}
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => change({ title: e.target.value })}
               required
             />
           </label>
@@ -66,7 +72,7 @@ export function ExternalApplicationForm({
               aria-label={t("External company")}
               maxLength={200}
               value={company}
-              onChange={(e) => setCompany(e.target.value)}
+              onChange={(e) => change({ company: e.target.value })}
               required
             />
           </label>
@@ -77,7 +83,7 @@ export function ExternalApplicationForm({
               type="url"
               maxLength={2048}
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={(e) => change({ url: e.target.value })}
             />
           </label>
           {error && (

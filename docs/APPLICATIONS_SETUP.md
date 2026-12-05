@@ -14,7 +14,16 @@ npm run identity:dev
 
 Sign in at `http://127.0.0.1:3200/account/` with an invited local account, then visit `/applications/`. The source-governed published catalog and confirmed resumes come from modules 03/08; follow their setup guides to add reviewed records. No local demo notes are uploaded automatically. The worker is required when preparing resume versions/exports, but ordinary tracking and follow-ups are synchronous owner transactions.
 
-Choose a published role and **Track selected role**. This creates or returns a preparation record, without implying submission. Job details and matching reports link to this preparation screen. Choose a confirmed resume version, add a note/reference and explicitly save a reported stage. The tracker stores a reference to the immutable resume version, not a copy of its statements. Follow-ups use device-local dates/times, are stored as UTC instants, and remain independent of stage changes. Past open tasks are labelled overdue; no response is never automatically treated as rejection.
+Open tracking from a public or saved role to preselect that opening. If the linked role is unavailable, choose another published role or add an external application. A valid linked role can still be selected if the general catalog list is temporarily unavailable.
+
+Choose **Track selected role** to create or return a private preparation record. Choose a confirmed resume version, add a note or reference and explicitly save a reported stage. The tracker stores a reference to the immutable resume version. Open the same available catalog role in application preparation or, for a non-demo source, interview warm-up. Opening either tool preserves the recorded stage and asks before discarding an unsaved tracker edit.
+
+An open external record can also start preparation. The preparation link carries the tracking ID
+and reads the record through the owner-scoped tracker API. Confirm the title and company before
+applying them to a draft, then paste the job description. The handoff uses only title and company.
+The tracking record and stage stay the same.
+
+Follow-ups use device-local dates and times and are stored as UTC instants. Open tasks past their due time appear as overdue. Choosing a follow-up reminder in the career workspace focuses that saved task in its application. If the task was removed, the tracker opens the application’s current task list. The link carries only identifiers and uses the existing owner-scoped record read.
 
 A selected record has a bookmarkable `?application=<UUID>` URL and survives reload. A newer revision preserves unsaved editor/task drafts; the owner must reload saved fields or explicitly review the draft against the new revision. A conflict never silently overwrites another tab. Closed cycles remain closed. Starting a new cycle is an explicit action and requires the job to be available again. Notes, selected resume and follow-ups are not silently copied to the new cycle.
 
@@ -29,7 +38,11 @@ The guard retains only record/owner identifiers and a dirty flag in memory; it a
 API or automatic save. Browser-history SPA navigation is outside the guarded-link boundary.
 New and edited follow-up drafts participate in the same confirmation. Switching or cancelling
 a follow-up editor checks its draft independently of the new task form. Saving one form does
-not discard the other. External-target and recruiter-message input drafts remain local.
+not discard the other. Unsaved external target fields require confirmation when leaving the
+tracker and remain available when switching records within it. Edited recruiter messages also
+require confirmation before selecting a different record, replacing the text or clearing it.
+The external role is stored after an explicit save. The recruiter message stays in the
+browser and can be copied or downloaded.
 
 ## API
 

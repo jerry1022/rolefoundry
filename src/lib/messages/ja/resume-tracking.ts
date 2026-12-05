@@ -182,6 +182,8 @@ export const resumeTracking = {
     "準備を「保存済み」として記録します。終了したサイクルは、明示的に新しいサイクルを作るまで終了のままです。",
   "Published role": "公開済み求人",
   "Role to track": "追跡する求人",
+  "This linked role is unavailable. Choose another role or add an external application.":
+    "リンク先の求人は利用できません。別の求人を選ぶか、外部の応募を追加してください。",
   "No published roles available": "公開済み求人はありません",
   "Show more published roles": "公開求人をさらに表示",
   "Track selected role": "選択した求人を追跡",

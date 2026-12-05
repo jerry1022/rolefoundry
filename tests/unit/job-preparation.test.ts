@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import type { PublishedJob } from "../../src/modules/jobs/model";
-import { preparationFromJob, preparationJobId } from "../../src/modules/outcomes/job-draft";
+import {
+  preparationApplicationId,
+  preparationFromJob,
+  preparationJobId,
+} from "../../src/modules/outcomes/job-draft";
 const job = {
   id: "d33989ee-65e0-4da3-b1d3-0b016008d6af",
   version: 2,
@@ -26,8 +30,21 @@ it("admits only one public job UUID without a conflicting private-record link", 
     "?job=invalid",
     `?job=${job.id}&job=${job.id}`,
     `?job=${job.id}&record=private`,
+    `?job=${job.id}&application=${job.id}`,
   ])
     expect(preparationJobId(search)).toBeNull();
+});
+it("admits a single external application UUID and rejects other target modes", () => {
+  expect(preparationApplicationId(`?application=${job.id.toUpperCase()}`)).toBe(job.id);
+  for (const search of [
+    "",
+    "?application=invalid",
+    `?application=${job.id}&application=${job.id}`,
+    `?application=${job.id}&record=${job.id}`,
+    `?application=${job.id}&job=${job.id}`,
+    `?application=${job.id}&other=${"x".repeat(4096)}`,
+  ])
+    expect(preparationApplicationId(search)).toBeNull();
 });
 it("preserves public source facts and priorities without carrying resume or prior packet state", () => {
   const result = preparationFromJob(job, "ja")!;

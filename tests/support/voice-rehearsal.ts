@@ -3,7 +3,7 @@ export async function fakeVoice(page: Page, options: { unsupported?: boolean } =
   await page.addInitScript(({ unsupported }) => {
     let latest: Recorder | null = null;
     const fixture = {
-      mode: "ok" as "ok" | "denied" | "pending" | "constructor-error" | "empty",
+      mode: "ok" as "ok" | "denied" | "pending" | "constructor-error" | "empty" | "placeholder",
       requests: 0,
       started: 0,
       stopped: 0,
@@ -67,11 +67,13 @@ export async function fakeVoice(page: Page, options: { unsupported?: boolean } =
       stop() {
         this.state = "inactive";
         queueMicrotask(() => {
-          this.ondataavailable?.({
-            data: new Blob(fixture.mode === "empty" ? [] : ["authored voice protocol fixture"], {
-              type: this.mimeType,
-            }),
-          });
+          const parts =
+            fixture.mode === "empty"
+              ? []
+              : fixture.mode === "placeholder"
+                ? [new Uint8Array([0])]
+                : ["authored voice protocol fixture"];
+          this.ondataavailable?.({ data: new Blob(parts, { type: this.mimeType }) });
           this.onstop?.();
         });
       }

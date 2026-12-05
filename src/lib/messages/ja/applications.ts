@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const applications = {
+  "This follow-up is unavailable. Review the current tasks for this application.":
+    "このフォローアップは利用できません。この応募の現在のタスクを確認してください。",
   "ONE PLACE FOR YOUR NEXT MOVES": "次の一歩を、ひとつの場所に",
   "Keep your possibilities moving.": "チャンスを、前へ進めよう。",
   "A simple, manual tracker. Visiting a job link never counts as an application.":
@@ -30,6 +32,8 @@ export const applications = {
   "Message language": "メッセージの言語",
   "Creating a new draft replaces the edited subject and message below.":
     "新しい下書きを作成すると、以下で編集した件名と本文が置き換わります。",
+  "Discard your edits to this recruiter message?":
+    "採用担当者へのメッセージの編集内容を破棄しますか？",
   "Replace message draft": "メッセージ下書きを置き換える",
   "Create message draft": "メッセージ下書きを作成",
   "New message drafts are available for preparation, applied and interview stages.":

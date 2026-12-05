@@ -725,10 +725,20 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname.startsWith("/api/v1/applications")
+      )
+        writes.push(request.url());
+    });
     await page.goto(`${stack.origin}/applications/?job=${jobId}`);
+    await webExpect(page.getByLabel("Role to track", { exact: true })).toHaveValue(jobId);
     await webExpect(
       page.getByRole("button", { name: "Track selected role", exact: true }),
     ).toBeEnabled();
+    expect(writes).toEqual([]);
     await page.getByRole("button", { name: "Track selected role", exact: true }).click();
     await webExpect(page.getByLabel("Application note")).toBeVisible();
     const choices = (await (await stack.request("applications/resume-choices", owner)).json()).data;
@@ -752,6 +762,17 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     expect(calendar).toContain("DTSTART:20261202T010000Z\r\n");
     expect(calendar).not.toContain("Mobile authored note");
     expect(calendar).not.toContain("ATTENDEE");
+    const linked = new URL(page.url());
+    const task = file.suggestedFilename().match(/^rolefoundry-reminder-([0-9a-f-]+)\.ics$/)?.[1];
+    expect(task).toBeTruthy();
+    linked.searchParams.set("followup", task!);
+    await page.goto(linked.href);
+    const taskRow = page
+      .getByRole("region", { name: "Follow-up tasks", exact: true })
+      .getByRole("listitem")
+      .filter({ hasText: "Prepare mobile walkthrough" });
+    await webExpect(taskRow).toBeFocused();
+    await webExpect(page.getByLabel("Application note")).toHaveValue("Mobile authored note");
     await page.reload();
     await page
       .getByRole("button", { name: /Authored role primary/ })
@@ -788,6 +809,101 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     expect(errors).toEqual([]);
   } finally {
     await context.close();
+    await browser.close();
+  }
+});
+it("opens a saved role for tracking and safely recovers when one catalog request fails", async () => {
+  expect((await stack.request(`bookmarks/${alternateId}`, owner, "PUT", {})).status).toBe(200);
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() !== "GET" &&
+        new URL(request.url()).pathname.startsWith("/api/v1/applications")
+      )
+        writes.push(request.url());
+    });
+    await page.goto(`${stack.origin}/jobs/`);
+    await page.getByRole("button", { name: "My saved roles", exact: true }).click();
+    const fromSaved = page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: "Authored role alternate", exact: true }) })
+      .getByRole("link", { name: "Prepare a tracking record", exact: true });
+    await webExpect(fromSaved).toHaveAttribute("href", `/applications/?job=${alternateId}`);
+    await fromSaved.click();
+    const roles = page.getByLabel("Role to track", { exact: true });
+    const trackButton = page.getByRole("button", { name: "Track selected role", exact: true });
+    await webExpect(roles).toHaveValue(alternateId);
+    await webExpect(trackButton).toBeEnabled();
+
+    const missing = id();
+    await page.goto(`${stack.origin}/applications/?job=${missing}`);
+    await webExpect(
+      page.getByText(
+        "This linked role is unavailable. Choose another role or add an external application.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await webExpect(roles).toBeEnabled();
+    await webExpect(roles).toHaveValue("");
+    await webExpect(trackButton).toBeDisabled();
+    await roles.selectOption({ index: 1 });
+    await webExpect(trackButton).toBeEnabled();
+
+    await page.route(
+      (url) => url.pathname.replace(/\/$/, "") === "/api/v1/jobs",
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Authored outage" } },
+        }),
+    );
+    await page.goto(`${stack.origin}/applications/?job=${alternateId}`);
+    await webExpect(roles).toHaveValue(alternateId);
+    await webExpect(trackButton).toBeEnabled();
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("resumes tracking the same public role after sign-in without creating a record", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browser.newContext(),
+    signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/applications")) writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?job=${jobId}`);
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute("href", `/account/?returnTrackingRole=${jobId}`);
+    await signIn.click();
+    const resume = page.getByRole("link", { name: "Continue tracking this role", exact: true });
+    await webExpect(
+      page.getByText("After signing in, you can continue tracking the opening you selected.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(resume).toHaveCount(0);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    await webExpect(resume).toHaveAttribute("href", `/applications/?job=${jobId}`);
+    await resume.click();
+    await webExpect(page.getByLabel("Role to track", { exact: true })).toHaveValue(jobId);
+    await webExpect(
+      page.getByRole("button", { name: "Track selected role", exact: true }),
+    ).toBeEnabled();
+    expect(writes).toEqual([]);
+  } finally {
+    await visitor.close();
+    await signed.close();
     await browser.close();
   }
 });
@@ -865,7 +981,12 @@ it("keeps edited recruiter messages local across refresh/language changes and cl
     expect(text).not.toContain("PRIVATE");
     await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
     await webExpect(body).toHaveValue(edited);
-    await page.getByRole("button", { name: new RegExp(otherApp.title) }).click();
+    const selectOther = page.getByRole("button", { name: new RegExp(otherApp.title) });
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, selectOther.click()]);
+    await webExpect(body).toHaveValue(edited);
+    const discard = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([discard, selectOther.click()]);
     await webExpect(
       page
         .getByLabel("Selected application record")
@@ -916,7 +1037,28 @@ it("retains message edits when a reported stage changes and replaces them only o
     await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
       "Keep this edited inquiry",
     );
-    await page.getByRole("button", { name: "Replace message draft", exact: true }).click();
+    const leave = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("Your application changes have not been saved");
+      await dialog.dismiss();
+    });
+    await Promise.all([
+      leave,
+      page.getByRole("link", { name: "Prepare for this role", exact: true }).click(),
+    ]);
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
+      "Keep this edited inquiry",
+    );
+    const replace = page.getByRole("button", { name: "Replace message draft", exact: true });
+    const keep = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("Discard your edits to this recruiter message?");
+      await dialog.dismiss();
+    });
+    await Promise.all([keep, replace.click()]);
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
+      "Keep this edited inquiry",
+    );
+    const discard = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([discard, replace.click()]);
     expect(await page.getByLabel("Recruiter message", { exact: true }).inputValue()).toContain(
       "my application",
     );
@@ -1065,6 +1207,116 @@ it("opens an actual source popup without changing Saved and hides private contro
       await anonymous.close();
     }
   } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("protects an external role draft on navigation and retains it when changing the selected record", async () => {
+  const first = await track(await createJob("external-draft-first"));
+  const second = await track(await createJob("external-draft-second"));
+  const browser = await chromium.launch(),
+    context = await browserContext(browser, owner),
+    page = await context.newPage();
+  try {
+    await page.goto(`${stack.origin}/applications/?application=${first.id}`);
+    await page.getByText("Track a role from elsewhere", { exact: true }).click();
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await title.fill("My private external role");
+    const leave = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("Your application changes have not been saved");
+      await dialog.dismiss();
+    });
+    await Promise.all([
+      leave,
+      page.getByRole("link", { name: "Prepare for this role", exact: true }).click(),
+    ]);
+    await webExpect(title).toHaveValue("My private external role");
+    await page.getByRole("button", { name: /Authored role external-draft-second/ }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${second.id}`);
+    await webExpect(title).toHaveValue("My private external role");
+    await page
+      .getByRole("textbox", { name: "External company", exact: true })
+      .fill("Local fixture");
+    await page.getByRole("button", { name: "Save private external role", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "My private external role", exact: true }),
+    ).toBeVisible();
+    await webExpect(title).toHaveValue("");
+    await page.getByRole("button", { name: /Authored role external-draft-first/ }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${first.id}`);
+    await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${first.jobId}`);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("offers private external-role details for explicit preparation only to the record owner", async () => {
+  const response = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "Private external preparation title",
+      company: "Private external preparation company",
+      externalUrl: "https://jobs.test.invalid/unshared",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(response.status).toBe(201);
+  const initial = applicationSchema.parse((await response.json()).data);
+  const record = await edit(initial, { note: "Private tracker note excluded from preparation" });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/v1/") && request.method() !== "GET")
+        writes.push(url.pathname);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const prepare = page.getByRole("link", { name: "Prepare for this role", exact: true });
+    await webExpect(prepare).toHaveAttribute("href", `/prepare/?application=${record.id}`);
+    await prepare.click();
+    const url = `${stack.origin}/prepare/?application=${record.id}`;
+    await webExpect(page).toHaveURL(url);
+    const useRole = page.getByRole("button", { name: "Use this role", exact: true });
+    await webExpect(useRole).toBeVisible();
+    const roleTitle = page.getByLabel("Role title", { exact: true });
+    const company = page.getByLabel("Company", { exact: true });
+    const description = page.getByLabel("Job description", { exact: true });
+    await webExpect(roleTitle).toHaveValue("");
+    await description.fill("A prior unsaved job description");
+    await webExpect(description).toHaveValue("A prior unsaved job description");
+    await useRole.click();
+    await webExpect(roleTitle).toHaveValue(record.title);
+    await webExpect(company).toHaveValue(record.company);
+    await webExpect(description).toHaveValue("");
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    await webExpect(page.locator('a[href="https://jobs.test.invalid/unshared"]')).toHaveCount(0);
+    expect(writes).toEqual([]);
+    expect((await find(record.id)).revision).toBe(record.revision);
+
+    const unauthorized = await stranger.newPage();
+    await unauthorized.goto(url);
+    await webExpect(
+      unauthorized.getByText("This tracked role is unavailable. You can enter a role manually."),
+    ).toBeVisible();
+    await webExpect(unauthorized.getByText(record.title, { exact: true })).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("button", { name: "Use this role", exact: true }),
+    ).toHaveCount(0);
+    await context.clearCookies();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(roleTitle).toHaveValue("");
+    await webExpect(company).toHaveValue("");
+  } finally {
+    await stranger.close();
     await context.close();
     await browser.close();
   }

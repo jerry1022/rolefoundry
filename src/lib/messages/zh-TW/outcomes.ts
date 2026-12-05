@@ -43,6 +43,10 @@ export const outcomes = {
   "Load more": "載入更多",
   "Without a confirmed resume, the packet contains prompts to fill in yourself.":
     "尚未選擇已確認履歷時，準備包會提供需自行填寫的提示。",
+  "You have unsaved application preparation. Leave this draft?":
+    "你有尚未儲存的申請準備。要離開這份草稿嗎？",
+  "Discard the unsaved letter and checklist changes for this preview?":
+    "要捨棄這份預覽中尚未儲存的求職信與檢查清單變更嗎？",
   "Build preparation packet": "建立準備包",
   "Saved preparation packets": "已儲存的準備包",
   "Up to 50 private packets. Deleting a linked resume also deletes its packets.":
@@ -65,6 +69,14 @@ export const outcomes = {
   "Download preparation": "下載準備包",
   "Delete preparation": "刪除準備包",
   "Delete this private packet and its edited letter?": "要刪除這份私人準備包與已編輯的信件嗎？",
+  "Prepare from a tracked external role": "從已追蹤的站外職缺開始準備",
+  "Use the title and company to replace your current draft. Then paste the job description.":
+    "帶入職稱和公司會取代目前的草稿。接著貼上職務說明。",
+  "Looking up your tracked role…": "正在讀取你追蹤的職缺…",
+  "This tracked role is unavailable. You can enter a role manually.":
+    "目前無法讀取這份追蹤紀錄。你可以手動輸入職缺資料。",
+  "Title and company copied. Paste the job description to continue.":
+    "已帶入職稱和公司。貼上職務說明以繼續。",
   "Prepare from a public role": "從公開職缺開始準備",
   "Loading the current public role…": "正在載入目前公開的職缺…",
   "This public role could not be loaded. You can paste a JD instead. Your current draft is unchanged.":

@@ -1,5 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "This requirement link could not be matched. Use the current role and choose a requirement to practice.":
+    "リンク先の要件を特定できませんでした。現在の求人情報から練習する要件を選べます。",
   "Record the selected question": "選択中の質問を録音",
   "Microphone request cancelled. Dismiss any remaining browser prompt.":
     "マイクのリクエストを取り消しました。ブラウザーの許可画面が残っている場合は、そこで閉じてください。",

@@ -50,3 +50,9 @@
     padding: 1rem;
   }
 }
+
+.public-role-practice {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

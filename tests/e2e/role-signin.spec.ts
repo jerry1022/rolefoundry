@@ -60,10 +60,32 @@ test("keeps role return explicit, localized and synchronized with URL and sign-o
   }
   await page.evaluate((id) => history.replaceState(null, "", `?returnRole=${id}`), id);
   await expect(back).toHaveAttribute("href", `/roles/${id}/`);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.evaluate((id) => history.pushState(null, "", `?returnTrackingRole=${id}`), id);
+  for (const [language, label] of [
+    ["EN English", "Continue tracking this role"],
+    ["中文 繁體中文", "繼續追蹤這個職缺"],
+    ["日本語 日本語", "この求人の応募管理を続ける"],
+  ]) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.getByRole("link", { name: label, exact: true })).toHaveAttribute(
+      "href",
+      `/applications/?job=${id}`,
+    );
+  }
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const tracking = page.getByRole("link", { name: "Continue tracking this role", exact: true });
+  await page.evaluate(
+    (id) => history.replaceState(null, "", `?returnRole=${id}&returnTrackingRole=${id}`),
+    id,
+  );
   await expect(back).toHaveCount(0);
+  await expect(tracking).toHaveCount(0);
+  await page.evaluate((id) => history.replaceState(null, "", `?returnTrackingRole=${id}`), id);
+  await expect(tracking).toHaveAttribute("href", `/applications/?job=${id}`);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(tracking).toHaveCount(0);
   await expect(
-    page.getByText("After signing in, you can return to the opening you selected.", {
+    page.getByText("After signing in, you can continue tracking the opening you selected.", {
       exact: true,
     }),
   ).toBeVisible();

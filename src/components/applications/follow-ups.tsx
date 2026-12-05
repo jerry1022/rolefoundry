@@ -5,11 +5,13 @@ import { msg, useI18n } from "@/lib/i18n";
 import type { Application, FollowUpInput, FollowUpEdit } from "@/modules/applications/model";
 import { localDateInput, localInputToUtc } from "@/modules/applications/record-state";
 import { followUpCalendar } from "@/modules/applications/calendar";
+import "./follow-ups.css";
 type FollowUp = Application["followUps"][number];
 type Props = {
   record: Application;
   busy: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  targetId?: string;
   onAdd: (input: FollowUpInput) => Promise<boolean>;
   onEdit: (id: string, input: FollowUpEdit) => Promise<boolean>;
   onRemove: (id: string, revision: number) => Promise<boolean>;
@@ -120,7 +122,15 @@ function TaskForm({
     </form>
   );
 }
-export function FollowUps({ record, busy, onAdd, onEdit, onRemove, onDirtyChange }: Props) {
+export function FollowUps({
+  record,
+  busy,
+  targetId,
+  onAdd,
+  onEdit,
+  onRemove,
+  onDirtyChange,
+}: Props) {
   const { t } = useI18n();
   const [editing, setEditing] = useState<string | null>(null),
     [removing, setRemoving] = useState<string | null>(null);
@@ -138,6 +148,15 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove, onDirtyChange
     setEditing(id);
     setRemoving(null);
   }
+  const seenTarget = useRef<string | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const selectedTask = useRef<HTMLLIElement>(null);
+  const targetAvailable = record.followUps.some((item) => item.id === targetId);
+  useEffect(() => {
+    if (!targetId || seenTarget.current === targetId) return;
+    seenTarget.current = targetId;
+    (selectedTask.current ?? section.current)?.focus();
+  }, [targetId]);
   function download(item: FollowUp) {
     const body = followUpCalendar(
       record,
@@ -154,7 +173,12 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove, onDirtyChange
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
-    <section className="panel" aria-label={t("Follow-up tasks")}>
+    <section
+      className="panel application-follow-up-section"
+      aria-label={t("Follow-up tasks")}
+      ref={section}
+      tabIndex={targetId && !targetAvailable ? -1 : undefined}
+    >
       <h3>{t("Next actions")}</h3>
       <p className="muted">
         {t(
@@ -166,10 +190,19 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove, onDirtyChange
           "Download an open reminder to import into your calendar. The file includes its title, company and due time; later edits do not sync.",
         )}
       </p>
+      {targetId && !targetAvailable && (
+        <p role="status" className="notice">
+          {t("This follow-up is unavailable. Review the current tasks for this application.")}
+        </p>
+      )}
       {!record.followUps.length && <p>{t("No next action recorded.")}</p>}
       <ul className="application-follow-ups">
         {record.followUps.map((item) => (
-          <li key={item.id}>
+          <li
+            key={item.id}
+            ref={item.id === targetId ? selectedTask : undefined}
+            tabIndex={item.id === targetId ? -1 : undefined}
+          >
             {editing === item.id ? (
               <TaskForm
                 revision={record.revision}

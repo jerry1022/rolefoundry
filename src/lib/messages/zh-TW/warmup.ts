@@ -1,5 +1,7 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "This requirement link could not be matched. Use the current role and choose a requirement to practice.":
+    "無法比對連結中的要求。你可以使用目前的職缺版本，再選擇要練習的要求。",
   "Record the selected question": "錄下目前選擇的題目",
   "Microphone request cancelled. Dismiss any remaining browser prompt.":
     "已取消麥克風請求；若瀏覽器仍顯示權限提示，請在提示中關閉。",
