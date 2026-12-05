@@ -33,6 +33,7 @@ export async function catalogHttp(
               "location",
               "level",
               "sort",
+              "freshness",
               "limit",
               "cursor",
             ]),

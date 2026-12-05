@@ -1023,6 +1023,126 @@ describe("module 03 published catalog and private bookmarks", () => {
     ]);
     expect((await search({ ...params, cursor: first.nextCursor })).status).toBe(409);
   });
+  it("requires a current and permitted real source checked within the past seven days", async () => {
+    const tag = `${prefix} SourceWindow`;
+    const real = await source(publicationFields, false);
+    const demoSource = await source();
+    const withdrawn = await source(publicationFields, false);
+    const recent = await published({ title: `${tag} Recent` }, real);
+    const nearCutoff = await published({ title: `${tag} Near cutoff` }, real);
+    const older = await published({ title: `${tag} Older check` }, real);
+    const uncertain = await published({ title: `${tag} Uncertain real source` }, real);
+    const noCheck = await published({ title: `${tag} No check` }, real);
+    const testOnly = await published({ title: `${tag} Demo source` }, demoSource);
+    const future = await published({ title: `${tag} Future timestamp` }, real);
+    const revoked = await published({ title: `${tag} Revoked real source` }, withdrawn);
+    for (const [job, sourceId] of [
+      [uncertain, demoSource],
+      [revoked, real],
+    ] as const) {
+      const response = await stack.request(`admin/catalog/jobs/${job.id}/sources`, admin, "POST", {
+        sourceId,
+        externalId: `external-${++sequence}`,
+        url: `https://jobs.test.invalid/${sequence}`,
+      });
+      expect(response.status).toBe(200);
+    }
+    await stack.sql.query(
+      `update public.job_sources
+          set last_validated_at = case when job_id=$1 then now()-interval '167 hours'
+                                       when job_id=$2 then now()-interval '169 hours'
+                                       when job_id=$3 then now()+interval '1 hour'
+                                       else now()-interval '1 day' end,
+              freshness = case when job_id=$4 and source_id=$5 then 'uncertain' else 'current' end
+        where job_id=any($6::uuid[]) and not (job_id=$7 and source_id=$5)`,
+      [
+        nearCutoff.id,
+        older.id,
+        future.id,
+        uncertain.id,
+        real,
+        [recent.id, nearCutoff.id, older.id, uncertain.id, testOnly.id, future.id, revoked.id],
+        revoked.id,
+      ],
+    );
+    await stack.sql.query("update public.sources set status='revoked' where id=$1", [withdrawn]);
+    const order = { q: tag, sort: "newest", freshness: "recent-validation", limit: 1 };
+    const first = await (await search(order)).json();
+    expect(first.data).toHaveLength(1);
+    expect(first.nextCursor).toBeTypeOf("string");
+    const next = await (await search({ ...order, cursor: first.nextCursor })).json();
+    expect(next.data).toHaveLength(1);
+    expect(next.nextCursor).toBeNull();
+    expect([...first.data, ...next.data].map((job: PublishedJob) => job.id).sort()).toEqual(
+      [recent.id, nearCutoff.id].sort(),
+    );
+    expect(first.appliedFilters.freshness).toBe("recent-validation");
+    expect(Object.values(first.counts).reduce((sum: number, value) => sum + Number(value), 0)).toBe(
+      2,
+    );
+    expect((await search({ q: tag, sort: "newest", cursor: first.nextCursor })).status).toBe(400);
+    expect((await search({ q: tag, freshness: "arbitrary" })).status).toBe(400);
+    const unfiltered = await (await search({ q: tag })).json();
+    expect(unfiltered.data.map((job: PublishedJob) => job.id)).toContain(noCheck.id);
+    expect(unfiltered.data.map((job: PublishedJob) => job.id)).toContain(revoked.id);
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const oldPage = Promise.withResolvers<void>();
+      const releaseOldPage = Promise.withResolvers<void>();
+      const oldPageFinished = Promise.withResolvers<void>();
+      await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.has("cursor") && !url.searchParams.has("freshness")) {
+          try {
+            const response = await route.fetch();
+            oldPage.resolve();
+            await releaseOldPage.promise;
+            await route.fulfill({ response });
+          } catch (error) {
+            // Chromium may abort the unfiltered request when the filter changes.
+            if (!route.request().failure()) oldPage.reject(error);
+          } finally {
+            oldPageFinished.resolve();
+          }
+          return;
+        }
+        url.searchParams.set("limit", "2");
+        await route.continue({ url: url.href });
+      });
+      await page.goto(`${stack.origin}/jobs/?${new URLSearchParams({ q: tag })}`);
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await page.getByRole("button", { name: "Load more roles" }).click();
+      await oldPage.promise;
+      const toggle = page.getByRole("checkbox", { name: "Source verified in the past 7 days" });
+      await toggle.check();
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await webExpect(page).toHaveURL(/[?&]freshness=recent-validation/);
+      const cards = page.locator(".catalog-job-card");
+      await webExpect(cards).toHaveCount(2);
+      releaseOldPage.resolve();
+      await oldPageFinished.promise;
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      await webExpect(cards).toHaveCount(2);
+      await webExpect(cards.getByText(/Older check|Uncertain real source|Demo source/)).toHaveCount(
+        0,
+      );
+      await page.reload();
+      await webExpect(toggle).toBeChecked();
+      await webExpect(cards).toHaveCount(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await browser.close();
+    }
+  });
   it("isolates private idempotent bookmarks and preserves saved snapshots after retirement", async () => {
     const job = await published();
     expect((await stack.request(`bookmarks/${job.id}`, undefined, "PUT", {})).status).toBe(401);

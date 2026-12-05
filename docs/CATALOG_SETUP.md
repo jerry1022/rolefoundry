@@ -22,7 +22,7 @@ Sources, drafts and permission documents are not anonymous-readable tables. Publ
 
 | Method/path | Contract |
 | --- | --- |
-| GET `/api/v1/jobs` | Optional `q`, `track`, `specialization`, `workplace`, `location`, `level`, `sort=newest`, `limit` (1–50), `cursor` |
+| GET `/api/v1/jobs` | Optional `q`, `track`, `specialization`, `workplace`, `location`, `level`, `sort=newest`, `freshness=recent-validation`, `limit` (1–50), `cursor` |
 | GET `/api/v1/jobs/{id}` | Current published job version; draft/review/retired/unknown IDs return 404 |
 
 Lists return `{data, nextCursor, revision, recipe, appliedFilters, counts}`. Keyword search is AND-based, case-insensitive and includes role/company/content, requirement text, canonical skill IDs, reviewed bilingual dictionary aliases/labels and the original specialization aliases. `%`, SQL-looking text and other symbols are literal text, never SQL or wildcard instructions. Supported full-width query characters are normalized. The lexical recipe is `lexical-v1`; UUID ordering provides deterministic tie-breaking. Cursor tokens bind the original normalized filters and catalog revision. Mutations require restarting stale pagination; naturally elapsed expiry is always rechecked so expired jobs cannot leak through an old cursor. Counts include all ten categories and reflect the other applied filters.
@@ -31,6 +31,12 @@ Lists return `{data, nextCursor, revision, recipe, appliedFilters, counts}`. Key
 with UUID as the tie-breaker. The dates on cards help distinguish catalog addition from source
 validation and the original posting date. Apply `20261205120000_catalog_newest_order.sql` before
 deploying the sort control. The deployed API reports when the database cannot honor the order.
+
+**Source verified in the past 7 days** includes roles with a permitted non-demo source marked
+current and a successful check within the trailing 168 hours. The filter applies across pages
+and to the career-path counts. Apply `20261205130000_catalog_recent_validation.sql` before
+deploying this filter. Source checks describe the last observation. Verify the original listing
+before applying.
 
 A job retains its company/title/version, requirements with mandatory/preferred priority, canonical skills, explicit conditions and source freshness. Missing location, workplace, level, salary, experience or authorization remain null/unknown. Salary stores positive bounds, currency and hour/month/year separately; undisclosed is null. This catalog does not imply market completeness, employer eligibility or hiring probability.
 

@@ -7,6 +7,7 @@ export const jobSearchFields = [
   "location",
   "level",
   "sort",
+  "freshness",
 ] as const;
 type Parameters = URLSearchParams | Record<string, string | string[] | undefined>;
 /** Only public catalog filters enter a search recipe; private state and pagination never do. */

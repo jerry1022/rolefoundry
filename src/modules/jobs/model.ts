@@ -113,6 +113,7 @@ export const querySchema = z
     location: catalogText(200).optional(),
     level: z.enum(jobLevels).optional(),
     sort: z.literal("newest").optional(),
+    freshness: z.literal("recent-validation").optional(),
     limit: z.number().int().min(1).max(50).default(20),
     cursor: z.string().min(1).max(4096).optional(),
   })
