@@ -118,6 +118,10 @@ const enterpriseAiWork =
   /\b(?:enterprise ai|ai (?:adoption|expertise|roadmaps?|strateg(?:y|ies)|solutions?))\b/i;
 const technicalDelivery =
   /\b(?:model (?:selection|evaluation|deployment)|(?:deployment|solutions?) architecture|evaluation plans?)\b/i;
+const technicalProgramTitle = /\btechnical (?:program|programme) (?:manager|lead)\b/i;
+const programDelivery = /\b(?:lead|manage|own|drive|deliver|coordinate)\b/i;
+const modelProgram =
+  /\b(?:active[- ]learning (?:loops?|pipelines?)|(?:machine learning|ml|ai|llms?) (?:training|pipelines?|platforms?|infrastructure|serving)|model (?:training|evaluation|serving|deployment))\b/i;
 
 const trackOf: Record<CareerPathId, (typeof tracks)[number]> = {
   "ai-llm-applications": "Engineering & data",
@@ -137,7 +141,11 @@ export function aiTermCount(text: string): number {
 }
 
 /** Returns null for postings that are not AI-related; those are skipped, never closed. */
-export function classify(title: string, descriptionText: string): Classification | null {
+export function classify(
+  title: string,
+  descriptionText: string,
+  responsibilities: readonly string[] = [],
+): Classification | null {
   if (
     excludedFunctions.test(title) ||
     businessLead.test(title) ||
@@ -154,9 +162,11 @@ export function classify(title: string, descriptionText: string): Classification
     return { specialization: rule.specialization, track: trackOf[rule.specialization] };
   }
   if (
-    (deploymentStrategist.test(title) ||
+    ((deploymentStrategist.test(title) ||
       (fieldTechnologyOfficer.test(title) && enterpriseAiWork.test(descriptionText))) &&
-    technicalDelivery.test(descriptionText)
+      technicalDelivery.test(descriptionText)) ||
+    (technicalProgramTitle.test(title) &&
+      responsibilities.some((line) => programDelivery.test(line) && modelProgram.test(line)))
   )
     return { specialization: "ai-product-consulting", track: trackOf["ai-product-consulting"] };
   return null;
