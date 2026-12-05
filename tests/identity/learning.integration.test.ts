@@ -2002,7 +2002,7 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     const explore = section.getByRole("link", { name: /^Explore .* courses$/ });
     const coursePath = "/courses/?skill=rag&jobLocation=Tokyo";
     await webExpect(explore).toHaveAttribute("href", coursePath);
-    const coursePage = await page.context().newPage();
+    const coursePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await coursePage.goto(new URL(coursePath, stack.origin).href);
     const chosenLocation = coursePage.getByLabel("Location for job links", { exact: true });
     await webExpect(chosenLocation).toHaveValue("Tokyo");
