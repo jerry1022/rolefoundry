@@ -66,6 +66,9 @@ test("keyboard quick navigation keeps a cancelled private draft", async ({ page 
   expect(prompt.messages).toHaveLength(1);
   await expect(name(page)).toHaveValue("Keyboard draft");
   await expect(page).toHaveURL(/\/skills\/?$/);
+  await expect(menu).toBeVisible();
+  await menu.getByRole("button", { name: "Close navigation", exact: true }).click();
+  await expect(menu).not.toBeVisible();
   expect(state.writes).toEqual([]);
 });
 test("switching and cancelling evidence asks before discarding only the affected form", async ({

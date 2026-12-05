@@ -2,6 +2,8 @@
 
 The connected `/skills/` workspace warns before guarded internal navigation discards unsaved career preferences or evidence edits. The shared shell's keyboard quick navigation uses the same check. Restoring the original fields, including checkbox sets in a different order, removes the warning. English, Traditional Chinese and Japanese confirmations follow the selected UI language.
 
+Quick navigation stays open if the user cancels a draft warning or the destination is still loading. The existing route-change effect closes it after navigation commits, keeping the control available during a pending request.
+
 Each form owns its draft in React memory. The screen tracks only dirty flags scoped to the verified owner and form instance; typing does not save, upload or persist draft text in browser storage. Leaving after confirmation does not save the draft. A browser `beforeunload` handler requests the browser's native warning for reloads or document exits; the browser controls whether and how that warning appears. Browser-history Back navigation within the SPA is outside the shared link guard's scope.
 
 Switching or cancelling a dirty evidence editor asks before discarding that editor. An explicit profile reload asks before replacing either form; a failed read retains the drafts. A reviewed demo import asks before replacing dirty preferences and preserves unrelated evidence work. Saving preferences preserves an evidence draft, and saving evidence preserves dirty preferences. Deleting another evidence record also preserves the active editor. Deleting its own source closes that editor after the explicit deletion succeeds.
