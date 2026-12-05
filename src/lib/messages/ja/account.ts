@@ -25,6 +25,9 @@ export const account = {
   "Sign-in code": "ログインコード",
   "Verify and sign in": "確認してログイン",
   "You are signed in.": "ログインしました。",
+  "Continue tracking this role": "この求人の応募管理を続ける",
+  "After signing in, you can continue tracking the opening you selected.":
+    "ログイン後、選択した求人の応募管理を続けられます。",
   "Return to this role": "この求人に戻る",
   "Return to the opening to save it or continue preparing.":
     "求人に戻って保存するか、準備を続けられます。",

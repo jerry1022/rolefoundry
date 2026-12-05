@@ -7,12 +7,13 @@ HTML. It offers the original listing first, saves a bookmark only after genuine 
 links into existing evidence and resume tools. Anonymous visitors can inspect and share a
 role before deciding whether to create an account.
 
-When an anonymous save needs sign-in, the account link retains only a validated public role
-UUID in `returnRole`. The account page explains this before sign-in and offers an explicit
-return link after verification. Signing in does not save the role or submit an application;
-the owner returns and chooses the next action. Duplicate or malformed identifiers are
-ignored, arbitrary redirect URLs are never accepted, and disabled-catalog/demo deployments
-do not show the return control. URL changes update the link without retaining an old role.
+When an anonymous save needs sign-in, the account link retains a validated public role UUID
+in `returnRole`. A sign-in started from the tracker for a specific role uses
+`returnTrackingRole`. The account page explains the next step before sign-in and offers an
+explicit return link after verification. The owner chooses when to save or start tracking.
+Duplicate, conflicting and malformed identifiers are ignored. Return links use fixed internal
+destinations and are hidden when the catalog is disabled. URL changes update the link without
+retaining an old role.
 
 The page uses the ordinary anonymous catalog producer, never a privileged database client or
 owner profile. Draft, removed, missing and expired roles return 404/noindex. The unavailable

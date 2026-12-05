@@ -31,6 +31,9 @@ export const account = {
   "Sign-in code": "登入驗證碼",
   "Verify and sign in": "驗證並登入",
   "You are signed in.": "你已登入。",
+  "Continue tracking this role": "繼續追蹤這個職缺",
+  "After signing in, you can continue tracking the opening you selected.":
+    "登入後，可以繼續追蹤你選擇的職缺。",
   "Return to this role": "返回這個職缺",
   "Return to the opening to save it or continue preparing.": "回到職缺即可收藏或繼續準備。",
   "After signing in, you can return to the opening you selected.":
