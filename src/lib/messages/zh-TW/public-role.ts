@@ -41,6 +41,9 @@ export const publicRole = {
   "Describe what you tested, what you observed and one limitation in your answer below.":
     "請在下方回答中寫下你測試了什麼、觀察到什麼，以及一項限制。",
   "This week’s study plan": "本週學習計畫",
+  "Open this role’s study plan": "開啟此職缺的學習計畫",
+  "This role has no mapped study topics yet. You can still warm up for this interview.":
+    "這個職缺目前還沒有對應的學習主題。你仍可先做面試暖身。",
   "Time you have this week": "本週可投入時間",
   "Study a section · {minutes} min": "選讀部分課程 · {minutes} 分鐘",
   "Study the course · {minutes} min": "學完這門課 · {minutes} 分鐘",

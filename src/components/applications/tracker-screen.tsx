@@ -29,6 +29,7 @@ import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
 import { jobSearchHref } from "@/modules/jobs/search-link";
+import { roleStudyPlanHref } from "@/modules/learning/role-study-link";
 import { widerJobSearch } from "@/modules/jobs/search-recovery";
 import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
@@ -728,6 +729,13 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       </Link>
                       {record.sources.some((source) => !source.isDemo && source.available) && (
                         <>
+                          <Link
+                            className="button secondary"
+                            prefetch={false}
+                            href={roleStudyPlanHref(record.jobId)}
+                          >
+                            {t("Open this role’s study plan")}
+                          </Link>
                           <Link
                             className="button secondary"
                             prefetch={false}

@@ -42,6 +42,9 @@ export const publicRole = {
   "Describe what you tested, what you observed and one limitation in your answer below.":
     "下の回答欄に、何をテストしたか、観察した結果、分かった限界を1つ記入してください。",
   "This week’s study plan": "今週の学習プラン",
+  "Open this role’s study plan": "この求人の学習プランを開く",
+  "This role has no mapped study topics yet. You can still warm up for this interview.":
+    "この求人にはまだ対応する学習トピックがありません。面接のウォームアップは利用できます。",
   "Time you have this week": "今週の学習時間",
   "Study a section · {minutes} min": "コースの一部を学習 · {minutes} 分",
   "Study the course · {minutes} min": "コースを学習 · {minutes} 分",

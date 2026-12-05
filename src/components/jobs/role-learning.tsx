@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { coursePracticeHref } from "@/modules/learning/course-links";
+import { roleStudyPlanId } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 import {
   loadRequirementCourses,
@@ -25,12 +26,37 @@ type Resources = {
 export function RoleLearning({ job }: { job: PublishedJob }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  const [linked, setLinked] = useState(false);
   const [results, setResults] = useState<Resources | null>(null);
+  const details = useRef<HTMLDetailsElement>(null);
   const topics = useMemo(() => roleSkillTopics(job.requirements), [job.requirements]);
   const namedTopics = useMemo(() => requirementCourseMatches(job.requirements), [job.requirements]);
   const includesPreferred = namedTopics.some(
     ({ requirementIndex }) => job.requirements[requirementIndex].priority === "preferred",
   );
+
+  useEffect(() => {
+    const followHash = () => setLinked(window.location.hash === `#${roleStudyPlanId}`);
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, []);
+
+  useEffect(() => {
+    if (!linked) return;
+    const target = document.getElementById(roleStudyPlanId);
+    if (!target) return;
+    if (target instanceof HTMLDetailsElement && details.current) {
+      details.current.open = true;
+      target.open = true;
+      setOpen(true);
+    }
+    const frame = requestAnimationFrame(() => {
+      (target.querySelector("summary") ?? target).focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [linked]);
 
   useEffect(() => {
     if (!open || (!topics.length && !namedTopics.length) || results) return;
@@ -45,7 +71,24 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
     return () => controller.abort();
   }, [open, topics, namedTopics, results]);
 
-  if (!topics.length && !namedTopics.length) return null;
+  if (!topics.length && !namedTopics.length) {
+    return linked ? (
+      <section
+        id={roleStudyPlanId}
+        tabIndex={-1}
+        className="panel role-study-unavailable"
+        aria-labelledby="role-study-heading"
+      >
+        <h2 id="role-study-heading">{t("This week’s study plan")}</h2>
+        <p>
+          {t("This role has no mapped study topics yet. You can still warm up for this interview.")}
+        </p>
+        <Link className="text-link" prefetch={false} href={`/warmup/?job=${job.id}`}>
+          {t("Practice for this role")}
+        </Link>
+      </section>
+    ) : null;
+  }
   const namedCourses =
     results?.byRequirement.flatMap(({ key, requirementIndex, course }) =>
       course ? [{ key, requirementIndex, course }] : [],
@@ -88,6 +131,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
     .map(([, topic]) => topic);
   return (
     <details
+      ref={details}
       className="panel public-role-learning"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
@@ -101,6 +145,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
       </p>
       {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
       <WeeklyStudyPlan
+        anchorId={roleStudyPlanId}
         topics={studyTopics}
         loading={!results}
         interviewHref={
