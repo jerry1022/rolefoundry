@@ -3,6 +3,10 @@ import { identityContext } from "../identity/server";
 import { ProfileService } from "./service";
 import { SupabaseProfileRepository } from "./adapters/supabase";
 
+export function profileService(identity: Awaited<ReturnType<typeof identityContext>>) {
+  return new ProfileService(new SupabaseProfileRepository(identity.client), identity.service);
+}
+
 /** Composition root: provider-specific wiring stays outside domain use cases and UI. */
 export async function profileContext() {
   const identity = await identityContext();
@@ -10,6 +14,6 @@ export async function profileContext() {
   return {
     actor,
     config: identity.config,
-    service: new ProfileService(new SupabaseProfileRepository(identity.client), identity.service),
+    service: profileService(identity),
   };
 }

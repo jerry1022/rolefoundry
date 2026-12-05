@@ -72,6 +72,7 @@ export function ResumeWorkspaceScreen({
     [versionDictionary, setVersionDictionary] = useState<SkillDictionary | null>(null),
     [jobs, setJobs] = useState<CatalogPage | null>(null),
     [target, setTarget] = useState<PublishedJob | null>(null);
+  const [portfolio, setPortfolio] = useState<string | null>(null);
   const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [login, setLogin] = useState(false),
@@ -209,6 +210,12 @@ export function ResumeWorkspaceScreen({
       versionId = params.get("version"),
       documentId = params.get("document"),
       jobId = params.get("job");
+    const references = params.getAll("portfolio");
+    if (
+      references.length === 1 &&
+      /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(references[0])
+    )
+      setPortfolio(references[0]);
     if (versionId) void openVersion(versionId);
     else if (documentId) void open(documentId).catch(() => {});
     if (jobId && catalogEnabled)
@@ -490,6 +497,13 @@ export function ResumeWorkspaceScreen({
       {!history && !login && !error && <p role="status">{t("Loading private resume history…")}</p>}
       {history && !login && (
         <>
+          {portfolio && !active?.draft && (
+            <p className="notice" role="status">
+              {t(
+                "Open a private resume from your history or add a source to use the portfolio project.",
+              )}
+            </p>
+          )}
           <ResumeSourceForm
             client={client}
             busy={busy}
@@ -591,6 +605,7 @@ export function ResumeWorkspaceScreen({
               dictionary={dictionary}
               onConfirm={confirm}
               incoming={incoming}
+              loadPortfolio={portfolio ? () => client.portfolio(active.id, portfolio) : undefined}
             />
           )}
           {active.currentVersion && (
