@@ -300,6 +300,11 @@ export function CareerCenter() {
   }, [refresh]);
   const agenda = applicationAgenda(applications, changed);
   const practice = dueInterviewActions(sessions, Date.now());
+  const applicationsById = new Map(
+    applications
+      .filter((application) => application.ownerId === activityOwner)
+      .map((application) => [application.id, application]),
+  );
   const activePlan = plans.find((p) => p.status === "succeeded");
   const candidates = [
     ...(activityOwner && !busy
@@ -350,6 +355,9 @@ export function CareerCenter() {
                   : "Review a practice task",
             ),
         detail: item?.practice ?? fmt.date(session.created_at),
+        application: session.application_id
+          ? applicationsById.get(session.application_id)
+          : undefined,
         href:
           kind === "practice"
             ? interviewPracticeHref(session.id, action.index, dailyMinutes)
@@ -547,22 +555,44 @@ export function CareerCenter() {
         )}
         {actions.length ? (
           <ol className="career-actions">
-            {actions.map((a, index) => (
-              <li key={a.key}>
-                <Link
-                  prefetch={false}
-                  href={a.href}
-                  aria-describedby={`daily-description-${index} daily-estimate-${index}`}
-                >
-                  <span>{a.label}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <p id={`daily-description-${index}`}>{a.detail}</p>
-                <small id={`daily-estimate-${index}`}>
-                  {t("About {minutes} minutes", { minutes: a.minutes })}
-                </small>
-              </li>
-            ))}
+            {actions.map((a, index) => {
+              const application = "application" in a ? a.application : undefined;
+              const role = application ? `${application.title} · ${application.company}` : null;
+              return (
+                <li key={a.key}>
+                  <Link
+                    prefetch={false}
+                    href={a.href}
+                    aria-describedby={[
+                      role ? `daily-role-${index}` : null,
+                      `daily-description-${index}`,
+                      `daily-estimate-${index}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    <span>{a.label}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                  {application && role && (
+                    <p id={`daily-role-${index}`}>
+                      <Link
+                        className="text-link"
+                        href={`/applications/?application=${application.id}`}
+                        prefetch={false}
+                        aria-label={t("Open application for {role}", { role })}
+                      >
+                        {role}
+                      </Link>
+                    </p>
+                  )}
+                  <p id={`daily-description-${index}`}>{a.detail}</p>
+                  <small id={`daily-estimate-${index}`}>
+                    {t("About {minutes} minutes", { minutes: a.minutes })}
+                  </small>
+                </li>
+              );
+            })}
           </ol>
         ) : (
           <p>

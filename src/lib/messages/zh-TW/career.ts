@@ -71,6 +71,7 @@ export const career = {
   "Loading…": "載入中…",
   "Refresh activity": "重新整理活動",
   "Career activity": "求職活動",
+  "Open application for {role}": "查看「{role}」的應徵紀錄",
   "Today's three actions": "今天的三個行動",
   "No actions are due. Save a role, start an interview or create a learning plan.":
     "目前沒有待辦事項。可以收藏職缺、開始面試或建立學習計畫。",
