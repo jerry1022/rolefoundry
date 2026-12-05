@@ -202,6 +202,14 @@ export const interview = {
   "Retake starting with this skill": "このスキルから再練習",
   "Recommended lesson": "おすすめのレッスン",
   "Open official course outline": "公式のコース概要を開く",
+  "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.":
+    "同じサンプル文書と6つの質問で2種類の検索設定を比較し、引用箇所が各回答を裏づけているか記録してください。",
+  "Grade five synthetic answers against a fixed rubric. Compare the grades with your manual labels and save one disagreement as a regression test.":
+    "固定の評価基準で5つの模擬回答を採点し、手作業の判定と比較してください。不一致の例を1つ回帰テストに残します。",
+  "Run the same five search queries with keyword search and embedding search. Save the top three results for each and explain one mismatch.":
+    "同じ5つの検索クエリでキーワード検索と埋め込み検索を比較し、それぞれの上位3件と、結果が異なる例を1つ記録してください。",
+  "Run a voice agent on three synthetic requests. Include one interruption and record whether it stops speaking and follows the new request.":
+    "音声エージェントを3つの模擬リクエストで試します。途中で一度話しかけ、発話を止めて新しい依頼に対応できたか記録してください。",
   "Keep the example and the observed result for each case in a short README.":
     "短い README に例と各ケースで確認した結果を記録してください。",
   "Repeat the original core question": "元の質問にもう一度答える",

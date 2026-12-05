@@ -1,4 +1,28 @@
 export const courseLessons = {
+  "advanced-rag-pipeline": {
+    path: "/courses/building-evaluating-advanced-rag",
+    skill: "rag",
+    title: "Advanced RAG Pipeline",
+    minutes: 15,
+  },
+  "model-graded-evals": {
+    path: "/courses/automated-testing-llmops",
+    skill: "evaluation",
+    title: "Automating Model-Graded Evals",
+    minutes: 7,
+  },
+  "rag-embeddings": {
+    path: "/courses/embedding-models-from-architecture-to-implementation",
+    skill: "rag",
+    title: "Using embeddings in RAG",
+    minutes: 5,
+  },
+  "first-voice-agent": {
+    path: "/courses/building-live-voice-agents-with-googles-adk",
+    skill: "agents",
+    title: "Build your first agent",
+    minutes: 9,
+  },
   reranking: {
     path: "/courses/advanced-retrieval-for-ai",
     skill: "rag",

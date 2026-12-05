@@ -9,6 +9,30 @@ export type RoleSkillTopic = {
 
 const requirementCourseTopics = [
   {
+    key: "llm-regression-testing",
+    pattern:
+      /\b(?:llm (?:regression test(?:s|ing)?|evals? in ci)|model[- ]graded eval(?:s|uation)?|ci for llms?)\b|LLM\s*(?:回歸測試|回帰テスト)/i,
+    query: "Automated Testing for LLMOps",
+    path: "/courses/automated-testing-llmops",
+    lessonSkill: "evaluation",
+  },
+  {
+    key: "rag-evaluation",
+    pattern:
+      /\b(?:rag (?:evaluation|evals?|grounding)|(?:evaluate|evaluating|benchmark|benchmarking) rag|retrieval evaluation)\b|RAG\s*(?:評估|評測|評価)/i,
+    query: "Building and Evaluating Advanced RAG",
+    path: "/courses/building-evaluating-advanced-rag",
+    lessonSkill: "rag",
+  },
+  {
+    key: "embedding-models",
+    pattern:
+      /\b(?:embedding models?|(?:text|sentence|vector) embeddings|embedding[- ]based retrieval|dual[- ]encoders?)\b|(?:嵌入模型|向量嵌入|埋め込みモデル)/i,
+    query: "Embedding Models",
+    path: "/courses/embedding-models-from-architecture-to-implementation",
+    lessonSkill: "rag",
+  },
+  {
     key: "pytorch",
     pattern: /\bpytorch\b/i,
     query: "PyTorch for Deep Learning",
@@ -44,6 +68,7 @@ const requirementCourseTopics = [
       /\b(?:voice ai|voice agents?|speech recognition|speech processing|text[- ]to[- ]speech|speech[- ]to[- ]text|real[- ]time audio|tts|stt)\b/i,
     query: "Building Live Voice Agents",
     path: "/courses/building-live-voice-agents-with-googles-adk",
+    lessonSkill: "agents",
   },
   {
     key: "agent-memory",
@@ -57,6 +82,7 @@ const requirementCourseTopics = [
       /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|semantic search|hybrid search|dense retrieval|vector search)\b/i,
     query: "Advanced Retrieval for AI with Chroma",
     path: "/courses/advanced-retrieval-for-ai",
+    lessonSkill: "rag",
   },
 ] as const;
 type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
@@ -127,6 +153,11 @@ export function courseMatchesRequirement(
 ) {
   const topic = requirementCourseTopics.find((entry) => entry.key === key);
   return !!topic && matchesRequirement(requirement, topic) && matchesTopicCourse(course, topic);
+}
+
+export function requirementCourseTeachingSkill(key: string) {
+  const topic = requirementCourseTopics.find((entry) => entry.key === key);
+  return topic && "lessonSkill" in topic ? topic.lessonSkill : undefined;
 }
 
 function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopic) {

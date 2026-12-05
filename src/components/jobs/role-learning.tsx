@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
+import { matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { coursePracticeHref, skillCoursesHref } from "@/modules/learning/course-links";
 import { roleStudyPlanId } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
@@ -13,6 +14,7 @@ import {
   loadRequirementCourses,
   loadRoleCourses,
   requirementCourseMatches,
+  requirementCourseTeachingSkill,
   roleSkillTopics,
   studyCoursePreviewLimit,
 } from "@/modules/learning/role-resources";
@@ -117,7 +119,7 @@ export function RoleLearning({ job, planOnly = false }: { job: PublishedJob; pla
     const matched = namedCourses.find(({ key }) => key === topic.key);
     if (generic && (!matched || generic.courseTopic)) continue;
     weeklyTopics.set(index, {
-      skill: topic.key === "advanced-retrieval" ? "rag" : (generic?.skill ?? topic.key),
+      skill: requirementCourseTeachingSkill(topic.key) ?? generic?.skill ?? topic.key,
       label: topic.query,
       practiceHref: practiceHrefFor(index),
       course: matched?.course,
@@ -178,6 +180,8 @@ export function RoleLearning({ job, planOnly = false }: { job: PublishedJob; pla
         const practice = localizedCourseText(course, locale);
         const requirement = job.requirements[requirementIndex];
         const warmup = practiceHrefFor(requirementIndex);
+        const teachingSkill = requirementCourseTeachingSkill(key);
+        const lesson = teachingSkill ? matchingCourseLesson(course.url, teachingSkill) : undefined;
         return (
           <section className="role-learning-topic" key={key}>
             <h3>
@@ -194,7 +198,7 @@ export function RoleLearning({ job, planOnly = false }: { job: PublishedJob; pla
             <Link
               className="text-link"
               prefetch={false}
-              href={coursePracticeHref(warmup, course, { topic: key })}
+              href={coursePracticeHref(warmup, course, { topic: key }, lesson)}
             >
               {t("Practice with this course")}
               <span className="sr-only"> · {course.title}</span>
