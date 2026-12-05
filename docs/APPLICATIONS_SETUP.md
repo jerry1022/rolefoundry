@@ -33,7 +33,11 @@ The guard retains only record/owner identifiers and a dirty flag in memory; it a
 API or automatic save. Browser-history SPA navigation is outside the guarded-link boundary.
 New and edited follow-up drafts participate in the same confirmation. Switching or cancelling
 a follow-up editor checks its draft independently of the new task form. Saving one form does
-not discard the other. External-target and recruiter-message input drafts remain local.
+not discard the other. Unsaved external target fields require confirmation when leaving the
+tracker and remain available when switching records within it. Edited recruiter messages also
+require confirmation before selecting a different record, replacing the text or clearing it.
+The external role is stored after an explicit save. The recruiter message stays in the
+browser and can be copied or downloaded.
 
 ## API
 

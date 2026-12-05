@@ -33,6 +33,7 @@ export const applications = {
   "Message language": "訊息語言",
   "Creating a new draft replaces the edited subject and message below.":
     "建立新草稿會替換下方已編輯的主旨與訊息。",
+  "Discard your edits to this recruiter message?": "要捨棄招募訊息中未儲存的修改嗎？",
   "Replace message draft": "替換訊息草稿",
   "Create message draft": "建立訊息草稿",
   "New message drafts are available for preparation, applied and interview stages.":

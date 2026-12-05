@@ -45,25 +45,27 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     keys = useRef(new Map<string, string>());
   const edited = useRef<{ id: string; ownerId: string; dirty: boolean } | null>(null);
   const followUpDraft = useRef<typeof edited.current>(null);
+  const recruiterDraft = useRef<typeof edited.current>(null);
+  const externalDraft = useRef(false);
   const reportDirty = useCallback((id: string, ownerId: string, dirty: boolean) => {
     if (id === activeId.current && ownerId === currentOwner.current)
       edited.current = { id, ownerId, dirty };
   }, []);
   const hasUnsaved = () =>
-    [edited.current, followUpDraft.current].some(
+    [edited.current, followUpDraft.current, recruiterDraft.current].some(
       (draft) =>
         draft?.dirty && draft.id === activeId.current && draft.ownerId === currentOwner.current,
     );
-  function confirmLeave() {
+  function confirmLeave(includeExternal = false) {
     return (
-      !hasUnsaved() ||
+      (!hasUnsaved() && !(includeExternal && externalDraft.current)) ||
       window.confirm(t("Your application changes have not been saved. Leave this draft?"))
     );
   }
-  useNavigationCheck(confirmLeave);
+  useNavigationCheck(() => confirmLeave(true));
   useEffect(() => {
     const leave = (event: BeforeUnloadEvent) => {
-      if (hasUnsaved()) event.preventDefault();
+      if (hasUnsaved() || externalDraft.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
@@ -74,6 +76,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       epoch.current++;
       activeId.current = null;
       followUpDraft.current = null;
+      recruiterDraft.current = null;
+      externalDraft.current = false;
       setLinkedTask(null);
       edited.current = null;
       setRecord(null);
@@ -106,6 +110,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         if (activeId.current !== value.id) {
           edited.current = null;
           followUpDraft.current = null;
+          recruiterDraft.current = null;
           setLinkedTask(null);
           url.searchParams.delete("followup");
         }
@@ -126,8 +131,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       const page = await client.list();
       if (!live.current || generation !== epoch.current) return;
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
+        externalDraft.current = false;
         activeId.current = null;
         followUpDraft.current = null;
+        recruiterDraft.current = null;
         setLinkedTask(null);
         edited.current = null;
         setRecord(null);
@@ -161,6 +168,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
             deleted.current.add(id);
             activeId.current = null;
             followUpDraft.current = null;
+            recruiterDraft.current = null;
             edited.current = null;
             setRecord(null);
             setRecords((current) => current.filter((item) => item.id !== id));
@@ -346,6 +354,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       setRecord(null);
       activeId.current = null;
       followUpDraft.current = null;
+      recruiterDraft.current = null;
       edited.current = null;
       const url = new URL(location.href);
       url.searchParams.delete("application");
@@ -450,6 +459,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           <ExternalApplicationForm
             key={currentOwner.current ?? "private"}
             busy={busy}
+            onDirtyChange={(dirty) => {
+              externalDraft.current = dirty;
+            }}
             onCreate={(input) => {
               const op = `external:${JSON.stringify(input)}`;
               return mutate(() => client.trackExternal(input, requestKey(op)), op, true);
@@ -582,7 +594,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 onSave={(input) => mutate(() => client.edit(record.id, input))}
                 onDirtyChange={reportDirty}
               />
-              <RecruiterMessageDraft record={record} busy={busy} />
+              <RecruiterMessageDraft
+                record={record}
+                busy={busy}
+                onDirtyChange={(dirty) => {
+                  if (record.id === activeId.current && record.ownerId === currentOwner.current)
+                    recruiterDraft.current = { id: record.id, ownerId: record.ownerId, dirty };
+                }}
+              />
               <FollowUps
                 record={record}
                 busy={busy}

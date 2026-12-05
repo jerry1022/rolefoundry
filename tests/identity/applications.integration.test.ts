@@ -981,7 +981,12 @@ it("keeps edited recruiter messages local across refresh/language changes and cl
     expect(text).not.toContain("PRIVATE");
     await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
     await webExpect(body).toHaveValue(edited);
-    await page.getByRole("button", { name: new RegExp(otherApp.title) }).click();
+    const selectOther = page.getByRole("button", { name: new RegExp(otherApp.title) });
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, selectOther.click()]);
+    await webExpect(body).toHaveValue(edited);
+    const discard = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([discard, selectOther.click()]);
     await webExpect(
       page
         .getByLabel("Selected application record")
@@ -1032,7 +1037,28 @@ it("retains message edits when a reported stage changes and replaces them only o
     await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
       "Keep this edited inquiry",
     );
-    await page.getByRole("button", { name: "Replace message draft", exact: true }).click();
+    const leave = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("Your application changes have not been saved");
+      await dialog.dismiss();
+    });
+    await Promise.all([
+      leave,
+      page.getByRole("link", { name: "Prepare for this role", exact: true }).click(),
+    ]);
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
+      "Keep this edited inquiry",
+    );
+    const replace = page.getByRole("button", { name: "Replace message draft", exact: true });
+    const keep = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("Discard your edits to this recruiter message?");
+      await dialog.dismiss();
+    });
+    await Promise.all([keep, replace.click()]);
+    await webExpect(page.getByLabel("Recruiter message", { exact: true })).toHaveValue(
+      "Keep this edited inquiry",
+    );
+    const discard = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([discard, replace.click()]);
     expect(await page.getByLabel("Recruiter message", { exact: true }).inputValue()).toContain(
       "my application",
     );
@@ -1180,6 +1206,47 @@ it("opens an actual source popup without changing Saved and hides private contro
     } finally {
       await anonymous.close();
     }
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("protects an external role draft on navigation and retains it when changing the selected record", async () => {
+  const first = await track(await createJob("external-draft-first"));
+  const second = await track(await createJob("external-draft-second"));
+  const browser = await chromium.launch(),
+    context = await browserContext(browser, owner),
+    page = await context.newPage();
+  try {
+    await page.goto(`${stack.origin}/applications/?application=${first.id}`);
+    await page.getByText("Track a role from elsewhere", { exact: true }).click();
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await title.fill("My private external role");
+    const leave = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toContain("Your application changes have not been saved");
+      await dialog.dismiss();
+    });
+    await Promise.all([
+      leave,
+      page.getByRole("link", { name: "Prepare for this role", exact: true }).click(),
+    ]);
+    await webExpect(title).toHaveValue("My private external role");
+    await page.getByRole("button", { name: /Authored role external-draft-second/ }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${second.id}`);
+    await webExpect(title).toHaveValue("My private external role");
+    await page
+      .getByRole("textbox", { name: "External company", exact: true })
+      .fill("Local fixture");
+    await page.getByRole("button", { name: "Save private external role", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "My private external role", exact: true }),
+    ).toBeVisible();
+    await webExpect(title).toHaveValue("");
+    await page.getByRole("button", { name: /Authored role external-draft-first/ }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${first.id}`);
+    await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
+    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${first.jobId}`);
   } finally {
     await context.close();
     await browser.close();
