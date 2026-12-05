@@ -1,6 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 
 export const resumeTracking = {
+  "Application essentials": "応募の要点",
+  "Next open follow-up": "次の未完了フォローアップ",
+  "Add a next action": "次のアクションを追加",
   "PRIVATE SOURCES · CONFIRMED FACTS": "非公開の元資料・確認済みの事実",
   "Express your experience with facts you can stand behind.":
     "裏付けられる事実で、経験を伝えよう。",

@@ -16,6 +16,17 @@ export function mergeApplications(
       records.set(item.id, mergeApplication(records.get(item.id) ?? null, item));
   return [...records.values()];
 }
+export function nextOpenFollowUp(followUps: Application["followUps"]) {
+  return followUps
+    .filter((item) => !item.completed)
+    .sort(
+      (first, second) =>
+        Date.parse(first.dueAt) - Date.parse(second.dueAt) || first.id.localeCompare(second.id),
+    )[0];
+}
+export function followUpAnchor(id: string) {
+  return `application-follow-up-${id}`;
+}
 export function localDateInput(iso: string) {
   const value = new Date(iso),
     offset = value.getTimezoneOffset() * 60000;

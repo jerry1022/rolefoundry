@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
 import { applicationStages } from "@/modules/applications/model";
 import type { Application, EditInput, ResumeChoicePage } from "@/modules/applications/model";
@@ -157,11 +156,6 @@ export function ApplicationEditor({
           </button>
         </fieldset>
       </form>
-      {record.resume && (
-        <Link className="text-link" href={`/resume/?version=${record.resume.id}`}>
-          {t("View selected fixed resume version ↗")}
-        </Link>
-      )}
       <p className="muted">
         {t("Deleting that source removes this link. Tracking keeps no copy of its statements.")}
       </p>

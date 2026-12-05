@@ -883,10 +883,31 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     await webExpect(page.getByLabel("Selected application record")).toContainText(
       "Applied (user-reported)",
     );
+    const essentials = page.getByRole("region", { name: "Application essentials", exact: true });
+    await webExpect(
+      essentials.getByRole("link", { name: "Full role details and sources", exact: true }),
+    ).toHaveAttribute("href", `/roles/${jobId}/`);
+    await webExpect(
+      essentials.getByRole("link", { name: "View selected fixed resume version ↗", exact: true }),
+    ).toHaveAttribute("href", `/resume/?version=${choices[0].id}`);
+    await essentials.getByRole("link", { name: "Add a next action", exact: true }).click();
+    await webExpect(page.getByLabel("Next step", { exact: true })).toBeFocused();
     await page.getByLabel("Next step", { exact: true }).fill("Prepare mobile walkthrough");
     await page.getByLabel("Due date and time", { exact: true }).fill("2026-12-02T09:00");
     await page.getByRole("button", { name: "Add follow-up", exact: true }).click();
     await webExpect(page.getByLabel("Follow-up tasks")).toContainText("Prepare mobile walkthrough");
+    await webExpect(essentials.locator("time")).toHaveAttribute("datetime", /T01:00:00/);
+    const note = page.getByLabel("Application note", { exact: true });
+    await note.fill("Keep this note while opening a follow-up");
+    await essentials.getByRole("link", { name: "Prepare mobile walkthrough" }).click();
+    await webExpect(
+      page
+        .getByLabel("Follow-up tasks")
+        .getByRole("listitem")
+        .filter({ hasText: "Prepare mobile walkthrough" }),
+    ).toBeFocused();
+    await webExpect(note).toHaveValue("Keep this note while opening a follow-up");
+    await note.fill("Mobile authored note");
     const downloaded = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download calendar reminder", exact: true }).click();
     const file = await downloaded;
