@@ -3,6 +3,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import type { LearningPlan } from "@/modules/learning/model";
+import { learningPracticePortfolioHref } from "@/modules/learning/practice-portfolio";
 import { plannerText } from "./planner-text";
 
 /** Places links into a translated sentence, e.g. "{assessment} or {evidence}.". */
@@ -258,6 +259,11 @@ export function LearningPlanView({
             </label>
             <label>
               {t("What you practiced")}
+              <span className="muted">
+                {t(
+                  "Describe what you made, how you measured the result, and a limitation you found.",
+                )}
+              </span>
               <textarea
                 aria-label={t("Learning practice summary")}
                 className="text-input"
@@ -277,21 +283,30 @@ export function LearningPlanView({
           {plan.practiceSubmissions.map((reference) => (
             <article key={reference.id} className="learning-reference">
               <p>{reference.summary}</p>
-              <a
-                className="text-link"
-                href={reference.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("Open my reference ↗")}
-              </a>
-              <button
-                className="button secondary"
-                disabled={busy}
-                onClick={() => onRemove(reference.id)}
-              >
-                {t("Delete practice reference")}
-              </button>
+              <div className="learning-actions">
+                <a
+                  className="text-link"
+                  href={reference.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("Open my reference ↗")}
+                </a>
+                <Link
+                  className="button secondary"
+                  href={learningPracticePortfolioHref(plan.id, reference.id)}
+                  prefetch={false}
+                >
+                  {t("Prepare portfolio draft")}
+                </Link>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => onRemove(reference.id)}
+                >
+                  {t("Delete practice reference")}
+                </button>
+              </div>
             </article>
           ))}
         </section>

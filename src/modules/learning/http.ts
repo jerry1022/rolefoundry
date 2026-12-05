@@ -60,6 +60,15 @@ export async function learningHttp(
         );
       if (action.length === 1 && request.method === "GET")
         return send(await service.find(actor, action[0]));
+      if (
+        action.length === 4 &&
+        action[1] === "practice" &&
+        action[3] === "portfolio" &&
+        request.method === "GET"
+      )
+        return send(
+          await service.practicePortfolio(actor, { planId: action[0], referenceId: action[2] }),
+        );
       if (action.length === 3 && action[1] === "steps" && request.method === "PATCH")
         return send(await service.stepProgress(actor, action[0], action[2], await body()));
       if (

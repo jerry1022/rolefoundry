@@ -17,6 +17,12 @@ Sign in at `/account/`. Administrators can create a course source policy, author
 
 Members choose a published target role and weekly hours. Links from job details and matching reports select the target. The worker creates the plan; its saved URL and history support reload. Progress is explicitly self-reported. Saving an HTTPS practice reference stores an independently authored private URL/summary; it does not fetch that page or create verified skill evidence. Step completion, whole-course completion and capability evidence are distinct records.
 
+**Prepare portfolio draft** opens the existing evidence editor with the learner's
+saved link and note, and suggests current skills from the assigned step. References
+whose step has been removed still work with a manual skill choice. The learner
+reviews and saves the portfolio reference explicitly. After that save, the practice
+reference and portfolio entry are independent records and can be deleted separately.
+
 The same catalog flags as jobs enable public course reads: `ROLEFOUNDRY_CATALOG_ENABLED=true` at build/runtime, with the public Supabase URL/key. Next configuration derives the corresponding `NEXT_PUBLIC_CATALOG_ENABLED` browser flag during the build. Public reads use an anonymous database adapter and need no service key or identity backend. Private UI requires `ROLEFOUNDRY_IDENTITY_ENABLED=true` during the build (which derives `NEXT_PUBLIC_IDENTITY_ENABLED`) and the configured identity backend at runtime. A public-only deployment displays a read-only catalog. With catalog disabled, `/learning/` retains the clearly labelled six-link browser-local demo. Static exports contain no API routes.
 
 ## Planning behavior
@@ -45,6 +51,7 @@ Paths are under `/api/v1`. Public list responses are `{data, nextCursor, revisio
 | GET `/learning-plans/{id}` | Owner plan UUID | Task state, stale flag, output, steps, private references and progress revision |
 | PATCH `/learning-plans/{id}/steps/{stepId}` | `{expectedRevision, completed}` | Updated plan; no ability promotion |
 | POST `/learning-plans/{id}/steps/{stepId}/practice` | `{expectedRevision, url, summary}` | `201`, updated plan with private reference |
+| GET `/learning-plans/{id}/practice/{submissionId}/portfolio` | Owner plan and practice UUIDs | Private read-only draft fields for the specified reference |
 | DELETE `/learning-plans/{id}/practice/{submissionId}` | `{expectedRevision}` | Updated plan; also allowed after derived-content invalidation |
 | GET `/learning-progress` | None | Owner aggregate `{revision, data}` |
 | PATCH `/learning-progress/courses/{courseId}` | `{expectedRevision, completed}` | Updated whole-course progress aggregate |
