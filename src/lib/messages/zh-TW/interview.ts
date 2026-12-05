@@ -87,6 +87,21 @@ export const interview = {
   "Compare relevance and latency on the same queries.": "用同一組查詢比較相關性和延遲。",
   "Compare pass rates on the same cases and explain which failure blocks release.":
     "用同一組案例比較通過率，並解釋哪種失敗足以阻止上線。",
+  "Lesson for this practice": "本次練習對應章節",
+  "Use the same questions to compare how often the retrieved passages support each answer.":
+    "用同一組問題比較檢索到的段落有多少次能支持回答。",
+  "Compare model grades with the same human labels and identify a disagreement to retest.":
+    "用同一組人工標註來比對模型評分，找出一個結果不一致的案例重新測試。",
+  "Compare keyword and embedding results for the same queries and explain one mismatch.":
+    "用同一組查詢比較關鍵字與嵌入搜尋的結果，解釋一項差異。",
+  "Show where the agent stopped speaking during the interruption and how it handled the new request.":
+    "指出語音代理受到打斷時在哪裡停止說話，以及如何處理新的要求。",
+  "Compare what the script did with a normal, empty and missing file.":
+    "比較指令碼處理一般檔案、空檔案與檔案不存在時的結果。",
+  "Use the same tables to explain which rows each join returned and why the counts differed.":
+    "用相同的資料表說明每種 JOIN 回傳哪些資料列，以及筆數為何不同。",
+  "Trace what the workflow did after approval, rejection and no response.":
+    "說明工作流程收到核准、拒絕或未收到回覆時各自會怎麼做。",
   "Name the evidence that supports your conclusion.": "指出哪些證據支持你的結論。",
   "Explain one tradeoff or failure and your next step.": "說明一個取捨或失敗案例，以及下一步。",
   "First answer": "第一次答覆",

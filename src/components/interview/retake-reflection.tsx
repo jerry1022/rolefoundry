@@ -1,3 +1,5 @@
+import { lessonRetakeCriteria } from "@/lib/course-lesson-practice";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import { useI18n } from "@/lib/i18n";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import type { InterviewSession } from "@/modules/interview/model";
@@ -40,16 +42,18 @@ export function InterviewRetakeReflection({
             <details className="interview-retake-question" key={ref} open={index === 0}>
               <summary>{prompt}</summary>
               <p>{t("Use the same checklist for both answers")}</p>
+              {lesson && (
+                <p>
+                  {t("Lesson for this practice")} ·{" "}
+                  <span lang="en">{courseLessons[lesson].title}</span>
+                </p>
+              )}
               <ul>
                 <li>{t("Describe a concrete baseline and what changed.")}</li>
                 <li>
-                  {lesson === "reranking"
-                    ? t("Compare relevance and latency on the same queries.")
-                    : lesson === "agent-evaluation"
-                      ? t(
-                          "Compare pass rates on the same cases and explain which failure blocks release.",
-                        )
-                      : t("Name the evidence that supports your conclusion.")}
+                  {lesson
+                    ? t(lessonRetakeCriteria[lesson])
+                    : t("Name the evidence that supports your conclusion.")}
                 </li>
                 <li>{t("Explain one tradeoff or failure and your next step.")}</li>
               </ul>
@@ -84,7 +88,7 @@ export function InterviewRetakeReflection({
               </div>
               {lesson && (
                 <div className="interview-actions">
-                {previous.practice[String(lessonIndex)]?.evidenceUrl ? (
+                  {previous.practice[String(lessonIndex)]?.evidenceUrl ? (
                     <Link
                       className="button secondary"
                       href={practicePortfolioHref(previous.id, lessonIndex, current.id)}

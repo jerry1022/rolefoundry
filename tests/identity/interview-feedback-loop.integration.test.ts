@@ -300,6 +300,7 @@ it("deletes source notes and every linked practice/report, including retakes, wi
 
 it("carries lesson practice into a private portfolio draft and repeats its original question", async () => {
   const courseId = crypto.randomUUID();
+  const gradedCourseId = crypto.randomUUID();
   const evidenceUrl = "https://portfolio.test.invalid/evaluation-work";
   const started = await stack.request(
     "interviews",
@@ -321,6 +322,13 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
           improvement: "Describe error cases.",
           practice: "Run a held-out evaluation.",
         },
+        {
+          answerRef: "evaluation-followup",
+          quote: "I compare human labels.",
+          strength: null,
+          improvement: "Explain one disagreement.",
+          practice: "Record a disagreement as a regression case.",
+        },
       ],
     },
     provider: "authored-local-fixture",
@@ -333,6 +341,15 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
         versionId: crypto.randomUUID(),
         title: "Authored evaluation course fixture",
         url: "https://www.deeplearning.ai/courses/evaluating-ai-agents/",
+        skill: "evaluation",
+        language: "English",
+        minutes: 60,
+      },
+      {
+        id: gradedCourseId,
+        versionId: crypto.randomUUID(),
+        title: "Authored model grader fixture",
+        url: "https://www.deeplearning.ai/courses/automated-testing-llmops/",
         skill: "evaluation",
         language: "English",
         minutes: 60,
@@ -355,12 +372,25 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
         lesson: "agent-evaluation",
         courseId,
       },
+      {
+        week: 1,
+        answerRef: "evaluation-followup",
+        practice: "Record a disagreement as a regression case.",
+        minutes: 30,
+        studyMinutes: 7,
+        lesson: "model-graded-evals",
+        courseId: gradedCourseId,
+      },
     ],
   };
   // Isolated authored report; no external provider call or completion claim.
   await stack.sql.query(
     "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
-    [sessionId, report, { evaluation: "I use held-out examples." }],
+    [
+      sessionId,
+      report,
+      { evaluation: "I use held-out examples.", "evaluation-followup": "I compare human labels." },
+    ],
   );
   const path = `interviews/${sessionId}/practice/1/portfolio`;
   expect((await stack.request(path, owner)).status).toBe(404);
@@ -412,7 +442,7 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(
       lesson.getByRole("link", { name: /^Open official course outline/ }),
     ).toHaveAttribute("href", report.courses[0].url);
-    const exerciseLink = page.getByRole("link", { name: /^Practice with this course/ });
+    const exerciseLink = lesson.getByRole("link", { name: /^Practice with this course/ });
     await webExpect(exerciseLink).toHaveAttribute(
       "href",
       `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`,
@@ -477,18 +507,34 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
             quote: "4 of 5 passing cases",
             strength: "You gave a measured baseline.",
           },
+          {
+            ...report.feedback.reviews[1],
+            quote: "one disputed human label",
+            strength: "You identified a case to retest.",
+          },
         ],
       },
     };
     await stack.sql.query(
       "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
-      [retakeId, retakeReport, { evaluation: retakeAnswer }],
+      [
+        retakeId,
+        retakeReport,
+        {
+          evaluation: retakeAnswer,
+          "evaluation-followup": "I recorded one disputed human label and reran that case.",
+        },
+      ],
     );
     expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
     await page.reload();
     const reflection = page.getByRole("region", { name: "Retake reflection" });
-    await webExpect(reflection.getByRole("heading", { name: "First answer" })).toBeVisible();
-    await webExpect(reflection.getByRole("heading", { name: "Retake answer" })).toBeVisible();
+    await webExpect(
+      reflection.getByRole("heading", { name: "First answer" }).first(),
+    ).toBeVisible();
+    await webExpect(
+      reflection.getByRole("heading", { name: "Retake answer" }).first(),
+    ).toBeVisible();
     await webExpect(
       reflection.locator("blockquote").filter({ hasText: "I use held-out examples." }),
     ).toBeVisible();
@@ -498,8 +544,32 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
         "Compare pass rates on the same cases and explain which failure blocks release.",
       ),
     ).toBeVisible();
+    const followupPrompt = sessionQuestions(retake).find(
+      (question) => question.id === "evaluation",
+    )!.followup;
+    await reflection.getByText(followupPrompt, { exact: true }).click();
+    const followup = reflection.locator("details.interview-retake-question").filter({
+      has: page.locator("summary").filter({ hasText: followupPrompt }),
+    });
+    await webExpect(
+      followup.getByText("Automating Model-Graded Evals", { exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      followup.getByText(
+        "Compare model grades with the same human labels and identify a disagreement to retest.",
+      ),
+    ).toBeVisible();
+    await webExpect(
+      followup.getByRole("link", { name: "Add a work sample to the original practice task" }),
+    ).toHaveAttribute("href", new RegExp(`session=${sessionId}#interview-practice-2$`));
+    await reflection.getByText(followupPrompt, { exact: true }).click();
     await webExpect(reflection.getByText(retakeAnswer)).toBeHidden();
-    await reflection.getByText("Read full answer", { exact: true }).last().click();
+    await reflection
+      .locator("details.interview-retake-question")
+      .first()
+      .getByText("Read full answer", { exact: true })
+      .last()
+      .click();
     await webExpect(reflection.getByText(retakeAnswer)).toBeVisible();
     expect(await reflection.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
       true,
@@ -532,6 +602,7 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await page.reload();
     await reflection
       .getByRole("link", { name: "Add a work sample to the original practice task" })
+      .first()
       .click({ timeout: 5000 });
     await webExpect(page).toHaveURL(new RegExp(`session=${sessionId}#interview-practice-1$`));
     await webExpect(task).toBeFocused();

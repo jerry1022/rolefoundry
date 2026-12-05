@@ -91,6 +91,21 @@ export const interview = {
     "同じクエリを使い、関連性とレイテンシーを比較する。",
   "Compare pass rates on the same cases and explain which failure blocks release.":
     "同じケースで合格率を比較し、どの失敗ならリリースを見送るかを説明する。",
+  "Lesson for this practice": "この練習に対応するレッスン",
+  "Use the same questions to compare how often the retrieved passages support each answer.":
+    "同じ質問を使い、取得した文章が回答の根拠になった回数を比較しましょう。",
+  "Compare model grades with the same human labels and identify a disagreement to retest.":
+    "同じ人手のラベルとモデルの評価を比べ、不一致のケースを一つ選んで再テストしましょう。",
+  "Compare keyword and embedding results for the same queries and explain one mismatch.":
+    "同じ検索クエリでキーワード検索と埋め込み検索の結果を比較し、違いを一つ説明しましょう。",
+  "Show where the agent stopped speaking during the interruption and how it handled the new request.":
+    "割り込みを受けたエージェントがどこで発話を止め、新しいリクエストにどう対応したかを示しましょう。",
+  "Compare what the script did with a normal, empty and missing file.":
+    "通常のファイル、空のファイル、存在しないファイルに対するスクリプトの動作を比較しましょう。",
+  "Use the same tables to explain which rows each join returned and why the counts differed.":
+    "同じテーブルを使い、各 JOIN が返した行と件数が異なる理由を説明しましょう。",
+  "Trace what the workflow did after approval, rejection and no response.":
+    "承認、却下、応答なしのそれぞれに対して、ワークフローがどう進んだかを確認しましょう。",
   "Name the evidence that supports your conclusion.": "結論を裏付ける根拠を示す。",
   "Explain one tradeoff or failure and your next step.":
     "トレードオフまたは失敗例を一つ挙げ、次に行うことを説明する。",
