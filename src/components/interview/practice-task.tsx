@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
 import {
   practiceUpdateSchema,
@@ -9,12 +10,16 @@ import {
 export function InterviewPracticeTask({
   item,
   course,
+  portfolioHref,
+  onRetake,
   progress,
   busy,
   onSave,
 }: {
   item: InterviewReport["plan"][number];
   course?: InterviewReport["courses"][number];
+  portfolioHref?: string;
+  onRetake?: () => void;
   progress: InterviewSession["practice"][string] | undefined;
   busy: boolean;
   onSave: (evidenceUrl: string, reviewed: boolean) => void;
@@ -68,6 +73,20 @@ export function InterviewPracticeTask({
           {t("Mark practice reviewed")}
         </button>
       </div>
+      {(portfolioHref || onRetake) && (
+        <div className="interview-actions">
+          {portfolioHref && (
+            <Link className="button secondary" href={portfolioHref}>
+              {t("Draft a portfolio reference")}
+            </Link>
+          )}
+          {onRetake && (
+            <button type="button" className="button secondary" disabled={busy} onClick={onRetake}>
+              {t("Retake starting with this skill")}
+            </button>
+          )}
+        </div>
+      )}
       {progress?.reviews ? (
         <p className="muted">
           {t("Practice reviews: {count}", { count: progress.reviews })} ·{" "}

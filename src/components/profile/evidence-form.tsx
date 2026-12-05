@@ -11,6 +11,7 @@ import { msg, useI18n } from "@/lib/i18n";
 
 export function EvidenceForm({
   initial,
+  draft,
   busy,
   onSave,
   onCancel,
@@ -18,6 +19,7 @@ export function EvidenceForm({
   onDirtyChange,
 }: {
   initial?: CapabilityEvidence;
+  draft?: Extract<PublicEvidenceInput, { source: "portfolio-reference" }>;
   onDirtyChange?: (dirty: boolean) => void;
   skillOptions: SkillEntry[];
   busy: boolean;
@@ -28,13 +30,16 @@ export function EvidenceForm({
   const formId = useId();
   const [fields, edit] = useDraftFields(
     {
-      source: (initial?.source as "self-report" | "portfolio-reference") || "self-report",
-      label: initial?.label || "",
-      context: initial?.context || "",
-      date: (initial?.observedAt || new Date().toISOString()).slice(0, 10),
-      skills: initial?.canonicalSkills || initial?.skills || [],
+      source:
+        (initial?.source as "self-report" | "portfolio-reference") ??
+        draft?.source ??
+        "self-report",
+      label: initial?.label ?? draft?.label ?? "",
+      context: initial?.context ?? draft?.context ?? "",
+      date: (initial?.observedAt ?? draft?.observedAt ?? new Date().toISOString()).slice(0, 10),
+      skills: initial?.canonicalSkills ?? initial?.skills ?? draft?.skills ?? [],
       level: initial?.claimedLevel ?? 1,
-      url: initial?.url || "",
+      url: initial?.url ?? draft?.url ?? "",
     },
     onDirtyChange,
   );

@@ -140,4 +140,12 @@ export const interview = {
   "Full course: {minutes} minutes": "完整課程：{minutes} 分鐘",
   "Estimated full course: {minutes} minutes": "完整課程預估：{minutes} 分鐘",
   "Study {study} min \u00b7 Practice {practice} min": "學習 {study} 分鐘 · 實作 {practice} 分鐘",
+  "The saved interview practice reference is unavailable.": "目前無法載入已儲存的面試練習成果。",
+  "Review this private practice reference before adding it to your profile.":
+    "加入技能檔案前，請先確認這筆私人練習成果。",
+  "Back to interview report": "返回面試報告",
+  "Interview practice work sample": "面試練習作品",
+  "Practice resource: {course}": "練習參考課程：{course}",
+  "Draft a portfolio reference": "建立作品連結草稿",
+  "Retake starting with this skill": "從這項技能開始重練",
 };
