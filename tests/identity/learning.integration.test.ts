@@ -2364,7 +2364,7 @@ it.each([
     lessonName: "Adding structure to your evaluations",
     skill: "evaluation",
     prompt: "Evaluate two versions of one agent step on five fixed cases.",
-    practiceMinutes: 15,
+    practiceMinutes: 23,
     sample: {
       title: "Build an agent evaluation report",
       translatedTitle: "製作 AI Agent 評估報告",
