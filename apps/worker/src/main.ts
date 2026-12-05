@@ -8,6 +8,7 @@ try {
     signal: controller.signal,
     once: process.argv.includes("--once"),
     drain: process.argv.includes("--drain"),
+    catalogOnly: process.argv.includes("--catalog-only"),
     documentRoot: fileURLToPath(new URL("../../../", import.meta.url)),
   });
   if (result.failed) process.exitCode = 1;

@@ -2,6 +2,8 @@
 
 The public site uses the same ten task handlers as the CLI worker. A bounded HTTP drain allows the existing Supabase database scheduler to wake it every five minutes, rather than relying exclusively on GitHub scheduled events. The GitHub worker remains an hourly, early-draining fallback with manual dispatch; task leases and database provider slots still fence concurrent work.
 
+Run **Production runtime** on the default branch with scope **catalog** to enqueue due approved feeds and drain catalog fetches and imports. This is the default for manual dispatch and uses the existing source schedule and review settings. Use scope **all** to include the scheduled worker's email, document, account, AI and course-link jobs. Inspect the feed run and editorial queue to verify that a particular source completed.
+
 ## Deployment order
 
 1. Run all verification, identity integration and worker image checks. Apply `20261204080000_hosted_worker.sql` from that exact commit with migration history.

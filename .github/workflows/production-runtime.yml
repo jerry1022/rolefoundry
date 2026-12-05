@@ -5,6 +5,14 @@ on:
     # Keep one hourly fallback and the manual dispatch entry point.
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "Worker scope"
+        type: choice
+        default: catalog
+        options:
+          - catalog
+          - all
 permissions:
   contents: read
 concurrency:
@@ -23,7 +31,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --omit=dev
+      - name: Run approved catalog fetches and imports
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'catalog'
+        run: npm run worker:start -- --drain --catalog-only
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ROLEFOUNDRY_APPROVED_FEEDS: ${{ secrets.ROLEFOUNDRY_APPROVED_FEEDS }}
+          WORKER_RUN_MILLISECONDS: '230000'
+          WORKER_CONCURRENCY: '2'
+          WORKER_DOCUMENT_CONCURRENCY: '0'
+          WORKER_FETCH_CONCURRENCY: '1'
+          WORKER_GENERAL_CONCURRENCY: '1'
       - name: Run all durable task handlers and private email digests
+        if: github.event_name == 'schedule' || inputs.scope == 'all'
         run: npm run worker:start -- --drain
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

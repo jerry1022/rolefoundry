@@ -56,16 +56,24 @@ async function find(batchId: string) {
   expect(response.status).toBe(200);
   return (await response.json()).data;
 }
-async function worker() {
+async function worker(catalogOnly = false) {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ["--conditions=react-server", "--import", "tsx", "apps/worker/src/main.ts", "--drain"],
+      [
+        "--conditions=react-server",
+        "--import",
+        "tsx",
+        "apps/worker/src/main.ts",
+        "--drain",
+        ...(catalogOnly ? ["--catalog-only"] : []),
+      ],
       {
         env: {
           ...process.env,
           SUPABASE_URL: stack.env.API_URL,
           SUPABASE_SERVICE_ROLE_KEY: stack.env.SERVICE_ROLE_KEY,
+          ...(catalogOnly ? { ROLEFOUNDRY_AI_POLICY: "invalid-test-policy" } : {}),
         },
         stdio: "ignore",
       },
@@ -236,7 +244,29 @@ it("queues one sanitized batch under concurrency and runs a real worker into pen
       )
     ).rows[0].message,
   ).toEqual({ taskId: values[0].taskId });
-  await worker();
+  const unrelated = await stack.privileged.rpc("task_enqueue", {
+    p_user: admin.id,
+    p_kind: "learning.plan",
+    p_source: id(),
+    p_version: "local-catalog-scope-test",
+    p_key: id(),
+    p_hash: "local-catalog-scope-test",
+  });
+  expect(unrelated.error).toBeNull();
+  try {
+    await worker(true);
+    const pending = await stack.sql.query(
+      "select status,attempt_count from public.tasks where id=$1",
+      [unrelated.data],
+    );
+    expect(pending.rows).toEqual([{ status: "queued", attempt_count: 0 }]);
+  } finally {
+    await stack.sql.query(
+      "select pgmq.archive('rolefoundry_tasks',queue_message_id) from public.tasks where id=$1",
+      [unrelated.data],
+    );
+    await stack.sql.query("delete from public.tasks where id=$1", [unrelated.data]);
+  }
   const batch = await find(values[0].id);
   expect(batch.status).toBe("succeeded");
   expect(batch.stage).toBe("review");
