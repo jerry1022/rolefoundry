@@ -1584,7 +1584,8 @@ it("prioritizes courses for skills shared by compared roles without a private se
   });
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
     const requests: { path: string; skill: string | null; method: string }[] = [];
     page.on("request", (request) => {
       const url = new URL(request.url());
