@@ -46,6 +46,8 @@ export const learningWorkspace = {
   "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.":
     "最初の厳選プロバイダーはDeepLearning.AIです。概要、対応付け、実践課題は独自の編集情報です。利用条件と価格は公式ページで確認してください。",
   "Course skill filter": "コースのスキル絞り込み",
+  "Location for job links": "求人検索の勤務地",
+  "City or region": "都市または地域",
   "All skills": "すべてのスキル",
   "Course difficulty filter": "コースの難易度絞り込み",
   "Time available": "使える時間",

@@ -3,7 +3,7 @@
 import { msg, useI18n } from "@/lib/i18n";
 import { knownLocationMatches } from "@/modules/jobs/location";
 
-const locations = [
+export const quickJobLocations = [
   msg("Taipei"),
   msg("Taiwan"),
   msg("Tokyo"),
@@ -25,7 +25,7 @@ export function LocationShortcuts({
       role="group"
       aria-label={t("Quick location filters")}
     >
-      {locations.map((location) => {
+      {quickJobLocations.map((location) => {
         const selected = Boolean(active && knownLocationMatches(location, active));
         return (
           <button

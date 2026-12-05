@@ -3442,6 +3442,14 @@ tr:last-child td {
   min-width: 180px;
   flex: 1;
 }
+.course-job-search {
+  align-items: end;
+}
+.course-job-search .button {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .learning-plan-steps {
   display: grid;
   gap: 20px;

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
@@ -19,6 +19,7 @@ import {
 } from "@/modules/learning/course-links";
 import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
+import { quickJobLocations } from "../jobs/location-shortcuts";
 import { CourseCareerTracks } from "./course-career-tracks";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
 const timeLabels = {
@@ -44,11 +45,13 @@ export function CourseCatalog({
   privateEnabled: boolean;
 }) {
   const { t, locale } = useI18n();
+  const locationOptionsId = useId();
   const epoch = useRef(0);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const [filterReady, setFilterReady] = useState(false),
     [invalidFilter, setInvalidFilter] = useState(false);
   const [search, setSearch] = useState("");
+  const [jobLocation, setJobLocation] = useState("");
   const [page, setPage] = useState<CoursePage | null>(null),
     [query, setQuery] = useState<CourseQuery>({}),
     [labels, setLabels] = useState<Record<string, string>>({}),
@@ -256,16 +259,41 @@ export function CourseCatalog({
         </div>
       )}
       {loading && <p role="status">{t("Loading course resources…")}</p>}
-      {query.skill && (
-        <p>
-          <Link
-            className="button secondary"
-            href={requiredSkillJobsHref(query.skill)}
-            prefetch={false}
-          >
-            {t("Find roles requiring {skill}", { skill: skillLabel(query.skill, labels) })}
-          </Link>
-        </p>
+      {(query.skill ||
+        page?.data.some(
+          (course) =>
+            !course.source.isDemo &&
+            course.availability === "available" &&
+            course.skills.length > 0,
+        )) && (
+        <div className="learning-filter-row learning-actions course-job-search">
+          <label>
+            {t("Location for job links")}
+            <input
+              type="text"
+              className="text-input"
+              list={locationOptionsId}
+              maxLength={200}
+              value={jobLocation}
+              onChange={(event) => setJobLocation(event.target.value)}
+              placeholder={t("City or region")}
+            />
+          </label>
+          <datalist id={locationOptionsId}>
+            {quickJobLocations.map((location) => (
+              <option key={location} value={location} label={t(location)} />
+            ))}
+          </datalist>
+          {query.skill && (
+            <Link
+              className="button secondary"
+              href={requiredSkillJobsHref(query.skill, jobLocation)}
+              prefetch={false}
+            >
+              {t("Find roles requiring {skill}", { skill: skillLabel(query.skill, labels) })}
+            </Link>
+          )}
+        </div>
       )}
       {!loading && page && !page.data.length && (
         <p className="panel">
@@ -317,7 +345,7 @@ export function CourseCatalog({
                     <Link
                       className="skill-tag text-link"
                       key={skill}
-                      href={requiredSkillJobsHref(skill)}
+                      href={requiredSkillJobsHref(skill, jobLocation)}
                       aria-label={t("Find roles requiring {skill}", { skill: label })}
                       prefetch={false}
                     >

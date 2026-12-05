@@ -98,6 +98,7 @@ async function job(
   isDemo = true,
   requirement = "Demonstrate the listed skills",
   priority: "mandatory" | "preferred" = "mandatory",
+  location: string | null = null,
 ) {
   const policy = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-jobs-${++sequence}`,
@@ -118,7 +119,7 @@ async function job(
       title: `${prefix} target role`,
       track: "Engineering & data",
       specialization: "ai-llm-applications",
-      location: null,
+      location,
       workplace: null,
       level: null,
       salary: null,
@@ -1775,7 +1776,7 @@ it("publishes Japanese editorial course text and retains independent language dr
   }
 });
 
-it("takes a signed-out learner from a course topic to roles that require the skill", async () => {
+it("takes a signed-out learner from a course topic to roles requiring the skill in a chosen location", async () => {
   const skill = `${prefix}-course-topic`;
   const expectedVersion = (await (await stack.request("skills")).json()).data.version;
   const created = await stack.request("admin/skills", admin, "POST", {
@@ -1788,8 +1789,9 @@ it("takes a signed-out learner from a course topic to roles that require the ski
   });
   expect(created.status).toBe(201);
   conceptIds.push(skill);
-  const relevant = await job([skill], false);
-  const unrelated = await job(["python"], false);
+  const relevant = await job([skill], false, undefined, undefined, "Tokyo");
+  const elsewhere = await job([skill], false, undefined, undefined, "Singapore");
+  const unrelated = await job(["python"], false, undefined, undefined, "Tokyo");
   const review = await course({
     sourceId: await source(false),
     title: `Reviewed retrieval practice ${crypto.randomUUID()}`,
@@ -1799,16 +1801,32 @@ it("takes a signed-out learner from a course topic to roles that require the ski
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const writes: string[] = [];
+    const courseReads: string[] = [];
     page.on("request", (request) => {
       if (["POST", "PATCH", "DELETE", "PUT"].includes(request.method()))
         writes.push(new URL(request.url()).pathname);
+      if (/\/api\/v1\/courses\/?$/.test(new URL(request.url()).pathname))
+        courseReads.push(request.url());
     });
-    await page.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: review.draft.title })}`);
+    await page.goto(
+      `${stack.origin}/courses/?${new URLSearchParams({ q: review.draft.title, skill })}`,
+    );
     const card = page.locator(".learning-card").filter({ hasText: review.draft.title });
     const link = card.getByRole("link", { name: /^Find roles requiring / });
     await webExpect(link).toHaveAttribute("href", `/jobs/?requiredSkill=${skill}`);
+    const before = courseReads.length;
+    await page.getByLabel("Location for job links", { exact: true }).fill("東京");
+    const destination = `/jobs/?${new URLSearchParams({ requiredSkill: skill, location: "東京" })}`;
+    await webExpect(link).toHaveAttribute("href", destination);
+    await webExpect(
+      page.locator(".learning-actions > a").filter({ hasText: "Find roles requiring" }),
+    ).toHaveAttribute("href", destination);
+    expect(courseReads).toHaveLength(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
     await link.click();
-    await webExpect(page).toHaveURL(`${stack.origin}/jobs/?requiredSkill=${skill}`);
+    await webExpect(page).toHaveURL(`${stack.origin}${destination}`);
     await webExpect(page.getByLabel("Required skill", { exact: true })).toHaveValue(skill);
     await page.getByLabel("Search jobs", { exact: true }).fill(prefix);
     await page.getByRole("button", { name: "Search published roles", exact: true }).click();
@@ -1816,7 +1834,11 @@ it("takes a signed-out learner from a course topic to roles that require the ski
     await webExpect(page.locator(`.catalog-job-card a[href="/roles/${unrelated}/"]`)).toHaveCount(
       0,
     );
+    await webExpect(page.locator(`.catalog-job-card a[href="/roles/${elsewhere}/"]`)).toHaveCount(
+      0,
+    );
     expect(new URL(page.url()).searchParams.get("requiredSkill")).toBe(skill);
+    expect(new URL(page.url()).searchParams.get("location")).toBe("東京");
     expect(writes).toEqual([]);
   } finally {
     await browser.close();
