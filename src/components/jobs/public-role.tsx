@@ -116,6 +116,11 @@ export function PublicRolePage({
             {t("Practice for this role")}
           </a>
         )}
+        {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && hasPublicSource && (
+          <Link className="button secondary" prefetch={false} href={`/interviews/?job=${job.id}`}>
+            {t("Mock interview for this role")}
+          </Link>
+        )}
         {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
           job.sources.some((source) => !source.isDemo) && (
             <Link

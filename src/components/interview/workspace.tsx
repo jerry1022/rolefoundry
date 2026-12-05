@@ -5,6 +5,7 @@ import { InterviewPracticeTask } from "./practice-task";
 import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
+import { InterviewRoleOffer } from "./role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
+  interviewRoleContextLimit,
   sessionSchema,
   type InterviewSession,
   type InterviewLocale,
@@ -441,11 +443,29 @@ export function InterviewWorkspace() {
               />
             </label>
           </div>
+          {connected && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+            <InterviewRoleOffer
+              disabled={busy || !ready}
+              onApply={(context) => {
+                if (
+                  roleContext &&
+                  roleContext !== context &&
+                  !window.confirm(
+                    t("Replace the current interview context with these requirements?"),
+                  )
+                )
+                  return false;
+                setRoleContext(context);
+                return true;
+              }}
+            />
+          )}
           <label>
             {t("Target role or job description (optional)")}
             <textarea
+              aria-label={t("Target role or job description (optional)")}
               rows={4}
-              maxLength={4000}
+              maxLength={interviewRoleContextLimit}
               value={roleContext}
               onChange={(event) => setRoleContext(event.target.value)}
             />

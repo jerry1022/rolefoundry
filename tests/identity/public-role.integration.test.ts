@@ -12,7 +12,7 @@ let stack: LocalFixtures,
   expired: string;
 const prefix = `rf-public-${crypto.randomUUID()}`,
   ids: string[] = [];
-async function create(isDemo = false, publish = true) {
+async function create(isDemo = false, publish = true, extraRequirement?: string) {
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-${crypto.randomUUID()}`,
     publisher: "Authored publisher",
@@ -44,6 +44,9 @@ async function create(isDemo = false, publish = true) {
           priority: "mandatory",
           skills: ["python"],
         },
+        ...(extraRequirement
+          ? [{ text: extraRequirement, priority: "preferred", skills: [] }]
+          : []),
       ],
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
@@ -892,5 +895,84 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     await stack.request(`applications/${record.id}`, member, "DELETE", {
       expectedRevision: record.revision,
     });
+  }
+});
+
+it("copies only selected requirements into mock interview setup and starts only on request", async () => {
+  const extraRequirement = "Optional authored monitoring requirement for the fixture";
+  const job = await create(false, true, extraRequirement);
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    const writes: string[] = [];
+    const jobReads: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+      if (path.startsWith("/api/v1/jobs/")) jobReads.push(path);
+    });
+    await page.goto(`${stack.origin}/roles/${job}/`);
+    const interview = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(interview).toHaveAttribute("href", `/interviews/?job=${job}`);
+    await interview.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?job=${job}`);
+    const contextField = page.getByLabel("Target role or job description (optional)", {
+      exact: true,
+    });
+    const choose = page.getByRole("button", { name: "Use selected requirements", exact: true });
+    await webExpect(choose).toBeDisabled();
+    await webExpect(contextField).toHaveValue("");
+    const requirement = "Authored Python requirement with failure analysis";
+    await page.getByRole("checkbox", { name: new RegExp(requirement) }).check();
+    await webExpect(
+      page.getByRole("checkbox", { name: new RegExp(extraRequirement) }),
+    ).not.toBeChecked();
+    await contextField.fill("Existing custom practice context");
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, choose.click()]);
+    await webExpect(contextField).toHaveValue("Existing custom practice context");
+    const replace = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([replace, choose.click()]);
+    const applied = await contextField.inputValue();
+    expect(applied).toContain(requirement);
+    expect(applied).not.toContain(extraRequirement);
+    expect(writes).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const response = page.waitForResponse(
+      (item) =>
+        new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+        item.request().method() === "POST" &&
+        item.ok(),
+    );
+    await page.getByRole("button", { name: "Start practice", exact: true }).click();
+    expect((await (await response).json()).data.role_context).toBe(applied);
+    expect(writes.every((path) => path.replace(/\/$/, "") === "/api/v1/interviews")).toBe(true);
+
+    jobReads.length = 0;
+    await page.goto(`${stack.origin}/interviews/?job=${job}&job=${job}`);
+    await webExpect(
+      page.getByText("This job could not be loaded. You can enter interview context yourself."),
+    ).toBeVisible();
+    await webExpect(contextField).toHaveValue("");
+    expect(jobReads).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
   }
 });

@@ -16,6 +16,7 @@ export const answersSchema = z.record(
   z.string().refine((value) => answerId.safeParse(value).success),
   z.string().trim().max(4000),
 );
+export const interviewRoleContextLimit = 4000;
 export const startSchema = z
   .object({
     locale: interviewLocale,
@@ -23,7 +24,7 @@ export const startSchema = z
     weeklyHours: z.number().min(1).max(10),
     retakeOf: z.uuid().optional(),
     retakeMode: z.enum(["same", "alternate"]).default("same"),
-    roleContext: z.string().trim().max(4000).default(""),
+    roleContext: z.string().trim().max(interviewRoleContextLimit).default(""),
   })
   .strict()
   .refine((input) => input.retakeMode !== "alternate" || Boolean(input.retakeOf), {
@@ -124,7 +125,7 @@ export const sessionSchema = z.object({
   coaching: z
     .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
     .default({}),
-  role_context: z.string().max(4000).default(""),
+  role_context: z.string().max(interviewRoleContextLimit).default(""),
   practice: z.record(z.string(), practiceEntrySchema).default({}),
   id: z.uuid(),
   locale: interviewLocale,
