@@ -14,8 +14,17 @@ are supported; saving preferences stores the current interface language.
   seven days. Job expiry dates are not represented as application deadlines.
 - Tracked-job changes compare the stored application snapshot to the currently
   visible version. New-role notices cover real published catalog entries since
-  opt-in, without pretending to be personalized matches. Demo sources are excluded
-  from new-role notices.
+  opt-in. Saved-search email alerts are a separate, optional choice in the same
+  preferences panel. Select any of your named Radar searches to receive the count of
+  newly published matches in the daily digest instead of the all-roles count.
+  The worker uses the same matcher as Radar against up to the 500 newest candidate
+  postings in the trailing seven days. A job matching more than one search appears
+  once. Messages carry only the count and a link back to Radar.
+- Each selected search starts at its own opt-in time. Before SMTP, delivery rechecks
+  the exact owner subscriptions, search filters, published version, active real source
+  and the 168-hour window for searches that require recent source validation.
+  Removing or editing a search invalidates its earlier results, and changing email
+  settings cancels queued or claimed messages for regeneration.
 - Each digest contains at most 100 distinct events. Large backlogs are batched;
   new jobs and follow-ups have a seven-day relevance window. Preparation considers
   at most 50 due owners per pass and schedules another check after an hour if no
@@ -82,6 +91,10 @@ reloads, and disables it. SMTP TLS/authentication can be verified without sendin
 a message; actual inbox receipt remains a separate owner confirmation.
 
 The production migration is `20261203040000_background_notifications.sql`.
+Deploy `20261205180000_radar_search_notifications.sql` before releasing the saved-search
+controls and delivery worker, after the named Radar search migrations. Older workers can
+process ordinary digests during rollout. Their claim function leaves saved-search digests
+for workers capable of including the match count.
 Latest actual CI/deployment/workflow evidence belongs in `CONTINUATION.md` and
 the PR. Code existence, SMTP authentication and a green empty-queue run are not
 proof that a real user's digest reached their inbox.

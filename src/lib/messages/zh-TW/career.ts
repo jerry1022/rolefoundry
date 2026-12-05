@@ -26,9 +26,13 @@ export const career = {
   "Due and overdue follow-ups": "即將到期與已逾期的追蹤事項",
   "Changes to tracked jobs": "追蹤職缺的異動",
   "New published roles since enabling": "啟用後新發布的職缺",
+  "Match my saved job searches": "通知符合已儲存搜尋的職缺",
+  "Subscribe to saved searches for new matching roles. Choosing a search switches off the all-roles option.":
+    "訂閱已儲存的搜尋，接收新符合條件的職缺。選擇搜尋後會關閉所有新職缺的通知。",
+  "Save a search in job radar": "前往職缺雷達儲存搜尋",
+  "Dates use your saved follow-ups. The all-roles option covers the published catalog. Saved-search alerts reuse your radar filters.":
+    "日期以你儲存的追蹤事項為準。所有新職缺的通知涵蓋公開目錄，已儲存的搜尋通知會套用雷達條件。",
   "Save email preferences": "儲存郵件偏好",
-  "Dates use your saved follow-ups. Job expiry dates are not treated as application deadlines. New roles cover the published catalog, without personalized matching.":
-    "日期依據已儲存的追蹤事項，職缺下架日期不視為投遞截止日。新職缺通知涵蓋已發布目錄，不包含個人化配對。",
   "Recent email activity": "近期郵件活動",
   "Email queued": "郵件待寄送",
   "Email sending": "郵件寄送中",
