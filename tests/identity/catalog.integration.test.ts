@@ -276,6 +276,10 @@ describe("module 03 published catalog and private bookmarks", () => {
         "href",
         "https://www.cake.me/jobs/ai/in-Taiwan",
       );
+      await webExpect(taiwan.getByRole("link", { name: /Appier careers/ })).toHaveAttribute(
+        "href",
+        "https://job-boards.greenhouse.io/appier",
+      );
       expect(external).toEqual([]);
       const opened = context.waitForEvent("page");
       await board.click();
@@ -294,6 +298,10 @@ describe("module 03 published catalog and private bookmarks", () => {
         "href",
         "https://japan-dev.com/ai-jobs-in-japan",
       );
+      await webExpect(japan.getByRole("link", { name: /Woven by Toyota careers/ })).toHaveAttribute(
+        "href",
+        "https://woven.toyota/en/careers",
+      );
       await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
       await webExpect(
         page.getByRole("region", { name: "日本の求人サイト", exact: true }),
@@ -307,6 +315,16 @@ describe("module 03 published catalog and private bookmarks", () => {
       expect(applied.get("q")).toBe(keyword);
       expect(applied.get("workplace")).toBe("Hybrid");
       expect(applied.get("salaryDisclosure")).toBe("stated");
+      const singaporeBoards = page.getByRole("region", { name: "シンガポールの求人サイト" });
+      await webExpect(singaporeBoards).toBeVisible();
+      await webExpect(
+        singaporeBoards.getByRole("link", { name: /MyCareersFuture/ }),
+      ).toHaveAttribute("href", "https://www.mycareersfuture.gov.sg/");
+      await webExpect(singaporeBoards.getByRole("link", { name: /GovTech/ })).toHaveAttribute(
+        "rel",
+        "noopener noreferrer",
+      );
+      await webExpect(page.getByRole("region", { name: "日本の求人サイト" })).toHaveCount(0);
       await page.goBack();
       await webExpect(page.getByRole("region", { name: "日本の求人サイト" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -319,6 +337,9 @@ describe("module 03 published catalog and private bookmarks", () => {
       ).toBeVisible();
       await webExpect(taiwan).toHaveCount(0);
       await webExpect(japan).toHaveCount(0);
+      await webExpect(
+        page.getByRole("region", { name: "Job boards covering Singapore" }),
+      ).toHaveCount(0);
     } finally {
       await browser.close();
     }

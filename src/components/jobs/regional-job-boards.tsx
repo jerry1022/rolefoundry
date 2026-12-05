@@ -28,6 +28,7 @@ const regions = [
     boards: [
       { title: msg("Yourator AI jobs"), href: "https://www.yourator.co/events/-ai-jobs" },
       { title: msg("Cake AI jobs in Taiwan"), href: "https://www.cake.me/jobs/ai/in-Taiwan" },
+      { title: msg("Appier careers"), href: "https://job-boards.greenhouse.io/appier" },
     ],
   },
   {
@@ -52,6 +53,17 @@ const regions = [
         title: msg("TokyoDev machine learning jobs"),
         href: "https://www.tokyodev.com/jobs/machine-learning",
       },
+      { title: msg("Woven by Toyota careers"), href: "https://woven.toyota/en/careers" },
+      { title: msg("Appier careers"), href: "https://job-boards.greenhouse.io/appier" },
+    ],
+  },
+  {
+    heading: msg("Job boards covering Singapore"),
+    names: ["Singapore"],
+    cities: [],
+    boards: [
+      { title: msg("MyCareersFuture Singapore"), href: "https://www.mycareersfuture.gov.sg/" },
+      { title: msg("GovTech Singapore careers"), href: "https://www.tech.gov.sg/careers/" },
     ],
   },
 ];
