@@ -379,6 +379,13 @@
 .interview-plan > p {
   line-height: 1.7;
 }
+.interview-plan {
+  scroll-margin-block-start: 5rem;
+}
+.interview-plan:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 3px;
+}
 .interview-course a {
   font-weight: 650;
   line-height: 1.7;

@@ -341,6 +341,13 @@ it("carries saved course practice into a private portfolio draft and starts a re
     plan: [
       {
         week: 1,
+        answerRef: "project",
+        practice: "Summarize the project goals.",
+        minutes: 15,
+        courseId: null,
+      },
+      {
+        week: 1,
         answerRef: "evaluation",
         practice: "Run a held-out evaluation.",
         minutes: 30,
@@ -354,10 +361,10 @@ it("carries saved course practice into a private portfolio draft and starts a re
     "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
     [sessionId, report, { evaluation: "I use held-out examples." }],
   );
-  const path = `interviews/${sessionId}/practice/0/portfolio`;
+  const path = `interviews/${sessionId}/practice/1/portfolio`;
   expect((await stack.request(path, owner)).status).toBe(404);
   const updated = await stack.request(`interviews/${sessionId}/practice`, owner, "PATCH", {
-    index: 0,
+    index: 1,
     expectedRevision: saved.revision,
     evidenceUrl,
     reviewed: false,
@@ -370,7 +377,7 @@ it("carries saved course practice into a private portfolio draft and starts a re
   expect((await draft.json()).data).toEqual({
     ownerId: owner.id,
     sessionId,
-    taskIndex: 0,
+    taskIndex: 1,
     url: evidenceUrl,
     skill: "evaluation",
     courseTitle: report.courses[0].title,
@@ -413,9 +420,13 @@ it("carries saved course practice into a private portfolio draft and starts a re
     }[];
     expect(otherEvidence.some((item) => item.label === "Evaluation work sample")).toBe(false);
 
-    await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
-    await page.getByRole("button", { name: "Retake starting with this skill" }).click();
+    await page.getByRole("link", { name: "Back to interview practice task" }).click();
+    await webExpect(page).toHaveURL(/#interview-practice-1$/);
+    const task = page.getByRole("article", { name: "Run a held-out evaluation." });
+    await webExpect(task).toBeFocused();
+    await task.getByRole("button", { name: "Retake starting with this skill" }).click();
     await webExpect(page).toHaveURL(/focus=evaluation/);
+    expect(new URL(page.url()).hash).toBe("");
     const retakeId = new URL(page.url()).searchParams.get("session");
     expect(retakeId).not.toBe(sessionId);
     const retake = sessionSchema.parse(

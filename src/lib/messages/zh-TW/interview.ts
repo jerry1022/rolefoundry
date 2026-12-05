@@ -166,7 +166,7 @@ export const interview = {
   "The saved interview practice reference is unavailable.": "目前無法載入已儲存的面試練習成果。",
   "Review this private practice reference before adding it to your profile.":
     "加入技能檔案前，請先確認這筆私人練習成果。",
-  "Back to interview report": "返回面試報告",
+  "Back to interview practice task": "返回面試練習任務",
   "Interview practice work sample": "面試練習作品",
   "Practice resource: {course}": "練習參考課程：{course}",
   "Draft a portfolio reference": "建立作品連結草稿",

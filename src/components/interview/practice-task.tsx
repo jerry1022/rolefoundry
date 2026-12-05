@@ -8,6 +8,7 @@ import {
   type InterviewSession,
 } from "@/modules/interview/model";
 export function InterviewPracticeTask({
+  id,
   item,
   course,
   portfolioHref,
@@ -16,6 +17,7 @@ export function InterviewPracticeTask({
   busy,
   onSave,
 }: {
+  id: string;
   item: InterviewReport["plan"][number];
   course?: InterviewReport["courses"][number];
   portfolioHref?: string;
@@ -29,7 +31,7 @@ export function InterviewPracticeTask({
   const valid = practiceUpdateSchema.shape.evidenceUrl.safeParse(url).success;
   const due = !progress?.nextDue || Date.parse(progress.nextDue) <= Date.now();
   return (
-    <article className="interview-plan">
+    <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
         {t("Week {number}", { number: item.week })} ·{" "}
         {t("{minutes} minutes", { minutes: item.minutes })}
@@ -45,7 +47,7 @@ export function InterviewPracticeTask({
           </a>
         </p>
       )}
-      <p>{item.practice}</p>
+      <p id={`${id}-description`}>{item.practice}</p>
       <label>
         {t("Private evidence link (optional)")}
         <input
