@@ -37,7 +37,10 @@ export async function profileHttp(
           ...(params.has("cursor") ? { cursor: params.get("cursor") } : {}),
           limit: params.has("limit") ? Number(params.get("limit")) : 20,
         });
-        return Response.json(page, { headers: privateHeaders(requestId) });
+        return Response.json(
+          { ...page, ownerId: actor.userId },
+          { headers: privateHeaders(requestId) },
+        );
       }
       if (!action.length && request.method === "POST")
         return send(await service.create(actor, await readJsonBody(request, z.unknown())), 201);

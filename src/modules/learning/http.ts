@@ -44,9 +44,15 @@ export async function learningHttp(
     const body = () => readJsonBody(request, z.unknown(), 32768);
     if (resource === "plans") {
       if (!action.length && request.method === "GET")
-        return Response.json(await service.list(actor, params.get("cursor") || undefined), {
-          headers: privateHeaders(requestId),
-        });
+        return Response.json(
+          {
+            ...(await service.list(actor, params.get("cursor") || undefined)),
+            ownerId: actor.userId,
+          },
+          {
+            headers: privateHeaders(requestId),
+          },
+        );
       if (!action.length && request.method === "POST")
         return send(
           await service.plan(actor, await body(), request.headers.get("idempotency-key")),

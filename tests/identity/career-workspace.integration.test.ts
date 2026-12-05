@@ -106,3 +106,42 @@ it("enforces coaching leases and showcase revocation in the actual database", as
     client.release();
   }
 });
+
+it("identifies the verified owner of empty and populated private summary pages", async () => {
+  const first = await stack.member(),
+    second = await stack.member();
+  for (const member of [first, second]) {
+    for (const path of ["evidence?limit=1", "learning-plans"]) {
+      const response = await stack.request(path, member);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      const page = await response.json();
+      expect(page.ownerId).toBe(member.id);
+      expect(page.data).toEqual([]);
+    }
+  }
+  const profile = await (await stack.request("profile", first)).json();
+  const label = `Owned fixture ${crypto.randomUUID()}`;
+  const created = await stack.request("evidence", first, "POST", {
+    expectedRevision: profile.data.revision,
+    evidence: {
+      source: "self-report",
+      label,
+      context: "Isolated owner metadata check",
+      observedAt: "2026-11-01T00:00:00Z",
+      skills: ["python"],
+      claimedLevel: 1,
+    },
+  });
+  expect(created.status).toBe(201);
+  const own = await (await stack.request("evidence?limit=1", first)).json();
+  expect(own.ownerId).toBe(first.id);
+  expect(own.data.map((item: { label: string }) => item.label)).toEqual([label]);
+  const other = await (await stack.request("evidence?limit=1", second)).json();
+  expect(other.ownerId).toBe(second.id);
+  expect(other.data).toEqual([]);
+  for (const path of ["evidence", "learning-plans"]) {
+    expect((await stack.request(path)).status).toBe(401);
+    expect((await stack.request(`${path}?ownerId=${second.id}`, first)).status).toBe(400);
+  }
+});
