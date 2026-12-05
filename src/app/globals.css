@@ -3596,6 +3596,18 @@ tr:last-child td {
   border-color: var(--green);
   background: var(--mint);
 }
+.application-essentials {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.application-essentials > p {
+  margin: 0;
+}
+.application-essentials > .button-row:empty {
+  display: none;
+}
 .application-detail {
   display: grid;
   gap: 24px;

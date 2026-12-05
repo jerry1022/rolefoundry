@@ -41,6 +41,8 @@ export async function applicationHttp(request: Request, action: string[]) {
       );
     if (action.join("/") === "external" && request.method === "POST")
       return send(await service.trackExternal(actor, await body(), key()), 201);
+    if (action.join("/") === "shortlist" && request.method === "POST")
+      return send(await service.trackShortlist(actor, await body(), key()));
     if (!action.length && request.method === "POST")
       return send(await service.track(actor, await body(), key()), 201);
     if (action.length === 1) {

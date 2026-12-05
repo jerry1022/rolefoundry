@@ -1,16 +1,112 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { ComparisonLearning } from "./comparison-learning";
-import { sharedRequiredSkills, type ComparisonEntry } from "@/modules/jobs/comparison";
+import { ComparisonTracking } from "./comparison-tracking";
+import {
+  comparisonHref,
+  sharedRequiredSkills,
+  type ComparisonEntry,
+  type ComparisonJob,
+} from "@/modules/jobs/comparison";
 import "./role-comparison.css";
 export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null }) {
   const { t, fmt, locale } = useI18n();
   const learning = useMemo(() => (entries ? sharedRequiredSkills(entries) : null), [entries]);
+  const [share, setShare] = useState<{ path: string; fallbackUrl: string | null } | null>(null);
+  const publicJobs = (entries ?? []).flatMap((entry) =>
+    entry.state === "available" && entry.job.sources.some((source) => !source.isDemo)
+      ? [entry.job]
+      : [],
+  );
+  const shortlistPath = comparisonHref(publicJobs.map((job) => job.id));
+  const shareResult = share?.path === shortlistPath ? share : null;
+  const facts = (job: ComparisonJob) => [
+    [t("Location"), job.location || t("Location not specified")],
+    [t("Workplace"), job.workplace ? t(job.workplace) : t("Workplace not specified")],
+    [t("Level"), job.level ? t(levelLabels[job.level]) : t("Level not specified")],
+    [
+      t("Salary"),
+      job.salary
+        ? `${job.salary.currency} ${job.salary.min === null ? t("Unknown lower bound") : fmt.number(job.salary.min)} – ${job.salary.max === null ? t("Unknown upper bound") : fmt.number(job.salary.max)} / ${t(job.salary.interval)}`
+        : t("Salary undisclosed"),
+    ],
+    [
+      t("Minimum experience"),
+      job.conditions.experienceYears === null
+        ? t("Not stated by the source")
+        : t("{n} years", { n: job.conditions.experienceYears }),
+    ],
+    [t("Work authorization"), job.conditions.workAuthorization || t("Not stated by the source")],
+    [t("Education"), job.conditions.education || t("Not stated by the source")],
+  ];
+  const validation = (job: ComparisonJob) =>
+    job.lastValidatedAt
+      ? t("Last successful validation: {date}.", {
+          date:
+            new Intl.DateTimeFormat(locale, {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              timeZone: "UTC",
+            }).format(Date.parse(job.lastValidatedAt)) + " UTC",
+        })
+      : t("Last successful validation: Not yet independently validated.");
+  function publicUrl(path: string) {
+    return new URL(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${path}`, window.location.origin)
+      .href;
+  }
+  async function copyShortlist() {
+    const url = publicUrl(shortlistPath);
+    try {
+      await navigator.clipboard.writeText(url);
+      setShare({ path: shortlistPath, fallbackUrl: null });
+    } catch {
+      setShare({ path: shortlistPath, fallbackUrl: url });
+    }
+  }
+  function downloadShortlist() {
+    const notes = [
+      t("Published role comparison"),
+      publicUrl(shortlistPath),
+      t(
+        "Compare salary only in the same currency and pay period. Remote does not establish worldwide eligibility or work authorization.",
+      ),
+      ...publicJobs.flatMap((job) => [
+        "",
+        `${job.title} · ${job.company}`,
+        publicUrl(`/roles/${job.id}/`),
+        ...facts(job).map(([label, value]) => `${label} · ${value}`),
+        validation(job),
+        ...job.requirements.flatMap(({ priority, total, items }) => [
+          priority === "mandatory" ? t("Mandatory requirements") : t("Preferred requirements"),
+          ...(items.length ? items.map((item) => `- ${item}`) : [t("None listed")]),
+          ...(total > items.length
+            ? [
+                t("Showing {shown} of {total}; open the full role for every requirement.", {
+                  shown: items.length,
+                  total,
+                }),
+              ]
+            : []),
+        ]),
+        t("Sources"),
+        ...job.sources
+          .filter((source) => !source.isDemo && source.employerCheck?.status !== "not-listed")
+          .map((source) => `- ${source.publisher} · ${source.url}`),
+      ]),
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([notes + "\n"], { type: "text/plain;charset=utf-8" }));
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "role-comparison.txt";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return (
     <div className="role-comparison">
       <PageHeading
@@ -30,6 +126,36 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
           "Compare salary only in the same currency and pay period. Remote does not establish worldwide eligibility or work authorization.",
         )}
       </p>
+      {publicJobs.length >= 2 && (
+        <section className="comparison-share" aria-label={t("Published role comparison")}>
+          <div className="button-row">
+            <button className="button secondary" type="button" onClick={() => void copyShortlist()}>
+              {t("Copy shortlist link")}
+            </button>
+            <button className="button secondary" type="button" onClick={downloadShortlist}>
+              {t("Download comparison notes")}
+            </button>
+          </div>
+          {shareResult && !shareResult.fallbackUrl && (
+            <p role="status">{t("Shortlist link copied.")}</p>
+          )}
+          {shareResult?.fallbackUrl && (
+            <label>
+              {t("Shortlist link")}
+              <input
+                className="text-input"
+                type="url"
+                readOnly
+                value={shareResult.fallbackUrl}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </label>
+          )}
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+            <ComparisonTracking key={shortlistPath} jobs={publicJobs} />
+          )}
+        </section>
+      )}
       {entries && learning && (
         <ComparisonLearning
           key={entries
@@ -83,19 +209,9 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
                 {entry.job.sources.some((source) => !source.isDemo) && (
                   <p className="muted comparison-source-check">
                     {entry.job.lastValidatedAt ? (
-                      <time dateTime={entry.job.lastValidatedAt}>
-                        {t("Last successful validation: {date}.", {
-                          date:
-                            new Intl.DateTimeFormat(locale, {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                              timeZone: "UTC",
-                            }).format(Date.parse(entry.job.lastValidatedAt)) + " UTC",
-                        })}
-                      </time>
+                      <time dateTime={entry.job.lastValidatedAt}>{validation(entry.job)}</time>
                     ) : (
-                      t("Last successful validation: Not yet independently validated.")
+                      validation(entry.job)
                     )}
                   </p>
                 )}
@@ -115,48 +231,12 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
                   </section>
                 )}
                 <dl>
-                  <div>
-                    <dt>{t("Location")}</dt>
-                    <dd>{entry.job.location || t("Location not specified")}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("Workplace")}</dt>
-                    <dd>
-                      {entry.job.workplace ? t(entry.job.workplace) : t("Workplace not specified")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Level")}</dt>
-                    <dd>
-                      {entry.job.level ? t(levelLabels[entry.job.level]) : t("Level not specified")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Salary")}</dt>
-                    <dd>
-                      {entry.job.salary
-                        ? `${entry.job.salary.currency} ${entry.job.salary.min === null ? t("Unknown lower bound") : fmt.number(entry.job.salary.min)} – ${entry.job.salary.max === null ? t("Unknown upper bound") : fmt.number(entry.job.salary.max)} / ${t(entry.job.salary.interval)}`
-                        : t("Salary undisclosed")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Minimum experience")}</dt>
-                    <dd>
-                      {entry.job.conditions.experienceYears === null
-                        ? t("Not stated by the source")
-                        : t("{n} years", { n: entry.job.conditions.experienceYears })}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Work authorization")}</dt>
-                    <dd>
-                      {entry.job.conditions.workAuthorization || t("Not stated by the source")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t("Education")}</dt>
-                    <dd>{entry.job.conditions.education || t("Not stated by the source")}</dd>
-                  </div>
+                  {facts(entry.job).map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
                 </dl>
                 {entry.job.requirements.map((group) => (
                   <section key={group.priority}>

@@ -9,6 +9,7 @@ import {
   applicationSchema,
   applicationPageSchema,
   eventPageSchema,
+  trackedShortlistSchema,
   type Application,
 } from "../../src/modules/applications/model";
 const id = () => crypto.randomUUID(),
@@ -732,6 +733,80 @@ it("finds tracked roles by company, title and stage without replacing the active
     await browser.close();
   }
 });
+
+it("tracks a shortlist idempotently and reports unavailable roles without losing successful records", async () => {
+  const first = await createJob("shortlist-first");
+  const second = await createJob("shortlist-second");
+  const missing = id();
+  const path = "applications/shortlist";
+  const input = { jobIds: [first, missing, second] };
+  const key = { "Idempotency-Key": id() };
+  expect((await stack.request(path, undefined, "POST", input, key)).status).toBe(401);
+  expect((await stack.request(path, owner, "POST", { jobIds: [first, first] }, key)).status).toBe(
+    400,
+  );
+  const tracked = async (requestKey: Record<string, string>) => {
+    const response = await stack.request(path, owner, "POST", input, requestKey);
+    expect(response.status).toBe(200);
+    return trackedShortlistSchema.parse((await response.json()).data);
+  };
+  const results = await tracked(key);
+  expect(results.map(({ jobId, state }) => ({ jobId, state }))).toEqual([
+    { jobId: first, state: "tracked" },
+    { jobId: missing, state: "unavailable" },
+    { jobId: second, state: "tracked" },
+  ]);
+  expect(await tracked(key)).toEqual(results);
+  const firstResult = results[0];
+  if (firstResult.state !== "tracked") throw Error("First fixture should be tracked.");
+  const applicationId = firstResult.applicationId;
+  await edit(await find(applicationId), { stage: "Closed" });
+  const before = await tracked({ "Idempotency-Key": id() });
+  expect(before[0]).toEqual({ ...firstResult, stage: "Closed" });
+  expect((await stack.request(`applications/${firstResult.applicationId}`, other)).status).toBe(
+    404,
+  );
+  await webCheckShortlist();
+
+  async function webCheckShortlist() {
+    const browser = await chromium.launch();
+    try {
+      const guest = await browserContext(browser);
+      const page = await guest.newPage();
+      // Compare only genuine listings, as in the normal public catalog.
+      await stack.sql.query("update public.sources set is_demo=false where id=$1", [sourceId]);
+      await page.goto(`${stack.origin}/compare/?jobs=${first},${second}`);
+      await page.getByRole("button", { name: "Track shortlisted roles" }).click();
+      const signIn = page.getByRole("link", { name: "Sign in to track the shortlist" });
+      await webExpect(signIn).toHaveAttribute(
+        "href",
+        `/account/?returnComparison=${first},${second}`,
+      );
+      await signIn.click();
+      await webExpect(
+        page.getByText("Sign in to track the roles in your shortlist.", { exact: true }),
+      ).toBeVisible();
+      await guest.close();
+      const signedIn = await browserContext(browser, owner);
+      const tracker = await signedIn.newPage();
+      await tracker.goto(`${stack.origin}/compare/?jobs=${first},${second}`);
+      await tracker.getByRole("button", { name: "Track shortlisted roles" }).click();
+      const outcome = tracker.getByRole("list", { name: "Shortlist tracking results" });
+      const link = outcome.getByRole("link", { name: /shortlist-first/ });
+      await webExpect(link).toHaveAttribute("href", `/applications/?application=${applicationId}`);
+      await webExpect(
+        outcome.getByRole("listitem").filter({ hasText: "shortlist-first" }),
+      ).toContainText("· Closed");
+      await link.click();
+      await webExpect(tracker).toHaveURL(
+        `${stack.origin}/applications/?application=${applicationId}`,
+      );
+    } finally {
+      await stack.sql.query("update public.sources set is_demo=true where id=$1", [sourceId]);
+      await browser.close();
+    }
+  }
+});
 it("deletes owned events and follow-ups, prevents request-key resurrection and rejects inactive sessions", async () => {
   const key = id();
   let app = await track(jobId, other, key);
@@ -808,10 +883,31 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     await webExpect(page.getByLabel("Selected application record")).toContainText(
       "Applied (user-reported)",
     );
+    const essentials = page.getByRole("region", { name: "Application essentials", exact: true });
+    await webExpect(
+      essentials.getByRole("link", { name: "Full role details and sources", exact: true }),
+    ).toHaveAttribute("href", `/roles/${jobId}/`);
+    await webExpect(
+      essentials.getByRole("link", { name: "View selected fixed resume version ↗", exact: true }),
+    ).toHaveAttribute("href", `/resume/?version=${choices[0].id}`);
+    await essentials.getByRole("link", { name: "Add a next action", exact: true }).click();
+    await webExpect(page.getByLabel("Next step", { exact: true })).toBeFocused();
     await page.getByLabel("Next step", { exact: true }).fill("Prepare mobile walkthrough");
     await page.getByLabel("Due date and time", { exact: true }).fill("2026-12-02T09:00");
     await page.getByRole("button", { name: "Add follow-up", exact: true }).click();
     await webExpect(page.getByLabel("Follow-up tasks")).toContainText("Prepare mobile walkthrough");
+    await webExpect(essentials.locator("time")).toHaveAttribute("datetime", /T01:00:00/);
+    const note = page.getByLabel("Application note", { exact: true });
+    await note.fill("Keep this note while opening a follow-up");
+    await essentials.getByRole("link", { name: "Prepare mobile walkthrough" }).click();
+    await webExpect(
+      page
+        .getByLabel("Follow-up tasks")
+        .getByRole("listitem")
+        .filter({ hasText: "Prepare mobile walkthrough" }),
+    ).toBeFocused();
+    await webExpect(note).toHaveValue("Keep this note while opening a follow-up");
+    await note.fill("Mobile authored note");
     const downloaded = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download calendar reminder", exact: true }).click();
     const file = await downloaded;

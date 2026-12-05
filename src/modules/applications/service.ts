@@ -5,6 +5,8 @@ import {
   uuid,
   applicationSearchSchema,
   trackSchema,
+  trackShortlistSchema,
+  type TrackedShortlist,
   externalTrackSchema,
   editSchema,
   followUpSchema,
@@ -61,6 +63,27 @@ export class ApplicationService {
   async track(actor: Actor, input: unknown, requestKey: unknown) {
     await this.allow(actor, true);
     return this.repository.track(parse(trackSchema, input), parse(key, requestKey));
+  }
+  async trackShortlist(actor: Actor, input: unknown, requestKey: unknown) {
+    await this.allow(actor, true);
+    const { jobIds } = parse(trackShortlistSchema, input);
+    const batchKey = parse(z.string().min(8).max(120), requestKey);
+    const results: TrackedShortlist = [];
+    for (const jobId of jobIds) {
+      try {
+        const record = await this.repository.track({ jobId }, `shortlist:${batchKey}:${jobId}`);
+        results.push({ jobId, state: "tracked", applicationId: record.id, stage: record.stage });
+      } catch (error) {
+        if (error instanceof ApplicationError && [401, 403].includes(error.status)) throw error;
+        let state: "unavailable" | "limit" | "retry" = "retry";
+        if (error instanceof ApplicationError) {
+          if (error.status === 404) state = "unavailable";
+          else if (error.code === "RF_APPLICATION_LIMIT") state = "limit";
+        }
+        results.push({ jobId, state });
+      }
+    }
+    return results;
   }
   async trackExternal(actor: Actor, input: unknown, requestKey: unknown) {
     await this.allow(actor, true);

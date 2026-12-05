@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { externalTrackerReturn } from "../applications/external-entry";
+import { comparisonHref, comparisonIds } from "./comparison";
 
 /** Carry a public role identifier, never a caller-provided redirect URL. */
 export function roleSignInHref(roleId: string, destination: "role" | "tracking" = "role") {
@@ -8,14 +9,23 @@ export function roleSignInHref(roleId: string, destination: "role" | "tracking" 
   const param = destination === "tracking" ? "returnTrackingRole" : "returnRole";
   return `/account/?${param}=${parsed.data.toLowerCase()}`;
 }
+export function comparisonSignInHref(ids: string[]) {
+  const checked = comparisonIds(ids.join(","));
+  return checked ? `/account/?returnComparison=${checked.join(",")}` : "/account/";
+}
 
 export function roleReturnTarget(search: string) {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search);
   const role = params.getAll("returnRole"),
     tracking = params.getAll("returnTrackingRole"),
-    external = params.getAll("returnExternalRole");
-  if (role.length + tracking.length + external.length !== 1) return null;
+    external = params.getAll("returnExternalRole"),
+    comparison = params.getAll("returnComparison");
+  if (role.length + tracking.length + external.length + comparison.length !== 1) return null;
+  if (comparison.length) {
+    const ids = comparisonIds(comparison[0]);
+    return ids ? { kind: "comparison" as const, href: comparisonHref(ids) } : null;
+  }
   if (external.length)
     return external[0] === "1"
       ? { kind: "external" as const, href: externalTrackerReturn(params) }

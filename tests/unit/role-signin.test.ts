@@ -1,5 +1,9 @@
 import { it, expect } from "vitest";
-import { roleSignInHref, roleReturnTarget } from "../../src/modules/jobs/role-signin";
+import {
+  comparisonSignInHref,
+  roleSignInHref,
+  roleReturnTarget,
+} from "../../src/modules/jobs/role-signin";
 import {
   externalTrackerContext,
   externalTrackerFromCatalog,
@@ -78,4 +82,16 @@ it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
   ])
     expect(roleReturnTarget(search)).toBeNull();
   expect(roleSignInHref("https://external.invalid")).toBe("/account/");
+});
+it("rebuilds a public shortlist after sign-in from distinct role IDs only", () => {
+  const other = "00000000-0000-4000-8000-0000000000b2";
+  const href = comparisonSignInHref([id, other.toUpperCase()]);
+  expect(href).toBe(`/account/?returnComparison=${id},${other}`);
+  expect(roleReturnTarget(href.split("?")[1] + "&next=https://external.invalid")).toEqual({
+    kind: "comparison",
+    href: `/compare/?jobs=${id},${other}`,
+  });
+  expect(comparisonSignInHref([id, id])).toBe("/account/");
+  expect(roleReturnTarget(`?returnComparison=${id},${other}&returnRole=${id}`)).toBeNull();
+  expect(roleReturnTarget(`?returnComparison=${id},https://external.invalid`)).toBeNull();
 });
