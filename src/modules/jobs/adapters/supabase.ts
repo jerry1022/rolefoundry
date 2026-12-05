@@ -49,6 +49,8 @@ export class SupabaseCatalogRepository implements CatalogRepository {
       .object({
         data: z.array(publishedJobSchema),
         lastId: z.uuid().nullable(),
+        sort: z.enum(["catalog", "newest"]).optional(),
+        freshness: z.literal("recent-validation").nullish(),
         revision,
         counts: z.record(z.string(), z.number().int().nonnegative()),
       })
@@ -59,6 +61,18 @@ export class SupabaseCatalogRepository implements CatalogRepository {
           p_revision: position?.revision ?? null,
           p_limit: limit,
         }),
+      );
+    if (filters.sort === "newest" && result.sort !== "newest")
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "Newest-added order is temporarily unavailable.",
+      );
+    if (filters.freshness && result.freshness !== filters.freshness)
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "Recent source validation is temporarily unavailable.",
       );
     return catalogPageSchema.parse({
       data: result.data,

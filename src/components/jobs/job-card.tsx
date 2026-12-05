@@ -37,14 +37,14 @@ export function JobCard({
   const { salary } = job;
   const lastCheck = latestSourceCheck(job.sources);
   // A named zone keeps the SSR date identical to the hydrated browser date.
-  const checkDate = lastCheck
-    ? new Intl.DateTimeFormat(locale, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-      }).format(Date.parse(lastCheck)) + " UTC"
-    : null;
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const checkDate = lastCheck ? dateFormat.format(Date.parse(lastCheck)) + " UTC" : null;
+  const addedAt = Date.parse(job.publishedAt);
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
@@ -92,6 +92,13 @@ export function JobCard({
           ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
           : t("Salary undisclosed")}
       </p>
+      {Number.isFinite(addedAt) && (
+        <p className="muted">
+          <time dateTime={job.publishedAt}>
+            {t("Added to RoleFoundry {date}", { date: dateFormat.format(addedAt) + " UTC" })}
+          </time>
+        </p>
+      )}
       {job.sources.some((source) => !source.isDemo) && (
         <p className="muted catalog-source-check">
           {lastCheck ? (

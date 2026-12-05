@@ -52,6 +52,8 @@ export function CatalogScreen({
     workplace: initialQuery?.workplace ?? "",
     location: initialQuery?.location ?? "",
     level: initialQuery?.level ?? "",
+    sort: initialQuery?.sort ?? "",
+    freshness: initialQuery?.freshness ?? "",
   });
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
@@ -81,28 +83,57 @@ export function CatalogScreen({
     refreshSaved();
   }, [bookmarks]);
   const firstQuery = useRef(true);
+  const moreRequest = useRef<AbortController | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   useEffect(() => {
-    if (firstQuery.current && initialPage) {
-      firstQuery.current = false;
-      return;
-    }
-    firstQuery.current = false;
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
+    const skipInitialRequest = firstQuery.current && initialPage;
+    firstQuery.current = false;
+    if (!skipInitialRequest) {
+      setLoadingMore(false);
+      setLoading(true);
+      setError("");
+      void catalog
+        .list(query, controller.signal)
+        .then((value) => {
+          if (!controller.signal.aborted) setPage(value);
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            setPage(null);
+            failed(error);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }
+    return () => {
+      controller.abort();
+      moreRequest.current?.abort();
+      moreRequest.current = null;
+    };
+  }, [catalog, query]);
+  function loadMore() {
+    if (!page?.nextCursor || moreRequest.current) return;
+    const controller = new AbortController();
+    moreRequest.current = controller;
+    setLoadingMore(true);
     void catalog
-      .list(query, controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setPage(value);
+      .list({ ...query, cursor: page.nextCursor }, controller.signal)
+      .then((next) => {
+        if (!controller.signal.aborted) setPage({ ...next, data: [...page.data, ...next.data] });
       })
       .catch((error) => {
         if (!controller.signal.aborted) failed(error);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (moreRequest.current === controller) {
+          moreRequest.current = null;
+          setLoadingMore(false);
+        }
       });
-    return () => controller.abort();
-  }, [catalog, query]);
+  }
   function commitQuery(next: JobQuery) {
     setQuery(next);
     setNotice("");
@@ -121,6 +152,8 @@ export function CatalogScreen({
         workplace: value.workplace ?? "",
         location: value.location ?? "",
         level: value.level ?? "",
+        sort: value.sort ?? "",
+        freshness: value.freshness ?? "",
       });
       setQuery(value);
       setSelected(null);
@@ -316,6 +349,41 @@ export function CatalogScreen({
                 </select>
               </label>
             </div>
+            <label>
+              {t("Sort results")}
+              <select
+                className="text-input"
+                aria-label={t("Sort results")}
+                name="sort"
+                value={filters.sort}
+                onChange={(event) => setFilters({ ...filters, sort: event.target.value })}
+              >
+                <option value="">{t("Catalog order")}</option>
+                <option value="newest">{t("Newest added to RoleFoundry")}</option>
+              </select>
+            </label>
+            <label className="catalog-compare-toggle">
+              <input
+                name="freshness"
+                type="checkbox"
+                value="recent-validation"
+                checked={filters.freshness === "recent-validation"}
+                onChange={(event) =>
+                  setFilters({
+                    ...filters,
+                    freshness: event.target.checked ? "recent-validation" : "",
+                  })
+                }
+              />
+              {t("Source verified in the past 7 days")}
+            </label>
+            {query.freshness && page?.appliedFilters.freshness === query.freshness && (
+              <p className="muted">
+                {t(
+                  "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
+                )}
+              </p>
+            )}
             <div className="button-row">
               <button className="button primary" type="submit">
                 {t("Search published roles")}
@@ -324,7 +392,15 @@ export function CatalogScreen({
                 className="button secondary"
                 type="button"
                 onClick={() => {
-                  setFilters({ q: "", track: "", workplace: "", location: "", level: "" });
+                  setFilters({
+                    q: "",
+                    track: "",
+                    workplace: "",
+                    location: "",
+                    level: "",
+                    sort: "",
+                    freshness: "",
+                  });
                   commitQuery(querySchema.parse({}));
                 }}
               >
@@ -419,15 +495,8 @@ export function CatalogScreen({
             {!loading && page?.nextCursor && (
               <button
                 className="button secondary"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void catalog
-                    .list({ ...query, cursor: page.nextCursor! })
-                    .then((next) => setPage({ ...next, data: [...page.data, ...next.data] }))
-                    .catch(failed)
-                    .finally(() => setBusy(false));
-                }}
+                disabled={busy || loadingMore}
+                onClick={loadMore}
               >
                 {t("Load more roles")}
               </button>
