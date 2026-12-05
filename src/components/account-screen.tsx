@@ -75,7 +75,14 @@ type Usage = z.infer<typeof usageSchema>;
 
 function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
   const search = useSearchParams();
-  const target = roleReturnTarget(search.toString());
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => setHash(location.hash);
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [search]);
+  const target = roleReturnTarget(search.toString(), hash);
   const { t } = useI18n();
   if (!target) return null;
   if (target.kind === "comparison") {

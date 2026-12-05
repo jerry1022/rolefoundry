@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
+import { externalTrackerDraftHref } from "../../src/modules/applications/external-entry";
 import { sessionSchema } from "../../src/modules/interview/model";
 import {
   applicationSchema,
@@ -1815,6 +1816,89 @@ it("opens the private external tracker from empty searches and preserves that de
     await Promise.all([leave, addExternal.click()]);
     await webExpect(title).toBeFocused();
     expect(writes).toHaveLength(1);
+  } finally {
+    await visitor.close();
+    await signed.close();
+    await browser.close();
+  }
+});
+
+it("takes a shared external role through sign-in and saves only the reviewed draft", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browserContext(browser);
+  const signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname.replace(/\/$/, "");
+      if (
+        request.method() === "POST" &&
+        !request.redirectedFrom() &&
+        path.startsWith("/api/v1/applications")
+      )
+        writes.push(path);
+    });
+    const draft = {
+      title: "東京 ML Engineer",
+      company: "Reviewed employer",
+      externalUrl: `https://jobs.test.invalid/prefill/${id()}?team=ml&locale=ja`,
+    };
+    const tracker = new URL(externalTrackerDraftHref(draft), stack.origin);
+    await page.goto(tracker.href);
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute(
+      "href",
+      "/account/?returnExternalRole=1" + tracker.hash,
+    );
+    await signIn.click();
+    await webExpect(page).toHaveURL(stack.origin + "/account/?returnExternalRole=1" + tracker.hash);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    const back = page.getByRole("link", { name: "Track a role from elsewhere", exact: true });
+    await webExpect(back).toHaveAttribute("href", tracker.pathname + tracker.search + tracker.hash);
+    await back.click();
+
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await webExpect(title).toHaveValue(draft.title);
+    await webExpect(
+      page.getByRole("textbox", { name: "External company", exact: true }),
+    ).toHaveValue(draft.company);
+    await webExpect(
+      page.getByRole("textbox", { name: "External role link (optional)", exact: true }),
+    ).toHaveValue(draft.externalUrl);
+    await webExpect(
+      page.getByText("Review the role details from this link before saving."),
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+
+    const reviewedTitle = "Reviewed ML Engineer";
+    await title.fill(reviewedTitle);
+    await page.evaluate(
+      (hash) => {
+        location.hash = hash;
+      },
+      new URL(externalTrackerDraftHref({ ...draft, title: "Different role" }), stack.origin).hash,
+    );
+    await webExpect(title).toHaveValue(reviewedTitle);
+    await page.getByRole("button", { name: "Save private external role", exact: true }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Selected application record" }),
+    ).toContainText(reviewedTitle);
+    const savedUrl = new URL(page.url());
+    expect(savedUrl.hash).toBe("");
+    expect(savedUrl.searchParams.has("add")).toBe(false);
+    expect(writes).toEqual(["/api/v1/applications/external"]);
+    const path = `applications/${savedUrl.searchParams.get("application")}`;
+    const response = await stack.request(path, owner);
+    expect(response.status).toBe(200);
+    const record = applicationSchema.parse((await response.json()).data);
+    expect(record).toMatchObject({
+      title: reviewedTitle,
+      company: draft.company,
+      externalUrl: draft.externalUrl,
+    });
+    expect((await stack.request(path, other)).status).toBe(404);
   } finally {
     await visitor.close();
     await signed.close();
