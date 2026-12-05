@@ -17,8 +17,10 @@ import { PreferencesForm } from "./preferences-form";
 import { EvidenceForm } from "./evidence-form";
 import {
   interviewPracticeHref,
+  interviewReflectionHref,
   practiceSourceFromSearch,
   type PracticePortfolio,
+  type PracticePortfolioEntry,
   type PracticeSource,
 } from "@/modules/interview/practice-portfolio";
 import {
@@ -64,7 +66,7 @@ export function ProfileScreen({
   const [notice, setNotice] = useState("");
   const [preferencesReset, setPreferencesReset] = useState(0);
   const [editor, setEditor] = useState<EvidenceEditor>(null);
-  const [interviewReturn, setInterviewReturn] = useState<PracticeSource | null>(null);
+  const [interviewReturn, setInterviewReturn] = useState<PracticePortfolioEntry | null>(null);
   const practiceAttempted = useRef(false);
   const live = useRef(true),
     generation = useRef(0),
@@ -262,7 +264,11 @@ export function ProfileScreen({
           return;
         if (!draft || draft.ownerId !== profileOwner) return;
         if ("sessionId" in draft)
-          setInterviewReturn({ sessionId: draft.sessionId, taskIndex: draft.taskIndex });
+          setInterviewReturn({
+            sessionId: draft.sessionId,
+            taskIndex: draft.taskIndex,
+            retakeId: interview?.retakeId,
+          });
         setEditor((current) => current ?? { portfolio: draft });
       })
       .catch(() => {
@@ -496,7 +502,9 @@ export function ProfileScreen({
               <p>
                 {practiceDraft && (
                   <>
-                    {t("Review this private practice reference before adding it to your profile.")}{" "}
+                    {t(
+                      "Review this private practice reference before adding it to your profile.",
+                    )}{" "}
                   </>
                 )}
                 {learningDraft ? (
@@ -505,11 +513,27 @@ export function ProfileScreen({
                   </Link>
                 ) : interviewReturn ? (
                   <Link
-                    href={interviewPracticeHref(interviewReturn.sessionId, interviewReturn.taskIndex)}
+                    href={
+                      interviewReturn.retakeId
+                        ? interviewReflectionHref(interviewReturn.retakeId)
+                        : interviewPracticeHref(
+                            interviewReturn.sessionId,
+                            interviewReturn.taskIndex,
+                          )
+                    }
                   >
-                    {t("Back to interview practice task")}
+                    {interviewReturn.retakeId
+                      ? t("Back to retake reflection")
+                      : t("Back to interview practice task")}
                   </Link>
                 ) : null}
+              </p>
+            )}
+            {interviewDraft && interviewReturn?.retakeId && (
+              <p className="muted">
+                {t(
+                  "In the context field, describe what you tried, what changed, and which result you can show an interviewer.",
+                )}
               </p>
             )}
             {editor && (

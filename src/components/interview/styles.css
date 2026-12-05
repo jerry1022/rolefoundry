@@ -379,10 +379,12 @@
 .interview-plan > p {
   line-height: 1.7;
 }
-.interview-plan {
+.interview-plan,
+.interview-retake {
   scroll-margin-block-start: 5rem;
 }
-.interview-plan:focus-visible {
+.interview-plan:focus-visible,
+.interview-retake:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 3px;
 }
@@ -418,6 +420,12 @@
 }
 .interview-retake-transcript {
   white-space: pre-wrap;
+}
+.interview-retake .interview-actions > .button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 .interview-course a {
   font-weight: 650;

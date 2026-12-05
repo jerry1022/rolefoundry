@@ -179,6 +179,11 @@ export const interview = {
   "Review this private practice reference before adding it to your profile.":
     "加入技能檔案前，請先確認這筆私人練習成果。",
   "Back to interview practice task": "返回面試練習任務",
+  "Back to retake reflection": "返回複測對照",
+  "Draft a portfolio reference from this practice": "用這次練習建立作品集草稿",
+  "Add a work sample to the original practice task": "回到原練習附上作品連結",
+  "In the context field, describe what you tried, what changed, and which result you can show an interviewer.":
+    "在背景說明欄寫下你試了什麼、有什麼改變，以及哪個結果可以展示給面試官。",
   "Interview practice work sample": "面試練習作品",
   "Practice resource: {course}": "練習參考課程：{course}",
   "Draft a portfolio reference": "建立作品連結草稿",

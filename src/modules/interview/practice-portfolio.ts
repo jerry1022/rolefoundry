@@ -9,6 +9,8 @@ const source = z.object({
   taskIndex: z.number().int().min(0).max(5),
 });
 export type PracticeSource = z.infer<typeof source>;
+export type PracticePortfolioEntry = PracticeSource & { retakeId?: string };
+export const interviewReflectionId = "interview-retake-reflection";
 
 export const practicePortfolioSchema = source.extend({
   ownerId: z.uuid(),
@@ -18,8 +20,13 @@ export const practicePortfolioSchema = source.extend({
 });
 export type PracticePortfolio = z.infer<typeof practicePortfolioSchema>;
 
-export function practicePortfolioHref(sessionId: string, taskIndex: number) {
-  return `/skills/?${new URLSearchParams({ practiceSession: sessionId, practiceTask: String(taskIndex) })}#capability-evidence`;
+export function practicePortfolioHref(sessionId: string, taskIndex: number, retakeId?: string) {
+  const params = new URLSearchParams({
+    practiceSession: sessionId,
+    practiceTask: String(taskIndex),
+  });
+  if (retakeId) params.set("practiceRetake", retakeId);
+  return `/skills/?${params}#capability-evidence`;
 }
 
 export function interviewPracticeTaskId(taskIndex: number) {
@@ -30,13 +37,22 @@ export function interviewPracticeHref(sessionId: string, taskIndex: number) {
   return `/interviews/?${new URLSearchParams({ session: sessionId })}#${interviewPracticeTaskId(taskIndex)}`;
 }
 
-export function practiceSourceFromSearch(search: string): PracticeSource | null {
+export function interviewReflectionHref(sessionId: string) {
+  return `/interviews/?${new URLSearchParams({ session: sessionId })}#${interviewReflectionId}`;
+}
+
+export function practiceSourceFromSearch(search: string): PracticePortfolioEntry | null {
   const params = new URLSearchParams(search);
   const ids = params.getAll("practiceSession");
   const indexes = params.getAll("practiceTask");
   if (ids.length !== 1 || indexes.length !== 1 || !/^[0-5]$/.test(indexes[0])) return null;
   const value = source.safeParse({ sessionId: ids[0], taskIndex: Number(indexes[0]) });
-  return value.success ? value.data : null;
+  if (!value.success) return null;
+  const retakes = params.getAll("practiceRetake");
+  const retake = z.uuid().safeParse(retakes.length === 1 ? retakes[0] : undefined);
+  return retake.success && retake.data !== value.data.sessionId
+    ? { ...value.data, retakeId: retake.data }
+    : value.data;
 }
 
 export function portfolioFromPractice(

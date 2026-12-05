@@ -26,9 +26,11 @@ export function sameQuestionReflections(previous: InterviewSession, current: Int
   );
   const pairs = sessionQuestions(current).flatMap((question) => {
     const earlier = previousQuestions.get(question.id);
-    const lesson = previous.report?.plan.find(
-      (task) => task.lesson && task.answerRef.replace(/-followup$/, "") === question.id,
-    )?.lesson;
+    const lessonIndex =
+      previous.report?.plan.findIndex(
+        (task) => task.lesson && task.answerRef.replace(/-followup$/, "") === question.id,
+      ) ?? -1;
+    const lesson = previous.report?.plan[lessonIndex]?.lesson;
     return (
       [
         [question.id, question.prompt, earlier?.prompt],
@@ -49,7 +51,7 @@ export function sameQuestionReflections(previous: InterviewSession, current: Int
         !minimizeText(secondAnswer).includes(second.quote)
       )
         return [];
-      return [{ ref, prompt, first, second, firstAnswer, secondAnswer, lesson }];
+      return [{ ref, prompt, first, second, firstAnswer, secondAnswer, lesson, lessonIndex }];
     });
   });
   return pairs.sort((a, b) => Number(Boolean(b.lesson)) - Number(Boolean(a.lesson)));
