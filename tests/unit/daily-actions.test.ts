@@ -4,6 +4,12 @@ import {
   selectDailyActions,
   type DailySnapshot,
 } from "../../src/modules/outcomes/daily";
+import {
+  careerDailyHref,
+  dailyMinutesFromSearch,
+  dailyTimeOptions,
+} from "../../src/modules/outcomes/daily-time";
+import { interviewPracticeHref } from "../../src/modules/interview/practice-portfolio";
 const id = () => crypto.randomUUID(),
   date = "2026-12-01T00:00:00Z";
 function snapshot(): DailySnapshot {
@@ -79,4 +85,32 @@ it("reopens saved radar searches without hiding a due active radar review", () =
   expect(radar()).toMatchObject([{ kind: "radar-saved-searches" }]);
   delete s.radar.hasSavedSearches;
   expect(radar()).toEqual([]);
+});
+
+it("carries only an allowed time preset between a private practice task and Career Center", () => {
+  const session = id();
+  for (const minutes of dailyTimeOptions) {
+    const practice = new URL(
+      interviewPracticeHref(session, 2, minutes),
+      "https://rolefoundry.test",
+    );
+    expect(practice.hash).toBe("#interview-practice-2");
+    expect(practice.searchParams.get("session")).toBe(session);
+    expect(dailyMinutesFromSearch(practice.searchParams, "returnDailyMinutes")).toBe(minutes);
+    const workspace = new URL(careerDailyHref(minutes), practice);
+    expect(workspace.pathname + workspace.hash).toBe("/workspace/#daily-actions");
+    expect(workspace.search).toBe(`?dailyMinutes=${minutes}`);
+    expect(dailyMinutesFromSearch(workspace.searchParams)).toBe(minutes);
+  }
+  expect(interviewPracticeHref(session, 2)).toBe(
+    `/interviews/?session=${session}#interview-practice-2`,
+  );
+  for (const value of ["", "015", "120", "https://invalid.test", "15&returnDailyMinutes=30"]) {
+    expect(
+      dailyMinutesFromSearch(
+        new URLSearchParams(`returnDailyMinutes=${value}`),
+        "returnDailyMinutes",
+      ),
+    ).toBeUndefined();
+  }
 });

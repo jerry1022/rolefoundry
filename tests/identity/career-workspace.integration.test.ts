@@ -88,7 +88,7 @@ it("opens the reminded application beyond the first tracker page without changin
     await browser.close();
   }
 });
-it("publishes a fitting due lesson in the daily schedule and opens the exact private task", async () => {
+it("returns to the chosen daily budget and offers the next task after a lesson review", async () => {
   const owner = await stack.member();
   const started = await stack.request(
     "interviews",
@@ -103,6 +103,7 @@ it("publishes a fitting due lesson in the daily schedule and opens the exact pri
   const report = fixture.report!;
   const shortPrompt = "Compare the model on five fixed cases.";
   const short = { ...report.plan[0], minutes: 14, practice: shortPrompt };
+  const nextPrompt = "Rehearse a different failure example.";
   const now = Date.now();
   report.generatedAt = new Date(now - 2 * 86400000).toISOString();
   report.plan = [
@@ -114,6 +115,7 @@ it("publishes a fitting due lesson in the daily schedule and opens the exact pri
       courseId: null,
     })),
     short,
+    { week: 1, answerRef: "project", practice: nextPrompt, minutes: 10, courseId: null },
   ];
   await stack.sql.query(
     "update public.interview_sessions set state='completed',report=$2,answers=$3,practice=$4 where id=$1",
@@ -127,6 +129,12 @@ it("publishes a fitting due lesson in the daily schedule and opens the exact pri
           reviews: 1,
           reviewedAt: report.generatedAt,
           nextDue: new Date(now - 86400000).toISOString(),
+        },
+        "4": {
+          evidenceUrl: "",
+          reviews: 1,
+          reviewedAt: report.generatedAt,
+          nextDue: new Date(now - 43200000).toISOString(),
         },
       },
     ],
@@ -144,7 +152,12 @@ it("publishes a fitting due lesson in the daily schedule and opens the exact pri
     const writes: string[] = [];
     page.on("request", (request) => {
       const url = new URL(request.url());
-      if (url.pathname.startsWith("/api/") && request.method() !== "GET") writes.push(url.pathname);
+      if (
+        url.pathname.startsWith("/api/") &&
+        request.method() !== "GET" &&
+        !request.redirectedFrom()
+      )
+        writes.push(url.pathname);
     });
     await page.goto(`${stack.origin}/workspace/`);
     const daily = page.getByRole("region", { name: "Today's three actions" });
@@ -155,7 +168,7 @@ it("publishes a fitting due lesson in the daily schedule and opens the exact pri
     await webExpect(lesson).toBeVisible();
     await webExpect(lesson).toHaveAccessibleDescription(`${shortPrompt} About 14 minutes`);
     await webExpect(daily.getByText("Longer task 1", { exact: true })).toHaveCount(0);
-    const href = `/interviews/?session=${id}#interview-practice-3`;
+    const href = `/interviews/?session=${id}&returnDailyMinutes=15#interview-practice-3`;
     await webExpect(lesson).toHaveAttribute("href", href);
     await lesson.click();
     await webExpect(page).toHaveURL(stack.origin + href);
@@ -163,6 +176,32 @@ it("publishes a fitting due lesson in the daily schedule and opens the exact pri
     await webExpect(task).toBeFocused();
     await webExpect(task.getByText("Adding structure to your evaluations")).toBeVisible();
     expect(writes).toEqual([]);
+    const back = task.getByRole("link", { name: "Back to today's actions", exact: true });
+    await webExpect(back).toHaveAttribute("href", "/workspace/?dailyMinutes=15#daily-actions");
+    await task.getByRole("button", { name: "Mark practice reviewed", exact: true }).click();
+    await webExpect(task.getByText("Practice reviews: 2", { exact: false })).toBeVisible();
+    await back.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/workspace/?dailyMinutes=15#daily-actions`);
+    await webExpect(daily).toBeFocused();
+    await webExpect(daily.getByRole("combobox", { name: "Available time today" })).toHaveValue(
+      "15",
+    );
+    await webExpect(lesson).toHaveCount(0);
+    const next = daily.getByRole("link", { name: "Review a practice task", exact: true });
+    await webExpect(next).toHaveAccessibleDescription(`${nextPrompt} About 10 minutes`);
+    await webExpect(next).toHaveAttribute(
+      "href",
+      `/interviews/?session=${id}&returnDailyMinutes=15#interview-practice-4`,
+    );
+    expect(writes.map((path) => path.replace(/\/$/, ""))).toEqual([
+      `/api/v1/interviews/${id}/practice`,
+    ]);
+
+    await page.goto(
+      `${stack.origin}/interviews/?session=${id}&returnDailyMinutes=15&returnDailyMinutes=30#interview-practice-3`,
+    );
+    await webExpect(task).toBeFocused();
+    await webExpect(back).toHaveCount(0);
   } finally {
     await context.close();
     await browser.close();

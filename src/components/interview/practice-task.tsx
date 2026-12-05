@@ -16,6 +16,7 @@ export function InterviewPracticeTask({
   item,
   course,
   portfolioHref,
+  returnToDailyHref,
   onRetake,
   progress,
   busy,
@@ -25,6 +26,7 @@ export function InterviewPracticeTask({
   item: InterviewReport["plan"][number];
   course?: InterviewReport["courses"][number];
   portfolioHref?: string;
+  returnToDailyHref?: string;
   onRetake?: () => void;
   progress: InterviewSession["practice"][string] | undefined;
   busy: boolean;
@@ -125,6 +127,13 @@ export function InterviewPracticeTask({
             </button>
           )}
         </div>
+      )}
+      {returnToDailyHref && !busy && (
+        <p>
+          <Link className="text-link" href={returnToDailyHref} prefetch={false}>
+            {t("Back to today's actions")}
+          </Link>
+        </p>
       )}
       {course && <CourseDiscussionLink courseUrl={course.url} />}
       {progress?.reviews ? (
