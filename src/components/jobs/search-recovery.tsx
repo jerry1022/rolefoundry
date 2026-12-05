@@ -39,15 +39,28 @@ export function SearchRecovery({
   if (!suggestion) return null;
   const { jobs } = suggestion;
   const Heading = query ? "h3" : "h2";
+  let heading = msg("Recently verified roles across the catalog");
+  let action = msg("Browse verified roles");
+  if (query?.requiredSkill || query?.preferredSkill)
+    heading = msg("Recently verified roles matching the selected skill");
+  if (suggestion.kind === "relaxed") {
+    heading = relaxedLabels[suggestion.filter];
+    action = msg("Search with this change");
+  }
+  if (suggestion.kind === "preferred-skill") {
+    heading = msg("Roles listing this skill as a plus");
+    action = msg("Search roles with this preferred skill");
+  }
   return (
     <section className="section-block" aria-label={t("Other published roles")}>
-      <Heading>
-        {suggestion.kind === "relaxed"
-          ? t(relaxedLabels[suggestion.filter])
-          : query?.requiredSkill
-            ? t("Recently verified roles requiring the selected skill")
-            : t("Recently verified roles across the catalog")}
-      </Heading>
+      <Heading>{t(heading)}</Heading>
+      {suggestion.kind === "preferred-skill" && (
+        <p>
+          {t(
+            "These employers list the selected skill as preferred. Your other search filters stay in place.",
+          )}
+        </p>
+      )}
       {suggestion.kind === "recent" && query && (
         <p>{t("These roles may differ from your original location, workplace or level.")}</p>
       )}
@@ -82,7 +95,7 @@ export function SearchRecovery({
           onApply(suggestion.query);
         }}
       >
-        {suggestion.kind === "relaxed" ? t("Search with this change") : t("Browse verified roles")}
+        {t(action)}
       </Link>
     </section>
   );

@@ -30,6 +30,7 @@ export async function catalogHttp(
               "q",
               "track",
               "requiredSkill",
+              "preferredSkill",
               "specialization",
               "workplace",
               "location",

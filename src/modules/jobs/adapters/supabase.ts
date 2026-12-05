@@ -54,6 +54,7 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         lastId: z.uuid().nullable(),
         sort: z.enum(["catalog", "newest"]).optional(),
         requiredSkill: skillIdSchema.nullish(),
+        preferredSkill: skillIdSchema.nullish(),
         freshness: z.literal("recent-validation").nullish(),
         salaryDisclosure: z.literal("stated").nullish(),
         workAuthorizationDisclosure: z.literal("stated").nullish(),
@@ -74,11 +75,14 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         503,
         "Newest-added order is temporarily unavailable.",
       );
-    if (filters.requiredSkill && result.requiredSkill !== filters.requiredSkill)
+    if (
+      (filters.requiredSkill && result.requiredSkill !== filters.requiredSkill) ||
+      (filters.preferredSkill && result.preferredSkill !== filters.preferredSkill)
+    )
       throw new ApplicationError(
         "RF_UNAVAILABLE",
         503,
-        "Required skill search is temporarily unavailable.",
+        "Skill requirement search is temporarily unavailable.",
       );
     if (filters.freshness && result.freshness !== filters.freshness)
       throw new ApplicationError(

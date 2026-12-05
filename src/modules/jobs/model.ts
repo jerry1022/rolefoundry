@@ -110,6 +110,7 @@ export const querySchema = z
       .default(""),
     track: z.enum(tracks).optional(),
     requiredSkill: skillSchema.optional(),
+    preferredSkill: skillSchema.optional(),
     specialization: z.enum(careerPathIds).optional(),
     workplace: z.enum(workplaces).optional(),
     location: catalogText(200).optional(),
@@ -121,7 +122,8 @@ export const querySchema = z
     limit: z.number().int().min(1).max(50).default(20),
     cursor: z.string().min(1).max(4096).optional(),
   })
-  .strict();
+  .strict()
+  .refine((query) => !(query.requiredSkill && query.preferredSkill));
 export type JobQuery = z.infer<typeof querySchema>;
 export const jobSourceSchema = z.object({
   id: z.uuid(),

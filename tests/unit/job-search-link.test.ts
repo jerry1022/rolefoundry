@@ -33,6 +33,10 @@ it("shares the exact required skill with job discovery and rejects broadened rad
   expect(radarSearchHref({ ...query, q: "engineer" })).toBeNull();
   expect(jobSearchQuery(new URLSearchParams("requiredSkill=rag&requiredSkill=python"))).toBeNull();
   expect(jobSearchQuery({ requiredSkill: "Retrieval skills" })).toBeNull();
+  expect(jobSearchQuery({ requiredSkill: "rag", preferredSkill: "rag" })).toBeNull();
+  const preferred = jobSearchQuery({ preferredSkill: "rag", location: "Tokyo" })!;
+  expect(jobSearchHref(preferred)).toBe("/jobs/?preferredSkill=rag&location=Tokyo");
+  expect(radarSearchHref(preferred)).toBeNull();
 });
 it("rejects duplicate, malformed and oversized filters while accepting empty native-form fields", () => {
   expect(jobSearchHref(jobSearchQuery({ q: "", track: "", level: "" })!)).toBe("/jobs/");
