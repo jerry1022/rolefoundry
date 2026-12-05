@@ -171,7 +171,7 @@ export function CareerCenter() {
           let cursor: string | undefined;
           const cursors = new Set<string>();
           do {
-            const page = await profile.list({ limit: 100, ...(cursor ? { cursor } : {}) });
+            const page = await profile.list({ limit: 50, ...(cursor ? { cursor } : {}) });
             ownerMatches(page.ownerId);
             observations.push(...page.data);
             cursor = page.nextCursor ?? undefined;

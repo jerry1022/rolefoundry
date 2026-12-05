@@ -20,6 +20,7 @@ async function mock(page: Page) {
     owner: a as string | null,
     denied: 401,
     reminders: false,
+    secondOwner: undefined as string | undefined,
     override: {} as Partial<Record<Panel, string | null>>,
     hold: null as
       null | ((route: Route, owner: string, path: string, json: unknown) => Promise<void>),
@@ -101,6 +102,18 @@ async function mock(page: Page) {
           ],
         },
       };
+    if (
+      path === "evidence" &&
+      Number(new URL(route.request().url()).searchParams.get("limit")) > 50
+    ) {
+      await route.fulfill({
+        status: 400,
+        json: {
+          error: { code: "RF_INVALID_INPUT", message: "Check the profile fields and try again." },
+        },
+      });
+      return;
+    }
     if (path === "evidence")
       json = {
         ownerId: envelopeOwner,
@@ -128,6 +141,23 @@ async function mock(page: Page) {
         revision: 1,
         dictionaryVersion: 1,
       };
+    if (path === "evidence" && state.secondOwner !== undefined) {
+      const chunk = json as {
+        ownerId: string;
+        data: { id: string; versionId: string; label: string }[];
+        nextCursor: string | null;
+      };
+      if (!new URL(route.request().url()).searchParams.has("cursor")) chunk.nextCursor = "second";
+      else {
+        chunk.ownerId = state.secondOwner;
+        chunk.data = chunk.data.map((row) => ({
+          ...row,
+          id: b,
+          versionId: b,
+          label: "Second private evidence",
+        }));
+      }
+    }
     if (path === "learning-plans") json = { ownerId: envelopeOwner, data: [], nextCursor: null };
     if (path === "daily")
       json = {
@@ -313,3 +343,30 @@ test("a delayed notification permission cannot emit the prior owner's reminders"
     )
     .toEqual(["B private reminder"]);
 });
+
+for (const mixed of [false, true])
+  test(`evidence pagination ${mixed ? "rejects a changed owner" : "retains the next same-owner page"}`, async ({
+    page,
+  }) => {
+    const state = await mock(page);
+    state.secondOwner = mixed ? b : a;
+    await page.goto("/workspace/");
+    if (mixed) {
+      await expect(
+        page.getByText(
+          "Your account changed or signed out. Sign in and refresh your private activity.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Second private evidence", exact: true }),
+      ).toHaveCount(0);
+      await expect(page.locator(".career-stats strong")).toHaveText(["0", "0", "0"]);
+    } else {
+      await ready(page);
+      await expect(
+        page.getByRole("heading", { name: "Second private evidence", exact: true }),
+      ).toBeVisible();
+      await expect(page.locator(".career-stats strong")).toHaveText(["0", "1", "2"]);
+    }
+  });
