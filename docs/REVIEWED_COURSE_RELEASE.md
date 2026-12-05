@@ -16,6 +16,11 @@ inference benchmarks and agent reliability. It uses the same source record and
 adds only new course keys. PyTorch and vLLM are searchable by course title.
 Their drafts map to model evaluation in the current skill dictionary.
 
+The [applied systems addendum](../data/courses/deeplearning-ai-2026-12-06-applied-systems.json)
+adds three short courses on live voice agents, agent memory and retrieval quality.
+Their practice tasks ask candidates to demonstrate interruptions and tool failures,
+handle stale memory, or compare search rankings with a repeatable set of queries.
+
 Summaries, nine-skill mappings, suggested prerequisites and independent practice
 exercises are RoleFoundry editorial guidance. They are not official provider
 outcomes or certification. No lessons or syllabus bodies are stored. The public
@@ -36,6 +41,8 @@ node --import tsx scripts/prepare-course-release.ts --check
 node --import tsx scripts/prepare-course-release.ts
 # Prepare only the five addendum records with their own fresh observations.
 node --import tsx scripts/prepare-course-release.ts data/courses/deeplearning-ai-2026-12-06.json
+# Prepare only the three applied systems references.
+node --import tsx scripts/prepare-course-release.ts data/courses/deeplearning-ai-2026-12-06-applied-systems.json
 # First rehearse the generated SQL inside a local BEGIN/ROLLBACK transaction.
 # Then apply to the explicitly selected hosted project:
 npx supabase db query --remote=<reviewed-project-ref> --file .local/reviewed-course-release.sql --yes
