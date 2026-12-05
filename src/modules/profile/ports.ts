@@ -43,4 +43,27 @@ export interface InternalEvidenceWriter {
   ): Promise<{ evidence: CapabilityEvidence; revision: number }>;
 }
 /** Browser UI depends on this port, not a transport, database SDK or Auth provider. */
-export interface ProfileClient extends ProfileRepository {}
+export interface ProfileClient extends ProfileRepository {
+  update(
+    input: Parameters<ProfileRepository["update"]>[0],
+    expectedOwnerId?: string,
+  ): ReturnType<ProfileRepository["update"]>;
+  create(
+    input: Parameters<ProfileRepository["create"]>[0],
+    expectedOwnerId?: string,
+  ): ReturnType<ProfileRepository["create"]>;
+  edit(
+    id: string,
+    input: Parameters<ProfileRepository["edit"]>[1],
+    expectedOwnerId?: string,
+  ): ReturnType<ProfileRepository["edit"]>;
+  remove(
+    id: string,
+    input: Parameters<ProfileRepository["remove"]>[1],
+    expectedOwnerId?: string,
+  ): ReturnType<ProfileRepository["remove"]>;
+  importDemo(
+    input: Parameters<ProfileRepository["importDemo"]>[0],
+    expectedOwnerId?: string,
+  ): ReturnType<ProfileRepository["importDemo"]>;
+}

@@ -36,8 +36,8 @@ export const profileWorkspace = {
   "Claims, context and evidence.": "申告、背景、裏付けをひとつに。",
   "Keep your preferences and evidence together. A missing skill record means unknown, and course completion does not prove ability.":
     "希望条件と裏付けをまとめましょう。スキル記録がない場合は不明として扱い、コース修了だけで能力を認定しません。",
-  "This profile is saved to your signed-in account. Other career pages currently use the local demo; its data is uploaded only through the optional reviewed import below.":
-    "このプロフィールはログイン中のアカウントに保存します。デモデータは下の任意の確認済みインポートでのみ送信されます。",
+  "Preferences and evidence are saved privately to this account. Browser demo data is imported only after your review and approval.":
+    "設定と能力の根拠は、このアカウントに非公開で保存されます。ブラウザーのデモデータは、確認と同意の後にのみ取り込まれます。",
   "View the shared skill dictionary ↗": "共通のスキル辞典を見る ↗",
   "Loading your private profile…": "非公開プロフィールを読み込み中…",
   "Unable to load the profile. Try again.": "プロフィールを読み込めません。再試行してください。",

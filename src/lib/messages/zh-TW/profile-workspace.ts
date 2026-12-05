@@ -40,8 +40,8 @@ export const profileWorkspace = {
   "Claims, context and evidence.": "主張、脈絡與證據。",
   "Keep your preferences and evidence together. A missing skill record means unknown, and course completion does not prove ability.":
     "把你的偏好與證據放在一起。沒有技能紀錄代表「未知」，完成課程也不等於證明了能力。",
-  "This profile is saved to your signed-in account. Other career pages currently use the local demo; its data is uploaded only through the optional reviewed import below.":
-    "這份檔案會儲存到你已登入的帳號。其他職涯頁面目前仍使用本機示範；示範資料只會透過下方可選、經你確認的匯入上傳。",
+  "Preferences and evidence are saved privately to this account. Browser demo data is imported only after your review and approval.":
+    "偏好與能力證據會儲存為此帳號的私人資料。瀏覽器示範資料只會在你檢視並同意後匯入。",
   "View the shared skill dictionary ↗": "查看共用技能詞典 ↗",
   "Loading your private profile…": "正在載入你的私人檔案…",
   "Unable to load the profile. Try again.": "無法載入檔案，請再試一次。",

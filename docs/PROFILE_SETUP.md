@@ -66,3 +66,5 @@ The migration creates `career_preferences`, `evidence`, `evidence_versions`, `ev
 No resume parser, assessment engine, derived report store, embedding index or outbox consumer is added by this module. Their later implementations must satisfy source ownership, version and deletion contracts before being enabled. Account export/deletion orchestration and backup recovery remain module 13 work. Do not describe local testing as a hosted production privacy review.
 
 The [invalidation worker](INVALIDATION_SETUP.md) now consumes profile events through matching/learning/resume contracts and cancels older queued requests with `RF_STALE_INPUT`. Receipts commit with the producer event, retry safely and cascade on owner removal. Synchronous evidence purges, read-time freshness and publication fencing remain authoritative; completed history and running leases are not overwritten.
+
+The connected browser uses an additive [rendered-account precondition](PROFILE_ACCOUNT_PRECONDITION.md) for profile/evidence mutations and verifies owner metadata before accepting private snapshots. Legacy mutation bodies remain compatible.

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { PageHeading } from "../ui/page-heading";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type {
   CareerProfile,
   CapabilityEvidence,
@@ -36,74 +36,147 @@ export function ProfileScreen({
   const [error, setError] = useState("");
   const [unauthorized, setUnauthorized] = useState(false);
   const [notice, setNotice] = useState("");
+  const [preferencesReset, setPreferencesReset] = useState(0);
   const [editor, setEditor] = useState<CapabilityEvidence | "new" | null>(null);
+  const live = useRef(true),
+    generation = useRef(0),
+    mutationEpoch = useRef(0),
+    owner = useRef<string | null>(null);
   const reportError = useCallback((err: unknown) => {
+    if (!live.current) return;
+    const denied = err instanceof ApplicationError && [401, 403].includes(err.status);
+    if (denied) {
+      generation.current++;
+      mutationEpoch.current++;
+      owner.current = null;
+      setProfile(null);
+      setPage(null);
+      setSkills(null);
+      setEditor(null);
+      setNotice("");
+      setBusy(false);
+    }
     setError(
       err instanceof ApplicationError ? err.message : msg("Unable to load the profile. Try again."),
     );
-    setUnauthorized(err instanceof ApplicationError && [401, 403].includes(err.status));
+    setUnauthorized(denied);
   }, []);
   const read = useCallback(async () => {
-    const [nextProfile, nextPage, nextSkills] = await Promise.all([
-      client.read(),
-      client.list({ limit: 20 }),
-      dictionary.get(),
-    ]);
-    if (nextSkills.version !== nextPage.dictionaryVersion)
-      throw new ApplicationError(
-        "RF_CONFLICT",
-        409,
-        msg("The dictionary changed. Reload before continuing."),
-      );
-    setSkills(nextSkills);
-    if (nextProfile.revision !== nextPage.revision)
-      throw new ApplicationError(
-        "RF_CONFLICT",
-        409,
-        msg("Your profile changed during loading. Reload to continue."),
-      );
-    setProfile(nextProfile);
-    setPage(nextPage);
-    setUnauthorized(false);
-  }, [client, dictionary]);
-  useEffect(() => {
-    let active = true;
-    void Promise.all([client.read(), client.list({ limit: 20 }), dictionary.get()])
-      .then(([p, e, d]) => {
-        if (!active) return;
-        if (p.revision !== e.revision || d.version !== e.dictionaryVersion)
-          throw new ApplicationError(
-            "RF_CONFLICT",
-            409,
-            msg("Your profile changed during loading. Reload to continue."),
-          );
-        setSkills(d);
-        setProfile(p);
-        setPage(e);
-      })
-      .catch((err) => {
-        if (active) reportError(err);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+    const stamp = ++generation.current;
+    try {
+      const [nextProfile, nextPage, nextSkills] = await Promise.all([
+        client.read(),
+        client.list({ limit: 20 }),
+        dictionary.get(),
+      ]);
+      if (!live.current || stamp !== generation.current) return false;
+      if (!nextProfile.ownerId || nextProfile.ownerId !== nextPage.ownerId)
+        throw new ApplicationError(
+          "RF_UNAUTHORIZED",
+          401,
+          msg("Your account changed. Refresh the private tracker."),
+        );
+      if (owner.current !== nextProfile.ownerId) {
+        mutationEpoch.current++;
+        setBusy(false);
+        setProfile(null);
+        setPage(null);
+        setSkills(null);
+        setEditor(null);
+        setNotice("");
+        owner.current = nextProfile.ownerId;
+      }
+      setUnauthorized(false);
+      if (nextSkills.version !== nextPage.dictionaryVersion)
+        throw new ApplicationError(
+          "RF_CONFLICT",
+          409,
+          msg("The dictionary changed. Reload before continuing."),
+        );
+      if (nextProfile.revision !== nextPage.revision)
+        throw new ApplicationError(
+          "RF_CONFLICT",
+          409,
+          msg("Your profile changed during loading. Reload to continue."),
+        );
+      owner.current = nextProfile.ownerId;
+      setSkills(nextSkills);
+      setProfile(nextProfile);
+      setPage(nextPage);
+      setUnauthorized(false);
+      setError("");
+      return true;
+    } catch (err) {
+      if (live.current && stamp === generation.current) reportError(err);
+      return false;
+    }
   }, [client, dictionary, reportError]);
-  async function mutate(work: () => Promise<unknown>, message: string) {
+  useEffect(() => {
+    live.current = true;
+    void read().finally(() => {
+      if (live.current) setLoading(false);
+    });
+    const focus = () => {
+      void read();
+    };
+    window.addEventListener("focus", focus);
+    return () => {
+      live.current = false;
+      generation.current++;
+      window.removeEventListener("focus", focus);
+    };
+  }, [read]);
+  async function mutate(work: () => Promise<unknown>, message: string, resetPreferences = false) {
+    const expectedOwner = profile?.ownerId;
+    if (!expectedOwner || owner.current !== expectedOwner) return;
+    const token = ++mutationEpoch.current;
+    generation.current++;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       await work();
+      if (!live.current || owner.current !== expectedOwner) return;
       setEditor(null);
-      await read();
-      setNotice(message);
+      if ((await read()) && live.current && owner.current === expectedOwner) {
+        if (resetPreferences) setPreferencesReset((value) => value + 1);
+        setNotice(message);
+      }
     } catch (err) {
-      reportError(err);
+      if (live.current && owner.current === expectedOwner) reportError(err);
     } finally {
-      setBusy(false);
+      if (live.current && token === mutationEpoch.current) setBusy(false);
+    }
+  }
+  async function loadMore() {
+    if (!page?.nextCursor || !page.ownerId || owner.current !== page.ownerId) return;
+    const current = page,
+      stamp = ++generation.current,
+      token = ++mutationEpoch.current;
+    setBusy(true);
+    try {
+      const next = await client.list({ limit: 20, cursor: current.nextCursor! });
+      if (!live.current || stamp !== generation.current) return;
+      if (next.ownerId !== current.ownerId)
+        throw new ApplicationError(
+          "RF_UNAUTHORIZED",
+          401,
+          msg("Your account changed. Refresh the private tracker."),
+        );
+      if (
+        next.revision !== current.revision ||
+        next.dictionaryVersion !== current.dictionaryVersion
+      )
+        throw new ApplicationError(
+          "RF_CONFLICT",
+          409,
+          msg("Your profile changed during loading. Reload to continue."),
+        );
+      setPage({ ...next, data: [...current.data, ...next.data] });
+    } catch (err) {
+      if (live.current && stamp === generation.current) reportError(err);
+    } finally {
+      if (live.current && token === mutationEpoch.current) setBusy(false);
     }
   }
   async function saveEvidence(input: PublicEvidenceInput) {
@@ -111,12 +184,16 @@ export function ProfileScreen({
     await mutate(
       () =>
         editor && editor !== "new"
-          ? client.edit(editor.id, {
-              expectedRevision: profile.revision,
-              expectedVersion: editor.version,
-              evidence: input,
-            })
-          : client.create({ expectedRevision: profile.revision, evidence: input }),
+          ? client.edit(
+              editor.id,
+              {
+                expectedRevision: profile.revision,
+                expectedVersion: editor.version,
+                evidence: input,
+              },
+              profile.ownerId,
+            )
+          : client.create({ expectedRevision: profile.revision, evidence: input }, profile.ownerId),
       msg("Evidence saved. Recommendations using an older profile revision need refreshing."),
     );
   }
@@ -132,7 +209,7 @@ export function ProfileScreen({
       <div className="notice inline">
         <p>
           {t(
-            "This profile is saved to your signed-in account. Other career pages currently use the local demo; its data is uploaded only through the optional reviewed import below.",
+            "Preferences and evidence are saved privately to this account. Browser demo data is imported only after your review and approval.",
           )}
           <Link className="text-link" href="/dictionary/">
             {t("View the shared skill dictionary ↗")}
@@ -143,26 +220,28 @@ export function ProfileScreen({
       {error && (
         <div role="alert" className="notice profile-alert">
           <p>{t(error)}</p>
-          {unauthorized ? (
+          {unauthorized && (
             <Link className="button secondary" href="/account/">
               {t("Sign in to your account")}
             </Link>
-          ) : (
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                setError("");
-                void read()
-                  .then(() => setEditor(null))
-                  .catch(reportError)
-                  .finally(() => setBusy(false));
-              }}
-            >
-              {t("Reload profile")}
-            </button>
           )}
+          <button
+            className="button secondary"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setError("");
+              void read()
+                .then((success) => {
+                  setEditor(null);
+                  if (success) setPreferencesReset((value) => value + 1);
+                })
+                .catch(reportError)
+                .finally(() => setBusy(false));
+            }}
+          >
+            {t("Reload profile")}
+          </button>
         </div>
       )}
       {notice && (
@@ -171,21 +250,17 @@ export function ProfileScreen({
         </p>
       )}
       {!unauthorized && profile && page && skills && (
-        <>
+        <Fragment key={profile.ownerId}>
           <div className="profile-account-grid section-block">
             <PreferencesForm
-              key={JSON.stringify([
-                profile.name,
-                profile.track,
-                profile.workplaces,
-                profile.weeklyHours,
-              ])}
+              key={`${profile.ownerId}:${preferencesReset}`}
               profile={profile}
               busy={busy}
-              onSave={(value) =>
+              onSave={(value, expectedRevision) =>
                 mutate(
-                  () => client.update({ ...value, expectedRevision: profile.revision }),
+                  () => client.update({ ...value, expectedRevision }, profile.ownerId),
                   msg("Preferences saved. Previous recommendations need refreshing."),
+                  true,
                 )
               }
             />
@@ -262,10 +337,14 @@ export function ProfileScreen({
                   onDelete={() =>
                     mutate(
                       () =>
-                        client.remove(evidence.id, {
-                          expectedRevision: profile.revision,
-                          expectedVersion: evidence.version,
-                        }),
+                        client.remove(
+                          evidence.id,
+                          {
+                            expectedRevision: profile.revision,
+                            expectedVersion: evidence.version,
+                          },
+                          profile.ownerId,
+                        ),
                       msg(
                         "Evidence and its history deleted. Dependent recommendations need refreshing.",
                       ),
@@ -276,20 +355,7 @@ export function ProfileScreen({
               ))}
             </div>
             {page.nextCursor && (
-              <button
-                className="button secondary"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void client
-                    .list({ limit: 20, cursor: page.nextCursor! })
-                    .then((next) => {
-                      setPage({ ...next, data: [...page.data, ...next.data] });
-                    })
-                    .catch(reportError)
-                    .finally(() => setBusy(false));
-                }}
-              >
+              <button className="button secondary" disabled={busy} onClick={() => void loadMore()}>
                 {t("Load more evidence")}
               </button>
             )}
@@ -299,15 +365,16 @@ export function ProfileScreen({
               busy={busy}
               onImport={(input) =>
                 mutate(
-                  () => client.importDemo(input),
+                  () => client.importDemo(input, profile.ownerId),
                   msg(
                     "Reviewed demo preferences and skill claims imported. Other local data remains in this browser.",
                   ),
+                  true,
                 )
               }
             />
           )}
-        </>
+        </Fragment>
       )}
     </>
   );
