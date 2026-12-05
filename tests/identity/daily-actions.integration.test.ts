@@ -278,7 +278,14 @@ it("links named-search owners to their radar while keeping saved search text out
     await page.goto(`${stack.origin}/workspace/`);
     const link = page.getByRole("link", { name: "Reopen your saved radar searches", exact: true });
     await webExpect(link).toHaveAttribute("href", "/radar/#saved-radar-searches");
-    await webExpect(page.getByText(savedName, { exact: true })).toHaveCount(0);
+    await webExpect(
+      page.locator("#daily-actions").getByText(savedName, { exact: true }),
+    ).toHaveCount(0);
+    await webExpect(
+      page
+        .getByRole("group", { name: "Match my saved job searches", exact: true })
+        .getByRole("checkbox", { name: savedName, exact: true }),
+    ).toHaveCount(1);
     await link.click();
     await webExpect(page).toHaveURL(`${stack.origin}/radar/#saved-radar-searches`);
     const section = page.locator("#saved-radar-searches");
