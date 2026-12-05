@@ -40,14 +40,16 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     mutationBusy = useRef(false),
     keys = useRef(new Map<string, string>());
   const edited = useRef<{ id: string; ownerId: string; dirty: boolean } | null>(null);
+  const followUpDraft = useRef<typeof edited.current>(null);
   const reportDirty = useCallback((id: string, ownerId: string, dirty: boolean) => {
     if (id === activeId.current && ownerId === currentOwner.current)
       edited.current = { id, ownerId, dirty };
   }, []);
   const hasUnsaved = () =>
-    !!edited.current?.dirty &&
-    edited.current.id === activeId.current &&
-    edited.current.ownerId === currentOwner.current;
+    [edited.current, followUpDraft.current].some(
+      (draft) =>
+        draft?.dirty && draft.id === activeId.current && draft.ownerId === currentOwner.current,
+    );
   function confirmLeave() {
     return (
       !hasUnsaved() ||
@@ -67,6 +69,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     if (problem instanceof ApplicationError && [401, 403].includes(problem.status)) {
       epoch.current++;
       activeId.current = null;
+      followUpDraft.current = null;
       edited.current = null;
       setRecord(null);
       setRecords([]);
@@ -94,7 +97,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       }
       setRecords((current) => mergeApplications(current, [value], deleted.current));
       if (select) {
-        if (activeId.current !== value.id) edited.current = null;
+        if (activeId.current !== value.id) {
+          edited.current = null;
+          followUpDraft.current = null;
+        }
         activeId.current = value.id;
         const url = new URL(location.href);
         url.searchParams.set("application", value.id);
@@ -114,6 +120,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       if (!live.current || generation !== epoch.current) return;
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
         activeId.current = null;
+        followUpDraft.current = null;
         edited.current = null;
         setRecord(null);
         setRecords([]);
@@ -145,6 +152,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           ) {
             deleted.current.add(id);
             activeId.current = null;
+            followUpDraft.current = null;
             edited.current = null;
             setRecord(null);
             setRecords((current) => current.filter((item) => item.id !== id));
@@ -317,6 +325,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       setRecords((current) => current.filter((item) => item.id !== record.id));
       setRecord(null);
       activeId.current = null;
+      followUpDraft.current = null;
       edited.current = null;
       const url = new URL(location.href);
       url.searchParams.delete("application");
@@ -523,6 +532,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
               <FollowUps
                 record={record}
                 busy={busy}
+                onDirtyChange={(dirty) => {
+                  if (record.id === activeId.current && record.ownerId === currentOwner.current)
+                    followUpDraft.current = { id: record.id, ownerId: record.ownerId, dirty };
+                }}
                 onAdd={(input) => {
                   const op = `follow:${record.id}:${JSON.stringify(input)}`;
                   return mutate(() => client.addFollowUp(record.id, input, requestKey(op)), op);

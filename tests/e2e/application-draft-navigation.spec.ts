@@ -4,7 +4,7 @@ test.skip(process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true", "Requires connect
 test.use({ reducedMotion: "reduce" });
 const owner = "00000000-0000-4000-8000-000000000099";
 const ids = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"];
-async function setup(page: Page, withResume = false) {
+async function setup(page: Page, withResume = false, withFollowUps = false) {
   const records = ids.map((id, index) =>
     applicationSchema.parse({
       id,
@@ -32,7 +32,16 @@ async function setup(page: Page, withResume = false) {
               createdAt: "2026-12-05T00:00:00Z",
             }
           : null,
-      followUps: [],
+      followUps:
+        withFollowUps && index === 0
+          ? ids.map((id, i) => ({
+              id,
+              title: `Authored follow-up ${i + 1}`,
+              completed: false,
+              dueAt: "2026-12-06T12:00:00Z",
+              createdAt: "2026-12-05T00:00:00Z",
+            }))
+          : [],
       createdAt: "2026-12-05T00:00:00Z",
       updatedAt: "2026-12-05T00:00:00Z",
     }),
@@ -418,3 +427,49 @@ for (const boundary of ["denied", "different owner"] as const)
     expect(messages).toEqual([]);
     expect(control.writes).toEqual([]);
   });
+
+test("separate follow-up drafts guard record and task switches until discarded or reverted", async ({
+  page,
+}) => {
+  const control = await setup(page, false, true);
+  const add = page.getByRole("textbox", { name: "Next step", exact: true });
+  const edit = page.getByRole("textbox", { name: "Edit next step", exact: true });
+  const tasks = page.getByRole("region", { name: "Follow-up tasks", exact: true });
+  const task = (title: string) => tasks.getByRole("listitem").filter({ hasText: title });
+  await add.fill("Prepare a work sample");
+  await task("Authored follow-up 1")
+    .getByRole("button", { name: "Edit follow-up", exact: true })
+    .click();
+  await edit.fill("Review the technical prompt");
+  expect(await blockedUnload(page)).toBe(true);
+
+  let warnings = 0;
+  const dismiss = async (dialog: import("@playwright/test").Dialog) => {
+    expect(dialog.message()).toBe(
+      "Your application changes have not been saved. Leave this draft?",
+    );
+    warnings++;
+    await dialog.dismiss();
+  };
+  page.on("dialog", dismiss);
+  await task("Authored follow-up 2")
+    .getByRole("button", { name: "Edit follow-up", exact: true })
+    .click();
+  await page.locator(".application-record-choice").filter({ hasText: "Authored role 2" }).click();
+  expect(warnings).toBe(2);
+  await expect(edit).toHaveValue("Review the technical prompt");
+  await expect(add).toHaveValue("Prepare a work sample");
+  expect(control.reads.some((path) => path.endsWith("/" + ids[1]))).toBe(false);
+
+  page.off("dialog", dismiss);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Cancel follow-up edit", exact: true }).click();
+  await expect(edit).toHaveCount(0);
+  expect(await blockedUnload(page)).toBe(true);
+  await expect(add).toHaveValue("Prepare a work sample");
+  await add.fill("");
+  expect(await blockedUnload(page)).toBe(false);
+  await page.locator(".application-record-choice").filter({ hasText: "Authored role 2" }).click();
+  await expect(page).toHaveURL(new RegExp(ids[1]));
+  expect(control.writes).toEqual([]);
+});
