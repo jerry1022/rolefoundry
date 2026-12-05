@@ -248,7 +248,9 @@ describe("module 03 published catalog and private bookmarks", () => {
   });
 
   it("offers a locally required skill when the chosen skill has no matches", async () => {
-    const title = `SkillProbe${crypto.randomUUID().replaceAll("-", "")}`;
+    const keyword = `skillprobe${crypto.randomUUID().slice(0, 8)}`;
+    const title = `Application engineer ${keyword}`;
+    const company = "Local skill recovery fixture";
     const policy = await source(publicationFields, false);
     const requirements = [
       { text: "Build Python services", priority: "mandatory" as const, skills: ["python"] },
@@ -257,18 +259,22 @@ describe("module 03 published catalog and private bookmarks", () => {
     const same = await published(
       {
         title,
+        company,
         location: "Tokyo",
         requirements,
         salary: { min: 70000, max: null, currency: "USD", interval: "year" },
       },
       policy,
     );
-    const elsewhere = await published({ title, location: "Singapore", requirements }, policy);
+    const elsewhere = await published(
+      { title, company, location: "Singapore", requirements },
+      policy,
+    );
     const browser = await chromium.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       await page.goto(
-        `${stack.origin}/jobs/?${new URLSearchParams({ q: title, requiredSkill: "evaluation", location: "Tokyo", workplace: "Remote", salaryDisclosure: "stated" })}`,
+        `${stack.origin}/jobs/?${new URLSearchParams({ q: keyword, requiredSkill: "evaluation", location: "Tokyo", workplace: "Remote", salaryDisclosure: "stated" })}`,
       );
       await webExpect(
         page.getByRole("heading", { name: "No published roles match these filters" }),
@@ -283,7 +289,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(page.locator(`.catalog-job-card a[href="/roles/${same.id}/"]`)).toBeVisible();
       const filters = new URL(page.url()).searchParams;
       expect(filters.get("requiredSkill")).toBe("python");
-      expect(filters.get("q")).toBe(title);
+      expect(filters.get("q")).toBe(keyword);
       expect(filters.get("location")).toBe("Tokyo");
       expect(filters.get("workplace")).toBe("Remote");
       expect(filters.get("salaryDisclosure")).toBe("stated");
