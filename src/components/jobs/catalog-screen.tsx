@@ -15,6 +15,7 @@ import {
 } from "@/modules/jobs/model";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { externalTrackerHref } from "@/modules/applications/external-entry";
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
 import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
@@ -439,6 +440,11 @@ export function CatalogScreen({
                     "Try broader filters. Career guides stay available even when a specialization has no published opening.",
                   )}
                 </p>
+                {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+                  <Link className="button secondary" href={externalTrackerHref} prefetch={false}>
+                    {t("Track a role from elsewhere")}
+                  </Link>
+                )}
               </div>
             )}
             {compared.length > 0 && (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { externalTrackerHref } from "../applications/external-entry";
 
 /** Carry a public role identifier, never a caller-provided redirect URL. */
 export function roleSignInHref(roleId: string, destination: "role" | "tracking" = "role") {
@@ -12,8 +13,11 @@ export function roleReturnTarget(search: string) {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search);
   const role = params.getAll("returnRole"),
-    tracking = params.getAll("returnTrackingRole");
-  if (role.length + tracking.length !== 1) return null;
+    tracking = params.getAll("returnTrackingRole"),
+    external = params.getAll("returnExternalRole");
+  if (role.length + tracking.length + external.length !== 1) return null;
+  if (external.length)
+    return external[0] === "1" ? { kind: "external" as const, href: externalTrackerHref } : null;
   const parsed = z.uuid().safeParse(role[0] ?? tracking[0]);
   if (!parsed.success) return null;
   const id = parsed.data.toLowerCase();

@@ -24,6 +24,7 @@ import {
   type RadarSavedSearch,
 } from "@/modules/outcomes/radar";
 import { ApplicationError } from "@/modules/platform/errors";
+import { externalTrackerHref } from "@/modules/applications/external-entry";
 import { msg, useI18n } from "@/lib/i18n";
 import "./preparation.css";
 import "./radar.css";
@@ -641,6 +642,11 @@ export function RadarScreen({
                 "Broaden a filter or include unknown information. A missing result does not mean there are no opportunities.",
               )}
             </p>
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <Link className="button secondary" href={externalTrackerHref} prefetch={false}>
+                {t("Track a role from elsewhere")}
+              </Link>
+            )}
           </div>
         )}
         <div className="catalog-results">

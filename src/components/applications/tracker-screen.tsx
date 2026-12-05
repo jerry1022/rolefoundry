@@ -11,6 +11,10 @@ import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
+import {
+  externalTrackerSignInHref,
+  requestsExternalTracker,
+} from "@/modules/applications/external-entry";
 import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
@@ -35,6 +39,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [removeConfirm, setRemoveConfirm] = useState(false),
     [notice, setNotice] = useState(""),
     [catalogNotice, setCatalogNotice] = useState(""),
+    [externalEntry, setExternalEntry] = useState(false),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
     currentOwner = useRef<string | null>(null),
@@ -115,6 +120,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           url.searchParams.delete("followup");
         }
         activeId.current = value.id;
+        url.searchParams.delete("add");
         url.searchParams.set("application", value.id);
         history.replaceState(null, "", url);
         setRemoveConfirm(false);
@@ -186,6 +192,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     live.current = true;
     const query = new URLSearchParams(location.search);
+    setExternalEntry(requestsExternalTracker(location.search));
     const selection = uuid.safeParse(query.get("application"));
     const target = uuid.safeParse(query.get("followup"));
     if (selection.success) {
@@ -397,7 +404,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         <section className="panel">
           <h2>{t("Sign in for your private tracker")}</h2>
           <p>{t("Your browser-local demo is not uploaded automatically.")}</p>
-          <Link className="button primary" href={signInHref}>
+          <Link
+            className="button primary"
+            href={externalEntry ? externalTrackerSignInHref : signInHref}
+          >
             {t("Account and sign in")}
           </Link>
         </section>
@@ -458,6 +468,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           </section>
           <ExternalApplicationForm
             key={currentOwner.current ?? "private"}
+            initiallyOpen={externalEntry}
             busy={busy}
             onDirtyChange={(dirty) => {
               externalDraft.current = dirty;
