@@ -1,6 +1,32 @@
 import type { Messages } from "../zh-TW/types";
 
 export const profileWorkspace = {
+  "This warm-up draft could not be exported. Keep the text download or review your entries.":
+    "このウォームアップの下書きを書き出せませんでした。テキストを保存するか、入力内容を確認してください。",
+  "Download reusable draft (JSON)": "再利用できる下書きをダウンロード（JSON）",
+  "Open private practice notes ↗": "非公開の練習ノートを開く ↗",
+  "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.":
+    "ファイルを保存し、ログイン後に非公開の練習ノートで確認して読み込めます。読み込みだけで保存や AI レポートの生成は行いません。",
+  "Review a saved warm-up draft": "保存したウォームアップの下書きを確認",
+  "Choose the reusable JSON file downloaded from interview warm-up. Reading it stays in this tab; nothing is saved or sent to AI.":
+    "面接ウォームアップでダウンロードした JSON ファイルを選んでください。このタブ内で読み取り、保存や AI への送信は行いません。",
+  "Warm-up draft file": "ウォームアップの下書きファイル",
+  "Reading your warm-up draft…": "ウォームアップの下書きを読み込み中…",
+  "Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less.":
+    "64 KiB 以下の有効な RoleFoundry ウォームアップ JSON ファイルを選んでください。",
+  "Review warm-up contents": "ウォームアップの内容を確認",
+  "Imported warm-ups are practice notes. Review the form and save only when you choose.":
+    "読み込んだウォームアップは練習ノートとして扱います。フォームを確認し、必要なときだけ保存してください。",
+  "Use this warm-up draft": "この下書きをフォームに反映",
+  "Draft placed in the form. Review it before saving.":
+    "下書きをフォームに反映しました。保存前に確認してください。",
+  "Replace the current unsaved note with this warm-up draft?":
+    "保存していない現在のノートを、このウォームアップの下書きで置き換えますか？",
+  "Discard imported draft": "読み込んだ下書きを破棄",
+  "Shorten the imported answer to 4,000 characters before saving. The full text remains in your file.":
+    "保存前に読み込んだ回答を 4,000 文字以内にまとめてください。元のファイルには全文が残ります。",
+  "Shorten the imported reflection to 4,000 characters before saving. The full text remains in your file.":
+    "保存前に読み込んだ振り返りを 4,000 文字以内にまとめてください。元のファイルには全文が残ります。",
   "Course search": "コース検索",
   "Search course titles, topics and skills": "コース名、トピック、スキルを検索",
   "Search courses": "コースを検索",

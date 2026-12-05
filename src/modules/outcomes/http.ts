@@ -37,7 +37,7 @@ export async function outcomesHttp(request: Request, action: string[]) {
       return publicEvidenceHttp(request);
     const identity = await identityContext();
     requireSameOrigin(request, identity.config.appOrigin);
-    await identity.service.currentActor();
+    const actor = await identity.service.currentActor();
     const rpc = async (name: string, args: Record<string, unknown> = {}) => {
       const { data, error } = await identity.client
         .rpc(name, args)
@@ -63,6 +63,17 @@ export async function outcomesHttp(request: Request, action: string[]) {
       if (request.method === "GET")
         return send(feedbackPageSchema.parse(await rpc("interview_feedback_list")));
       if (request.method === "POST") {
+        const { expectedOwnerId, ...input } = await readJsonBody(
+          request,
+          interviewFeedbackInput.extend({ expectedOwnerId: z.uuid().optional() }).strict(),
+          100000,
+        );
+        if (expectedOwnerId !== undefined && expectedOwnerId !== actor.userId)
+          throw new ApplicationError(
+            "RF_UNAUTHORIZED",
+            401,
+            "Your account changed. Refresh the private tracker.",
+          );
         const key = z
           .string()
           .regex(/^[a-zA-Z0-9_-]{8,120}$/)
@@ -72,7 +83,7 @@ export async function outcomesHttp(request: Request, action: string[]) {
         return send(
           interviewFeedbackRecord.parse(
             await rpc("interview_feedback_create", {
-              p_input: await readJsonBody(request, interviewFeedbackInput, 100000),
+              p_input: input,
               p_key: key.data,
             }),
           ),

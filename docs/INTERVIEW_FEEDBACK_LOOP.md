@@ -3,6 +3,10 @@
 The `/feedback/` workspace stores an owner's question, original answer and
 feedback notes, explicitly labeled as actual-interview notes or practice/self
 reflection. These are owner reports, never verified employer statements.
+
+Guest warm-ups can continue through a [reviewed local draft-file import](WARMUP_DRAFT_TRANSFER.md).
+The owner explicitly reviews/applies the file and saves it as practice notes before choosing
+whether to create linked practice; import makes no AI request.
 Source text stays fixed after creation; reflections and a next-answer draft
 remain editable with optimistic revisions. No application stage is inferred.
 
