@@ -1,6 +1,14 @@
 .comparison-learning {
   margin-bottom: 1rem;
 }
+.comparison-share {
+  display: grid;
+  gap: 0.65rem;
+  margin-block: 1rem;
+}
+.comparison-share .button {
+  min-height: 44px;
+}
 .comparison-learning summary {
   cursor: pointer;
   font-weight: 700;

@@ -21,6 +21,7 @@ import { externalTrackerFromCatalog } from "@/modules/applications/external-entr
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
 import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
+import { comparisonHref } from "@/modules/jobs/comparison";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { LocationShortcuts } from "./location-shortcuts";
@@ -576,7 +577,7 @@ export function CatalogScreen({
                   <Link
                     prefetch={false}
                     className="button primary"
-                    href={`/compare/?jobs=${compared.map((x) => x.id).join(",")}`}
+                    href={comparisonHref(compared.map((item) => item.id))}
                   >
                     {t("Compare selected roles")}
                   </Link>

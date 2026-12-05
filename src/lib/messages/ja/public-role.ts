@@ -1,4 +1,9 @@
 export const publicRole = {
+  "Published role comparison": "公開求人の比較",
+  "Copy shortlist link": "候補求人リストのリンクをコピー",
+  "Download comparison notes": "求人比較メモをダウンロード",
+  "Shortlist link copied.": "候補求人リストのリンクをコピーしました。",
+  "Shortlist link": "候補求人リストのリンク",
   "Back to this job search": "この求人検索に戻る",
   "Job boards covering Taiwan": "台湾の求人サイト",
   "Job boards covering Japan": "日本の求人サイト",

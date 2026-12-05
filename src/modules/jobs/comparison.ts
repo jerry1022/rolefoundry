@@ -11,6 +11,9 @@ export function comparisonIds(value: string | string[] | undefined): string[] | 
   const result = idsSchema.safeParse(value.split(","));
   return result.success ? result.data : null;
 }
+export function comparisonHref(ids: readonly string[]) {
+  return `/compare/?jobs=${ids.map(encodeURIComponent).join(",")}`;
+}
 export function comparisonJob(job: PublishedJob) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
     const items = job.requirements.filter((r) => r.priority === priority);

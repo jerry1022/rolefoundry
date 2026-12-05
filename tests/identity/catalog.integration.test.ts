@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { readFile } from "node:fs/promises";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { applicationAgenda } from "../../src/modules/applications/agenda";
@@ -1212,6 +1213,47 @@ describe("module 03 published catalog and private bookmarks", () => {
       );
       await webExpect(demoCard.locator(".comparison-source-check")).toHaveCount(0);
       await webExpect(page).toHaveTitle(/Compare published roles/);
+      await page.evaluate(() => {
+        const url = new URL(location.href);
+        url.searchParams.set("private", "unrelated-context");
+        history.replaceState(null, "", url);
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: async (text: string) => document.body.setAttribute("data-copied", text),
+          },
+        });
+      });
+      const shortlist = `${stack.origin}/compare/?jobs=${[one.id, two.id].join(",")}`;
+      const copy = page.getByRole("button", { name: "Copy shortlist link", exact: true });
+      await copy.click();
+      await webExpect(page.getByText("Shortlist link copied.", { exact: true })).toBeVisible();
+      await webExpect(page.locator("body")).toHaveAttribute("data-copied", shortlist);
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: async () => {
+              throw Error("Clipboard denied in fixture");
+            },
+          },
+        });
+      });
+      await copy.click();
+      await webExpect(page.getByLabel("Shortlist link", { exact: true })).toHaveValue(shortlist);
+      const awaitingNotes = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Download comparison notes", exact: true }).click();
+      const file = await awaitingNotes;
+      expect(file.suggestedFilename()).toBe("role-comparison.txt");
+      const notes = await readFile(await file.path(), "utf8");
+      expect(notes).toContain(shortlist);
+      expect(notes).toContain("USD 80,000 – 120,000 / year");
+      expect(notes).toContain("JPY 500,000 – Unknown upper bound / month");
+      expect(notes).toContain("Work authorization · Not stated by the source");
+      expect(notes).toContain("Last successful validation: Nov 30, 2026 UTC.");
+      expect(notes).toContain("https://jobs.test.invalid/");
+      expect(notes).not.toContain("unrelated-context");
+      expect(notes).not.toContain(three.job.title);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       for (const [language, themes] of [
         ["EN English", ["Light theme", "Dark theme"]],
@@ -1250,6 +1292,9 @@ describe("module 03 published catalog and private bookmarks", () => {
       ).toBeVisible();
       await webExpect(
         page.getByRole("heading", { name: draftOnly.job.title, exact: true }),
+      ).toHaveCount(0);
+      await webExpect(
+        page.getByRole("button", { name: "Copy shortlist link", exact: true }),
       ).toHaveCount(0);
       await page.goto(stack.origin + "/compare/?jobs=bad,ids");
       await webExpect(
