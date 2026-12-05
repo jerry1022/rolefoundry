@@ -183,10 +183,14 @@ test("a delayed prior-owner read cannot replace a new verified profile", async (
   state.name = "B verified profile";
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(name(page)).toHaveValue("B verified profile");
+  const delivered = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.replace(/\/$/, "") === "/api/v1/profile",
+  );
   release();
+  await delivered;
   await name(page).fill("B retained edit");
-  await expect(name(page)).toHaveValue("B retained edit");
-  expect(state.writes).toEqual([]);
+  await page.getByRole("button", { name: "Save preferences", exact: true }).click();
+  await expect.poll(() => state.writes).toEqual([{ owner: b, name: "B retained edit" }]);
 });
 test("a late private read cannot restore the form after an owner-changing save is denied", async ({
   page,
@@ -210,7 +214,15 @@ test("a late private read cannot restore the form after an owner-changing save i
   state.owner = b;
   await page.getByRole("button", { name: "Save preferences", exact: true }).click();
   await expect(name(page)).toHaveCount(0);
+  const delivered = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.replace(/\/$/, "") === "/api/v1/profile",
+  );
   release();
+  await delivered;
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
   await expect(page.locator('.notice[role="alert"]')).toBeVisible();
   await expect(name(page)).toHaveCount(0);
 });
