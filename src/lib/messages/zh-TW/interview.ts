@@ -128,4 +128,9 @@ export const interview = {
   "This replaces the edits on this page with the saved version. Download your draft first if you need it.":
     "這會以已儲存版本取代此頁的修改。如需保留草稿，請先下載。",
   "Replace with saved answers": "以已儲存回答取代",
+  "Download practice report (TXT)": "下載練習報告（TXT）",
+  "Downloads the saved feedback, quoted excerpts, practice plan and course links. Original content keeps its language. Review personal details before sharing; downloaded copies cannot be revoked.":
+    "下載已儲存的回饋、引用片段、練習計畫與課程連結，原始內容保留原語言。分享前請檢查個人資訊；已下載的副本無法撤回。",
+  "This saved report could not be downloaded. Reload and try again.":
+    "無法下載這份已儲存報告，請重新載入後再試。",
 };
