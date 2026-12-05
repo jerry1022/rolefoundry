@@ -30,7 +30,7 @@ Paths below are under `/api/v1/admin/imports`. Mutations require JSON and the co
 | POST `/` | `{sourceId, batchId, format, content}` and `Idempotency-Key` | `202 {data: {id, taskId, status}}` |
 | GET `/{batchId}` | Batch UUID | Full bounded issues/latest previews, task status and source authority flag |
 | GET `/reviews/{reviewId}` | Review UUID | Immutable current preview, source/dictionary/target freshness, source-row recency and publication reference |
-| GET `/pending-openings` | Optional `source`, literal `location`, `clearOnly=true` and `cursor` | Up to 20 current pending new openings across real job sources |
+| GET `/pending-openings` | Optional `source`, `location`, `clearOnly=true` and `cursor` | Up to 20 current pending new openings across real job sources |
 | POST `/reviews/{reviewId}/rebase` | `{expectedRevision, targetId: UUID or null}` | New preview version against current permitted source, dictionary and curation |
 | POST `/reviews/{reviewId}/decide` | `{expectedRevision, decision, draft, reason, allowNewDuplicate}` and idempotency header | Stable publication/decision receipt |
 
@@ -53,10 +53,13 @@ The injected `ImportAdminClient` owns browser operations. Only its HTTP adapter 
 
 **Pending new openings** spans batches and lists only the latest observations of
 unlinked, active job postings that are still pending. Filter by source and the original
-location text. The issue filter excludes rows with blocking validation issues or duplicate
-suggestions. Opening a row uses the ordinary review screen, which rechecks current source
-and target authority before each editorial action. Apply migration `20261205170000` to
-enable the list.
+location text or a supported English, Traditional Chinese or Japanese location alias. A
+posting with semicolon-separated locations counts once under each distinct label, while
+the review row shows the full posted location. The issue filter excludes rows with
+blocking validation issues or duplicate suggestions. Opening a row uses the ordinary
+review screen, which rechecks current source and target authority before each editorial
+action. Migration `20261205170000` enables the list, and
+`20261205230000_pending_opening_review_facets.sql` adds its location and skill counts.
 
 ## Input, normalization and review
 
