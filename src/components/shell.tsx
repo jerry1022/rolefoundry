@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
+  BookOpen,
   Compass,
   CircuitBoard,
   ChevronRight,
@@ -48,6 +49,9 @@ const navigation = [
   { href: "/interviews/", label: msg("Mock interview"), icon: Sparkles },
   { href: "/matches/", label: msg("Matching & gaps"), icon: Network },
   { href: "/learning/", label: msg("Learning path"), icon: GraduationCap },
+  ...(process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+    ? [{ href: "/courses/", label: msg("Course resources"), icon: BookOpen }]
+    : []),
   { href: "/resume/", label: msg("Resume studio"), icon: FileText },
   { href: "/applications/", label: msg("Applications"), icon: BriefcaseBusiness },
   { href: "/prepare/", label: msg("Application preparation"), icon: FileText },
