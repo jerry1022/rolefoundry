@@ -2022,6 +2022,13 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     const sourceLink = guide.getByRole("link", { name: /NYC Taxi and Limousine Commission/ });
     await webExpect(sourceLink).toHaveAttribute("href", dataset);
     await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
+    const sqlDownload = page.waitForEvent("download");
+    await guide.getByRole("link", { name: "Download SQL starter" }).click();
+    const starter = await sqlDownload;
+    expect(starter.suggestedFilename()).toBe("rolefoundry-taxi-starter.sql");
+    const script = await readFile(await starter.path(), "utf8");
+    expect(script).toContain("LEFT JOIN taxi_zones");
+    expect(script).toContain("rolefoundry-pickups-by-borough-hour.csv");
 
     await page.goto(`${stack.origin}/roles/${role}/`);
     const preview = page.locator("details.public-role-learning");
@@ -2050,6 +2057,9 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     expect(notes).toContain(requirement);
     expect(notes).toContain("I measured the unmatched pickup zones.");
     await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(
+      guide.getByRole("link", { name: "SQL テンプレートをダウンロード" }),
+    ).toBeVisible();
     await webExpect(
       guide.getByRole("heading", { name: "データアナリスト向けの SQL レポートを作る" }),
     ).toBeVisible();

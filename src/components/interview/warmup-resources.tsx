@@ -142,6 +142,18 @@ export function WarmupCourseExercise({
           </a>
         </p>
       )}
+      {sample?.starter && (
+        <p>
+          <a
+            className="text-link"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${sample.starter.path}`}
+            download
+          >
+            {t(sample.starter.label)}
+          </a>{" "}
+          {t(sample.starter.instructions)}
+        </p>
+      )}
       {standalone && !sample && (
         <p className="muted">
           {t("Hands-on practice · {minutes} min", { minutes: course.practice.minutes })}
