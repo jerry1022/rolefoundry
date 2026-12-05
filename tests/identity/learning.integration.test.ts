@@ -93,7 +93,7 @@ async function transition(record: CourseRecord, action: string) {
   expect(response.status).toBe(200);
   record.revision++;
 }
-async function job(skills = ["rag"], isDemo = true) {
+async function job(skills = ["rag"], isDemo = true, requirement = "Demonstrate the listed skills") {
   const policy = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-jobs-${++sequence}`,
     publisher: "Local job fixture",
@@ -119,7 +119,7 @@ async function job(skills = ["rag"], isDemo = true) {
       salary: null,
       summary: "Fictional target for learning",
       responsibilities: [],
-      requirements: [{ text: "Demonstrate the listed skills", priority: "mandatory", skills }],
+      requirements: [{ text: requirement, priority: "mandatory", skills }],
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
@@ -1858,6 +1858,50 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
       "lang",
       "ja",
     );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("opens the reviewed course exercise for a named, untagged requirement", async () => {
+  const requirement = "Benchmark serving performance with vLLM.";
+  const role = await job([], false, requirement);
+  const matching = await course({
+    sourceId: await source(false),
+    title: "Authored vLLM course fixture",
+    url: "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm",
+    skills: ["evaluation"],
+    practice: {
+      prompt: "Compare two serving configurations.",
+      completionCriteria: "Record latency and throughput under the same load.",
+      minutes: 15,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await section.getByText("Courses for required skills", { exact: true }).click();
+    await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
+    await webExpect(
+      section.getByRole("link", { name: /^Authored vLLM course fixture/ }),
+    ).toHaveAttribute("href", matching.draft.url);
+    await section.getByRole("link", { name: /^Practice with this course/ }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(matching.id);
+    expect(url.searchParams.get("topic")).toBe("vllm");
+    expect(url.searchParams.has("skill")).toBe(false);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      "Compare two serving configurations.",
+    );
+    url.searchParams.set("topic", "pytorch");
+    await page.goto(url.href);
+    await webExpect(
+      page.getByText("This course exercise is unavailable.", { exact: false }),
+    ).toBeVisible();
   } finally {
     await browser.close();
   }

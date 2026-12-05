@@ -7,7 +7,10 @@ import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { LearningCourse } from "@/modules/learning/model";
-import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
+import {
+  courseMatchesRequirement,
+  isReviewedDeepLearningCourse,
+} from "@/modules/learning/role-resources";
 import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
 
 const catalog = createCatalogClient();
@@ -19,22 +22,23 @@ type Offer =
   | ({ status: "ready"; focusUnavailable: boolean; courseUnavailable: boolean } & WarmupRole);
 export type WarmupRole = { job: PublishedJob; focus: number | null; course?: LearningCourse };
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
-const courseKeys = ["course", "courseVersion", "skill"] as const;
+const courseKeys = ["course", "courseVersion", "skill", "topic"] as const;
 
 async function linkedCourse(
   params: URLSearchParams,
-  skills: readonly string[],
+  requirement: PublishedJob["requirements"][number],
   signal: AbortSignal,
 ) {
   const id = z.uuid().safeParse(params.get("course"));
   const version = z.uuid().safeParse(params.get("courseVersion"));
   const skill = params.get("skill");
+  const topic = params.get("topic");
   if (
     !id.success ||
     !version.success ||
-    !skill ||
-    !skills.includes(skill) ||
-    courseKeys.some((key) => params.getAll(key).length !== 1)
+    params.has("skill") === params.has("topic") ||
+    (!topic && (!skill || !requirement.skills.includes(skill))) ||
+    courseKeys.some((key) => params.getAll(key).length > 1)
   )
     return;
   try {
@@ -45,8 +49,9 @@ async function linkedCourse(
     if (
       response.id === id.data &&
       response.versionId === version.data &&
-      response.skills.includes(skill) &&
-      isReviewedDeepLearningCourse(response)
+      (topic
+        ? courseMatchesRequirement(response, requirement, topic)
+        : !!skill && response.skills.includes(skill) && isReviewedDeepLearningCourse(response))
     )
       return response;
   } catch {
@@ -102,7 +107,7 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
             : null;
         const course =
           courseRequested && focus !== null
-            ? await linkedCourse(params, job.requirements[focus].skills, controller.signal)
+            ? await linkedCourse(params, job.requirements[focus], controller.signal)
             : undefined;
         if (controller.signal.aborted) return;
         onChange({

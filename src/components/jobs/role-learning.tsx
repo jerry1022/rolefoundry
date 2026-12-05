@@ -7,28 +7,45 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { coursePracticeHref } from "@/modules/learning/course-links";
 import { localizedCourseText } from "@/modules/learning/model";
-import { loadRoleCourses, roleSkillTopics } from "@/modules/learning/role-resources";
+import {
+  loadRequirementCourses,
+  loadRoleCourses,
+  requirementCourseMatches,
+  roleSkillTopics,
+} from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 
 const catalog = createCourseClient();
-type SkillResources = Awaited<ReturnType<typeof loadRoleCourses>>;
+type Resources = {
+  bySkill: Awaited<ReturnType<typeof loadRoleCourses>>;
+  byRequirement: Awaited<ReturnType<typeof loadRequirementCourses>>;
+};
 export function RoleLearning({ job }: { job: PublishedJob }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
-  const [results, setResults] = useState<SkillResources | null>(null);
+  const [results, setResults] = useState<Resources | null>(null);
   const topics = useMemo(() => roleSkillTopics(job.requirements), [job.requirements]);
+  const namedTopics = useMemo(() => requirementCourseMatches(job.requirements), [job.requirements]);
 
   useEffect(() => {
-    if (!open || !topics.length || results) return;
+    if (!open || (!topics.length && !namedTopics.length) || results) return;
     const controller = new AbortController();
     const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    void loadRoleCourses(catalog, topics, deadline).then((loaded) => {
-      if (!controller.signal.aborted) setResults(loaded);
+    void Promise.all([
+      loadRoleCourses(catalog, topics, deadline),
+      loadRequirementCourses(catalog, namedTopics, deadline),
+    ]).then(([bySkill, byRequirement]) => {
+      if (!controller.signal.aborted) setResults({ bySkill, byRequirement });
     });
     return () => controller.abort();
-  }, [open, topics, results]);
+  }, [open, topics, namedTopics, results]);
 
-  if (!topics.length) return null;
+  if (!topics.length && !namedTopics.length) return null;
+  const namedCourses =
+    results?.byRequirement.flatMap(({ key, requirementIndex, course }) =>
+      course ? [{ key, requirementIndex, course }] : [],
+    ) ?? [];
+  const namedCourseIds = new Set(namedCourses.map(({ course }) => course.id));
   return (
     <details
       className="panel public-role-learning"
@@ -41,6 +58,37 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
         )}
       </p>
       {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
+      {namedCourses.map(({ key, requirementIndex, course }) => {
+        const practice = localizedCourseText(course, locale);
+        const warmup = `/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`;
+        return (
+          <section className="role-learning-topic" key={key}>
+            <h3>
+              <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+                {course.title}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </a>
+            </h3>
+            <blockquote className="role-learning-requirement">
+              {job.requirements[requirementIndex].text}
+            </blockquote>
+            <p lang={practice.lang}>{practice.practicePrompt}</p>
+            <Link
+              className="text-link"
+              prefetch={false}
+              href={coursePracticeHref(warmup, course, { topic: key })}
+            >
+              {t("Practice with this course")}
+              <span className="sr-only"> · {course.title}</span>
+            </Link>
+          </section>
+        );
+      })}
+      {results && !topics.length && !namedCourses.length && (
+        <p className="muted">
+          {t("No reviewed DeepLearning.AI course was found in this preview.")}
+        </p>
+      )}
       {topics.map(({ skill, requirementIndex }) => {
         const requirement = job.requirements[requirementIndex];
         const labels = labelsForLocale(locale, {
@@ -48,8 +96,9 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
           zhTw: requirement.skillLabelsZhTw,
         });
         const label = skillLabel(skill, labels);
-        const result = results?.find((entry) => entry.skill === skill);
-        const featured = result?.courses[0];
+        const result = results?.bySkill.find((entry) => entry.skill === skill);
+        const courses = result?.courses.filter((course) => !namedCourseIds.has(course.id)) ?? [];
+        const featured = courses[0];
         const practice = featured && localizedCourseText(featured, locale);
         const practiceHref = `/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`;
         return (
@@ -65,9 +114,9 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
                 {t("No reviewed DeepLearning.AI course was found in this preview.")}
               </p>
             )}
-            {!!result?.courses.length && (
+            {!!courses.length && (
               <ul>
-                {result.courses.map((course) => {
+                {courses.map((course) => {
                   const minutes = course.officialMinutes ?? course.editorialMinutes;
                   return (
                     <li key={course.id}>
