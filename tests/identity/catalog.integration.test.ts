@@ -312,6 +312,55 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 
+  it("offers one fewer keyword while preserving the location, workplace and disclosures", async () => {
+    const title = `Retrieval engineer ${crypto.randomUUID()}`;
+    const fixture = {
+      title,
+      location: "Tokyo",
+      workplace: "Hybrid" as const,
+      salary: { min: 70000, max: null, currency: "USD", interval: "year" as const },
+      conditions: { ...baseJob.conditions, workAuthorization: "Sponsorship available." },
+    };
+    const policy = await source(publicationFields, false);
+    const match = await published(fixture, policy);
+    const elsewhere = await published({ ...fixture, location: "Singapore" }, policy);
+    const withoutSalary = await published({ ...fixture, salary: null }, policy);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const q = title.toLowerCase();
+      const filters = {
+        location: "Tokyo",
+        workplace: "Hybrid",
+        salaryDisclosure: "stated",
+        workAuthorizationDisclosure: "stated",
+      };
+      await page.goto(
+        `${stack.origin}/jobs/?${new URLSearchParams({ q: `${q} enginer`, ...filters })}`,
+      );
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Search with one fewer keyword" }),
+      ).toBeVisible();
+      await webExpect(
+        recovery.getByText(`Try “${q}” without “enginer”.`, { exact: false }),
+      ).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${match.id}/"]`)).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${elsewhere.id}/"]`)).toHaveCount(0);
+      await webExpect(recovery.locator(`a[href="/roles/${withoutSalary.id}/"]`)).toHaveCount(0);
+      expect(new URL(page.url()).searchParams.get("q")).toBe(`${q} enginer`);
+      await recovery.getByRole("link", { name: "Search with this change" }).click();
+      await webExpect(
+        page.locator(`.catalog-job-card a[href="/roles/${match.id}/"]`),
+      ).toBeVisible();
+      const applied = new URL(page.url()).searchParams;
+      expect(applied.get("q")).toBe(q);
+      for (const [key, value] of Object.entries(filters)) expect(applied.get(key)).toBe(value);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("offers a verified search adjustment and recovers unavailable role links without private reads", async () => {
     const title = "Search recovery evaluation engineer";
     const role = await published(

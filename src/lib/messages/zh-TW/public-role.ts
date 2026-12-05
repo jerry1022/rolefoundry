@@ -111,6 +111,9 @@ export const publicRole = {
   "You reached the daily job report limit. Try again later.": "已達每日職缺回報上限，請稍後再試。",
   "Remove the experience level filter": "移除職等篩選",
   "Remove the keyword filter": "移除關鍵字篩選",
+  "Search with one fewer keyword": "少用一個關鍵字搜尋",
+  "Try “{keywords}” without “{removed}”. Your other search filters stay in place.":
+    "試著搜尋「{keywords}」，移除「{removed}」。其他搜尋條件會保留。",
   "Remove the career path filter": "移除職涯方向篩選",
   "Remove the track filter": "移除職務類別篩選",
   "Remove the location filter": "移除地點篩選",

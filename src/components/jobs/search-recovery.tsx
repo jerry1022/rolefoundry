@@ -51,9 +51,21 @@ export function SearchRecovery({
     heading = msg("Roles listing this skill as a plus");
     action = msg("Search roles with this preferred skill");
   }
+  if (suggestion.kind === "keyword") {
+    heading = msg("Search with one fewer keyword");
+    action = msg("Search with this change");
+  }
   return (
     <section className="section-block" aria-label={t("Other published roles")}>
       <Heading>{t(heading)}</Heading>
+      {suggestion.kind === "keyword" && (
+        <p>
+          {t("Try “{keywords}” without “{removed}”. Your other search filters stay in place.", {
+            keywords: suggestion.query.q,
+            removed: suggestion.removed,
+          })}
+        </p>
+      )}
       {suggestion.kind === "preferred-skill" && (
         <p>
           {t(

@@ -19,6 +19,7 @@ export function widerJobSearch(query?: JobQuery) {
 
 export type JobSearchSuggestion =
   | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "keyword"; removed: string; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "recent"; query: JobQuery; jobs: PublishedJob[] };
 
@@ -51,6 +52,35 @@ export async function suggestJobSearch(
     }
   };
 
+  const terms = [...new Set(query?.q.split(" ").filter(Boolean))];
+  if (query && terms.length > 1) {
+    // Favor retaining the beginning of the search and bound work for long queries.
+    const candidates =
+      terms.length <= 6
+        ? terms.map((_, index) => index).reverse()
+        : [terms.length - 1, terms.length - 2, terms.length - 3, 2, 1, 0];
+    for (let start = 0; start < candidates.length && !deadline.aborted; start += 3) {
+      const suggestions = await Promise.all(
+        candidates.slice(start, start + 3).map(async (index) => {
+          const adjusted = querySchema.parse({
+            ...query,
+            q: terms.filter((_, position) => index !== position).join(" "),
+            cursor: undefined,
+            limit: 6,
+          });
+          return {
+            kind: "keyword" as const,
+            removed: terms[index],
+            query: adjusted,
+            jobs: await preview(adjusted),
+          };
+        }),
+      );
+      const useful = suggestions.find((candidate) => candidate.jobs.length > 0);
+      if (useful && !signal.aborted) return useful;
+    }
+  }
+  if (deadline.aborted) return null;
   if (query?.requiredSkill) {
     const alternate = querySchema.parse({
       ...query,
