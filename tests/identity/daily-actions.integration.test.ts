@@ -245,6 +245,7 @@ it("links named-search owners to their radar while keeping saved search text out
     preferences,
   });
   expect(saved.status).toBe(200);
+  const searchId = (await saved.json()).data.savedSearches[0].id;
   const response = await stack.request("outcomes/daily", member);
   const payload = (await response.json()).data;
   expect(payload.radar).toEqual({
@@ -284,9 +285,7 @@ it("links named-search owners to their radar while keeping saved search text out
     await webExpect(
       section.getByRole("heading", { name: "Saved radar searches", exact: true }),
     ).toBeInViewport();
-    await section
-      .getByLabel("Choose a radar search", { exact: true })
-      .selectOption({ label: savedName });
+    await section.getByLabel("Choose a radar search", { exact: true }).selectOption(searchId);
     await section.getByRole("button", { name: "Open saved search", exact: true }).click();
     await webExpect(page.getByLabel("Search jobs", { exact: true })).toHaveValue(preferences.query);
     const after = (await (await stack.request("outcomes/radar", member)).json()).data;

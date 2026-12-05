@@ -10,18 +10,20 @@ import {
 
 export function RadarSavedSearches({
   searches,
+  matchCounts,
   busy,
   onOpen,
   onSave,
   onDelete,
 }: {
   searches: RadarSavedSearch[];
+  matchCounts?: ReadonlyMap<string, number>;
   busy: boolean;
   onOpen: (search: RadarSavedSearch) => void;
   onSave: (name: string, id: string | null) => Promise<string | undefined>;
   onDelete: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const [selected, setSelected] = useState("");
   const [name, setName] = useState("");
   const search = searches.find((item) => item.id === selected);
@@ -49,11 +51,19 @@ export function RadarSavedSearches({
           }}
         >
           <option value="">{t("New radar search")}</option>
-          {searches.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
+          {searches.map((item) => {
+            const count = matchCounts?.get(item.id);
+            return (
+              <option key={item.id} value={item.id}>
+                {count === undefined
+                  ? item.name
+                  : t("{name} · {count} in this scan", {
+                      name: item.name,
+                      count: fmt.number(count),
+                    })}
+              </option>
+            );
+          })}
         </select>
       </label>
       <label>

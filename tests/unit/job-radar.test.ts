@@ -7,6 +7,7 @@ import {
   radarChecks,
   locationMatches,
   shortlistJobs,
+  countRadarMatches,
   loadRadarCatalog,
 } from "../../src/modules/outcomes/radar";
 function job(patch: Partial<PublishedJob> = {}): PublishedJob {
@@ -109,6 +110,13 @@ it("filters only declared constraints, excludes demo/expired data and orders det
       (r) => r.job.id,
     ),
   ).toEqual([newest.id, older.id, unknown.id]);
+  expect(
+    countRadarMatches(
+      [unknown, older, demo, expired, newest],
+      { ...base, workplaces: ["Remote"], includeUnknown: false },
+      Date.parse("2026-12-04"),
+    ),
+  ).toBe(2);
   expect(shortlistJobs([older], { ...base, experienceYears: 2 })).toHaveLength(0);
   expect(shortlistJobs([older], { ...base, query: "python engineer" })).toHaveLength(1);
   expect(radarPreferencesSchema.safeParse({ ...base, minimumSalary: -1 }).success).toBe(false);

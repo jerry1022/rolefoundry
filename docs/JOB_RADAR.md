@@ -4,7 +4,8 @@
 private set of explicit search preferences, bookmark a role, and continue into the existing
 evidence comparison. Saving a filter never applies to a job or enables email.
 
-Keep up to eight named searches for different job targets. Save the current draft with a
+Keep up to eight named searches for different job targets. The picker shows each search’s
+match count from the last completed scan, using the same filters as the shortlist. Save the current draft with a
 name, or choose an existing search and update it. Opening a named search previews its
 filters without replacing the saved active radar preferences or recording an active review. Each search is private and
 included in the owner's account archive. Deploy the schema in
