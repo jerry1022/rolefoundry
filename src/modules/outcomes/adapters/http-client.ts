@@ -21,8 +21,15 @@ export function createRadarClient(fetcher: typeof fetch = fetch): RadarClient {
   const request = createBrowserTransport(fetcher);
   return {
     read: async () => radarStateSchema.parse((await request("outcomes/radar/")).data),
-    change: async (body) =>
-      radarStateSchema.parse((await request("outcomes/radar/", { method: "PATCH", body })).data),
+    change: async (body, expectedOwnerId) =>
+      radarStateSchema.parse(
+        (
+          await request("outcomes/radar/", {
+            method: "PATCH",
+            body: { ...body, ...(expectedOwnerId ? { expectedOwnerId } : {}) },
+          })
+        ).data,
+      ),
   };
 }
 export function createFeedbackClient(fetcher: typeof fetch = fetch): FeedbackClient {
