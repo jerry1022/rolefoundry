@@ -1037,6 +1037,7 @@ it("finds the latest new openings across batches and publishes through the exist
           location: "Taipei",
         }),
       ),
+      data("queue-next-tokyo", { title: "Second Tokyo observation", location: "Tokyo" }),
     ],
     sourceId,
   );
@@ -1064,15 +1065,22 @@ it("finds the latest new openings across batches and publishes through the exist
   expect(first.data).toHaveLength(20);
   expect(first.nextCursor).toBeTruthy();
   const second = await list(`&cursor=${encodeURIComponent(first.nextCursor)}`);
-  expect(second.data).toHaveLength(3);
+  expect(second.data).toHaveLength(4);
   expect(second.nextCursor).toBeNull();
   const allIds = [...first.data, ...second.data].map((row) => row.id);
-  expect(new Set(allIds).size).toBe(23);
+  expect(new Set(allIds).size).toBe(24);
   expect(allIds).toContain(currentId);
   expect(allIds).not.toContain(oldId);
   const tokyo = await list("&location=tokyo");
-  expect(tokyo.data).toMatchObject([{ id: currentId, blocking: false }, { blocking: true }]);
-  expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([{ id: currentId }]);
+  expect(tokyo.data).toMatchObject([
+    { id: currentId, blocking: false },
+    { blocking: true },
+    { title: "Second Tokyo observation", blocking: false },
+  ]);
+  expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
+    { id: currentId },
+    { title: "Second Tokyo observation" },
+  ]);
 
   const browser = await chromium.launch();
   const page = await browserPage(browser, admin);
@@ -1094,6 +1102,12 @@ it("finds the latest new openings across batches and publishes through the exist
       editor.getByRole("heading", { name: "Review source record queue-superseded" }),
     ).toBeVisible();
     await editor.getByLabel("Import decision reason").fill("Verified authored local source");
+    await page.route(new RegExp(`/api/v1/admin/imports/reviews/${currentId}/?$`), (request) =>
+      request.fulfill({
+        status: 503,
+        json: { error: { code: "RF_UNAVAILABLE", message: "Fixture refresh was unavailable." } },
+      }),
+    );
     const publication = page.waitForResponse(
       (res) =>
         res.request().method() === "POST" &&
@@ -1106,7 +1120,21 @@ it("finds the latest new openings across batches and publishes through the exist
     const receipt = (await published.json()).data;
     await webExpect(row).toHaveCount(0);
     expect((await stack.request(`jobs/${receipt.resourceId}`)).status).toBe(200);
-    expect((await list("&location=Tokyo&clearOnly=true")).data).toEqual([]);
+    expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
+      { title: "Second Tokyo observation" },
+    ]);
+    await webExpect(editor.getByText(/Saved publish\. Publication reference:/)).toBeVisible();
+    await webExpect(
+      editor.getByText("Decision saved. The review could not be refreshed."),
+    ).toBeVisible();
+    await webExpect(editor.getByRole("button", { name: "Publish reviewed metadata" })).toHaveCount(
+      0,
+    );
+    await editor.getByRole("button", { name: "Review next opening", exact: true }).click();
+    await webExpect(
+      editor.getByRole("heading", { name: "Review source record queue-next-tokyo" }),
+    ).toBeVisible();
+    await webExpect(editor.getByLabel("Import decision reason")).toHaveValue("");
   } finally {
     await page.context().close();
     await browser.close();

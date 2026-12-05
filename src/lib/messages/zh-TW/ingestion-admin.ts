@@ -2,6 +2,8 @@ import type { Messages } from "./types";
 
 /** Source imports, approved feeds, source registration and publication review (administrators). */
 export const ingestionAdmin = {
+  "Review next opening": "審查下一個職缺",
+  "Decision saved. The review could not be refreshed.": "審查決定已儲存，暫時無法重新載入紀錄。",
   // Import workspace
   "allowed hosts: {hosts}": "允許的主機：{hosts}",
   "Permitted fields: {fields}": "授權欄位：{fields}",

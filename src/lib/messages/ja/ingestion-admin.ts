@@ -1,6 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 
 export const ingestionAdmin = {
+  "Review next opening": "次の求人を審査",
+  "Decision saved. The review could not be refreshed.":
+    "審査結果を保存しました。記録を再読み込みできませんでした。",
   "allowed hosts: {hosts}": "許可ホスト：{hosts}",
   "Permitted fields: {fields}": "許可項目：{fields}",
   "Enable authorized uploads for {name}": "{name}の許諾済みアップロードを有効化",
