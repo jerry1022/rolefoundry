@@ -1,11 +1,19 @@
 "use client";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
-import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
+import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
+import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
-import { warmupResources } from "./warmup-resources";
+import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
+import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
+import { localizedCourseText } from "@/modules/learning/model";
+import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
+import { courseLessons } from "@/modules/learning/course-lessons";
+import { courseWorkSamples } from "@/modules/learning/course-work-samples";
+import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 
 const questions = [
@@ -51,23 +59,74 @@ const checks = [
   msg("I can support the outcome without inventing facts or numbers."),
   msg("I chose a concrete improvement for my next attempt."),
 ] as const;
+const courseHints = {
+  context: msg("Name what you set out to test and describe the setup or constraints."),
+  action: msg("Explain what you built or changed and how you tested it."),
+  evidence: msg("Record an observed result and one limitation of your test."),
+  next: msg("Choose one change you would test next and explain why."),
+};
 type Draft = Record<(typeof fields)[number]["key"], string> & { checked: number[] };
 const empty = (): Draft => ({ context: "", action: "", evidence: "", next: "", checked: [] });
 
 export function InterviewWarmup() {
+  return (
+    <Suspense
+      fallback={
+        <div className="interview-warmup">
+          <WarmupIntro />
+        </div>
+      }
+    >
+      <WarmupPractice />
+    </Suspense>
+  );
+}
+
+function WarmupIntro() {
+  const { t } = useI18n();
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">{t("PRACTICE BEFORE YOU APPLY")}</p>
+          <h1>{t("Interview warm-up")}</h1>
+          <p className="page-description">
+            {t("Turn one experience into a clearer interview answer. No account required.")}
+          </p>
+        </div>
+      </header>
+      <p className="notice">
+        {t(
+          "Answers stay in this open page and are not sent to AI or saved automatically. Download before reloading or leaving. Avoid confidential details.",
+        )}
+      </p>
+    </>
+  );
+}
+
+function WarmupPractice() {
   const { t, locale } = useI18n();
+  const publicCourse = useWarmupPublicCourse();
+  const [returnToPractice, setReturnToPractice] = useState<string>();
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
+    const read = () => setReturnToPractice(warmupPracticeReturnHref(window.location.hash));
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const [transferError, setTransferError] = useState("");
   const [selected, setSelected] = useState(0),
-    [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
-    [confirmReset, setConfirmReset] = useState(false);
-  const [roleContext, setRoleContext] = useState<WarmupRole | null>(null);
+    [drafts, setDrafts] = useState<Record<string, Draft>>({}),
+    [confirmReset, setConfirmReset] = useState<string | null>(null);
+  const [acceptedRole, setRoleContext] = useState<WarmupRole | null>(null);
   const voiceControl = useRef<VoiceRehearsalHandle | null>(null);
   const draftSource = useRef(drafts),
     voiceDirty = useRef(false);
   draftSource.current = drafts;
   const hasWork = () =>
     voiceDirty.current ||
-    draftSource.current.some(
+    Object.values(draftSource.current).some(
       (item) => item.checked.length > 0 || fields.some(({ key }) => item[key].trim()),
     );
   useNavigationCheck(() => {
@@ -88,16 +147,42 @@ export function InterviewWarmup() {
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, []);
-  const draft = drafts[selected],
+  const focusedCourse = publicCourse.status === "ready" ? publicCourse.course : null;
+  const roleContext = focusedCourse ? null : acceptedRole;
+  const courseText = focusedCourse && localizedCourseText(focusedCourse, locale);
+  const course = focusedCourse ?? roleContext?.course;
+  const workSample =
+    publicCourse.status === "ready" ? publicCourse.workSample : roleContext?.workSample;
+  const sample = workSample ? workSampleCopy[workSample] : undefined;
+  const lesson =
+    (workSample ? courseWorkSamples[workSample].lesson : undefined) ??
+    (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
+  const question =
+    sample?.question ??
+    (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
+  const questionText = sample || lesson || !courseText ? t(question) : question;
+  const waitingForCourse = publicCourse.status === "loading";
+  const draftKey =
+    workSample && course
+      ? `work-sample:${course.id}:${course.versionId}:${roleContext?.job.versionId ?? "standalone"}:${roleContext?.focus ?? ""}`
+      : focusedCourse && lesson
+        ? `lesson:${focusedCourse.id}:${focusedCourse.versionId}:${lesson}`
+        : focusedCourse
+          ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
+          : String(selected);
+  const voiceQuestionId =
+    !sample && lesson && roleContext?.course
+      ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
+      : draftKey;
+  const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
   function change(value: Partial<Draft>) {
     setTransferError("");
-    const next = draftSource.current.map((item, i) =>
-      i === selected ? { ...item, ...value } : item,
-    );
+    const previous = draftSource.current;
+    const next = { ...previous, [draftKey]: { ...(previous[draftKey] ?? empty()), ...value } };
     draftSource.current = next;
     setDrafts(next);
-    setConfirmReset(false);
+    setConfirmReset(null);
   }
   function downloadReusable() {
     try {
@@ -106,7 +191,7 @@ export function InterviewWarmup() {
         format: "rolefoundry-interview-warmup",
         version: 1,
         locale,
-        question: t(questions[selected]),
+        question: questionText,
         role: roleContext
           ? { title: roleContext.job.title, company: roleContext.job.company }
           : null,
@@ -137,6 +222,7 @@ export function InterviewWarmup() {
       requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
         ? warmupResources(requirement, locale)
         : [];
+    const exercise = course && localizedCourseText(course, locale);
     const text = [
       t("Interview warm-up"),
       t("Self-review only. This is not an AI assessment, employer feedback or proof of skill."),
@@ -162,8 +248,27 @@ export function InterviewWarmup() {
             "",
           ]
         : []),
-      t(questions[selected]),
-      "",
+      ...(!focusedCourse && !lesson && !sample ? [questionText, ""] : []),
+      ...(course && exercise
+        ? [
+            sample ? t(sample.title) : t("Reviewed course exercise"),
+            course.title,
+            course.url,
+            ...(lesson ? [courseLessons[lesson].title] : []),
+            ...(sample?.module ? [t(sample.module)] : []),
+            ...(sample?.source ? [t(sample.source.label), sample.source.url] : []),
+            t("Practice prompt"),
+            sample ? t(sample.prompt) : lesson ? questionText : exercise.practicePrompt,
+            t("Completion criteria"),
+            sample
+              ? t(sample.criteria)
+              : lesson
+                ? t(lessonPracticeCriteria)
+                : exercise.completionCriteria,
+            ...(sample ? [t("Interview rehearsal question"), questionText] : []),
+            "",
+          ]
+        : []),
       ...fields.flatMap(({ key, label }) => [t(label), draft[key].trim() || t("Not recorded"), ""]),
       t("Your self-review"),
       ...checks.map((check, i) => `${draft.checked.includes(i) ? "[x]" : "[ ]"} ${t(check)}`),
@@ -196,48 +301,59 @@ export function InterviewWarmup() {
   }
   return (
     <div className="interview-warmup">
-      <header className="page-header">
-        <div>
-          <p className="eyebrow">{t("PRACTICE BEFORE YOU APPLY")}</p>
-          <h1>{t("Interview warm-up")}</h1>
-          <p className="page-description">
-            {t("Turn one experience into a clearer interview answer. No account required.")}
-          </p>
-        </div>
-      </header>
-      <p className="notice">
-        {t(
-          "Answers stay in this open page and are not sent to AI or saved automatically. Download before reloading or leaving. Avoid confidential details.",
-        )}
-      </p>
+      <WarmupIntro />
       <WarmupRoleContext value={roleContext} onChange={setRoleContext} />
-      <section className="panel">
-        <label htmlFor="warmup-question">{t("Choose a practice question")}</label>
-        <select
-          id="warmup-question"
-          autoComplete="off"
-          value={selected}
-          onChange={(e) => {
-            setSelected(Number(e.target.value));
-            setConfirmReset(false);
-          }}
-        >
-          {questions.map((question, i) => (
-            <option key={question} value={i}>
-              {t(question)}
-            </option>
-          ))}
-        </select>
-        <p className="muted">
+      <WarmupTrackedRole />
+      {waitingForCourse && <p role="status">{t("Checking DeepLearning.AI courses…")}</p>}
+      {publicCourse.status === "unavailable" && (
+        <p className="notice" role="status">
           {t(
-            "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
+            "This course exercise is unavailable. You can still use the practice questions below.",
           )}
         </p>
-        <h2>{t(questions[selected])}</h2>
+      )}
+      {publicCourse.status === "ready" && (
+        <WarmupCourseExercise
+          course={publicCourse.course}
+          lesson={publicCourse.lesson}
+          workSample={publicCourse.workSample}
+          jobLocation={publicCourse.jobLocation}
+          standalone
+        />
+      )}
+      <section className="panel" hidden={waitingForCourse}>
+        {focusedCourse || lesson || sample ? (
+          <h2>{sample ? t("Rehearse your work sample") : t("Record your course exercise")}</h2>
+        ) : (
+          <>
+            <label htmlFor="warmup-question">{t("Choose a practice question")}</label>
+            <select
+              id="warmup-question"
+              autoComplete="off"
+              value={selected}
+              onChange={(e) => {
+                setSelected(Number(e.target.value));
+                setConfirmReset(null);
+              }}
+            >
+              {questions.map((question, i) => (
+                <option key={question} value={i}>
+                  {t(question)}
+                </option>
+              ))}
+            </select>
+            <p className="muted">
+              {t(
+                "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
+              )}
+            </p>
+            <h2>{t(question)}</h2>
+          </>
+        )}
         <VoiceRehearsal
           ref={voiceControl}
-          questionId={selected}
-          question={questions[selected]}
+          questionId={voiceQuestionId}
+          question={question}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;
           }}
@@ -247,7 +363,7 @@ export function InterviewWarmup() {
             <div key={key}>
               <label htmlFor={`warmup-${key}`}>{t(label)}</label>
               <p id={`warmup-${key}-hint`} className="muted">
-                {t(hint)}
+                {t(focusedCourse || lesson || sample ? courseHints[key] : hint)}
               </p>
               <textarea
                 id={`warmup-${key}`}
@@ -262,7 +378,7 @@ export function InterviewWarmup() {
           ))}
         </div>
       </section>
-      <section className="panel">
+      <section className="panel" hidden={waitingForCourse}>
         <h2>{t("Your self-review")}</h2>
         <p className="muted">
           {t(
@@ -319,13 +435,30 @@ export function InterviewWarmup() {
               {t("Open private practice notes ↗")}
             </Link>
           )}
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && sample && (
+            <Link
+              className="button secondary"
+              href={workSamplePortfolioHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              prefetch={false}
+            >
+              {t("Prepare portfolio draft")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
           <button
             className="button secondary"
             disabled={!hasText && !draft.checked.length}
-            onClick={() => setConfirmReset(true)}
+            onClick={() => setConfirmReset(draftKey)}
           >
             {t("Clear this answer")}
           </button>
+          {returnToPractice && publicCourse.status !== "general" && (
+            <Link className="button secondary" href={returnToPractice} prefetch={false}>
+              {t("Back to interview practice task")}
+            </Link>
+          )}
         </div>
         <p className="muted">
           {t(
@@ -342,7 +475,7 @@ export function InterviewWarmup() {
             {t(transferError)}
           </p>
         )}
-        {confirmReset && (
+        {confirmReset === draftKey && (
           <div role="group" aria-label={t("Confirm clearing this answer")}>
             <p>
               {t("Clear the answer and self-review for this question? Other questions are kept.")}
@@ -351,7 +484,7 @@ export function InterviewWarmup() {
               <button className="button secondary" onClick={() => change(empty())}>
                 {t("Confirm clear")}
               </button>
-              <button className="button secondary" onClick={() => setConfirmReset(false)}>
+              <button className="button secondary" onClick={() => setConfirmReset(null)}>
                 {t("Keep this answer")}
               </button>
             </div>

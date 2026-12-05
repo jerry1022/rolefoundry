@@ -87,6 +87,15 @@ export function EvidenceCard({
         </a>
       )}
       <div className="button-row">
+        {evidence.source === "portfolio-reference" && (
+          <Link
+            className="button secondary"
+            href={`/resume/?portfolio=${evidence.id}`}
+            prefetch={false}
+          >
+            {t("Use in a resume draft")}
+          </Link>
+        )}
         <button
           className="button secondary"
           disabled={busy}

@@ -5,18 +5,36 @@ import { InterviewPracticeTask } from "./practice-task";
 import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
+import { InterviewRoleOffer } from "./role-offer";
+import {
+  InterviewTrackedRoleOffer,
+  matchesTrackedRole,
+  trackedRoleTarget,
+} from "./tracked-role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { InterviewRetakeReflection } from "./retake-reflection";
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
+import { applicationSchema } from "@/modules/applications/model";
+import { applicationStudyId } from "@/modules/applications/record-state";
+import { careerDailyHref, dailyMinutesFromSearch } from "@/modules/outcomes/daily-time";
+import {
+  interviewPracticeTaskId,
+  interviewReflectionId,
+  practicePortfolioHref,
+} from "@/modules/interview/practice-portfolio";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
+  interviewRoleContextLimit,
   sessionSchema,
+  questionIds,
+  type QuestionId,
   type InterviewSession,
   type InterviewLocale,
 } from "@/modules/interview/model";
@@ -34,25 +52,42 @@ export function InterviewWorkspace() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [session, setSession] = useState<InterviewSession | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [language, setLanguage] = useState<InterviewLocale>(locale);
-  const [level, setLevel] = useState<"junior" | "mid" | "senior">("mid");
-  const [hours, setHours] = useState(3);
-  const [roleContext, setRoleContext] = useState("");
+  const [setup, setSetup] = useState<{
+    language: InterviewLocale;
+    level: InterviewSession["level"];
+    hours: number;
+    roleContext: string;
+  }>({ language: locale, level: "mid", hours: 3, roleContext: "" });
+  const { language, level, hours, roleContext } = setup;
+  const initialSetup = useRef(setup);
+  const savedSetup = useRef(setup);
+  const setupDirty =
+    language !== savedSetup.current.language ||
+    level !== savedSetup.current.level ||
+    hours !== savedSetup.current.hours ||
+    roleContext !== savedSetup.current.roleContext;
+  const changeSetup = (changes: Partial<typeof setup>) =>
+    setSetup((current) => ({ ...current, ...changes }));
   const [index, setIndex] = useState(0);
+  const [practiceTarget, setPracticeTarget] = useState<{
+    id: string;
+    returnToDailyHref?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
-  const [ready, setReady] = useState(false);
+  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
   const retakeKeys = useRef(new Map<string, string>());
-  const latest = useRef({ session, answers });
-  latest.current = { session, answers };
+  const latest = useRef({ session, answers, setupDirty });
+  latest.current = { session, answers, setupDirty };
   const saved = useRef("{}");
   const inFlight = useRef<Promise<void> | null>(null);
   const deepLinkOpened = useRef(false),
@@ -61,7 +96,7 @@ export function InterviewWorkspace() {
   const clearPrivateState = useCallback(() => {
     loadGeneration.current++;
     accessReady.current = false;
-    latest.current = { session: null, answers: {} };
+    latest.current = { session: null, answers: {}, setupDirty: false };
     saved.current = "{}";
     inFlight.current = null;
     retakeKeys.current.clear();
@@ -69,9 +104,11 @@ export function InterviewWorkspace() {
     setSessions([]);
     setSession(null);
     setAnswers({});
-    setRoleContext("");
+    savedSetup.current = initialSetup.current;
+    setSetup(initialSetup.current);
     setIndex(0);
-    setReady(false);
+    setPracticeTarget(null);
+    setOwnerId(null);
     setEnabled(false);
     setCoachingEnabled(false);
     setRecipients([]);
@@ -85,6 +122,17 @@ export function InterviewWorkspace() {
   }, []);
   const { scopeKey, request, isCurrent, invalidate, acceptOwner } =
     useInterviewOwnerScope(clearPrivateState);
+  const readTrackedRole = useCallback(
+    async (id: string) =>
+      applicationSchema.parse(
+        (
+          await request(`applications/${encodeURIComponent(id)}`, {
+            signal: AbortSignal.timeout(15000),
+          })
+        ).data,
+      ),
+    [request],
+  );
   const failed = useCallback(
     (err: unknown) => {
       if (!isCurrent() || err instanceof ObsoleteInterviewRequest) return;
@@ -114,7 +162,7 @@ export function InterviewWorkspace() {
       setEnabled(data.reportEnabled);
       setCoachingEnabled(data.coachingEnabled);
       setRecipients(data.recipients);
-      setReady(true);
+      setOwnerId(data.ownerId);
     } catch (error) {
       if (stamp === loadGeneration.current && isCurrent()) throw error;
     }
@@ -133,18 +181,23 @@ export function InterviewWorkspace() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [connected, refresh, failed]);
-  const open = (value: InterviewSession) => {
+  const open = (
+    value: InterviewSession,
+    focus?: QuestionId,
+    reportTarget?: string,
+    returnToDailyHref?: string,
+  ) => {
     if (!isCurrent()) return;
     setSession(value);
+    setPracticeTarget(reportTarget ? { id: reportTarget, returnToDailyHref } : null);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
+    const startQuestion = focus ?? value.feedback_question_id;
     setIndex(
-      value.feedback_question_id
-        ? Math.max(
-            0,
-            sessionQuestions(value).findIndex((q) => q.id === value.feedback_question_id),
-          )
-        : 0,
+      Math.max(
+        0,
+        sessionQuestions(value).findIndex((question) => question.id === startQuestion),
+      ),
     );
     setDeleteConfirm(false);
     setSaveBlocked(false);
@@ -152,11 +205,39 @@ export function InterviewWorkspace() {
   };
   useEffect(() => {
     if (deepLinkOpened.current || !sessions.length) return;
-    const id = new URLSearchParams(window.location.search).get("session");
-    const value = sessions.find((item) => item.id === id);
+    const search = new URLSearchParams(window.location.search);
+    const ids = search.getAll("session");
+    const focus = questionIds.find((question) => question === search.get("focus"));
+    const value = ids.length === 1 ? sessions.find((item) => item.id === ids[0]) : undefined;
     deepLinkOpened.current = true;
-    if (value) open(value);
+    if (value) {
+      const taskIndex = value.report?.plan.findIndex(
+        (_, index) => window.location.hash === `#${interviewPracticeTaskId(index)}`,
+      );
+      const target =
+        window.location.hash === `#${interviewReflectionId}` && value.retake_mode === "same"
+          ? interviewReflectionId
+          : taskIndex !== undefined && taskIndex >= 0
+            ? interviewPracticeTaskId(taskIndex)
+            : undefined;
+      const returnMinutes =
+        value.state === "completed" && taskIndex !== undefined && taskIndex >= 0
+          ? dailyMinutesFromSearch(search, "returnDailyMinutes")
+          : undefined;
+      open(
+        value,
+        focus,
+        target,
+        returnMinutes === undefined ? undefined : careerDailyHref(returnMinutes),
+      );
+    }
   }, [sessions]);
+  useEffect(() => {
+    if (!practiceTarget) return;
+    const task = document.getElementById(practiceTarget.id);
+    task?.focus({ preventScroll: true });
+    task?.scrollIntoView({ block: "start" });
+  }, [practiceTarget]);
   const flush = useCallback(async () => {
     if (!isCurrent()) return;
     if (inFlight.current) await inFlight.current;
@@ -206,8 +287,9 @@ export function InterviewWorkspace() {
   useEffect(() => {
     const leave = (e: BeforeUnloadEvent) => {
       if (
-        latest.current.session?.state === "active" &&
-        JSON.stringify(latest.current.answers) !== saved.current
+        latest.current.setupDirty ||
+        (latest.current.session?.state === "active" &&
+          JSON.stringify(latest.current.answers) !== saved.current)
       ) {
         e.preventDefault();
       }
@@ -230,13 +312,27 @@ export function InterviewWorkspace() {
   const start = async (
     retake?: InterviewSession,
     retakeMode: "same" | "alternate" = "alternate",
+    focus?: QuestionId,
   ) => {
+    const target = retake ? null : trackedRoleTarget(location.search);
+    let applicationId: string | undefined;
+    if (target && ownerId) {
+      try {
+        const record = await readTrackedRole(target.id);
+        if (matchesTrackedRole(record, target, ownerId)) applicationId = record.id;
+      } catch (error) {
+        if (!(error instanceof ApplicationError && error.status === 404)) throw error;
+      }
+      const current = trackedRoleTarget(location.search);
+      if (!isCurrent() || current?.id !== target.id || current.jobId !== target.jobId) return;
+    }
     const body = {
       locale: retake?.locale ?? language,
       level: retake?.level ?? level,
       weeklyHours: retake?.weekly_hours ?? hours,
       roleContext: retake?.role_context ?? roleContext,
       ...(retake ? { retakeOf: retake.id, retakeMode } : {}),
+      ...(applicationId ? { applicationId } : {}),
     };
     const requestScope = retake ? `${retake.id}:${retakeMode}` : null;
     if (requestScope && !retakeKeys.current.has(requestScope))
@@ -246,7 +342,15 @@ export function InterviewWorkspace() {
       (await request("interviews", { method: "POST", body, idempotencyKey: key })).data,
     );
     if (!isCurrent()) return;
-    open(created);
+    if (!retake) savedSetup.current = setup;
+    open(created, focus);
+    if (focus) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("session", created.id);
+      url.searchParams.set("focus", focus);
+      url.hash = "";
+      window.history.replaceState(null, "", url);
+    }
     if (requestScope) retakeKeys.current.delete(requestScope);
     setCreateKey(crypto.randomUUID());
     await refresh();
@@ -318,16 +422,35 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  const listedSession = session && sessions.find((item) => item.id === session.id);
+  const applicationId = (listedSession ?? session)?.application_id;
+  const applicationReturn = applicationId && (
+    <Link
+      className="button secondary"
+      prefetch={false}
+      href={`/applications/?application=${applicationId}#${applicationStudyId}`}
+    >
+      {t("Back to tracked application")}
+    </Link>
+  );
+
   const previous = sessions.find((s) => s.id === session?.retake_of);
   const dirty = JSON.stringify(answers) !== saved.current;
   useNavigationCheck(() => {
+    if (!isCurrent()) return true;
     if (
-      !isCurrent() ||
-      latest.current.session?.state !== "active" ||
-      JSON.stringify(latest.current.answers) === saved.current
-    )
-      return true;
-    return window.confirm(t("Your latest answers are not saved yet. Leave this page?"));
+      latest.current.session?.state === "active" &&
+      JSON.stringify(latest.current.answers) !== saved.current
+    ) {
+      const warning = latest.current.setupDirty
+        ? t("Interview setup and latest answers are unsaved. Leave this page?")
+        : t("Your latest answers are not saved yet. Leave this page?");
+      return window.confirm(warning);
+    }
+    return (
+      !latest.current.setupDirty ||
+      window.confirm(t("Your interview setup is unsaved. Leave this page?"))
+    );
   });
   return (
     <Fragment key={scopeKey}>
@@ -382,7 +505,13 @@ export function InterviewWorkspace() {
             <button
               className="interview-history-item"
               key={`${action.session.id}:${action.index ?? action.kind}`}
-              onClick={() => open(action.session)}
+              onClick={() =>
+                open(
+                  action.session,
+                  undefined,
+                  action.index === undefined ? undefined : interviewPracticeTaskId(action.index),
+                )
+              }
             >
               <strong>
                 {action.kind === "continue"
@@ -393,7 +522,7 @@ export function InterviewWorkspace() {
               </strong>
               <span>
                 {action.kind === "practice"
-                  ? action.session.report?.plan[action.index!].practice
+                  ? action.item.practice
                   : fmt.date(action.session.created_at)}
               </span>
             </button>
@@ -414,7 +543,8 @@ export function InterviewWorkspace() {
               {t("Interview language")}
               <select
                 value={language}
-                onChange={(e) => setLanguage(e.target.value as InterviewLocale)}
+                disabled={busy}
+                onChange={(e) => changeSetup({ language: e.target.value as InterviewLocale })}
               >
                 <option value="en">English</option>
                 <option value="zh-TW">繁體中文</option>
@@ -423,7 +553,11 @@ export function InterviewWorkspace() {
             </label>
             <label>
               {t("Experience level")}
-              <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>
+              <select
+                disabled={busy}
+                value={level}
+                onChange={(e) => changeSetup({ level: e.target.value as typeof level })}
+              >
                 <option value="junior">{t("Junior")}</option>
                 <option value="mid">{t("Mid-level")}</option>
                 <option value="senior">{t("Senior")}</option>
@@ -437,17 +571,58 @@ export function InterviewWorkspace() {
                 max="10"
                 step="0.5"
                 value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
+                disabled={busy}
+                onChange={(e) => changeSetup({ hours: Number(e.target.value) })}
               />
             </label>
           </div>
+          {connected && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+            <InterviewRoleOffer
+              disabled={busy || !ready}
+              onApply={(context) => {
+                if (
+                  roleContext &&
+                  roleContext !== context &&
+                  !window.confirm(
+                    t("Replace the current interview context with these requirements?"),
+                  )
+                )
+                  return false;
+                changeSetup({ roleContext: context });
+                return true;
+              }}
+            />
+          )}
+          {connected && (
+            <Suspense fallback={null}>
+              <InterviewTrackedRoleOffer
+                ownerId={ownerId}
+                unavailable={!ready && !!error}
+                disabled={busy || !ready}
+                readApplication={readTrackedRole}
+                onApply={(context) => {
+                  if (!isCurrent() || !ready) return false;
+                  if (
+                    roleContext &&
+                    roleContext !== context &&
+                    !window.confirm(t("Replace the current interview context with this role?"))
+                  )
+                    return false;
+                  changeSetup({ roleContext: context });
+                  return true;
+                }}
+              />
+            </Suspense>
+          )}
           <label>
             {t("Target role or job description (optional)")}
             <textarea
+              aria-label={t("Target role or job description (optional)")}
               rows={4}
-              maxLength={4000}
+              maxLength={interviewRoleContextLimit}
               value={roleContext}
-              onChange={(event) => setRoleContext(event.target.value)}
+              disabled={busy}
+              onChange={(event) => changeSetup({ roleContext: event.target.value })}
             />
           </label>
           <p className="muted">
@@ -481,6 +656,7 @@ export function InterviewWorkspace() {
         <div className="interview-grid">
           <aside className="panel interview-outline">
             <h2>{t("Your conversation")}</h2>
+            {!report && applicationReturn}
             <p>
               {t("{count} answers saved", {
                 count: Object.values(session.answers).filter(Boolean).length,
@@ -510,6 +686,7 @@ export function InterviewWorkspace() {
               disabled={busy || saving || dirty}
               onClick={() => {
                 setSession(null);
+                setPracticeTarget(null);
                 setAnswers({});
               }}
             >
@@ -848,33 +1025,62 @@ export function InterviewWorkspace() {
                   "Downloads the saved feedback, quoted excerpts, practice plan and course links. Original content keeps its language. Review personal details before sharing; downloaded copies cannot be revoked.",
                 )}
               </p>
-              {report.feedback.reviews.map((review) => (
-                <article className="interview-feedback" key={review.answerRef}>
-                  <h3>{qs.find((item) => review.answerRef.startsWith(item.id))?.prompt}</h3>
-                  <blockquote>{review.quote}</blockquote>
-                  {review.strength && (
-                    <p>
-                      <strong>{t("Observed strength")}</strong>
-                      <br />
-                      {review.strength}
-                    </p>
-                  )}
-                  {review.improvement && (
-                    <p>
-                      <strong>{t("What to strengthen")}</strong>
-                      <br />
-                      {review.improvement}
-                    </p>
-                  )}
-                  {review.practice && (
-                    <p>
-                      <strong>{t("Try this next")}</strong>
-                      <br />
-                      {review.practice}
-                    </p>
-                  )}
-                </article>
-              ))}
+              {applicationReturn}
+              {previous?.report && session.retake_mode === "same" && (
+                <InterviewRetakeReflection previous={previous} current={session} />
+              )}
+              {report.feedback.reviews.map((review) => {
+                const followingUp = review.answerRef.endsWith("-followup");
+                const question = qs.find(
+                  (item) => item.id === review.answerRef.replace(/-followup$/, ""),
+                );
+                const taskIndex = report.plan.findIndex(
+                  (item) => item.answerRef === review.answerRef,
+                );
+                return (
+                  <article className="interview-feedback" key={review.answerRef}>
+                    <h3>{followingUp ? question?.followup : question?.prompt}</h3>
+                    <blockquote>{review.quote}</blockquote>
+                    {review.strength && (
+                      <p>
+                        <strong>{t("Observed strength")}</strong>
+                        <br />
+                        {review.strength}
+                      </p>
+                    )}
+                    {review.improvement && (
+                      <p>
+                        <strong>{t("What to strengthen")}</strong>
+                        <br />
+                        {review.improvement}
+                      </p>
+                    )}
+                    {review.practice && (
+                      <p>
+                        <strong>{t("Try this next")}</strong>
+                        <br />
+                        {review.practice}
+                      </p>
+                    )}
+                    {taskIndex >= 0 && (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => {
+                          const id = interviewPracticeTaskId(taskIndex);
+                          setPracticeTarget((target) => ({
+                            id,
+                            returnToDailyHref:
+                              target?.id === id ? target.returnToDailyHref : undefined,
+                          }));
+                        }}
+                      >
+                        {t("Open the practice for this answer")}
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
               <h3>{t("Coverage and limits")}</h3>
               <ul>
                 {qs
@@ -887,25 +1093,62 @@ export function InterviewWorkspace() {
               </ul>
               <h3>{t("Your next two weeks")}</h3>
               <p>
-                {t(
-                  "Practice time includes resource exploration, not a promise to complete an entire course.",
-                )}
+                {report.plan.some((item) => item.studyMinutes)
+                  ? t("Study and hands-on practice both count toward your weekly budget.")
+                  : t(
+                      "Practice time includes resource exploration, not a promise to complete an entire course.",
+                    )}
               </p>
               <p className="muted">
                 {t(
                   "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.",
                 )}
               </p>
-              {report.plan.map((item, i) => (
-                <InterviewPracticeTask
-                  key={`${session.id}:${i}:${session.revision}`}
-                  item={item}
-                  progress={session.practice[String(i)]}
-                  busy={busy}
-                  onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
-                />
-              ))}
+              {report.plan.map((item, i) => {
+                const course = report.courses.find((entry) => entry.id === item.courseId);
+                const progress = session.practice[String(i)];
+                const focus = questionIds.find(
+                  (id) => id === item.answerRef.replace(/-followup$/, ""),
+                );
+                return (
+                  <InterviewPracticeTask
+                    key={`${session.id}:${i}:${session.revision}`}
+                    id={interviewPracticeTaskId(i)}
+                    practiceSource={{ sessionId: session.id, taskIndex: i }}
+                    returnToDailyHref={
+                      practiceTarget?.id === interviewPracticeTaskId(i)
+                        ? practiceTarget.returnToDailyHref
+                        : undefined
+                    }
+                    item={item}
+                    course={course}
+                    portfolioHref={
+                      course && progress?.evidenceUrl
+                        ? practicePortfolioHref(session.id, i)
+                        : undefined
+                    }
+                    onRetake={
+                      focus ? () => void work(() => start(session, "same", focus)) : undefined
+                    }
+                    progress={progress}
+                    busy={busy}
+                    onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
+                  />
+                );
+              })}
               <h3>{t("Resources for your gaps")}</h3>
+              {report.courseCoverage === "limited" && (
+                <p className="muted">
+                  {t("Only part of the reviewed course catalog was available for this report.")}
+                </p>
+              )}
+              {report.courseCoverage === "unavailable" && (
+                <p className="muted">
+                  {t(
+                    "The course catalog could not be checked. Your practice tasks are still available.",
+                  )}
+                </p>
+              )}
               {report.courses.length ? (
                 report.courses.map((course) => (
                   <article className="interview-course" key={course.id}>
@@ -913,8 +1156,22 @@ export function InterviewWorkspace() {
                       {course.title}
                     </a>
                     <p>
-                      {course.skill} · {course.language ?? t("Language unknown")}
+                      {t("Supports your {skill} practice", { skill: course.skill })} ·{" "}
+                      {course.language ?? t("Language unknown")}
+                      {course.fit && <> · {t(course.fit.difficulty)}</>}
                     </p>
+                    {course.fit && (
+                      <p className="muted">
+                        {course.minutes === null
+                          ? t("Full course duration unknown")
+                          : t(
+                              course.fit.durationBasis === "official"
+                                ? msg("Full course: {minutes} minutes")
+                                : msg("Estimated full course: {minutes} minutes"),
+                              { minutes: course.minutes },
+                            )}
+                      </p>
+                    )}
                     <small>
                       {t(
                         "Course availability, teaching language and pricing are controlled by the provider.",
@@ -922,14 +1179,15 @@ export function InterviewWorkspace() {
                     </small>
                   </article>
                 ))
-              ) : (
+              ) : report.courseCoverage !== "complete" &&
+                report.courseCoverage !== undefined ? null : (
                 <p>
                   {t(
                     "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",
                   )}
                 </p>
               )}
-              {previous?.report && (
+              {previous?.report && session.retake_mode !== "same" && (
                 <div className="notice">
                   <h3>{t("Retake reflection")}</h3>
                   <p>
@@ -979,6 +1237,7 @@ export function InterviewWorkspace() {
                       await request(`interviews/${session.id}`, { method: "DELETE" });
                       if (!isCurrent()) return;
                       setSession(null);
+                      setPracticeTarget(null);
                       setAnswers({});
                       await refresh();
                     })

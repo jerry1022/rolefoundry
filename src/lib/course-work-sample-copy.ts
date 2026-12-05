@@ -1,0 +1,63 @@
+import type { CourseWorkSample } from "@/modules/learning/course-work-samples";
+import { msg } from "./i18n";
+
+type WorkSampleCopy = {
+  title: string;
+  prompt: string;
+  criteria: string;
+  question: string;
+  module?: string;
+  source?: { label: string; url: string };
+  starter?: { path: string; label: string; instructions: string };
+};
+
+export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
+  "advanced-rag-pipeline": {
+    title: msg("Build a RAG evaluation report"),
+    prompt: msg(
+      "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.",
+    ),
+    criteria: msg(
+      "Save a short report with the test questions, supporting citations, results for both methods, one failure case and a reproducible setup.",
+    ),
+    question: msg(
+      "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?",
+    ),
+  },
+  "agent-evaluation": {
+    title: msg("Build an agent evaluation report"),
+    prompt: msg(
+      "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.",
+    ),
+    criteria: msg(
+      "Save a short report with task success, latency, tool failures, one before-and-after trace and a reproducible setup.",
+    ),
+    question: msg(
+      "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?",
+    ),
+  },
+  "sql-analytics": {
+    title: msg("Build a Data Analyst SQL report"),
+    module: msg("Course 4, Module 4 · Preprocessing, validation, and joins with SQL"),
+    source: {
+      label: msg("NYC Taxi and Limousine Commission trip records and zone lookup"),
+      url: "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+    },
+    starter: {
+      path: "/resources/rolefoundry-taxi-starter.sql",
+      label: msg("Download SQL starter"),
+      instructions: msg(
+        "Save the January 2026 yellow taxi Parquet file and the taxi zone CSV in the same folder. Run the starter with DuckDB to check the join and export chart data.",
+      ),
+    },
+    prompt: msg(
+      "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.",
+    ),
+    criteria: msg(
+      "Save the SQL query and one chart. In a one-page brief, name the source month, document the join check, recommend one shift to investigate and explain one limitation.",
+    ),
+    question: msg(
+      "How did you check that the join did not inflate trip counts, and what would you verify before acting on your recommendation?",
+    ),
+  },
+};

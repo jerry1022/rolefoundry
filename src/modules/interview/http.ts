@@ -12,6 +12,7 @@ import {
   SupabaseInterviewRepository,
 } from "./adapters/supabase";
 import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
+import { portfolioFromPractice } from "./practice-portfolio";
 import { coachingInput } from "./coaching";
 import { coachInterview } from "./adapters/coaching";
 export async function interviewHttp(request: Request, action: string[]) {
@@ -60,6 +61,22 @@ export async function interviewHttp(request: Request, action: string[]) {
     if (!z.uuid().safeParse(action[0]).success)
       throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
     if (action.length === 1 && request.method === "GET") return send(await service.find(action[0]));
+    if (
+      action.length === 4 &&
+      action[1] === "practice" &&
+      action[3] === "portfolio" &&
+      request.method === "GET"
+    ) {
+      if (!/^[0-5]$/.test(action[2]))
+        throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+      const draft = portfolioFromPractice(
+        await service.find(action[0]),
+        Number(action[2]),
+        actor.userId,
+      );
+      if (!draft) throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+      return send(draft);
+    }
     if (action.length === 2 && action[1] === "coach" && request.method === "POST") {
       if (!(await approvedRecipients("interview.coach")))
         throw new ApplicationError(

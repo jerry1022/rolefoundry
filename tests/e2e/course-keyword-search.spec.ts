@@ -70,6 +70,24 @@ async function setup(page: Page, hold: (route: Route, url: URL) => Promise<boole
     });
   });
 }
+test("shows official lesson duration only on the matching reviewed course", async ({ page }) => {
+  const url = "https://www.deeplearning.ai/courses/building-your-own-database-agent";
+  await setup(page, async (route) => {
+    await route.fulfill({
+      json: result([
+        { ...alpha, url, skills: ["sql"], source: { ...alpha.source, isDemo: false } },
+        { ...beta, url, skills: ["sql"] },
+      ]),
+    });
+    return true;
+  });
+  await page.goto("/courses/?q=database");
+  const reviewed = page.locator("article").filter({ hasText: "Alpha fixture" });
+  await expect(reviewed.getByText(/Connecting to a SQL Database.*10 minutes/)).toBeVisible();
+  const demo = page.locator("article").filter({ hasText: "Beta fixture" });
+  await expect(demo.getByText("Beta fixture", { exact: true })).toBeVisible();
+  await expect(demo.getByText("Connecting to a SQL Database")).toHaveCount(0);
+});
 test("a delayed old search page cannot append to the new query", async ({ page }) => {
   let release: () => Promise<void> = async () => {
     throw Error("No held page");

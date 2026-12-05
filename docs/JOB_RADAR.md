@@ -4,6 +4,20 @@
 private set of explicit search preferences, bookmark a role, and continue into the existing
 evidence comparison. Saving a filter never applies to a job or enables email.
 
+Keep up to eight named searches for different job targets. The picker shows each search’s
+match count from the last completed scan, using the same filters as the shortlist. Save the current draft with a
+name, or choose an existing search and update it. Opening a named search previews its
+filters without replacing the saved active radar preferences or recording an active review. Each search is private and
+included in the owner's account archive. Deploy the schema in
+`20261205140000_named_radar_searches.sql` to enable named searches.
+
+From the job catalog, use the radar preview link to bring across the applied keyword, career
+track, workplace, location, level and recent source validation. Review the incoming fields before using them. The
+preview combines these fields with your existing salary, experience and unknown-field
+preferences. Save the preferences explicitly to use the setup again later. Leaving via app
+links or reloading with unsaved preferences prompts for confirmation. If a save is already in
+progress, further edits stay in the draft after the saved version is confirmed.
+
 The radar scans up to ten catalog pages of 50 roles. It rejects changing catalog revisions and
 repeated cursors, excludes demonstration and expired listings, and explicitly discloses a
 truncated scan. Results prefer fewer unknown filter fields, then newer publication dates;
@@ -15,10 +29,22 @@ mean worldwide eligibility. Only an explicit Anywhere/Worldwide/Global location 
 matching any location phrase. Phrase boundaries prevent US matching Australia or Russia.
 Language and work authorization remain source requirements for the applicant to verify.
 
+Select **Source verified in the past 7 days** to require at least one permitted real source
+marked current with a successful check in the trailing 168 hours. A source linked to an
+employer posting also needs a listed observation from the employer within that window.
+The catalog, Radar, and email preflight enforce the same freshness requirement. The setting carries over
+from the catalog and can be saved with active or named preferences. Apply
+`20261205160000_radar_recent_source_filter.sql` before saving it in a hosted environment.
+
 Salary comparisons require the same currency and period. A lower bound meeting the threshold
 is a match; an upper bound below it is a conflict. Overlapping ranges, absent lower bounds,
 different currencies and different periods remain unknown. No currency or period conversion
 is performed. Users can include or exclude unknown filter fields.
+
+**Salary disclosed** requires at least one posted bound, independent of the minimum-salary filter.
+**Work authorization details stated** requires nonblank employer terms, including explicit
+restrictions. Both options carry over from the catalog and apply to named-search alerts.
+Apply `20261205190000_job_disclosure_filters.sql` for the public and private filters.
 
 `GET/PATCH /api/v1/outcomes/radar/` uses genuine owner identity, same-origin protection,
 strict bounded input and private no-store responses. RPCs derive ownership from identity,

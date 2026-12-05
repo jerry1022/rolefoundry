@@ -4,6 +4,7 @@ const failures = {
     409,
     "The export exceeds its daily, file or data size limit. No data was truncated.",
   ],
+  RF_JOB_REPORT_LIMIT: [429, "You reached the daily job report limit. Try again later."],
   RF_INGESTION_LIMIT: [409, "This import exceeds the batch, row or source history limit."],
   RF_APPLICATION_LIMIT: [409, "The tracker has reached its record, event or follow-up limit."],
   RF_RESUME_LIMIT: [409, "This resume operation exceeds the document, history or content limit."],

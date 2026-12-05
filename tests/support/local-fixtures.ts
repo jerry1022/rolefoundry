@@ -83,6 +83,25 @@ export class LocalFixtures {
       await this.sql.query("update public.profiles set role='admin' where user_id=$1", [user.id]);
     return user;
   }
+  async mailCode(user: LocalMember) {
+    const mailbox = new URL(this.env.MAILPIT_URL);
+    if (!this.users.includes(user) || !["127.0.0.1", "localhost"].includes(mailbox.hostname))
+      throw Error("Only owned fixture mail on the local stack is supported.");
+    const query = new URLSearchParams({ query: `to:${user.email}` });
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const listing = await (await fetch(`${mailbox.origin}/api/v1/search?${query}`)).json();
+      const message = listing.messages?.find((item: { To: { Address: string }[] }) =>
+        item.To.some(({ Address }) => Address === user.email),
+      );
+      if (message) {
+        const body = await (await fetch(`${mailbox.origin}/api/v1/message/${message.ID}`)).json();
+        const code = `${body.Text || ""} ${body.HTML || ""}`.match(/\b\d{6}\b/)?.[0];
+        if (code) return code;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw Error("The fixture sign-in code did not arrive.");
+  }
   async close() {
     const ids = this.users.map((user) => user.id);
     const emails = this.users.map((user) => user.email);

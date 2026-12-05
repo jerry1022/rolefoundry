@@ -1,0 +1,95 @@
+import { msg, useI18n } from "@/lib/i18n";
+import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
+import type { CourseQuery } from "@/modules/learning/model";
+
+const tracks = [
+  {
+    title: msg("LLM application engineering"),
+    project: msg("Build a document Q&A demo with citations and document where it fails."),
+    topics: [
+      { skill: "rag", label: msg("Retrieval and RAG") },
+      { skill: "evaluation", label: msg("AI evaluation") },
+      { skill: "agents", label: msg("Agent workflows") },
+    ],
+  },
+  {
+    title: msg("Data and workflow automation"),
+    project: msg("Automate a recurring report with sample data and document a manual fallback."),
+    topics: [
+      { skill: "python", label: msg("Python practice") },
+      { skill: "sql", label: msg("SQL practice") },
+      { skill: "automation", label: msg("Workflow automation") },
+    ],
+  },
+  {
+    title: msg("AI product and content"),
+    project: msg(
+      "Prototype a content workflow and compare two outputs against your quality criteria.",
+    ),
+    topics: [
+      { skill: "product", label: msg("AI product decisions") },
+      { skill: "prompting", label: msg("Prompt design") },
+      { skill: "content", label: msg("Content workflows") },
+    ],
+  },
+];
+
+export function CourseCareerTracks({
+  onChoose,
+  ready,
+}: {
+  onChoose: (query: CourseQuery) => void;
+  ready: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <section className="learning-career-tracks" aria-labelledby="course-career-tracks">
+      <h2 id="course-career-tracks">{t("DeepLearning.AI career tracks")}</h2>
+      <p className="muted">
+        {t(
+          "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.",
+        )}
+      </p>
+      <div className="learning-track-grid">
+        {tracks.map(({ title, project, topics }) => (
+          <article className="panel learning-career-track" key={title}>
+            <h3>{t(title)}</h3>
+            <p>{t(project)}</p>
+            <ul className="learning-track-topics">
+              {topics.map(({ skill, label }) => (
+                <li key={skill}>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={!ready}
+                    onClick={() => onChoose({ skill })}
+                  >
+                    {t(label)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+      <h3>{t("Guided work samples")}</h3>
+      <ul className="learning-track-topics">
+        {(Object.keys(courseWorkSamples) as CourseWorkSample[]).map((id) => (
+          <li key={id}>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={!ready}
+              onClick={() =>
+                onChoose({ q: courseWorkSamples[id].search, skill: courseWorkSamples[id].skill })
+              }
+            >
+              {t(workSampleCopy[id].title)}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

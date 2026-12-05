@@ -7,6 +7,7 @@ import {
   radarChecks,
   locationMatches,
   shortlistJobs,
+  countRadarMatches,
   loadRadarCatalog,
 } from "../../src/modules/outcomes/radar";
 function job(patch: Partial<PublishedJob> = {}): PublishedJob {
@@ -109,6 +110,13 @@ it("filters only declared constraints, excludes demo/expired data and orders det
       (r) => r.job.id,
     ),
   ).toEqual([newest.id, older.id, unknown.id]);
+  expect(
+    countRadarMatches(
+      [unknown, older, demo, expired, newest],
+      { ...base, workplaces: ["Remote"], includeUnknown: false },
+      Date.parse("2026-12-04"),
+    ),
+  ).toBe(2);
   expect(shortlistJobs([older], { ...base, experienceYears: 2 })).toHaveLength(0);
   expect(shortlistJobs([older], { ...base, query: "python engineer" })).toHaveLength(1);
   expect(radarPreferencesSchema.safeParse({ ...base, minimumSalary: -1 }).success).toBe(false);
@@ -142,4 +150,26 @@ it("scans more than one catalog page and rejects revision changes and cursor loo
   let n = 0;
   list.mockImplementation(async () => page([one], `page-${++n}`));
   expect((await loadRadarCatalog(client, signal)).truncated).toBe(true);
+});
+
+it("requires the same permitted real source to be current and within the trailing 168 hours", () => {
+  const now = Date.parse("2026-12-05T00:00:00Z");
+  const prefs = { ...base, recentValidation: true as const };
+  const valid = job();
+  valid.sources[0].lastValidatedAt = new Date(now - 168 * 60 * 60 * 1000).toISOString();
+  const uncertain = job();
+  uncertain.sources[0].freshness = "uncertain";
+  uncertain.sources[0].lastValidatedAt = "2026-12-04T00:00:00Z";
+  uncertain.sources.push({ ...valid.sources[0], id: crypto.randomUUID(), isDemo: true });
+  const old = job();
+  old.sources[0].lastValidatedAt = new Date(now - 168 * 60 * 60 * 1000 - 1).toISOString();
+  const future = job();
+  future.sources[0].lastValidatedAt = new Date(now + 1).toISOString();
+  const jobs = [valid, uncertain, old, future, job()];
+  expect(countRadarMatches(jobs, prefs, now)).toBe(1);
+  expect(shortlistJobs(jobs, prefs, now).map(({ job }) => job.id)).toEqual([valid.id]);
+  expect(radarChecks(valid, prefs, now)).toContainEqual({ field: "source", status: "match" });
+  expect(radarPreferencesSchema.safeParse({ ...base, recentValidation: false }).success).toBe(
+    false,
+  );
 });

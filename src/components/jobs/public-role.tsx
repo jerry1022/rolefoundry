@@ -1,4 +1,9 @@
 "use client";
+import { RoleLearning } from "./role-learning";
+import { SearchRecovery } from "./search-recovery";
+import { ReportSource } from "./report-source";
+import type { SourceReportClient } from "@/modules/jobs/source-reports";
+import { EmployerCheckStatus } from "./employer-check-status";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { Copy, Compass } from "lucide-react";
@@ -14,10 +19,12 @@ export function PublicRolePage({
   job,
   shareUrl,
   client,
+  reports,
 }: {
   job: PublishedJob;
   shareUrl: string;
   client: BookmarkClient;
+  reports: SourceReportClient;
 }) {
   const { t, fmt, locale } = useI18n(),
     text = localizedJobText(job, locale);
@@ -116,6 +123,11 @@ export function PublicRolePage({
             {t("Practice for this role")}
           </a>
         )}
+        {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && hasPublicSource && (
+          <Link className="button secondary" prefetch={false} href={`/interviews/?job=${job.id}`}>
+            {t("Mock interview for this role")}
+          </Link>
+        )}
         {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
           job.sources.some((source) => !source.isDemo) && (
             <Link
@@ -140,6 +152,9 @@ export function PublicRolePage({
           {saved ? t("Saved") : t("Save role")}
         </button>
       </div>
+      {primarySource.employerCheck?.status === "not-listed" && (
+        <EmployerCheckStatus check={primarySource.employerCheck} />
+      )}
       {login && (
         <p className="notice">
           <Link href={roleSignInHref(job.id)}>{t("Sign in to save roles")}</Link>
@@ -177,6 +192,7 @@ export function PublicRolePage({
               ))}
             </ul>
           </section>
+          {hasPublicSource && <RoleLearning job={job} />}
           <section className="panel">
             <h2>{t("Requirements")}</h2>
             {job.requirements.map((r, i) => (
@@ -239,6 +255,7 @@ export function PublicRolePage({
                   {source.publisher} · {source.name}
                 </h3>
                 <p>{source.rightsSummary}</p>
+                {source.employerCheck && <EmployerCheckStatus check={source.employerCheck} />}
                 <p className="muted">
                   {source.freshness === "uncertain"
                     ? t("The latest check failed; availability is uncertain.")
@@ -259,6 +276,9 @@ export function PublicRolePage({
                 >
                   {t("Visit original source ↗")}
                 </a>
+                {!source.isDemo && (
+                  <ReportSource jobId={job.id} sourceId={source.id} client={reports} />
+                )}
               </div>
             ))}
           </section>
@@ -289,6 +309,7 @@ export function PublicRoleUnavailable() {
       <Link className="button primary" href="/jobs/">
         {t("Browse roles")}
       </Link>
+      {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && <SearchRecovery />}
     </section>
   );
 }

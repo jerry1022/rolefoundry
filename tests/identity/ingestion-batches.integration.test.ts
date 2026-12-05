@@ -5,6 +5,7 @@ import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
 import { courseFields } from "../../src/modules/learning/model";
 import { planImport } from "../../src/modules/ingestion/normalizer";
+import { pendingOpeningsPage } from "../../src/modules/ingestion/model";
 import { Sha256ImportKey } from "../../src/modules/ingestion/adapters/identity";
 const id = () => crypto.randomUUID(),
   prefix = `rf-import-${id()}`;
@@ -801,6 +802,59 @@ async function browserPage(browser: Browser, user?: LocalMember, mobile = true) 
     );
   return context.newPage();
 }
+it("links the public role when a separate publication follows a new-opening preview", async () => {
+  const externalId = "published-after-preview";
+  const title = `${prefix} role published after preview`;
+  const incoming = data(externalId, { title });
+  const batch = await submit([incoming]);
+  await worker();
+  const item = await review((await find(batch.id)).items[0].id);
+  expect(item.normalized.targetId).toBeNull();
+  expect(item.linkedPublishedJobId).toBeNull();
+
+  const created = await stack.request("admin/catalog/jobs", admin, "POST", {
+    job: {
+      ...item.normalized.candidate,
+      canonicalKey: `${prefix}-published-after-preview`,
+    },
+    source: { sourceId: jobSource, externalId, url: incoming.url },
+  });
+  expect(created.status).toBe(201);
+  const record = (await created.json()).data;
+  const current = await review(item.id);
+  expect(current).toMatchObject({ linkedPublishedJobId: null, targetCurrent: false });
+
+  let revision = record.revision;
+  for (const status of ["review", "published"]) {
+    const changed = await stack.request(`admin/catalog/jobs/${record.id}/status`, admin, "POST", {
+      expectedRevision: revision,
+      status,
+    });
+    expect(changed.status).toBe(200);
+    revision = (await changed.json()).data.revision;
+  }
+  const live = await review(item.id);
+  expect(live).toMatchObject({
+    linkedPublishedJobId: record.id,
+    targetCurrent: false,
+    previewId: item.previewId,
+    normalized: { targetId: null },
+  });
+  expect((await decide(live)).status).toBe(409);
+  const browser = await chromium.launch();
+  try {
+    const page = await browserPage(browser, admin);
+    await page.goto(`${stack.origin}/admin/?review=${item.id}#publication-review`);
+    const panel = page.getByRole("region", { name: "Import record review" });
+    await webExpect(panel).toContainText("This source record is linked to a published role.");
+    await webExpect(
+      panel.getByRole("link", { name: "View published role details" }),
+    ).toHaveAttribute("href", `/roles/${record.id}/`);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("uploads, corrects, rebases and publishes a real job batch in the mobile administrator browser", async () => {
   const browser = await chromium.launch();
   try {
@@ -1029,6 +1083,324 @@ it("keeps import controls and batch contents unavailable to anonymous and member
       await page.context().close();
     }
   } finally {
+    await browser.close();
+  }
+});
+
+it("finds the latest new openings across batches and publishes through the existing review screen", async () => {
+  const response = await stack.request("admin/catalog/sources", admin, "POST", {
+    name: `${prefix}-editorial-queue`,
+    publisher: "Authored fixture",
+    authorizationBasis: "Synthetic metadata for isolated review",
+    rightsSummary: "Local test records",
+    allowedHosts: ["jobs.test.invalid"],
+    permittedFields: publicationFields,
+    isDemo: false,
+  });
+  expect(response.status).toBe(201);
+  const sourceId: string = (await response.json()).data.id;
+  sources.push(sourceId);
+  await configure(sourceId);
+  const old = await submit(
+    [
+      data("queue-superseded", { title: "Old observation", location: "Tokyo" }),
+      data("queue-older-pending", { title: "Older Bangkok opening", location: "Bangkok" }),
+    ],
+    sourceId,
+  );
+  await worker();
+  const [oldReview, olderPending] = (await find(old.id)).items;
+  const oldId = oldReview.id;
+  const current = await submit(
+    [
+      data("queue-superseded", {
+        title: "Current Tokyo observation",
+        location: "Tokyo",
+        requirements: [
+          ...fields.requirements,
+          { text: "Python debugging", priority: "mandatory", skills: ["Python"] },
+          { text: "SQL is optional", priority: "preferred", skills: ["SQL"] },
+        ],
+      }),
+      data("queue-needs-correction", {
+        title: "Missing required metadata",
+        location: "Tokyo",
+        summary: null,
+      }),
+      ...Array.from({ length: 21 }, (_, index) =>
+        data(`queue-taipei-${index}`, {
+          title: `Authored Taipei role ${index}`,
+          location: "Taipei",
+        }),
+      ),
+      data("queue-next-tokyo", {
+        title: "Second Tokyo observation",
+        location: "Tokyo; Singapore；Singapore",
+        requirements: [
+          ...fields.requirements,
+          { text: "SQL is required", priority: "mandatory", skills: ["SQL"] },
+        ],
+      }),
+    ],
+    sourceId,
+  );
+  await worker();
+  const currentId = (await find(current.id)).items[0].id;
+  const route = `admin/imports/pending-openings?source=${sourceId}`;
+  expect((await stack.request(route, member)).status).toBe(403);
+  expect((await stack.request(`${route}&cursor=malformed`, admin)).status).toBe(400);
+  expect((await stack.request(`${route}&cursor=9999999999999999999:1`, admin)).status).toBe(400);
+  expect((await stack.request(`${route}&location=Tokyo&location=Taipei`, admin)).status).toBe(400);
+  const denied = await member.client.rpc("ingestion_pending_openings", {
+    p_source: sourceId,
+    p_location: "",
+    p_clear_only: false,
+    p_cursor: null,
+  });
+  expect(denied.error).not.toBeNull();
+  const list = async (query = "") => {
+    const result = await stack.request(route + query, admin);
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    return pendingOpeningsPage.parse(await result.json());
+  };
+  const first = await list();
+  expect(first.data).toHaveLength(20);
+  expect(first.nextCursor).toBeTruthy();
+  expect(first.facets).toMatchObject({
+    total: 25,
+    clear: 24,
+    locations: [
+      { location: "Taipei", count: 21 },
+      { location: "Tokyo", count: 3 },
+      { location: "Bangkok", count: 1 },
+      { location: "Singapore", count: 1 },
+    ],
+    skills: [
+      { id: "python", count: 25 },
+      { id: "sql", count: 1 },
+    ],
+  });
+  const second = await list(`&cursor=${encodeURIComponent(first.nextCursor!)}`);
+  expect(second.data).toHaveLength(5);
+  expect(second.nextCursor).toBeNull();
+  expect(second.facets).toBeNull();
+  expect((await list("&skill=sql")).data).toMatchObject([{ title: "Second Tokyo observation" }]);
+  const allIds = [...first.data, ...second.data].map((row) => row.id);
+  expect(new Set(allIds).size).toBe(25);
+  expect(allIds).toContain(currentId);
+  expect(allIds).not.toContain(oldId);
+  expect(allIds.at(-1)).toBe(olderPending.id);
+  const oldest = await list("&order=oldest");
+  expect(oldest.data[0].id).toBe(olderPending.id);
+  expect(oldest.nextCursor).toMatch(/^oldest:/);
+  expect(oldest.facets).toEqual(first.facets);
+  const oldestLast = await list(`&order=oldest&cursor=${encodeURIComponent(oldest.nextCursor!)}`);
+  expect(oldestLast.nextCursor).toBeNull();
+  expect([...oldest.data, ...oldestLast.data].map((row) => row.id).sort()).toEqual(
+    [...allIds].sort(),
+  );
+  const ready = await list("&order=ready");
+  expect(ready.data.every((row) => !row.blocking && !row.duplicate)).toBe(true);
+  expect(ready.nextCursor).toMatch(/^ready:1:/);
+  const readyLast = await list(`&order=ready&cursor=${encodeURIComponent(ready.nextCursor!)}`);
+  expect(readyLast.data.at(-1)).toMatchObject({
+    title: "Missing required metadata",
+    blocking: true,
+  });
+  expect([...ready.data, ...readyLast.data].map((row) => row.id).sort()).toEqual(
+    [...allIds].sort(),
+  );
+  expect(
+    (
+      await stack.request(
+        `${route}&order=oldest&cursor=${encodeURIComponent(ready.nextCursor!)}`,
+        admin,
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    (await stack.request(`${route}&cursor=${encodeURIComponent(oldest.nextCursor!)}`, admin))
+      .status,
+  ).toBe(400);
+  const tokyo = await list("&location=tokyo");
+  const originalPosting = data("queue-superseded").url;
+  expect(tokyo.data).toMatchObject([
+    { id: currentId, blocking: false, sourceUrl: originalPosting },
+    { blocking: true },
+    { title: "Second Tokyo observation", blocking: false },
+  ]);
+  expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
+    { id: currentId },
+    { title: "Second Tokyo observation" },
+  ]);
+  for (const location of ["Singapore", "新加坡", "シンガポール", "Tokyo; Singapore；Singapore"]) {
+    expect((await list(`&location=${encodeURIComponent(location)}`)).data).toMatchObject([
+      { title: "Second Tokyo observation", location: "Tokyo; Singapore；Singapore" },
+    ]);
+  }
+
+  const browser = await chromium.launch();
+  const page = await browserPage(browser, admin);
+  try {
+    page.setDefaultTimeout(6000);
+    await page.goto(`${stack.origin}/admin/`);
+    const queue = page.getByRole("region", { name: "Pending new openings", exact: true });
+    await queue.getByLabel("Authorized source", { exact: true }).selectOption(sourceId);
+    await queue.getByLabel("Review order", { exact: true }).selectOption("oldest");
+    await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
+    await webExpect(queue.getByRole("listitem").first()).toContainText("Older Bangkok opening");
+    await queue.getByLabel("Review order", { exact: true }).selectOption("ready");
+    await queue
+      .getByRole("checkbox", { name: "Exclude blocking issues and possible duplicates" })
+      .check();
+    const shortcuts = queue.getByRole("group", { name: "Quick location filters" });
+    const singapore = shortcuts.getByRole("button", { name: "Singapore", exact: true });
+    await singapore.click();
+    await webExpect(singapore).toHaveAttribute("aria-pressed", "true");
+    await webExpect(queue.getByLabel("Authorized source", { exact: true })).toHaveValue(sourceId);
+    await webExpect(
+      queue.getByRole("listitem").filter({ hasText: "Second Tokyo observation" }),
+    ).toBeVisible();
+    await webExpect(
+      queue.getByRole("listitem").filter({ hasText: "Current Tokyo observation" }),
+    ).toHaveCount(0);
+    await queue.getByLabel("Posted location", { exact: true }).fill("");
+    await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
+    await queue.getByText("Narrow by posted location or required skill", { exact: true }).click();
+    await queue.getByRole("button", { name: "Tokyo · 2", exact: true }).click();
+    await queue.getByRole("button", { name: "Python · 2", exact: true }).click();
+    await webExpect(
+      queue.getByRole("button", { name: "Clear skill filter for Python" }),
+    ).toBeVisible();
+    const row = queue.getByRole("listitem").filter({ hasText: "Current Tokyo observation" });
+    const sourceLink = row.getByRole("link", { name: /^Open original source/ });
+    await webExpect(sourceLink).toHaveAttribute("href", originalPosting);
+    await webExpect(sourceLink).toHaveAttribute("target", "_blank");
+    await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
+    await row.getByRole("button", { name: "Review opening", exact: true }).click();
+    const editor = queue.getByRole("region", { name: "Import record review", exact: true });
+    await webExpect(editor).toBeVisible();
+    await webExpect(editor.getByRole("link", { name: /^Open original source/ })).toHaveAttribute(
+      "href",
+      originalPosting,
+    );
+    await webExpect(
+      editor.getByRole("heading", { name: "Review source record queue-superseded" }),
+    ).toBeVisible();
+    const link = editor.getByRole("link", { name: "Open direct review link", exact: true });
+    const expectedPath = `/admin/?review=${currentId}#publication-review`;
+    await webExpect(link).toHaveAttribute("href", expectedPath);
+    const popupPromise = page.waitForEvent("popup");
+    await link.click();
+    const linked = await popupPromise;
+    await webExpect(linked).toHaveURL(stack.origin + expectedPath);
+    const linkedEditor = linked.locator("#publication-review");
+    await webExpect(linkedEditor).toBeFocused();
+    await webExpect(linkedEditor.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Current Tokyo observation",
+    );
+    await webExpect(linkedEditor.getByLabel("Import decision reason")).toHaveValue("");
+    await linked.reload();
+    await webExpect(linkedEditor.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Current Tokyo observation",
+    );
+    await linked.goto(`${stack.origin}/admin/?review=${currentId}&review=${currentId}`);
+    await webExpect(
+      linked
+        .getByRole("region", { name: "Source import administration", exact: true })
+        .getByRole("alert"),
+    ).toContainText("This publication review link is invalid.");
+    await webExpect(linkedEditor).toHaveCount(0);
+    await linked.close();
+    const visitor = await browserPage(browser);
+    const reviewRequests: string[] = [];
+    visitor.on("request", (request) => {
+      if (new URL(request.url()).pathname.includes("/admin/imports/reviews/"))
+        reviewRequests.push(request.url());
+    });
+    await visitor.goto(stack.origin + expectedPath);
+    await webExpect(
+      visitor.getByText("Administration requires a current administrator session.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await webExpect(visitor.locator("#publication-review")).toHaveCount(0);
+    expect(reviewRequests).toEqual([]);
+    await visitor.close();
+    const locationField = editor.getByRole("textbox", { name: "Location", exact: true });
+    const locationHint =
+      "Check the posting for Japan and add each confirmed country beside its city so country searches can find the role.";
+    await webExpect(locationField).toHaveValue("Tokyo");
+    await webExpect(locationField).toHaveAccessibleDescription(locationHint);
+    await locationField.fill("Tokyo, Japan");
+    await webExpect(editor.getByText(locationHint, { exact: true })).toHaveCount(0);
+    await editor
+      .getByLabel("Import decision reason")
+      .fill("Verified authored local source and confirmed the country");
+    await page.route(new RegExp(`/api/v1/admin/imports/reviews/${currentId}/?$`), (request) =>
+      request.fulfill({
+        status: 503,
+        json: { error: { code: "RF_UNAVAILABLE", message: "Fixture refresh was unavailable." } },
+      }),
+    );
+    const publication = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        res.status() !== 308 &&
+        new URL(res.url()).pathname.replace(/\/$/, "").endsWith(`/reviews/${currentId}/decide`),
+    );
+    await editor.getByRole("button", { name: "Publish reviewed metadata", exact: true }).click();
+    const published = await publication;
+    expect(published.status()).toBe(200);
+    const receipt = (await published.json()).data;
+    await webExpect(row).toHaveCount(0);
+    await webExpect(
+      queue.getByText("1 of 1 openings have no blocking issues or duplicate flags."),
+    ).toBeVisible();
+    expect((await stack.request(`jobs/${receipt.resourceId}`)).status).toBe(200);
+    for (const country of ["Japan", "日本"]) {
+      const countrySearch = await stack.request(
+        `jobs?${new URLSearchParams({ q: "Current Tokyo observation", location: country })}`,
+      );
+      expect(countrySearch.status).toBe(200);
+      expect((await countrySearch.json()).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: receipt.resourceId, location: "Tokyo, Japan" }),
+        ]),
+      );
+    }
+    expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
+      { title: "Second Tokyo observation" },
+    ]);
+    await webExpect(editor.getByText(/Saved publish\. Publication reference:/)).toBeVisible();
+    await webExpect(
+      editor.getByText("Decision saved. The review could not be refreshed."),
+    ).toBeVisible();
+    await webExpect(editor.getByRole("button", { name: "Publish reviewed metadata" })).toHaveCount(
+      0,
+    );
+    await editor.getByRole("button", { name: "Review next opening", exact: true }).click();
+    await webExpect(
+      editor.getByRole("heading", { name: "Review source record queue-next-tokyo" }),
+    ).toBeVisible();
+    await webExpect(editor.getByLabel("Import decision reason")).toHaveValue("");
+    const nextId = tokyo.data.find((item) => item.title === "Second Tokyo observation")!.id;
+    await stack.sql.query(
+      "update public.sources set allowed_hosts = array['changed.test.invalid'] where id = $1",
+      [sourceId],
+    );
+    expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
+      { id: nextId, sourceUrl: null },
+    ]);
+    await page.goto(`${stack.origin}/admin/?review=${nextId}#publication-review`);
+    const changed = page.locator("#publication-review");
+    await webExpect(changed).toContainText(
+      "The original source link is unavailable under the current source settings.",
+    );
+    await webExpect(changed.getByRole("link", { name: /^Open original source/ })).toHaveCount(0);
+  } finally {
+    await page.context().close();
     await browser.close();
   }
 });

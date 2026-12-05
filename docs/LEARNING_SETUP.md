@@ -17,6 +17,12 @@ Sign in at `/account/`. Administrators can create a course source policy, author
 
 Members choose a published target role and weekly hours. Links from job details and matching reports select the target. The worker creates the plan; its saved URL and history support reload. Progress is explicitly self-reported. Saving an HTTPS practice reference stores an independently authored private URL/summary; it does not fetch that page or create verified skill evidence. Step completion, whole-course completion and capability evidence are distinct records.
 
+**Prepare portfolio draft** opens the existing evidence editor with the learner's
+saved link and note, and suggests current skills from the assigned step. References
+whose step has been removed still work with a manual skill choice. The learner
+reviews and saves the portfolio reference explicitly. After that save, the practice
+reference and portfolio entry are independent records and can be deleted separately.
+
 The same catalog flags as jobs enable public course reads: `ROLEFOUNDRY_CATALOG_ENABLED=true` at build/runtime, with the public Supabase URL/key. Next configuration derives the corresponding `NEXT_PUBLIC_CATALOG_ENABLED` browser flag during the build. Public reads use an anonymous database adapter and need no service key or identity backend. Private UI requires `ROLEFOUNDRY_IDENTITY_ENABLED=true` during the build (which derives `NEXT_PUBLIC_IDENTITY_ENABLED`) and the configured identity backend at runtime. A public-only deployment displays a read-only catalog. With catalog disabled, `/learning/` retains the clearly labelled six-link browser-local demo. Static exports contain no API routes.
 
 ## Planning behavior
@@ -45,6 +51,7 @@ Paths are under `/api/v1`. Public list responses are `{data, nextCursor, revisio
 | GET `/learning-plans/{id}` | Owner plan UUID | Task state, stale flag, output, steps, private references and progress revision |
 | PATCH `/learning-plans/{id}/steps/{stepId}` | `{expectedRevision, completed}` | Updated plan; no ability promotion |
 | POST `/learning-plans/{id}/steps/{stepId}/practice` | `{expectedRevision, url, summary}` | `201`, updated plan with private reference |
+| GET `/learning-plans/{id}/practice/{submissionId}/portfolio` | Owner plan and practice UUIDs | Private read-only draft fields for the specified reference |
 | DELETE `/learning-plans/{id}/practice/{submissionId}` | `{expectedRevision}` | Updated plan; also allowed after derived-content invalidation |
 | GET `/learning-progress` | None | Owner aggregate `{revision, data}` |
 | PATCH `/learning-progress/courses/{courseId}` | `{expectedRevision, completed}` | Updated whole-course progress aggregate |
@@ -53,7 +60,7 @@ Paths are under `/api/v1`. Public list responses are `{data, nextCursor, revisio
 | POST `/admin/courses/sources/{id}/status` | `{status: "active" or "revoked", reason}` | Audited source transition |
 | POST `/admin/courses` | Course draft | Created immutable version and revision |
 | PATCH `/admin/courses/{id}` | `{course, expectedRevision}` | New immutable draft; prior published version remains visible |
-| POST `/admin/courses/{id}/translations` | `{versionId, locale: "zh-TW", summary, practicePrompt, completionCriteria, reviewNote}` | Reviewed translation of the published version |
+| POST `/admin/courses/{id}/translations` | `{versionId, locale, summary, practicePrompt, completionCriteria, reviewNote}` | Reviewed `zh-TW` or `ja` translation of the published version |
 | POST `/admin/courses/{id}/translations/remove` | `{versionId, locale, reason}` | Audited removal |
 | POST `/admin/courses/{id}/transition` | `{expectedRevision, action, reason}` | Audited review/publication/retirement/revalidation |
 | GET `/admin/courses/link-checks` | Optional `cursor`, `hostCursor` | Bounded [course link observations](COURSE_LINKS_SETUP.md) and host waits |
@@ -68,13 +75,13 @@ A draft has `key, providerId, sourceId, title, url, summary, skills, prerequisit
 
 ### Reviewed course translations
 
-The **Course translations** section of `/admin/` stores reviewed Traditional Chinese text for RoleFoundry's editorial fields (migration `20261114330000`): the summary, the practice prompt and the completion criteria. Official course titles, provider names and URLs stay in the provider's language because they name the linked page.
+The **Course translations** section of `/admin/` stores reviewed Traditional Chinese and Japanese versions of RoleFoundry's summaries, practice prompts and completion criteria. Japanese review requires migration `20261206000000`. Official titles, provider names and URLs stay in the provider's language because they name the linked page.
 
 - A translation belongs to the **published** course version (`course_version_translations`). Saving with any other `versionId` returns 409. Publishing a new version hides it until someone reviews the new version, while a pending draft leaves the published translation in place.
 - Saves need a review note, which becomes the `course_audit` reason (`course.translated`). Removal needs its own reason (`course.translation_removed`). Neither bumps the course catalog revision, so translating never marks learning plans stale.
-- Public course JSON carries `translations["zh-TW"]`. `localizedCourseText` in `src/modules/learning/model.ts` uses it for zh-TW viewers, with `lang="zh-Hant"` and a note that it is a reviewed translation.
+- Public course JSON returns translations keyed by locale. Course discovery and interview warm-up use the reviewed notes for the viewer's language when available, with `lang="zh-Hant"` or `lang="ja"`. The public catalog can search either reviewed translation.
 
-Learning-plan steps keep the text snapshotted when the plan was built, and plan JSON adds the reviewed translation of the **exact** course version each step was planned from (migration `20261114360000`). A later course version's translation never rewrites an earlier plan. zh-TW viewers see the translated practice prompt, and the translated completion criteria for full-resource steps. Partial steps keep the planner's own wording. The planner's stored sentences (issues, notes, generated practice text) render through UI messages (`src/components/learning/planner-text.ts`), and `tests/unit/planner-text.test.ts` fails if the planner gains a sentence without a translation.
+Learning-plan steps keep the text snapshotted when the plan was built, and plan JSON adds the reviewed translation of the **exact** course version each step was planned from (migration `20261114360000`). A later course version's translation never rewrites an earlier plan. Viewers see the translated exercise prompt, with translated criteria on full-resource steps. Partial steps keep the planner's own wording. The planner's stored sentences (issues, notes, generated practice text) render through UI messages (`src/components/learning/planner-text.ts`), and `tests/unit/planner-text.test.ts` fails if the planner gains a sentence without a translation.
 
 ## Source policy and replacement boundaries
 

@@ -43,6 +43,16 @@ export const portableWarmupSchema = z
   })
   .strict();
 export type PortableWarmup = z.infer<typeof portableWarmupSchema>;
+export function warmupPracticeNotes(
+  fields: PortableWarmup["fields"],
+  translate: (key: string) => string,
+) {
+  return (Object.keys(warmupFieldLabels) as (keyof typeof warmupFieldLabels)[])
+    .filter((key) => fields[key].trim())
+    .map((key) => `${translate(warmupFieldLabels[key])}\n${fields[key].trim()}`)
+    .join("\n\n");
+}
+
 export function serializeWarmupDraft(value: PortableWarmup) {
   const result = JSON.stringify(portableWarmupSchema.parse(value), null, 2);
   if (new TextEncoder().encode(result).byteLength > warmupDraftMaxBytes)

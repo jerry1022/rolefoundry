@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { offlineReportFixture } from "../support/offline-report";
+import { offlineLessonReportFixture, offlineReportFixture } from "../support/offline-report";
 import { offlineInterviewReport } from "../../src/modules/interview/offline-report";
 const t = (key: string, vars?: Record<string, string | number>) =>
   key.replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? k));
@@ -55,4 +55,30 @@ it("keeps source content unchanged when section labels are localized and reports
   expect(text).toContain("中文：Your practice report");
   expect(text).toContain("具体例がある。");
   expect(text).toContain("No matching published DeepLearning.AI resource is available yet.");
+});
+
+it("exports the verified lesson and exercise, keeping the official Q&A outside the private practice task", () => {
+  const session = offlineLessonReportFixture();
+  const text = offlineInterviewReport(session, t)!;
+  const [plan, resources] = text.split("Resources for your gaps");
+  expect(plan).toContain("Study 7 min · Practice 23 min");
+  expect(plan).toContain("Recommended lesson · Adding structure to your evaluations");
+  expect(plan).toContain("Evaluate two versions of one agent step on five fixed cases.");
+  expect(plan).toContain(
+    "Keep the example and the observed result for each case in a short README.",
+  );
+  expect(plan).toContain("Practice with one concrete failure case.");
+  expect(resources).toContain(
+    "DeepLearning.AI course Q&A\nhttps://community.deeplearning.ai/c/short-course-q-a/evaluating-ai-agents/504",
+  );
+  expect(text).not.toContain(session.practice["0"].evidenceUrl);
+
+  session.report!.plan[0].lesson = "model-graded-evals";
+  const mismatched = offlineInterviewReport(session, t)!;
+  expect(mismatched).not.toContain("Recommended lesson");
+  expect(mismatched).toContain("Study 7 min · Practice 23 min");
+  expect(mismatched).toContain("Practice with one concrete failure case.");
+
+  session.report!.courses[0].url = "https://www.deeplearning.ai/courses/evaluating-ai-agents-other";
+  expect(offlineInterviewReport(session, t)).not.toContain("DeepLearning.AI course Q&A");
 });

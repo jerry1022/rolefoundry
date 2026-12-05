@@ -1,4 +1,5 @@
 import type { PublishedJob } from "./model";
+import { hasRecentSourceValidation } from "./source-checks";
 export interface PublicRolePreview {
   id: string;
   company: string;
@@ -6,7 +7,13 @@ export interface PublicRolePreview {
   summary: string;
   location: string | null;
   workplace: PublishedJob["workplace"];
-  source: { publisher: string; url: string };
+  source: {
+    publisher: string;
+    url: string;
+    lastValidatedAt: string | null;
+    recentlyVerified: boolean;
+    employerCheck?: PublishedJob["sources"][number]["employerCheck"];
+  };
   uncertain: boolean;
   zhTw: { title: string; summary: string } | null;
 }
@@ -15,8 +22,12 @@ const excerpt = (text: string) => {
   return points.slice(0, 360).join("") + (points.length > 360 ? "…" : "");
 };
 /** Landing payloads omit full requirements and resume-independent catalog details. */
-export function publicRolePreview(job: PublishedJob): PublicRolePreview {
+export function publicRolePreview(job: PublishedJob, now = Date.now()): PublicRolePreview {
   const source =
+    job.sources.find((s) => hasRecentSourceValidation([s], now)) ??
+    job.sources.find(
+      (s) => !s.isDemo && s.freshness === "current" && s.employerCheck?.status !== "not-listed",
+    ) ??
     job.sources.find((s) => !s.isDemo && s.freshness === "current") ??
     job.sources.find((s) => !s.isDemo) ??
     job.sources[0];
@@ -29,7 +40,20 @@ export function publicRolePreview(job: PublishedJob): PublicRolePreview {
     summary: excerpt(job.summary),
     location: job.location,
     workplace: job.workplace,
-    source: { publisher: source.publisher, url: source.url },
+    source: {
+      publisher: source.publisher,
+      url: source.url,
+      lastValidatedAt: source.lastValidatedAt ?? null,
+      recentlyVerified: hasRecentSourceValidation([source], now),
+      ...(source.employerCheck
+        ? {
+            employerCheck: {
+              status: source.employerCheck.status,
+              checkedAt: source.employerCheck.checkedAt,
+            },
+          }
+        : {}),
+    },
     uncertain: job.sources.some((s) => s.freshness === "uncertain"),
     zhTw: reviewed ? { title: translation.title, summary: excerpt(translation.summary) } : null,
   };

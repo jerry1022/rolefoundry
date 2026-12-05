@@ -1,15 +1,37 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
 import { localizedSkillName, skillLabel } from "@/modules/skills/model";
-import { courseQuerySchema, localizedCourseText } from "@/modules/learning/model";
+import {
+  courseQuerySchema,
+  courseTimeOptions,
+  localizedCourseText,
+} from "@/modules/learning/model";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
-import { courseFiltersFromSearch } from "@/modules/learning/course-links";
+import {
+  courseFilterKeys,
+  courseFiltersFromSearch,
+  courseJobLocationFromSearch,
+  courseJobLocationKey,
+  courseWorkSampleHref,
+  publicCoursePracticeHref,
+} from "@/modules/learning/course-links";
+import { courseWorkSample } from "@/modules/learning/course-work-samples";
+import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
+import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
+import { quickJobLocations } from "../jobs/location-shortcuts";
+import { CourseCareerTracks } from "./course-career-tracks";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
+const timeLabels = {
+  "practice-30": msg("Practice in 30 minutes"),
+  "course-120": msg("Full course in 2 hours"),
+  "course-360": msg("Full course in 6 hours"),
+};
 export function CourseCatalog({
   client,
   skills,
@@ -28,10 +50,13 @@ export function CourseCatalog({
   privateEnabled: boolean;
 }) {
   const { t, locale } = useI18n();
+  const locationOptionsId = useId();
   const epoch = useRef(0);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const [filterReady, setFilterReady] = useState(false),
     [invalidFilter, setInvalidFilter] = useState(false);
   const [search, setSearch] = useState("");
+  const [jobLocation, setJobLocation] = useState("");
   const [page, setPage] = useState<CoursePage | null>(null),
     [query, setQuery] = useState<CourseQuery>({}),
     [labels, setLabels] = useState<Record<string, string>>({}),
@@ -42,7 +67,7 @@ export function CourseCatalog({
     setQuery(next);
     setInvalidFilter(false);
     const url = new URL(window.location.href);
-    for (const key of ["q", "skill", "difficulty"] as const) {
+    for (const key of courseFilterKeys) {
       url.searchParams.delete(key);
       if (next[key]) url.searchParams.set(key, next[key]);
     }
@@ -58,6 +83,7 @@ export function CourseCatalog({
     setInvalidFilter(initial === null);
     setQuery(initial ?? {});
     setSearch(initial?.q ?? "");
+    setJobLocation(courseJobLocationFromSearch(window.location.search) ?? "");
     setFilterReady(true);
   }, []);
   useEffect(() => {
@@ -103,7 +129,17 @@ export function CourseCatalog({
   }, [skills, page?.dictionaryVersion, locale]);
   return (
     <section className="section-block">
-      <h2>{t("Reviewed course resources")}</h2>
+      <CourseCareerTracks
+        ready={filterReady}
+        onChoose={(next) => {
+          setSearch(next.q ?? "");
+          changeFilters(next);
+          resultsHeading.current?.focus();
+        }}
+      />
+      <h2 ref={resultsHeading} tabIndex={-1}>
+        {t("Reviewed course resources")}
+      </h2>
       <p className="muted">
         {t(
           "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.",
@@ -198,6 +234,27 @@ export function CourseCatalog({
             ))}
           </select>
         </label>
+        <label>
+          {t("Time available")}
+          <select
+            aria-label={t("Time available")}
+            className="text-input"
+            value={query.time || ""}
+            onChange={(event) =>
+              changeFilters({
+                ...query,
+                time: (event.target.value as CourseQuery["time"]) || undefined,
+              })
+            }
+          >
+            <option value="">{t("Any duration")}</option>
+            {courseTimeOptions.map((value) => (
+              <option key={value} value={value}>
+                {t(timeLabels[value])}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {error && (
         <div className="notice" role="alert">
@@ -208,6 +265,49 @@ export function CourseCatalog({
         </div>
       )}
       {loading && <p role="status">{t("Loading course resources…")}</p>}
+      {(query.skill ||
+        page?.data.some(
+          (course) =>
+            !course.source.isDemo &&
+            course.availability === "available" &&
+            course.skills.length > 0,
+        )) && (
+        <div className="learning-filter-row learning-actions course-job-search">
+          <label>
+            {t("Location for job links")}
+            <input
+              type="text"
+              className="text-input"
+              list={locationOptionsId}
+              maxLength={200}
+              value={jobLocation}
+              onChange={(event) => {
+                setJobLocation(event.target.value);
+                const url = new URL(window.location.href);
+                if (url.searchParams.has(courseJobLocationKey)) {
+                  url.searchParams.delete(courseJobLocationKey);
+                  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+                }
+              }}
+              placeholder={t("City or region")}
+            />
+          </label>
+          <datalist id={locationOptionsId}>
+            {quickJobLocations.map((location) => (
+              <option key={location} value={location} label={t(location)} />
+            ))}
+          </datalist>
+          {query.skill && (
+            <Link
+              className="button secondary"
+              href={requiredSkillJobsHref(query.skill, jobLocation)}
+              prefetch={false}
+            >
+              {t("Find roles requiring {skill}", { skill: skillLabel(query.skill, labels) })}
+            </Link>
+          )}
+        </div>
+      )}
       {!loading && page && !page.data.length && (
         <p className="panel">
           {t(
@@ -220,6 +320,15 @@ export function CourseCatalog({
           const completed =
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
+          const reviewed = isReviewedDeepLearningCourse(course);
+          const workSample = courseWorkSample(course);
+          const practiceHref = publicCoursePracticeHref(course, jobLocation);
+          const lessonId = reviewed
+            ? course.skills
+                .map((skill) => matchingCourseLesson(course.url, skill))
+                .find((lesson) => lesson !== undefined)
+            : undefined;
+          const lesson = lessonId ? courseLessons[lessonId] : undefined;
           return (
             <article className="panel learning-card" key={course.id}>
               <p className="mini-label">
@@ -251,12 +360,31 @@ export function CourseCatalog({
                 })}{" "}
                 {course.durationNote}
               </p>
+              {lesson && (
+                <p>
+                  {t("Recommended lesson")} · <span lang="en">{lesson.title}</span> ·{" "}
+                  {t("{minutes} minutes", { minutes: lesson.minutes })}
+                </p>
+              )}
               <div className="tags">
-                {course.skills.map((skill) => (
-                  <span className="skill-tag" key={skill}>
-                    {skillLabel(skill, labels)}
-                  </span>
-                ))}
+                {course.skills.map((skill) => {
+                  const label = skillLabel(skill, labels);
+                  return !course.source.isDemo && course.availability === "available" ? (
+                    <Link
+                      className="skill-tag text-link"
+                      key={skill}
+                      href={requiredSkillJobsHref(skill, jobLocation)}
+                      aria-label={t("Find roles requiring {skill}", { skill: label })}
+                      prefetch={false}
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    <span className="skill-tag" key={skill}>
+                      {label}
+                    </span>
+                  );
+                })}
               </div>
               <p>
                 {t("Prerequisite skills: {skills}. Required foundation resources: {count}.", {
@@ -278,6 +406,22 @@ export function CourseCatalog({
                 )}
               </details>
               <div className="learning-actions">
+                {reviewed && (
+                  <Link className="button primary" href={practiceHref} prefetch={false}>
+                    {t("Practice with this course")}
+                    <span className="sr-only"> · {course.title}</span>
+                  </Link>
+                )}
+                {workSample && (
+                  <Link
+                    className="button secondary"
+                    href={courseWorkSampleHref(practiceHref)}
+                    prefetch={false}
+                  >
+                    {t("Build an interview work sample")}
+                    <span className="sr-only"> · {course.title}</span>
+                  </Link>
+                )}
                 <a
                   className="button secondary"
                   href={course.url}

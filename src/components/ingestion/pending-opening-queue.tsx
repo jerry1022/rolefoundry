@@ -1,0 +1,349 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { msg, useI18n } from "@/lib/i18n";
+import { ApplicationError } from "@/modules/platform/errors";
+import { localizedSkillName, skillLabel } from "@/modules/skills/model";
+import type { ImportAdminClient } from "@/modules/ingestion/ports";
+import {
+  pendingOpeningOrders,
+  type ImportReview,
+  type ImportSetting,
+  type PendingOpeningsPage,
+  type PendingOpeningsQuery,
+} from "@/modules/ingestion/model";
+import { ImportReviewPanel } from "./review-panel";
+import { LocationShortcuts } from "../jobs/location-shortcuts";
+
+const orderLabels = {
+  newest: msg("Newest observations first"),
+  ready: msg("Unflagged openings first"),
+  oldest: msg("Oldest observations first"),
+};
+
+export function PendingOpeningQueue({
+  client,
+  sources,
+  onChanged,
+  onDenied,
+}: {
+  client: ImportAdminClient;
+  sources: ImportSetting[];
+  onChanged: () => Promise<void>;
+  onDenied: () => void;
+}) {
+  const { t, fmt, locale } = useI18n();
+  const [source, setSource] = useState("");
+  const [location, setLocation] = useState("");
+  const [clearOnly, setClearOnly] = useState(false);
+  const [order, setOrder] = useState<(typeof pendingOpeningOrders)[number]>("newest");
+  const [page, setPage] = useState<PendingOpeningsPage | null>(null);
+  const [applied, setApplied] = useState<PendingOpeningsQuery>({ location: "" });
+  const [review, setReview] = useState<ImportReview | null>(null);
+  const [nextPosition, setNextPosition] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const reviewRegion = useRef<HTMLDivElement>(null);
+  const lock = useRef(false);
+  const searchEpoch = useRef(0);
+  const currentSearch = searchEpoch.current;
+  const filteredSkill = page?.facets?.skills.find((facet) => facet.id === applied.skill);
+
+  useEffect(() => {
+    if (review) reviewRegion.current?.focus();
+  }, [review]);
+
+  async function perform(action: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (error) {
+      setError(
+        error instanceof ApplicationError ? error.message : msg("Unable to load pending openings."),
+      );
+      if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function openReview(id: string) {
+    setReview(await client.review(id));
+    setNextPosition(null);
+  }
+
+  function findOpenings(query: PendingOpeningsQuery) {
+    return perform(async () => {
+      searchEpoch.current++;
+      setNextPosition(null);
+      setPage(await client.pendingOpenings(query));
+      setApplied(query);
+    });
+  }
+
+  function searchLocation(value: string) {
+    void findOpenings({
+      source: source || undefined,
+      location: value.trim(),
+      clearOnly: clearOnly ? "true" : undefined,
+      skill: applied.skill,
+      order,
+    });
+  }
+
+  async function openNext() {
+    if (!page || nextPosition === null) return;
+    const next = page.data[nextPosition];
+    if (next) {
+      await openReview(next.id);
+      return;
+    }
+    if (!page.nextCursor) return;
+    const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
+    const seen = new Set(page.data.map((item) => item.id));
+    const remaining = loaded.data.filter((item) => !seen.has(item.id));
+    setPage({ ...loaded, facets: page.facets, data: [...page.data, ...remaining] });
+    if (remaining[0]) await openReview(remaining[0].id);
+  }
+
+  return (
+    <section className="panel section-block" aria-label={t("Pending new openings")}>
+      <h3>{t("Pending new openings")}</h3>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          searchLocation(location);
+        }}
+      >
+        <fieldset className="profile-form-fields" disabled={busy}>
+          <label>
+            {t("Authorized source")}
+            <select
+              className="text-input"
+              aria-label={t("Authorized source")}
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <option value="">{t("All job sources")}</option>
+              {sources
+                .filter((item) => item.kind === "jobs" && item.sourceStatus === "active")
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            {t("Posted location")}
+            <input
+              type="search"
+              className="text-input"
+              aria-label={t("Posted location")}
+              value={location}
+              maxLength={120}
+              onChange={(event) => setLocation(event.target.value)}
+            />
+          </label>
+          <LocationShortcuts
+            active={applied.location}
+            onChoose={(region) => {
+              setLocation(region);
+              searchLocation(region);
+            }}
+          />
+          <label>
+            <input
+              type="checkbox"
+              checked={clearOnly}
+              onChange={(event) => setClearOnly(event.target.checked)}
+            />
+            {t("Exclude blocking issues and possible duplicates")}
+          </label>
+          <label>
+            {t("Review order")}
+            <select
+              className="text-input"
+              aria-label={t("Review order")}
+              value={order}
+              onChange={(event) => {
+                const value = event.target.value;
+                const next = pendingOpeningOrders.find((item) => item === value);
+                if (next) setOrder(next);
+              }}
+            >
+              {pendingOpeningOrders.map((item) => (
+                <option key={item} value={item}>
+                  {t(orderLabels[item])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="button secondary" type="submit">
+            {t("Find pending openings")}
+          </button>
+        </fieldset>
+      </form>
+      {error && (
+        <p role="alert" className="notice">
+          {t(error)}
+        </p>
+      )}
+      {page?.facets && (
+        <div className="section-block">
+          <p role="status">
+            {t("{clear} of {total} openings have no blocking issues or duplicate flags.", {
+              clear: fmt.number(page.facets.clear),
+              total: fmt.number(page.facets.total),
+            })}
+          </p>
+          {!!(page.facets.locations.length || page.facets.skills.length) && (
+            <details>
+              <summary>{t("Narrow by posted location or required skill")}</summary>
+              {!!page.facets.locations.length && (
+                <div className="button-row" role="group" aria-label={t("Posted locations")}>
+                  {page.facets.locations.map((facet) => (
+                    <button
+                      key={facet.location}
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      aria-pressed={applied.location === facet.location}
+                      onClick={() => {
+                        setLocation(facet.location);
+                        void findOpenings({ ...applied, location: facet.location });
+                      }}
+                    >
+                      {facet.location} · {fmt.number(facet.count)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!!page.facets.skills.length && (
+                <div className="button-row" role="group" aria-label={t("Required skills")}>
+                  {page.facets.skills.map((facet) => (
+                    <button
+                      key={facet.id}
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      aria-pressed={applied.skill === facet.id}
+                      onClick={() => void findOpenings({ ...applied, skill: facet.id })}
+                    >
+                      {localizedSkillName(facet, locale)} · {fmt.number(facet.count)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </details>
+          )}
+        </div>
+      )}
+      {applied.skill && (
+        <button
+          type="button"
+          className="button secondary"
+          disabled={busy}
+          onClick={() => void findOpenings({ ...applied, skill: undefined })}
+        >
+          {t("Clear skill filter for {skill}", {
+            skill: filteredSkill
+              ? localizedSkillName(filteredSkill, locale)
+              : skillLabel(applied.skill),
+          })}
+        </button>
+      )}
+      {page?.data.length === 0 && <p role="status">{t("No pending openings in these results.")}</p>}
+      {!!page?.data.length && (
+        <ul>
+          {page.data.map((item) => (
+            <li key={item.id} className="section-block">
+              <strong>{item.title || item.externalId}</strong>
+              <p>
+                {item.sourceName} · {item.location || t("Unknown / not supplied")} ·{" "}
+                {fmt.date(item.observedAt)}
+              </p>
+              {item.blocking && <p>{t("Needs metadata correction")}</p>}
+              {item.duplicate && <p>{t("Potential duplicate")}</p>}
+              <div className="button-row">
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => void perform(() => openReview(item.id))}
+                >
+                  {t("Review opening")}
+                </button>
+                {item.sourceUrl && (
+                  <a
+                    href={item.sourceUrl}
+                    className="text-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Open original source")}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {page?.nextCursor && (
+        <button
+          className="button secondary"
+          disabled={busy}
+          onClick={() =>
+            void perform(async () => {
+              const next = await client.pendingOpenings({ ...applied, cursor: page.nextCursor! });
+              setPage({ ...next, facets: page.facets, data: [...page.data, ...next.data] });
+            })
+          }
+        >
+          {t("Load more pending openings")}
+        </button>
+      )}
+      {review && (
+        <div ref={reviewRegion} tabIndex={-1}>
+          <ImportReviewPanel
+            key={review.id}
+            initial={review}
+            client={client}
+            onNext={
+              nextPosition !== null && (page?.data[nextPosition] || page?.nextCursor)
+                ? () => void perform(openNext)
+                : undefined
+            }
+            nextBusy={busy}
+            onChanged={async () => {
+              let refreshStats: Promise<void> | undefined;
+              if (searchEpoch.current === currentSearch) {
+                const position = page?.data.findIndex((item) => item.id === review.id) ?? -1;
+                setNextPosition(position >= 0 ? position : null);
+                setPage((current) =>
+                  current
+                    ? {
+                        ...current,
+                        facets: null,
+                        data: current.data.filter((item) => item.id !== review.id),
+                      }
+                    : current,
+                );
+                refreshStats = client.pendingOpenings(applied).then(({ facets }) => {
+                  if (searchEpoch.current !== currentSearch) return;
+                  setPage((current) => (current ? { ...current, facets } : current));
+                });
+              }
+              await Promise.all([onChanged(), refreshStats]);
+            }}
+            onDenied={onDenied}
+          />
+        </div>
+      )}
+    </section>
+  );
+}

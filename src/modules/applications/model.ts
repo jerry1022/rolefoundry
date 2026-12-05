@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicEmployerCheckSchema } from "../jobs/employer-posting";
 export const applicationStages = ["Saved", "Applied", "Interview", "Offer", "Closed"] as const;
 export const stageSchema = z.enum(applicationStages);
 export const uuid = z.uuid().transform((value) => value.toLowerCase());
@@ -10,7 +11,41 @@ const text = (maximum: number) =>
     .refine((value) => value.length <= maximum)
     .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value));
 const timestamp = z.iso.datetime({ offset: true });
+export const applicationSearchSchema = z
+  .object({
+    q: text(200)
+      .transform((value) => value.normalize("NFKC").trim().replace(/\s+/gu, " "))
+      .pipe(z.string().max(200))
+      .optional(),
+    stage: stageSchema.optional(),
+  })
+  .strict();
+export type ApplicationSearch = z.infer<typeof applicationSearchSchema>;
 export const trackSchema = z.object({ jobId: uuid }).strict();
+export const trackShortlistSchema = z
+  .object({
+    jobIds: z
+      .array(uuid)
+      .min(2)
+      .max(3)
+      .refine((ids) => new Set(ids).size === ids.length),
+  })
+  .strict();
+export const trackedShortlistSchema = z
+  .array(
+    z.discriminatedUnion("state", [
+      z.object({
+        jobId: uuid,
+        state: z.literal("tracked"),
+        applicationId: uuid,
+        stage: stageSchema,
+      }),
+      z.object({ jobId: uuid, state: z.enum(["unavailable", "limit", "retry"]) }),
+    ]),
+  )
+  .min(2)
+  .max(3);
+export type TrackedShortlist = z.infer<typeof trackedShortlistSchema>;
 export const externalUrlSchema = z
   .string()
   .trim()
@@ -48,6 +83,7 @@ export const editSchema = z
     note: text(4000),
     resumeVersionId: uuid.nullable(),
     confirmationReference: text(300).nullable(),
+    workSampleUrl: externalUrlSchema.nullable().optional(),
   })
   .strict();
 export const expectedSchema = z.object({ expectedRevision: revisionSchema }).strict();
@@ -70,6 +106,7 @@ export const sourceSchema = z.object({
   isDemo: z.boolean(),
   available: z.boolean(),
   freshness: z.enum(["current", "uncertain", "closed"]),
+  employerCheck: publicEmployerCheckSchema.optional(),
 });
 export const resumeReferenceSchema = z.object({
   id: uuid,
@@ -85,6 +122,26 @@ export const followUpRecordSchema = z.object({
   completed: z.boolean(),
   createdAt: timestamp,
 });
+const studyBudgetSchema = z.union([z.literal(30), z.literal(60), z.literal(90)]);
+const studyExerciseKeySchema = z
+  .string()
+  .regex(/^[0-9a-f-]{36}:[0-9]{1,3}:(?:[0-9a-f-]{36}|practice):[a-z0-9-]{1,40}$/);
+const applicationStudySchema = z.object({
+  budgetMinutes: studyBudgetSchema,
+  completedExercises: z.array(studyExerciseKeySchema).max(50),
+});
+export type ApplicationStudy = z.infer<typeof applicationStudySchema>;
+export const applicationStudyUpdateSchema = z.union([
+  z.object({ budgetMinutes: studyBudgetSchema }).strict(),
+  z.object({ exerciseKey: studyExerciseKeySchema, completed: z.boolean() }).strict(),
+]);
+export type ApplicationStudyUpdate = z.infer<typeof applicationStudyUpdateSchema>;
+
+const applicationInterviewLinksSchema = z.object({
+  inProgressId: uuid.nullable(),
+  reportId: uuid.nullable(),
+});
+export type ApplicationInterviewLinks = z.infer<typeof applicationInterviewLinksSchema>;
 export const applicationSchema = z
   .object({
     id: uuid,
@@ -102,6 +159,9 @@ export const applicationSchema = z
     stage: stageSchema,
     note: z.string(),
     confirmationReference: z.string().nullable(),
+    workSampleUrl: externalUrlSchema.nullable().default(null),
+    interviewLinks: applicationInterviewLinksSchema.optional(),
+    studyProgress: applicationStudySchema.optional(),
     resume: resumeReferenceSchema.nullable(),
     followUps: z.array(followUpRecordSchema).max(50),
     createdAt: timestamp,

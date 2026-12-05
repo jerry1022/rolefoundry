@@ -2,15 +2,22 @@
 import { useId, useState } from "react";
 import { localizedSkillName, type SkillEntry } from "@/modules/skills/model";
 import {
+  evidenceContextLimit,
   publicEvidenceSchema,
   type CapabilityEvidence,
   type PublicEvidenceInput,
 } from "@/modules/profile/model";
+import { practiceFileWarmup } from "@/modules/outcomes/portable-review";
+import { warmupPracticeNotes } from "@/modules/outcomes/portable-warmup";
+import { WarmupDraftImport } from "../outcomes/warmup-draft-import";
 import { useDraftFields } from "../ui/use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
 
 export function EvidenceForm({
   initial,
+  ownerId,
+  startPortfolio = false,
+  draft,
   busy,
   onSave,
   onCancel,
@@ -18,6 +25,9 @@ export function EvidenceForm({
   onDirtyChange,
 }: {
   initial?: CapabilityEvidence;
+  ownerId?: string;
+  startPortfolio?: boolean;
+  draft?: Extract<PublicEvidenceInput, { source: "portfolio-reference" }>;
   onDirtyChange?: (dirty: boolean) => void;
   skillOptions: SkillEntry[];
   busy: boolean;
@@ -28,18 +38,22 @@ export function EvidenceForm({
   const formId = useId();
   const [fields, edit] = useDraftFields(
     {
-      source: (initial?.source as "self-report" | "portfolio-reference") || "self-report",
-      label: initial?.label || "",
-      context: initial?.context || "",
-      date: (initial?.observedAt || new Date().toISOString()).slice(0, 10),
-      skills: initial?.canonicalSkills || initial?.skills || [],
+      source:
+        (initial?.source as "self-report" | "portfolio-reference") ??
+        draft?.source ??
+        (startPortfolio ? "portfolio-reference" : "self-report"),
+      label: initial?.label ?? draft?.label ?? "",
+      context: initial?.context ?? draft?.context ?? "",
+      date: (initial?.observedAt ?? draft?.observedAt ?? new Date().toISOString()).slice(0, 10),
+      skills: initial?.canonicalSkills ?? initial?.skills ?? draft?.skills ?? [],
       level: initial?.claimedLevel ?? 1,
-      url: initial?.url || "",
+      url: initial?.url ?? draft?.url ?? "",
     },
     onDirtyChange,
   );
   const { source, label, context, date, skills, level, url } = fields;
   const [error, setError] = useState("");
+  const contextTooLong = context.trim().length > evidenceContextLimit;
   return (
     <section className="panel">
       <h2>{initial ? t("Revise evidence") : t("Add a claim or reference")}</h2>
@@ -107,11 +121,37 @@ export function EvidenceForm({
             <textarea
               id={`${formId}-context`}
               className="text-input"
-              maxLength={2000}
+              maxLength={evidenceContextLimit}
+              aria-invalid={contextTooLong || undefined}
+              aria-describedby={contextTooLong ? `${formId}-context-limit` : undefined}
               value={context}
               onChange={(e) => edit({ context: e.target.value })}
             />
+            {contextTooLong && (
+              <p id={`${formId}-context-limit`} role="alert">
+                {t("Shorten the context to {limit} characters before saving.", {
+                  limit: evidenceContextLimit,
+                })}
+              </p>
+            )}
           </div>
+          {ownerId && !initial && source === "portfolio-reference" && (
+            <WarmupDraftImport
+              ownerId={ownerId}
+              busy={busy}
+              onApply={(file, expectedOwner) => {
+                if (busy || expectedOwner !== ownerId) return false;
+                const notes = warmupPracticeNotes(practiceFileWarmup(file).fields, t);
+                if (!notes) {
+                  setError(msg("This warm-up file has no written notes to import."));
+                  return false;
+                }
+                edit({ context: [context.trim(), notes].filter(Boolean).join("\n\n") });
+                setError("");
+                return true;
+              }}
+            />
+          )}
           <div className="profile-field">
             <label htmlFor={`${formId}-date`}> {t("Observation date")}</label>
             <input
@@ -175,7 +215,7 @@ export function EvidenceForm({
           )}
           {error && <p role="alert">{t(error)}</p>}
           <div className="button-row">
-            <button className="button primary" type="submit">
+            <button className="button primary" type="submit" disabled={contextTooLong}>
               {initial ? t("Save evidence version") : t("Add evidence")}
             </button>
             <button className="button secondary" type="button" onClick={onCancel}>

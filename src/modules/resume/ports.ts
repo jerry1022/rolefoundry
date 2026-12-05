@@ -19,6 +19,7 @@ import type {
   ResumeTaskReference,
   ResumeDownloadAuthority,
   ResumeDeletion,
+  ResumePortfolio,
 } from "./model";
 export interface ResumeParser {
   parse(bytes: Uint8Array, mediaType: ResumeMedia, signal: AbortSignal): Promise<ExtractedResume>;
@@ -116,6 +117,7 @@ export interface ResumeClient extends Pick<
   | "remove"
 > {
   upload(id: string, token: string, file: File): Promise<ResumeDocument>;
+  portfolio(id: string, evidenceId: string, includeProjectLink?: boolean): Promise<ResumePortfolio>;
   /** Requests an order proposal, optionally with AI wording suggestions. */
   revise(
     id: string,
@@ -123,6 +125,7 @@ export interface ResumeClient extends Pick<
     key: string,
   ): Promise<ResumeTaskReply>;
   download(exportId: string): Promise<{ bytes: Uint8Array; filename: string }>;
+  downloadDocx(versionId: string): Promise<{ bytes: Uint8Array; filename: string }>;
 }
 /** Service-only cleanup deliberately survives deletion of the source owner. */
 export interface ResumeCleanupRepository {

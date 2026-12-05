@@ -4,15 +4,22 @@ import { useEffect, useState } from "react";
 import type { BookmarkPage } from "@/modules/jobs/model";
 import type { BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { widerJobSearch } from "@/modules/jobs/search-recovery";
+import { EmployerCheckStatus } from "./employer-check-status";
 import { msg, useI18n } from "@/lib/i18n";
 export function BookmarksPanel({
   client,
   onOpen,
   onChange,
+  comparisonIds,
+  onCompare,
 }: {
   client: BookmarkClient;
   onOpen: (id: string) => Promise<void>;
-  onChange: () => void;
+  onChange: (removedId: string) => void;
+  comparisonIds: readonly string[];
+  onCompare: (id: string, title: string) => void;
 }) {
   const { t } = useI18n();
   const [page, setPage] = useState<BookmarkPage | null>(null),
@@ -44,8 +51,12 @@ export function BookmarksPanel({
     setError("");
     try {
       await client.remove(id);
+      setPage(
+        (current) =>
+          current && { ...current, data: current.data.filter((job) => job.jobId !== id) },
+      );
+      onChange(id);
       setPage(await client.list({ limit: 20 }));
-      onChange();
     } catch (error) {
       failed(error);
     } finally {
@@ -82,6 +93,11 @@ export function BookmarksPanel({
         </div>
       )}
       {!error && !page && <p role="status">{t("Loading saved roles…")}</p>}
+      {page?.data.some((job) => job.available && job.employerCheck?.status !== "not-listed") && (
+        <p className="muted">
+          {t("Select two or three roles to find skills they share and courses to practice them.")}
+        </p>
+      )}
       {page && !page.data.length && (
         <div className="panel">
           <h3>{t("No saved roles yet")}</h3>
@@ -98,6 +114,21 @@ export function BookmarksPanel({
                 ? t("Available in the catalog")
                 : t("Retired or unavailable; saved snapshot retained")}
             </p>
+            {bookmark.employerCheck && <EmployerCheckStatus check={bookmark.employerCheck} />}
+            {bookmark.available && bookmark.employerCheck?.status !== "not-listed" && (
+              <label className="catalog-compare-toggle">
+                <input
+                  type="checkbox"
+                  checked={comparisonIds.includes(bookmark.jobId)}
+                  disabled={
+                    busy || (comparisonIds.length >= 3 && !comparisonIds.includes(bookmark.jobId))
+                  }
+                  onChange={() => onCompare(bookmark.jobId, bookmark.title)}
+                  aria-label={t("Compare {title}", { title: bookmark.title })}
+                />
+                {t("Add to comparison")}
+              </label>
+            )}
             <div className="button-row">
               {bookmark.available && (
                 <button
@@ -115,6 +146,15 @@ export function BookmarksPanel({
                   href={`/applications/?job=${bookmark.jobId}`}
                 >
                   {t("Prepare a tracking record")}
+                </Link>
+              )}
+              {(!bookmark.available || bookmark.employerCheck?.status === "not-listed") && (
+                <Link
+                  className="button secondary"
+                  prefetch={false}
+                  href={jobSearchHref(widerJobSearch())}
+                >
+                  {t("Browse verified roles")}
                 </Link>
               )}
               <a

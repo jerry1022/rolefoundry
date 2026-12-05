@@ -1,0 +1,260 @@
+import type { PublishedJob } from "../jobs/model";
+import type { CoursePage, LearningCourse } from "./model";
+import type { CourseCatalog } from "./ports";
+import { dataAnalyticsCourse } from "./course-lessons";
+
+export type RoleSkillTopic = {
+  skill: string;
+  requirementIndex: number;
+};
+
+const requirementCourseTopics = [
+  {
+    key: "llm-regression-testing",
+    pattern:
+      /\b(?:llm (?:regression test(?:s|ing)?|evals? in ci)|model[- ]graded eval(?:s|uation)?|ci for llms?)\b|LLM\s*(?:回歸測試|回帰テスト)/i,
+    query: "Automated Testing for LLMOps",
+    path: "/courses/automated-testing-llmops",
+    lessonSkill: "evaluation",
+  },
+  {
+    key: "rag-evaluation",
+    pattern:
+      /\b(?:rag (?:evaluation|evals?|grounding)|(?:evaluate|evaluating|benchmark|benchmarking) rag|retrieval evaluation)\b|RAG\s*(?:評估|評測|評価)/i,
+    query: "Building and Evaluating Advanced RAG",
+    path: "/courses/building-evaluating-advanced-rag",
+    lessonSkill: "rag",
+  },
+  {
+    key: "embedding-models",
+    pattern:
+      /\b(?:embedding models?|(?:text|sentence|vector) embeddings|embedding[- ]based retrieval|dual[- ]encoders?)\b|(?:嵌入模型|向量嵌入|埋め込みモデル)/i,
+    query: "Embedding Models",
+    path: "/courses/embedding-models-from-architecture-to-implementation",
+    lessonSkill: "rag",
+  },
+  {
+    key: "pytorch",
+    pattern: /\bpytorch\b/i,
+    query: "PyTorch for Deep Learning",
+    path: "/specializations/pytorch-for-deep-learning-professional-certificate",
+  },
+  {
+    key: "vllm",
+    pattern: /\bvllm\b/i,
+    query: "vLLM",
+    path: "/courses/fast-and-efficient-llm-inference-with-vllm",
+  },
+  {
+    key: "multimodal-pipelines",
+    pattern: /\bmultimodal data pipelines?\b/i,
+    query: "Building Multimodal Data Pipelines",
+    path: "/courses/building-multimodal-data-pipelines",
+  },
+  {
+    key: "data-engineering",
+    pattern: /\b(?:data engineering|data pipelines?|etl|elt)\b/i,
+    query: "Data Engineering",
+    path: "/specializations/data-engineering",
+  },
+  {
+    key: "nemo-agents",
+    pattern: /\b(?:nemo agent toolkit|agent observability|agent reliability)\b/i,
+    query: "NeMo Agent Toolkit",
+    path: "/courses/nvidia-nat-making-agents-reliable",
+  },
+  {
+    key: "voice-agents",
+    pattern:
+      /\b(?:voice ai|voice agents?|speech recognition|speech processing|text[- ]to[- ]speech|speech[- ]to[- ]text|real[- ]time audio|tts|stt)\b/i,
+    query: "Building Live Voice Agents",
+    path: "/courses/building-live-voice-agents-with-googles-adk",
+    lessonSkill: "agents",
+  },
+  {
+    key: "agent-memory",
+    pattern: /\b(?:agent memory|memory[- ]aware agents?|cross[- ]session memory)\b/i,
+    query: "Building Memory-Aware Agents",
+    path: "/courses/agent-memory-building-memory-aware-agents",
+  },
+  {
+    key: "agent-evaluation",
+    pattern:
+      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?)\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
+    query: "Evaluating AI Agents",
+    path: "/courses/evaluating-ai-agents",
+    lessonSkill: "evaluation",
+  },
+  {
+    key: "production-ml-monitoring",
+    pattern:
+      /\b(?:(?:data|concept|model|feature|prediction) drift|(?:ml|machine learning) (?:models? )?monitoring|monitor(?:s|ed|ing)? (?:deployed |production )?(?:ml|machine learning) models?)\b|(?:資料|数据|概念|模型)(?:漂移|偏移)|(?:データ|概念|モデル)ドリフト/i,
+    query: "Machine Learning in Production",
+    path: "/courses/machine-learning-in-production",
+  },
+  {
+    key: "advanced-retrieval",
+    pattern:
+      /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|semantic search|hybrid search|dense retrieval|vector search)\b/i,
+    query: "Advanced Retrieval for AI with Chroma",
+    path: "/courses/advanced-retrieval-for-ai",
+    lessonSkill: "rag",
+  },
+  {
+    key: "sql-analytics",
+    pattern:
+      /(?:\bSQL\s+(?:joins?|aggregation|reporting|validation|for (?:analytics|reporting))\b|\b(?:report(?:s|ing)?|analyt(?:ics|ical)|metrics?)\s+(?:with|using|in) SQL\b|SQL\s*(?:查詢|報表|聚合|結合|集計|分析|クエリ))/i,
+    query: dataAnalyticsCourse.title,
+    path: dataAnalyticsCourse.path,
+  },
+] as const;
+type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
+type RoleRequirement = PublishedJob["requirements"][number];
+
+function matchesRequirement(requirement: RoleRequirement, topic: RequirementCourseTopic) {
+  const text = requirement.text.normalize("NFKC");
+  return topic.pattern.test(
+    topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
+  );
+}
+
+export function requirementCourseMatches(requirements: PublishedJob["requirements"]) {
+  const matches: { topic: RequirementCourseTopic; requirementIndex: number }[] = [];
+  const priority = { mandatory: 0, preferred: 1 };
+  const ordered = [...requirements.entries()].sort(
+    ([, first], [, second]) => priority[first.priority] - priority[second.priority],
+  );
+  for (const [requirementIndex, requirement] of ordered) {
+    for (const topic of requirementCourseTopics) {
+      if (
+        !matchesRequirement(requirement, topic) ||
+        matches.some((entry) => entry.topic.key === topic.key)
+      )
+        continue;
+      matches.push({ topic, requirementIndex });
+      if (matches.length === 3) return matches;
+    }
+  }
+  return matches;
+}
+
+export function roleSkillTopics(requirements: PublishedJob["requirements"]): RoleSkillTopic[] {
+  const topics = new Map<string, RoleSkillTopic>();
+  for (const [requirementIndex, requirement] of requirements.entries()) {
+    if (requirement.priority !== "mandatory") continue;
+    for (const skill of requirement.skills) {
+      if (!topics.has(skill)) topics.set(skill, { skill, requirementIndex });
+      if (topics.size === 3) return [...topics.values()];
+    }
+  }
+  return [...topics.values()];
+}
+
+const officialCourseHosts = new Set([
+  "www.deeplearning.ai",
+  "deeplearning.ai",
+  "learn.deeplearning.ai",
+]);
+export function isReviewedDeepLearningCourse(course: LearningCourse) {
+  const url = new URL(course.url);
+  return (
+    course.providerId === "deeplearning-ai" &&
+    !course.source.isDemo &&
+    course.availability === "available" &&
+    url.protocol === "https:" &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    officialCourseHosts.has(url.hostname)
+  );
+}
+
+export function courseMatchesRequirement(
+  course: LearningCourse,
+  requirement: RoleRequirement,
+  key: string,
+) {
+  const topic = requirementCourseTopics.find((entry) => entry.key === key);
+  return !!topic && matchesRequirement(requirement, topic) && matchesTopicCourse(course, topic);
+}
+
+export function requirementCourseTeachingSkill(key: string) {
+  const topic = requirementCourseTopics.find((entry) => entry.key === key);
+  return topic && "lessonSkill" in topic ? topic.lessonSkill : undefined;
+}
+
+function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopic) {
+  if (!isReviewedDeepLearningCourse(course)) return false;
+  const url = new URL(course.url);
+  return (
+    url.hostname === "www.deeplearning.ai" &&
+    !url.search &&
+    !url.hash &&
+    url.pathname.replace(/\/$/, "") === topic.path
+  );
+}
+
+export async function loadRequirementCourses(
+  catalog: Pick<CourseCatalog, "list">,
+  matches: ReturnType<typeof requirementCourseMatches>,
+  signal: AbortSignal,
+) {
+  return Promise.all(
+    matches.map(async ({ topic, requirementIndex }) => {
+      try {
+        const page = await catalog.list({ q: topic.query }, signal);
+        const course = page.data.find((entry) => matchesTopicCourse(entry, topic));
+        return { key: topic.key, requirementIndex, course };
+      } catch {
+        return { key: topic.key, requirementIndex, course: undefined };
+      }
+    }),
+  );
+}
+
+export const studyCoursePreviewLimit = 20;
+
+export async function roleCourses(
+  courses: Pick<CourseCatalog, "list">,
+  skill: string,
+  signal: AbortSignal,
+  limit = 2,
+) {
+  const resources = new Map<string, LearningCourse>();
+  let cursor: string | undefined;
+  for (let pageIndex = 0; pageIndex < 2; pageIndex++) {
+    let page: CoursePage;
+    try {
+      signal.throwIfAborted();
+      page = await courses.list({ skill, ...(cursor ? { cursor } : {}) }, signal);
+    } catch (error) {
+      if (!resources.size) throw error;
+      break;
+    }
+    for (const course of page.data) {
+      if (course.skills.includes(skill) && isReviewedDeepLearningCourse(course))
+        resources.set(course.id, course);
+      if (resources.size === limit) return [...resources.values()];
+    }
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return [...resources.values()];
+}
+
+export async function loadRoleCourses(
+  catalog: Pick<CourseCatalog, "list">,
+  topics: readonly { skill: string }[],
+  signal: AbortSignal,
+  limit = 2,
+) {
+  return Promise.all(
+    topics.map(async ({ skill }) => {
+      try {
+        return { skill, courses: await roleCourses(catalog, skill, signal, limit), failed: false };
+      } catch {
+        return { skill, courses: [], failed: true };
+      }
+    }),
+  );
+}

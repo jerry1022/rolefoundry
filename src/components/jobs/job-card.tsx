@@ -3,6 +3,7 @@ import Link from "next/link";
 import { localizedJobText, type jobLevels, type PublishedJob } from "@/modules/jobs/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { latestSourceCheck } from "@/modules/jobs/source-checks";
+import { EmployerCheckStatus } from "./employer-check-status";
 
 /** Display labels for job levels; the English values remain the filter and API codes. */
 export const levelLabels = {
@@ -36,15 +37,18 @@ export function JobCard({
   const text = localizedJobText(job, locale);
   const { salary } = job;
   const lastCheck = latestSourceCheck(job.sources);
+  const missingEmployer = job.sources.find(
+    (source) => source.employerCheck?.status === "not-listed",
+  )?.employerCheck;
   // A named zone keeps the SSR date identical to the hydrated browser date.
-  const checkDate = lastCheck
-    ? new Intl.DateTimeFormat(locale, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-      }).format(Date.parse(lastCheck)) + " UTC"
-    : null;
+  const dateFormat = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const checkDate = lastCheck ? dateFormat.format(Date.parse(lastCheck)) + " UTC" : null;
+  const addedAt = Date.parse(job.publishedAt);
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
@@ -92,6 +96,18 @@ export function JobCard({
           ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
           : t("Salary undisclosed")}
       </p>
+      {!!job.conditions.workAuthorization?.trim() && (
+        <p className="muted">
+          <strong>{t("Work authorization")}</strong> · {job.conditions.workAuthorization}
+        </p>
+      )}
+      {Number.isFinite(addedAt) && (
+        <p className="muted">
+          <time dateTime={job.publishedAt}>
+            {t("Added to RoleFoundry {date}", { date: dateFormat.format(addedAt) + " UTC" })}
+          </time>
+        </p>
+      )}
       {job.sources.some((source) => !source.isDemo) && (
         <p className="muted catalog-source-check">
           {lastCheck ? (
@@ -103,6 +119,7 @@ export function JobCard({
           )}
         </p>
       )}
+      {missingEmployer && <EmployerCheckStatus check={missingEmployer} />}
       <small>
         {job.sources.length === 1
           ? t("{count} permitted source · Requirements distinguish mandatory from preferred.", {
