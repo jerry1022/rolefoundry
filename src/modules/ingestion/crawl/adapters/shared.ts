@@ -38,6 +38,26 @@ export function text(value: unknown, max = 200): string | null {
   return clean ? clean.slice(0, max) : null;
 }
 
+/** Keep the primary display label and add whole employer-provided locations within the catalog limit. */
+export function joinPostedLocations(primary: unknown, additional: readonly unknown[] = []) {
+  const limit = 200;
+  const key = (label: string) => label.normalize("NFKC").toLowerCase();
+  let location = text(primary, limit) ?? "";
+  const seen = new Set(location ? [key(location)] : []);
+
+  for (const value of additional) {
+    const label = text(value, limit + 1);
+    if (!label || /[\x00-\x1f\x7f]/.test(label)) continue;
+    const normalized = key(label);
+    if (seen.has(normalized)) continue;
+    const combined = location ? `${location}; ${label}` : label;
+    if (combined.length > limit) continue;
+    seen.add(normalized);
+    location = combined;
+  }
+  return location || null;
+}
+
 /** A listing past the parse bound is cut and must not be used to detect closures. */
 export function bounded<T>(items: readonly T[]): { items: T[]; complete: boolean } {
   return {

@@ -579,14 +579,14 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(raw.error !== null).toBe(true);
   });
   it("matches multilingual location names through the anonymous catalog and the database helper", async () => {
-    const singapore = await published({ location: "Singapore (Hybrid)" });
-    for (const location of ["新加坡", "シンガポール", "Ｓｉｎｇａｐｏｒｅ"]) {
+    const singapore = await published({ location: "Sydney; Singapore (Hybrid)" });
+    for (const location of ["Sydney", "新加坡", "シンガポール", "Ｓｉｎｇａｐｏｒｅ"]) {
       const response = await search({ location });
       expect(response.status).toBe(200);
       const body = await response.json();
       expect(body.data.map((j: PublishedJob) => j.id)).toContain(singapore.id);
       expect(body.data.find((j: PublishedJob) => j.id === singapore.id).location).toBe(
-        "Singapore (Hybrid)",
+        "Sydney; Singapore (Hybrid)",
       );
       expect(body.appliedFilters.location).toBe(location);
     }
