@@ -181,7 +181,8 @@ export function useVoiceRehearsal(questionId: number, onDirtyChange: (dirty: boo
           const body = new Blob(capture.chunks, {
             type: recorder.mimeType || mime || "audio/webm",
           });
-          if (body.size) {
+          // Chromium can emit a one-byte placeholder before it encodes any audio.
+          if (body.size > 1) {
             const next = {
               url: URL.createObjectURL(body),
               mime: body.type,
@@ -202,8 +203,7 @@ export function useVoiceRehearsal(questionId: number, onDirtyChange: (dirty: boo
         }
       };
       recorder.start(1000);
-      // A denied/failed replacement retains the old clip until recording actually starts.
-      clearClip();
+      // Keep the prior take until the replacement produces audio at finalization.
       setSeconds(0);
       requestedQuestion.current = null;
       publish("recording");
