@@ -165,6 +165,7 @@ export const coursePageSchema = z.object({
   dictionaryVersion: z.number().int().positive(),
 });
 export type CoursePage = z.infer<typeof coursePageSchema>;
+export const courseTimeOptions = ["practice-30", "course-120", "course-360"] as const;
 export const courseQuerySchema = z
   .object({
     q: z
@@ -177,6 +178,7 @@ export const courseQuerySchema = z
       .optional(),
     skill: skillIdSchema.optional(),
     difficulty: z.enum(["Beginner", "Intermediate", "Advanced", "Unknown"]).optional(),
+    time: z.enum(courseTimeOptions).optional(),
     cursor: z.string().min(1).max(2048).optional(),
   })
   .strict();
