@@ -22,12 +22,77 @@ Sources, drafts and permission documents are not anonymous-readable tables. Publ
 
 | Method/path | Contract |
 | --- | --- |
-| GET `/api/v1/jobs` | Optional `q`, `track`, `specialization`, `workplace`, `location`, `level`, `limit` (1–50), `cursor` |
+| GET `/api/v1/jobs` | Optional `q`, `track`, `requiredSkill` or `preferredSkill`, `specialization`, `workplace`, `location`, `level`, `sort=newest`, `freshness=recent-validation`, `limit` (1–50), `cursor` |
 | GET `/api/v1/jobs/{id}` | Current published job version; draft/review/retired/unknown IDs return 404 |
 
 Lists return `{data, nextCursor, revision, recipe, appliedFilters, counts}`. Keyword search is AND-based, case-insensitive and includes role/company/content, requirement text, canonical skill IDs, reviewed bilingual dictionary aliases/labels and the original specialization aliases. `%`, SQL-looking text and other symbols are literal text, never SQL or wildcard instructions. Supported full-width query characters are normalized. The lexical recipe is `lexical-v1`; UUID ordering provides deterministic tie-breaking. Cursor tokens bind the original normalized filters and catalog revision. Mutations require restarting stale pagination; naturally elapsed expiry is always rechecked so expired jobs cannot leak through an old cursor. Counts include all ten categories and reflect the other applied filters.
 
+`requiredSkill` takes a public dictionary ID and matches only mandatory
+requirements on the published job version. Merged IDs resolve to the current
+canonical skill. The filter applies before public counts and cursor pagination.
+Use migration `20261206010000` before enabling job links from learning resources.
+Migration `20261206020000` adds `preferredSkill` for jobs that list that ID as
+preferred and have no mandatory requirement with that ID. The two filters are
+mutually exclusive. From an empty required-skill search, the catalog can preview
+matching preferred-skill roles under the same remaining filters and asks the
+visitor to choose that search explicitly.
+
+**Newest added to RoleFoundry** orders matching roles by their catalog publication timestamp,
+with UUID as the tie-breaker. The dates on cards help distinguish catalog addition from source
+validation and the original posting date. Apply `20261205120000_catalog_newest_order.sql` before
+deploying the sort control. The deployed API reports when the database cannot honor the order.
+
+**Source verified in the past 7 days** includes roles with a permitted non-demo source marked
+current and a successful check within the trailing 168 hours. The filter applies across pages
+and to the career-path counts. Apply `20261205130000_catalog_recent_validation.sql` before
+deploying this filter. Source checks describe the last observation. Verify the original listing
+before applying.
+
+For a syndicated listing, an administrator can link the matching employer's Greenhouse,
+Lever, or Ashby posting in **Employer posting checks**. Confirm the employer, role, and
+location before saving the link. RoleFoundry shows the employer check separately from
+the syndicated source and keeps the original application link. A missing employer posting
+raises a warning without closing the job. A linked source only qualifies for the recent
+filter when both the source check and the employer's listed observation are recent.
+Ashby checks read the official public board with a 24 MiB response limit. A response
+over that limit produces an unavailable result.
+Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.
+
 A job retains its company/title/version, requirements with mandatory/preferred priority, canonical skills, explicit conditions and source freshness. Missing location, workplace, level, salary, experience or authorization remain null/unknown. Salary stores positive bounds, currency and hour/month/year separately; undisclosed is null. This catalog does not imply market completeness, employer eligibility or hiring probability.
+
+Catalog searches can require a posted salary bound or stated work authorization terms. These
+options filter for disclosure and leave the employer's wording visible on each card. An
+explicit restriction satisfies the disclosure filter. Both options are shareable and carry
+over to Job Radar.
+
+## Search recovery
+
+An empty catalog search can suggest a single filter to remove and show up to three public
+examples. The original search stays in place until the visitor chooses the suggestion.
+Salary and work authorization disclosure filters carry over. If no single adjustment
+produces an example, the catalog can show recently verified roles across the catalog and
+labels the broader scope. The unavailable public role page can also offer this verified
+list. Its status and robots metadata stay intact, and the suggestions use only current
+public catalog data.
+
+## Job source reports
+
+A signed-in member can use **Report a problem with this source** on a real public role. The
+report contains a structured reason and the source identifier. Members can submit one report
+per source URL, up to ten per day. Repeated submissions for the same source URL are idempotent.
+
+The **Job source reports** panel shows administrators the latest 30 source groups, aggregated
+by reason, beside the source validation date and any employer observation. Marking a batch
+reviewed covers the reports visible when it loaded. Later arrivals remain pending. A report
+and a review leave the original job and its source status intact.
+
+| Method/path | Contract |
+| --- | --- |
+| POST `/api/v1/jobs/{jobId}/reports` | Active member, same origin. `{sourceId, reason}` returns `received` or `already-reported`. |
+| GET `/api/v1/admin/catalog/source-reports` | Administrator-only aggregate queue. |
+| PATCH `/api/v1/admin/catalog/source-reports` | Administrator, same origin. `{sourceId, latestReportAt}` returns whether a pending batch was reviewed. |
+
+Apply `20261205210000_job_source_reports.sql` before deploying these controls.
 
 ## Private bookmarks
 
@@ -38,6 +103,11 @@ A job retains its company/title/version, requirements with mandatory/preferred p
 | DELETE `/api/v1/bookmarks/{jobId}` | Idempotent removal; optional empty JSON body |
 
 Mutations require the configured same origin. Lists and writes require an active verified session. The owner is never accepted from the client. A bookmark snapshots the title, company, source link and immutable job-version ID. Retired jobs remain readable in the owner's saved list with `available: false`; a different member cannot create a new bookmark for that retired job. Duplicate saves/removals do not increment the owner's bookmark revision. Bookmark pages are bound to that owner and revision. Bookmarks neither change profile evidence nor submit an application.
+
+A saved bookmark shows the latest public employer observation for its saved source URL when
+the source is still visible. The observation does not change the bookmark snapshot or its
+revision. A missing employer posting or unavailable role offers a link to recently verified
+openings.
 
 ## Administrator API
 
@@ -54,6 +124,8 @@ Use a verified administrator session and JSON. All routes below are under `/api/
 | POST `/jobs/{id}/translations` | `{versionId, locale: "zh-TW", title, summary, responsibilities, reviewNote}` → reviewed translation of the current version |
 | POST `/jobs/{id}/translations/remove` | `{versionId, locale, reason}` → remove that translation |
 | POST `/observations/{jobSourceId}/record` | `{event: "confirmed_active" | "confirmed_closed" | "network_failure"}` |
+| GET `/employer-checks/{jobSourceId}` | Current employer target and status, or null |
+| PATCH `/employer-checks/{jobSourceId}` | `{jobId, url}` links a supported employer posting. `url: null` clears the association. |
 
 The job draft schema is defined in `src/modules/jobs/model.ts`. It contains a stable `canonicalKey`, company/title, assessment track, specialization, nullable location/workplace/level/salary, summary, responsibilities, structured requirements/conditions and optional expiry. Canonical keys prevent duplicate openings. Source/external IDs cannot be attached to two different canonical jobs. Multiple permitted sources produce one job result while retaining their own provenance.
 

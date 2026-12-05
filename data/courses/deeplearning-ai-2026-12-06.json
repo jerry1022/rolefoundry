@@ -1,0 +1,184 @@
+{
+  "reviewedAt": "2026-12-05T16:08:39.416Z",
+  "reviewMethod": "Checked canonical official course pages for title, level, format, displayed total duration and topics. The public job catalog informed prioritization. RoleFoundry authored summaries, skill mappings, prerequisites and independent exercises.",
+  "source": {
+    "id": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+    "name": "DeepLearning.AI public course references",
+    "publisher": "DeepLearning.AI",
+    "authorizationBasis": "Independent factual references to public official catalog pages, checked 2026-12-03. Store names, URLs, displayed level/duration and original RoleFoundry editorial guidance. No contractual permission, partnership or license for course materials is asserted. No lessons or syllabus bodies are mirrored.",
+    "rightsSummary": "Official names identify linked resources. Learning notes, skill mappings and exercises are RoleFoundry editorial guidance. Course materials belong to their owners; no endorsement or affiliation is implied."
+  },
+  "courses": [
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/specializations/data-engineering",
+        "status": 200,
+        "observedAt": "2026-12-05T16:08:39.413Z",
+        "pageSha256": "db2789e60ac648284aaed64d0131eb5c8eaa29c9ad363208dfb6c026b5f98f43"
+      },
+      "course": {
+        "key": "dl-data-engineering",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Data Engineering",
+        "url": "https://www.deeplearning.ai/specializations/data-engineering",
+        "summary": "Study how to design and operate data pipelines, from ingestion and transformations to serving and monitoring.",
+        "skills": [
+          "sql"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Professional Certificate",
+        "officialMinutes": 6316,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Load a small public dataset into a local SQL database. Write a repeatable transformation and rerun it after adding a duplicate and an invalid value.",
+          "completionCriteria": "Save the SQL, a data-quality check, row counts from both runs, and a short explanation of how a failed run can be recovered.",
+          "minutes": 45
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate",
+        "status": 200,
+        "observedAt": "2026-12-05T16:08:39.076Z",
+        "pageSha256": "8be2db53c9f2a047a830e7624a81910cea0d8c58bf5701d33585a7dafa682886"
+      },
+      "course": {
+        "key": "dl-pytorch-deep-learning",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "PyTorch for Deep Learning",
+        "url": "https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate",
+        "summary": "Train and evaluate models in PyTorch, then practice optimizing and packaging them for inference.",
+        "skills": [
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Professional Certificate",
+        "officialMinutes": 5262,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Train a small PyTorch classifier on an open dataset and compare it with a simple baseline using the same held-out examples.",
+          "completionCriteria": "Save the run instructions, the split and metric, scores for both approaches, and three misclassified examples with an explanation of what to investigate next.",
+          "minutes": 45
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm",
+        "status": 200,
+        "observedAt": "2026-12-05T16:08:39.097Z",
+        "pageSha256": "06f2b5b9cc1a937487bad50e4eb7225e241ba8af6cd24ea35a001a2e3e63eae4"
+      },
+      "course": {
+        "key": "dl-vllm-inference",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Fast & Efficient LLM Inference with vLLM",
+        "url": "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm",
+        "summary": "Measure how compression and serving choices affect model quality, latency, and throughput.",
+        "skills": [
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 98,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Compare two serving configurations with the same prompts and concurrency. If you lack a GPU, use an openly published benchmark and document its environment.",
+          "completionCriteria": "Record both configurations, p95 latency, throughput, and one quality measure. Explain which setup you would choose for a latency-sensitive workload and why.",
+          "minutes": 35
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/nvidia-nat-making-agents-reliable",
+        "status": 200,
+        "observedAt": "2026-12-05T16:08:39.078Z",
+        "pageSha256": "c2f50b53e1b679d599f1af3557f8c7157f512089298c76005bab05c47f0003d4"
+      },
+      "course": {
+        "key": "dl-nemo-agent-reliability",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Nvidia’s NeMo Agent Toolkit: Making Agents Reliable",
+        "url": "https://www.deeplearning.ai/courses/nvidia-nat-making-agents-reliable",
+        "summary": "Trace and evaluate tool-using agents so failures can be diagnosed and retested before deployment.",
+        "skills": [
+          "agents",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 80,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Give a toy agent a read-only local tool and six synthetic requests. Include a missing result, a tool timeout, and a normal success case.",
+          "completionCriteria": "Save the expected and actual outcomes and a trace for one failure. Describe a fix and add a regression case that would catch the same failure.",
+          "minutes": 35
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-multimodal-data-pipelines",
+        "status": 200,
+        "observedAt": "2026-12-05T16:08:39.070Z",
+        "pageSha256": "759284a117e50b4826617f5b0fca9c94ff774286d0a68d984d379805e4784957"
+      },
+      "course": {
+        "key": "dl-multimodal-data-pipelines",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Multimodal Data Pipelines",
+        "url": "https://www.deeplearning.ai/courses/building-multimodal-data-pipelines",
+        "summary": "Extract usable text from varied media and prepare it for downstream AI processing.",
+        "skills": [
+          "automation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 61,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Build a small repeatable workflow that extracts text from sample documents and images you can share. Track which extraction method processed each item.",
+          "completionCriteria": "Save the input inventory, extracted output with source references, a failed case, and one rule for retrying or routing it to manual review.",
+          "minutes": 35
+        }
+      }
+    }
+  ]
+}

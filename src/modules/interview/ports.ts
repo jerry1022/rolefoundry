@@ -1,7 +1,7 @@
-import type { InterviewSession, InterviewReport, Feedback } from "./model";
+import type { InterviewSession, InterviewReport, Feedback, CourseCoverage } from "./model";
 import type { z } from "zod";
 import type { startSchema, saveSchema, practiceUpdateSchema } from "./model";
-import type { courseSchema } from "../learning/model";
+import type { LearningCourse } from "../learning/model";
 export interface InterviewRepository {
   list(): Promise<InterviewSession[]>;
   find(id: string): Promise<InterviewSession>;
@@ -39,5 +39,8 @@ export interface InterviewAnalyzer {
   }>;
 }
 export interface InterviewCourses {
-  list(): Promise<z.infer<typeof courseSchema>[]>;
+  list(
+    skills: readonly string[],
+    signal: AbortSignal,
+  ): Promise<{ courses: LearningCourse[]; coverage: CourseCoverage }>;
 }

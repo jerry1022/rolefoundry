@@ -4,6 +4,7 @@ import type { ResumeClient } from "../ports";
 import {
   resumeListSchema,
   resumeDocumentSchema,
+  resumePortfolioSchema,
   resumeVersionSchema,
   resumeUploadSchema,
   resumeDocumentTaskSchema,
@@ -11,6 +12,7 @@ import {
   proposalSchema,
   downloadIntentSchema,
   deletionSchema,
+  resumeDocxMedia,
   resumeLimits,
 } from "../model";
 async function requireOk(response: Response) {
@@ -56,6 +58,11 @@ export function createResumeClient(fetcher: typeof fetch = fetch): ResumeClient 
     async find(id) {
       return resumeDocumentSchema.parse((await request(`resumes/${id}`)).data);
     },
+    async portfolio(id, evidenceId) {
+      return resumePortfolioSchema.parse(
+        (await request(`resumes/${id}/portfolio/${evidenceId}`)).data,
+      );
+    },
     async version(id) {
       return resumeVersionSchema.parse((await request(`resume-versions/${id}`)).data);
     },
@@ -73,9 +80,7 @@ export function createResumeClient(fetcher: typeof fetch = fetch): ResumeClient 
     async upload(id, token, file) {
       const media =
         file.type ||
-        (file.name.toLowerCase().endsWith(".pdf")
-          ? "application/pdf"
-          : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : resumeDocxMedia);
       const response = await fetcher(`${base()}resumes/${id}/source`, {
         method: "PUT",
         credentials: "same-origin",
@@ -158,6 +163,30 @@ export function createResumeClient(fetcher: typeof fetch = fetch): ResumeClient 
         response.headers
           .get("content-disposition")
           ?.match(/filename="([a-zA-Z0-9.-]+\.pdf)"/)?.[1] || "resume.pdf";
+      return { bytes, filename };
+    },
+    async downloadDocx(versionId) {
+      const response = await fetcher(
+        `${base()}resume-versions/${encodeURIComponent(versionId)}/docx`,
+        {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: AbortSignal.timeout(30000),
+        },
+      );
+      await requireOk(response);
+      if (response.headers.get("content-type")?.split(";")[0] !== resumeDocxMedia)
+        throw new ApplicationError(
+          "RF_UNAVAILABLE",
+          503,
+          "The editable Word export is unavailable.",
+        );
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length > resumeLimits.exportBytes)
+        throw new ApplicationError("RF_TOO_LARGE", 413, "The export exceeds its download limit.");
+      const filename =
+        response.headers.get("content-disposition")?.match(/filename="(resume-v\d+\.docx)"/)?.[1] ||
+        "resume.docx";
       return { bytes, filename };
     },
     async remove(id, expectedRevision) {

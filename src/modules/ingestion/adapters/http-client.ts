@@ -8,6 +8,7 @@ import {
   importBatchSummarySchema,
   importReviewSchema,
   importReceiptSchema,
+  pendingOpeningsPage,
 } from "../model";
 import type { ImportAdminClient } from "../ports";
 /** Browser transport is replaceable; the screen only depends on ImportAdminClient. */
@@ -41,6 +42,15 @@ export function createImportAdminClient(fetcher: typeof fetch = fetch): ImportAd
         .parse(await request(`${base}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`)),
     find: async (id) =>
       importBatchSchema.parse((await request(`${base}/${encodeURIComponent(id)}`)).data),
+    pendingOpenings: async ({ source, location, clearOnly, cursor, skill }) => {
+      const query = new URLSearchParams();
+      if (source) query.set("source", source);
+      if (location) query.set("location", location);
+      if (clearOnly) query.set("clearOnly", clearOnly);
+      if (cursor) query.set("cursor", cursor);
+      if (skill) query.set("skill", skill);
+      return pendingOpeningsPage.parse(await request(`${base}/pending-openings?${query}`));
+    },
     review: async (id) => importReviewSchema.parse((await request(review(id))).data),
     rebase: async (id, input) =>
       importReviewSchema.parse(

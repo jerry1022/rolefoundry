@@ -6,6 +6,7 @@ import {
   ingestionText,
   ingestionLimits,
   importSourceSchema,
+  pendingOpeningsQuery,
   ImportFailure,
 } from "./model";
 import type {
@@ -123,5 +124,9 @@ export class ImportAdministrationService {
     return this.store.list(
       cursor === undefined ? undefined : this.parse(z.string().min(1).max(256), cursor),
     );
+  }
+  async pendingOpenings(actor: Actor, query: unknown) {
+    await this.auth.authorize(actor, "catalog:write");
+    return this.store.pendingOpenings(this.parse(pendingOpeningsQuery, query));
   }
 }

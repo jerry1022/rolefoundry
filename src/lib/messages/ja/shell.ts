@@ -1,6 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 
 export const shell = {
+  "Skills & learning": "スキルと学習",
+  "Resume & portfolio": "履歴書とポートフォリオ",
+  "Site & tools": "サイトとツール",
   Overview: "概要",
   "Discover roles": "求人を探す",
   "My skill profile": "スキルプロフィール",
@@ -19,17 +22,8 @@ export const shell = {
   "Open navigation": "ナビゲーションを開く",
   "Main navigation": "メインナビゲーション",
   "YOUR NEXT CHAPTER": "次のキャリアへ",
-  WORKSPACE: "ワークスペース",
   Workspace: "ワークスペース",
-  "Built for your": "あなたの",
-  "next possibility.": "新たな可能性のために。",
-  "Small steps. Real skills.": "小さな一歩、確かなスキル。",
-  "A career that fits.": "自分に合うキャリアを。",
-  "Find your next step": "次の一歩を見つける",
-  "Open source": "オープンソース",
   "Career workspace": "キャリアワークスペース",
-  "{name}’s workspace": "{name}のワークスペース",
-  "Local demo account": "ローカルデモアカウント",
   "Connected workspace": "接続済みワークスペース",
   "Interactive demo": "インタラクティブデモ",
   "Star on GitHub": "GitHubでスターを付ける",

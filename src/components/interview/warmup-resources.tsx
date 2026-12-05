@@ -1,7 +1,11 @@
 "use client";
 import { useI18n } from "@/lib/i18n";
+import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
+import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
+import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
 
 type Requirement = PublishedJob["requirements"][number];
 /** Only the published skill identifier enters the link; answers and role details never do. */
@@ -63,6 +67,61 @@ export function WarmupResources({ requirement }: { requirement: Requirement }) {
           "After learning, build one small example. Record what you did, an observable result and a limitation, then use that evidence to improve this answer.",
         )}
       </p>
+    </section>
+  );
+}
+
+export function WarmupCourseExercise({
+  course,
+  lesson,
+  standalone = false,
+}: {
+  course: LearningCourse;
+  lesson?: CourseLessonId;
+  standalone?: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const exercise = lesson
+    ? {
+        lang: locale,
+        practicePrompt: t(lessonPractice[lesson]),
+        completionCriteria: t(lessonPracticeCriteria),
+      }
+    : localizedCourseText(course, locale);
+  const Heading = standalone ? "h2" : "h3";
+  return (
+    <section
+      className="warmup-resources warmup-course-exercise"
+      aria-label={t("Reviewed course exercise")}
+    >
+      <Heading>{t("Reviewed course exercise")}</Heading>
+      <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+        <span lang="en">{course.title}</span>
+        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+      </a>
+      {lesson && (
+        <p className="muted">
+          <span lang="en">{courseLessons[lesson].title}</span> ·{" "}
+          {t("{minutes} minutes", { minutes: courseLessons[lesson].minutes })}
+        </p>
+      )}
+      {standalone && (
+        <p className="muted">
+          {t("Hands-on practice · {minutes} min", { minutes: course.practice.minutes })}
+        </p>
+      )}
+      <p>
+        <strong>{t("Practice prompt")}</strong>{" "}
+        <span lang={exercise.lang}>{exercise.practicePrompt}</span>
+      </p>
+      <p>
+        <strong>{t("Completion criteria")}</strong>{" "}
+        <span lang={exercise.lang}>{exercise.completionCriteria}</span>
+      </p>
+      <p>
+        {t("Describe what you tested, what you observed and one limitation in your answer below.")}
+      </p>
+      <CourseDiscussionLink courseUrl={course.url} />
     </section>
   );
 }

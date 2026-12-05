@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { courseLessons } from "../learning/course-lessons";
 export const interviewLocale = z.enum(["en", "zh-TW", "ja"]);
 export type InterviewLocale = z.infer<typeof interviewLocale>;
 export const questionIds = [
@@ -16,19 +17,25 @@ export const answersSchema = z.record(
   z.string().refine((value) => answerId.safeParse(value).success),
   z.string().trim().max(4000),
 );
+export const interviewRoleContextLimit = 4000;
 export const startSchema = z
   .object({
     locale: interviewLocale,
     level: z.enum(["junior", "mid", "senior"]),
     weeklyHours: z.number().min(1).max(10),
     retakeOf: z.uuid().optional(),
+    applicationId: z.uuid().optional(),
     retakeMode: z.enum(["same", "alternate"]).default("same"),
-    roleContext: z.string().trim().max(4000).default(""),
+    roleContext: z.string().trim().max(interviewRoleContextLimit).default(""),
   })
   .strict()
   .refine((input) => input.retakeMode !== "alternate" || Boolean(input.retakeOf), {
     message: "A different set requires a previous interview.",
     path: ["retakeMode"],
+  })
+  .refine((input) => !(input.retakeOf && input.applicationId), {
+    message: "A retake uses the application from its original interview.",
+    path: ["applicationId"],
   });
 export const saveSchema = z
   .object({ expectedRevision: z.number().int().positive(), answers: answersSchema })
@@ -51,27 +58,70 @@ export const recommendationSchema = z.object({
   url: z.url(),
   skill: z.string(),
   language: z.string().nullable(),
-  minutes: z.number().int().positive(),
+  minutes: z.number().int().positive().nullable(),
+  fit: z
+    .object({
+      difficulty: z.enum(["Beginner", "Intermediate", "Advanced", "Unknown"]),
+      durationBasis: z.enum(["official", "editorial", "unknown"]),
+    })
+    .optional(),
 });
-export const reportSchema = z.object({
+export const courseCoverageSchema = z.enum(["complete", "limited", "unavailable"]);
+export type CourseCoverage = z.infer<typeof courseCoverageSchema>;
+const interviewPlanTaskSchema = z.object({
+  week: z.number().int().min(1).max(2),
+  answerRef: z.string(),
+  practice: z.string(),
+  minutes: z.number().int().positive(),
+  courseId: z.uuid().nullable(),
+  studyMinutes: z.number().int().positive().optional(),
+  lesson: z.enum(Object.keys(courseLessons) as (keyof typeof courseLessons)[]).optional(),
+});
+const interviewReportFields = z.object({
   feedback: feedbackSchema,
   courses: z.array(recommendationSchema).max(3),
-  plan: z
-    .array(
-      z.object({
-        week: z.number().int().min(1).max(2),
-        answerRef: z.string(),
-        practice: z.string(),
-        minutes: z.number().int().positive(),
-        courseId: z.uuid().nullable(),
-      }),
-    )
-    .max(6),
+  courseCoverage: courseCoverageSchema.optional(),
+  plan: z.array(interviewPlanTaskSchema).max(6),
   provider: z.string(),
   model: z.string(),
   templateVersion: z.literal("interview-report-v1"),
   generatedAt: z.string(),
 });
+export const reportSchema = interviewReportFields.extend({
+  plan: z
+    .array(
+      interviewPlanTaskSchema.refine(
+        (task) =>
+          (task.studyMinutes === undefined ||
+            (task.courseId !== null && task.studyMinutes <= Math.floor(task.minutes / 2))) &&
+          (!task.lesson ||
+            (task.week === 1 && task.studyMinutes === courseLessons[task.lesson].minutes)),
+      ),
+    )
+    .max(6),
+});
+
+const savedReportSchema = interviewReportFields
+  .transform((report) => ({
+    ...report,
+    plan: report.plan.map((task) => {
+      const studyBudget = Math.floor(task.minutes / 2);
+      const { lesson, studyMinutes, ...rest } = task;
+      // Earlier reports could save a whole first-week lesson that exceeded its allotted study time.
+      if (
+        task.week === 1 &&
+        task.courseId &&
+        lesson &&
+        studyMinutes === courseLessons[lesson].minutes &&
+        studyBudget >= 10 &&
+        studyMinutes > studyBudget
+      )
+        return { ...rest, studyMinutes: studyBudget };
+      return task;
+    }),
+  }))
+  .pipe(reportSchema);
+
 export type InterviewReport = z.infer<typeof reportSchema>;
 export const practiceUpdateSchema = z
   .object({
@@ -99,6 +149,7 @@ export const practiceEntrySchema = z.object({
   nextDue: z.string().nullable(),
 });
 export const sessionSchema = z.object({
+  application_id: z.uuid().nullable().optional(),
   feedback_ref: z.uuid().nullable().optional(),
   feedback_question_id: z.enum(questionIds).nullable().optional(),
   feedback_origin: z.enum(["real", "practice"]).nullable().optional(),
@@ -124,7 +175,7 @@ export const sessionSchema = z.object({
   coaching: z
     .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
     .default({}),
-  role_context: z.string().max(4000).default(""),
+  role_context: z.string().max(interviewRoleContextLimit).default(""),
   practice: z.record(z.string(), practiceEntrySchema).default({}),
   id: z.uuid(),
   locale: interviewLocale,
@@ -133,7 +184,7 @@ export const sessionSchema = z.object({
   revision: z.number().int().positive(),
   state: z.enum(["active", "sealed", "generating", "completed"]),
   answers: answersSchema,
-  report: reportSchema.nullable(),
+  report: savedReportSchema.nullable(),
   error_code: z.string().nullable(),
   attempts: z.number().int(),
   retake_of: z.uuid().nullable(),

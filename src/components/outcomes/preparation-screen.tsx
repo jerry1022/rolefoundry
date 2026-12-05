@@ -31,13 +31,11 @@ import type { SkillClient } from "@/modules/skills/ports";
 import { localizedSkillName } from "@/modules/skills/model";
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { ResumeClient } from "@/modules/resume/ports";
+import { applicationStudyId } from "@/modules/applications/record-state";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
-import {
-  ExternalPreparationRequest,
-  type LinkedExternalRole,
-} from "./external-preparation-request";
+import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
 import "./preparation.css";
 
 const checkLabels = {
@@ -92,7 +90,8 @@ type Props = {
 export function PreparationScreen({ catalog, packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
   const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
-    [linkedExternal, setLinkedExternal] = useState<LinkedExternalRole | null>(null),
+    [trackedRole, setTrackedRole] = useState<TrackedPreparation | null>(null),
+    [hiddenExternalId, setHiddenExternalId] = useState<string | null>(null),
     [roleNotice, setRoleNotice] = useState("");
   const [letterNotice, setLetterNotice] = useState("");
   const [portable, setPortable] = useState<PortableDraft | null>(null),
@@ -168,7 +167,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     savedInput.current = null;
     previewBaseline.current = { letter: "", checked: [] };
     transferEpoch.current++;
-    setLinkedExternal(null);
+    setTrackedRole(null);
+    setHiddenExternalId(null);
     setRoleNotice("");
     setPortable(null);
     setTransferError("");
@@ -275,6 +275,17 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       ),
     );
   }
+  const ownedTrackedRole =
+    ready && trackedRole?.status === "ready" && trackedRole.ownerId === owner.current
+      ? trackedRole
+      : null;
+  const trackedApplication = ownedTrackedRole?.id;
+  const trackedResume = ownedTrackedRole?.resume;
+  const linkedExternal =
+    trackedRole?.kind === "external" &&
+    (trackedRole.status !== "ready" || trackedRole.id !== hiddenExternalId)
+      ? trackedRole
+      : null;
   function useExternalRole() {
     if (
       linkedExternal?.status !== "ready" ||
@@ -290,7 +301,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       resumeVersionId: null,
       locale,
     });
-    setLinkedExternal(null);
+    setHiddenExternalId(linkedExternal.id);
     setRoleNotice(msg("Title and company copied. Paste the job description to continue."));
   }
   function resetForTarget(next: PacketInput) {
@@ -496,8 +507,16 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           "Paste a job description. Turn confirmed resume facts into a focused preparation packet.",
         )}
         action={
-          <Link className="button secondary" href="/applications/">
-            {t("Applications")}
+          <Link
+            className="button secondary"
+            prefetch={false}
+            href={
+              trackedApplication
+                ? `/applications/?application=${trackedApplication}`
+                : "/applications/"
+            }
+          >
+            {trackedApplication ? t("Back to tracked application") : t("Applications")}
           </Link>
         }
       />
@@ -562,13 +581,24 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
         </section>
       )}
       <Suspense fallback={null}>
-        <ExternalPreparationRequest
+        <TrackedPreparationRequest
           applications={applications}
           ownerId={ready ? owner.current : null}
           unavailable={!ready && (guest || Boolean(error))}
-          onChange={setLinkedExternal}
+          onChange={setTrackedRole}
         />
       </Suspense>
+      {ownedTrackedRole?.kind === "catalog" && ownedTrackedRole.canStudy && (
+        <p>
+          <Link
+            className="text-link"
+            prefetch={false}
+            href={`/applications/?application=${ownedTrackedRole.id}#${applicationStudyId}`}
+          >
+            {t("Continue this role’s study plan")}
+          </Link>
+        </p>
+      )}
       {linkedExternal && (
         <section className="panel">
           <h2>{t("Prepare from a tracked external role")}</h2>
@@ -588,7 +618,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 <button
                   className="button secondary"
                   disabled={busy}
-                  onClick={() => setLinkedExternal(null)}
+                  onClick={() => setHiddenExternalId(linkedExternal.id)}
                 >
                   {t("Cancel")}
                 </button>
@@ -725,18 +755,42 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               }}
             >
               <option value="">{t("Prepare without a resume")}</option>
-              {version && !choices.data.some((choice) => choice.id === version.id) && (
-                <option value={version.id}>
-                  {t("Confirmed version {version}", { version: version.version })}
-                </option>
+              {trackedResume && (
+                <optgroup label={t("Resume selected in tracker")}>
+                  <option value={trackedResume.id}>
+                    {trackedResume.filename} · v{trackedResume.version}
+                  </option>
+                </optgroup>
               )}
-              {choices.data.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.filename} · v{r.version}
-                </option>
-              ))}
+              {version &&
+                version.id !== trackedResume?.id &&
+                !choices.data.some((choice) => choice.id === version.id) && (
+                  <option value={version.id}>
+                    {t("Confirmed version {version}", { version: version.version })}
+                  </option>
+                )}
+              {choices.data
+                .filter((choice) => choice.id !== trackedResume?.id)
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.filename} · v{r.version}
+                  </option>
+                ))}
             </select>
           </label>
+          {ownedTrackedRole?.workSampleUrl && (
+            <p>
+              <a
+                className="text-link"
+                href={ownedTrackedRole.workSampleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Open saved work sample")}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </a>
+            </p>
+          )}
           {choices.nextCursor && (
             <button
               className="button secondary"

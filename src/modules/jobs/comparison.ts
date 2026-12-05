@@ -11,13 +11,40 @@ export function comparisonIds(value: string | string[] | undefined): string[] | 
   const result = idsSchema.safeParse(value.split(","));
   return result.success ? result.data : null;
 }
+export function comparisonHref(ids: readonly string[]) {
+  return `/compare/?jobs=${ids.map(encodeURIComponent).join(",")}`;
+}
+export const comparisonStudyId = "shared-role-study";
+export function comparisonStudyHref(ids: readonly string[]) {
+  return `${comparisonHref(ids)}&study=1#${comparisonStudyId}`;
+}
 export function comparisonJob(job: PublishedJob) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
     const items = job.requirements.filter((r) => r.priority === priority);
     return { priority, total: items.length, items: items.slice(0, 5).map((r) => r.text) };
   });
+  const requiredSkills = new Map<
+    string,
+    {
+      index: number;
+      labels: NonNullable<PublishedJob["requirements"][number]["skillLabels"]>;
+      labelsZhTw: PublishedJob["requirements"][number]["skillLabelsZhTw"];
+    }
+  >();
+  for (const [index, requirement] of job.requirements.entries()) {
+    if (requirement.priority !== "mandatory") continue;
+    for (const skill of requirement.skills) {
+      if (requiredSkills.has(skill)) continue;
+      requiredSkills.set(skill, {
+        index,
+        labels: requirement.skillLabels,
+        labelsZhTw: requirement.skillLabelsZhTw,
+      });
+    }
+  }
   return {
     id: job.id,
+    versionId: job.versionId,
     title: job.title,
     company: job.company,
     location: job.location,
@@ -26,14 +53,16 @@ export function comparisonJob(job: PublishedJob) {
     salary: job.salary,
     conditions: job.conditions,
     requirements,
+    requiredSkills: Array.from(requiredSkills, ([skill, details]) => ({ skill, ...details })),
     publishedAt: job.publishedAt,
     lastValidatedAt: latestSourceCheck(job.sources),
-    sources: job.sources.map(({ name, publisher, url, freshness, isDemo }) => ({
+    sources: job.sources.map(({ name, publisher, url, freshness, isDemo, employerCheck }) => ({
       name,
       publisher,
       url,
       freshness,
       isDemo,
+      employerCheck,
     })),
   };
 }
@@ -41,3 +70,35 @@ export type ComparisonJob = ReturnType<typeof comparisonJob>;
 export type ComparisonEntry =
   | { id: string; state: "available"; job: ComparisonJob }
   | { id: string; state: "unavailable" | "error" };
+
+type SkillRole = Pick<ComparisonJob, "id" | "title" | "company" | "versionId"> & {
+  index: number;
+};
+export type SharedSkill = Pick<
+  ComparisonJob["requiredSkills"][number],
+  "skill" | "labels" | "labelsZhTw"
+> & {
+  roles: SkillRole[];
+};
+
+export function sharedRequiredSkills(entries: ComparisonEntry[]) {
+  const bySkill = new Map<string, SharedSkill>();
+  let eligible = 0;
+  for (const entry of entries) {
+    if (entry.state !== "available" || !entry.job.sources.some((source) => !source.isDemo))
+      continue;
+    eligible++;
+    const { id, title, company, versionId, requiredSkills } = entry.job;
+    for (const { skill, labels, labelsZhTw, index } of requiredSkills) {
+      const role = { id, title, company, versionId, index };
+      const existing = bySkill.get(skill);
+      if (existing) existing.roles.push(role);
+      else bySkill.set(skill, { skill, labels, labelsZhTw, roles: [role] });
+    }
+  }
+  const skills = [...bySkill.values()]
+    .filter(({ roles }) => roles.length >= 2)
+    .sort((left, right) => right.roles.length - left.roles.length)
+    .slice(0, 3);
+  return { eligible, skills };
+}

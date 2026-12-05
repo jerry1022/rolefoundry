@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApplicationError } from "../platform/errors";
 import { startSchema, saveSchema, practiceUpdateSchema, type InterviewSession } from "./model";
-import { buildReport } from "./report";
+import { buildReport, interviewCourseSkills } from "./report";
 import type { InterviewRepository, InterviewAnalyzer, InterviewCourses } from "./ports";
 const unavailable = () =>
   new ApplicationError("RF_UNAVAILABLE", 503, "The service is temporarily unavailable.");
@@ -47,21 +47,25 @@ export class InterviewService {
     const { session, taskId, token } = claim;
     let settled = false;
     try {
-      // Only published, available, non-demo official resources may enter a report.
-      // Missing catalog is explicit: the report can still provide original practice tasks.
-      const courses = await this.courses.list();
       const result = await this.analyzer.analyze(session, owner, taskId, signal);
-      const report =
-        result.feedback && result.provider && result.model
-          ? buildReport(
-              session,
-              result.feedback,
-              courses,
-              result.provider,
-              result.model,
-              new Date().toISOString(),
-            )
-          : null;
+      let report: InterviewSession["report"] = null;
+      if (result.feedback && result.provider && result.model) {
+        const skills = interviewCourseSkills(session, result.feedback);
+        // Catalog enrichment can fail independently after feedback has been generated.
+        const resources = await this.courses.list(skills, signal).catch(() => ({
+          courses: [],
+          coverage: "unavailable" as const,
+        }));
+        report = buildReport(
+          session,
+          result.feedback,
+          resources.courses,
+          result.provider,
+          result.model,
+          new Date().toISOString(),
+          resources.coverage,
+        );
+      }
       settled = await this.store.settle(id, owner, token, report, result.metadata, result.code);
       if (!settled) throw unavailable();
       return this.store.find(id);

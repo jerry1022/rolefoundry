@@ -56,6 +56,7 @@ export const applications = {
   "Track a role from elsewhere": "追蹤站外職缺",
   "Privately record a role from a company website, referral or another job board. This creates preparation only. The listing and link are not independently checked or published to the catalog.":
     "私人記錄公司官網、人脈推薦或其他求職網站的職缺。新增後僅為準備中；職缺與連結未經獨立查核，也不會發布到公開目錄。",
+  "Review the role details from this link before saving.": "請先確認連結帶入的職缺資料，再儲存。",
   "Enter a role title, company and an optional valid HTTPS link without embedded credentials.":
     "請填寫職稱與公司；選填連結須為有效的 HTTPS 網址，且不得包含帳號密碼。",
   "External role title": "站外職缺職稱",

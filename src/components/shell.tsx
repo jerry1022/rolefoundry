@@ -8,6 +8,7 @@ import {
   BookOpen,
   Compass,
   CircuitBoard,
+  ChevronDown,
   ChevronRight,
   Search,
   FileText,
@@ -25,36 +26,88 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
-import { courses } from "@/lib/fixtures";
 import { LocaleProvider, msg, useI18n } from "@/lib/i18n";
 import { LocaleSwitcher } from "./ui/locale-switcher";
 import { ThemeSwitcher } from "./ui/theme-switcher";
 import { PointerGlow } from "./ui/pointer-glow";
 
-const navigation = [
-  { href: "/", label: msg("Overview"), icon: LayoutDashboard },
+const primaryNavigation = [
   { href: "/workspace/", label: msg("Career command center"), icon: CircuitBoard },
-  { href: "/showcase/", label: msg("Portfolio showcase"), icon: PanelsTopLeft },
-  { href: "/jobs/", label: msg("Discover roles"), icon: Compass },
-  { href: "/radar/", label: msg("Personal job radar"), icon: Target },
-  { href: "/skills/", label: msg("My skill profile"), icon: Target },
-  { href: "/assessments/", label: msg("Skill check"), icon: Sparkles },
-  { href: "/interviews/", label: msg("Mock interview"), icon: Sparkles },
-  { href: "/matches/", label: msg("Matching & gaps"), icon: Network },
-  { href: "/learning/", label: msg("Learning path"), icon: GraduationCap },
-  ...(process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-    ? [{ href: "/courses/", label: msg("Course resources"), icon: BookOpen }]
-    : []),
-  { href: "/resume/", label: msg("Resume studio"), icon: FileText },
-  { href: "/applications/", label: msg("Applications"), icon: BriefcaseBusiness },
-  { href: "/prepare/", label: msg("Application preparation"), icon: FileText },
-  { href: "/outcomes/", label: msg("Application outcomes"), icon: BriefcaseBusiness },
-  { href: "/projects/", label: msg("Portfolio projects"), icon: PanelsTopLeft },
-  { href: "/share/", label: msg("Share selected evidence"), icon: PanelsTopLeft },
-  { href: "/feedback/", label: msg("Interview feedback loop"), icon: Sparkles },
-  { href: "/dictionary/", label: msg("Skill dictionary"), icon: Network },
-  { href: "/account/", label: msg("Account & privacy"), icon: ShieldCheck },
+  {
+    href: "/jobs/",
+    label: msg("Discover roles"),
+    icon: Compass,
+    links: [{ href: "/radar/", label: msg("Personal job radar"), icon: Target }],
+  },
+  {
+    href: "/applications/",
+    label: msg("Applications"),
+    icon: BriefcaseBusiness,
+    links: [
+      { href: "/prepare/", label: msg("Application preparation"), icon: FileText },
+      { href: "/outcomes/", label: msg("Application outcomes"), icon: BriefcaseBusiness },
+    ],
+  },
+  {
+    href: "/interviews/",
+    label: msg("Mock interview"),
+    icon: Sparkles,
+    links: [
+      { href: "/warmup/", label: msg("Interview warm-up"), icon: Sparkles },
+      { href: "/feedback/", label: msg("Interview feedback loop"), icon: Sparkles },
+      { href: "/review/", label: msg("Review a practice answer"), icon: FileText },
+    ],
+  },
 ];
+const navigationGroups = [
+  {
+    id: "skills",
+    label: msg("Skills & learning"),
+    icon: GraduationCap,
+    links: [
+      { href: "/skills/", label: msg("My skill profile"), icon: Target },
+      { href: "/assessments/", label: msg("Skill check"), icon: Sparkles },
+      { href: "/matches/", label: msg("Matching & gaps"), icon: Network },
+      { href: "/learning/", label: msg("Learning path"), icon: GraduationCap },
+      ...(process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+        ? [{ href: "/courses/", label: msg("Course resources"), icon: BookOpen }]
+        : []),
+      { href: "/dictionary/", label: msg("Skill dictionary"), icon: Network },
+    ],
+  },
+  {
+    id: "portfolio",
+    label: msg("Resume & portfolio"),
+    icon: FileText,
+    links: [
+      { href: "/resume/", label: msg("Resume studio"), icon: FileText },
+      { href: "/showcase/", label: msg("Portfolio showcase"), icon: PanelsTopLeft },
+      { href: "/projects/", label: msg("Portfolio projects"), icon: PanelsTopLeft },
+      { href: "/share/", label: msg("Share selected evidence"), icon: PanelsTopLeft },
+    ],
+  },
+];
+const homeLink = { href: "/", label: msg("Overview"), icon: LayoutDashboard };
+const accountLink = { href: "/account/", label: msg("Account & privacy"), icon: ShieldCheck };
+const siteGroup = {
+  id: "site",
+  label: msg("Site & tools"),
+  icon: Settings2,
+  links: [
+    { href: "/architecture/", label: msg("Architecture"), icon: Network },
+    { href: "/admin/", label: msg("Catalog studio"), icon: Settings2 },
+  ],
+};
+const navigation = [
+  homeLink,
+  ...primaryNavigation.flatMap((item) => [item, ...(item.links ?? [])]),
+  ...navigationGroups.flatMap((group) => group.links),
+  accountLink,
+  ...siteGroup.links,
+];
+type NavigationLink = (typeof navigation)[number];
+type NavigationGroup = (typeof navigationGroups)[number];
+
 /** Matches the CSS breakpoint where the sidebar becomes an off-canvas panel. */
 function useMediaQuery(query: string) {
   return useSyncExternalStore(
@@ -71,11 +124,12 @@ function useMediaQuery(query: string) {
 function ShellContent({ children }: { children: ReactNode }) {
   const path = usePathname();
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
-  const { state, ready, storageWarning } = useWorkspace();
+  const { ready, storageWarning } = useWorkspace();
   // Public GET search is usable before browser-only demo storage initializes.
   const controlsReady =
     ready || (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && /^\/jobs\/?$/.test(path));
   const [menu, setMenu] = useState(false);
+  const [groupChoice, setGroupChoice] = useState<{ path: string; id: string | null }>();
   const [command, setCommand] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandDialog = useRef<HTMLDialogElement>(null);
@@ -121,21 +175,62 @@ function ShellContent({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!offCanvas) setMenu(false);
   }, [offCanvas]);
-  const active = (href: string) =>
-    href === "/"
-      ? path === "/"
-      : (href === "/jobs/" && path.startsWith("/roles/")) ||
-        path.startsWith(href.replace(/\/$/, ""));
-  const current = t(
-    navigation.find((n) => active(n.href))?.label ||
-      (/^\/warmup\/?$/.test(path)
-        ? msg("Interview warm-up")
-        : /^\/review\/?$/.test(path)
-          ? msg("Review a practice answer")
-          : path.startsWith("/admin")
-            ? msg("Catalog studio")
-            : msg("System architecture")),
+  const active = (href: string) => {
+    if (href === "/") return /^\/(?:zh-tw\/?|ja\/?)?$/.test(path);
+    const route = href.slice(0, -1);
+    if (path === route || path.startsWith(href)) return true;
+    return href === "/jobs/" && (path.startsWith("/roles/") || /^\/compare\/?$/.test(path));
+  };
+  const activeGroup = [...navigationGroups, siteGroup].find((group) =>
+    group.links.some((item) => active(item.href)),
   );
+  const expandedGroup = groupChoice?.path === path ? groupChoice.id : activeGroup?.id;
+  const current = t(
+    navigation.find((item) => active(item.href))?.label || msg("System architecture"),
+  );
+  function sidebarLink(item: NavigationLink, activeChild = false) {
+    const selected = active(item.href);
+    return (
+      <Link
+        prefetch={false}
+        key={item.href}
+        href={item.href}
+        onClick={() => setMenu(false)}
+        className={`nav-item ${selected ? "active" : activeChild ? "current-branch" : ""}`}
+        aria-current={selected ? "page" : undefined}
+      >
+        <item.icon size={18} aria-hidden="true" />
+        <span>{t(item.label)}</span>
+        {selected && <ChevronRight className="nav-trailing" size={13} aria-hidden="true" />}
+      </Link>
+    );
+  }
+  function sidebarGroup(group: NavigationGroup) {
+    const expanded = expandedGroup === group.id;
+    const panelId = `navigation-${group.id}`;
+    return (
+      <div className="sidebar-group" key={group.id}>
+        <button
+          className={`nav-item sidebar-group-trigger ${group.id === activeGroup?.id ? "current-group" : ""}`}
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => setGroupChoice({ path, id: expanded ? null : group.id })}
+        >
+          <group.icon size={18} aria-hidden="true" />
+          <span>{t(group.label)}</span>
+          <ChevronDown
+            className="nav-trailing sidebar-group-chevron"
+            size={14}
+            aria-hidden="true"
+          />
+        </button>
+        <div className="sidebar-group-links" id={panelId} hidden={!expanded}>
+          {group.links.map((item) => sidebarLink(item))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="app-shell ai-shell">
       <dialog
@@ -207,9 +302,6 @@ function ShellContent({ children }: { children: ReactNode }) {
             rolefoundry<span className="brand-dot">.</span>
           </span>
         </Link>
-        <div className="workspace-tag">
-          <span className="status-dot" /> {t("YOUR NEXT CHAPTER")}
-        </div>
         <button className="button secondary command-trigger" onClick={() => setCommand(true)}>
           <Search size={16} aria-hidden="true" />
           <span>{t("Quick navigation")}</span>
@@ -217,83 +309,29 @@ function ShellContent({ children }: { children: ReactNode }) {
             ⌘ K
           </kbd>
         </button>
-        <p className="nav-label">{t("WORKSPACE")}</p>
-        <nav aria-label={t("Main navigation")}>
-          {navigation.map((item) => (
-            <Link
-              prefetch={false}
-              key={item.href}
-              href={item.href}
-              onClick={() => setMenu(false)}
-              className={`nav-item ${active(item.href) ? "active" : ""}`}
-              aria-current={active(item.href) ? "page" : undefined}
-            >
-              <item.icon size={19} />
-              <span>{t(item.label)}</span>
-              <span className="nav-trailing">
-                {!connected && item.href === "/learning/" && (
-                  <span className="nav-count">{courses.length}</span>
-                )}
-                {active(item.href) && <ChevronRight size={13} aria-hidden="true" />}
-              </span>
-            </Link>
-          ))}
+        <nav className="sidebar-navigation" aria-label={t("Main navigation")}>
+          <div className="sidebar-primary">
+            {primaryNavigation.map((item) => {
+              const activeChild = item.links?.some((link) => active(link.href));
+              const showLinks = !expandedGroup && (activeChild || active(item.href));
+              return (
+                <div key={item.href}>
+                  {sidebarLink(item, activeChild)}
+                  {showLinks && item.links && (
+                    <div className="sidebar-group-links">
+                      {item.links.map((link) => sidebarLink(link))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {navigationGroups.map(sidebarGroup)}
+          <div className="sidebar-bottom">
+            {sidebarLink(accountLink)}
+            {sidebarGroup(siteGroup)}
+          </div>
         </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <CircuitBoard className="tiny-star" size={22} strokeWidth={1.4} aria-hidden="true" />
-            <h3>
-              {t("Built for your")}
-              <br />
-              {t("next possibility.")}
-            </h3>
-            <p>
-              {t("Small steps. Real skills.")}
-              <br />
-              {t("A career that fits.")}
-            </p>
-            <Link prefetch={false} href="/learning/" onClick={() => setMenu(false)}>
-              {t("Find your next step")} <ArrowUpRight size={15} />
-            </Link>
-          </div>
-          <Link
-            prefetch={false}
-            className={`nav-item ${active("/architecture/") ? "active" : ""}`}
-            href="/architecture/"
-            onClick={() => setMenu(false)}
-          >
-            <Network size={18} />
-            {t("Architecture")}
-          </Link>
-          <Link
-            prefetch={false}
-            className={`nav-item ${active("/admin/") ? "active" : ""}`}
-            href="/admin/"
-            onClick={() => setMenu(false)}
-          >
-            <Settings2 size={18} />
-            {t("Catalog studio")}
-          </Link>
-          <a
-            className="nav-item"
-            href="https://github.com/jerry1022/rolefoundry"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Github size={18} />
-            {t("Open source")} <ArrowUpRight size={14} />
-          </a>
-          <div className="sidebar-profile">
-            <span className="avatar">{connected ? "R" : state.name.slice(0, 1).toUpperCase()}</span>
-            <div>
-              <strong>
-                {connected ? t("Career workspace") : t("{name}’s workspace", { name: state.name })}
-              </strong>
-              <small>{connected ? t("Account & privacy") : t("Local demo account")}</small>
-            </div>
-            <span className="profile-dots">···</span>
-          </div>
-        </div>
       </aside>
       <div className="main-shell">
         <header className="topbar">

@@ -15,17 +15,44 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import { PreferencesForm } from "./preferences-form";
 import { EvidenceForm } from "./evidence-form";
+import {
+  interviewPracticeHref,
+  interviewReflectionHref,
+  practiceSourceFromSearch,
+  type PracticePortfolio,
+  type PracticePortfolioEntry,
+  type PracticeSource,
+} from "@/modules/interview/practice-portfolio";
+import {
+  learningPracticeSourceFromSearch,
+  type LearningPracticePortfolio,
+  type LearningPracticeSource,
+} from "@/modules/learning/practice-portfolio";
 import { EvidenceCard } from "./evidence-card";
 import { DemoImport } from "./demo-import";
 
 type DraftKind = "preferences" | "evidence";
+type EvidenceEditor =
+  CapabilityEvidence | { portfolio: PracticePortfolio | LearningPracticePortfolio } | "new" | null;
+function editorKey(editor: EvidenceEditor) {
+  if (!editor || editor === "new") return editor;
+  if (!("portfolio" in editor)) return editor.versionId;
+  const { portfolio } = editor;
+  return "planId" in portfolio
+    ? `${portfolio.planId}:${portfolio.referenceId}`
+    : `${portfolio.sessionId}:${portfolio.taskIndex}`;
+}
 /** Screen orchestration depends only on an injected client port. Child forms own draft state. */
 export function ProfileScreen({
   client,
   dictionary,
+  practicePortfolio,
+  learningPortfolio,
 }: {
   client: ProfileClient;
   dictionary: SkillClient;
+  practicePortfolio?: (source: PracticeSource) => Promise<PracticePortfolio>;
+  learningPortfolio?: (source: LearningPracticeSource) => Promise<LearningPracticePortfolio>;
 }) {
   const { t } = useI18n();
   const [skills, setSkills] = useState<SkillDictionary | null>(null);
@@ -38,14 +65,20 @@ export function ProfileScreen({
   const [unauthorized, setUnauthorized] = useState(false);
   const [notice, setNotice] = useState("");
   const [preferencesReset, setPreferencesReset] = useState(0);
-  const [editor, setEditor] = useState<CapabilityEvidence | "new" | null>(null);
+  const [editor, setEditor] = useState<EvidenceEditor>(null);
+  const [interviewReturn, setInterviewReturn] = useState<PracticePortfolioEntry | null>(null);
+  const practiceAttempted = useRef(false);
   const live = useRef(true),
     generation = useRef(0),
     mutationEpoch = useRef(0),
     owner = useRef<string | null>(null);
   const drafts = useRef(new Map<DraftKind, { ownerId: string; source: string }>());
   const snapshot = useRef<{ ownerId: string; revision: number } | null>(null);
-  const editorSource = editor === null ? null : editor === "new" ? "new" : editor.versionId;
+  const editorSource = editorKey(editor);
+  const practiceDraft =
+    editor && editor !== "new" && "portfolio" in editor ? editor.portfolio : null;
+  const learningDraft = practiceDraft && "planId" in practiceDraft ? practiceDraft : null;
+  const interviewDraft = practiceDraft && "sessionId" in practiceDraft ? practiceDraft : null;
   const activeSources = useRef<{ preferences: string; evidence: string | null }>({
     preferences: "0",
     evidence: null,
@@ -85,7 +118,7 @@ export function ProfileScreen({
     return !hasDraft(kind) || window.confirm(t("Discard unsaved changes in {form}?", { form }));
   }
   function chooseEditor(next: typeof editor) {
-    const nextSource = next === null ? null : next === "new" ? "new" : next.versionId;
+    const nextSource = editorKey(next);
     if (nextSource === editorSource || !discard("evidence")) return;
     drafts.current.delete("evidence");
     setEditor(next);
@@ -117,6 +150,7 @@ export function ProfileScreen({
       setPage(null);
       setSkills(null);
       setEditor(null);
+      setInterviewReturn(null);
       setNotice("");
       setBusy(false);
     }
@@ -149,6 +183,7 @@ export function ProfileScreen({
         setPage(null);
         setSkills(null);
         setEditor(null);
+        setInterviewReturn(null);
         setNotice("");
         owner.current = nextProfile.ownerId;
       }
@@ -199,6 +234,59 @@ export function ProfileScreen({
       window.removeEventListener("focus", focus);
     };
   }, [read]);
+  const profileOwner = profile?.ownerId;
+  useEffect(() => {
+    if (!profileOwner || practiceAttempted.current) return;
+    const search = window.location.search;
+    const interview = practiceSourceFromSearch(search);
+    const learning = learningPracticeSourceFromSearch(search);
+    if (interview && learning) return;
+    const request =
+      learning && learningPortfolio
+        ? learningPortfolio(learning).then((draft) =>
+            draft.planId === learning.planId && draft.referenceId === learning.referenceId
+              ? draft
+              : null,
+          )
+        : interview && practicePortfolio
+          ? practicePortfolio(interview).then((draft) =>
+              draft.sessionId === interview.sessionId && draft.taskIndex === interview.taskIndex
+                ? draft
+                : null,
+            )
+          : null;
+    if (!request) return;
+    practiceAttempted.current = true;
+    const token = mutationEpoch.current;
+    void request
+      .then((draft) => {
+        if (!live.current || owner.current !== profileOwner || mutationEpoch.current !== token)
+          return;
+        if (!draft || draft.ownerId !== profileOwner) return;
+        if ("sessionId" in draft)
+          setInterviewReturn({
+            sessionId: draft.sessionId,
+            taskIndex: draft.taskIndex,
+            retakeId: interview?.retakeId,
+          });
+        setEditor((current) => current ?? { portfolio: draft });
+      })
+      .catch(() => {
+        if (live.current && owner.current === profileOwner && mutationEpoch.current === token)
+          setNotice(
+            learning
+              ? msg("The saved learning practice reference is unavailable.")
+              : msg("The saved interview practice reference is unavailable."),
+          );
+      });
+  }, [profileOwner, practicePortfolio, learningPortfolio]);
+  const practiceTarget = learningDraft?.referenceId ?? interviewDraft?.sessionId;
+  useEffect(() => {
+    if (!practiceTarget) return;
+    const section = document.getElementById("capability-evidence");
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start" });
+  }, [practiceTarget]);
   async function mutate(
     work: () => Promise<unknown>,
     message: string,
@@ -269,7 +357,7 @@ export function ProfileScreen({
     if (!profile) return;
     await mutate(
       () =>
-        editor && editor !== "new"
+        editor && editor !== "new" && !("portfolio" in editor)
           ? client.edit(
               editor.id,
               {
@@ -387,10 +475,15 @@ export function ProfileScreen({
               </p>
             </section>
           </div>
-          <section className="section-block">
+          <section
+            className="section-block"
+            id="capability-evidence"
+            tabIndex={-1}
+            aria-labelledby="capability-evidence-heading"
+          >
             <div className="section-heading">
               <div>
-                <h2>{t("Capability evidence")}</h2>
+                <h2 id="capability-evidence-heading">{t("Capability evidence")}</h2>
                 <p className="muted">
                   {t(
                     "Evidence is private. A wrong scenario answer does not erase previous experience.",
@@ -405,10 +498,82 @@ export function ProfileScreen({
                 {t("Add claim or reference")}
               </button>
             </div>
+            {(practiceDraft || interviewReturn) && (
+              <p>
+                {practiceDraft && (
+                  <>
+                    {t(
+                      "Review this private practice reference before adding it to your profile.",
+                    )}{" "}
+                  </>
+                )}
+                {learningDraft ? (
+                  <Link href={`/learning/?plan=${learningDraft.planId}`}>
+                    {t("Back to learning plan")}
+                  </Link>
+                ) : interviewReturn ? (
+                  <Link
+                    href={
+                      interviewReturn.retakeId
+                        ? interviewReflectionHref(interviewReturn.retakeId)
+                        : interviewPracticeHref(
+                            interviewReturn.sessionId,
+                            interviewReturn.taskIndex,
+                          )
+                    }
+                  >
+                    {interviewReturn.retakeId
+                      ? t("Back to retake reflection")
+                      : t("Back to interview practice task")}
+                  </Link>
+                ) : null}
+              </p>
+            )}
+            {interviewDraft && interviewReturn?.retakeId && (
+              <p className="muted">
+                {t(
+                  "In the context field, describe what you tried, what changed, and which result you can show an interviewer.",
+                )}
+              </p>
+            )}
             {editor && (
               <EvidenceForm
-                key={editor === "new" ? "new" : editor.versionId}
-                initial={editor === "new" ? undefined : editor}
+                key={editorSource}
+                initial={editor === "new" || "portfolio" in editor ? undefined : editor}
+                draft={
+                  learningDraft
+                    ? {
+                        source: "portfolio-reference",
+                        label: t("Learning practice work sample"),
+                        context: learningDraft.summary,
+                        observedAt: learningDraft.createdAt,
+                        skills: learningDraft.skills
+                          .filter((id) =>
+                            skills.skills.some(
+                              (skill) => skill.id === id && skill.status === "active",
+                            ),
+                          )
+                          .slice(0, 9),
+                        url: learningDraft.url,
+                      }
+                    : interviewDraft
+                      ? {
+                          source: "portfolio-reference",
+                          label: t("Interview practice work sample"),
+                          context: t("Practice resource: {course}", {
+                            course: interviewDraft.courseTitle,
+                          }),
+                          observedAt: new Date().toISOString(),
+                          skills: skills.skills.some(
+                            (skill) =>
+                              skill.id === interviewDraft.skill && skill.status === "active",
+                          )
+                            ? [interviewDraft.skill]
+                            : [],
+                          url: interviewDraft.url,
+                        }
+                      : undefined
+                }
                 skillOptions={skills.skills}
                 busy={busy}
                 onSave={saveEvidence}
@@ -451,7 +616,10 @@ export function ProfileScreen({
                       ),
                       {
                         closeEvidence:
-                          editor !== null && editor !== "new" && editor.id === evidence.id,
+                          editor !== null &&
+                          editor !== "new" &&
+                          !("portfolio" in editor) &&
+                          editor.id === evidence.id,
                       },
                     )
                   }

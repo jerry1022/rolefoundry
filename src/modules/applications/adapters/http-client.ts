@@ -5,8 +5,19 @@ import {
   applicationPageSchema,
   eventPageSchema,
   resumeChoicePageSchema,
+  trackedShortlistSchema,
 } from "../model";
 import type { ApplicationClient } from "../ports";
+const shortlistRequest = createBrowserTransport();
+export async function trackApplicationShortlist(jobIds: string[], key: string) {
+  const response = await shortlistRequest("applications/shortlist", {
+    method: "POST",
+    body: { jobIds },
+    idempotencyKey: key,
+    signal: AbortSignal.timeout(30000),
+  });
+  return trackedShortlistSchema.parse(response.data);
+}
 export function createApplicationClient(fetcher: typeof fetch = fetch): ApplicationClient {
   const request = createBrowserTransport(fetcher),
     path = (id: string) => `applications/${encodeURIComponent(id)}`;
@@ -23,13 +34,25 @@ export function createApplicationClient(fetcher: typeof fetch = fetch): Applicat
           signal: AbortSignal.timeout(15000),
         }),
       ),
-    list: async (cursor) =>
-      applicationPageSchema.parse(
-        await request(`applications${query(cursor)}`, { signal: AbortSignal.timeout(15000) }),
-      ),
+    list: async (cursor, search) => {
+      const params = new URLSearchParams(query(cursor));
+      if (search?.q) params.set("q", search.q);
+      if (search?.stage) params.set("stage", search.stage);
+      return applicationPageSchema.parse(
+        await request(`applications${params.size ? `?${params}` : ""}`, {
+          signal: AbortSignal.timeout(15000),
+        }),
+      );
+    },
     find: async (id) =>
       applicationSchema.parse(
         (await request(path(id), { signal: AbortSignal.timeout(15000) })).data,
+      ),
+    findByRole: async (jobId) =>
+      applicationSchema.nullable().parse(
+        (await request(`applications/by-role/${encodeURIComponent(jobId)}`, {
+          signal: AbortSignal.timeout(15000),
+        })).data,
       ),
     events: async (id, cursor) =>
       eventPageSchema.parse(
@@ -38,6 +61,7 @@ export function createApplicationClient(fetcher: typeof fetch = fetch): Applicat
     track: (input, key) => send("applications", "POST", input, key),
     trackExternal: (input, key) => send("applications/external", "POST", input, key),
     edit: (id, input) => send(path(id), "PATCH", input),
+    updateStudy: (id, input) => send(`${path(id)}/study`, "PATCH", input),
     newCycle: (id, expectedRevision, key) =>
       send(`${path(id)}/new-cycle`, "POST", { expectedRevision }, key),
     addFollowUp: (id, input, key) => send(`${path(id)}/follow-ups`, "POST", input, key),

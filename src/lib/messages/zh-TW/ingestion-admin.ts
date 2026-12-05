@@ -2,6 +2,16 @@ import type { Messages } from "./types";
 
 /** Source imports, approved feeds, source registration and publication review (administrators). */
 export const ingestionAdmin = {
+  "This publication review link is invalid.": "這個刊登審核連結無效。",
+  "Open direct review link": "開啟這筆審核的直接連結",
+  "Review next opening": "審查下一個職缺",
+  "{clear} of {total} openings have no blocking issues or duplicate flags.":
+    "{total} 個職缺中，有 {clear} 個沒有阻擋問題或重複警告。",
+  "Narrow by posted location or required skill": "依刊登地點或必備技能篩選",
+  "Posted locations": "刊登地點",
+  "Required skills": "必備技能",
+  "Clear skill filter for {skill}": "清除「{skill}」技能篩選",
+  "Decision saved. The review could not be refreshed.": "審查決定已儲存，暫時無法重新載入紀錄。",
   // Import workspace
   "allowed hosts: {hosts}": "允許的主機：{hosts}",
   "Permitted fields: {fields}": "授權欄位：{fields}",
@@ -125,6 +135,7 @@ export const ingestionAdmin = {
   "Preview {version}": "預覽 {version}",
   "Source ID: {id}.": "來源 ID：{id}。",
   "Open original source": "開啟原始來源",
+  "This source record is linked to a published role.": "這筆來源資料已連結至一個上架的職缺。",
   "This preview needs attention: {reasons}. Rebuild a current preview before publishing. Superseded rows can only be rejected.":
     "這份預覽需要注意：{reasons}。發布前請重建最新預覽；已被取代的資料列只能拒絕。",
   "source permissions or settings changed": "來源授權或設定已變更",
@@ -145,6 +156,16 @@ export const ingestionAdmin = {
   "Create a separate catalog record": "建立獨立的目錄紀錄",
   "Current linked record": "目前連結的紀錄",
   "Potential duplicate": "可能重複",
+  "Pending new openings": "待審的新職缺",
+  "All job sources": "所有職缺來源",
+  "Posted location": "原始刊登地點",
+  "Exclude blocking issues and possible duplicates": "排除有阻擋問題或可能重複的職缺",
+  "Find pending openings": "搜尋待審職缺",
+  "Unable to load pending openings.": "無法載入待審職缺。",
+  "No pending openings in these results.": "這組條件沒有待審職缺。",
+  "Needs metadata correction": "需要修正職缺資料",
+  "Review opening": "審查職缺",
+  "Load more pending openings": "載入更多待審職缺",
   "Choosing a target takes effect only after rebuilding the preview. Rebuilding or reloading replaces unsaved editorial edits with the new source proposal.":
     "選擇的目標要在重建預覽後才會生效。重建或重新載入會以新的來源提議取代尚未儲存的編輯內容。",
   "Rebuilt preview. Review the new differences before deciding.":
@@ -166,6 +187,8 @@ export const ingestionAdmin = {
   // Reviewed metadata editor
   "Role title": "職缺名稱",
   Company: "公司",
+  "Check the posting for {countries} and add each confirmed country beside its city so country searches can find the role.":
+    "請核對原始職缺是否列出 {countries}，並在對應城市旁補上已確認的國家，讓使用者用國家搜尋時也能找到這筆職缺。",
   "Editorial summary": "編輯摘要",
   "Disclosed salary": "公開薪資",
   Minimum: "最低",

@@ -1,7 +1,8 @@
-import { beforeAll, afterAll, afterEach, describe, it, expect } from "vitest";
+import { beforeAll, afterAll, afterEach, describe, it, expect, vi } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { chromium, expect as webExpect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
 import {
@@ -15,6 +16,10 @@ import {
 } from "../../src/modules/learning/model";
 import { planLearning } from "../../src/modules/learning/planner";
 import { RuleLearningGapAnalyzer } from "../../src/modules/learning/adapters/matching";
+import { PublishedInterviewCourses } from "../../src/modules/interview/adapters/supabase";
+import { preparedJapaneseCourses } from "../../src/modules/learning/japanese-course-drafts";
+import { serializeWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
+vi.mock("server-only", () => ({}));
 let stack: LocalFixtures, admin: LocalMember;
 const prefix = `rf-learn-${crypto.randomUUID()}`;
 let sequence = 0,
@@ -30,7 +35,7 @@ let foundation: CourseRecord, target: CourseRecord;
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
-async function source() {
+async function source(isDemo = true) {
   const response = await stack.request("admin/courses/sources", admin, "POST", {
     providerId: "deeplearning-ai",
     name: `${prefix}-${++sequence}`,
@@ -39,7 +44,7 @@ async function source() {
     rightsSummary: "Fictional metadata, not a real provider offering",
     allowedHosts: ["www.deeplearning.ai"],
     permittedFields: courseFields,
-    isDemo: true,
+    isDemo,
   });
   expect(response.status).toBe(201);
   const id = (await response.json()).data.id;
@@ -89,7 +94,13 @@ async function transition(record: CourseRecord, action: string) {
   expect(response.status).toBe(200);
   record.revision++;
 }
-async function job(skills = ["rag"]) {
+async function job(
+  skills = ["rag"],
+  isDemo = true,
+  requirement = "Demonstrate the listed skills",
+  priority: "mandatory" | "preferred" = "mandatory",
+  location: string | null = null,
+) {
   const policy = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-jobs-${++sequence}`,
     publisher: "Local job fixture",
@@ -97,7 +108,7 @@ async function job(skills = ["rag"]) {
     rightsSummary: "Not a real opening",
     allowedHosts: ["jobs.test.invalid"],
     permittedFields: publicationFields,
-    isDemo: true,
+    isDemo,
   });
   expect(policy.status).toBe(201);
   const id = (await policy.json()).data.id;
@@ -109,13 +120,13 @@ async function job(skills = ["rag"]) {
       title: `${prefix} target role`,
       track: "Engineering & data",
       specialization: "ai-llm-applications",
-      location: null,
+      location,
       workplace: null,
       level: null,
       salary: null,
       summary: "Fictional target for learning",
       responsibilities: [],
-      requirements: [{ text: "Demonstrate the listed skills", priority: "mandatory", skills }],
+      requirements: [{ text: requirement, priority, skills }],
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
@@ -228,7 +239,7 @@ beforeAll(async () => {
   stack = await LocalFixtures.open();
   admin = await stack.member(true);
   sourceId = await source();
-  foundation = await course({ skills: ["python"] });
+  foundation = await course({ skills: ["python"], sourceId: await source(false) });
   target = await course({
     skills: ["rag"],
     prerequisiteSkills: ["python"],
@@ -286,6 +297,7 @@ afterAll(async () => {
     "delete from public.job_requirements where job_version_id in(select id from public.job_versions where job_id=any($1::uuid[]))",
     [jobIds],
   );
+  await stack.sql.query("delete from public.bookmarks where job_id=any($1::uuid[])", [jobIds]);
   await stack.sql.query("delete from public.job_versions where job_id=any($1::uuid[])", [jobIds]);
   await stack.sql.query("delete from public.job_sources where job_id=any($1::uuid[])", [jobIds]);
   await stack.sql.query("delete from public.jobs where id=any($1::uuid[])", [jobIds]);
@@ -339,6 +351,20 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 07 reviewed courses and private learning plans", () => {
+  it("loads only the requested interview competency from the real course catalog", async () => {
+    const related = await course({ skills: ["evaluation"] });
+    const unrelated = await course({ skills: ["content"] });
+    const member = await stack.member();
+    const result = await new PublishedInterviewCourses(member.client).list(
+      ["evaluation"],
+      new AbortController().signal,
+    );
+    expect(result.coverage).toBe("complete");
+    expect(result.courses.map(({ id }) => id)).toContain(related.id);
+    expect(result.courses.map(({ id }) => id)).not.toContain(unrelated.id);
+    expect(result.courses.every((course) => course.skills.includes("evaluation"))).toBe(true);
+  });
+
   it("lets anonymous visitors follow a skill link to public resources without private reads or writes", async () => {
     const browser = await chromium.launch(),
       context = await browser.newContext({
@@ -598,18 +624,36 @@ describe("module 07 reviewed courses and private learning plans", () => {
     );
     expect(translate.status).toBe(200);
     try {
+      const japanese = await stack.request(
+        `admin/courses/${foundation.id}/translations`,
+        admin,
+        "POST",
+        {
+          versionId: step.courseVersionId,
+          locale: "ja",
+          summary: "基礎を説明するコースです。",
+          practicePrompt: "小さな例を作って動作を確認する。",
+          completionCriteria: "例とテスト結果を残す。",
+          reviewNote: "Synthetic Japanese plan display fixture",
+        },
+      );
+      expect(japanese.status).toBe(200);
       const translated = await find(owner, task.planId);
       expect(translated.stale).toBe(plan.stale);
       expect(translated.steps[0].translations?.["zh-TW"]?.practicePrompt).toBe(
         "做一個小範例並測試",
       );
+      expect(translated.steps[0].translations?.ja?.practicePrompt).toBe(
+        "小さな例を作って動作を確認する。",
+      );
       expect(translated.steps[1].translations).toEqual({});
     } finally {
-      await stack.request(`admin/courses/${foundation.id}/translations/remove`, admin, "POST", {
-        versionId: step.courseVersionId,
-        locale: "zh-TW",
-        reason: "Fixture cleanup",
-      });
+      for (const locale of ["zh-TW", "ja"])
+        await stack.request(`admin/courses/${foundation.id}/translations/remove`, admin, "POST", {
+          versionId: step.courseVersionId,
+          locale,
+          reason: "Fixture cleanup",
+        });
     }
   });
   it("isolates owner plans/progress and denies privileged worker RPCs", async () => {
@@ -788,6 +832,15 @@ describe("module 07 reviewed courses and private learning plans", () => {
     expect(invalidated.output).toBeNull();
     expect(invalidated.steps).toEqual([]);
     expect(invalidated.practiceSubmissions).toHaveLength(1);
+    const referenceId = invalidated.practiceSubmissions[0].id;
+    const portfolio = `learning-plans/${plan.id}/practice/${referenceId}/portfolio`;
+    const editable = await stack.request(portfolio, owner);
+    expect(editable.status).toBe(200);
+    expect((await editable.json()).data).toMatchObject({
+      referenceId,
+      summary: "My own independent practice reference",
+      skills: [],
+    });
     expect((await publish(claimed, compute(input))).error?.message).toBe("RF_STALE_INPUT");
     expect(
       (
@@ -804,6 +857,7 @@ describe("module 07 reviewed courses and private learning plans", () => {
     );
     expect(removed.status).toBe(200);
     expect((await removed.json()).data.practiceSubmissions).toEqual([]);
+    expect((await stack.request(portfolio, owner)).status).toBe(404);
   });
   it("rejects a lease expiring during publication and recovers redelivery without duplicate steps", async () => {
     const owner = await stack.member(),
@@ -951,12 +1005,61 @@ describe("module 07 reviewed courses and private learning plans", () => {
       await page
         .getByLabel("Learning practice URL", { exact: true })
         .fill("https://example.org/my-browser-learning-practice");
-      await page
-        .getByLabel("Learning practice summary", { exact: true })
-        .fill("An independently authored practice note");
-      await page
-        .getByRole("button", { name: "Save private practice reference", exact: true })
-        .click();
+      const practiceSummary = page.getByLabel("Learning practice summary", { exact: true });
+      await practiceSummary.fill("An independently authored practice note");
+      const notes = "Measured four successful outputs and kept one reproducible failure.";
+      const assignedCourse = page.locator(".learning-plan-steps article").filter({
+        has: page.getByRole("heading", { name: foundation.draft.title, exact: true }),
+      });
+      const opening = page.waitForEvent("popup");
+      await assignedCourse.getByRole("link", { name: /^Practice with this course/ }).click();
+      const rehearsal = await opening;
+      await webExpect(rehearsal).toHaveURL(/\/warmup\/\?course=.+&courseVersion=/);
+      expect([...new URL(rehearsal.url()).searchParams.keys()]).toEqual([
+        "course",
+        "courseVersion",
+      ]);
+      await webExpect(
+        rehearsal.getByRole("heading", { name: "Reviewed course exercise" }),
+      ).toBeVisible();
+      await webExpect(rehearsal.locator(".warmup-course-exercise")).toContainText(
+        foundation.draft.practice.prompt,
+      );
+      await rehearsal.getByLabel("Outcome and supporting evidence", { exact: true }).fill(notes);
+      const downloading = rehearsal.waitForEvent("download");
+      await rehearsal.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+      const exported = await readFile(await (await downloading).path());
+      await rehearsal.close();
+      await page.getByText("Import written notes from warm-up", { exact: true }).click();
+      const file = page.getByLabel("Warm-up draft file", { exact: true });
+      const save = page.getByRole("button", {
+        name: "Save private practice reference",
+        exact: true,
+      });
+      const large = JSON.parse(exported.toString("utf8"));
+      large.fields.action = "complete detail ".repeat(85).trim();
+      await file.setInputFiles({
+        name: "long-warmup.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(serializeWarmupDraft(large)),
+      });
+      await webExpect(practiceSummary).toHaveValue(/complete detail.*Measured four/s);
+      await webExpect(save).toBeDisabled();
+      await webExpect(
+        page.getByRole("alert").filter({ hasText: "Shorten the practice summary" }),
+      ).toBeVisible();
+      await practiceSummary.fill("An independently authored practice note");
+      await file.setInputFiles({
+        name: "warmup.json",
+        mimeType: "application/json",
+        buffer: exported,
+      });
+      await webExpect(practiceSummary).toHaveValue(
+        `An independently authored practice note\n\nOutcome and supporting evidence\n${notes}`,
+      );
+      const pendingPlanId = new URL(page.url()).searchParams.get("plan")!;
+      expect((await find(owner, pendingPlanId)).practiceSubmissions).toEqual([]);
+      await save.click();
       await webExpect(
         page.getByRole("heading", { name: "Your independent practice references", exact: true }),
       ).toBeVisible();
@@ -975,9 +1078,7 @@ describe("module 07 reviewed courses and private learning plans", () => {
       await webExpect(
         page.getByRole("button", { name: "Assigned step done · undo", exact: true }),
       ).toHaveCount(1);
-      await webExpect(
-        page.getByText("An independently authored practice note", { exact: true }),
-      ).toBeVisible();
+      await webExpect(page.locator(".learning-reference")).toContainText(notes);
       expect((await (await stack.request("profile", owner)).json()).data.revision).toBe(0);
       expect((await (await stack.request("evidence", owner)).json()).data).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -997,6 +1098,45 @@ describe("module 07 reviewed courses and private learning plans", () => {
       await page.setViewportSize({ width: 1440, height: 1100 });
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: ".local/learning-desktop.png", animations: "disabled" });
+      await page.setViewportSize({ width: 390, height: 844 });
+      const current = await find(owner, new URL(page.url()).searchParams.get("plan")!);
+      const [reference] = current.practiceSubmissions;
+      const portfolio = `learning-plans/${current.id}/practice/${reference.id}/portfolio`;
+      expect((await stack.request(portfolio)).status).toBe(401);
+      expect((await stack.request(portfolio, admin)).status).toBe(404);
+      const draftLink = page.getByRole("link", { name: "Prepare portfolio draft", exact: true });
+      const draftPath = new URL((await draftLink.getAttribute("href"))!, stack.origin);
+      expect([...draftPath.searchParams.keys()]).toEqual(["learningPlan", "learningReference"]);
+      await draftLink.click();
+      await webExpect(page.getByLabel("Portfolio URL", { exact: true })).toHaveValue(reference.url);
+      await webExpect(page.getByLabel("Context", { exact: true })).toHaveValue(reference.summary);
+      await webExpect(page.getByLabel("Evidence type", { exact: true })).toHaveValue(
+        "portfolio-reference",
+      );
+      await webExpect(
+        page.getByRole("group", { name: "Related skills" }).locator(":checked"),
+      ).not.toHaveCount(0);
+      expect((await (await stack.request("evidence", owner)).json()).data).toEqual([]);
+      await page.getByLabel("Evidence label", { exact: true }).fill("My measured course project");
+      await page.getByRole("button", { name: "Add evidence", exact: true }).click();
+      await webExpect(
+        page.getByRole("heading", { name: "My measured course project" }),
+      ).toBeVisible();
+      const evidence = (await (await stack.request("evidence", owner)).json()).data;
+      expect(evidence).toHaveLength(1);
+      expect(evidence[0]).toMatchObject({
+        source: "portfolio-reference",
+        url: reference.url,
+        context: reference.summary,
+        claimedLevel: null,
+      });
+      const portfolioCard = page.getByRole("article").filter({
+        has: page.getByRole("heading", { name: "My measured course project", exact: true }),
+      });
+      await webExpect(
+        portfolioCard.getByRole("link", { name: "Use in a resume draft" }),
+      ).toHaveAttribute("href", `/resume/?portfolio=${evidence[0].id}`);
+      expect((await find(owner, current.id)).practiceSubmissions[0].id).toBe(reference.id);
     } finally {
       await browser.close();
     }
@@ -1297,6 +1437,61 @@ describe("complete public course keyword search", () => {
     const direct = await stack.privileged.rpc("learning_courses_search", { p_q: "x".repeat(201) });
     expect(direct.error?.message).toContain("RF_INVALID_INPUT");
   });
+  it("filters course and practice time across all pages and preserves the legacy course search", async () => {
+    const first = await search(tag, { time: "practice-30" });
+    if (!first.nextCursor) throw Error("Expected a second time-filtered page");
+    const second = await search(tag, { time: "practice-30", cursor: first.nextCursor });
+    expect(first.data).toHaveLength(20);
+    expect(second.data).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+    expect([...first.data, ...second.data].map((entry) => entry.id).sort()).toEqual(
+      records.map((entry) => entry.id).sort(),
+    );
+    for (const time of ["", "course-120", "bad", "course-120&time=practice-30"]) {
+      expect(
+        (
+          await stack.request(
+            `courses?q=${tag}&cursor=${encodeURIComponent(first.nextCursor)}${time ? `&time=${time}` : ""}`,
+          )
+        ).status,
+      ).toBe(400);
+    }
+    const marker = `duration-boundary-${crypto.randomUUID()}`;
+    const shortPractice = {
+      prompt: "Create a test case",
+      completionCriteria: "Save the result",
+      minutes: 30,
+    };
+    const create = (
+      name: string,
+      officialMinutes: number | null,
+      editorialMinutes: number | null,
+      minutes: number,
+    ) =>
+      course({
+        sourceId: policy,
+        title: `${marker} ${name}`,
+        officialMinutes,
+        editorialMinutes,
+        practice: { ...shortPractice, minutes },
+      });
+    const long = await create("official", 121, 100, 30);
+    const estimated = await create("estimated", null, 120, 31);
+    const unknown = await create("unknown", null, null, 15);
+    const short = await create("short", 120, null, 35);
+    expect(
+      (await search(marker, { time: "practice-30" })).data.map((entry) => entry.id).sort(),
+    ).toEqual([long.id, unknown.id].sort());
+    expect(
+      (await search(marker, { time: "course-120" })).data.map((entry) => entry.id).sort(),
+    ).toEqual([estimated.id, short.id].sort());
+    expect(
+      (await search(marker, { time: "course-360" })).data.map((entry) => entry.id).sort(),
+    ).toEqual([estimated.id, short.id, long.id].sort());
+    expect((await search(marker)).data).toHaveLength(4);
+    const invalid = await stack.privileged.rpc("learning_courses_search", { p_time: "arbitrary" });
+    expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+  });
   it("searches reviewed text and taught-skill aliases without draft, private review, retired or revoked leakage", async () => {
     const title = `review-${crypto.randomUUID()}`,
       record = await course({
@@ -1409,6 +1604,7 @@ describe("complete public course keyword search", () => {
         page = await context.newPage(),
         calls: string[] = [],
         writes: string[] = [];
+      page.setDefaultTimeout(6000);
       page.on("request", (r) => {
         const path = new URL(r.url()).pathname;
         if (path.startsWith("/api/v1/") && !/^\/api\/v1\/(courses|skills)(\/|$)/.test(path))
@@ -1430,26 +1626,40 @@ describe("complete public course keyword search", () => {
       expect(new URL(page.url()).searchParams.get("q")).toBe(tag);
       await page.getByLabel("Course difficulty filter", { exact: true }).selectOption("Beginner");
       await webExpect(page.locator(".learning-card")).toHaveCount(11);
+      await page.getByLabel("Time available", { exact: true }).selectOption("practice-30");
+      expect(new URL(page.url()).searchParams.get("time")).toBe("practice-30");
       await page.reload();
       await webExpect(page.locator(".learning-card")).toHaveCount(11);
-      for (const [language, locale, label, themes] of [
+      await webExpect(page.getByLabel("Time available", { exact: true })).toHaveValue(
+        "practice-30",
+      );
+      for (const [language, locale, label, trackHeading, themes] of [
         [
           "EN English",
           "en",
           "Search course titles, topics and skills",
+          "DeepLearning.AI career tracks",
           ["Light theme", "Dark theme"],
         ],
-        ["中文 繁體中文", "zh-TW", "搜尋課程名稱、主題與技能", ["淺色主題", "深色主題"]],
+        [
+          "中文 繁體中文",
+          "zh-TW",
+          "搜尋課程名稱、主題與技能",
+          "DeepLearning.AI 求職學習路線",
+          ["淺色主題", "深色主題"],
+        ],
         [
           "日本語 日本語",
           "ja",
           "コース名、トピック、スキルを検索",
+          "DeepLearning.AI キャリア別学習コース",
           ["ライトテーマ", "ダークテーマ"],
         ],
       ] as const) {
         await page.getByRole("button", { name: language, exact: true }).click();
         await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
         await webExpect(page.getByRole("searchbox", { name: label, exact: true })).toHaveValue(tag);
+        await webExpect(page.getByRole("heading", { name: trackHeading })).toBeVisible();
         for (const theme of themes) {
           await page.getByRole("button", { name: theme, exact: true }).click();
           await page.evaluate(async () => {
@@ -1467,7 +1677,29 @@ describe("complete public course keyword search", () => {
         }
       }
       await page.getByRole("button", { name: "EN English", exact: true }).click();
+      const topic = page.getByRole("button", { name: "Retrieval and RAG", exact: true });
+      const filterResponse = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          response.ok() &&
+          /^\/api\/v1\/courses\/?$/.test(url.pathname) &&
+          url.search === "?skill=rag"
+        );
+      });
+      await topic.press("Enter");
+      await filterResponse;
+      await webExpect(
+        page.getByRole("heading", { name: "Reviewed course resources" }),
+      ).toBeFocused();
+      await webExpect(page.getByLabel("Course skill filter", { exact: true })).toHaveValue("rag");
+      await webExpect(input).toHaveValue("");
+      expect(new URL(page.url()).searchParams.get("skill")).toBe("rag");
+      expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+      expect(new URL(page.url()).searchParams.has("difficulty")).toBe(false);
+      await page.reload();
+      await webExpect(page.getByLabel("Course skill filter", { exact: true })).toHaveValue("rag");
       await page.getByRole("button", { name: "Reset course filters", exact: true }).click();
+      expect(new URL(page.url()).searchParams.has("skill")).toBe(false);
       expect(new URL(page.url()).searchParams.has("q")).toBe(false);
       expect(new URL(page.url()).searchParams.has("difficulty")).toBe(false);
       expect(new URL(page.url()).searchParams.get("job")).toBe("keep-context");
@@ -1478,4 +1710,911 @@ describe("complete public course keyword search", () => {
       await browser.close();
     }
   });
+});
+
+it("publishes Japanese editorial course text and retains independent language drafts", async () => {
+  const fixture = await course({ title: `Japanese editorial ${crypto.randomUUID()}` });
+  const details = (await (await stack.request(`courses/${fixture.id}`)).json()).data;
+  const summary = "検索の結果を比較する実践講座です。";
+  const prompt = "引用のある検索結果を説明する。";
+  const criteria = "結果と一つの制約を記録する。";
+  const payload = {
+    versionId: details.versionId,
+    locale: "ja",
+    summary,
+    practicePrompt: prompt,
+    completionCriteria: criteria,
+    reviewNote: "Synthetic private Japanese editorial review",
+  };
+  const endpoint = `admin/courses/${fixture.id}/translations`;
+  const member = await stack.member();
+  expect((await stack.request(endpoint, member, "POST", payload)).status).toBe(403);
+  expect(
+    (await stack.request(endpoint, admin, "POST", { ...payload, versionId: crypto.randomUUID() }))
+      .status,
+  ).toBe(409);
+  const browser = await chromium.launch();
+  try {
+    const session = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await session.addCookies(
+      admin.cookie.split("; ").map((cookie) => {
+        const split = cookie.indexOf("=");
+        return { name: cookie.slice(0, split), value: cookie.slice(split + 1), url: stack.origin };
+      }),
+    );
+    const page = await session.newPage();
+    page.setDefaultTimeout(7_000);
+    const [prepared] = preparedJapaneseCourses;
+    let simulatedVersion: string = crypto.randomUUID();
+    await page.route(
+      (url) => url.pathname.replace(/\/$/, "") === `/api/v1/courses/${prepared.courseId}`,
+      (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              ...details,
+              id: prepared.courseId,
+              versionId: simulatedVersion,
+              title: prepared.title,
+              url: prepared.url,
+              source: { ...details.source, isDemo: false },
+              translations: {},
+            },
+          },
+        }),
+    );
+    // Select this fixture through the real catalog API while keeping the administrator list deterministic.
+    await page.route(/\/api\/v1\/courses\/?$/, (route) =>
+      route.continue({
+        url: `${stack.origin}/api/v1/courses/?${new URLSearchParams({ q: fixture.draft.title })}`,
+      }),
+    );
+    await page.goto(`${stack.origin}/admin/`);
+    const panel = page.locator('details[aria-label="Course translations"]');
+    await panel.locator("summary").click();
+    await panel.getByRole("button", { name: new RegExp(fixture.draft.title) }).click();
+    const locale = panel.getByLabel("Translation language", { exact: true });
+    const traditional = panel.getByLabel("Summary (Traditional Chinese)", { exact: true });
+    await traditional.fill("尚未儲存的繁體中文草稿");
+    await locale.selectOption("ja");
+    await panel.getByLabel("Summary (Japanese)", { exact: true }).fill(summary);
+    await panel.getByLabel("Practice prompt (Japanese)", { exact: true }).fill(prompt);
+    await panel.getByLabel("Completion criteria (Japanese)", { exact: true }).fill(criteria);
+    await panel.getByLabel("Review note", { exact: true }).fill(payload.reviewNote);
+    await panel.getByRole("button", { name: "Save reviewed translation", exact: true }).click();
+    await webExpect(panel.getByText("Translation saved.", { exact: true })).toBeVisible();
+    await webExpect(locale).toBeEnabled();
+    await locale.selectOption("zh-TW");
+    await webExpect(locale).toHaveValue("zh-TW");
+    await webExpect(traditional).toHaveValue("尚未儲存的繁體中文草稿");
+    const preparedList = panel
+      .locator("details")
+      .filter({ hasText: "Prepared Japanese course drafts" });
+    await preparedList.locator("summary").click();
+    const preparedButton = preparedList.getByRole("button", { name: prepared.title, exact: true });
+    await preparedButton.click();
+    await webExpect(
+      panel.getByText("The prepared draft targets a different published course version.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(panel.getByLabel("Summary (Japanese)", { exact: true })).toHaveValue("");
+    simulatedVersion = prepared.versionId;
+    await preparedButton.click();
+    const japanese = panel.getByLabel("Summary (Japanese)", { exact: true });
+    await webExpect(japanese).toHaveValue(prepared.summary);
+    await webExpect(panel.getByLabel("Review note", { exact: true })).toHaveValue("");
+    await webExpect(
+      panel.getByRole("button", { name: "Save reviewed translation", exact: true }),
+    ).toBeDisabled();
+    await japanese.fill("校正中の日本語の草稿");
+    await preparedButton.click();
+    await webExpect(japanese).toHaveValue("校正中の日本語の草稿");
+    const visitor = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await visitor.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: summary })}`);
+    await visitor.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(visitor.getByText(summary, { exact: true })).toHaveAttribute("lang", "ja");
+    await webExpect(
+      visitor.getByRole("heading", { name: fixture.draft.title, exact: true }),
+    ).toBeVisible();
+    await webExpect(visitor.getByText(payload.reviewNote, { exact: true })).toHaveCount(0);
+    const json = (await (await stack.request(`courses/${fixture.id}`)).json()).data;
+    expect(json.translations.ja).toMatchObject({
+      summary,
+      practicePrompt: prompt,
+      completionCriteria: criteria,
+    });
+    expect(json.translations["zh-TW"]).toBeUndefined();
+    expect(JSON.stringify(json)).not.toContain(payload.reviewNote);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("takes a signed-out learner from a course topic to roles requiring the skill in a chosen location", async () => {
+  const skill = `${prefix}-course-topic`;
+  const expectedVersion = (await (await stack.request("skills")).json()).data.version;
+  const created = await stack.request("admin/skills", admin, "POST", {
+    id: skill,
+    nameEn: "Course discovery fixture skill",
+    nameZhTw: "課程篩選測試技能",
+    description: "Authored course-to-job fixture skill",
+    expectedVersion,
+    reason: "Isolate the course discovery fixture",
+  });
+  expect(created.status).toBe(201);
+  conceptIds.push(skill);
+  const relevant = await job([skill], false, undefined, undefined, "Tokyo");
+  const elsewhere = await job([skill], false, undefined, undefined, "Singapore");
+  const unrelated = await job(["python"], false, undefined, undefined, "Tokyo");
+  const review = await course({
+    sourceId: await source(false),
+    title: `Reviewed retrieval practice ${crypto.randomUUID()}`,
+    skills: [skill],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const writes: string[] = [];
+    const courseReads: string[] = [];
+    page.on("request", (request) => {
+      if (["POST", "PATCH", "DELETE", "PUT"].includes(request.method()))
+        writes.push(new URL(request.url()).pathname);
+      if (/\/api\/v1\/courses\/?$/.test(new URL(request.url()).pathname))
+        courseReads.push(request.url());
+    });
+    await page.goto(
+      `${stack.origin}/courses/?${new URLSearchParams({ q: review.draft.title, skill })}`,
+    );
+    const card = page.locator(".learning-card").filter({ hasText: review.draft.title });
+    const link = card.getByRole("link", { name: /^Find roles requiring / });
+    await webExpect(link).toHaveAttribute("href", `/jobs/?requiredSkill=${skill}`);
+    const before = courseReads.length;
+    await page.getByLabel("Location for job links", { exact: true }).fill("東京");
+    const destination = `/jobs/?${new URLSearchParams({ requiredSkill: skill, location: "東京" })}`;
+    await webExpect(link).toHaveAttribute("href", destination);
+    await webExpect(
+      page.locator(".learning-actions > a").filter({ hasText: "Find roles requiring" }),
+    ).toHaveAttribute("href", destination);
+    expect(courseReads).toHaveLength(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await link.click();
+    await webExpect(page).toHaveURL(`${stack.origin}${destination}`);
+    await webExpect(page.getByLabel("Required skill", { exact: true })).toHaveValue(skill);
+    await page.getByLabel("Search jobs", { exact: true }).fill(prefix);
+    await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+    await webExpect(page.locator(`.catalog-job-card a[href="/roles/${relevant}/"]`)).toBeVisible();
+    await webExpect(page.locator(`.catalog-job-card a[href="/roles/${unrelated}/"]`)).toHaveCount(
+      0,
+    );
+    await webExpect(page.locator(`.catalog-job-card a[href="/roles/${elsewhere}/"]`)).toHaveCount(
+      0,
+    );
+    expect(new URL(page.url()).searchParams.get("requiredSkill")).toBe(skill);
+    expect(new URL(page.url()).searchParams.get("location")).toBe("東京");
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("opens a reviewed course exercise directly from the public course catalog", async () => {
+  const reviewed = await course({
+    sourceId: await source(false),
+    title: `Public course exercise ${crypto.randomUUID()}`,
+    practice: {
+      prompt: "Compare retrieval results for two queries.",
+      completionCriteria: "Record a relevant passage and one retrieval failure.",
+      minutes: 20,
+    },
+  });
+  const versionId = courseSchema.parse(
+    (await (await stack.request(`courses/${reviewed.id}`)).json()).data,
+  ).versionId;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const requests: { method: string; path: string }[] = [];
+    page.on("request", (request) => {
+      requests.push({ method: request.method(), path: new URL(request.url()).pathname });
+    });
+    await page.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: reviewed.draft.title })}`);
+    const card = page.locator(".learning-card").filter({ hasText: reviewed.draft.title });
+    const link = card.getByRole("link", { name: /^Practice with this course/ });
+    const path = `/warmup/?course=${reviewed.id}&courseVersion=${versionId}`;
+    await webExpect(link).toHaveAttribute("href", path);
+    await link.click();
+    await webExpect(page).toHaveURL(stack.origin + path);
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(exercise).toContainText("Compare retrieval results for two queries.");
+    await webExpect(exercise).toContainText("Record a relevant passage and one retrieval failure.");
+    await webExpect(exercise.getByRole("link")).toHaveAttribute("href", reviewed.draft.url);
+    await webExpect(exercise).toContainText("Hands-on practice · 20 min");
+    await webExpect(
+      page.getByRole("heading", { name: "Record your course exercise" }),
+    ).toBeVisible();
+    await webExpect(page.getByLabel("Choose a practice question")).toHaveCount(0);
+
+    const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await evidence.fill("The query with the product name returned a relevant passage.");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const exported = await readFile(await (await download).path(), "utf8");
+    expect(exported).toContain(reviewed.draft.title);
+    expect(exported).toContain("Record a relevant passage and one retrieval failure.");
+    expect(exported).toContain("The query with the product name returned a relevant passage.");
+    const reusableDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+    const reusable = JSON.parse(await readFile(await (await reusableDownload).path(), "utf8"));
+    expect(reusable.question).toBe("Compare retrieval results for two queries.");
+    expect(reusable.role).toBeNull();
+
+    page.on("dialog", (dialog) => void dialog.accept());
+    for (const invalid of [
+      `${path}&course=${reviewed.id}`,
+      `/warmup/?course=${reviewed.id}&courseVersion=${crypto.randomUUID()}`,
+    ]) {
+      await page.goto(stack.origin + invalid);
+      await webExpect(
+        page.getByText("This course exercise is unavailable.", { exact: false }),
+      ).toBeVisible();
+      await webExpect(exercise).toHaveCount(0);
+      await webExpect(evidence).toBeEnabled();
+      await webExpect(page.getByLabel("Choose a practice question")).toBeVisible();
+    }
+    expect(requests.every(({ method }) => method === "GET")).toBe(true);
+    expect(
+      requests.some(({ path }) =>
+        /\/api\/v1\/(learning-progress|learning-plans|interviews)(\/|$)/.test(path),
+      ),
+    ).toBe(false);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
+  const realSource = await source(false);
+  const role = await job(["rag"], false, undefined, undefined, "Tokyo");
+  const matching = await course({
+    sourceId: realSource,
+    title: "Authored matching RAG practice course",
+    skills: ["rag"],
+    practice: {
+      prompt: "Evaluate three document-search results.",
+      completionCriteria: "Record which passage supports each result.",
+      minutes: 15,
+    },
+  });
+  const courseVersion = (await (await stack.request(`courses/${matching.id}`)).json()).data
+    .versionId;
+  const japanesePrompt = "文書検索の結果を三つ評価する。";
+  expect(
+    (
+      await stack.request(`admin/courses/${matching.id}/translations`, admin, "POST", {
+        versionId: courseVersion,
+        locale: "ja",
+        summary: "文書検索を評価する実践講座です。",
+        practicePrompt: japanesePrompt,
+        completionCriteria: "各結果を裏付ける箇所を記録する。",
+        reviewNote: "Synthetic Japanese warm-up fixture",
+      })
+    ).status,
+  ).toBe(200);
+  const unrelated = await course({
+    sourceId: realSource,
+    title: "Authored unrelated learning fixture",
+    skills: ["content"],
+  });
+  const demo = await course({ title: "Authored demo RAG fixture", skills: ["rag"] });
+  const draft = await course(
+    {
+      sourceId: realSource,
+      title: "Authored unpublished RAG fixture",
+      skills: ["rag"],
+    },
+    false,
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const requests: URL[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/v1/")) requests.push(url);
+    });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await webExpect(
+      section.getByText("Courses for required skills", { exact: true }),
+    ).toBeVisible();
+    expect(requests).toHaveLength(0);
+    await section.getByText("Courses for required skills", { exact: true }).click();
+    const reviewed = section.getByRole("link", { name: /^Authored matching RAG practice course/ });
+    await webExpect(reviewed).toHaveAttribute("href", matching.draft.url);
+    await webExpect(
+      section.getByText("Evaluate three document-search results.", { exact: true }),
+    ).toBeVisible();
+    for (const record of [unrelated, demo, draft])
+      await webExpect(section.getByText(record.draft.title, { exact: false })).toHaveCount(0);
+    const practice = section.getByRole("link", { name: "Practice this requirement", exact: true });
+    await webExpect(practice).toHaveAttribute(
+      "href",
+      /\/warmup\/\?job=.*&version=.*&requirement=0$/,
+    );
+    expect(requests.length).toBeGreaterThan(0);
+    expect(
+      requests.every(
+        (url) =>
+          /^\/api\/v1\/courses\/?$/.test(url.pathname) && url.searchParams.get("skill") === "rag",
+      ),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const explore = section.getByRole("link", { name: /^Explore .* courses$/ });
+    const coursePath = "/courses/?skill=rag&jobLocation=Tokyo";
+    await webExpect(explore).toHaveAttribute("href", coursePath);
+    const coursePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await coursePage.goto(new URL(coursePath, stack.origin).href);
+    const chosenLocation = coursePage.getByLabel("Location for job links", { exact: true });
+    await webExpect(chosenLocation).toHaveValue("Tokyo");
+    const toJobs = coursePage
+      .locator(".course-job-search")
+      .getByRole("link", { name: /^Find roles requiring/ });
+    await webExpect(toJobs).toHaveAttribute("href", "/jobs/?requiredSkill=rag&location=Tokyo");
+    await chosenLocation.fill("Singapore");
+    await webExpect(toJobs).toHaveAttribute("href", "/jobs/?requiredSkill=rag&location=Singapore");
+    expect(new URL(coursePage.url()).searchParams.has("jobLocation")).toBe(false);
+    await coursePage.close();
+    const week = section.locator("details.comparison-week");
+    await week.getByText("This week’s study plan", { exact: true }).click();
+    await week.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(week.locator("li")).toHaveCount(1);
+    const weeklyPractice = week.getByRole("link", { name: "Practice this requirement" });
+    await webExpect(weeklyPractice).toHaveAttribute(
+      "href",
+      new RegExp(`requirement=0&course=${matching.id}&courseVersion=[a-f\\d-]+&skill=rag$`),
+    );
+    await webExpect(
+      week.getByRole("link", { name: "Mock interview for this role" }),
+    ).toHaveAttribute("href", `/interviews/?job=${role}`);
+    const studyDownload = page.waitForEvent("download");
+    await week.getByRole("button", { name: "Download this week’s plan" }).click();
+    expect((await studyDownload).suggestedFilename()).toBe("rolefoundry-weekly-study.txt");
+    await week.getByText("This week’s study plan", { exact: true }).click();
+    const coursePractice = section.getByRole("link", {
+      name: "Practice with this course · Authored matching RAG practice course",
+      exact: true,
+    });
+    await coursePractice.click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const exerciseUrl = new URL(page.url());
+    expect(exerciseUrl.pathname).toBe("/warmup/");
+    expect(exerciseUrl.searchParams.get("job")).toBe(role);
+    expect(exerciseUrl.searchParams.get("requirement")).toBe("0");
+    expect(exerciseUrl.searchParams.get("course")).toBe(matching.id);
+    expect(exerciseUrl.searchParams.get("courseVersion")).toMatch(/^[a-f\d-]{36}$/);
+    expect(exerciseUrl.searchParams.get("skill")).toBe("rag");
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(exercise).toContainText("Evaluate three document-search results.");
+    await webExpect(exercise).toContainText("Record which passage supports each result.");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(exercise.getByText(japanesePrompt, { exact: true })).toHaveAttribute(
+      "lang",
+      "ja",
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("carries the scheduled lesson exercise from comparison to warm-up and rejects another lesson", async () => {
+  const roles = [await job(["python"], false), await job(["python"], false)];
+  const reviewedSource = await source(false);
+  const shorterCourses = await Promise.all(
+    [20, 40].map((officialMinutes) =>
+      course({
+        sourceId: reviewedSource,
+        skills: ["python"],
+        officialMinutes,
+      }),
+    ),
+  );
+  const reviewed = await course({
+    sourceId: reviewedSource,
+    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+    skills: ["python"],
+    officialMinutes: 690,
+    practice: {
+      prompt: "Build a broader Python automation project.",
+      completionCriteria: "Document each part of the automation.",
+      minutes: 90,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/compare/?jobs=${roles.join(",")}`);
+    const comparison = page.locator("details.comparison-learning");
+    await comparison.locator(":scope > summary").click();
+    const week = comparison.locator("details.comparison-week");
+    await week.locator(":scope > summary").click();
+    await week.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(week).toContainText("Hands-on practice · 25 min");
+    await webExpect(week).toContainText("Using files in Python");
+    const prompt = "Write a Python script that summarizes a text file.";
+    await webExpect(week).toContainText(prompt);
+    await webExpect(week).not.toContainText(reviewed.draft.practice.prompt);
+    await week.getByRole("link", { name: "Practice this requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(reviewed.id);
+    expect(url.searchParams.get("lesson")).toBe("python-file-handling");
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(exercise).toContainText(prompt);
+    await webExpect(exercise).toContainText("Using files in Python");
+    await webExpect(
+      exercise.getByRole("link", { name: /^DeepLearning.AI course Q&A/ }),
+    ).toHaveAttribute(
+      "href",
+      "https://community.deeplearning.ai/c/short-course-q-a/ai-python-for-beginners-sc/533",
+    );
+    await webExpect(exercise).not.toContainText(reviewed.draft.practice.prompt);
+    await page.locator("#warmup-context").fill("I tested a short UTF-8 text file.");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const download = await downloading;
+    const text = await readFile(await download.path(), "utf8");
+    expect(text).toContain("Using files in Python");
+    expect(text).toContain(prompt);
+    expect(text).not.toContain(reviewed.draft.practice.prompt);
+    url.searchParams.set("lesson", "sql-database-connection");
+    const fallback = await browser.newPage();
+    await fallback.goto(url.href);
+    await fallback.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(fallback.locator(".warmup-course-exercise")).toContainText(
+      reviewed.draft.practice.prompt,
+    );
+    await webExpect(fallback.locator(".warmup-course-exercise")).not.toContainText(
+      "Connecting to a SQL Database",
+    );
+    const learner = await stack.member();
+    const tracked = await stack.request(
+      "applications",
+      learner,
+      "POST",
+      { jobId: roles[0] },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(tracked.status).toBe(201);
+    const applicationId = (await tracked.json()).data.id;
+    const trackerContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await trackerContext.addCookies(
+      learner.cookie.split("; ").map((cookie) => {
+        const split = cookie.indexOf("=");
+        return { name: cookie.slice(0, split), value: cookie.slice(split + 1), url: stack.origin };
+      }),
+    );
+    const trackedPlan = await trackerContext.newPage();
+    const listing = /\/api\/v1\/courses\/?\?skill=python$/;
+    await trackedPlan.route(listing, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const ordered = [...shorterCourses, reviewed].map(({ id }) =>
+        body.data.find((entry: { id: string }) => entry.id === id),
+      );
+      expect(ordered.every(Boolean)).toBe(true);
+      await route.fulfill({ response, json: { ...body, data: ordered, nextCursor: null } });
+    });
+    await trackedPlan.route(
+      listing,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Temporary local test failure" } },
+        }),
+      { times: 1 },
+    );
+    await trackedPlan.goto(
+      `${stack.origin}/applications/?application=${applicationId}#application-study`,
+    );
+    const panel = trackedPlan.getByRole("region", {
+      name: "DeepLearning.AI practice for this role",
+    });
+    await webExpect(panel).toBeFocused();
+    const plan = panel.locator("details.comparison-week");
+    await plan.locator("summary").click();
+    await trackedPlan.getByRole("button", { name: "Retry course suggestions" }).click();
+    await plan.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(plan).toContainText("Using files in Python");
+    await webExpect(plan).toContainText("Hands-on practice · 25 min");
+    await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
+      "href",
+      new RegExp(`&lesson=python-file-handling&fromApplication=${applicationId}$`),
+    );
+    await plan.getByRole("link", { name: "Practice this requirement" }).click();
+    await trackedPlan.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(trackedPlan.locator(".warmup-course-exercise")).toContainText(prompt);
+    await trackedPlan
+      .getByRole("link", { name: "Back to tracked application", exact: true })
+      .click();
+    await webExpect(trackedPlan).toHaveURL(
+      `${stack.origin}/applications/?application=${applicationId}#application-study`,
+    );
+    await webExpect(panel).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});
+
+it("opens the reviewed course exercise for a named, untagged requirement", async () => {
+  const requirement = "Benchmark serving performance with vLLM.";
+  const role = await job([], false, requirement);
+  const matching = await course({
+    sourceId: await source(false),
+    title: "Authored vLLM course fixture",
+    url: "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm",
+    skills: ["evaluation"],
+    practice: {
+      prompt: "Compare two serving configurations.",
+      completionCriteria: "Record latency and throughput under the same load.",
+      minutes: 15,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await section.getByText("Courses for required skills", { exact: true }).click();
+    await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
+    await webExpect(
+      section.getByRole("link", { name: /^Authored vLLM course fixture/ }),
+    ).toHaveAttribute("href", matching.draft.url);
+    await section.getByRole("link", { name: /^Practice with this course/ }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(matching.id);
+    expect(url.searchParams.get("topic")).toBe("vllm");
+    expect(url.searchParams.has("skill")).toBe(false);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      "Compare two serving configurations.",
+    );
+    url.searchParams.set("topic", "pytorch");
+    await page.goto(url.href);
+    await webExpect(
+      page.getByText("This course exercise is unavailable.", { exact: false }),
+    ).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});
+
+it.each([
+  {
+    requirement: "Build LLM regression tests for versioned prompts.",
+    topic: "llm-regression-testing",
+    title: "Automated Testing for LLMOps",
+    path: "automated-testing-llmops",
+    lesson: "model-graded-evals",
+    lessonName: "Automating Model-Graded Evals",
+    skill: "evaluation",
+    prompt: "Grade five synthetic answers against a fixed rubric.",
+    practiceMinutes: 23,
+  },
+  {
+    requirement: "維護向量嵌入並檢查搜尋結果。",
+    topic: "embedding-models",
+    title: "Embedding Models: from Architecture to Implementation",
+    path: "embedding-models-from-architecture-to-implementation",
+    lesson: "rag-embeddings",
+    lessonName: "Using embeddings in RAG",
+    skill: "rag",
+    prompt: "Run the same five search queries with keyword search and embedding search.",
+    practiceMinutes: 25,
+  },
+  {
+    requirement: "Own RAG evaluation on a fixed benchmark.",
+    topic: "rag-evaluation",
+    title: "Building and Evaluating Advanced RAG",
+    path: "building-evaluating-advanced-rag",
+    lesson: "advanced-rag-pipeline",
+    lessonName: "Advanced RAG Pipeline",
+    skill: "rag",
+    prompt: "Run six questions against two retrieval settings on the same toy document collection.",
+    practiceMinutes: 15,
+  },
+])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
+  const role = await job([], false, entry.requirement);
+  const resource = await course({
+    sourceId: await source(false),
+    title: entry.title,
+    url: `https://www.deeplearning.ai/courses/${entry.path}`,
+    skills: [entry.skill],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+    const plan = page.locator("#role-weekly-study");
+    await plan.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(plan).toContainText(entry.lessonName);
+    await webExpect(plan).toContainText(entry.prompt);
+    await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    await plan.getByRole("link", { name: "Practice this requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\//);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(resource.id);
+    expect(url.searchParams.get("topic")).toBe(entry.topic);
+    expect(url.searchParams.get("lesson")).toBe(entry.lesson);
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(entry.prompt);
+    url.searchParams.set("lesson", "python-file-handling");
+    await page.goto(url.href);
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      resource.draft.practice.prompt,
+    );
+    await webExpect(page.locator(".warmup-course-exercise")).not.toContainText(entry.prompt);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("labels a preferred voice requirement and opens its exact course exercise", async () => {
+  const requirement = "Experience building voice agents with speech recognition";
+  const role = await job([], false, requirement, "preferred");
+  const matching = await course({
+    sourceId: await source(false),
+    title: "Building Live Voice Agents test fixture",
+    url: "https://www.deeplearning.ai/courses/building-live-voice-agents-with-googles-adk",
+    skills: ["agents"],
+    practice: {
+      prompt: "Test a voice assistant during a tool timeout.",
+      completionCriteria: "Record one failed conversation and the recovery.",
+      minutes: 15,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await section.getByText("Courses for this role", { exact: true }).click();
+    await webExpect(section.getByText("Preferred by the employer", { exact: true })).toBeVisible();
+    await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
+    await section.getByRole("link", { name: /^Practice with this course/ }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(matching.id);
+    expect(url.searchParams.get("topic")).toBe("voice-agents");
+    expect(url.searchParams.get("lesson")).toBe("first-voice-agent");
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      "Run a voice agent on three synthetic requests.",
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("prioritizes courses for skills shared by compared roles without a private session", async () => {
+  const realSource = await source(false);
+  const first = await job(["python", "rag"], false);
+  const second = await job(["python", "rag", "sql"], false);
+  const third = await job(["rag"], false);
+  const demo = await job(["sql"], true);
+  const matching = await course({
+    sourceId: realSource,
+    title: "Authored course for shared retrieval skills",
+    skills: ["rag"],
+    officialMinutes: 25,
+    practice: {
+      prompt: "Compare retrieved passages for a shared question.",
+      completionCriteria: "Keep the best passage and the reason you chose it.",
+      minutes: 15,
+    },
+  });
+  const published = await stack.request(`courses/${matching.id}`);
+  expect(published.status).toBe(200);
+  const fixture = courseSchema.parse((await published.json()).data);
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const requests: { path: string; skill: string | null; method: string }[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/v1/")) {
+        requests.push({
+          path: url.pathname,
+          skill: url.searchParams.get("skill"),
+          method: request.method(),
+        });
+      }
+    });
+    const ragCourseRequest = /\/api\/v1\/courses\/?\?skill=rag$/;
+    await page.route(ragCourseRequest, async (route) => {
+      const response = await route.fetch();
+      const result = coursePageSchema.parse(await response.json());
+      await route.fulfill({ response, json: { ...result, data: [fixture], nextCursor: null } });
+    });
+    await page.route(
+      ragCourseRequest,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Fixture lookup failed" } },
+        }),
+      { times: 1 },
+    );
+    await page.goto(`${stack.origin}/compare/?jobs=${[first, second, third].join(",")}`);
+    const section = page.locator("details.comparison-learning");
+    const summary = section.locator(":scope > summary");
+    await webExpect(summary).toHaveText("Study for multiple roles");
+    expect(requests).toEqual([]);
+    await summary.click();
+    const topics = section.locator(".comparison-learning-topic");
+    await webExpect(topics).toHaveCount(2);
+    await webExpect(topics.nth(0)).toContainText("Required by 3 of 3 available roles");
+    await webExpect(topics.nth(1)).toContainText("Required by 2 of 3 available roles");
+    await webExpect(
+      topics.nth(0).getByText("Course suggestions could not be checked for this skill."),
+    ).toBeVisible();
+    const retried = page.waitForResponse(
+      (response) => ragCourseRequest.test(response.url()) && response.ok(),
+    );
+    await section.getByRole("button", { name: "Retry course suggestions" }).click();
+    await retried;
+    await webExpect(
+      section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
+    ).toHaveAttribute("href", matching.draft.url);
+    await webExpect(
+      topics.nth(0).getByText("Compare retrieved passages for a shared question."),
+    ).toBeVisible();
+    const practice = topics.nth(0).getByRole("link", { name: "Practice this requirement" });
+    const href = new URL((await practice.getAttribute("href"))!, stack.origin);
+    expect(href.pathname).toBe("/warmup/");
+    expect(href.searchParams.get("job")).toBe(first);
+    expect(href.searchParams.get("requirement")).toBe("0");
+    expect(href.searchParams.get("version")).toMatch(/^[a-f\d-]{36}$/);
+    const week = section.locator("details.comparison-week");
+    await week.locator("summary").click();
+    const budget = week.getByLabel("Time you have this week");
+    await webExpect(week.locator(".comparison-week-steps > li")).toHaveCount(2);
+    await budget.selectOption("30");
+    await webExpect(week.locator(".comparison-week-steps > li")).toHaveCount(1);
+    await webExpect(week).toContainText("Study a section · 15 min");
+    await webExpect(week).toContainText("Hands-on practice · 15 min");
+    await webExpect(week).toContainText("Required by 3 of 3 available roles");
+    await webExpect(week).toContainText("Keep the best passage and the reason you chose it.");
+    await webExpect(week).toContainText("Interview rehearsal question");
+    const exerciseHref = new URL(
+      (await week.getByRole("link", { name: "Practice this requirement" }).getAttribute("href"))!,
+      stack.origin,
+    );
+    expect(exerciseHref.searchParams.get("course")).toBe(matching.id);
+    expect(exerciseHref.searchParams.get("courseVersion")).toMatch(/^[a-f\d-]{36}$/);
+    expect(exerciseHref.searchParams.get("skill")).toBe("rag");
+    const waitingForDownload = page.waitForEvent("download");
+    await week.getByRole("button", { name: "Download this week’s plan" }).click();
+    const download = await waitingForDownload;
+    expect(download.suggestedFilename()).toBe("rolefoundry-weekly-study.txt");
+    const contents = await readFile(await download.path(), "utf8");
+    expect(contents).toContain(matching.draft.url);
+    expect(contents).toContain(exerciseHref.href);
+    expect(contents).toContain("Compare retrieved passages for a shared question.");
+    expect(contents).toContain("Keep the best passage and the reason you chose it.");
+    expect(contents).toMatch(/How did you use .*what did you measure/);
+    expect(
+      requests.every(
+        ({ path, skill, method }) =>
+          /^\/api\/v1\/courses\/?$/.test(path) &&
+          ["python", "rag"].includes(skill ?? "") &&
+          method === "GET",
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(summary).toHaveText("準備多個職缺");
+    await webExpect(week.locator("summary")).toHaveText("本週學習計畫");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(summary).toHaveText("複数の求人に向けた学習");
+    await page.evaluate(async () => {
+      await Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+          .map((animation) => animation.finished),
+      );
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.goto(`${stack.origin}/compare/?jobs=${[first, demo].join(",")}`);
+    await webExpect(page.locator("details.comparison-learning")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    const staleExercise = new URL(exerciseHref);
+    staleExercise.searchParams.set("courseVersion", crypto.randomUUID());
+    await page.goto(staleExercise.href);
+    await webExpect(
+      page.getByText(
+        "This course exercise is unavailable. You can still practice the role requirement.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+    await webExpect(page.locator(".warmup-course-exercise")).toHaveCount(0);
+
+    await page.goto(exerciseHref.href);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(
+      exercise.getByRole("heading", { name: "Reviewed course exercise" }),
+    ).toBeVisible();
+    await webExpect(
+      exercise.getByText("Compare retrieved passages for a shared question."),
+    ).toBeVisible();
+    await webExpect(
+      exercise.getByText("Keep the best passage and the reason you chose it."),
+    ).toBeVisible();
+    const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await webExpect(evidence).toHaveValue("");
+    await evidence.fill("I checked three passages and recorded the two that supported the claim.");
+    const waitingForEvidence = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const exported = await readFile(await (await waitingForEvidence).path(), "utf8");
+    expect(exported).toContain("Keep the best passage and the reason you chose it.");
+    expect(exported).toContain(
+      "\nOutcome and supporting evidence\nI checked three passages and recorded the two that supported the claim.",
+    );
+    await page.getByLabel("Focus on one published requirement").selectOption("");
+    await webExpect(exercise).toHaveCount(0);
+    await webExpect(evidence).toHaveValue(
+      "I checked three passages and recorded the two that supported the claim.",
+    );
+    expect(requests.every(({ method }) => method === "GET")).toBe(true);
+
+    const learner = await stack.member();
+    for (const id of [first, second, third]) {
+      expect((await stack.request(`bookmarks/${id}`, learner, "PUT", {})).status).toBe(200);
+    }
+    await context.addCookies(
+      learner.cookie.split("; ").map((cookie) => {
+        const split = cookie.indexOf("=");
+        return { name: cookie.slice(0, split), value: cookie.slice(split + 1), url: stack.origin };
+      }),
+    );
+    await page.goto(`${stack.origin}/jobs/`);
+    await page.getByRole("button", { name: "My saved roles" }).click();
+    const saved = page.locator(".catalog-results article");
+    await webExpect(saved).toHaveCount(3);
+    const compare = saved.getByRole("checkbox", { name: /^Compare / });
+    await compare.nth(0).check();
+    await compare.nth(1).check();
+    const study = page.getByRole("link", { name: "Find courses for selected roles" });
+    const target = new URL((await study.getAttribute("href"))!, stack.origin);
+    const selected = target.searchParams.get("jobs")!.split(",");
+    expect(selected).toHaveLength(2);
+    expect(selected.every((id) => [first, second, third].includes(id))).toBe(true);
+    await compare.nth(0).uncheck();
+    await webExpect(study).toHaveCount(0);
+    await compare.nth(0).check();
+    await study.click();
+    await webExpect(page).toHaveURL(/&study=1#shared-role-study$/);
+    await webExpect(section).toHaveJSProperty("open", true);
+    await webExpect(
+      section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
+    ).toHaveAttribute("href", matching.draft.url);
+  } finally {
+    await browser.close();
+  }
 });

@@ -130,6 +130,7 @@ export const errors = {
     "このデプロイではサービスが設定されていません。",
   "The public catalog is not configured.": "公開カタログが設定されていません。",
   "The verified PDF is unavailable.": "検証済みPDFを利用できません。",
+  "The editable Word export is unavailable.": "編集可能なWordファイルを利用できません。",
   "The export exceeds its download limit.": "エクスポートのダウンロード上限を超えています。",
   "The resume history cursor is invalid.": "履歴書履歴のカーソルが無効です。",
   "The private object reference is invalid.": "非公開オブジェクト参照が無効です。",

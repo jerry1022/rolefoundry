@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import type { ImportAdminClient } from "@/modules/ingestion/ports";
 import type { ImportReview } from "@/modules/ingestion/model";
+import { importReviewHref } from "@/modules/ingestion/review-link";
 import { jobDraftSchema } from "@/modules/jobs/model";
 import { courseDraftSchema } from "@/modules/learning/model";
 import { msg, useI18n } from "@/lib/i18n";
@@ -17,11 +18,15 @@ export function ImportReviewPanel({
   client,
   onChanged,
   onDenied,
+  onNext,
+  nextBusy = false,
 }: {
   initial: ImportReview;
   client: ImportAdminClient;
   onChanged: () => Promise<void>;
   onDenied: () => void;
+  onNext?: () => void;
+  nextBusy?: boolean;
 }) {
   const { t } = useI18n();
   const [review, setReview] = useState(initial),
@@ -30,11 +35,12 @@ export function ImportReviewPanel({
     [reason, setReason] = useState(""),
     [allowNew, setAllowNew] = useState(false),
     [busy, setBusy] = useState(false),
+    [decisionSaved, setDecisionSaved] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null);
-  const editable = ["pending", "unchanged"].includes(review.state),
+  const editable = !decisionSaved && ["pending", "unchanged"].includes(review.state),
     row = review.normalized,
     current =
       review.sourceCurrent &&
@@ -100,6 +106,7 @@ export function ImportReviewPanel({
       pending.current = { payload, key: crypto.randomUUID() };
     const receipt = await client.decide(review.id, input, pending.current.key);
     pending.current = null;
+    setDecisionSaved(true);
     // A saved decision is acknowledged before refreshing; a refresh failure never suggests retrying publication blindly.
     setMessage(
       t("Saved {decision}. Publication reference: {id}", {
@@ -107,8 +114,12 @@ export function ImportReviewPanel({
         id: receipt.id,
       }),
     );
-    accept(await client.review(review.id));
-    await onChanged();
+    try {
+      await Promise.all([client.review(review.id).then(accept), onChanged()]);
+    } catch (error) {
+      setError(msg("Decision saved. The review could not be refreshed."));
+      if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
+    }
   }
   return (
     <section className="panel section-block" aria-label={t("Import record review")}>
@@ -123,6 +134,29 @@ export function ImportReviewPanel({
           {t("Open original source")}
         </a>
       </p>
+      <p>
+        <a
+          className="text-link"
+          href={(process.env.NEXT_PUBLIC_BASE_PATH || "") + importReviewHref(review.id)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Open direct review link")}
+        </a>
+      </p>
+      {review.linkedPublishedJobId && (
+        <p className="notice">
+          {t("This source record is linked to a published role.")}{" "}
+          <a
+            className="text-link"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${review.linkedPublishedJobId}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("View published role details")}
+          </a>
+        </p>
+      )}
       {editable && !current && (
         <div className="notice" role="status">
           {t(
@@ -312,19 +346,31 @@ export function ImportReviewPanel({
           </div>
         </fieldset>
       )}
-      <button
-        type="button"
-        className="button secondary"
-        disabled={busy}
-        onClick={() =>
-          void perform(async () => {
-            accept(await client.review(review.id));
-            setMessage(msg("Reloaded saved preview; unsaved edits were discarded."));
-          })
-        }
-      >
-        {t("Reload review and discard unsaved edits")}
-      </button>
+      <div className="button-row">
+        {decisionSaved && onNext && (
+          <button
+            className="button primary"
+            type="button"
+            disabled={busy || nextBusy}
+            onClick={onNext}
+          >
+            {t("Review next opening")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="button secondary"
+          disabled={busy}
+          onClick={() =>
+            void perform(async () => {
+              accept(await client.review(review.id));
+              setMessage(msg("Reloaded saved preview; unsaved edits were discarded."));
+            })
+          }
+        >
+          {t("Reload review and discard unsaved edits")}
+        </button>
+      </div>
     </section>
   );
 }

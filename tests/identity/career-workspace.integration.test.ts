@@ -1,6 +1,9 @@
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { readFile } from "node:fs/promises";
 import { LocalFixtures } from "../support/local-fixtures";
+import { offlineLessonReportFixture } from "../support/offline-report";
+import { applicationSchema } from "../../src/modules/applications/model";
+import { sessionSchema } from "../../src/modules/interview/model";
 import { chromium, expect as webExpect } from "@playwright/test";
 let stack: LocalFixtures;
 beforeAll(async () => {
@@ -86,6 +89,239 @@ it("opens the reminded application beyond the first tracker page without changin
     await browser.close();
   }
 });
+it("returns to the chosen daily budget and offers the next task after a lesson review", async () => {
+  const owner = await stack.member();
+  const started = await stack.request(
+    "interviews",
+    owner,
+    "POST",
+    { locale: "en", level: "mid", weeklyHours: 2 },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(started.status).toBe(201);
+  const { id } = sessionSchema.parse((await started.json()).data);
+  const fixture = offlineLessonReportFixture();
+  const report = fixture.report!;
+  const shortPrompt = "Compare the model on five fixed cases.";
+  const short = { ...report.plan[0], minutes: 14, practice: shortPrompt };
+  const nextPrompt = "Rehearse a different failure example.";
+  const now = Date.now();
+  report.generatedAt = new Date(now - 2 * 86400000).toISOString();
+  report.plan = [
+    ...Array.from({ length: 3 }, (_, index) => ({
+      week: 1,
+      answerRef: "project",
+      practice: `Longer task ${index + 1}`,
+      minutes: 30,
+      courseId: null,
+    })),
+    short,
+    { week: 1, answerRef: "project", practice: nextPrompt, minutes: 10, courseId: null },
+  ];
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2,answers=$3,practice=$4 where id=$1",
+    [
+      id,
+      report,
+      fixture.answers,
+      {
+        "3": {
+          evidenceUrl: "",
+          reviews: 1,
+          reviewedAt: report.generatedAt,
+          nextDue: new Date(now - 86400000).toISOString(),
+        },
+        "4": {
+          evidenceUrl: "",
+          reviews: 1,
+          reviewedAt: report.generatedAt,
+          nextDue: new Date(now - 43200000).toISOString(),
+        },
+      },
+    ],
+  );
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const split = part.indexOf("=");
+        return { name: part.slice(0, split), value: part.slice(split + 1), url: stack.origin };
+      }),
+    );
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (
+        url.pathname.startsWith("/api/") &&
+        request.method() !== "GET" &&
+        !request.redirectedFrom()
+      )
+        writes.push(url.pathname);
+    });
+    await page.goto(`${stack.origin}/workspace/`);
+    const daily = page.getByRole("region", { name: "Today's three actions" });
+    await webExpect(daily.getByText("Longer task 1", { exact: true })).toBeVisible();
+    const lesson = daily.getByRole("link", { name: "Review Adding structure to your evaluations" });
+    await webExpect(lesson).toHaveCount(0);
+    await daily.getByRole("combobox", { name: "Available time today" }).selectOption("15");
+    await webExpect(lesson).toBeVisible();
+    await webExpect(lesson).toHaveAccessibleDescription(`${shortPrompt} About 14 minutes`);
+    await webExpect(daily.getByText("Longer task 1", { exact: true })).toHaveCount(0);
+    const href = `/interviews/?session=${id}&returnDailyMinutes=15#interview-practice-3`;
+    await webExpect(lesson).toHaveAttribute("href", href);
+    await lesson.click();
+    await webExpect(page).toHaveURL(stack.origin + href);
+    const task = page.getByRole("article", { name: shortPrompt, exact: true });
+    await webExpect(task).toBeFocused();
+    await webExpect(task.getByText("Adding structure to your evaluations")).toBeVisible();
+    expect(writes).toEqual([]);
+    const back = task.getByRole("link", { name: "Back to today's actions", exact: true });
+    await webExpect(back).toHaveAttribute("href", "/workspace/?dailyMinutes=15#daily-actions");
+    await task.getByRole("button", { name: "Mark practice reviewed", exact: true }).click();
+    await webExpect(task.getByText("Practice reviews: 2", { exact: false })).toBeVisible();
+    await back.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/workspace/?dailyMinutes=15#daily-actions`);
+    await webExpect(daily).toBeFocused();
+    await webExpect(daily.getByRole("combobox", { name: "Available time today" })).toHaveValue(
+      "15",
+    );
+    await webExpect(lesson).toHaveCount(0);
+    const next = daily.getByRole("link", { name: "Review a practice task", exact: true });
+    await webExpect(next).toHaveAccessibleDescription(`${nextPrompt} About 10 minutes`);
+    await webExpect(next).toHaveAttribute(
+      "href",
+      `/interviews/?session=${id}&returnDailyMinutes=15#interview-practice-4`,
+    );
+    expect(writes.map((path) => path.replace(/\/$/, ""))).toEqual([
+      `/api/v1/interviews/${id}/practice`,
+    ]);
+
+    await page.goto(
+      `${stack.origin}/interviews/?session=${id}&returnDailyMinutes=15&returnDailyMinutes=30#interview-practice-3`,
+    );
+    await webExpect(task).toBeFocused();
+    await webExpect(back).toHaveCount(0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("keeps two interview practice plans linked to their own tracked applications", async () => {
+  const owner = await stack.member();
+  const other = await stack.member();
+  const seedRolePractice = async (title: string, company: string, minutes: number, due: string) => {
+    const tracked = await stack.request(
+      "applications/external",
+      owner,
+      "POST",
+      { title, company, externalUrl: null },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(tracked.status).toBe(201);
+    const application = applicationSchema.parse((await tracked.json()).data);
+    const started = await stack.request(
+      "interviews",
+      owner,
+      "POST",
+      { locale: "en", level: "mid", weeklyHours: 2, applicationId: application.id },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(started.status).toBe(201);
+    const { id, application_id } = sessionSchema.parse((await started.json()).data);
+    expect(application_id).toBe(application.id);
+    const fixture = offlineLessonReportFixture();
+    const report = fixture.report!;
+    report.generatedAt = due;
+    report.plan[0].minutes = minutes;
+    await stack.sql.query(
+      "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+      [id, report, fixture.answers],
+    );
+    return { sessionId: id, application };
+  };
+
+  const now = Date.now();
+  const first = await seedRolePractice(
+    "Retrieval Engineer",
+    "Longer Task Co",
+    30,
+    new Date(now - 2 * 86400000).toISOString(),
+  );
+  const second = await seedRolePractice(
+    "Evaluation Engineer",
+    "Shorter Task Co",
+    14,
+    new Date(now - 86400000).toISOString(),
+  );
+  const browser = await chromium.launch();
+  try {
+    for (const member of [owner, other]) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      try {
+        await context.addCookies(
+          member.cookie.split("; ").map((part) => {
+            const split = part.indexOf("=");
+            return { name: part.slice(0, split), value: part.slice(split + 1), url: stack.origin };
+          }),
+        );
+        const page = await context.newPage();
+        await page.goto(`${stack.origin}/workspace/`);
+        const daily = page.getByRole("region", { name: "Today's three actions" });
+        const firstRole = daily.getByRole("link", {
+          name: "Open application for Retrieval Engineer · Longer Task Co",
+          exact: true,
+        });
+        const secondRole = daily.getByRole("link", {
+          name: "Open application for Evaluation Engineer · Shorter Task Co",
+          exact: true,
+        });
+        if (member.id === other.id) {
+          await webExpect(daily.getByText("Choose one target role", { exact: true })).toBeVisible();
+          await webExpect(firstRole).toHaveCount(0);
+          await webExpect(secondRole).toHaveCount(0);
+          continue;
+        }
+        const lesson = daily.getByRole("link", {
+          name: "Review Adding structure to your evaluations",
+        });
+        await webExpect(firstRole).toHaveAttribute(
+          "href",
+          `/applications/?application=${first.application.id}`,
+        );
+        await webExpect(lesson).toHaveAttribute(
+          "href",
+          `/interviews/?session=${first.sessionId}&returnDailyMinutes=30#interview-practice-0`,
+        );
+        await webExpect(secondRole).toHaveCount(0);
+        await daily.getByRole("combobox", { name: "Available time today" }).selectOption("15");
+        await webExpect(secondRole).toHaveAttribute(
+          "href",
+          `/applications/?application=${second.application.id}`,
+        );
+        await webExpect(lesson).toHaveAttribute(
+          "href",
+          `/interviews/?session=${second.sessionId}&returnDailyMinutes=15#interview-practice-0`,
+        );
+        await webExpect(firstRole).toHaveCount(0);
+        await secondRole.click();
+        await webExpect(page).toHaveURL(
+          `${stack.origin}/applications/?application=${second.application.id}`,
+        );
+        await webExpect(
+          page.getByRole("heading", { name: "Evaluation Engineer", exact: true }),
+        ).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 afterAll(async () => {
   if (stack) await stack.close();
 });

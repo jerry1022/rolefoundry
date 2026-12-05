@@ -75,9 +75,42 @@ type Usage = z.infer<typeof usageSchema>;
 
 function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
   const search = useSearchParams();
-  const target = roleReturnTarget(search.toString());
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => setHash(location.hash);
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [search]);
+  const target = roleReturnTarget(search.toString(), hash);
   const { t } = useI18n();
   if (!target) return null;
+  if (target.kind === "comparison") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Return to your shortlist")}
+          </Link>
+        ) : (
+          t("Sign in to track the roles in your shortlist.")
+        )}
+      </div>
+    );
+  }
+  if (target.kind === "external") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Track a role from elsewhere")}
+          </Link>
+        ) : (
+          t("Sign in to continue adding an external role to your private tracker.")
+        )}
+      </div>
+    );
+  }
   const tracking = target.kind === "tracking";
   return (
     <div className="notice">

@@ -2,6 +2,24 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "DeepLearning.AI career tracks": "DeepLearning.AI 求職學習路線",
+  "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
+    "選擇一項技能，瀏覽已審閱的課程，做出一個面試時可以分享的作品。",
+  "LLM application engineering": "LLM 應用工程",
+  "Build a document Q&A demo with citations and document where it fails.":
+    "做一個附引用來源的文件問答範例，並記錄哪些問題會答錯。",
+  "Retrieval and RAG": "檢索與 RAG",
+  "Data and workflow automation": "資料與流程自動化",
+  "Automate a recurring report with sample data and document a manual fallback.":
+    "用範例資料自動產生定期報表，並記下自動流程失敗時的手動處理方式。",
+  "Python practice": "Python 實作",
+  "SQL practice": "SQL 實作",
+  "Workflow automation": "流程自動化",
+  "AI product and content": "AI 產品與內容",
+  "Prototype a content workflow and compare two outputs against your quality criteria.":
+    "做一個內容工作流程原型，並用自訂的品質標準比較兩份產出。",
+  "AI product decisions": "AI 產品決策",
+  "Content workflows": "內容工作流程",
   "Explore resources for your next role.": "為下一份工作探索學習資源。",
   "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.":
     "免登入瀏覽已審閱資源。從職缺描述選擇主題，再保留自己完成的實作範例。",

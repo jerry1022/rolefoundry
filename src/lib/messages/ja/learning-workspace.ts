@@ -1,6 +1,13 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Prepare portfolio draft": "ポートフォリオの下書きを作成",
+  "Describe what you made, how you measured the result, and a limitation you found.":
+    "何を作ったか、成果をどう測ったか、見つかった制約を一つ記録しましょう。",
+  "Learning practice work sample": "学習課題の作品",
+  "Back to learning plan": "学習計画に戻る",
+  "The saved learning practice reference is unavailable.":
+    "保存済みの学習課題の参照を取得できません。",
   "The learning workspace is temporarily unavailable.":
     "学習ワークスペースを一時的に利用できません。",
   "REVIEWED RESOURCES · PRIVATE PROGRESS": "レビュー済みのリソース・非公開の進捗",
@@ -39,8 +46,15 @@ export const learningWorkspace = {
   "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.":
     "最初の厳選プロバイダーはDeepLearning.AIです。概要、対応付け、実践課題は独自の編集情報です。利用条件と価格は公式ページで確認してください。",
   "Course skill filter": "コースのスキル絞り込み",
+  "Location for job links": "求人検索の勤務地",
+  "City or region": "都市または地域",
   "All skills": "すべてのスキル",
   "Course difficulty filter": "コースの難易度絞り込み",
+  "Time available": "使える時間",
+  "Any duration": "時間指定なし",
+  "Practice in 30 minutes": "30分以内の実践課題",
+  "Full course in 2 hours": "2時間以内の全コース",
+  "Full course in 6 hours": "6時間以内の全コース",
   "All levels": "すべてのレベル",
   "Reload course catalog": "コースカタログを再読み込み",
   "Loading course resources…": "学習リソースを読み込み中…",
@@ -115,6 +129,13 @@ export const learningWorkspace = {
   "HTTPS reference": "HTTPS参照",
   "Learning practice URL": "実践のURL",
   "What you practiced": "実践した内容",
+  "Import written notes from warm-up": "ウォームアップのメモを取り込む",
+  "Choose a warm-up JSON file to add its written notes to your practice summary.":
+    "ウォームアップの JSON ファイルを選び、記入したメモを練習の概要に追加します。",
+  "This warm-up file has no written notes to import.":
+    "このウォームアップファイルには取り込めるメモがありません。",
+  "Shorten the practice summary to 1,000 characters before saving.":
+    "練習の概要を1,000文字以内に短くしてから保存してください。",
   "Learning practice summary": "実践の概要",
   "Save private practice reference": "非公開の実践参照を保存",
   "Your independent practice references": "独立した実践参照",

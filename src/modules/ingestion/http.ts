@@ -10,12 +10,12 @@ export async function ingestionHttp(request: Request, action: string[]) {
     send = (data: unknown, status = 200) => Response.json({ data }, { headers, status });
   try {
     const query = new URL(request.url).searchParams;
+    const pendingOpenings = action.length === 1 && action[0] === "pending-openings";
     if (
       [...query.keys()].some(
         (key) =>
           request.method !== "GET" ||
-          action.length !== 0 ||
-          key !== "cursor" ||
+          !(pendingOpenings || (action.length === 0 && key === "cursor")) ||
           query.getAll(key).length !== 1,
       )
     )
@@ -26,6 +26,10 @@ export async function ingestionHttp(request: Request, action: string[]) {
     requireSameOrigin(request, config.appOrigin);
     if (!action.length && request.method === "GET")
       return Response.json(await admin.list(actor, query.get("cursor") ?? undefined), { headers });
+    if (pendingOpenings && request.method === "GET")
+      return Response.json(await admin.pendingOpenings(actor, Object.fromEntries(query)), {
+        headers,
+      });
     if (!action.length && request.method === "POST")
       return send(
         await submission.submit(

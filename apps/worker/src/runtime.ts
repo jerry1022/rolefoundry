@@ -68,6 +68,7 @@ import {
 } from "../../../src/modules/ingestion/adapters/identity";
 import { SupabaseImportExecutionStore } from "../../../src/modules/ingestion/adapters/supabase";
 import { notificationDelivery } from "../../../src/modules/notifications/adapters/delivery";
+import { runEmployerCheck } from "../../../src/modules/jobs/adapters/employer-check";
 import { accessInvitationDelivery } from "../../../src/modules/identity/access-requests-delivery";
 import { readCourseLinkPolicies } from "../../../src/modules/course-links/config";
 import { CourseLinkChecker } from "../../../src/modules/course-links/service";
@@ -212,7 +213,8 @@ export async function runWorker(options: WorkerRunOptions = {}) {
       JSON.stringify({ event: "course_links.policy_invalid", code: "RF_INVALID_INPUT" }),
     );
   }
-  let nextCourseLinkAt = 0,
+  let nextEmployerCheckAt = 0,
+    nextCourseLinkAt = 0,
     courseChecks = 0;
   const controller = new AbortController();
   const full = options.catalogOnly ? null : fullWorkerServices(client, options.documentRoot);
@@ -401,6 +403,19 @@ export async function runWorker(options: WorkerRunOptions = {}) {
         }
         const count = await worker.tick(controller.signal);
         batches++;
+        if (count === 0 && Date.now() >= nextEmployerCheckAt && !controller.signal.aborted) {
+          nextEmployerCheckAt = Date.now() + 60000;
+          try {
+            const completed = await runEmployerCheck(client, controller.signal);
+            if (completed)
+              console.log(JSON.stringify({ event: "employer_postings.observed", completed }));
+          } catch {
+            if (!controller.signal.aborted)
+              console.error(
+                JSON.stringify({ event: "employer_postings.unavailable", code: "RF_UNAVAILABLE" }),
+              );
+          }
+        }
         // Task work has priority. One sequential probe on idle ticks uses the same request deadline.
         if (
           count === 0 &&
