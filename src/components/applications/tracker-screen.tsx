@@ -12,8 +12,8 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
 import {
-  externalTrackerSignInHref,
-  requestsExternalTracker,
+  externalTrackerSignIn,
+  externalTrackerContext,
 } from "@/modules/applications/external-entry";
 import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
@@ -42,7 +42,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [removeConfirm, setRemoveConfirm] = useState(false),
     [notice, setNotice] = useState(""),
     [catalogNotice, setCatalogNotice] = useState(""),
-    [externalEntry, setExternalEntry] = useState(false),
+    [externalEntry, setExternalEntry] = useState<ReturnType<typeof externalTrackerContext>>({
+      adding: false,
+      catalogQuery: null,
+    }),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
     currentOwner = useRef<string | null>(null),
@@ -195,7 +198,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     live.current = true;
     const query = new URLSearchParams(location.search);
-    setExternalEntry(requestsExternalTracker(location.search));
+    setExternalEntry(externalTrackerContext(location.search));
     const selection = uuid.safeParse(query.get("application"));
     const target = uuid.safeParse(query.get("followup"));
     if (selection.success) {
@@ -388,6 +391,18 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         description={t(
           "Track preparation, your reported applications and the next action. Visiting a source never changes a stage.",
         )}
+        action={
+          catalogEnabled &&
+          externalEntry.catalogQuery && (
+            <Link
+              className="button secondary"
+              prefetch={false}
+              href={jobSearchHref(externalEntry.catalogQuery)}
+            >
+              {t("Back to this job search")}
+            </Link>
+          )
+        }
       />
       {error && (
         <div role="alert" className="notice">
@@ -409,7 +424,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           <p>{t("Your browser-local demo is not uploaded automatically.")}</p>
           <Link
             className="button primary"
-            href={externalEntry ? externalTrackerSignInHref : signInHref}
+            href={
+              externalEntry.adding ? externalTrackerSignIn(externalEntry.catalogQuery) : signInHref
+            }
           >
             {t("Account and sign in")}
           </Link>
@@ -471,7 +488,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           </section>
           <ExternalApplicationForm
             key={currentOwner.current ?? "private"}
-            initiallyOpen={externalEntry}
+            initiallyOpen={externalEntry.adding}
             busy={busy}
             onDirtyChange={(dirty) => {
               externalDraft.current = dirty;

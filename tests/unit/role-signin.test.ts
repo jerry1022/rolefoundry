@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
 import { roleSignInHref, roleReturnTarget } from "../../src/modules/jobs/role-signin";
+import {
+  externalTrackerContext,
+  externalTrackerFromCatalog,
+  externalTrackerSignIn,
+} from "../../src/modules/applications/external-entry";
 const id = "00000000-0000-4000-8000-0000000000a1";
 it("preserves only the selected public role across sign-in", () => {
   expect(roleSignInHref(id)).toBe(`/account/?returnRole=${id}`);
@@ -22,6 +27,35 @@ it("returns to the external tracker form without carrying user-provided data", (
     kind: "external",
     href: "/applications/?add=external",
   });
+});
+it("carries only an allowed job search through the external tracker handoff", () => {
+  const search = { q: "llm", location: "東京", limit: 20, cursor: "not-carried" };
+  const tracker = externalTrackerFromCatalog(search);
+  const signIn = externalTrackerSignIn(search);
+  expect(tracker).toBe(
+    "/applications/?add=external&from=job-search&q=llm&location=%E6%9D%B1%E4%BA%AC",
+  );
+  expect(roleReturnTarget(signIn.split("?")[1])).toEqual({ kind: "external", href: tracker });
+  expect(externalTrackerContext(tracker.split("?")[1])).toMatchObject({
+    adding: true,
+    catalogQuery: { q: "llm", location: "東京" },
+  });
+  expect(externalTrackerContext(`from=job-search&q=llm&application=${id}`)).toMatchObject({
+    adding: false,
+    catalogQuery: { q: "llm" },
+  });
+  for (const suffix of [
+    "&q=duplicate",
+    "&next=https%3A%2F%2Fexternal.invalid",
+    "&from=job-search",
+    "&salaryDisclosure=unknown",
+  ]) {
+    expect(roleReturnTarget(signIn.split("?")[1] + suffix)).toEqual({
+      kind: "external",
+      href: "/applications/?add=external",
+    });
+    expect(externalTrackerContext(tracker.split("?")[1] + suffix).catalogQuery).toBeNull();
+  }
 });
 it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
   for (const search of [
