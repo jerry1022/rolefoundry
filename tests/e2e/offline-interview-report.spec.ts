@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
-import { offlineReportFixture } from "../support/offline-report";
+import { offlineLessonReportFixture, offlineReportFixture } from "../support/offline-report";
 test.skip(
   process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true",
   "Connected UI with local fixture transports only.",
@@ -12,7 +12,7 @@ const ownerA = "00000000-0000-4000-8000-0000000000a1",
 test("exports the freshly read saved report in a constant text file with localized labels and no write", async ({
   page,
 }) => {
-  const session = offlineReportFixture(),
+  const session = offlineLessonReportFixture(),
     writes: string[] = [],
     downloads: string[] = [],
     detailReads: string[] = [];
@@ -28,7 +28,7 @@ test("exports the freshly read saved report in a constant text file with localiz
       });
     if (path.includes(session.id)) {
       detailReads.push(path);
-      const fresh = offlineReportFixture();
+      const fresh = offlineLessonReportFixture();
       fresh.report!.feedback.reviews[0].strength =
         "Fresh stored feedback, not cached page content.";
       return route.fulfill({ json: { data: fresh } });
@@ -44,18 +44,29 @@ test("exports the freshly read saved report in a constant text file with localiz
     page.getByRole("heading", { name: "Your practice report", exact: true }),
   ).toBeVisible();
   expect(downloads).toEqual([]);
-  for (const [language, label, heading, themes] of [
+  for (const [language, label, heading, lesson, forum, themes] of [
     [
       "EN English",
       "Download practice report (TXT)",
       "Your practice report",
+      "Recommended lesson",
+      "DeepLearning.AI course Q&A",
       ["Light theme", "Dark theme"],
     ],
-    ["中文 繁體中文", "下載練習報告（TXT）", "你的練習報告", ["淺色主題", "深色主題"]],
+    [
+      "中文 繁體中文",
+      "下載練習報告（TXT）",
+      "你的練習報告",
+      "推薦章節",
+      "DeepLearning.AI 課程問答",
+      ["淺色主題", "深色主題"],
+    ],
     [
       "日本語 日本語",
       "練習レポートをダウンロード（TXT）",
       "練習レポート",
+      "おすすめのレッスン",
+      "DeepLearning.AI コース Q&A",
       ["ライトテーマ", "ダークテーマ"],
     ],
   ] as const) {
@@ -70,6 +81,10 @@ test("exports the freshly read saved report in a constant text file with localiz
     expect(text).toContain(heading);
     expect(text).toContain("Fresh stored feedback, not cached page content.");
     expect(text).toContain(session.report!.feedback.reviews[0].quote);
+    expect(text).toContain(`${lesson} · Adding structure to your evaluations`);
+    expect(text).toContain(
+      `${forum}\nhttps://community.deeplearning.ai/c/short-course-q-a/evaluating-ai-agents/504`,
+    );
     expect(text).not.toContain("Full answer stays private.");
     expect(text).not.toContain(session.practice["0"].evidenceUrl);
     for (const theme of themes) {
