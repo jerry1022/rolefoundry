@@ -1,5 +1,45 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Record the selected question": "錄下目前選擇的題目",
+  "Microphone request cancelled. Dismiss any remaining browser prompt.":
+    "已取消麥克風請求；若瀏覽器仍顯示權限提示，請在提示中關閉。",
+  "Recording stopped when you left this tab.": "離開此分頁時，錄音已自動停止。",
+  "Recording stopped because you changed the question.": "更換題目時，錄音已自動停止。",
+  "Recording stopped at the two-minute or file-size limit.":
+    "已達兩分鐘或檔案大小上限，錄音已停止。",
+  "Recording could not finish. Your written answers are kept.": "無法完成錄音，文字回答已保留。",
+  "Recording was interrupted. Keep any available audio and try again.":
+    "錄音中斷，請保留仍可使用的音訊，再試一次。",
+  "No audio was recorded. Your written answers are kept.": "未錄到音訊，文字回答已保留。",
+  "Microphone access or recording is unavailable. Your written answers and previous recording are kept.":
+    "無法使用麥克風或錄音功能，文字回答與原有錄音已保留。",
+  "Spoken rehearsal": "口說自練",
+  "Say your answer out loud, then listen back. Up to two minutes.":
+    "把回答說出來，再聽聽看。每次最多兩分鐘。",
+  "Microphone access starts only when you choose Record. Audio stays in this open page. Download a copy before leaving; it is not uploaded, transcribed or assessed by AI.":
+    "按下錄音按鈕才會要求麥克風權限。音訊只留在目前開啟的頁面，離開前請先下載副本。不會上傳、轉錄或交給 AI 評估。",
+  "This browser cannot record audio here. You can continue with written practice.":
+    "此瀏覽器無法在這裡錄音，你仍可繼續文字練習。",
+  "Replace this recording? Download it first if you want to keep it.":
+    "要取代這段錄音嗎？若想保留，請先下載。",
+  "Record another attempt": "再錄一次",
+  "Record my answer": "錄下我的回答",
+  "Cancel microphone request": "取消麥克風請求",
+  "Recording duration": "錄音時間",
+  "Waiting for microphone access…": "正在等待麥克風存取…",
+  "Recording on this page…": "正在此頁面錄音…",
+  "Finishing your recording…": "正在完成錄音…",
+  "Recorded for this question": "這段錄音的題目",
+  "Your local practice recording": "保留在此頁面的練習錄音",
+  "Recording length: {duration} · {n} KB": "錄音長度：{duration}・{n} KB",
+  "Download recording": "下載錄音",
+  "Clear this recording? This only clears the audio in this page.":
+    "要清除這段錄音嗎？只會清除此頁面的音訊。",
+  "Clear recording": "清除錄音",
+  "Changing the question, attempting to leave or switching tabs stops recording. Written answers and recordings have separate clear and download controls.":
+    "更換題目、嘗試離開或切換分頁會停止錄音。文字回答與錄音各有獨立的清除、下載按鈕。",
+  "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.":
+    "要離開這次暖身嗎？此頁面的回答與錄音將會清除，想保留的內容請先下載。",
   "Opens in a new tab": "在新分頁開啟",
   "Learn for this requirement": "針對這項要求補強",
   "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":

@@ -1,5 +1,47 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Record the selected question": "選択中の質問を録音",
+  "Microphone request cancelled. Dismiss any remaining browser prompt.":
+    "マイクのリクエストを取り消しました。ブラウザーの許可画面が残っている場合は、そこで閉じてください。",
+  "Recording stopped when you left this tab.": "このタブを離れたため、録音を停止しました。",
+  "Recording stopped because you changed the question.": "質問を変更したため、録音を停止しました。",
+  "Recording stopped at the two-minute or file-size limit.":
+    "2分間またはファイルサイズの上限に達したため、録音を停止しました。",
+  "Recording could not finish. Your written answers are kept.":
+    "録音を完了できませんでした。入力した回答は保持されています。",
+  "Recording was interrupted. Keep any available audio and try again.":
+    "録音が中断されました。利用できる音声があれば保存してから、もう一度お試しください。",
+  "No audio was recorded. Your written answers are kept.":
+    "音声を録音できませんでした。入力した回答は保持されています。",
+  "Microphone access or recording is unavailable. Your written answers and previous recording are kept.":
+    "マイクまたは録音機能を利用できません。入力した回答と以前の録音は保持されています。",
+  "Spoken rehearsal": "声に出して練習",
+  "Say your answer out loud, then listen back. Up to two minutes.":
+    "回答を声に出して、聞き直しましょう。1回につき最大2分です。",
+  "Microphone access starts only when you choose Record. Audio stays in this open page. Download a copy before leaving; it is not uploaded, transcribed or assessed by AI.":
+    "録音ボタンを押したときだけ、マイクの許可を求めます。音声は開いているページ内に保持されます。終了する前にコピーをダウンロードしてください。アップロード、文字起こし、AIによる評価は行いません。",
+  "This browser cannot record audio here. You can continue with written practice.":
+    "このブラウザーでは録音できません。文章での練習は引き続き利用できます。",
+  "Replace this recording? Download it first if you want to keep it.":
+    "この録音を置き換えますか？残したい場合は先にダウンロードしてください。",
+  "Record another attempt": "もう一度録音",
+  "Record my answer": "回答を録音",
+  "Cancel microphone request": "マイクのリクエストを取り消す",
+  "Recording duration": "録音時間",
+  "Waiting for microphone access…": "マイクへの接続を待っています…",
+  "Recording on this page…": "このページで録音中…",
+  "Finishing your recording…": "録音を仕上げています…",
+  "Recorded for this question": "この録音の質問",
+  "Your local practice recording": "このページ内の練習録音",
+  "Recording length: {duration} · {n} KB": "録音の長さ：{duration}・{n} KB",
+  "Download recording": "録音をダウンロード",
+  "Clear this recording? This only clears the audio in this page.":
+    "この録音を消去しますか？このページ内の音声だけが消去されます。",
+  "Clear recording": "録音を消去",
+  "Changing the question, attempting to leave or switching tabs stops recording. Written answers and recordings have separate clear and download controls.":
+    "質問を変える、終了しようとする、タブを切り替えると録音が停止します。文章の回答と録音は、それぞれ別の操作で消去・ダウンロードできます。",
+  "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.":
+    "この練習を終了しますか？このページの回答と録音は消去されます。残したい内容は先にダウンロードしてください。",
   "Opens in a new tab": "新しいタブで開きます",
   "Learn for this requirement": "この要件に向けて学ぶ",
   "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":
