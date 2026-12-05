@@ -8,6 +8,7 @@ import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { localizedCourseText } from "@/modules/learning/model";
 import { loadRoleCourses } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import { ComparisonWeek } from "./comparison-week";
 
 const catalog = createCourseClient();
 
@@ -33,6 +34,24 @@ export function ComparisonLearning({
   }, [open, skills, results]);
 
   if (eligible < 2) return null;
+  const topics = skills.map(({ skill, roles, labels, labelsZhTw }) => {
+    const label = skillLabel(skill, labelsForLocale(locale, { en: labels, zhTw: labelsZhTw }));
+    const result = results?.find((entry) => entry.skill === skill);
+    const course =
+      result &&
+      [...result.courses].sort(
+        (left, right) =>
+          (left.officialMinutes ?? left.editorialMinutes ?? Infinity) -
+          (right.officialMinutes ?? right.editorialMinutes ?? Infinity),
+      )[0];
+    const [practiceRole] = roles;
+    const practiceParams = new URLSearchParams({
+      job: practiceRole.id,
+      version: practiceRole.versionId,
+      requirement: String(practiceRole.index),
+    });
+    return { skill, label, roles, result, course, practiceHref: `/warmup/?${practiceParams}` };
+  });
   return (
     <details
       className="panel comparison-learning"
@@ -49,26 +68,11 @@ export function ComparisonLearning({
       {open && skills.length > 0 && !results && (
         <p role="status">{t("Checking DeepLearning.AI courses…")}</p>
       )}
+      {topics.length > 0 && <ComparisonWeek topics={topics} loading={!results} />}
       <div className="comparison-learning-grid">
-        {skills.map(({ skill, roles, labels, labelsZhTw }) => {
-          const label = skillLabel(
-            skill,
-            labelsForLocale(locale, { en: labels, zhTw: labelsZhTw }),
-          );
-          const result = results?.find((entry) => entry.skill === skill);
-          const course = result?.courses.toSorted(
-            (left, right) =>
-              (left.officialMinutes ?? left.editorialMinutes ?? Infinity) -
-              (right.officialMinutes ?? right.editorialMinutes ?? Infinity),
-          )[0];
+        {topics.map(({ skill, label, roles, result, course, practiceHref }) => {
           const minutes = course?.officialMinutes ?? course?.editorialMinutes;
           const prompt = course && localizedCourseText(course, locale);
-          const [practiceRole] = roles;
-          const practiceParams = new URLSearchParams({
-            job: practiceRole.id,
-            version: practiceRole.versionId,
-            requirement: String(practiceRole.index),
-          });
           return (
             <section key={skill} className="comparison-learning-topic">
               <h2>{label}</h2>
@@ -132,7 +136,7 @@ export function ComparisonLearning({
                 >
                   {t("Explore {skill} courses", { skill: label })}
                 </Link>
-                <Link className="text-link" prefetch={false} href={`/warmup/?${practiceParams}`}>
+                <Link className="text-link" prefetch={false} href={practiceHref}>
                   {t("Practice this requirement")}
                 </Link>
               </div>

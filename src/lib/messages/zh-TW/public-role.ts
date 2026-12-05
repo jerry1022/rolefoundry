@@ -1,5 +1,13 @@
 export const publicRole = {
   "Study for multiple roles": "準備多個職缺",
+  "This week’s study plan": "本週學習計畫",
+  "Time you have this week": "本週可投入時間",
+  "Study a section · {minutes} min": "選讀部分課程 · {minutes} 分鐘",
+  "Study the course · {minutes} min": "學完這門課 · {minutes} 分鐘",
+  "Hands-on practice · {minutes} min": "動手練習 · {minutes} 分鐘",
+  "Save one example, its test result and a trade-off you can explain in an interview.":
+    "保留一個範例、一項測試結果，以及一個你能在面試中解釋的取捨。",
+  "Download this week’s plan": "下載本週學習計畫",
   "These roles have no shared tagged requirements.": "這些職缺的必備技能標籤沒有重疊。",
   "Start with skills required by the most roles in this comparison.":
     "優先補強這些職缺最常要求的技能。",
