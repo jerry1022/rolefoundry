@@ -1564,3 +1564,98 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     await browser.close();
   }
 });
+
+it("prioritizes courses for skills shared by compared roles without a private session", async () => {
+  const realSource = await source(false);
+  const first = await job(["python", "rag"], false);
+  const second = await job(["python", "rag", "sql"], false);
+  const third = await job(["rag"], false);
+  const demo = await job(["sql"], true);
+  const matching = await course({
+    sourceId: realSource,
+    title: "Authored course for shared retrieval skills",
+    skills: ["rag"],
+    officialMinutes: 25,
+    practice: {
+      prompt: "Compare retrieved passages for a shared question.",
+      completionCriteria: "Keep the best passage and the reason you chose it.",
+      minutes: 15,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const requests: { path: string; skill: string | null; method: string }[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/v1/")) {
+        requests.push({
+          path: url.pathname,
+          skill: url.searchParams.get("skill"),
+          method: request.method(),
+        });
+      }
+    });
+    const ragCourseRequest = /\/api\/v1\/courses\/?\?skill=rag$/;
+    await page.route(
+      ragCourseRequest,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Fixture lookup failed" } },
+        }),
+      { times: 1 },
+    );
+    await page.goto(`${stack.origin}/compare/?jobs=${[first, second, third].join(",")}`);
+    const section = page.locator("details.comparison-learning");
+    const summary = section.locator("summary");
+    await webExpect(summary).toHaveText("Study for multiple roles");
+    expect(requests).toEqual([]);
+    await summary.click();
+    const topics = section.locator(".comparison-learning-topic");
+    await webExpect(topics).toHaveCount(2);
+    await webExpect(topics.nth(0)).toContainText("Required by 3 of 3 available roles");
+    await webExpect(topics.nth(1)).toContainText("Required by 2 of 3 available roles");
+    await webExpect(
+      topics.nth(0).getByText("Course suggestions could not be checked for this skill."),
+    ).toBeVisible();
+    const retried = page.waitForResponse(
+      (response) => ragCourseRequest.test(response.url()) && response.ok(),
+    );
+    await section.getByRole("button", { name: "Retry course suggestions" }).click();
+    await retried;
+    await webExpect(
+      section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
+    ).toHaveAttribute("href", matching.draft.url);
+    await webExpect(
+      section.getByText("Compare retrieved passages for a shared question."),
+    ).toBeVisible();
+    const practice = topics.nth(0).getByRole("link", { name: "Practice this requirement" });
+    const href = new URL((await practice.getAttribute("href"))!, stack.origin);
+    expect(href.pathname).toBe("/warmup/");
+    expect(href.searchParams.get("job")).toBe(first);
+    expect(href.searchParams.get("requirement")).toBe("0");
+    expect(href.searchParams.get("version")).toMatch(/^[a-f\d-]{36}$/);
+    expect(
+      requests.every(
+        ({ path, skill, method }) =>
+          /^\/api\/v1\/courses\/?$/.test(path) &&
+          ["python", "rag"].includes(skill ?? "") &&
+          method === "GET",
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(summary).toHaveText("準備多個職缺");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(summary).toHaveText("複数の求人に向けた学習");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.goto(`${stack.origin}/compare/?jobs=${[first, demo].join(",")}`);
+    await webExpect(page.locator("details.comparison-learning")).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

@@ -1,3 +1,46 @@
+.comparison-learning {
+  margin-bottom: 1rem;
+}
+.comparison-learning summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.comparison-learning-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+.comparison-learning-topic {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.comparison-learning-topic h2 {
+  margin-top: 0;
+  font-size: 1rem;
+}
+.comparison-learning-topic .text-link {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.comparison-learning-roles {
+  padding-left: 1.25rem;
+}
+.comparison-learning-course {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.comparison-learning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.comparison-learning > button {
+  margin-top: 0.75rem;
+}
 .role-comparison-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

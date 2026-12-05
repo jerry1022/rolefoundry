@@ -5,31 +5,23 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
-import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
-import { roleCourses, roleSkillTopics } from "@/modules/learning/role-resources";
+import { localizedCourseText } from "@/modules/learning/model";
+import { loadRoleCourses, roleSkillTopics } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 
 const catalog = createCourseClient();
-type SkillResources = { skill: string; courses: LearningCourse[]; failed: boolean };
+type SkillResources = Awaited<ReturnType<typeof loadRoleCourses>>;
 export function RoleLearning({ job }: { job: PublishedJob }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
-  const [results, setResults] = useState<SkillResources[] | null>(null);
+  const [results, setResults] = useState<SkillResources | null>(null);
   const topics = useMemo(() => roleSkillTopics(job.requirements), [job.requirements]);
 
   useEffect(() => {
     if (!open || !topics.length || results) return;
     const controller = new AbortController();
     const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    void Promise.all(
-      topics.map(async ({ skill }) => {
-        try {
-          return { skill, courses: await roleCourses(catalog, skill, deadline), failed: false };
-        } catch {
-          return { skill, courses: [], failed: true };
-        }
-      }),
-    ).then((loaded) => {
+    void loadRoleCourses(catalog, topics, deadline).then((loaded) => {
       if (!controller.signal.aborted) setResults(loaded);
     });
     return () => controller.abort();
