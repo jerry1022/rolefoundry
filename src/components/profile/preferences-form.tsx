@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import { tracks } from "@/modules/skills/catalog";
 import type { CareerProfile, Preferences } from "@/modules/profile/model";
-import { useDraftFields } from "./use-draft-fields";
+import { useDraftFields } from "../ui/use-draft-fields";
 import { useI18n } from "@/lib/i18n";
 
 export function PreferencesForm({
