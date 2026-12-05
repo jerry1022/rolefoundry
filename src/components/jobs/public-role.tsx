@@ -8,6 +8,7 @@ import { useI18n, msg } from "@/lib/i18n";
 import { levelLabels } from "./job-card";
 import type { BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { roleSignInHref } from "@/modules/jobs/role-signin";
 import "./public-role.css";
 export function PublicRolePage({
   job,
@@ -131,7 +132,7 @@ export function PublicRolePage({
       </div>
       {login && (
         <p className="notice">
-          <Link href="/account/">{t("Sign in to save roles")}</Link>
+          <Link href={roleSignInHref(job.id)}>{t("Sign in to save roles")}</Link>
         </p>
       )}
       {saveError && (

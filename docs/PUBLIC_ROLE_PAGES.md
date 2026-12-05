@@ -7,6 +7,13 @@ HTML. It offers the original listing first, saves a bookmark only after genuine 
 links into existing evidence and resume tools. Anonymous visitors can inspect and share a
 role before deciding whether to create an account.
 
+When an anonymous save needs sign-in, the account link retains only a validated public role
+UUID in `returnRole`. The account page explains this before sign-in and offers an explicit
+return link after verification. Signing in does not save the role or submit an application;
+the owner returns and chooses the next action. Duplicate or malformed identifiers are
+ignored, arbitrary redirect URLs are never accepted, and disabled-catalog/demo deployments
+do not show the return control. URL changes update the link without retaining an old role.
+
 The page uses the ordinary anonymous catalog producer, never a privileged database client or
 owner profile. Draft, removed, missing and expired roles return 404/noindex. The unavailable
 view offers a recovery link in the actual browser. Next's non-streaming error response can
