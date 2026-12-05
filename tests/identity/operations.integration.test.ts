@@ -191,6 +191,62 @@ it("reports worker coverage and distinguishes stale, draining and stopped proces
   const summary = (await get()).body.data as OperationsSummary;
   expect(summary.kinds.find((row) => row.kind === "account.delete")!.activeWorkers).toBe(1);
 });
+it("admits new workers at capacity by reclaiming only the oldest eligible stopped row", async () => {
+  const [oldStop, otherStop, active, draining, recentStop, first, second, overflow] = Array.from(
+    { length: 8 },
+    () => crypto.randomUUID(),
+  );
+  const sql = await stack.sql.connect();
+  const workerReport = (id: string, state = "active") =>
+    sql.query("select public.worker_report($1,array['catalog.fetch'],30,2,$2)", [id, state]);
+
+  try {
+    await sql.query("begin");
+    // All fixture changes roll back, including any pre-existing local worker rows.
+    await sql.query("delete from public.worker_instances");
+    await sql.query(
+      `insert into public.worker_instances(id,kinds,lease_seconds,concurrency,state,last_seen_at)
+       select id, array['catalog.fetch'], 30, 2, state, now()-age::interval
+       from unnest($1::uuid[],$2::text[],$3::text[]) as fixture(id,state,age)`,
+      [
+        [oldStop, otherStop, active, draining, recentStop],
+        ["stopped", "stopped", "active", "draining", "stopped"],
+        ["30 minutes", "15 minutes", "2 hours", "2 hours", "2 minutes"],
+      ],
+    );
+    await sql.query(
+      `insert into public.worker_instances(id,kinds,lease_seconds,concurrency,state)
+       select gen_random_uuid(),array['catalog.fetch'],30,2,'stopped' from generate_series(1,995)`,
+    );
+    await workerReport(active);
+    await workerReport(first);
+    const registry = async () =>
+      (await sql.query("select id from public.worker_instances")).rows.map(({ id }) => id);
+    expect(await registry()).toHaveLength(1000);
+    expect(await registry()).not.toContain(oldStop);
+    expect(await registry()).toEqual(
+      expect.arrayContaining([otherStop, active, draining, recentStop, first]),
+    );
+
+    await workerReport(second);
+    expect(await registry()).not.toContain(otherStop);
+    await sql.query("savepoint before_overflow");
+    await expect(workerReport(overflow)).rejects.toThrow("RF_CONFLICT");
+    await sql.query("rollback to savepoint before_overflow");
+    await expect(workerReport(recentStop)).rejects.toThrow("RF_CONFLICT");
+    await sql.query("rollback to savepoint before_overflow");
+    expect(await registry()).toHaveLength(1000);
+    expect(await registry()).toEqual(
+      expect.arrayContaining([active, draining, recentStop, first, second]),
+    );
+  } finally {
+    try {
+      await sql.query("rollback");
+    } finally {
+      sql.release();
+    }
+  }
+});
 it("measures ready work separately from delayed retries and expired running leases", async () => {
   const before = ((await get()).body.data as OperationsSummary).kinds.find(
     (row) => row.kind === "account.delete",
