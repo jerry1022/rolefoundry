@@ -4,8 +4,9 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
-import { publicCoursePracticeHref } from "@/modules/learning/course-links";
+import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learning/course-links";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
+import { courseWorkSamples } from "@/modules/learning/course-work-samples";
 import {
   practiceUpdateSchema,
   type InterviewReport,
@@ -111,6 +112,18 @@ export function InterviewPracticeTask({
               rel="noopener noreferrer"
             >
               {t("Practice with this course")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
+          {course && lessonId && Object.hasOwn(courseWorkSamples, lessonId) && (
+            <Link
+              className="button secondary"
+              href={courseWorkSampleHref(publicCoursePracticeHref(course))}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Build an interview work sample")}
               <span className="sr-only"> · {t("Opens in a new tab")}</span>
             </Link>
           )}

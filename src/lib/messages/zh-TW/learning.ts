@@ -3,6 +3,23 @@ import type { Messages } from "./types";
 /** Learning path. */
 export const learning = {
   "DeepLearning.AI career tracks": "DeepLearning.AI 求職學習路線",
+  "Guided work samples": "求職作品實作指南",
+  "Build an interview work sample": "製作面試作品",
+  "Rehearse your work sample": "練習向面試官介紹你的作品",
+  "Build a RAG evaluation report": "製作 RAG 評估報告",
+  "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
+    "使用公開文件，針對相同的十道題目比較關鍵字檢索和另一種方法。其中兩題應無法從文件找到答案。",
+  "Save a short report with the test questions, supporting citations, results for both methods, one failure case and a reproducible setup.":
+    "保留一份簡短報告，包含測試題目、支持答案的引用、兩種方法的結果、一個失敗案例，以及重現測試的方式。",
+  "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?":
+    "調整檢索方法在哪些情況改善或降低了表現？你如何確認引用資料確實支持答案？",
+  "Build an agent evaluation report": "製作 AI Agent 評估報告",
+  "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.":
+    "用模擬工具測試一個小型 AI Agent，設定十項固定任務，包含工具逾時和回傳無效資料兩種情況。用相同的任務比較兩個版本。",
+  "Save a short report with task success, latency, tool failures, one before-and-after trace and a reproducible setup.":
+    "保留一份簡短報告，記錄任務成功情況、延遲、工具失敗、一組修改前後的執行紀錄，以及重現測試的方式。",
+  "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
+    "你優先修正了哪個失敗案例？哪些證據顯示修正有效，而且原本正常的功能依然正常？",
   "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
     "選擇一項技能，瀏覽已審閱的課程，做出一個面試時可以分享的作品。",
   "LLM application engineering": "LLM 應用工程",

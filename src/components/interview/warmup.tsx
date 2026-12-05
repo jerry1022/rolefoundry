@@ -9,6 +9,7 @@ import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { courseLessons } from "@/modules/learning/course-lessons";
+import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 
@@ -138,16 +139,24 @@ function WarmupPractice() {
   const focusedCourse = publicCourse.status === "ready" ? publicCourse.course : null;
   const roleContext = focusedCourse ? null : acceptedRole;
   const courseText = focusedCourse && localizedCourseText(focusedCourse, locale);
-  const lesson = roleContext?.lesson;
-  const question = lesson
-    ? lessonPractice[lesson]
-    : (courseText?.practicePrompt ?? questions[selected]);
+  const course = focusedCourse ?? roleContext?.course;
+  const workSample =
+    publicCourse.status === "ready" ? publicCourse.workSample : roleContext?.workSample;
+  const sample = workSample ? workSampleCopy[workSample] : undefined;
+  const lesson = workSample ?? roleContext?.lesson;
+  const question =
+    sample?.question ??
+    (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
+  const questionText = sample || !courseText ? t(question) : question;
   const waitingForCourse = publicCourse.status === "loading";
-  const draftKey = focusedCourse
-    ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
-    : String(selected);
+  const draftKey =
+    workSample && course
+      ? `work-sample:${course.id}:${course.versionId}:${roleContext?.job.versionId ?? "standalone"}:${roleContext?.focus ?? ""}`
+      : focusedCourse
+        ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
+        : String(selected);
   const voiceQuestionId =
-    lesson && roleContext?.course
+    !sample && lesson && roleContext?.course
       ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
       : draftKey;
   const draft = drafts[draftKey] ?? empty(),
@@ -167,7 +176,7 @@ function WarmupPractice() {
         format: "rolefoundry-interview-warmup",
         version: 1,
         locale,
-        question: courseText ? question : t(question),
+        question: questionText,
         role: roleContext
           ? { title: roleContext.job.title, company: roleContext.job.company }
           : null,
@@ -198,7 +207,6 @@ function WarmupPractice() {
       requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
         ? warmupResources(requirement, locale)
         : [];
-    const course = focusedCourse ?? roleContext?.course;
     const exercise = course && localizedCourseText(course, locale);
     const text = [
       t("Interview warm-up"),
@@ -225,17 +233,22 @@ function WarmupPractice() {
             "",
           ]
         : []),
-      ...(!focusedCourse && !lesson ? [t(question), ""] : []),
+      ...(!focusedCourse && !lesson ? [questionText, ""] : []),
       ...(course && exercise
         ? [
-            t("Reviewed course exercise"),
+            sample ? t(sample.title) : t("Reviewed course exercise"),
             course.title,
             course.url,
             ...(lesson ? [courseLessons[lesson].title] : []),
             t("Practice prompt"),
-            lesson ? t(question) : exercise.practicePrompt,
+            sample ? t(sample.prompt) : lesson ? questionText : exercise.practicePrompt,
             t("Completion criteria"),
-            lesson ? t(lessonPracticeCriteria) : exercise.completionCriteria,
+            sample
+              ? t(sample.criteria)
+              : lesson
+                ? t(lessonPracticeCriteria)
+                : exercise.completionCriteria,
+            ...(sample ? [t("Interview rehearsal question"), questionText] : []),
             "",
           ]
         : []),
@@ -285,13 +298,14 @@ function WarmupPractice() {
       {publicCourse.status === "ready" && (
         <WarmupCourseExercise
           course={publicCourse.course}
+          workSample={publicCourse.workSample}
           jobLocation={publicCourse.jobLocation}
           standalone
         />
       )}
       <section className="panel" hidden={waitingForCourse}>
         {focusedCourse || lesson ? (
-          <h2>{t("Record your course exercise")}</h2>
+          <h2>{sample ? t("Rehearse your work sample") : t("Record your course exercise")}</h2>
         ) : (
           <>
             <label htmlFor="warmup-question">{t("Choose a practice question")}</label>

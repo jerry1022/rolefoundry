@@ -7,7 +7,12 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { matchingCourseLesson } from "@/modules/learning/course-lessons";
-import { coursePracticeHref, skillCoursesHref } from "@/modules/learning/course-links";
+import {
+  coursePracticeHref,
+  courseWorkSampleHref,
+  skillCoursesHref,
+} from "@/modules/learning/course-links";
+import { courseWorkSample } from "@/modules/learning/course-work-samples";
 import { roleStudyPlanId } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 import {
@@ -195,6 +200,7 @@ export function RoleLearning({
         const warmup = practiceHrefFor(requirementIndex);
         const teachingSkill = requirementCourseTeachingSkill(key);
         const lesson = teachingSkill ? matchingCourseLesson(course.url, teachingSkill) : undefined;
+        const exerciseHref = coursePracticeHref(warmup, course, { topic: key }, lesson);
         return (
           <section className="role-learning-topic" key={key}>
             <h3>
@@ -208,14 +214,22 @@ export function RoleLearning({
             )}
             <blockquote className="role-learning-requirement">{requirement.text}</blockquote>
             <p lang={practice.lang}>{practice.practicePrompt}</p>
-            <Link
-              className="text-link"
-              prefetch={false}
-              href={coursePracticeHref(warmup, course, { topic: key }, lesson)}
-            >
-              {t("Practice with this course")}
-              <span className="sr-only"> · {course.title}</span>
-            </Link>
+            <div className="role-learning-actions">
+              <Link className="text-link" prefetch={false} href={exerciseHref}>
+                {t("Practice with this course")}
+                <span className="sr-only"> · {course.title}</span>
+              </Link>
+              {courseWorkSample(course) && (
+                <Link
+                  className="text-link"
+                  prefetch={false}
+                  href={courseWorkSampleHref(exerciseHref)}
+                >
+                  {t("Build an interview work sample")}
+                  <span className="sr-only"> · {course.title}</span>
+                </Link>
+              )}
+            </div>
           </section>
         );
       })}
@@ -249,6 +263,7 @@ export function RoleLearning({
               <ul>
                 {courses.map((course) => {
                   const minutes = course.officialMinutes ?? course.editorialMinutes;
+                  const exerciseHref = coursePracticeHref(practiceHref, course, skill);
                   return (
                     <li key={course.id}>
                       <a
@@ -273,14 +288,20 @@ export function RoleLearning({
                         )}
                       </p>
                       <div className="role-learning-actions">
-                        <Link
-                          className="text-link"
-                          prefetch={false}
-                          href={coursePracticeHref(practiceHref, course, skill)}
-                        >
+                        <Link className="text-link" prefetch={false} href={exerciseHref}>
                           {t("Practice with this course")}
                           <span className="sr-only"> · {course.title}</span>
                         </Link>
+                        {courseWorkSample(course) && (
+                          <Link
+                            className="text-link"
+                            prefetch={false}
+                            href={courseWorkSampleHref(exerciseHref)}
+                          >
+                            {t("Build an interview work sample")}
+                            <span className="sr-only"> · {course.title}</span>
+                          </Link>
+                        )}
                       </div>
                     </li>
                   );

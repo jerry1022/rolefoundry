@@ -560,6 +560,20 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toBeEnabled();
     await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
     await warmup.close();
+    const sampleLink = lesson.getByRole("link", { name: /^Build an interview work sample/ });
+    await webExpect(sampleLink).toHaveAttribute(
+      "href",
+      `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}&workSample=1`,
+    );
+    await webExpect(sampleLink).toHaveAttribute("rel", "noopener noreferrer");
+    const samplePopup = page.waitForEvent("popup");
+    await sampleLink.click();
+    const sample = await samplePopup;
+    await webExpect(
+      sample.getByText("This course exercise is unavailable.", { exact: false }),
+    ).toBeVisible();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
+    await sample.close();
     await page
       .getByRole("article", { name: "Summarize the project goals." })
       .getByRole("button", { name: "Repeat the original core question" })
