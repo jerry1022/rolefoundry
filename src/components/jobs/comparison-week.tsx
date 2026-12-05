@@ -16,10 +16,12 @@ export function WeeklyStudyPlan({
   topics,
   loading,
   interviewHref,
+  anchorId,
 }: {
   topics: ComparisonStudyTopic[];
   loading: boolean;
   interviewHref?: string;
+  anchorId?: string;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
@@ -84,7 +86,7 @@ export function WeeklyStudyPlan({
   }
 
   return (
-    <details className="comparison-week">
+    <details className="comparison-week" id={anchorId}>
       <summary>{t("This week’s study plan")}</summary>
       <div className="comparison-week-controls">
         <label htmlFor={id}>{t("Time you have this week")}</label>

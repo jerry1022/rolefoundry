@@ -62,6 +62,10 @@
   font-size: 1.1rem;
   font-weight: 650;
 }
+.public-role-learning .comparison-week[id],
+.role-study-unavailable {
+  scroll-margin-block-start: 5rem;
+}
 .public-role-learning[open] > p,
 .role-learning-topic {
   margin-top: 1rem;

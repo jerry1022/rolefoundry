@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { publicationFields } from "../../src/modules/jobs/model";
+import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
 import {
   applicationSchema,
   applicationPageSchema,
@@ -22,10 +22,17 @@ let stack: LocalFixtures,
   jobId: string,
   alternateId: string;
 const jobs: string[] = [];
+const studySources: string[] = [];
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
-async function createJob(suffix: string) {
+async function createJob(
+  suffix: string,
+  source = sourceId,
+  requirements: JobDraft["requirements"] = [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+  ],
+) {
   const response = await stack.request("admin/catalog/jobs", admin, "POST", {
     job: {
       canonicalKey: `${prefix}-${suffix}`,
@@ -39,13 +46,15 @@ async function createJob(suffix: string) {
       salary: null,
       summary: "Synthetic opening for tracker tests",
       responsibilities: [],
-      requirements: [
-        { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
-      ],
+      requirements,
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
-    source: { sourceId, externalId: suffix, url: `https://jobs.test.invalid/${prefix}/${suffix}` },
+    source: {
+      sourceId: source,
+      externalId: suffix,
+      url: `https://jobs.test.invalid/${prefix}/${suffix}`,
+    },
   });
   expect(response.status).toBe(201);
   let job = (await response.json()).data;
@@ -245,7 +254,9 @@ afterAll(async () => {
   await stack.sql.query("delete from public.job_sources where job_id=any($1::uuid[])", [jobs]);
   await stack.sql.query("delete from public.job_versions where job_id=any($1::uuid[])", [jobs]);
   await stack.sql.query("delete from public.jobs where id=any($1::uuid[])", [jobs]);
-  await stack.sql.query("delete from public.sources where id=$1", [sourceId]);
+  await stack.sql.query("delete from public.sources where id=any($1::uuid[])", [
+    [sourceId, ...studySources],
+  ]);
   await stack.sql.query("delete from public.companies where name=$1", [prefix]);
   await stack.close();
 });
@@ -1769,6 +1780,60 @@ it("opens the private external tracker from empty searches and preserves that de
   } finally {
     await visitor.close();
     await signed.close();
+    await browser.close();
+  }
+});
+
+it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
+  const source = await stack.request("admin/catalog/sources", admin, "POST", {
+    name: `${prefix}-study`,
+    publisher: "Authored study fixture",
+    authorizationBasis: "Synthetic test metadata",
+    rightsSummary: "Fictional test source",
+    allowedHosts: ["jobs.test.invalid"],
+    permittedFields: publicationFields,
+    isDemo: false,
+  });
+  expect(source.status).toBe(201);
+  const studySource = (await source.json()).data.id;
+  studySources.push(studySource);
+  const role = await createJob("study-plan", studySource);
+  const fallbackRole = await createJob("study-fallback", studySource, [
+    { text: "Explain how you communicate with teammates.", priority: "mandatory", skills: [] },
+  ]);
+  const app = await track(role);
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    const privatePage = `${stack.origin}/applications/?application=${app.id}`;
+    await page.goto(privatePage);
+    const note = page.getByLabel("Application note", { exact: true });
+    await note.fill("Private draft that stays in the tracker");
+    const study = page.getByRole("link", { name: "Open this role’s study plan" });
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, study.click()]);
+    await webExpect(page).toHaveURL(privatePage);
+    await webExpect(note).toHaveValue("Private draft that stays in the tracker");
+    const leave = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leave, study.click()]);
+    await webExpect(page).toHaveURL(`${stack.origin}/roles/${role}/#role-weekly-study`);
+    const plan = page.locator("#role-weekly-study");
+    await webExpect(plan.locator("summary")).toBeFocused();
+    await webExpect(plan.getByLabel("Time you have this week")).toBeVisible();
+    await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
+      "href",
+      /requirement=0/,
+    );
+    expect((await find(app.id)).note).toBe("");
+    await page.goto(`${stack.origin}/roles/${fallbackRole}/#role-weekly-study`);
+    const fallback = page.getByRole("region", { name: "This week’s study plan" });
+    await webExpect(fallback).toBeFocused();
+    await webExpect(fallback.getByRole("link", { name: "Practice for this role" })).toHaveAttribute(
+      "href",
+      `/warmup/?job=${fallbackRole}`,
+    );
+  } finally {
     await browser.close();
   }
 });
