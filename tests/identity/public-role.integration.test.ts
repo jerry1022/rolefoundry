@@ -936,6 +936,27 @@ it("copies only selected requirements into mock interview setup and starts only 
     const choose = page.getByRole("button", { name: "Use selected requirements", exact: true });
     await webExpect(choose).toBeDisabled();
     await webExpect(contextField).toHaveValue("");
+    const level = page.getByRole("combobox", { name: "Experience level", exact: true });
+    await level.selectOption("senior");
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    const leaveSetup = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toBe("Your interview setup is unsaved. Leave this page?");
+      await dialog.dismiss();
+    });
+    await Promise.all([leaveSetup, page.locator('.sidebar a[href="/jobs/"]').click()]);
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?job=${job}`);
+    await webExpect(level).toHaveValue("senior");
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(false);
+    await level.selectOption("mid");
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(true);
     const requirement = "Authored Python requirement with failure analysis";
     await page.getByRole("checkbox", { name: new RegExp(requirement) }).check();
     await webExpect(
@@ -962,6 +983,14 @@ it("copies only selected requirements into mock interview setup and starts only 
     );
     await page.getByRole("button", { name: "Start practice", exact: true }).click();
     expect((await (await response).json()).data.role_context).toBe(applied);
+    await webExpect(
+      page.getByRole("heading", { name: "Your conversation", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(true);
     expect(writes.every((path) => path.replace(/\/$/, "") === "/api/v1/interviews")).toBe(true);
 
     jobReads.length = 0;

@@ -1,4 +1,8 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?":
+    "模擬面接の設定が保存されていません。このページを離れますか？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面接の設定と最新の回答が保存されていません。このページを離れますか？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新の回答はまだ保存されていません。このページを離れますか？",
   "Quick navigation": "クイックナビゲーション",

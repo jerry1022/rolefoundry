@@ -18,7 +18,8 @@ retaining an old role.
 **Mock interview for this role** opens private interview setup. Choose the published requirements
 to bring into the editable role-context field. Opening the role and selecting requirements
 creates no interview. **Start practice** creates the session, and AI feedback uses the existing
-approval flow.
+approval flow. Before the session is created, changing the setup requires confirmation when
+leaving the page. Cancelling preserves the settings and role context.
 
 The page uses the ordinary anonymous catalog producer, never a privileged database client or
 owner profile. Draft, removed, missing and expired roles return 404/noindex. The unavailable
