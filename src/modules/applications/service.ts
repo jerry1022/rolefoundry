@@ -4,6 +4,7 @@ import { ApplicationError } from "../platform/errors";
 import {
   uuid,
   applicationSearchSchema,
+  applicationStudyUpdateSchema,
   trackSchema,
   trackShortlistSchema,
   type TrackedShortlist,
@@ -96,6 +97,10 @@ export class ApplicationService {
   async edit(actor: Actor, id: unknown, input: unknown) {
     await this.allow(actor, true);
     return this.repository.edit(parse(uuid, id), parse(editSchema, input));
+  }
+  async updateStudy(actor: Actor, id: unknown, input: unknown) {
+    await this.allow(actor, true);
+    return this.repository.updateStudy(parse(uuid, id), parse(applicationStudyUpdateSchema, input));
   }
   async newCycle(actor: Actor, id: unknown, input: unknown, requestKey: unknown) {
     await this.allow(actor, true);

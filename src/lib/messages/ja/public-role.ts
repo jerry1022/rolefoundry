@@ -52,6 +52,7 @@ export const publicRole = {
   "Edit work sample link": "成果物のリンクを編集",
   "Add a work sample link": "成果物のリンクを追加",
   "Continue this role’s study plan": "この求人の学習プランを続ける",
+  "Exercise complete": "演習が完了した",
   "This week’s study plan": "今週の学習プラン",
   "Open this role’s study plan": "この求人の学習プランを開く",
   "This role has no mapped study topics yet. You can still warm up for this interview.":

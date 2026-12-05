@@ -7,6 +7,7 @@ import type { ApplicationInterviewLinks } from "@/modules/applications/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleStudyPlanHref } from "@/modules/learning/role-study-link";
+import type { TrackedStudyProgress } from "../jobs/comparison-week";
 import { RoleLearning } from "../jobs/role-learning";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { ApplicationInterviewActions } from "./interview-actions";
@@ -17,12 +18,14 @@ export function TrackedRoleStudy({
   jobId,
   workSampleUrl,
   interviewLinks,
+  progress,
 }: {
   catalog: Pick<CatalogClient, "find">;
   applicationId: string;
   jobId: string;
   workSampleUrl: string | null;
   interviewLinks?: ApplicationInterviewLinks;
+  progress: TrackedStudyProgress;
 }) {
   const { t } = useI18n();
   const section = useRef<HTMLElement>(null);
@@ -65,7 +68,7 @@ export function TrackedRoleStudy({
     >
       <h3 id="application-study-heading">{t("DeepLearning.AI practice for this role")}</h3>
       {role?.id === jobId ? (
-        <RoleLearning job={role} planOnly />
+        <RoleLearning job={role} planOnly progress={progress} />
       ) : failed ? (
         <p role="status">
           {t("The study plan could not be loaded.")}{" "}

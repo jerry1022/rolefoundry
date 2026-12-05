@@ -11,7 +11,28 @@ import {
   type ComparisonStudyTopic,
   type ComparisonWeekBudget,
 } from "@/modules/learning/comparison-week";
+import type { ApplicationStudy, ApplicationStudyUpdate } from "@/modules/applications/model";
 import { localizedCourseText } from "@/modules/learning/model";
+
+export type TrackedStudyProgress = {
+  value?: ApplicationStudy;
+  busy: boolean;
+  update: (input: ApplicationStudyUpdate) => void;
+};
+
+function exerciseKey(step: ReturnType<typeof planComparisonWeek>[number]) {
+  const [, query] = step.practiceHref.split("?", 2);
+  const params = new URLSearchParams(query);
+  const version = params.get("version");
+  const requirement = params.get("requirement");
+  if (!version || requirement === null) return null;
+  return [
+    version,
+    requirement,
+    step.course?.versionId ?? "practice",
+    step.lessonId ?? "general",
+  ].join(":");
+}
 
 export function WeeklyStudyPlan({
   topics,
@@ -20,6 +41,7 @@ export function WeeklyStudyPlan({
   trackerHref,
   anchorId,
   onToggle,
+  progress,
 }: {
   topics: ComparisonStudyTopic[];
   loading: boolean;
@@ -27,10 +49,12 @@ export function WeeklyStudyPlan({
   trackerHref?: string;
   anchorId?: string;
   onToggle?: (open: boolean) => void;
+  progress?: TrackedStudyProgress;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
-  const [budget, setBudget] = useState<ComparisonWeekBudget>(60);
+  const [localBudget, setLocalBudget] = useState<ComparisonWeekBudget>(60);
+  const budget = progress?.value?.budgetMinutes ?? localBudget;
   const takeaway = t(
     "Save one example, its test result and a trade-off you can explain in an interview.",
   );
@@ -51,6 +75,7 @@ export function WeeklyStudyPlan({
     });
   const plan = planComparisonWeek(topics, budget).map((step) => ({
     ...step,
+    exerciseKey: progress && !loading ? exerciseKey(step) : null,
     exercise: step.lessonId
       ? {
           lang: locale,
@@ -139,11 +164,14 @@ export function WeeklyStudyPlan({
         <select
           id={id}
           value={budget}
+          disabled={progress?.busy}
           onChange={(event) => {
             const next = comparisonWeekBudgets.find(
               (minutes) => String(minutes) === event.target.value,
             );
-            if (next) setBudget(next);
+            if (!next) return;
+            if (progress) progress.update({ budgetMinutes: next });
+            else setLocalBudget(next);
           }}
         >
           {comparisonWeekBudgets.map((minutes) => (
@@ -167,6 +195,7 @@ export function WeeklyStudyPlan({
             coverage,
             exercise,
             question,
+            exerciseKey,
           }) => (
             <li key={`${skill}:${practiceHref}`}>
               <h2>{label}</h2>
@@ -215,6 +244,23 @@ export function WeeklyStudyPlan({
                 <p>
                   <strong>{t("Interview rehearsal question")}</strong> {question}
                 </p>
+              )}
+              {progress && exerciseKey && (
+                <label className="comparison-week-completion">
+                  <input
+                    type="checkbox"
+                    checked={progress.value?.completedExercises.includes(exerciseKey) ?? false}
+                    disabled={progress.busy}
+                    onChange={(event) =>
+                      progress.update({
+                        exerciseKey,
+                        completed: event.currentTarget.checked,
+                      })
+                    }
+                  />
+                  {t("Exercise complete")}
+                  <span className="sr-only"> · {label}</span>
+                </label>
               )}
             </li>
           ),

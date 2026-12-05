@@ -59,6 +59,8 @@ export async function applicationHttp(request: Request, action: string[]) {
         await service.events(actor, action[0], query.get("cursor") ?? undefined),
         { headers },
       );
+    if (action.length === 2 && action[1] === "study" && request.method === "PATCH")
+      return send(await service.updateStudy(actor, action[0], await body()));
     if (action.length === 2 && action[1] === "new-cycle" && request.method === "POST")
       return send(await service.newCycle(actor, action[0], await body(), key()), 201);
     if (action.length === 2 && action[1] === "follow-ups" && request.method === "POST")
