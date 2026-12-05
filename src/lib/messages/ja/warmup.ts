@@ -1,5 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Opens in a new tab": "新しいタブで開きます",
+  "Learn for this requirement": "この要件に向けて学ぶ",
+  "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":
+    "これらのトピックは公開求人の要件に基づくもので、能力の評価ではありません。回答を開いたまま、新しいタブでレビュー済みの教材を探せます。",
+  "Explore {skill} courses": "「{skill}」のコースを探す",
+  "This requirement has no mapped skill topics. Browse the catalog to choose your own.":
+    "この要件にはスキルの対応付けがありません。カタログから自分で選んでください。",
+  "Browse all reviewed resources": "レビュー済みの教材をすべて見る",
+  "After learning, build one small example. Record what you did, an observable result and a limitation, then use that evidence to improve this answer.":
+    "学んだら、小さな実例を一つ作りましょう。自分の行動、確認できる結果、限界を一つ記録し、その根拠を使って回答を改善してください。",
   "Minimum experience (years)": "最低経験年数",
   "Loading public role context…": "公開求人の情報を読み込み中…",
   "The linked public role is unavailable. Your answers and current practice context are unchanged.":

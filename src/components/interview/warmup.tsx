@@ -5,6 +5,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
+import { warmupResources } from "./warmup-resources";
 
 const questions = [
   msg(
@@ -98,6 +99,14 @@ export function InterviewWarmup() {
     }
   }
   function download() {
+    const requirement =
+      roleContext?.focus === null || !roleContext
+        ? null
+        : roleContext.job.requirements[roleContext.focus];
+    const resources =
+      requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+        ? warmupResources(requirement, locale)
+        : [];
     const text = [
       t("Interview warm-up"),
       t("Self-review only. This is not an AI assessment, employer feedback or proof of skill."),
@@ -128,6 +137,25 @@ export function InterviewWarmup() {
       ...fields.flatMap(({ key, label }) => [t(label), draft[key].trim() || t("Not recorded"), ""]),
       t("Your self-review"),
       ...checks.map((check, i) => `${draft.checked.includes(i) ? "[x]" : "[ ]"} ${t(check)}`),
+      ...(resources.length
+        ? [
+            "",
+            t("Learn for this requirement"),
+            t(
+              "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.",
+            ),
+            ...resources.flatMap((resource) => [
+              resource.label,
+              new URL(
+                `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${resource.path}`,
+                window.location.origin,
+              ).href,
+            ]),
+            t(
+              "After learning, build one small example. Record what you did, an observable result and a limitation, then use that evidence to improve this answer.",
+            ),
+          ]
+        : []),
     ].join("\n");
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
