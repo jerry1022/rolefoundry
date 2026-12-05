@@ -40,3 +40,7 @@ Statuses are draft, review, published, expired and rejected. A source fetch fail
 ## Acceptance tests
 
 Verify bilingual aliases, combined filters, stable pagination, no duplicate canonical openings, undisclosed salaries, source closure and network failure. Check that retired jobs are excluded from recommendations while historical tracking remains readable. Ensure private bookmarks cannot be enumerated by another user.
+
+## Source-check dates in search results
+
+Public catalog cards display the latest successful validation timestamp among their non-demo sources, using the viewer's date format and a machine-readable `time` value. Missing or invalid dates remain explicitly unvalidated. Demo sources cannot lend a real listing a verification date. This is a historical observation, not a promise of current availability; the existing uncertain freshness badge remains visible after a failed check. Cards do not fetch publishers, change source status or create private activity.
