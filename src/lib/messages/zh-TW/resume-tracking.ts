@@ -191,6 +191,8 @@ export const resumeTracking = {
     "這會將準備進度記錄為「已收藏」。已結束的應徵週期會維持結束，直到你明確建立新的週期。",
   "Published role": "已發布的職缺",
   "Role to track": "要追蹤的職缺",
+  "This linked role is unavailable. Choose another role or add an external application.":
+    "這個連結的職缺已無法開啟。請選擇其他職缺，或新增站外申請。",
   "No published roles available": "目前沒有已發布的職缺",
   "Show more published roles": "顯示更多已發布的職缺",
   "Track selected role": "追蹤選取的職缺",

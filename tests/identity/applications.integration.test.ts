@@ -725,10 +725,20 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname.startsWith("/api/v1/applications")
+      )
+        writes.push(request.url());
+    });
     await page.goto(`${stack.origin}/applications/?job=${jobId}`);
+    await webExpect(page.getByLabel("Role to track", { exact: true })).toHaveValue(jobId);
     await webExpect(
       page.getByRole("button", { name: "Track selected role", exact: true }),
     ).toBeEnabled();
+    expect(writes).toEqual([]);
     await page.getByRole("button", { name: "Track selected role", exact: true }).click();
     await webExpect(page.getByLabel("Application note")).toBeVisible();
     const choices = (await (await stack.request("applications/resume-choices", owner)).json()).data;
@@ -797,6 +807,64 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     await page.getByRole("button", { name: "Confirm record deletion", exact: true }).click();
     await webExpect(page.getByLabel("Selected application record")).toHaveCount(0);
     expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+it("opens a saved role for tracking and safely recovers when one catalog request fails", async () => {
+  expect((await stack.request(`bookmarks/${alternateId}`, owner, "PUT", {})).status).toBe(200);
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.method() !== "GET" &&
+        new URL(request.url()).pathname.startsWith("/api/v1/applications")
+      )
+        writes.push(request.url());
+    });
+    await page.goto(`${stack.origin}/jobs/`);
+    await page.getByRole("button", { name: "My saved roles", exact: true }).click();
+    const fromSaved = page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: "Authored role alternate", exact: true }) })
+      .getByRole("link", { name: "Prepare a tracking record", exact: true });
+    await webExpect(fromSaved).toHaveAttribute("href", `/applications/?job=${alternateId}`);
+    await fromSaved.click();
+    const roles = page.getByLabel("Role to track", { exact: true });
+    const trackButton = page.getByRole("button", { name: "Track selected role", exact: true });
+    await webExpect(roles).toHaveValue(alternateId);
+    await webExpect(trackButton).toBeEnabled();
+
+    const missing = id();
+    await page.goto(`${stack.origin}/applications/?job=${missing}`);
+    await webExpect(
+      page.getByText(
+        "This linked role is unavailable. Choose another role or add an external application.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await webExpect(roles).toBeEnabled();
+    await webExpect(roles).toHaveValue("");
+    await webExpect(trackButton).toBeDisabled();
+    await roles.selectOption({ index: 1 });
+    await webExpect(trackButton).toBeEnabled();
+
+    await page.route(
+      (url) => url.pathname.replace(/\/$/, "") === "/api/v1/jobs",
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Authored outage" } },
+        }),
+    );
+    await page.goto(`${stack.origin}/applications/?job=${alternateId}`);
+    await webExpect(roles).toHaveValue(alternateId);
+    await webExpect(trackButton).toBeEnabled();
+    expect(writes).toEqual([]);
   } finally {
     await context.close();
     await browser.close();

@@ -116,6 +116,16 @@ export function PublicRolePage({
             {t("Practice for this role")}
           </a>
         )}
+        {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
+          job.sources.some((source) => !source.isDemo) && (
+            <Link
+              className="button secondary"
+              prefetch={false}
+              href={`/applications/?job=${job.id}`}
+            >
+              {t("Prepare a tracking record")}
+            </Link>
+          )}
         <Link className="button primary" prefetch={false} href={`/matches/?job=${job.id}`}>
           {t("Compare with my evidence")}
         </Link>

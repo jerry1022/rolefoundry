@@ -195,6 +195,9 @@ it("takes a public role into an explicit guest preparation draft without writes"
         writes.push(new URL(r.url()).pathname);
     });
     await page.goto(`${stack.origin}/roles/${role}/`);
+    await webExpect(
+      page.getByRole("link", { name: "Prepare a tracking record", exact: true }),
+    ).toHaveAttribute("href", `/applications/?job=${role}`);
     await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
     await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${role}`);
     await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
