@@ -79,6 +79,23 @@ export function RadarScreen({
     owner = useRef<string | null>(null),
     alive = useRef(true),
     privateEpoch = useRef(0);
+  const savedSearchAnchor = useRef<HTMLDivElement>(null);
+  const openedSavedSearchAnchor = useRef(false);
+  useEffect(() => {
+    if (
+      openedSavedSearchAnchor.current ||
+      !state?.savedSearches?.length ||
+      location.hash !== "#saved-radar-searches"
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      if (savedSearchAnchor.current && location.hash === "#saved-radar-searches") {
+        openedSavedSearchAnchor.current = true;
+        savedSearchAnchor.current.scrollIntoView({ block: "start" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state?.savedSearches]);
   function replaceDraft(value: RadarPreferences) {
     currentDraft.current = value;
     setDraft(value);
@@ -349,7 +366,7 @@ export function RadarScreen({
           <Link href="/account/">{t("Account & privacy")}</Link>
         </p>
       )}
-      <div id="saved-radar-searches">
+      <div id="saved-radar-searches" ref={savedSearchAnchor}>
         {state?.savedSearches && (
           <RadarSavedSearches
             key={state.ownerId}
