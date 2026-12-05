@@ -415,6 +415,64 @@ describe("classification", () => {
     expect(classify("Software Engineer", dense)?.specialization).toBe("ai-llm-applications");
   });
 
+  it("imports AI deployment and field CTO roles when their work is technical", () => {
+    const landing = "https://jobs.ashbyhq.com/example";
+    const jobs = [
+      {
+        id: "deployment",
+        title: "AI Deployment Strategist, Industrial Engineering",
+        role: "Design a solution architecture for customer pilots and plan deployment reviews.",
+      },
+      {
+        id: "field-cto",
+        title: "Field CTO, APAC",
+        role: "Advise customers on their AI roadmap, model evaluation and deployment architecture.",
+      },
+      {
+        id: "general-cto",
+        title: "Field CTO, Americas",
+        role: "Support an enterprise cloud migration and maintain deployment architecture.",
+      },
+      {
+        id: "sales",
+        title: "AI Deployment Strategist, Sales",
+        role: "Sell AI evaluation plans and advise buyers on model selection.",
+      },
+      {
+        id: "company-boilerplate",
+        title: "Field CTO",
+        role: "Measure partner signups and negotiate annual contracts.",
+      },
+    ].map(({ id, title, role }) => ({
+      id,
+      title,
+      jobUrl: `${landing}/${id}`,
+      location: "Singapore",
+      descriptionHtml:
+        "<h2>About Example Labs</h2><p>We build enterprise AI and deployment architecture.</p>" +
+        `<h2>Responsibilities</h2><p>${role}</p>`,
+    }));
+    const result = crawl("ashby", JSON.stringify({ jobs }), {
+      company: "Example Labs",
+      allowedHosts: ["jobs.ashbyhq.com"],
+      permittedFields: publicationFields,
+      dictionary,
+      allowClosure: false,
+      closeMissing: false,
+      known: [],
+      sealed: [],
+    });
+    expect(result.records.map((record) => record.externalId)).toEqual(["deployment", "field-cto"]);
+    for (const record of result.records) {
+      expect(record.fields).toMatchObject({
+        specialization: "ai-product-consulting",
+        track: "Product & strategy",
+        location: "Singapore",
+      });
+    }
+    expect(classify("AI Deployment Strategist", "Measure partner signups.")).toBeNull();
+  });
+
   it("sets level and experience only from explicit signals", () => {
     expect(inferLevel("Senior ML Engineer")).toBe("Senior");
     expect(inferLevel("ML Engineer")).toBeNull();
