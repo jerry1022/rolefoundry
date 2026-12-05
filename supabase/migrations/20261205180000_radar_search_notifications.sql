@@ -8,7 +8,7 @@ alter table public.notification_events
   add constraint notification_events_kind_check check (kind in ('followup','job-change','new-job','radar-match')),
   add column radar_proof jsonb;
 
-create or replace function public.notification_read() returns jsonb
+create function public.notification_read_v2() returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
   u uuid := public.identity_require_user();
@@ -33,7 +33,7 @@ begin
     'radarSearchIds',selected,'radarSearchOptions',options,'history',h);
 end $$;
 
-create or replace function public.notification_save(p_data jsonb) returns jsonb
+create function public.notification_save_v2(p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
   u uuid := public.identity_require_user();
@@ -103,8 +103,18 @@ begin
   update public.notification_deliveries set state='canceled',settled_at=clock_timestamp()
     where user_id=u and state in ('queued','claimed');
   perform public.account_export_invalidate(u);
-  return public.notification_read();
+  return public.notification_read_v2();
 end $$;
+
+-- Keep the deployed application's strict response contract during the rollout.
+create or replace function public.notification_save(p_data jsonb) returns jsonb
+language sql security invoker set search_path='' as $$
+  select public.notification_save_v2(p_data) - array['radarSearchIds','radarSearchOptions']
+$$;
+revoke all on function public.notification_read_v2(),public.notification_save_v2(jsonb)
+  from public,anon,authenticated,service_role;
+grant execute on function public.notification_read_v2(),public.notification_save_v2(jsonb)
+  to authenticated;
 
 -- Owner-scoped, still-enabled searches. Hashes bind the exact rules evaluated by the worker.
 create function public.notification_live_radar_searches(u uuid, subscriptions jsonb)

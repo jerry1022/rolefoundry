@@ -280,4 +280,19 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
       p_outcome: "accepted",
     }),
   ).toBe(true);
+  const legacy = await owner.client.rpc("notification_read");
+  expect(legacy.error).toBeNull();
+  expect(legacy.data).toMatchObject({ revision: 3, enabled: true, locale: "zh-TW" });
+  expect(legacy.data).not.toHaveProperty("radarSearchIds");
+  expect(legacy.data).not.toHaveProperty("radarSearchOptions");
+  const { radarSearchIds: _ids, ...legacySettings } = desired;
+  const legacyUpdate = await owner.client.rpc("notification_save", {
+    p_data: { ...legacySettings, expectedRevision: 3 },
+  });
+  expect(legacyUpdate.error).toBeNull();
+  expect(legacyUpdate.data).toMatchObject({ revision: 4, enabled: true });
+  expect(legacyUpdate.data).not.toHaveProperty("radarSearchOptions");
+  const current = await owner.client.rpc("notification_read_v2");
+  expect(current.error).toBeNull();
+  expect(current.data.radarSearchIds).toEqual([first.id]);
 });

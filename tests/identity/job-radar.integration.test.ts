@@ -12,6 +12,29 @@ beforeAll(async () => {
 afterAll(async () => {
   await stack?.close();
 });
+it("keeps the previous radar response readable after saving new filters", async () => {
+  const member = await stack.member();
+  const withFilters = { ...prefs, recentValidation: true, salaryDisclosed: true };
+  const saved = await stack.request("outcomes/radar", member, "PATCH", {
+    operation: "save",
+    expectedRevision: 0,
+    preferences: withFilters,
+  });
+  expect(saved.status).toBe(200);
+  expect((await saved.json()).data.preferences).toEqual(withFilters);
+  const legacy = await member.client.rpc("job_radar_read");
+  expect(legacy.error).toBeNull();
+  expect(legacy.data.preferences).toEqual(prefs);
+  expect(legacy.data).not.toHaveProperty("savedSearches");
+  const review = await member.client.rpc("job_radar_change", {
+    p_data: { operation: "review", expectedRevision: 1 },
+  });
+  expect(review.error).toBeNull();
+  expect(review.data).toMatchObject({ revision: 2, preferences: prefs });
+  const response = await stack.request("outcomes/radar", member);
+  expect(response.status).toBe(200);
+  expect((await response.json()).data.preferences).toEqual(withFilters);
+});
 it("requires genuine identity, isolates owners and rejects stale or foreign-owner writes", async () => {
   expect((await stack.request("outcomes/radar")).status).toBe(401);
   const fresh = await stack.request("outcomes/radar", owner);

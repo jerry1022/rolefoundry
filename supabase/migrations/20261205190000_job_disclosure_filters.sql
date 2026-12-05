@@ -58,7 +58,9 @@ end $$;
 
 update public.catalog_state set revision=revision+1 where singleton;
 
-create or replace function public.job_radar_change(p_data jsonb) returns jsonb
+alter function public.job_radar_read() rename to job_radar_read_v2;
+
+create function public.job_radar_change_v2(p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
  u uuid:=public.application_private_lock();
@@ -143,5 +145,24 @@ begin
  case when v_operation='review' then clock_timestamp() when v_operation='clear' then null else r.last_reviewed_at end,searches)
  on conflict(user_id) do update set revision=excluded.revision,preferences=excluded.preferences,
  last_reviewed_at=excluded.last_reviewed_at,saved_searches=excluded.saved_searches;
+ return public.job_radar_read_v2();
+end $$;
+
+-- Old readers validate the active preferences strictly, including after a rollback.
+create function public.job_radar_read() returns jsonb
+language sql security invoker set search_path='' as $$
+ select case when jsonb_typeof(state->'preferences')='object' then
+   jsonb_set(state-'savedSearches','{preferences}',
+     (state->'preferences')-array['recentValidation','salaryDisclosed','workAuthorizationStated'])
+ else state-'savedSearches' end
+ from (select public.job_radar_read_v2() as state) radar
+$$;
+create or replace function public.job_radar_change(p_data jsonb) returns jsonb
+language plpgsql security invoker set search_path='' as $$
+begin
+ perform public.job_radar_change_v2(p_data);
  return public.job_radar_read();
 end $$;
+revoke all on function public.job_radar_read(),public.job_radar_change_v2(jsonb)
+ from public,anon,authenticated,service_role;
+grant execute on function public.job_radar_read(),public.job_radar_change_v2(jsonb) to authenticated;
