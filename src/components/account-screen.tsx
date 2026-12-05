@@ -78,6 +78,19 @@ function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
   const target = roleReturnTarget(search.toString());
   const { t } = useI18n();
   if (!target) return null;
+  if (target.kind === "external") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Track a role from elsewhere")}
+          </Link>
+        ) : (
+          t("Sign in to continue adding an external role to your private tracker.")
+        )}
+      </div>
+    );
+  }
   const tracking = target.kind === "tracking";
   return (
     <div className="notice">

@@ -1460,3 +1460,60 @@ it("offers external interview context explicitly and only to the tracker owner",
     await browser.close();
   }
 });
+
+it("opens the private external tracker from empty searches and preserves that destination across sign-in", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/applications")) writes.push(path);
+    });
+    const noMatch = `authored-no-matching-jobs-${id()}`;
+    await page.goto(`${stack.origin}/jobs/?q=${noMatch}`);
+    await webExpect(
+      page.getByRole("heading", { name: "No published roles match these filters" }),
+    ).toBeVisible();
+    const addExternal = page.getByRole("link", {
+      name: "Track a role from elsewhere",
+      exact: true,
+    });
+    await webExpect(addExternal).toHaveAttribute("href", "/applications/?add=external");
+    await addExternal.click();
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnExternalRole=1");
+    await signIn.click();
+    await webExpect(
+      page.getByText("Sign in to continue adding an external role to your private tracker.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(addExternal).toHaveCount(0);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    await addExternal.click();
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await webExpect(title).toBeFocused();
+    await webExpect(title).toHaveValue("");
+    await webExpect(
+      page.getByRole("textbox", { name: "External company", exact: true }),
+    ).toHaveValue("");
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?add=external`);
+
+    await page.goto(`${stack.origin}/radar/`);
+    await page.getByRole("textbox", { name: "Search jobs", exact: true }).fill(noMatch);
+    await page.getByRole("button", { name: "Find my shortlist", exact: true }).click();
+    await webExpect(page.getByRole("heading", { name: "No shortlist yet" })).toBeVisible();
+    const leave = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leave, addExternal.click()]);
+    await webExpect(title).toBeFocused();
+    expect(writes).toEqual([]);
+  } finally {
+    await visitor.close();
+    await signed.close();
+    await browser.close();
+  }
+});

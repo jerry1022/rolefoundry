@@ -34,6 +34,8 @@ export const account = {
   "Continue tracking this role": "繼續追蹤這個職缺",
   "After signing in, you can continue tracking the opening you selected.":
     "登入後，可以繼續追蹤你選擇的職缺。",
+  "Sign in to continue adding an external role to your private tracker.":
+    "登入後即可繼續將站外職缺加入私人追蹤。",
   "Return to this role": "返回這個職缺",
   "Return to the opening to save it or continue preparing.": "回到職缺即可收藏或繼續準備。",
   "After signing in, you can return to the opening you selected.":
