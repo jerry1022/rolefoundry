@@ -92,6 +92,11 @@ Apply `20261205210000_job_source_reports.sql` before deploying these controls.
 
 Mutations require the configured same origin. Lists and writes require an active verified session. The owner is never accepted from the client. A bookmark snapshots the title, company, source link and immutable job-version ID. Retired jobs remain readable in the owner's saved list with `available: false`; a different member cannot create a new bookmark for that retired job. Duplicate saves/removals do not increment the owner's bookmark revision. Bookmark pages are bound to that owner and revision. Bookmarks neither change profile evidence nor submit an application.
 
+A saved bookmark shows the latest public employer observation for its saved source URL when
+the source is still visible. The observation does not change the bookmark snapshot or its
+revision. A missing employer posting or unavailable role offers a link to recently verified
+openings.
+
 ## Administrator API
 
 Use a verified administrator session and JSON. All routes below are under `/api/v1/admin/catalog`. Bodies are limited to 64 KiB; private identity/profile mutations retain their 8 KiB default. Unknown fields are rejected at the service boundary, and database entry points independently reauthorize the admin role.

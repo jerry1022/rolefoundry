@@ -224,6 +224,7 @@ export const bookmarkSchema = z.object({
   sourceUrl: catalogUrl,
   savedAt: z.string(),
   available: z.boolean(),
+  employerCheck: publicEmployerCheckSchema.optional(),
 });
 export type Bookmark = z.infer<typeof bookmarkSchema>;
 export const bookmarkPageSchema = z.object({

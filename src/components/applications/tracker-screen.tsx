@@ -19,6 +19,9 @@ import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { widerJobSearch } from "@/modules/jobs/search-recovery";
+import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
 export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Props) {
@@ -513,6 +516,21 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     </>
                   )}
                 </p>
+                {catalogEnabled &&
+                  record.targetKind === "catalog" &&
+                  record.jobId &&
+                  (!record.available ||
+                    record.sources.some(
+                      (source) => source.employerCheck?.status === "not-listed",
+                    )) && (
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={jobSearchHref(widerJobSearch())}
+                    >
+                      {t("Browse verified roles")}
+                    </Link>
+                  )}
                 {record.targetKind === "external" && record.externalUrl && (
                   <p>
                     <a
@@ -561,6 +579,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     ) : (
                       <p className="muted">{t("Historical source · current link unavailable")}</p>
                     )}
+                    {source.employerCheck && <EmployerCheckStatus check={source.employerCheck} />}
                     {source.freshness === "uncertain" && (
                       <p className="muted">
                         {t(

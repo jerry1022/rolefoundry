@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import type { BookmarkPage } from "@/modules/jobs/model";
 import type { BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { widerJobSearch } from "@/modules/jobs/search-recovery";
+import { EmployerCheckStatus } from "./employer-check-status";
 import { msg, useI18n } from "@/lib/i18n";
 export function BookmarksPanel({
   client,
@@ -98,6 +101,7 @@ export function BookmarksPanel({
                 ? t("Available in the catalog")
                 : t("Retired or unavailable; saved snapshot retained")}
             </p>
+            {bookmark.employerCheck && <EmployerCheckStatus check={bookmark.employerCheck} />}
             <div className="button-row">
               {bookmark.available && (
                 <button
@@ -115,6 +119,15 @@ export function BookmarksPanel({
                   href={`/applications/?job=${bookmark.jobId}`}
                 >
                   {t("Prepare a tracking record")}
+                </Link>
+              )}
+              {(!bookmark.available || bookmark.employerCheck?.status === "not-listed") && (
+                <Link
+                  className="button secondary"
+                  prefetch={false}
+                  href={jobSearchHref(widerJobSearch())}
+                >
+                  {t("Browse verified roles")}
                 </Link>
               )}
               <a

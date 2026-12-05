@@ -110,3 +110,11 @@ editing, copying and downloading do not change a reported stage or send a messag
 
 Owners may also [track private external targets](PRIVATE_EXTERNAL_APPLICATIONS.md) without
 adding a shared catalog entry. Their availability is unchecked and public job IDs stay null.
+
+
+Source panels can display the latest employer observation for an original source that is
+still permitted and publicly visible. RoleFoundry shows a reminder for an open application
+when the employer posting was not found. The application stage, history and personal notes
+keep their original values. Observations are not attached to privately entered external
+targets. Apply `20261205220000_tracked_employer_posting_status.sql` for the live observations
+in bookmarks and applications.
