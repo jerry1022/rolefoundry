@@ -240,6 +240,8 @@ export const resumeTracking = {
   "{filename} · version {version}": "{filename}・バージョン {version}",
   "Show more resume versions": "履歴書の版をさらに表示",
   "Save application record": "応募記録を保存",
+  "Your application changes have not been saved. Leave this draft?":
+    "応募記録の変更はまだ保存されていません。この下書きを離れますか？",
   "View selected fixed resume version ↗": "選択した固定版履歴書を見る ↗",
   "Deleting that source removes this link. Tracking keeps no copy of its statements.":
     "元のソースを削除するとリンクも削除します。応募管理は記述のコピーを保持しません。",

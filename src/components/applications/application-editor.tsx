@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
 import { applicationStages } from "@/modules/applications/model";
 import type { Application, EditInput, ResumeChoicePage } from "@/modules/applications/model";
@@ -10,8 +10,16 @@ type Props = {
   busy: boolean;
   onMoreResumes: () => void;
   onSave: (input: EditInput) => Promise<boolean>;
+  onDirtyChange: (id: string, ownerId: string, dirty: boolean) => void;
 };
-export function ApplicationEditor({ record, choices, busy, onMoreResumes, onSave }: Props) {
+export function ApplicationEditor({
+  record,
+  choices,
+  busy,
+  onMoreResumes,
+  onSave,
+  onDirtyChange,
+}: Props) {
   const { t } = useI18n();
   const initial = () => ({
     expectedRevision: record.revision,
@@ -25,13 +33,19 @@ export function ApplicationEditor({ record, choices, busy, onMoreResumes, onSave
   useEffect(() => {
     if (!dirty) setDraft(initial());
   }, [record.revision, dirty]); // A dirty draft keeps its original optimistic baseline.
+  useEffect(
+    () => () => onDirtyChange(record.id, record.ownerId, false),
+    [record.id, record.ownerId, onDirtyChange],
+  );
   const stale = draft.expectedRevision !== record.revision;
   const reset = () => {
     setDraft(initial());
     setDirty(false);
+    onDirtyChange(record.id, record.ownerId, false);
   };
   function change(value: Partial<EditInput>) {
     setDirty(true);
+    onDirtyChange(record.id, record.ownerId, true);
     setDraft((current) => ({ ...current, ...value }));
   }
   const options = [...choices.data];
@@ -70,7 +84,10 @@ export function ApplicationEditor({ record, choices, busy, onMoreResumes, onSave
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          if (await onSave(draft)) setDirty(false);
+          if (await onSave(draft)) {
+            setDirty(false);
+            onDirtyChange(record.id, record.ownerId, false);
+          }
         }}
       >
         <fieldset disabled={busy || stale}>

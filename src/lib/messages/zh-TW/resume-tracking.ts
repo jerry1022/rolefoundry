@@ -251,6 +251,8 @@ export const resumeTracking = {
   "{filename} · version {version}": "{filename} · 版本 {version}",
   "Show more resume versions": "顯示更多履歷版本",
   "Save application record": "儲存應徵紀錄",
+  "Your application changes have not been saved. Leave this draft?":
+    "應徵紀錄的變更尚未儲存。要離開這份草稿嗎？",
   "View selected fixed resume version ↗": "檢視選取的固定履歷版本 ↗",
   "Deleting that source removes this link. Tracking keeps no copy of its statements.":
     "刪除該來源會移除這個連結。追蹤清單不會保留其敘述的副本。",
