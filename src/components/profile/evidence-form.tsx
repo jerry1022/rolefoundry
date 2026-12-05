@@ -6,7 +6,7 @@ import {
   type CapabilityEvidence,
   type PublicEvidenceInput,
 } from "@/modules/profile/model";
-import { useDraftFields } from "./use-draft-fields";
+import { useDraftFields } from "../ui/use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
 
 export function EvidenceForm({

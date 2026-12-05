@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDraftFields } from "../ui/use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
 import type { Application, FollowUpInput, FollowUpEdit } from "@/modules/applications/model";
 import { localDateInput, localInputToUtc } from "@/modules/applications/record-state";
@@ -8,6 +9,7 @@ type FollowUp = Application["followUps"][number];
 type Props = {
   record: Application;
   busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
   onAdd: (input: FollowUpInput) => Promise<boolean>;
   onEdit: (id: string, input: FollowUpEdit) => Promise<boolean>;
   onRemove: (id: string, revision: number) => Promise<boolean>;
@@ -18,18 +20,25 @@ function TaskForm({
   busy,
   onSave,
   onCancel,
+  onDirtyChange,
 }: {
   revision: number;
   item?: FollowUp;
   busy: boolean;
   onSave: (input: FollowUpEdit) => Promise<boolean>;
   onCancel?: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useI18n();
-  const [title, setTitle] = useState(item?.title ?? ""),
-    [due, setDue] = useState(item ? localDateInput(item.dueAt) : ""),
-    [completed, setCompleted] = useState(item?.completed ?? false),
-    [baseline, setBaseline] = useState(revision),
+  const [{ title, due, completed }, edit] = useDraftFields(
+    {
+      title: item?.title ?? "",
+      due: item ? localDateInput(item.dueAt) : "",
+      completed: item?.completed ?? false,
+    },
+    onDirtyChange,
+  );
+  const [baseline, setBaseline] = useState(revision),
     [invalid, setInvalid] = useState("");
   const pristine = !item && !title && !due;
   useEffect(() => {
@@ -47,8 +56,7 @@ function TaskForm({
           return;
         }
         if (await onSave({ expectedRevision: baseline, title, dueAt, completed })) {
-          setTitle("");
-          setDue("");
+          if (!item) edit({ title: "", due: "", completed: false });
           setInvalid("");
         }
       }}
@@ -75,7 +83,7 @@ function TaskForm({
             required
             maxLength={200}
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => edit({ title: event.target.value })}
           />
         </label>
         <label>
@@ -87,7 +95,7 @@ function TaskForm({
             min="2000-01-01T00:00"
             max="2100-12-31T23:59"
             value={due}
-            onChange={(event) => setDue(event.target.value)}
+            onChange={(event) => edit({ due: event.target.value })}
           />
         </label>
         {item && (
@@ -95,7 +103,7 @@ function TaskForm({
             <input
               type="checkbox"
               checked={completed}
-              onChange={(event) => setCompleted(event.target.checked)}
+              onChange={(event) => edit({ completed: event.target.checked })}
             />
             {t("Completed")}
           </label>
@@ -112,10 +120,24 @@ function TaskForm({
     </form>
   );
 }
-export function FollowUps({ record, busy, onAdd, onEdit, onRemove }: Props) {
+export function FollowUps({ record, busy, onAdd, onEdit, onRemove, onDirtyChange }: Props) {
   const { t } = useI18n();
   const [editing, setEditing] = useState<string | null>(null),
     [removing, setRemoving] = useState<string | null>(null);
+  const drafts = useRef({ add: false, edit: false });
+  function reportDirty(form: "add" | "edit", dirty: boolean) {
+    drafts.current[form] = dirty;
+    onDirtyChange(drafts.current.add || drafts.current.edit);
+  }
+  function changeEditing(id: string | null) {
+    if (
+      drafts.current.edit &&
+      !window.confirm(t("Your application changes have not been saved. Leave this draft?"))
+    )
+      return;
+    setEditing(id);
+    setRemoving(null);
+  }
   function download(item: FollowUp) {
     const body = followUpCalendar(
       record,
@@ -153,7 +175,8 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove }: Props) {
                 revision={record.revision}
                 item={item}
                 busy={busy}
-                onCancel={() => setEditing(null)}
+                onCancel={() => changeEditing(null)}
+                onDirtyChange={(dirty) => reportDirty("edit", dirty)}
                 onSave={async (input) => {
                   const ok = await onEdit(item.id, input);
                   if (ok) setEditing(null);
@@ -173,7 +196,7 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove }: Props) {
                 <button
                   className="button secondary"
                   disabled={busy}
-                  onClick={() => setEditing(item.id)}
+                  onClick={() => changeEditing(item.id)}
                 >
                   {t("Edit follow-up")}
                 </button>
@@ -219,6 +242,7 @@ export function FollowUps({ record, busy, onAdd, onEdit, onRemove }: Props) {
         <TaskForm
           revision={record.revision}
           busy={busy}
+          onDirtyChange={(dirty) => reportDirty("add", dirty)}
           onSave={(input) =>
             onAdd({
               expectedRevision: input.expectedRevision,
