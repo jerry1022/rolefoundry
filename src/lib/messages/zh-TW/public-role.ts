@@ -79,4 +79,11 @@ export const publicRole = {
     "這些職缺的地點、工作型態或職等可能與原搜尋不同。",
   "Search with this change": "套用此變更並搜尋",
   "Browse verified roles": "瀏覽已驗證職缺",
+  "Courses for required skills": "必要技能的課程",
+  "Explore reviewed DeepLearning.AI courses for selected requirements. Use the exercises to build examples for an interview.":
+    "查看對應部分職缺要求的 DeepLearning.AI 課程，用練習做出可在面試說明的例子。",
+  "Checking courses for this role\u2026": "正在查詢這個職缺的課程…",
+  "Course suggestions could not be checked for this skill.": "暫時無法查詢這項技能的推薦課程。",
+  "No reviewed DeepLearning.AI course was found in this preview.":
+    "此預覽目前沒有找到對應的 DeepLearning.AI 課程。",
 };

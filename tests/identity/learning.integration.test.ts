@@ -30,7 +30,7 @@ let foundation: CourseRecord, target: CourseRecord;
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
-async function source() {
+async function source(isDemo = true) {
   const response = await stack.request("admin/courses/sources", admin, "POST", {
     providerId: "deeplearning-ai",
     name: `${prefix}-${++sequence}`,
@@ -39,7 +39,7 @@ async function source() {
     rightsSummary: "Fictional metadata, not a real provider offering",
     allowedHosts: ["www.deeplearning.ai"],
     permittedFields: courseFields,
-    isDemo: true,
+    isDemo,
   });
   expect(response.status).toBe(201);
   const id = (await response.json()).data.id;
@@ -89,7 +89,7 @@ async function transition(record: CourseRecord, action: string) {
   expect(response.status).toBe(200);
   record.revision++;
 }
-async function job(skills = ["rag"]) {
+async function job(skills = ["rag"], isDemo = true) {
   const policy = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-jobs-${++sequence}`,
     publisher: "Local job fixture",
@@ -97,7 +97,7 @@ async function job(skills = ["rag"]) {
     rightsSummary: "Not a real opening",
     allowedHosts: ["jobs.test.invalid"],
     permittedFields: publicationFields,
-    isDemo: true,
+    isDemo,
   });
   expect(policy.status).toBe(201);
   const id = (await policy.json()).data.id;
@@ -1478,4 +1478,73 @@ describe("complete public course keyword search", () => {
       await browser.close();
     }
   });
+});
+
+it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
+  const realSource = await source(false);
+  const role = await job(["rag"], false);
+  const matching = await course({
+    sourceId: realSource,
+    title: "Authored matching RAG practice course",
+    skills: ["rag"],
+    practice: {
+      prompt: "Evaluate three document-search results.",
+      completionCriteria: "Record which passage supports each result.",
+      minutes: 15,
+    },
+  });
+  const unrelated = await course({
+    sourceId: realSource,
+    title: "Authored unrelated learning fixture",
+    skills: ["content"],
+  });
+  const demo = await course({ title: "Authored demo RAG fixture", skills: ["rag"] });
+  const draft = await course(
+    {
+      sourceId: realSource,
+      title: "Authored unpublished RAG fixture",
+      skills: ["rag"],
+    },
+    false,
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const requests: URL[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/v1/")) requests.push(url);
+    });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await webExpect(
+      section.getByText("Courses for required skills", { exact: true }),
+    ).toBeVisible();
+    expect(requests).toHaveLength(0);
+    await section.getByText("Courses for required skills", { exact: true }).click();
+    const reviewed = section.getByRole("link", { name: /Authored matching RAG practice course/ });
+    await webExpect(reviewed).toHaveAttribute("href", matching.draft.url);
+    await webExpect(
+      section.getByText("Evaluate three document-search results.", { exact: true }),
+    ).toBeVisible();
+    for (const record of [unrelated, demo, draft])
+      await webExpect(section.getByText(record.draft.title, { exact: false })).toHaveCount(0);
+    const practice = section.getByRole("link", { name: "Practice this requirement", exact: true });
+    await webExpect(practice).toHaveAttribute(
+      "href",
+      /\/warmup\/\?job=.*&version=.*&requirement=0$/,
+    );
+    expect(requests.length).toBeGreaterThan(0);
+    expect(
+      requests.every(
+        (url) =>
+          /^\/api\/v1\/courses\/?$/.test(url.pathname) && url.searchParams.get("skill") === "rag",
+      ),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
 });

@@ -14,3 +14,9 @@ The public page is excluded from static demo exports, and the connected sitemap 
 - Real-stack browser cases verify anonymous filtered resources, zero private API requests or writes, Chinese/Japanese mobile rendering, accessibility and invalid-filter recovery.
 - A real popup test follows a JD topic to the matching resource filter while retaining the original draft.
 - Localized homepage fallbacks include a normal catalog link, so visitors without JavaScript can leave the streamed loading placeholder and browse the existing server-rendered catalog.
+
+A public non-demo role also offers a **Courses for required skills** section. Expanding it
+checks up to three distinct mandatory skill topics and shows at most two available, reviewed
+DeepLearning.AI courses per topic. The preview sends only the public skill identifiers.
+Each topic links to the broader course catalog and to a practice question pinned to the
+current published role version and original requirement.
