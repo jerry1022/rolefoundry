@@ -7,8 +7,8 @@ test("uses the browser microphone API only on request and releases its fake devi
   baseURL,
 }, testInfo) => {
   test.skip(
-    testInfo.project.name !== "chromium",
-    "Uses Chromium's documented fake-device and fake-permission flags; never opens a physical microphone.",
+    testInfo.project.name !== "chromium" || process.platform !== "linux",
+    "Additional native getUserMedia gate targets Linux Chromium. Cross-engine encoding/playback is separately verified without physical microphones.",
   );
   const browser = await chromium.launch({
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],

@@ -28,7 +28,7 @@ export const warmup = {
   "Record my answer": "回答を録音",
   "Cancel microphone request": "マイクのリクエストを取り消す",
   "Recording duration": "録音時間",
-  "Waiting for microphone permission…": "マイクの許可を待っています…",
+  "Waiting for microphone access…": "マイクへの接続を待っています…",
   "Recording on this page…": "このページで録音中…",
   "Finishing your recording…": "録音を仕上げています…",
   "Recorded for this question": "この録音の質問",

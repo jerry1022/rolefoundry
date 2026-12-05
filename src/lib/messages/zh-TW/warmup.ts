@@ -26,7 +26,7 @@ export const warmup = {
   "Record my answer": "錄下我的回答",
   "Cancel microphone request": "取消麥克風請求",
   "Recording duration": "錄音時間",
-  "Waiting for microphone permission…": "等待麥克風權限…",
+  "Waiting for microphone access…": "正在等待麥克風存取…",
   "Recording on this page…": "正在此頁面錄音…",
   "Finishing your recording…": "正在完成錄音…",
   "Recorded for this question": "這段錄音的題目",

@@ -97,7 +97,7 @@ export function VoiceRehearsal({
       </div>
       <p role="status" className="muted">
         {voice.phase === "requesting"
-          ? t("Waiting for microphone permission…")
+          ? t("Waiting for microphone access…")
           : voice.phase === "recording"
             ? t("Recording on this page…")
             : voice.phase === "stopping"
