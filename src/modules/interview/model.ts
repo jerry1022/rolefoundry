@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { courseLessons } from "./course-lessons";
 export const interviewLocale = z.enum(["en", "zh-TW", "ja"]);
 export type InterviewLocale = z.infer<typeof interviewLocale>;
 export const questionIds = [
@@ -76,11 +77,14 @@ export const reportSchema = z.object({
           minutes: z.number().int().positive(),
           courseId: z.uuid().nullable(),
           studyMinutes: z.number().int().positive().optional(),
+          lesson: z.enum(Object.keys(courseLessons) as (keyof typeof courseLessons)[]).optional(),
         })
         .refine(
           (task) =>
-            task.studyMinutes === undefined ||
-            (task.courseId !== null && task.studyMinutes <= Math.floor(task.minutes / 2)),
+            (task.studyMinutes === undefined ||
+              (task.courseId !== null && task.studyMinutes <= Math.floor(task.minutes / 2))) &&
+            (!task.lesson ||
+              (task.week === 1 && task.studyMinutes === courseLessons[task.lesson].minutes)),
         ),
     )
     .max(6),

@@ -298,7 +298,7 @@ it("deletes source notes and every linked practice/report, including retakes, wi
   ).toBe(404);
 });
 
-it("carries saved course practice into a private portfolio draft and starts a retake at its skill", async () => {
+it("carries lesson practice into a private portfolio draft and repeats its original question", async () => {
   const courseId = crypto.randomUUID();
   const evidenceUrl = "https://portfolio.test.invalid/evaluation-work";
   const started = await stack.request(
@@ -351,7 +351,8 @@ it("carries saved course practice into a private portfolio draft and starts a re
         answerRef: "evaluation",
         practice: "Run a held-out evaluation.",
         minutes: 30,
-        studyMinutes: 12,
+        studyMinutes: 7,
+        lesson: "agent-evaluation",
         courseId,
       },
     ],
@@ -403,6 +404,14 @@ it("carries saved course practice into a private portfolio draft and starts a re
     );
     const page = await context.newPage();
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
+    const lesson = page.getByRole("article", { name: "Run a held-out evaluation." });
+    await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
+    await webExpect(
+      lesson.getByText("Adding structure to your evaluations", { exact: false }),
+    ).toBeVisible();
+    await webExpect(
+      lesson.getByRole("link", { name: /^Open official course outline/ }),
+    ).toHaveAttribute("href", report.courses[0].url);
     const exerciseLink = page.getByRole("link", { name: /^Practice with this course/ });
     await webExpect(exerciseLink).toHaveAttribute(
       "href",
@@ -438,7 +447,7 @@ it("carries saved course practice into a private portfolio draft and starts a re
     await webExpect(page).toHaveURL(/#interview-practice-1$/);
     const task = page.getByRole("article", { name: "Run a held-out evaluation." });
     await webExpect(task).toBeFocused();
-    await task.getByRole("button", { name: "Retake starting with this skill" }).click();
+    await task.getByRole("button", { name: "Repeat the original core question" }).click();
     await webExpect(page).toHaveURL(/focus=evaluation/);
     expect(new URL(page.url()).hash).toBe("");
     const retakeId = new URL(page.url()).searchParams.get("session");
@@ -446,7 +455,8 @@ it("carries saved course practice into a private portfolio draft and starts a re
     const retake = sessionSchema.parse(
       (await (await stack.request(`interviews/${retakeId}`, owner)).json()).data,
     );
-    expect(retake.retake_mode).toBe("alternate");
+    expect(retake.retake_mode).toBe("same");
+    expect(sessionQuestions(retake)).toEqual(sessionQuestions(saved));
     expect(retake.answers).toEqual({});
     const prompt = sessionQuestions(retake).find(
       (question) => question.id === "evaluation",

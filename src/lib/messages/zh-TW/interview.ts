@@ -171,6 +171,13 @@ export const interview = {
   "Practice resource: {course}": "練習參考課程：{course}",
   "Draft a portfolio reference": "建立作品連結草稿",
   "Retake starting with this skill": "從這項技能開始重練",
+  "Recommended lesson": "推薦章節",
+  "Open official course outline": "查看官方課程大綱",
+  "Repeat the original core question": "重答原本的核心題目",
+  "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
+    "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",
+  "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
+    "用五個固定案例評估同一步驟的兩個版本。記錄通過率，並說明一個足以阻止上線的失敗案例。",
   "Only part of the reviewed course catalog was available for this report.":
     "這份報告只能參考部分已審閱的課程。",
   "The course catalog could not be checked. Your practice tasks are still available.":

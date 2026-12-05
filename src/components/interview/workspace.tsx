@@ -1034,7 +1034,12 @@ export function InterviewWorkspace() {
                         : undefined
                     }
                     onRetake={
-                      focus ? () => void work(() => start(session, "alternate", focus)) : undefined
+                      focus
+                        ? () =>
+                            void work(() =>
+                              start(session, item.lesson ? "same" : "alternate", focus),
+                            )
+                        : undefined
                     }
                     progress={progress}
                     busy={busy}

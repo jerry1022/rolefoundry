@@ -214,6 +214,42 @@ describe("interview evidence and plan boundaries", () => {
     expect(limited.plan.map((item) => item.studyMinutes ?? 0)).toEqual([30, 0]);
   });
 
+  it("schedules a matching reviewed lesson once and preserves the weekly practice budget", () => {
+    const retrieval = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+      skills: ["rag"],
+      officialMinutes: 52,
+    });
+    const evaluation = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/evaluating-ai-agents/",
+      skills: ["evaluation"],
+      officialMinutes: 136,
+    });
+    const generic = reviewedCourse({ skills: ["evaluation"], officialMinutes: 12 });
+    const feedback = {
+      reviews: ["retrieval", "retrieval-followup", "evaluation"].map((answerRef) => ({
+        ...review,
+        answerRef,
+      })),
+    };
+    const create = (courses: LearningCourse[]) =>
+      buildReport(session, feedback, courses, "lunaroute", "test", "2026-12-01");
+    const result = create([generic, evaluation, retrieval]);
+    expect(reportSchema.parse(JSON.parse(JSON.stringify(result)))).toEqual(result);
+    expect(result.plan.filter((item) => item.lesson)).toMatchObject([
+      { answerRef: "retrieval", lesson: "reranking", courseId: retrieval.id, studyMinutes: 6 },
+      {
+        answerRef: "evaluation",
+        lesson: "agent-evaluation",
+        courseId: evaluation.id,
+        studyMinutes: 7,
+      },
+    ]);
+    expect(result.plan.every((item) => item.minutes === 20)).toBe(true);
+    const wrongHost = { ...evaluation, url: evaluation.url.replace("www.", "learn.") };
+    expect(create([generic, wrongHost]).plan.some((item) => item.lesson)).toBe(false);
+  });
+
   it("settles valid feedback without retrying when optional scoped course lookup fails", async () => {
     const id = session.id;
     const taskId = "00000000-0000-4000-8000-000000000003";

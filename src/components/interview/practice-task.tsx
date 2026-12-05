@@ -3,6 +3,7 @@ import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
 import { publicCoursePracticeHref } from "@/modules/learning/course-links";
+import { courseLessons, matchingCourseLesson } from "@/modules/interview/course-lessons";
 import {
   practiceUpdateSchema,
   type InterviewReport,
@@ -31,13 +32,39 @@ export function InterviewPracticeTask({
   const [url, setUrl] = useState(progress?.evidenceUrl ?? "");
   const valid = practiceUpdateSchema.shape.evidenceUrl.safeParse(url).success;
   const due = !progress?.nextDue || Date.parse(progress.nextDue) <= Date.now();
+  const lesson =
+    course &&
+    item.lesson &&
+    item.lesson === matchingCourseLesson(course.url, courseLessons[item.lesson].skill)
+      ? courseLessons[item.lesson]
+      : undefined;
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
         {t("Week {number}", { number: item.week })} ·{" "}
         {t("{minutes} minutes", { minutes: item.minutes })}
       </span>
-      {item.studyMinutes && course && (
+      {lesson && course ? (
+        <div className="interview-lesson">
+          <h4>{t("Recommended lesson")}</h4>
+          <p>
+            <a href={course.url} target="_blank" rel="noreferrer">
+              {t("Open official course outline")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </a>{" "}
+            · {lesson.title} · {t("{minutes} minutes", { minutes: lesson.minutes })}
+          </p>
+          <p>
+            {item.lesson === "reranking"
+              ? t(
+                  "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.",
+                )
+              : t(
+                  "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.",
+                )}
+          </p>
+        </div>
+      ) : item.studyMinutes && course ? (
         <p className="muted">
           {t("Study {study} min · Practice {practice} min", {
             study: item.studyMinutes,
@@ -47,7 +74,7 @@ export function InterviewPracticeTask({
             {course.title}
           </a>
         </p>
-      )}
+      ) : null}
       <p id={`${id}-description`}>{item.practice}</p>
       <label>
         {t("Private evidence link (optional)")}
@@ -97,7 +124,9 @@ export function InterviewPracticeTask({
           )}
           {onRetake && (
             <button type="button" className="button secondary" disabled={busy} onClick={onRetake}>
-              {t("Retake starting with this skill")}
+              {lesson
+                ? t("Repeat the original core question")
+                : t("Retake starting with this skill")}
             </button>
           )}
         </div>

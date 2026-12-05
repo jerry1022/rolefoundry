@@ -11,6 +11,7 @@ import {
 } from "./model";
 import { sessionQuestions } from "./questions";
 import type { LearningCourse } from "../learning/model";
+import { courseLessons, matchingCourseLesson } from "./course-lessons";
 
 export const interviewTemplate = {
   purpose: "interview.report" as const,
@@ -107,9 +108,17 @@ function chooseCourse(
   function rank(course: LearningCourse) {
     const difficulty = courseLevels[course.difficulty];
     const minutes = course.officialMinutes ?? course.editorialMinutes;
+    const lesson = matchingCourseLesson(course.url, skill);
+    const lessonFit = lesson && courseLessons[lesson].minutes <= studyBudget / 2 ? 0 : 1;
     const depthFit = difficulty === 3 ? 2 : difficulty > level ? 1 : 0;
     const budgetFit = minutes === null ? 2 : minutes > studyBudget ? 1 : 0;
-    return [depthFit, budgetFit, Math.abs(difficulty - level), minutes ?? Infinity] as const;
+    return [
+      depthFit,
+      lessonFit,
+      budgetFit,
+      Math.abs(difficulty - level),
+      minutes ?? Infinity,
+    ] as const;
   }
   return courses
     .filter((course) => course.skills.includes(skill))
@@ -154,28 +163,36 @@ export function buildReport(
   const eligibleCourses = courses.filter(isEligible);
   const selected = new Map<string, InterviewReport["courses"][number]>();
   const studyAssigned = new Map<string, number>();
+  const lessonsAssigned = new Set<NonNullable<InterviewReport["plan"][number]["lesson"]>>();
   const plan: InterviewReport["plan"] = [];
   const weekly = Math.floor(session.weekly_hours * 60);
   const perTask = Math.floor(weekly / Math.max(1, priorities.length));
   const studyPerTask = Math.floor(perTask / 2);
   const choices = priorities.map(({ review, skill }) => {
+    const course =
+      skill && studyPerTask >= 10
+        ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask * 2)
+        : undefined;
     return {
       review,
       skill,
-      course:
-        skill && studyPerTask >= 10
-          ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask * 2)
-          : undefined,
+      course,
+      lesson: course && skill ? matchingCourseLesson(course.url, skill) : undefined,
     };
   });
   for (const week of [1, 2]) {
-    for (const { review, skill, course } of choices) {
+    for (const { review, skill, course, lesson } of choices) {
       let studyMinutes = 0;
       if (course && skill) {
         const duration = course.officialMinutes ?? course.editorialMinutes;
         const assigned = studyAssigned.get(course.id) ?? 0;
-        studyMinutes = Math.min(studyPerTask, Math.max(0, (duration ?? studyPerTask) - assigned));
+        studyMinutes = lesson
+          ? week === 1 && !lessonsAssigned.has(lesson)
+            ? courseLessons[lesson].minutes
+            : 0
+          : Math.min(studyPerTask, Math.max(0, (duration ?? studyPerTask) - assigned));
         if (studyMinutes > 0) {
+          if (lesson) lessonsAssigned.add(lesson);
           studyAssigned.set(course.id, assigned + studyMinutes);
           if (!selected.has(course.id)) {
             selected.set(course.id, {
@@ -206,6 +223,7 @@ export function buildReport(
         minutes: perTask,
         courseId: studyMinutes > 0 ? (course?.id ?? null) : null,
         ...(studyMinutes > 0 ? { studyMinutes } : {}),
+        ...(lesson && studyMinutes > 0 ? { lesson } : {}),
       });
     }
   }

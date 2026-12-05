@@ -178,6 +178,13 @@ export const interview = {
   "Practice resource: {course}": "練習の参考コース：{course}",
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",
   "Retake starting with this skill": "このスキルから再練習",
+  "Recommended lesson": "おすすめのレッスン",
+  "Open official course outline": "公式のコース概要を開く",
+  "Repeat the original core question": "元の質問にもう一度答える",
+  "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
+    "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
+  "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
+    "エージェントの同じ処理の 2 バージョンを、固定の 5 ケースで評価します。合格率を記録し、リリースを見送るべき失敗例を説明してください。",
   "Only part of the reviewed course catalog was available for this report.":
     "このレポートでは、確認済みのコースの一部を参照しました。",
   "The course catalog could not be checked. Your practice tasks are still available.":
