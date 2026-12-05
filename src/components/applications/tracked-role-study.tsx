@@ -6,7 +6,7 @@ import { applicationStudyId, applicationWorkSampleId } from "@/modules/applicati
 import type { ApplicationInterviewLinks } from "@/modules/applications/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
-import { roleStudyPlanHref } from "@/modules/learning/role-study-link";
+import { roleStudyPlanHref, trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
 import type { TrackedStudyProgress } from "../jobs/comparison-week";
 import { RoleLearning } from "../jobs/role-learning";
 import { GuardedLink as Link } from "../ui/navigation-guard";
@@ -107,7 +107,11 @@ export function TrackedRoleStudy({
         <Link className="text-link" prefetch={false} href={roleStudyPlanHref(jobId)}>
           {t("Open this role’s study plan")}
         </Link>
-        <Link className="text-link" prefetch={false} href={`/warmup/?job=${jobId}`}>
+        <Link
+          className="text-link"
+          prefetch={false}
+          href={trackedStudyPracticeHref(`/warmup/?job=${jobId}`, applicationId)}
+        >
           {t("Practice for this role")}
         </Link>
       </div>

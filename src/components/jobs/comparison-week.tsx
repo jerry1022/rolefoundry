@@ -12,9 +12,11 @@ import {
   type ComparisonWeekBudget,
 } from "@/modules/learning/comparison-week";
 import type { ApplicationStudy, ApplicationStudyUpdate } from "@/modules/applications/model";
+import { trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 
 export type TrackedStudyProgress = {
+  applicationId: string;
   value?: ApplicationStudy;
   busy: boolean;
   update: (input: ApplicationStudyUpdate) => void;
@@ -224,7 +226,15 @@ export function WeeklyStudyPlan({
               <p>
                 {practiceLabel(practiceMinutes)}
                 {" · "}
-                <Link className="text-link" href={practiceHref} prefetch={false}>
+                <Link
+                  className="text-link"
+                  href={
+                    progress
+                      ? trackedStudyPracticeHref(practiceHref, progress.applicationId)
+                      : practiceHref
+                  }
+                  prefetch={false}
+                >
                   {t("Practice this requirement")}
                 </Link>
               </p>

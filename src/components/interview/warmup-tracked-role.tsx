@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { applicationSchema, uuid } from "@/modules/applications/model";
 import { createBrowserTransport } from "@/modules/platform/browser-http";
-import { GuardedLink } from "../ui/navigation-guard";
+import { WarmupApplicationActions } from "./warmup-study-return";
 
 const request = createBrowserTransport();
 type Offer = { id: string; role: { title: string; company: string } | null };
@@ -77,9 +77,9 @@ export function WarmupTrackedRole() {
           "Choose a requirement from the original listing. Use an example below that shows how you have met it.",
         )}
       </p>
-      <GuardedLink className="text-link" prefetch={false} href={`/applications/?application=${id}`}>
-        {t("Back to tracked application")}
-      </GuardedLink>
+      <div className="button-row">
+        <WarmupApplicationActions applicationId={id} />
+      </div>
     </section>
   );
 }
