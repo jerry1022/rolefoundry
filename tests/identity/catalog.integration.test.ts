@@ -752,6 +752,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(
         savedRole.getByText("Posting was not found at the employer", { exact: false }),
       ).toBeVisible();
+      await webExpect(savedRole.getByRole("checkbox", { name: /^Compare / })).toHaveCount(0);
       await webExpect(
         savedRole.getByRole("link", { name: "Browse verified roles" }),
       ).toHaveAttribute("href", "/jobs/?sort=newest&freshness=recent-validation");

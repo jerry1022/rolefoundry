@@ -1,5 +1,6 @@
 .comparison-learning {
   margin-bottom: 1rem;
+  scroll-margin-block-start: 5rem;
 }
 .comparison-share {
   display: grid;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import type { SharedSkill } from "@/modules/jobs/comparison";
+import { comparisonStudyId, type SharedSkill } from "@/modules/jobs/comparison";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { skillCoursesHref } from "@/modules/learning/course-links";
 import { localizedCourseText } from "@/modules/learning/model";
@@ -16,12 +16,14 @@ const catalog = createCourseClient();
 export function ComparisonLearning({
   skills,
   eligible,
+  initiallyOpen = false,
 }: {
   skills: SharedSkill[];
   eligible: number;
+  initiallyOpen?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [results, setResults] = useState<Awaited<ReturnType<typeof loadRoleCourses>> | null>(null);
 
   useEffect(() => {
@@ -65,6 +67,8 @@ export function ComparisonLearning({
   return (
     <details
       className="panel comparison-learning"
+      id={comparisonStudyId}
+      open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>{t("Study for multiple roles")}</summary>

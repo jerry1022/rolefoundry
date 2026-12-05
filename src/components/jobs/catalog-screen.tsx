@@ -21,7 +21,7 @@ import { externalTrackerFromCatalog } from "@/modules/applications/external-entr
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
 import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
-import { comparisonHref } from "@/modules/jobs/comparison";
+import { comparisonHref, comparisonStudyHref } from "@/modules/jobs/comparison";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { LocationShortcuts } from "./location-shortcuts";
@@ -75,14 +75,15 @@ export function CatalogScreen({
     };
   }, [skills]);
   const [compared, setCompared] = useState<{ id: string; title: string }[]>([]);
-  const toggleCompare = (job: PublishedJob) =>
+  const toggleCompare = (id: string, title: string) =>
     setCompared((current) =>
-      current.some((x) => x.id === job.id)
-        ? current.filter((x) => x.id !== job.id)
+      current.some((job) => job.id === id)
+        ? current.filter((job) => job.id !== id)
         : current.length < 3
-          ? [...current, { id: job.id, title: job.title }]
+          ? [...current, { id, title }]
           : current,
     );
+  const comparisonIds = compared.map((job) => job.id);
   const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
@@ -291,8 +292,55 @@ export function CatalogScreen({
           {t(notice)}
         </p>
       )}
+      {compared.length > 0 && (
+        <section className="panel catalog-comparison" aria-label={t("Role comparison selection")}>
+          <h2>{t("Choose two or three published roles")}</h2>
+          <p role="status">{t("{n} of 3 roles selected", { n: compared.length })}</p>
+          <div className="tags">
+            {compared.map((job) => (
+              <button
+                className="button secondary"
+                key={job.id}
+                aria-label={t("Remove {title} from comparison", { title: job.title })}
+                onClick={() => toggleCompare(job.id, job.title)}
+              >
+                {job.title} ×
+              </button>
+            ))}
+          </div>
+          {compared.length >= 2 && (
+            <div className="button-row">
+              <Link
+                prefetch={false}
+                className="button primary"
+                href={comparisonHref(comparisonIds)}
+              >
+                {t("Compare selected roles")}
+              </Link>
+              {tab === "saved" && (
+                <Link
+                  prefetch={false}
+                  className="button secondary"
+                  href={comparisonStudyHref(comparisonIds)}
+                >
+                  {t("Find courses for selected roles")}
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
+      )}
       {tab === "saved" ? (
-        <BookmarksPanel client={bookmarks} onOpen={open} onChange={refreshSaved} />
+        <BookmarksPanel
+          client={bookmarks}
+          onOpen={open}
+          onChange={(id) => {
+            setCompared((current) => current.filter((job) => job.id !== id));
+            refreshSaved();
+          }}
+          comparisonIds={comparisonIds}
+          onCompare={toggleCompare}
+        />
       ) : (
         <>
           <form
@@ -549,41 +597,6 @@ export function CatalogScreen({
                 <RegionalJobBoards location={query.location} />
               </div>
             )}
-            {compared.length > 0 && (
-              <section
-                className="panel catalog-comparison"
-                aria-label={t("Role comparison selection")}
-              >
-                <h2>{t("Choose two or three published roles")}</h2>
-                <p className="muted">
-                  {t("Compare source facts before choosing where to spend your preparation time.")}
-                </p>
-                <p role="status">{t("{n} of 3 roles selected", { n: compared.length })}</p>
-                <div className="tags">
-                  {compared.map((job) => (
-                    <button
-                      className="button secondary"
-                      key={job.id}
-                      aria-label={t("Remove {title} from comparison", { title: job.title })}
-                      onClick={() =>
-                        setCompared((current) => current.filter((x) => x.id !== job.id))
-                      }
-                    >
-                      {job.title} ×
-                    </button>
-                  ))}
-                </div>
-                {compared.length >= 2 && (
-                  <Link
-                    prefetch={false}
-                    className="button primary"
-                    href={comparisonHref(compared.map((item) => item.id))}
-                  >
-                    {t("Compare selected roles")}
-                  </Link>
-                )}
-              </section>
-            )}
             <div className="catalog-results">
               {!loading &&
                 page?.data.map((job) => (
@@ -594,9 +607,9 @@ export function CatalogScreen({
                     busy={busy}
                     onOpen={() => void open(job.id)}
                     onSave={() => save(job)}
-                    compared={compared.some((x) => x.id === job.id)}
-                    compareDisabled={compared.length >= 3 && !compared.some((x) => x.id === job.id)}
-                    onCompare={() => toggleCompare(job)}
+                    compared={comparisonIds.includes(job.id)}
+                    compareDisabled={comparisonIds.length >= 3 && !comparisonIds.includes(job.id)}
+                    onCompare={() => toggleCompare(job.id, job.title)}
                   />
                 ))}
             </div>

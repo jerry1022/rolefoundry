@@ -33,11 +33,12 @@ export const catalog = {
   "Not stated by the source": "情報源に記載なし",
   "Role comparison selection": "求人比較の選択",
   "Choose two or three published roles": "公開済みの求人を2〜3件選択",
-  "Compare source facts before choosing where to spend your preparation time.":
-    "情報源の条件を比較して、どの応募に準備時間を使うか決めましょう。",
+  "Select two or three roles to find skills they share and courses to practice them.":
+    "求人を2〜3件選ぶと、共通するスキルと、その練習に役立つコースが見つかります。",
   "{n} of 3 roles selected": "3件中 {n} 件を選択中",
   "Remove {title} from comparison": "{title} を比較から削除",
   "Compare selected roles": "選択した求人を比較",
+  "Find courses for selected roles": "選択した求人に合うコースを探す",
   "Compare {title}": "{title} を比較",
   "Add to comparison": "比較に追加",
   "Compare before you apply.": "応募する前に比較しましょう。",

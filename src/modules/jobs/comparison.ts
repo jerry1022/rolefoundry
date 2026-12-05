@@ -14,6 +14,10 @@ export function comparisonIds(value: string | string[] | undefined): string[] | 
 export function comparisonHref(ids: readonly string[]) {
   return `/compare/?jobs=${ids.map(encodeURIComponent).join(",")}`;
 }
+export const comparisonStudyId = "shared-role-study";
+export function comparisonStudyHref(ids: readonly string[]) {
+  return `${comparisonHref(ids)}&study=1#${comparisonStudyId}`;
+}
 export function comparisonJob(job: PublishedJob) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
     const items = job.requirements.filter((r) => r.priority === priority);
