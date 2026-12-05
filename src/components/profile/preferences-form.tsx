@@ -11,10 +11,11 @@ export function PreferencesForm({
 }: {
   profile: CareerProfile;
   busy: boolean;
-  onSave: (value: Preferences) => Promise<void>;
+  onSave: (value: Preferences, expectedRevision: number) => Promise<void>;
 }) {
   const { t } = useI18n();
   const formId = useId();
+  const [baseRevision] = useState(profile.revision);
   const [form, setForm] = useState<Preferences>({
     name: profile.name,
     track: profile.track,
@@ -26,13 +27,13 @@ export function PreferencesForm({
       <h2>{t("Career preferences")}</h2>
       <p className="muted">
         {t("Saved privately to this account. Revision {revision}.", {
-          revision: profile.revision,
+          revision: baseRevision,
         })}
       </p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void onSave(form);
+          void onSave(form, baseRevision);
         }}
       >
         <fieldset disabled={busy} className="profile-form-fields">

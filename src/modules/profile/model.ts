@@ -24,6 +24,7 @@ export const preferencesSchema = z
   .strict();
 export type Preferences = z.infer<typeof preferencesSchema>;
 export const profileSchema = preferencesSchema.extend({
+  ownerId: z.uuid().optional(),
   revision: revisionSchema,
   updatedAt: z.string().nullable(),
 });

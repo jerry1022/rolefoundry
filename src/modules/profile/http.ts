@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { errorResponse, privateHeaders, readJsonBody, requireSameOrigin } from "../platform/http";
+import { ApplicationError } from "../platform/errors";
 import { ProfileError } from "./model";
 import { profileContext } from "./server";
 import { showcaseHttp } from "./adapters/showcase";
@@ -18,12 +19,35 @@ export async function profileHttp(
       return await showcaseHttp(request, action, requestId);
     const { actor, config, service } = await profileContext();
     requireSameOrigin(request, config.appOrigin);
+    if (["POST", "PATCH", "DELETE"].includes(request.method)) {
+      const expectedOwner = request.headers.get("x-rolefoundry-expected-owner");
+      if (expectedOwner !== null) {
+        if (!z.uuid().safeParse(expectedOwner).success)
+          throw new ProfileError("RF_INVALID_INPUT", 400);
+        if (expectedOwner !== actor.userId)
+          throw new ApplicationError(
+            "RF_UNAUTHORIZED",
+            401,
+            "Your account changed. Refresh the private tracker.",
+          );
+      }
+    }
     if (resource === "profile") {
-      if (!action.length && request.method === "GET") return send(await service.read(actor));
+      if (!action.length && request.method === "GET")
+        return send({ ...(await service.read(actor)), ownerId: actor.userId });
       if (!action.length && request.method === "PATCH")
-        return send(await service.update(actor, await readJsonBody(request, z.unknown())));
+        return send({
+          ...(await service.update(actor, await readJsonBody(request, z.unknown()))),
+          ownerId: actor.userId,
+        });
       if (action.join("/") === "import" && request.method === "POST")
-        return send(await service.importDemo(actor, await readJsonBody(request, z.unknown())), 201);
+        return send(
+          {
+            ...(await service.importDemo(actor, await readJsonBody(request, z.unknown()))),
+            ownerId: actor.userId,
+          },
+          201,
+        );
     } else {
       if (!action.length && request.method === "GET") {
         const params = new URL(request.url).searchParams;
