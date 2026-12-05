@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const id = "00000000-0000-4000-8000-000000000001";
+const taskId = "00000000-0000-4000-8000-000000000002";
 test.beforeEach(async () => {
   test.skip(
     process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true",
@@ -10,45 +11,56 @@ test.beforeEach(async () => {
 test("command center renders private actions, calendar and a keyboard-selectable skill graph", async ({
   page,
 }, info) => {
+  const writes: string[] = [];
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (!path.startsWith("/api/")) return;
+    if (request.method() === "GET") reads.push(path);
+    else writes.push(path);
+  });
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     let json: unknown = { data: [] };
-    if (path.includes("/applications"))
-      json = {
+    if (path.includes("/applications")) {
+      const record = {
+        id,
         ownerId: id,
-        data: [
+        revision: 1,
+        cycle: 1,
+        targetKind: "external",
+        externalUrl: null,
+        jobId: null,
+        jobVersionId: null,
+        title: "RAG engineer",
+        company: "Example",
+        sources: [],
+        available: false,
+        stage: "Saved",
+        note: "",
+        confirmationReference: null,
+        resume: null,
+        followUps: [
           {
-            id,
-            ownerId: id,
-            revision: 1,
-            cycle: 1,
-            targetKind: "external",
-            externalUrl: null,
-            jobId: null,
-            jobVersionId: null,
-            title: "RAG engineer",
-            company: "Example",
-            sources: [],
-            available: false,
-            stage: "Saved",
-            note: "",
-            confirmationReference: null,
-            resume: null,
-            followUps: [
-              {
-                id,
-                title: "Ask about timeline",
-                dueAt: "2026-12-03T00:00:00Z",
-                completed: false,
-                createdAt: "2026-12-01T00:00:00Z",
-              },
-            ],
+            id: taskId,
+            title: "Ask about timeline",
+            dueAt: "2026-12-03T00:00:00Z",
+            completed: false,
             createdAt: "2026-12-01T00:00:00Z",
-            updatedAt: "2026-12-01T00:00:00Z",
           },
         ],
-        nextCursor: null,
+        createdAt: "2026-12-01T00:00:00Z",
+        updatedAt: "2026-12-01T00:00:00Z",
       };
+      const applicationPath = path.replace(/\/$/, "");
+      json = applicationPath.endsWith(`/applications/${id}`)
+        ? { data: record }
+        : {
+            ownerId: id,
+            data: applicationPath.endsWith("/applications") ? [record] : [],
+            nextCursor: null,
+          };
+    }
     if (path.includes("/interviews"))
       json = {
         data: {
@@ -119,7 +131,7 @@ test("command center renders private actions, calendar and a keyboard-selectable
     page
       .locator(".career-reminders")
       .getByRole("link", { name: "Ask about timeline", exact: true }),
-  ).toHaveAttribute("href", `/applications/?application=${id}`);
+  ).toHaveAttribute("href", `/applications/?application=${id}&followup=${taskId}`);
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export calendar reminders" }).click();
@@ -155,6 +167,26 @@ test("command center renders private actions, calendar and a keyboard-selectable
   await expect(
     page.getByText("No saved evidence for this skill yet.", { exact: true }),
   ).toBeVisible();
+
+  const agendaLink = page.locator(".career-reminders").getByRole("link", {
+    name: "Ask about timeline",
+    exact: true,
+  });
+  await agendaLink.click();
+  const tasks = page.getByRole("region", { name: "Follow-up tasks", exact: true });
+  await expect(tasks.getByRole("listitem").filter({ hasText: "Ask about timeline" })).toBeFocused();
+  await expect(tasks.getByRole("button", { name: "Edit follow-up", exact: true })).toBeVisible();
+  await expect(tasks.getByRole("textbox", { name: "Edit next step", exact: true })).toHaveCount(0);
+  expect(reads.some((path) => path.includes("/follow-ups/"))).toBe(false);
+
+  const missing = "00000000-0000-4000-8000-000000000003";
+  await page.goto(`/applications/?application=${id}&followup=${missing}`);
+  await expect(tasks).toBeFocused();
+  await expect(tasks.getByRole("status")).toHaveText(
+    "This follow-up is unavailable. Review the current tasks for this application.",
+  );
+  await expect(tasks.getByText("Ask about timeline", { exact: true })).toBeVisible();
+  expect(writes).toEqual([]);
 });
 test("showcase requires a matching preview before publishing and can revoke its link", async ({
   page,

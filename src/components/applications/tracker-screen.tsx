@@ -21,6 +21,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   // Error and notice state hold English keys (or server messages), translated when rendered.
   const [records, setRecords] = useState<Application[]>([]),
     [record, setRecord] = useState<Application | null>(null),
+    [linkedTask, setLinkedTask] = useState<{ application: string; task: string } | null>(null),
     [cursor, setCursor] = useState<string | null>(null),
     [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null }),
     [busy, setBusy] = useState(false),
@@ -70,6 +71,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       epoch.current++;
       activeId.current = null;
       followUpDraft.current = null;
+      setLinkedTask(null);
       edited.current = null;
       setRecord(null);
       setRecords([]);
@@ -97,12 +99,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       }
       setRecords((current) => mergeApplications(current, [value], deleted.current));
       if (select) {
+        const url = new URL(location.href);
         if (activeId.current !== value.id) {
           edited.current = null;
           followUpDraft.current = null;
+          setLinkedTask(null);
+          url.searchParams.delete("followup");
         }
         activeId.current = value.id;
-        const url = new URL(location.href);
         url.searchParams.set("application", value.id);
         history.replaceState(null, "", url);
         setRemoveConfirm(false);
@@ -121,6 +125,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
         activeId.current = null;
         followUpDraft.current = null;
+        setLinkedTask(null);
         edited.current = null;
         setRecord(null);
         setRecords([]);
@@ -169,8 +174,18 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   }, [client, accept, failed]);
   useEffect(() => {
     live.current = true;
-    const selection = uuid.safeParse(new URLSearchParams(location.search).get("application"));
-    if (selection.success) activeId.current = selection.data;
+    const query = new URLSearchParams(location.search);
+    const selection = uuid.safeParse(query.get("application"));
+    const target = uuid.safeParse(query.get("followup"));
+    if (selection.success) {
+      activeId.current = selection.data;
+      if (
+        query.getAll("application").length === 1 &&
+        query.getAll("followup").length === 1 &&
+        target.success
+      )
+        setLinkedTask({ application: selection.data, task: target.data });
+    }
     void load();
     const focus = () => void load();
     window.addEventListener("focus", focus);
@@ -329,6 +344,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       edited.current = null;
       const url = new URL(location.href);
       url.searchParams.delete("application");
+      url.searchParams.delete("followup");
+      setLinkedTask(null);
       history.replaceState(null, "", url);
       setRemoveConfirm(false);
       setNotice(msg("The record, event history and follow-ups were deleted."));
@@ -536,6 +553,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   if (record.id === activeId.current && record.ownerId === currentOwner.current)
                     followUpDraft.current = { id: record.id, ownerId: record.ownerId, dirty };
                 }}
+                targetId={record.id === linkedTask?.application ? linkedTask.task : undefined}
                 onAdd={(input) => {
                   const op = `follow:${record.id}:${JSON.stringify(input)}`;
                   return mutate(() => client.addFollowUp(record.id, input, requestKey(op)), op);

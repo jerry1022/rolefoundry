@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const applications = {
+  "This follow-up is unavailable. Review the current tasks for this application.":
+    "このフォローアップは利用できません。この応募の現在のタスクを確認してください。",
   "ONE PLACE FOR YOUR NEXT MOVES": "次の一歩を、ひとつの場所に",
   "Keep your possibilities moving.": "チャンスを、前へ進めよう。",
   "A simple, manual tracker. Visiting a job link never counts as an application.":

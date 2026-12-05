@@ -752,6 +752,17 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     expect(calendar).toContain("DTSTART:20261202T010000Z\r\n");
     expect(calendar).not.toContain("Mobile authored note");
     expect(calendar).not.toContain("ATTENDEE");
+    const linked = new URL(page.url());
+    const task = file.suggestedFilename().match(/^rolefoundry-reminder-([0-9a-f-]+)\.ics$/)?.[1];
+    expect(task).toBeTruthy();
+    linked.searchParams.set("followup", task!);
+    await page.goto(linked.href);
+    const taskRow = page
+      .getByRole("region", { name: "Follow-up tasks", exact: true })
+      .getByRole("listitem")
+      .filter({ hasText: "Prepare mobile walkthrough" });
+    await webExpect(taskRow).toBeFocused();
+    await webExpect(page.getByLabel("Application note")).toHaveValue("Mobile authored note");
     await page.reload();
     await page
       .getByRole("button", { name: /Authored role primary/ })

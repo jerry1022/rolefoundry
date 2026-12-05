@@ -2,6 +2,8 @@ import type { Messages } from "./types";
 
 /** Manual application tracker (local demo). */
 export const applications = {
+  "This follow-up is unavailable. Review the current tasks for this application.":
+    "這筆跟進已無法開啟。請查看這份申請目前的任務。",
   "ONE PLACE FOR YOUR NEXT MOVES": "集中管理你的下一步",
   "Keep your possibilities moving.": "讓你的機會持續前進。",
   "A simple, manual tracker. Visiting a job link never counts as an application.":
