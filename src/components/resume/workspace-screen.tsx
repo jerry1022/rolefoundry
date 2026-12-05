@@ -14,7 +14,7 @@ import type { CatalogClient } from "@/modules/jobs/ports";
 import type { CatalogPage, PublishedJob } from "@/modules/jobs/model";
 import type { SkillClient } from "@/modules/skills/ports";
 import type { SkillDictionary } from "@/modules/skills/model";
-import type { z } from "zod";
+import { z } from "zod";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import { acceptResumeRead } from "@/modules/resume/document-state";
@@ -208,8 +208,11 @@ export function ResumeWorkspaceScreen({
     }
     const params = new URL(window.location.href).searchParams,
       versionId = params.get("version"),
-      documentId = params.get("document"),
-      jobId = params.get("job");
+      documentId = params.get("document");
+    const jobsRequested = params.getAll("job");
+    const jobId = z
+      .uuid()
+      .safeParse(jobsRequested.length === 1 ? jobsRequested[0].toLowerCase() : null);
     const references = params.getAll("portfolio");
     if (
       references.length === 1 &&
@@ -218,11 +221,11 @@ export function ResumeWorkspaceScreen({
       setPortfolio(references[0]);
     if (versionId) void openVersion(versionId);
     else if (documentId) void open(documentId).catch(() => {});
-    if (jobId && catalogEnabled)
+    if (jobId.success && catalogEnabled)
       void catalog
-        .find(jobId)
+        .find(jobId.data)
         .then((result) => {
-          if (present && targetEpoch.current === 0) setTarget(result);
+          if (present && targetEpoch.current === 0 && result.id === jobId.data) setTarget(result);
         })
         .catch((error) => {
           if (present) fail(error);
@@ -634,15 +637,13 @@ export function ResumeWorkspaceScreen({
                       onChange={(event) => {
                         const id = event.target.value,
                           operation = ++targetEpoch.current;
-                        if (!id) {
-                          setTarget(null);
-                          return;
-                        }
+                        setTarget(null);
+                        if (!id) return;
                         setBusy(true);
                         void catalog
                           .find(id)
                           .then((job) => {
-                            if (targetEpoch.current === operation) setTarget(job);
+                            if (targetEpoch.current === operation && job.id === id) setTarget(job);
                           })
                           .catch(fail)
                           .finally(() => {
@@ -700,6 +701,18 @@ export function ResumeWorkspaceScreen({
                   >
                     {t("Suggest a fact-preserving order")}
                   </button>
+                  {target?.sources.some((source) => !source.isDemo) && (
+                    <Link
+                      className="button secondary"
+                      href={`/applications/?job=${target.id}`}
+                      prefetch={false}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("Open in application tracker")}
+                      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                    </Link>
+                  )}
                 </>
               )}
               <div className="resume-actions">

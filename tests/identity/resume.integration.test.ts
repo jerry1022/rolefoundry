@@ -184,22 +184,23 @@ async function revise(document: ResumeDocument) {
   expect(response.status).toBe(202);
   return (await response.json()).data as { id: string; taskId: string };
 }
-async function createJob() {
+async function createJob(isDemo = true) {
+  const key = isDemo ? prefix : `${prefix}-public`;
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
-    name: prefix,
+    name: key,
     publisher: "Authored fixture",
     authorizationBasis: "Synthetic metadata only",
     rightsSummary: "Not a real opening",
     allowedHosts: ["jobs.test.invalid"],
     permittedFields: publicationFields,
-    isDemo: true,
+    isDemo,
   });
   expect(source.status).toBe(201);
   const sourceId = (await source.json()).data.id;
   sources.push(sourceId);
   const response = await stack.request("admin/catalog/jobs", admin, "POST", {
     job: {
-      canonicalKey: prefix,
+      canonicalKey: key,
       company: prefix,
       title: "Authored target role",
       track: "Engineering & data",
@@ -220,7 +221,7 @@ async function createJob() {
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
-    source: { sourceId, externalId: prefix, url: `https://jobs.test.invalid/${prefix}` },
+    source: { sourceId, externalId: key, url: `https://jobs.test.invalid/${key}` },
   });
   expect(response.status).toBe(201);
   let record = (await response.json()).data;
@@ -1078,6 +1079,7 @@ it("carries an owner-authored portfolio project through an editable private resu
   }
 });
 it("runs the actual mobile upload, confirmation, partial acceptance, fixed download and source-link journey", async () => {
+  const publicJobId = await createJob(false);
   const browser = await chromium.launch({ headless: true }),
     context = await browserContext(browser, owner),
     page = await context.newPage(),
@@ -1120,6 +1122,8 @@ it("runs the actual mobile upload, confirmation, partial acceptance, fixed downl
       page.getByRole("heading", { name: "Targeted review and fixed exports" }),
     ).toBeVisible();
     await page.getByLabel("Resume target role", { exact: true }).selectOption(jobId);
+    const trackRole = page.getByRole("link", { name: /^Open in application tracker/ });
+    await webExpect(trackRole).toHaveCount(0);
     await page.getByRole("button", { name: "Suggest a fact-preserving order" }).click();
     await worker();
     await webExpect(page.getByLabel("Accept this change")).toHaveCount(1);
@@ -1161,6 +1165,31 @@ it("runs the actual mobile upload, confirmation, partial acceptance, fixed downl
     expect(
       saved.currentVersion!.content.facts.find((fact) => fact.state === "in-progress")!.text,
     ).toContain("Evaluation is in progress.");
+    const target = page.getByLabel("Resume target role", { exact: true });
+    await target.selectOption(publicJobId);
+    await webExpect(trackRole).toHaveAttribute("href", `/applications/?job=${publicJobId}`);
+    await webExpect(trackRole).toHaveAttribute("rel", "noopener noreferrer");
+    const applicationWrites: string[] = [];
+    context.on("request", (request) => {
+      if (
+        /\/api\/v1\/applications(?:\/|$)/.test(new URL(request.url()).pathname) &&
+        request.method() !== "GET"
+      )
+        applicationWrites.push(request.method());
+    });
+    const resumeUrl = page.url();
+    const trackingTab = page.waitForEvent("popup");
+    await trackRole.click();
+    const tracker = await trackingTab;
+    await webExpect(tracker.getByLabel("Role to track")).toHaveValue(publicJobId);
+    await webExpect(page).toHaveURL(resumeUrl);
+    await webExpect(
+      page.getByRole("heading", { name: "Confirmed version 2", exact: true }),
+    ).toBeVisible();
+    expect(applicationWrites).toEqual([]);
+    await tracker.close();
+    await target.selectOption("");
+    await webExpect(trackRole).toHaveCount(0);
     await page.reload();
     await webExpect(
       page.getByRole("heading", { name: "Confirmed version 2", exact: true }),
@@ -1175,6 +1204,12 @@ it("runs the actual mobile upload, confirmation, partial acceptance, fixed downl
     await page.setViewportSize({ width: 1440, height: 1100 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: ".local/resume-private-desktop.png" });
+    const workspaceUrl = `${stack.origin}/resume/?document=${selected}`;
+    await page.goto(`${workspaceUrl}&job=${publicJobId.toUpperCase()}`);
+    await webExpect(trackRole).toHaveAttribute("href", `/applications/?job=${publicJobId}`);
+    await page.goto(`${workspaceUrl}&job=${publicJobId}&job=${jobId}`);
+    await webExpect(target).toHaveValue("");
+    await webExpect(trackRole).toHaveCount(0);
     await page.goto(`${stack.origin}/skills/`);
     await page
       .getByRole("link", { name: "View confirmed resume source", exact: true })
