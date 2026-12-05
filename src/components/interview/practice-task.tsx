@@ -109,7 +109,7 @@ export function InterviewPracticeTask({
           {course && (
             <Link
               className="button secondary"
-              href={publicCoursePracticeHref(course)}
+              href={publicCoursePracticeHref(course, undefined, lessonId)}
               prefetch={false}
               target="_blank"
               rel="noopener noreferrer"

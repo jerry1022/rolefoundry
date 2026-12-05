@@ -106,14 +106,23 @@ export function useWarmupPublicCourse() {
     search: string;
     course?: LearningCourse;
     workSample?: CourseWorkSample;
+    lesson?: CourseLessonId;
   }>();
   useEffect(() => {
     if (!requested) return;
     const query = new URLSearchParams(search);
     const controller = new AbortController();
+    const workSampleRequested = query.has(courseWorkSampleKey);
+    const lessons = query.getAll("lesson");
+    const [requestedLesson] = lessons;
     void (
       query.size ===
-        2 + Number(query.has(courseJobLocationKey)) + Number(query.has(courseWorkSampleKey)) &&
+        2 +
+          Number(query.has(courseJobLocationKey)) +
+          Number(workSampleRequested) +
+          Number(!!lessons.length) &&
+      lessons.length <= 1 &&
+      !(workSampleRequested && lessons.length) &&
       query.has("course") &&
       query.has("courseVersion")
         ? publishedExercise(query, controller.signal)
@@ -122,8 +131,13 @@ export function useWarmupPublicCourse() {
       if (controller.signal.aborted) return;
       const workSample =
         course && query.get(courseWorkSampleKey) === "1" ? courseWorkSample(course) : undefined;
+      const lesson = course?.skills
+        .map((skill) => matchingCourseLesson(course.url, skill))
+        .find((id) => id !== undefined && id === requestedLesson);
       setResult(
-        query.has(courseWorkSampleKey) && !workSample ? { search } : { search, course, workSample },
+        (workSampleRequested && !workSample) || (lessons.length && !lesson)
+          ? { search }
+          : { search, course, workSample, lesson },
       );
     });
     return () => controller.abort();
@@ -135,6 +149,7 @@ export function useWarmupPublicCourse() {
     status: "ready",
     course: result.course,
     workSample: result.workSample,
+    lesson: result.lesson,
     jobLocation: courseJobLocationFromSearch(search),
   } as const;
 }
