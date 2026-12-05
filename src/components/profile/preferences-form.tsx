@@ -2,26 +2,32 @@
 import { useId, useState } from "react";
 import { tracks } from "@/modules/skills/catalog";
 import type { CareerProfile, Preferences } from "@/modules/profile/model";
+import { useDraftFields } from "./use-draft-fields";
 import { useI18n } from "@/lib/i18n";
 
 export function PreferencesForm({
   profile,
   busy,
   onSave,
+  onDirtyChange,
 }: {
   profile: CareerProfile;
   busy: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
   onSave: (value: Preferences, expectedRevision: number) => Promise<void>;
 }) {
   const { t } = useI18n();
   const formId = useId();
   const [baseRevision] = useState(profile.revision);
-  const [form, setForm] = useState<Preferences>({
-    name: profile.name,
-    track: profile.track,
-    workplaces: profile.workplaces,
-    weeklyHours: profile.weeklyHours,
-  });
+  const [form, edit] = useDraftFields<Preferences>(
+    {
+      name: profile.name,
+      track: profile.track,
+      workplaces: profile.workplaces,
+      weeklyHours: profile.weeklyHours,
+    },
+    onDirtyChange,
+  );
   return (
     <section className="panel">
       <h2>{t("Career preferences")}</h2>
@@ -44,7 +50,7 @@ export function PreferencesForm({
               className="text-input"
               value={form.name}
               maxLength={100}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(e) => edit({ name: e.target.value })}
             />
           </div>
           <div className="profile-field">
@@ -53,7 +59,7 @@ export function PreferencesForm({
               id={`${formId}-track`}
               className="text-input"
               value={form.track}
-              onChange={(e) => setForm({ ...form, track: e.target.value as Preferences["track"] })}
+              onChange={(e) => edit({ track: e.target.value as Preferences["track"] })}
             >
               {tracks.map((track) => (
                 <option key={track} value={track}>
@@ -72,7 +78,7 @@ export function PreferencesForm({
               max={80}
               required
               value={form.weeklyHours}
-              onChange={(e) => setForm({ ...form, weeklyHours: e.target.valueAsNumber })}
+              onChange={(e) => edit({ weeklyHours: e.target.valueAsNumber })}
             />
           </div>
           <fieldset className="profile-options">
@@ -83,8 +89,7 @@ export function PreferencesForm({
                   type="checkbox"
                   checked={form.workplaces.includes(mode)}
                   onChange={(e) =>
-                    setForm({
-                      ...form,
+                    edit({
                       workplaces: e.target.checked
                         ? [...form.workplaces, mode]
                         : form.workplaces.filter((v) => v !== mode),

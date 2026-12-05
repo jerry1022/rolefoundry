@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { PageHeading } from "../ui/page-heading";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -18,6 +18,7 @@ import { EvidenceForm } from "./evidence-form";
 import { EvidenceCard } from "./evidence-card";
 import { DemoImport } from "./demo-import";
 
+type DraftKind = "preferences" | "evidence";
 /** Screen orchestration depends only on an injected client port. Child forms own draft state. */
 export function ProfileScreen({
   client,
@@ -42,6 +43,67 @@ export function ProfileScreen({
     generation = useRef(0),
     mutationEpoch = useRef(0),
     owner = useRef<string | null>(null);
+  const drafts = useRef(new Map<DraftKind, { ownerId: string; source: string }>());
+  const snapshot = useRef<{ ownerId: string; revision: number } | null>(null);
+  const editorSource = editor === null ? null : editor === "new" ? "new" : editor.versionId;
+  const activeSources = useRef<{ preferences: string; evidence: string | null }>({
+    preferences: "0",
+    evidence: null,
+  });
+  activeSources.current = { preferences: String(preferencesReset), evidence: editorSource };
+  const hasDraft = useCallback(
+    (kind?: DraftKind) =>
+      [...drafts.current].some(
+        ([key, value]) =>
+          (!kind || key === kind) &&
+          value.ownerId === owner.current &&
+          value.source === activeSources.current[key],
+      ),
+    [],
+  );
+  function trackDraft(
+    kind: DraftKind,
+    source: string,
+    forOwner: string | undefined,
+    dirty: boolean,
+  ) {
+    if (!forOwner || owner.current !== forOwner) return;
+    if (!dirty) {
+      if (drafts.current.get(kind)?.source === source) drafts.current.delete(kind);
+      return;
+    }
+    if (activeSources.current[kind] === source)
+      drafts.current.set(kind, { ownerId: forOwner, source });
+  }
+  function discard(kind?: DraftKind) {
+    const form =
+      kind === "preferences"
+        ? t("Career preferences")
+        : kind === "evidence"
+          ? t("Capability evidence")
+          : t("My skill profile");
+    return !hasDraft(kind) || window.confirm(t("Discard unsaved changes in {form}?", { form }));
+  }
+  function chooseEditor(next: typeof editor) {
+    const nextSource = next === null ? null : next === "new" ? "new" : next.versionId;
+    if (nextSource === editorSource || !discard("evidence")) return;
+    drafts.current.delete("evidence");
+    setEditor(next);
+  }
+  useNavigationCheck(
+    () => !hasDraft() || window.confirm(t("You have unsaved profile changes. Leave this page?")),
+  );
+  useEffect(() => {
+    const leave = (event: BeforeUnloadEvent) => {
+      if (hasDraft()) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, [hasDraft]);
+
   const reportError = useCallback((err: unknown) => {
     if (!live.current) return;
     const denied = err instanceof ApplicationError && [401, 403].includes(err.status);
@@ -49,6 +111,8 @@ export function ProfileScreen({
       generation.current++;
       mutationEpoch.current++;
       owner.current = null;
+      drafts.current.clear();
+      snapshot.current = null;
       setProfile(null);
       setPage(null);
       setSkills(null);
@@ -77,6 +141,8 @@ export function ProfileScreen({
           msg("Your account changed. Refresh the private tracker."),
         );
       if (owner.current !== nextProfile.ownerId) {
+        drafts.current.clear();
+        snapshot.current = null;
         mutationEpoch.current++;
         setBusy(false);
         setProfile(null);
@@ -99,6 +165,13 @@ export function ProfileScreen({
           409,
           msg("Your profile changed during loading. Reload to continue."),
         );
+      if (
+        snapshot.current?.ownerId === nextProfile.ownerId &&
+        snapshot.current.revision !== nextProfile.revision &&
+        !hasDraft("preferences")
+      )
+        setPreferencesReset((value) => value + 1);
+      snapshot.current = { ownerId: nextProfile.ownerId, revision: nextProfile.revision };
       owner.current = nextProfile.ownerId;
       setSkills(nextSkills);
       setProfile(nextProfile);
@@ -110,7 +183,7 @@ export function ProfileScreen({
       if (live.current && stamp === generation.current) reportError(err);
       return false;
     }
-  }, [client, dictionary, reportError]);
+  }, [client, dictionary, reportError, hasDraft]);
   useEffect(() => {
     live.current = true;
     void read().finally(() => {
@@ -126,7 +199,14 @@ export function ProfileScreen({
       window.removeEventListener("focus", focus);
     };
   }, [read]);
-  async function mutate(work: () => Promise<unknown>, message: string, resetPreferences = false) {
+  async function mutate(
+    work: () => Promise<unknown>,
+    message: string,
+    {
+      resetPreferences = false,
+      closeEvidence = false,
+    }: { resetPreferences?: boolean; closeEvidence?: boolean } = {},
+  ) {
     const expectedOwner = profile?.ownerId;
     if (!expectedOwner || owner.current !== expectedOwner) return;
     const token = ++mutationEpoch.current;
@@ -137,9 +217,15 @@ export function ProfileScreen({
     try {
       await work();
       if (!live.current || owner.current !== expectedOwner) return;
-      setEditor(null);
+      if (closeEvidence) {
+        drafts.current.delete("evidence");
+        setEditor(null);
+      }
       if ((await read()) && live.current && owner.current === expectedOwner) {
-        if (resetPreferences) setPreferencesReset((value) => value + 1);
+        if (resetPreferences && hasDraft("preferences")) {
+          drafts.current.delete("preferences");
+          setPreferencesReset((value) => value + 1);
+        }
         setNotice(message);
       }
     } catch (err) {
@@ -195,6 +281,7 @@ export function ProfileScreen({
             )
           : client.create({ expectedRevision: profile.revision, evidence: input }, profile.ownerId),
       msg("Evidence saved. Recommendations using an older profile revision need refreshing."),
+      { closeEvidence: true },
     );
   }
   return (
@@ -256,11 +343,14 @@ export function ProfileScreen({
               key={`${profile.ownerId}:${preferencesReset}`}
               profile={profile}
               busy={busy}
+              onDirtyChange={(dirty) =>
+                trackDraft("preferences", String(preferencesReset), profile.ownerId, dirty)
+              }
               onSave={(value, expectedRevision) =>
                 mutate(
                   () => client.update({ ...value, expectedRevision }, profile.ownerId),
                   msg("Preferences saved. Previous recommendations need refreshing."),
-                  true,
+                  { resetPreferences: true },
                 )
               }
             />
@@ -303,7 +393,11 @@ export function ProfileScreen({
                   )}
                 </p>
               </div>
-              <button className="button primary" disabled={busy} onClick={() => setEditor("new")}>
+              <button
+                className="button primary"
+                disabled={busy}
+                onClick={() => chooseEditor("new")}
+              >
                 {t("Add claim or reference")}
               </button>
             </div>
@@ -314,7 +408,10 @@ export function ProfileScreen({
                 skillOptions={skills.skills}
                 busy={busy}
                 onSave={saveEvidence}
-                onCancel={() => setEditor(null)}
+                onDirtyChange={(dirty) =>
+                  trackDraft("evidence", editorSource!, profile.ownerId, dirty)
+                }
+                onCancel={() => chooseEditor(null)}
               />
             )}
             {!page.data.length && (
@@ -333,7 +430,7 @@ export function ProfileScreen({
                   key={evidence.versionId}
                   evidence={evidence}
                   busy={busy}
-                  onEdit={() => setEditor(evidence)}
+                  onEdit={() => chooseEditor(evidence)}
                   onDelete={() =>
                     mutate(
                       () =>
@@ -348,6 +445,10 @@ export function ProfileScreen({
                       msg(
                         "Evidence and its history deleted. Dependent recommendations need refreshing.",
                       ),
+                      {
+                        closeEvidence:
+                          editor !== null && editor !== "new" && editor.id === evidence.id,
+                      },
                     )
                   }
                   onHistory={() => client.history(evidence.id)}
@@ -363,15 +464,16 @@ export function ProfileScreen({
           {profile.revision === 0 && (
             <DemoImport
               busy={busy}
-              onImport={(input) =>
-                mutate(
+              onImport={(input) => {
+                if (!discard("preferences")) return Promise.resolve();
+                return mutate(
                   () => client.importDemo(input, profile.ownerId),
                   msg(
                     "Reviewed demo preferences and skill claims imported. Other local data remains in this browser.",
                   ),
-                  true,
-                )
-              }
+                  { resetPreferences: true },
+                );
+              }}
             />
           )}
         </Fragment>

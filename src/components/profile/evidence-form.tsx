@@ -6,6 +6,7 @@ import {
   type CapabilityEvidence,
   type PublicEvidenceInput,
 } from "@/modules/profile/model";
+import { useDraftFields } from "./use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
 
 export function EvidenceForm({
@@ -14,8 +15,10 @@ export function EvidenceForm({
   onSave,
   onCancel,
   skillOptions,
+  onDirtyChange,
 }: {
   initial?: CapabilityEvidence;
+  onDirtyChange?: (dirty: boolean) => void;
   skillOptions: SkillEntry[];
   busy: boolean;
   onSave: (value: PublicEvidenceInput) => Promise<void>;
@@ -23,15 +26,19 @@ export function EvidenceForm({
 }) {
   const { t, locale } = useI18n();
   const formId = useId();
-  const [source, setSource] = useState<"self-report" | "portfolio-reference">(
-    (initial?.source as "self-report" | "portfolio-reference") || "self-report",
+  const [fields, edit] = useDraftFields(
+    {
+      source: (initial?.source as "self-report" | "portfolio-reference") || "self-report",
+      label: initial?.label || "",
+      context: initial?.context || "",
+      date: (initial?.observedAt || new Date().toISOString()).slice(0, 10),
+      skills: initial?.canonicalSkills || initial?.skills || [],
+      level: initial?.claimedLevel ?? 1,
+      url: initial?.url || "",
+    },
+    onDirtyChange,
   );
-  const [label, setLabel] = useState(initial?.label || "");
-  const [context, setContext] = useState(initial?.context || "");
-  const [date, setDate] = useState((initial?.observedAt || new Date().toISOString()).slice(0, 10));
-  const [skills, setSkills] = useState<string[]>(initial?.canonicalSkills || initial?.skills || []);
-  const [level, setLevel] = useState(initial?.claimedLevel ?? 1);
-  const [url, setUrl] = useState(initial?.url || "");
+  const { source, label, context, date, skills, level, url } = fields;
   const [error, setError] = useState("");
   return (
     <section className="panel">
@@ -78,7 +85,7 @@ export function EvidenceForm({
               className="text-input"
               value={source}
               disabled={!!initial}
-              onChange={(e) => setSource(e.target.value as typeof source)}
+              onChange={(e) => edit({ source: e.target.value as typeof source })}
             >
               <option value="self-report">{t("Self-report")}</option>
               <option value="portfolio-reference">{t("Portfolio reference")}</option>
@@ -92,7 +99,7 @@ export function EvidenceForm({
               required
               maxLength={160}
               value={label}
-              onChange={(e) => setLabel(e.target.value)}
+              onChange={(e) => edit({ label: e.target.value })}
             />
           </div>
           <div className="profile-field">
@@ -102,7 +109,7 @@ export function EvidenceForm({
               className="text-input"
               maxLength={2000}
               value={context}
-              onChange={(e) => setContext(e.target.value)}
+              onChange={(e) => edit({ context: e.target.value })}
             />
           </div>
           <div className="profile-field">
@@ -114,7 +121,7 @@ export function EvidenceForm({
               required
               max={new Date().toISOString().slice(0, 10)}
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => edit({ date: e.target.value })}
             />
           </div>
           <fieldset className="profile-options">
@@ -125,11 +132,11 @@ export function EvidenceForm({
                   type="checkbox"
                   checked={skills.includes(option.id)}
                   onChange={(e) =>
-                    setSkills(
-                      e.target.checked
+                    edit({
+                      skills: e.target.checked
                         ? [...skills, option.id]
                         : skills.filter((s) => s !== option.id),
-                    )
+                    })
                   }
                 />
                 {localizedSkillName(option, locale)}
@@ -143,7 +150,7 @@ export function EvidenceForm({
                 id={`${formId}-level`}
                 className="text-input"
                 value={level}
-                onChange={(e) => setLevel(Number(e.target.value))}
+                onChange={(e) => edit({ level: Number(e.target.value) })}
               >
                 <option value={0}>{t("Exploring")}</option>
                 <option value={1}>{t("Practiced with guidance")}</option>
@@ -162,7 +169,7 @@ export function EvidenceForm({
                 maxLength={2048}
                 placeholder="https://example.com/project"
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
+                onChange={(e) => edit({ url: e.target.value })}
               />
             </div>
           )}

@@ -328,4 +328,7 @@ export const profileWorkspace = {
   "Original source ↗": "元の掲載元 ↗",
   "Remove saved role": "保存した求人を削除",
   "Load more saved roles": "保存した求人をさらに読み込む",
+  "You have unsaved profile changes. Leave this page?":
+    "プロフィールに未保存の変更があります。このページを離れますか？",
+  "Discard unsaved changes in {form}?": "「{form}」の未保存の変更を破棄しますか？",
 } satisfies Messages;
