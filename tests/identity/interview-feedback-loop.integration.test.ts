@@ -372,7 +372,7 @@ it("opens an older report with an over-budget study chapter in the owner’s rep
   expect(restored.practice).toEqual(progress);
   const history = await stack.request("interviews", owner);
   expect(history.status).toBe(200);
-  expect((await history.json()).data).toContainEqual(restored);
+  expect((await history.json()).data.sessions).toContainEqual(restored);
   expect((await stack.request(`interviews/${id}`, other)).status).toBe(404);
 });
 
