@@ -2026,8 +2026,10 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     await page.goto(`${stack.origin}/roles/${role}/`);
     const preview = page.locator("details.public-role-learning");
     await preview.getByText("Courses for required skills", { exact: true }).click();
-    await preview.getByRole("link", { name: /^Build an interview work sample/ }).click();
-    expect(new URL(page.url()).searchParams.get("topic")).toBe("sql-analytics");
+    const roleLink = preview.getByRole("link", { name: /^Build an interview work sample/ });
+    await webExpect(roleLink).toHaveAttribute("href", /topic=sql-analytics&workSample=1$/);
+    await roleLink.click();
+    await webExpect(page).toHaveURL(/topic=sql-analytics&workSample=1$/);
     await page.getByRole("button", { name: "Use this role for practice" }).click();
     await webExpect(page.getByRole("heading", { name: "Rehearse your work sample" })).toBeVisible();
     await webExpect(page.getByLabel("Choose a practice question")).toHaveCount(0);
