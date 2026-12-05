@@ -128,6 +128,13 @@ export const interview = {
   "Select fewer requirements to fit the interview context.":
     "面接の背景情報の文字数上限に合わせて、選択する要件を減らしてください。",
   "Use selected requirements": "選択した要件を使う",
+  "This tracked role is unavailable. You can enter interview context yourself.":
+    "この応募先を読み込めませんでした。面接の背景情報は自分で入力できます。",
+  "Loading your tracked role…": "応募先を読み込み中…",
+  "Practice for a tracked role": "応募先に合わせて練習",
+  "Use tracked role in interview setup": "この応募先を面接設定に使う",
+  "Replace the current interview context with this role?":
+    "現在の面接の背景情報をこの応募先で上書きしますか？",
   "Replace the current interview context with these requirements?":
     "現在の面接の背景情報を、選択した要件で置き換えますか？",
   "Target role or job description (optional)": "志望職種または求人内容（任意）",

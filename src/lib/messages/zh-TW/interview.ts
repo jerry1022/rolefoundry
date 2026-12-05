@@ -123,6 +123,12 @@ export const interview = {
   "Select fewer requirements to fit the interview context.":
     "已超出面試背景的長度上限，請減少所選要求。",
   "Use selected requirements": "帶入選取的要求",
+  "This tracked role is unavailable. You can enter interview context yourself.":
+    "無法載入這筆追蹤職缺。你可以自行輸入面試背景。",
+  "Loading your tracked role…": "正在載入你追蹤的職缺…",
+  "Practice for a tracked role": "為追蹤中的職缺練習",
+  "Use tracked role in interview setup": "將追蹤職缺帶入面試設定",
+  "Replace the current interview context with this role?": "要用這筆職缺取代目前的面試背景嗎？",
   "Replace the current interview context with these requirements?":
     "要用選取的職缺要求取代目前的面試背景嗎？",
   "Target role or job description (optional)": "目標職位或職缺描述（選填）",
