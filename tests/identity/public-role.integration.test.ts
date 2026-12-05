@@ -949,8 +949,9 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     const prepare = page.getByRole("link", { name: "Prepare for this role", exact: true });
     const practice = page.getByRole("link", { name: "Practice for this role", exact: true });
     const preparation = `/prepare/?job=${role}&fromApplication=${record.id}`;
+    const warmup = `/warmup/?job=${role}&fromApplication=${record.id}`;
     await webExpect(prepare).toHaveAttribute("href", preparation);
-    await webExpect(practice).toHaveAttribute("href", `/warmup/?job=${role}`);
+    await webExpect(practice).toHaveAttribute("href", warmup);
     await note.fill("A private draft to keep");
     const dialog = page.waitForEvent("dialog").then(async (prompt) => {
       expect(prompt.message()).toContain("Your application changes have not been saved");
@@ -982,10 +983,27 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     await webExpect(page).toHaveURL(tracker);
     await webExpect(note).toHaveValue("");
     await practice.click();
-    await webExpect(page).toHaveURL(`${stack.origin}/warmup/?job=${role}`);
+    await webExpect(page).toHaveURL(stack.origin + warmup);
     await webExpect(page.locator(".warmup-role-offer")).toContainText(
       "Authored AI engineer <review>",
     );
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const returnFromPractice = page.getByRole("link", {
+      name: "Back to tracked application",
+      exact: true,
+    });
+    const studyPath = `/applications/?application=${record.id}#application-study`;
+    await webExpect(returnFromPractice).toHaveAttribute("href", studyPath);
+    const answer = page.locator("#warmup-context");
+    await answer.fill("Keep this warm-up draft open.");
+    const keepWarmup = page.waitForEvent("dialog").then((prompt) => prompt.dismiss());
+    await Promise.all([keepWarmup, returnFromPractice.click()]);
+    await webExpect(page).toHaveURL(stack.origin + warmup);
+    await webExpect(answer).toHaveValue("Keep this warm-up draft open.");
+    const exitWarmup = page.waitForEvent("dialog").then((prompt) => prompt.accept());
+    await Promise.all([exitWarmup, returnFromPractice.click()]);
+    await webExpect(page).toHaveURL(stack.origin + studyPath);
+    await webExpect(page.locator("#application-study")).toBeFocused();
     expect(writes).toEqual([]);
   } finally {
     await context.close();
