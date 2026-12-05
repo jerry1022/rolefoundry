@@ -8,6 +8,7 @@ export const shell = {
   "Skill check": "技能檢測",
   "Matching & gaps": "配對與落差",
   "Learning path": "學習路徑",
+  "Course resources": "課程資源",
   "Resume studio": "履歷工作室",
   Applications: "應徵追蹤",
   "Skill dictionary": "技能辭典",
