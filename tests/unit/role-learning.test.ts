@@ -2,10 +2,12 @@ import { expect, it, vi } from "vitest";
 import type { PublishedJob } from "../../src/modules/jobs/model";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import type { CourseCatalog } from "../../src/modules/learning/ports";
+import { matchingCourseLesson } from "../../src/modules/learning/course-lessons";
 import {
   courseMatchesRequirement,
   loadRequirementCourses,
   requirementCourseMatches,
+  requirementCourseTeachingSkill,
   roleCourses,
   roleSkillTopics,
 } from "../../src/modules/learning/role-resources";
@@ -128,3 +130,43 @@ it("matches specific applied systems topics and retains employer priority", () =
   expect(courseMatchesRequirement(voiceCourse, requirements[0], "voice-agents")).toBe(true);
   expect(courseMatchesRequirement(voiceCourse, requirements[3], "voice-agents")).toBe(false);
 });
+
+it.each([
+  ["Evaluate tool-using agents", "Monitor deployed ML models for drift"],
+  ["建立 AI 代理的評估流程", "追蹤模型漂移"],
+  ["AI エージェントの評価を設計する", "データドリフトを検出する"],
+])(
+  "links agent evaluation and model monitoring to reviewed course topics in %s / %s",
+  (agent, ml) => {
+    const requirements = [
+      { priority: "mandatory", text: "Evaluate agents' performance for the sales team" },
+      { priority: "mandatory", text: "Maintain cloud infrastructure monitoring" },
+      { priority: "preferred", text: ml },
+      { priority: "mandatory", text: agent },
+    ] as PublishedJob["requirements"];
+    // Without an AI qualifier, the same verb can refer to evaluating people.
+    expect(
+      requirementCourseMatches(requirements).map(({ topic, requirementIndex }) => [
+        topic.key,
+        requirementIndex,
+      ]),
+    ).toEqual([
+      ["agent-evaluation", 3],
+      ["production-ml-monitoring", 2],
+    ]);
+
+    const resource = {
+      providerId: "deeplearning-ai",
+      availability: "available",
+      url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+      source: { isDemo: false },
+    } as LearningCourse;
+    expect(courseMatchesRequirement(resource, requirements[3], "agent-evaluation")).toBe(true);
+    expect(courseMatchesRequirement(resource, requirements[2], "production-ml-monitoring")).toBe(
+      false,
+    );
+    expect(
+      matchingCourseLesson(resource.url, requirementCourseTeachingSkill("agent-evaluation")!),
+    ).toBe("agent-evaluation");
+  },
+);
