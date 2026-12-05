@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Radar, ArrowUpRight } from "lucide-react";
 import { PageHeading } from "../ui/page-heading";
@@ -12,6 +12,7 @@ import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
 import { tracks } from "@/modules/skills/catalog";
 import {
+  countRadarMatches,
   emptyRadarPreferences,
   radarPreferencesSchema,
   loadRadarCatalog,
@@ -294,6 +295,16 @@ export function RadarScreen({
       if (alive.current) setBusy(false);
     }
   }
+  const savedMatchCounts = useMemo(() => {
+    if (!checkedAt || loading || !state?.savedSearches) return undefined;
+    const now = Date.parse(checkedAt);
+    return new Map(
+      state.savedSearches.map((search) => [
+        search.id,
+        countRadarMatches(jobs, search.preferences, now),
+      ]),
+    );
+  }, [checkedAt, jobs, loading, state?.savedSearches]);
   const results = shortlistJobs(jobs, applied);
   const reviewingActive =
     !!state?.preferences && preferenceKey(applied) === preferenceKey(state.preferences);
@@ -343,6 +354,7 @@ export function RadarScreen({
           <RadarSavedSearches
             key={state.ownerId}
             searches={state.savedSearches}
+            matchCounts={savedMatchCounts}
             busy={busy}
             onOpen={(search) => {
               if (

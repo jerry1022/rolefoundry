@@ -83,6 +83,7 @@ export const outcomes = {
     "レーダーの設定が保存されていません。このページを離れますか？",
   "Clear saved preferences and discard your radar draft?":
     "保存済みの設定を消去し、レーダーの下書きも破棄しますか？",
+  "{name} · {count} in this scan": "{name} · 今回の確認で {count} 件",
   "Saved radar searches": "保存済みのレーダー検索",
   "Choose a radar search": "レーダー検索を選択",
   "New radar search": "新しいレーダー検索",

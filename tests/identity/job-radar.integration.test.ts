@@ -447,7 +447,7 @@ it("opens named search snapshots on mobile without replacing the active radar pr
     await query.fill("applied ml");
     await page.getByRole("button", { name: "Save as new search", exact: true }).click();
     await webExpect(page.getByText("Radar search saved.", { exact: true })).toBeVisible();
-    await webExpect(select.locator("option:checked")).toHaveText("Taipei research");
+    await webExpect(select.locator("option:checked")).toContainText("Taipei research");
     const saved = radarStateSchema.parse(
       (await (await stack.request("outcomes/radar", member)).json()).data,
     );

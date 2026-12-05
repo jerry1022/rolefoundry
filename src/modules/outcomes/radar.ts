@@ -142,11 +142,7 @@ export function radarChecks(job: PublishedJob, p: RadarPreferences): RadarCheck[
   }
   return checks;
 }
-export function shortlistJobs(
-  jobs: readonly PublishedJob[],
-  p: RadarPreferences,
-  now = Date.now(),
-) {
+function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, now: number) {
   const terms = normalize(p.query).split(" ").filter(Boolean);
   return jobs
     .filter(
@@ -164,14 +160,29 @@ export function shortlistJobs(
           (c) => c.status === "conflict" || (!p.includeUnknown && c.status === "unknown"),
         )
       );
-    })
-    .sort(
-      (a, b) =>
-        a.checks.filter((c) => c.status === "unknown").length -
-          b.checks.filter((c) => c.status === "unknown").length ||
-        Date.parse(b.job.publishedAt) - Date.parse(a.job.publishedAt) ||
-        a.job.id.localeCompare(b.job.id),
-    );
+    });
+}
+
+export function countRadarMatches(
+  jobs: readonly PublishedJob[],
+  preferences: RadarPreferences,
+  now: number,
+) {
+  return matchingRadarJobs(jobs, preferences, now).length;
+}
+
+export function shortlistJobs(
+  jobs: readonly PublishedJob[],
+  preferences: RadarPreferences,
+  now = Date.now(),
+) {
+  return matchingRadarJobs(jobs, preferences, now).sort(
+    (a, b) =>
+      a.checks.filter((c) => c.status === "unknown").length -
+        b.checks.filter((c) => c.status === "unknown").length ||
+      Date.parse(b.job.publishedAt) - Date.parse(a.job.publishedAt) ||
+      a.job.id.localeCompare(b.job.id),
+  );
 }
 /** Bounded, revision-consistent catalog scan. Never describe a truncated scan as the full market. */
 export async function loadRadarCatalog(catalog: CatalogClient, signal: AbortSignal) {

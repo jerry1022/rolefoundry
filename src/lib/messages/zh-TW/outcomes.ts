@@ -78,6 +78,7 @@ export const outcomes = {
   "Your radar preferences are unsaved. Leave this page?": "雷達偏好尚未儲存。要離開此頁嗎？",
   "Clear saved preferences and discard your radar draft?":
     "要清除已儲存的設定，並捨棄目前的雷達草稿嗎？",
+  "{name} · {count} in this scan": "{name} · 本次掃描符合 {count} 筆",
   "Saved radar searches": "已儲存的雷達搜尋",
   "Choose a radar search": "選擇雷達搜尋",
   "New radar search": "新增雷達搜尋",
