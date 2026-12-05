@@ -2,6 +2,7 @@
 import { useI18n } from "@/lib/i18n";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 
 type Requirement = PublishedJob["requirements"][number];
 /** Only the published skill identifier enters the link; answers and role details never do. */
@@ -62,6 +63,34 @@ export function WarmupResources({ requirement }: { requirement: Requirement }) {
         {t(
           "After learning, build one small example. Record what you did, an observable result and a limitation, then use that evidence to improve this answer.",
         )}
+      </p>
+    </section>
+  );
+}
+
+export function WarmupCourseExercise({ course }: { course: LearningCourse }) {
+  const { t, locale } = useI18n();
+  const exercise = localizedCourseText(course, locale);
+  return (
+    <section
+      className="warmup-resources warmup-course-exercise"
+      aria-label={t("Reviewed course exercise")}
+    >
+      <h3>{t("Reviewed course exercise")}</h3>
+      <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+        <span lang="en">{course.title}</span>
+        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+      </a>
+      <p>
+        <strong>{t("Practice prompt")}</strong>{" "}
+        <span lang={exercise.lang}>{exercise.practicePrompt}</span>
+      </p>
+      <p>
+        <strong>{t("Completion criteria")}</strong>{" "}
+        <span lang={exercise.lang}>{exercise.completionCriteria}</span>
+      </p>
+      <p>
+        {t("Describe what you tested, what you observed and one limitation in your answer below.")}
       </p>
     </section>
   );

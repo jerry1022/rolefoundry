@@ -5,16 +5,54 @@ import { z } from "zod";
 import { msg, useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import { WarmupResources } from "./warmup-resources";
+import { createCourseClient } from "@/modules/learning/adapters/http-client";
+import type { LearningCourse } from "@/modules/learning/model";
+import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
+import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
 
 const catalog = createCatalogClient();
+const courseCatalog = createCourseClient();
 type Offer =
   | null
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; job: PublishedJob; focus: number | null; focusUnavailable: boolean };
-export type WarmupRole = { job: PublishedJob; focus: number | null };
+  | ({ status: "ready"; focusUnavailable: boolean; courseUnavailable: boolean } & WarmupRole);
+export type WarmupRole = { job: PublishedJob; focus: number | null; course?: LearningCourse };
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
+const courseKeys = ["course", "courseVersion", "skill"] as const;
+
+async function linkedCourse(
+  params: URLSearchParams,
+  skills: readonly string[],
+  signal: AbortSignal,
+) {
+  const id = z.uuid().safeParse(params.get("course"));
+  const version = z.uuid().safeParse(params.get("courseVersion"));
+  const skill = params.get("skill");
+  if (
+    !id.success ||
+    !version.success ||
+    !skill ||
+    !skills.includes(skill) ||
+    courseKeys.some((key) => params.getAll(key).length !== 1)
+  )
+    return;
+  try {
+    const response = await courseCatalog.find(
+      id.data,
+      AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    );
+    if (
+      response.id === id.data &&
+      response.versionId === version.data &&
+      response.skills.includes(skill) &&
+      isReviewedDeepLearningCourse(response)
+    )
+      return response;
+  } catch {
+    return;
+  }
+}
 
 function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
   const search = useSearchParams().toString();
@@ -43,12 +81,13 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
       /^(?:0|[1-9][0-9]{0,2})$/.test(requirement)
         ? Number(requirement)
         : null;
-    let cancelled = false;
+    const courseRequested = courseKeys.some((key) => params.has(key));
+    const controller = new AbortController();
     onChange({ status: "loading" });
     void catalog
       .find(id.data)
-      .then((job) => {
-        if (cancelled) return;
+      .then(async (job) => {
+        if (controller.signal.aborted) return;
         if (
           job.id.toLowerCase() !== id.data.toLowerCase() ||
           !job.sources.some((source) => !source.isDemo)
@@ -60,19 +99,24 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
           version === job.versionId && index !== null && index < job.requirements.length
             ? index
             : null;
+        const course =
+          courseRequested && focus !== null
+            ? await linkedCourse(params, job.requirements[focus].skills, controller.signal)
+            : undefined;
+        if (controller.signal.aborted) return;
         onChange({
           status: "ready",
           job,
           focus,
+          course,
+          courseUnavailable: courseRequested && !course,
           focusUnavailable: focusRequested && focus === null,
         });
       })
       .catch(() => {
-        if (!cancelled) onChange({ status: "error" });
+        if (!controller.signal.aborted) onChange({ status: "error" });
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [search, onChange]);
   return null;
 }
@@ -124,11 +168,18 @@ export function WarmupRoleContext({
               )}
             </p>
           )}
+          {offer.courseUnavailable && (
+            <p className="notice">
+              {t(
+                "This course exercise is unavailable. You can still practice the role requirement.",
+              )}
+            </p>
+          )}
           <div className="button-row">
             <button
               className="button secondary"
               onClick={() => {
-                onChange({ job: offer.job, focus: offer.focus });
+                onChange({ job: offer.job, focus: offer.focus, course: offer.course });
                 setOffer(null);
               }}
             >
@@ -169,6 +220,7 @@ export function WarmupRoleContext({
               const next = event.target.value === "" ? null : Number(event.target.value);
               onChange({
                 ...value,
+                course: undefined,
                 focus:
                   next !== null &&
                   Number.isInteger(next) &&
@@ -201,6 +253,7 @@ export function WarmupRoleContext({
           {focused && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
             <WarmupResources requirement={focused} />
           )}
+          {focused && value.course && <WarmupCourseExercise course={value.course} />}
           <p className="muted">
             {t(
               "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.",

@@ -20,8 +20,8 @@ export function createCourseClient(fetcher: typeof fetch = fetch): CourseClient 
           { signal },
         ),
       ),
-    find: async (id) =>
-      courseSchema.parse((await request(`courses/${encodeURIComponent(id)}`)).data),
+    find: async (id, signal) =>
+      courseSchema.parse((await request(`courses/${encodeURIComponent(id)}`, { signal })).data),
   };
 }
 export function createLearningClient(fetcher: typeof fetch = fetch): LearningClient {

@@ -1,5 +1,10 @@
 export const publicRole = {
   "Study for multiple roles": "複数の求人に向けた学習",
+  "Reviewed course exercise": "確認済みのコース演習",
+  "This course exercise is unavailable. You can still practice the role requirement.":
+    "このコース演習は現在利用できません。求人要件に沿った練習は引き続き行えます。",
+  "Describe what you tested, what you observed and one limitation in your answer below.":
+    "下の回答欄に、何をテストしたか、観察した結果、分かった限界を1つ記入してください。",
   "This week’s study plan": "今週の学習プラン",
   "Time you have this week": "今週の学習時間",
   "Study a section · {minutes} min": "コースの一部を学習 · {minutes} 分",

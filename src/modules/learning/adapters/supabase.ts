@@ -41,8 +41,8 @@ function decode(cursor: string) {
 }
 export class SupabaseCourseCatalog implements CourseCatalog {
   constructor(private readonly client: SupabaseClient) {}
-  async find(id: string) {
-    return courseSchema.parse(await rpc(this.client, "learning_course_find", { p_id: id }));
+  async find(id: string, signal?: AbortSignal) {
+    return courseSchema.parse(await rpc(this.client, "learning_course_find", { p_id: id }, signal));
   }
   async list(query: Parameters<CourseCatalog["list"]>[0], signal?: AbortSignal) {
     const filter = JSON.stringify({
