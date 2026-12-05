@@ -229,8 +229,35 @@ it("round trips a guest private draft locally and requires confirmation before r
     await page.getByLabel("Job description", { exact: true }).fill(input.description);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     const letter = "Authored private letter · 日本語 · 繁體中文\nKeep this exact text.";
-    await page.getByLabel("Editable cover-letter draft", { exact: true }).fill(letter);
-    await page.locator(".preparation-result fieldset input").first().check();
+    const letterField = page.getByLabel("Editable cover-letter draft", { exact: true });
+    await letterField.fill(letter);
+    const firstCheck = page.locator(".preparation-result fieldset input").first();
+    await firstCheck.check();
+
+    const rebuilding = page.waitForEvent("dialog");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    expect((await rebuilding).message()).toBe(
+      "Discard the unsaved letter and checklist changes for this preview?",
+    );
+    await webExpect(letterField).toHaveValue(letter);
+    await webExpect(firstCheck).toBeChecked();
+
+    const leaving = page.waitForEvent("dialog");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.locator("main").getByRole("link", { name: "Applications", exact: true }).click();
+    expect((await leaving).message()).toBe(
+      "You have unsaved application preparation. Leave this draft?",
+    );
+    await webExpect(page).toHaveURL(/\/prepare\/$/);
+    await webExpect(letterField).toHaveValue(letter);
+    await webExpect(firstCheck).toBeChecked();
+    const unload = await page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(unload).toBe(true);
     await page.locator(".preparation-transfer summary").click();
     const pending = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download private draft", exact: true }).click();
@@ -245,6 +272,7 @@ it("round trips a guest private draft locally and requires confirmation before r
     expect(payload.target).not.toHaveProperty("resumeVersionId");
     expect(payload).not.toHaveProperty("checked");
     expect(payload).not.toHaveProperty("ownerId");
+    page.once("dialog", (dialog) => dialog.accept());
     await page.getByLabel("Role title", { exact: true }).fill("Unsaved current draft");
     await page
       .getByLabel("Restore private draft", { exact: true })
@@ -347,11 +375,25 @@ it("supports a narrow mobile preview, private save and reload without applying",
     await webExpect(
       page.getByRole("button", { name: "Delete preparation", exact: true }),
     ).toBeVisible();
+    expect(
+      await page.evaluate(() => {
+        const event = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      }),
+    ).toBe(false);
     await page.reload();
     await page.getByRole("button", { name: "Synthetic mobile role", exact: true }).click();
-    await webExpect(page.getByLabel("Editable cover-letter draft")).toHaveValue(
-      "Owner-authored mobile letter. No application sent.",
+    const loadedLetter = page.getByLabel("Editable cover-letter draft");
+    await webExpect(loadedLetter).toHaveValue("Owner-authored mobile letter. No application sent.");
+    await loadedLetter.fill("Unsaved edit to the stored letter.");
+    const replacing = page.waitForEvent("dialog");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.getByRole("button", { name: "Synthetic mobile role", exact: true }).click();
+    expect((await replacing).message()).toBe(
+      "You have unsaved application preparation. Leave this draft?",
     );
+    await webExpect(loadedLetter).toHaveValue("Unsaved edit to the stored letter.");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
