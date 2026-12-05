@@ -24,13 +24,12 @@ export function sameQuestionReflections(previous: InterviewSession, current: Int
   const after = new Map(
     current.report.feedback.reviews.map((review) => [review.answerRef, review]),
   );
+  const plan = previous.report.plan;
   const pairs = sessionQuestions(current).flatMap((question) => {
     const earlier = previousQuestions.get(question.id);
-    const lessonIndex =
-      previous.report?.plan.findIndex(
-        (task) => task.lesson && task.answerRef.replace(/-followup$/, "") === question.id,
-      ) ?? -1;
-    const lesson = previous.report?.plan[lessonIndex]?.lesson;
+    const firstLessonForQuestion = plan.findIndex(
+      (task) => task.lesson && task.answerRef.replace(/-followup$/, "") === question.id,
+    );
     return (
       [
         [question.id, question.prompt, earlier?.prompt],
@@ -51,6 +50,9 @@ export function sameQuestionReflections(previous: InterviewSession, current: Int
         !minimizeText(secondAnswer).includes(second.quote)
       )
         return [];
+      const exactLesson = plan.findIndex((task) => task.lesson && task.answerRef === ref);
+      const lessonIndex = exactLesson >= 0 ? exactLesson : firstLessonForQuestion;
+      const lesson = plan[lessonIndex]?.lesson;
       return [{ ref, prompt, first, second, firstAnswer, secondAnswer, lesson, lessonIndex }];
     });
   });

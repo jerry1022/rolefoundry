@@ -2360,6 +2360,9 @@ it("prioritizes courses for skills shared by compared roles without a private se
       minutes: 15,
     },
   });
+  const published = await stack.request(`courses/${matching.id}`);
+  expect(published.status).toBe(200);
+  const fixture = courseSchema.parse((await published.json()).data);
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -2379,8 +2382,6 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await page.route(ragCourseRequest, async (route) => {
       const response = await route.fetch();
       const result = coursePageSchema.parse(await response.json());
-      const fixture = result.data.find(({ id }) => id === matching.id);
-      expect(fixture).toBeDefined();
       await route.fulfill({ response, json: { ...result, data: [fixture], nextCursor: null } });
     });
     await page.route(

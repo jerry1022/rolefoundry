@@ -34,3 +34,29 @@ export const lessonPractice = {
     "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.",
   ),
 } satisfies Record<CourseLessonId, string>;
+
+export const lessonRetakeCriteria = {
+  "advanced-rag-pipeline": msg(
+    "Use the same questions to compare how often the retrieved passages support each answer.",
+  ),
+  "model-graded-evals": msg(
+    "Compare model grades with the same human labels and identify a disagreement to retest.",
+  ),
+  "rag-embeddings": msg(
+    "Compare keyword and embedding results for the same queries and explain one mismatch.",
+  ),
+  "first-voice-agent": msg(
+    "Show where the agent stopped speaking during the interruption and how it handled the new request.",
+  ),
+  reranking: msg("Compare relevance and latency on the same queries."),
+  "agent-evaluation": msg(
+    "Compare pass rates on the same cases and explain which failure blocks release.",
+  ),
+  "python-file-handling": msg("Compare what the script did with a normal, empty and missing file."),
+  "sql-database-connection": msg(
+    "Use the same tables to explain which rows each join returned and why the counts differed.",
+  ),
+  "agent-human-review": msg(
+    "Trace what the workflow did after approval, rejection and no response.",
+  ),
+} satisfies Record<CourseLessonId, string>;
