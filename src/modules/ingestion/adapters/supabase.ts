@@ -109,13 +109,13 @@ export class SupabaseImportRepository
   }
   async pendingOpenings(query: PendingOpeningsQuery) {
     return pendingOpeningsPage.parse(
-      await rpc(this.client, "ingestion_pending_openings", {
+      await rpc(this.client, "ingestion_pending_openings_with_source_urls", {
         p_source: query.source ?? null,
         p_location: query.location,
         p_clear_only: query.clearOnly === "true",
         p_cursor: query.cursor ?? null,
         p_skill: query.skill ?? null,
-        ...(query.order && query.order !== "newest" ? { p_order: query.order } : {}),
+        p_order: query.order ?? "newest",
       }),
     );
   }

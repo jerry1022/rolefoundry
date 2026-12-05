@@ -130,9 +130,14 @@ export function ImportReviewPanel({
       </p>
       <p className="muted">
         {t("Source ID: {id}.", { id: review.sourceId })}{" "}
-        <a href={row.url} target="_blank" rel="noreferrer">
-          {t("Open original source")}
-        </a>
+        {review.sourceUrl ? (
+          <a href={review.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {t("Open original source")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </a>
+        ) : (
+          t("The original source link is unavailable under the current source settings.")
+        )}
       </p>
       <p>
         <a

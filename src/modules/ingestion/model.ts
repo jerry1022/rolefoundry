@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { jobDraftSchema, type JobDraft } from "../jobs/model";
-import { courseDraftSchema, type CourseDraft } from "../learning/model";
+import { courseDraftSchema, resourceUrl, type CourseDraft } from "../learning/model";
 import { dictionarySchema, skillIdSchema, type SkillDictionary } from "../skills/model";
 export const ingestionLimits = {
   bytes: 2 * 1024 * 1024,
@@ -285,6 +285,7 @@ export const pendingOpeningsPage = z.object({
         id: z.uuid(),
         sourceId: z.uuid(),
         sourceName: z.string(),
+        sourceUrl: resourceUrl.nullish().catch(null),
         observedAt: z.iso.datetime({ offset: true }),
         externalId: z.string(),
         title: z.string().nullable(),
@@ -325,6 +326,7 @@ export const importReviewSchema = z.object({
   previewVersion: z.number().int().positive(),
   sourceId: z.uuid(),
   kind: importKindSchema,
+  sourceUrl: resourceUrl.nullish().catch(null),
   sourceCurrent: z.boolean(),
   dictionaryCurrent: z.boolean(),
   sourceLatest: z.boolean(),

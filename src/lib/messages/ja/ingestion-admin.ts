@@ -132,6 +132,8 @@ export const ingestionAdmin = {
   "Preview {version}": "プレビュー {version}",
   "Source ID: {id}.": "ソースID：{id}。",
   "Open original source": "元の出典を開く",
+  "The original source link is unavailable under the current source settings.":
+    "現在の出典設定では元のリンクを開けません。",
   "This source record is linked to a published role.":
     "この掲載元の記録は公開済みの求人に紐付いています。",
   "This preview needs attention: {reasons}. Rebuild a current preview before publishing. Superseded rows can only be rejected.":
