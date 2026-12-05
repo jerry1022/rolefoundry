@@ -23,14 +23,7 @@ import {
   Target,
   X,
 } from "lucide-react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  ViewTransition,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
 import { courses } from "@/lib/fixtures";
 import { LocaleProvider, msg, useI18n } from "@/lib/i18n";
@@ -177,11 +170,11 @@ function ShellContent({ children }: { children: ReactNode }) {
                   .includes(commandQuery.toLocaleLowerCase()),
               )
               .map((item) => (
-                <a key={item.href} href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${item.href}`}>
+                <Link key={item.href} href={item.href} prefetch={false}>
                   <item.icon size={18} aria-hidden="true" />
                   <span>{t(item.label)}</span>
                   <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
-                </a>
+                </Link>
               ))}
           </nav>
         </div>
@@ -343,11 +336,11 @@ function ShellContent({ children }: { children: ReactNode }) {
           )}
           <fieldset className="workspace-controls" disabled={!controlsReady}>
             <legend className="sr-only">{t("Career workspace")}</legend>
-            {/* Keyed by route so each navigation animates the page out and the next one in;
-                the shell around it stays still (see "Route transitions" in globals.css). */}
-            <ViewTransition key={path} enter="page-in" exit="page-out" default="none">
-              <div className="route-content">{children}</div>
-            </ViewTransition>
+            {/* Animate after the route commits; native transition snapshots must not hold up
+                navigation from a modal. The persistent shell stays still. */}
+            <div key={path} className="route-content">
+              {children}
+            </div>
           </fieldset>
         </main>
         <footer className="footer">

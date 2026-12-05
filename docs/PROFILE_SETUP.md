@@ -68,3 +68,5 @@ No resume parser, assessment engine, derived report store, embedding index or ou
 The [invalidation worker](INVALIDATION_SETUP.md) now consumes profile events through matching/learning/resume contracts and cancels older queued requests with `RF_STALE_INPUT`. Receipts commit with the producer event, retry safely and cascade on owner removal. Synchronous evidence purges, read-time freshness and publication fencing remain authoritative; completed history and running leases are not overwritten.
 
 The connected browser uses an additive [rendered-account precondition](PROFILE_ACCOUNT_PRECONDITION.md) for profile/evidence mutations and verifies owner metadata before accepting private snapshots. Legacy mutation bodies remain compatible.
+
+The connected forms also provide [unsaved-draft protection](PROFILE_DRAFT_NAVIGATION.md) for guarded navigation, explicit reloads and evidence editor replacement, while preserving unrelated work across saves.

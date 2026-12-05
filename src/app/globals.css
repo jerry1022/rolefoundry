@@ -5535,24 +5535,11 @@ body::before {
   }
 }
 
-/* ---------- Route transitions (React <ViewTransition> in shell.tsx) ---------- */
-/* Only the page content animates; the shell (sidebar, top bar) is not cross-faded. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
+/* ---------- Route entrance (after navigation commits in shell.tsx) ---------- */
+/* Animate content without waiting on native transition snapshots or modal state. */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(.page-out) {
-    animation: rf-page-out 160ms var(--ease-out) both;
-  }
-  ::view-transition-new(.page-in) {
+  .route-content {
     animation: rf-page-in 360ms var(--ease-out) both;
-  }
-}
-@keyframes rf-page-out {
-  to {
-    opacity: 0;
-    transform: translateY(8px);
   }
 }
 @keyframes rf-page-in {

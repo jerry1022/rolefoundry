@@ -345,4 +345,6 @@ export const profileWorkspace = {
   "Original source ↗": "原始來源 ↗",
   "Remove saved role": "移除收藏的職缺",
   "Load more saved roles": "載入更多收藏的職缺",
+  "You have unsaved profile changes. Leave this page?": "還有未儲存的個人資料變更。確定離開此頁？",
+  "Discard unsaved changes in {form}?": "要捨棄「{form}」中尚未儲存的變更嗎？",
 } satisfies Messages;

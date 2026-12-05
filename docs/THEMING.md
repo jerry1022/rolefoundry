@@ -42,7 +42,7 @@ axe cannot compute contrast over gradient backgrounds, and it reports those node
 
 ## Route transitions
 
-Page content is wrapped in React's `<ViewTransition>` keyed by the route (`src/components/shell.tsx`). Navigating fades the old page out and the new page in with a slight rise. The shell (sidebar and top bar) is excluded from the animation, and the transition is disabled under reduced motion. Browsers without the View Transitions API simply swap the page. Staggered section entrance targets `.route-content > *`.
+Page content is keyed by the route (`src/components/shell.tsx`). After a route commits, a CSS entrance fades the new content in with a slight rise. The persistent shell (sidebar and top bar) stays still, and reduced motion disables the entrance. Navigation does not wait on native View Transition snapshots: this avoids the observed WebKit modal-to-route commit stalls. Staggered section entrance targets `.route-content > *`.
 
 
 ## Orbit Studio visual refresh
