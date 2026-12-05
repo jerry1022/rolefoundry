@@ -51,3 +51,9 @@ remain usable. Course links come from published catalog versions, and historical
 reports retain their exact references. The general learning UI
 also needs the deployed catalog feature flag; published database records alone
 do not prove that browser feature is enabled.
+
+The administrator's **Course translations** panel includes prepared Japanese drafts
+for six published references across the three career tracks. Selecting one reads
+the current course and checks its identity, official URL and exact version before
+filling the editor. An administrator reviews the draft and enters a review note
+before saving. The draft list itself is never included in public course JSON.

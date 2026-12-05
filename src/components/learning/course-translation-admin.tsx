@@ -6,6 +6,11 @@ import {
   type LearningCourse,
 } from "@/modules/learning/model";
 import type { CourseClient, LearningAdminClient } from "@/modules/learning/ports";
+import {
+  preparedJapaneseCourseDraft,
+  preparedJapaneseCourses,
+  type PreparedJapaneseCourse,
+} from "@/modules/learning/japanese-course-drafts";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
 import { TranslationField } from "../ui/translation-field";
@@ -82,17 +87,36 @@ export function CourseTranslationAdministration({
       const value = await courses.find(id);
       if (latest.current !== request) return null;
       setCourse(value);
-      setDrafts((current) =>
-        updatedLocale && value.versionId === course?.versionId
-          ? { ...current, [updatedLocale]: undefined }
-          : {},
-      );
+      setDrafts((current) => {
+        if (value.id !== course?.id || value.versionId !== course.versionId) return {};
+        return updatedLocale ? { ...current, [updatedLocale]: undefined } : current;
+      });
       return value;
     } catch (reason) {
       if (latest.current === request)
         setError(failure(reason, msg("The course could not be loaded.")));
       return null;
     }
+  }
+
+  async function openPrepared(prepared: PreparedJapaneseCourse) {
+    const current = await open(prepared.courseId);
+    if (!current) return;
+    setLocale("ja");
+    const preparedFields = preparedJapaneseCourseDraft(prepared, current);
+    if (!preparedFields) {
+      setError(msg("The prepared draft targets a different published course version."));
+      return;
+    }
+    if (current.translations?.ja) {
+      setStatus(msg("This version already has reviewed Japanese text."));
+      return;
+    }
+    setDrafts((drafts) => ({
+      ...drafts,
+      ja: drafts.ja ?? { ...preparedFields, reviewNote: "" },
+    }));
+    setStatus(msg("Review the Japanese draft and enter a review note before saving."));
   }
 
   async function run(action: "save" | "remove") {
@@ -146,6 +170,18 @@ export function CourseTranslationAdministration({
           "Translate RoleFoundry's editorial notes for the published version. Official course titles stay in the provider's language.",
         )}
       </p>
+      <details>
+        <summary>{t("Prepared Japanese course drafts")}</summary>
+        <ul className="job-translation-results">
+          {preparedJapaneseCourses.map((prepared) => (
+            <li key={prepared.courseId}>
+              <button type="button" disabled={busy} onClick={() => void openPrepared(prepared)}>
+                {prepared.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
       <div className="profile-field">
         <label htmlFor={languageId}>{t("Translation language")}</label>
         <select
