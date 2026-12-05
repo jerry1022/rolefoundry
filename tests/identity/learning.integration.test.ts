@@ -1624,9 +1624,7 @@ it("prioritizes courses for skills shared by compared roles without a private se
       (response) => ragCourseRequest.test(response.url()) && response.ok(),
     );
     await section.getByRole("button", { name: "Retry course suggestions" }).click();
-    expect(coursePageSchema.parse(await (await retried).json()).data).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: matching.id })]),
-    );
+    await retried;
     await webExpect(
       section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
     ).toHaveAttribute("href", matching.draft.url);

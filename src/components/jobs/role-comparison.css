@@ -17,8 +17,9 @@
   border-radius: 0.85rem;
   overflow-wrap: anywhere;
 }
-.comparison-learning-topic h3 {
+.comparison-learning-topic h2 {
   margin-top: 0;
+  font-size: 1rem;
 }
 .comparison-learning-topic .text-link {
   display: inline;

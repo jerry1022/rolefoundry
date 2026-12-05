@@ -71,7 +71,7 @@ export function ComparisonLearning({
           });
           return (
             <section key={skill} className="comparison-learning-topic">
-              <h3>{label}</h3>
+              <h2>{label}</h2>
               <p>
                 {t("Required by {count} of {total} available roles", {
                   count: roles.length,
