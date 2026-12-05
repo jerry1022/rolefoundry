@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { localizedJobText, type jobLevels, type PublishedJob } from "@/modules/jobs/model";
 import { msg, useI18n } from "@/lib/i18n";
+import { latestSourceCheck } from "@/modules/jobs/source-checks";
 
 /** Display labels for job levels; the English values remain the filter and API codes. */
 export const levelLabels = {
@@ -34,6 +35,16 @@ export function JobCard({
   const { t, fmt, locale } = useI18n();
   const text = localizedJobText(job, locale);
   const { salary } = job;
+  const lastCheck = latestSourceCheck(job.sources);
+  // A named zone keeps the SSR date identical to the hydrated browser date.
+  const checkDate = lastCheck
+    ? new Intl.DateTimeFormat(locale, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }).format(Date.parse(lastCheck)) + " UTC"
+    : null;
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
@@ -81,6 +92,17 @@ export function JobCard({
           ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
           : t("Salary undisclosed")}
       </p>
+      {job.sources.some((source) => !source.isDemo) && (
+        <p className="muted catalog-source-check">
+          {lastCheck ? (
+            <time dateTime={lastCheck}>
+              {t("Last successful validation: {date}.", { date: checkDate! })}
+            </time>
+          ) : (
+            t("Last successful validation: Not yet independently validated.")
+          )}
+        </p>
+      )}
       <small>
         {job.sources.length === 1
           ? t("{count} permitted source · Requirements distinguish mandatory from preferred.", {

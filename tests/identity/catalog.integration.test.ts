@@ -126,6 +126,87 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("shows actual source validation dates in public cards while retaining failed-check warnings", async () => {
+    const job = await published({}, await source(publicationFields, false));
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        reducedMotion: "reduce",
+        timezoneId: "Asia/Taipei",
+      });
+      const page = await context.newPage();
+      const renderErrors: string[] = [];
+      page.on("pageerror", (error) => renderErrors.push(error.message));
+      page.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          /hydrat|server rendered|didn't match/i.test(message.text())
+        )
+          renderErrors.push(message.text());
+      });
+      // Search the unique fixture company; canonical keys are intentionally not public search text.
+      await page.goto(stack.origin + "/jobs/?q=" + encodeURIComponent(prefix));
+      const card = page.locator(".catalog-job-card").filter({
+        has: page.locator(`a[href="/roles/${job.id}/"]`),
+      });
+      await webExpect(card.locator(".catalog-source-check")).toHaveText(
+        "Last successful validation: Not yet independently validated.",
+      );
+      await webExpect(card.locator("time")).toHaveCount(0);
+      const first = (await (await find(job.id)).json()).data;
+      expect(
+        (
+          await stack.request(
+            `admin/catalog/observations/${first.sources[0].id}/record`,
+            admin,
+            "POST",
+            { event: "confirmed_active" },
+          )
+        ).status,
+      ).toBe(200);
+      // Local-only fixture: cross midnight between UTC and the browser's time zone.
+      await stack.sql.query("update public.job_sources set last_validated_at=$1 where id=$2", [
+        "2026-12-04T23:30:00Z",
+        first.sources[0].id,
+      ]);
+      const checked = (await (await find(job.id)).json()).data.sources[0].lastValidatedAt;
+      expect(checked).not.toBeNull();
+      await page.reload();
+      await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+      for (const [language, locale] of [
+        ["EN English", "en"],
+        ["中文 繁體中文", "zh-TW"],
+        ["日本語 日本語", "ja"],
+      ]) {
+        await page.getByRole("button", { name: language, exact: true }).click();
+        await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
+        await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+        await webExpect(card.locator("time")).toHaveText(/UTC/);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      }
+      expect(
+        (
+          await stack.request(
+            `admin/catalog/observations/${first.sources[0].id}/record`,
+            admin,
+            "POST",
+            { event: "network_failure" },
+          )
+        ).status,
+      ).toBe(200);
+      await page.reload();
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+      await webExpect(card.getByText("Freshness uncertain", { exact: true })).toBeVisible();
+      expect(renderErrors).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
   it("returns recent real openings in publication order with deterministic ties and safe source eligibility", async () => {
     const real = await source(publicationFields, false);
     const openings = await Promise.all([
