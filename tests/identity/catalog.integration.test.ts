@@ -343,7 +343,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect((await stack.request(`bookmarks/${job.id}`, member, "PUT", {})).status).toBe(200);
     const tracking = await stack.request(
       "applications",
-      owner,
+      member,
       "POST",
       { jobId: job.id },
       {
@@ -352,6 +352,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     );
     expect(tracking.status).toBe(201);
     const record = applicationSchema.parse((await tracking.json()).data);
+    expect(record.ownerId).toBe(member.id);
     expect(record.sources[0].employerCheck).toBeUndefined();
     const endpoint = `applications/${record.id}`;
     const bookmark = async () => {
