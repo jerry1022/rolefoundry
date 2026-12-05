@@ -1,3 +1,7 @@
+import {
+  serializePracticeReview,
+  type PortablePracticeReview,
+} from "../../src/modules/outcomes/portable-review";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
@@ -21,6 +25,17 @@ const fixture = (): PortableWarmup => ({
     next: "Explain one failure more clearly.",
   },
   checked: [0, 2],
+});
+const reviewedFixture = (): PortablePracticeReview => ({
+  format: "rolefoundry-practice-review",
+  version: 1,
+  locale: "ja",
+  warmup: fixture(),
+  comments: {
+    clarity: "Explain the alternative you rejected.",
+    evidence: "Which example supports this outcome?",
+    next: "Clarify one constraint.",
+  },
 });
 const upload = (page: Page, raw: string) =>
   page
@@ -215,6 +230,46 @@ test.describe("signed-in warm-up transfer", () => {
     expect(control.posts[0].expectedOwnerId).toBe(owner);
     expect(control.posts[0].question).toBe(draft.question);
   });
+  test("returned reader comments are previewed as unverified and saved only as owned practice", async ({
+    page,
+  }) => {
+    const control = await setup(page),
+      review = reviewedFixture();
+    await upload(page, serializePracticeReview(review));
+    const preview = page.getByRole("region", { name: "Reader feedback (unverified)", exact: true });
+    await expect(preview).toBeVisible();
+    await expect(preview.getByText(review.comments.clarity, { exact: true })).toBeVisible();
+    expect(control.posts).toEqual([]);
+    await page.getByRole("textbox", { name: "Role title", exact: true }).fill("Keep existing work");
+    page.once("dialog", (d) => d.dismiss());
+    await page.getByRole("button", { name: "Use this warm-up draft", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Role title", exact: true })).toHaveValue(
+      "Keep existing work",
+    );
+    await expect(preview).toBeVisible();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Use this warm-up draft", exact: true }).click();
+    await expect(preview).toHaveCount(0);
+    const reflection = page.getByRole("textbox", {
+      name: "Feedback you recorded (optional)",
+      exact: true,
+    });
+    await expect.poll(() => reflection.inputValue()).toContain(review.comments.evidence);
+    await expect(page.getByRole("combobox", { name: "Record source", exact: true })).toHaveValue(
+      "practice",
+    );
+    await expect(page.getByRole("combobox", { name: "Record source", exact: true })).toBeDisabled();
+    expect(control.posts).toEqual([]);
+    await page.getByRole("button", { name: "Save recorded question", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Create linked practice", exact: true }),
+    ).toBeVisible();
+    expect(control.posts).toHaveLength(1);
+    expect(control.posts[0].expectedOwnerId).toBe(owner);
+    expect(control.posts[0].origin).toBe("practice");
+    expect(control.posts[0].feedback).toContain("Reader feedback (unverified)");
+    expect(control.posts[0].feedback).toContain(review.comments.clarity);
+  });
   test("invalid files and a cancelled replacement preserve the existing form", async ({ page }) => {
     const control = await setup(page);
     await page
@@ -246,7 +301,7 @@ test.describe("signed-in warm-up transfer", () => {
       draft = fixture();
     for (const key of Object.keys(draft.fields) as (keyof typeof draft.fields)[])
       draft.fields[key] = "中".repeat(4000);
-    const original = serializeWarmupDraft(draft);
+    const original = serializePracticeReview({ ...reviewedFixture(), warmup: draft });
     await upload(page, original);
     await page.getByRole("button", { name: "Use this warm-up draft", exact: true }).click();
     const answer = page.getByRole("textbox", {
@@ -264,7 +319,7 @@ test.describe("signed-in warm-up transfer", () => {
     await expect(save).toBeDisabled();
     await reflection.fill("Authored condensed reflection");
     await expect(save).toBeEnabled();
-    expect(parseWarmupDraft(Buffer.from(original)).fields.evidence.length).toBe(4000);
+    expect(JSON.parse(original).warmup.fields.evidence.length).toBe(4000);
     expect(control.posts).toEqual([]);
   });
   test("a delayed file read cannot put the former owner's content in a new owner form", async ({
@@ -284,7 +339,7 @@ test.describe("signed-in warm-up transfer", () => {
       };
     });
     const control = await setup(page);
-    await upload(page, serializeWarmupDraft(fixture()));
+    await upload(page, serializePracticeReview(reviewedFixture()));
     await expect
       .poll(() =>
         page.evaluate(() => (window as Window & { warmupStarted?: boolean }).warmupStarted),
@@ -312,7 +367,7 @@ test.describe("signed-in warm-up transfer", () => {
     page,
   }) => {
     const control = await setup(page);
-    await upload(page, serializeWarmupDraft(fixture()));
+    await upload(page, serializePracticeReview(reviewedFixture()));
     await page.getByRole("button", { name: "Use this warm-up draft", exact: true }).click();
     control.actor = other;
     await page.getByRole("button", { name: "Save recorded question", exact: true }).click();

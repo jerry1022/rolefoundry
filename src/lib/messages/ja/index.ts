@@ -1,3 +1,4 @@
+import { practiceReview } from "./practice-review";
 import { accessRequests } from "./access-requests";
 import { warmup } from "./warmup";
 import { interviewFeedback } from "./interview-feedback";
@@ -37,6 +38,7 @@ import { vocabulary } from "./vocabulary";
  * screen is localized; `npm run i18n:check` rejects missing, unused and duplicate keys.
  */
 export const jaSections = {
+  practiceReview,
   accessRequests,
   warmup,
   landing,

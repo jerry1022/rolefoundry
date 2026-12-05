@@ -1,0 +1,55 @@
+.practice-review {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.practice-review .panel {
+  min-width: 0;
+}
+.practice-review p,
+.practice-review blockquote {
+  overflow-wrap: anywhere;
+}
+.practice-review-source p,
+.practice-review blockquote {
+  white-space: pre-wrap;
+}
+.practice-review li + li {
+  margin-top: 0.75rem;
+}
+.practice-review label {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+  font-weight: 600;
+}
+.practice-review label .muted {
+  font-weight: 400;
+}
+.practice-review textarea,
+.practice-review input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  font: inherit;
+  color: var(--ink);
+}
+.practice-review textarea {
+  resize: vertical;
+  padding: 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.practice-review :is(textarea, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.practice-review .button {
+  white-space: normal;
+  max-width: 100%;
+  min-height: 44px;
+  text-align: center;
+}

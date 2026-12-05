@@ -128,7 +128,11 @@ function ShellContent({ children }: { children: ReactNode }) {
         path.startsWith(href.replace(/\/$/, ""));
   const current = t(
     navigation.find((n) => active(n.href))?.label ||
-      (path.startsWith("/admin") ? msg("Catalog studio") : msg("System architecture")),
+      (/^\/review\/?$/.test(path)
+        ? msg("Review a practice answer")
+        : path.startsWith("/admin")
+          ? msg("Catalog studio")
+          : msg("System architecture")),
   );
   return (
     <div className="app-shell ai-shell">

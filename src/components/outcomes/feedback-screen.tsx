@@ -16,7 +16,7 @@ import {
 import { questionIds } from "@/modules/interview/model";
 import "./preparation.css";
 import { WarmupDraftImport } from "./warmup-draft-import";
-import { warmupFeedbackDraft } from "@/modules/outcomes/portable-warmup";
+import { practiceFileFeedbackDraft } from "@/modules/outcomes/portable-review";
 const categories = {
   project: msg("Project and impact"),
   retrieval: msg("Retrieval and grounding"),
@@ -177,7 +177,7 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
               !window.confirm(t("Replace the current unsaved note with this warm-up draft?"))
             )
               return false;
-            setInput(warmupFeedbackDraft(draft, t));
+            setInput(practiceFileFeedbackDraft(draft, t));
             setDraftOwner(expectedOwner);
             setImportedWarmup(true);
             return true;
