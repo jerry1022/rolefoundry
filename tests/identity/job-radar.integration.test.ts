@@ -345,3 +345,141 @@ it("previews applied catalog filters in radar and persists them only with an exp
     await browser.close();
   }
 });
+
+it("keeps named radar searches owner-scoped, bounded and revision checked", async () => {
+  const member = await stack.member();
+  const write = (body: Record<string, unknown>, user = member) =>
+    stack.request("outcomes/radar", user, "PATCH", body);
+  const make = (name: string, revision: number) =>
+    write({
+      operation: "save-search",
+      expectedRevision: revision,
+      name,
+      searchId: null,
+      preferences: prefs,
+    });
+
+  const created = await make("Hybrid roles", 0);
+  expect(created.status).toBe(200);
+  const current = radarStateSchema.parse((await created.json()).data);
+  const id = current.savedSearches![0].id;
+  expect(current.preferences).toBeNull();
+  expect(current.savedSearches).toEqual([{ id, name: "Hybrid roles", preferences: prefs }]);
+  expect((await make("hybrid roles", 1)).status).toBe(409);
+  expect((await make("Remote roles", 0)).status).toBe(409);
+  expect(
+    (await write({ operation: "delete-search", expectedRevision: 0, searchId: id }, other)).status,
+  ).toBe(404);
+  const invalid = await member.client.rpc("job_radar_change", {
+    p_data: {
+      operation: "save-search",
+      expectedRevision: 1,
+      name: "Injected",
+      searchId: null,
+      preferences: { ...prefs, workplaces: ["invented"] },
+    },
+  });
+  expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+
+  for (let revision = 1; revision < 8; revision++) {
+    expect((await make(`Radar ${revision}`, revision)).status).toBe(200);
+  }
+  expect((await make("Ninth search", 8)).status).toBe(409);
+  const updated = await write({
+    operation: "save-search",
+    expectedRevision: 8,
+    searchId: id,
+    name: "Different direction",
+    preferences: { ...prefs, query: "applied ai" },
+  });
+  expect(updated.status).toBe(200);
+  expect(radarStateSchema.parse((await updated.json()).data).savedSearches?.[0]).toMatchObject({
+    id,
+    name: "Different direction",
+    preferences: { query: "applied ai" },
+  });
+  const ownerExport = await stack.privileged.rpc("account_export_snapshot", { u: member.id });
+  expect(ownerExport.data.data.jobRadarSearches).toHaveLength(8);
+  const otherExport = await stack.privileged.rpc("account_export_snapshot", { u: other.id });
+  expect(otherExport.data.data.jobRadarSearches).toEqual([]);
+
+  const clearedActive = await write({ operation: "clear", expectedRevision: 9 });
+  expect(radarStateSchema.parse((await clearedActive.json()).data).savedSearches).toHaveLength(8);
+  const deleted = await write({ operation: "delete-search", expectedRevision: 10, searchId: id });
+  expect(radarStateSchema.parse((await deleted.json()).data).savedSearches).toHaveLength(7);
+  const after = await stack.privileged.rpc("account_export_snapshot", { u: member.id });
+  expect(after.data.data.jobRadarSearches).not.toContainEqual(expect.objectContaining({ id }));
+});
+
+it("opens named search snapshots on mobile without replacing the active radar preferences", async () => {
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/radar/`);
+    const name = page.getByLabel("Search name", { exact: true });
+    const query = page.getByLabel("Search jobs", { exact: true });
+    const select = page.getByLabel("Choose a radar search", { exact: true });
+    await name.fill("Taipei research");
+    await query.fill("applied ml");
+    await page.getByRole("button", { name: "Save as new search", exact: true }).click();
+    await webExpect(page.getByText("Radar search saved.", { exact: true })).toBeVisible();
+    await webExpect(select.locator("option:checked")).toHaveText("Taipei research");
+    const saved = radarStateSchema.parse(
+      (await (await stack.request("outcomes/radar", member)).json()).data,
+    );
+    const id = saved.savedSearches![0].id;
+    expect(saved.preferences).toBeNull();
+    await page.reload();
+    await select.selectOption(id);
+    await query.fill("my other unsaved query");
+    const open = page.getByRole("button", { name: "Open saved search", exact: true });
+    const cancel = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([cancel, open.click()]);
+    await webExpect(query).toHaveValue("my other unsaved query");
+    const confirm = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([confirm, open.click()]);
+    await webExpect(query).toHaveValue("applied ml");
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(true);
+    const afterOpen = radarStateSchema.parse(
+      (await (await stack.request("outcomes/radar", member)).json()).data,
+    );
+    expect(afterOpen.revision).toBe(saved.revision);
+    expect(afterOpen.preferences).toBeNull();
+    const remove = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([
+      remove,
+      page.getByRole("button", { name: "Delete saved search", exact: true }).click(),
+    ]);
+    await webExpect(select.locator(`option[value="${id}"]`)).toHaveCount(0);
+    await webExpect(query).toHaveValue("applied ml");
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

@@ -43,11 +43,26 @@ export const emptyRadarPreferences: RadarPreferences = {
   interval: "year",
   includeUnknown: true,
 };
+export const radarSearchNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  .refine((value) => !/[\u0000-\u001f\u007f]/.test(value));
+export const radarSavedSearchSchema = z.object({
+  id: z.uuid(),
+  name: radarSearchNameSchema,
+  preferences: radarPreferencesSchema,
+});
+export type RadarSavedSearch = z.infer<typeof radarSavedSearchSchema>;
+export const radarSavedSearchLimit = 8;
+
 export const radarStateSchema = z.object({
   ownerId: z.uuid(),
   revision: z.number().int().nonnegative(),
   preferences: radarPreferencesSchema.nullable(),
   lastReviewedAt: z.string().nullable(),
+  savedSearches: z.array(radarSavedSearchSchema).max(radarSavedSearchLimit).optional(),
 });
 export type RadarState = z.infer<typeof radarStateSchema>;
 export const radarChangeSchema = z.discriminatedUnion("operation", [
@@ -63,6 +78,22 @@ export const radarChangeSchema = z.discriminatedUnion("operation", [
     .strict(),
   z
     .object({ operation: z.literal("review"), expectedRevision: z.number().int().nonnegative() })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("save-search"),
+      expectedRevision: z.number().int().nonnegative(),
+      searchId: z.uuid().nullable(),
+      name: radarSearchNameSchema,
+      preferences: radarPreferencesSchema,
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("delete-search"),
+      expectedRevision: z.number().int().nonnegative(),
+      searchId: z.uuid(),
+    })
     .strict(),
 ]);
 export interface RadarClient {
