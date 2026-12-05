@@ -6,6 +6,9 @@
 .interview-warmup .panel {
   min-width: 0;
 }
+.interview-warmup > .panel[hidden] {
+  display: none;
+}
 .interview-warmup .button {
   white-space: normal;
   max-width: 100%;

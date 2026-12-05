@@ -67,12 +67,7 @@ async function linkedCourse(
     return course;
 }
 
-export function WarmupPublicCourse({
-  onChange,
-}: {
-  onChange: (course: LearningCourse | null) => void;
-}) {
-  const { t } = useI18n();
+export function useWarmupPublicCourse() {
   const search = useSearchParams().toString();
   const params = new URLSearchParams(search);
   const requested =
@@ -81,13 +76,9 @@ export function WarmupPublicCourse({
     !params.has("application");
   const [result, setResult] = useState<{ search: string; course?: LearningCourse }>();
   useEffect(() => {
-    if (!requested) {
-      onChange(null);
-      return;
-    }
+    if (!requested) return;
     const query = new URLSearchParams(search);
     const controller = new AbortController();
-    onChange(null);
     void (
       query.size === 2 && query.has("course") && query.has("courseVersion")
         ? publishedExercise(query, controller.signal)
@@ -95,20 +86,13 @@ export function WarmupPublicCourse({
     ).then((course) => {
       if (controller.signal.aborted) return;
       setResult({ search, course });
-      onChange(course ?? null);
     });
     return () => controller.abort();
-  }, [search, requested, onChange]);
-  if (!requested) return null;
-  if (result?.search !== search)
-    return <p role="status">{t("Checking DeepLearning.AI courses…")}</p>;
-  if (!result.course)
-    return (
-      <p className="notice" role="status">
-        {t("This course exercise is unavailable. You can still use the practice questions below.")}
-      </p>
-    );
-  return <WarmupCourseExercise course={result.course} standalone />;
+  }, [search, requested]);
+  if (!requested) return { status: "general" } as const;
+  if (result?.search !== search) return { status: "loading" } as const;
+  if (!result.course) return { status: "unavailable" } as const;
+  return { status: "ready", course: result.course } as const;
 }
 
 function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
