@@ -1,0 +1,182 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { msg, useI18n } from "@/lib/i18n";
+import { ApplicationError } from "@/modules/platform/errors";
+import type { ImportAdminClient } from "@/modules/ingestion/ports";
+import type {
+  ImportReview,
+  ImportSetting,
+  PendingOpeningsPage,
+  PendingOpeningsQuery,
+} from "@/modules/ingestion/model";
+import { ImportReviewPanel } from "./review-panel";
+
+export function PendingOpeningQueue({
+  client,
+  sources,
+  onChanged,
+  onDenied,
+}: {
+  client: ImportAdminClient;
+  sources: ImportSetting[];
+  onChanged: () => Promise<void>;
+  onDenied: () => void;
+}) {
+  const { t, fmt } = useI18n();
+  const [source, setSource] = useState("");
+  const [location, setLocation] = useState("");
+  const [clearOnly, setClearOnly] = useState(false);
+  const [page, setPage] = useState<PendingOpeningsPage | null>(null);
+  const [applied, setApplied] = useState<PendingOpeningsQuery>({ location: "" });
+  const [review, setReview] = useState<ImportReview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const reviewRegion = useRef<HTMLDivElement>(null);
+  const lock = useRef(false);
+
+  useEffect(() => {
+    if (review) reviewRegion.current?.focus();
+  }, [review]);
+
+  async function perform(action: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (error) {
+      setError(
+        error instanceof ApplicationError ? error.message : msg("Unable to load pending openings."),
+      );
+      if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel section-block" aria-label={t("Pending new openings")}>
+      <h3>{t("Pending new openings")}</h3>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void perform(async () => {
+            const query: PendingOpeningsQuery = {
+              source: source || undefined,
+              location: location.trim(),
+              clearOnly: clearOnly ? "true" : undefined,
+            };
+            setPage(await client.pendingOpenings(query));
+            setApplied(query);
+          });
+        }}
+      >
+        <fieldset className="profile-form-fields" disabled={busy}>
+          <label>
+            {t("Authorized source")}
+            <select
+              className="text-input"
+              aria-label={t("Authorized source")}
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <option value="">{t("All job sources")}</option>
+              {sources
+                .filter((item) => item.kind === "jobs" && item.sourceStatus === "active")
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            {t("Posted location")}
+            <input
+              type="search"
+              className="text-input"
+              aria-label={t("Posted location")}
+              value={location}
+              maxLength={120}
+              onChange={(event) => setLocation(event.target.value)}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={clearOnly}
+              onChange={(event) => setClearOnly(event.target.checked)}
+            />
+            {t("Exclude blocking issues and possible duplicates")}
+          </label>
+          <button className="button secondary" type="submit">
+            {t("Find pending openings")}
+          </button>
+        </fieldset>
+      </form>
+      {error && (
+        <p role="alert" className="notice">
+          {t(error)}
+        </p>
+      )}
+      {page?.data.length === 0 && <p role="status">{t("No pending openings in these results.")}</p>}
+      {!!page?.data.length && (
+        <ul>
+          {page.data.map((item) => (
+            <li key={item.id} className="section-block">
+              <strong>{item.title || item.externalId}</strong>
+              <p>
+                {item.sourceName} · {item.location || t("Unknown / not supplied")} ·{" "}
+                {fmt.date(item.observedAt)}
+              </p>
+              {item.blocking && <p>{t("Needs metadata correction")}</p>}
+              {item.duplicate && <p>{t("Potential duplicate")}</p>}
+              <button
+                className="button secondary"
+                disabled={busy}
+                onClick={() => void perform(async () => setReview(await client.review(item.id)))}
+              >
+                {t("Review opening")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {page?.nextCursor && (
+        <button
+          className="button secondary"
+          disabled={busy}
+          onClick={() =>
+            void perform(async () => {
+              const next = await client.pendingOpenings({ ...applied, cursor: page.nextCursor! });
+              setPage({ ...next, data: [...page.data, ...next.data] });
+            })
+          }
+        >
+          {t("Load more pending openings")}
+        </button>
+      )}
+      {review && (
+        <div ref={reviewRegion} tabIndex={-1}>
+          <ImportReviewPanel
+            key={review.id}
+            initial={review}
+            client={client}
+            onChanged={async () => {
+              setPage((current) =>
+                current
+                  ? { ...current, data: current.data.filter((item) => item.id !== review.id) }
+                  : current,
+              );
+              await onChanged();
+            }}
+            onDenied={onDenied}
+          />
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1002,3 +1002,113 @@ it("keeps import controls and batch contents unavailable to anonymous and member
     await browser.close();
   }
 });
+
+it("finds the latest new openings across batches and publishes through the existing review screen", async () => {
+  const response = await stack.request("admin/catalog/sources", admin, "POST", {
+    name: `${prefix}-editorial-queue`,
+    publisher: "Authored fixture",
+    authorizationBasis: "Synthetic metadata for isolated review",
+    rightsSummary: "Local test records",
+    allowedHosts: ["jobs.test.invalid"],
+    permittedFields: publicationFields,
+    isDemo: false,
+  });
+  expect(response.status).toBe(201);
+  const sourceId: string = (await response.json()).data.id;
+  sources.push(sourceId);
+  await configure(sourceId);
+  const old = await submit(
+    [data("queue-superseded", { title: "Old observation", location: "Tokyo" })],
+    sourceId,
+  );
+  await worker();
+  const oldId = (await find(old.id)).items[0].id;
+  const current = await submit(
+    [
+      data("queue-superseded", { title: "Current Tokyo observation", location: "Tokyo" }),
+      data("queue-needs-correction", {
+        title: "Missing required metadata",
+        location: "Tokyo",
+        summary: null,
+      }),
+      ...Array.from({ length: 21 }, (_, index) =>
+        data(`queue-taipei-${index}`, {
+          title: `Authored Taipei role ${index}`,
+          location: "Taipei",
+        }),
+      ),
+    ],
+    sourceId,
+  );
+  await worker();
+  const currentId = (await find(current.id)).items[0].id;
+  const route = `admin/imports/pending-openings?source=${sourceId}`;
+  expect((await stack.request(route, member)).status).toBe(403);
+  expect((await stack.request(`${route}&cursor=malformed`, admin)).status).toBe(400);
+  expect((await stack.request(`${route}&cursor=9999999999999999999:1`, admin)).status).toBe(400);
+  expect((await stack.request(`${route}&location=Tokyo&location=Taipei`, admin)).status).toBe(400);
+  const denied = await member.client.rpc("ingestion_pending_openings", {
+    p_source: sourceId,
+    p_location: "",
+    p_clear_only: false,
+    p_cursor: null,
+  });
+  expect(denied.error).not.toBeNull();
+  const list = async (query = "") => {
+    const result = await stack.request(route + query, admin);
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    return result.json();
+  };
+  const first = await list();
+  expect(first.data).toHaveLength(20);
+  expect(first.nextCursor).toBeTruthy();
+  const second = await list(`&cursor=${encodeURIComponent(first.nextCursor)}`);
+  expect(second.data).toHaveLength(3);
+  expect(second.nextCursor).toBeNull();
+  const allIds = [...first.data, ...second.data].map((row) => row.id);
+  expect(new Set(allIds).size).toBe(23);
+  expect(allIds).toContain(currentId);
+  expect(allIds).not.toContain(oldId);
+  const tokyo = await list("&location=tokyo");
+  expect(tokyo.data).toMatchObject([{ id: currentId, blocking: false }, { blocking: true }]);
+  expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([{ id: currentId }]);
+
+  const browser = await chromium.launch();
+  const page = await browserPage(browser, admin);
+  try {
+    page.setDefaultTimeout(6000);
+    await page.goto(`${stack.origin}/admin/`);
+    const queue = page.getByRole("region", { name: "Pending new openings", exact: true });
+    await queue.getByLabel("Authorized source", { exact: true }).selectOption(sourceId);
+    await queue.getByLabel("Posted location", { exact: true }).fill("Tokyo");
+    await queue
+      .getByRole("checkbox", { name: "Exclude blocking issues and possible duplicates" })
+      .check();
+    await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
+    const row = queue.getByRole("listitem").filter({ hasText: "Current Tokyo observation" });
+    await row.getByRole("button", { name: "Review opening", exact: true }).click();
+    const editor = queue.getByRole("region", { name: "Import record review", exact: true });
+    await webExpect(editor).toBeVisible();
+    await webExpect(
+      editor.getByRole("heading", { name: "Review source record queue-superseded" }),
+    ).toBeVisible();
+    await editor.getByLabel("Import decision reason").fill("Verified authored local source");
+    const publication = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        res.status() !== 308 &&
+        new URL(res.url()).pathname.replace(/\/$/, "").endsWith(`/reviews/${currentId}/decide`),
+    );
+    await editor.getByRole("button", { name: "Publish reviewed metadata", exact: true }).click();
+    const published = await publication;
+    expect(published.status()).toBe(200);
+    const receipt = (await published.json()).data;
+    await webExpect(row).toHaveCount(0);
+    expect((await stack.request(`jobs/${receipt.resourceId}`)).status).toBe(200);
+    expect((await list("&location=Tokyo&clearOnly=true")).data).toEqual([]);
+  } finally {
+    await page.context().close();
+    await browser.close();
+  }
+});

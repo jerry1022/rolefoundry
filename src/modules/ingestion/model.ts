@@ -253,6 +253,37 @@ export const importBatchSummarySchema = importBatchSchema
   .omit({ items: true, rejected: true })
   .extend({ rejectedCount: z.number().int().nonnegative() });
 export type ImportBatchSummary = z.infer<typeof importBatchSummarySchema>;
+export const pendingOpeningsQuery = z
+  .object({
+    source: z.uuid().optional(),
+    location: z.string().trim().max(120).default(""),
+    clearOnly: z.literal("true").optional(),
+    cursor: z
+      .string()
+      .regex(/^[1-9]\d{0,18}:[1-9]\d{0,2}$/)
+      .optional(),
+  })
+  .strict();
+export type PendingOpeningsQuery = z.output<typeof pendingOpeningsQuery>;
+export const pendingOpeningsPage = z.object({
+  data: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        sourceId: z.uuid(),
+        sourceName: z.string(),
+        observedAt: z.iso.datetime({ offset: true }),
+        externalId: z.string(),
+        title: z.string().nullable(),
+        location: z.string().nullable(),
+        blocking: z.boolean(),
+        duplicate: z.boolean(),
+      }),
+    )
+    .max(20),
+  nextCursor: z.string().nullable(),
+});
+export type PendingOpeningsPage = z.infer<typeof pendingOpeningsPage>;
 export const importReviewSchema = z.object({
   id: z.uuid(),
   revision: z.number().int().positive(),
