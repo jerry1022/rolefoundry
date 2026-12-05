@@ -36,8 +36,11 @@ export function jobSearchHref(input: JobQuery) {
   for (const field of jobSearchFields) if (query[field]) params.set(field, query[field]);
   return "/jobs/" + (params.size ? "?" + params.toString() : "");
 }
-export function requiredSkillJobsHref(skill: string) {
-  return jobSearchHref(querySchema.parse({ requiredSkill: skill }));
+export function requiredSkillJobsHref(skill: string, location?: string) {
+  const parsed = querySchema.shape.location.safeParse(location);
+  return jobSearchHref(
+    querySchema.parse({ requiredSkill: skill, location: parsed.success ? parsed.data : undefined }),
+  );
 }
 
 const radarSearchFields = [

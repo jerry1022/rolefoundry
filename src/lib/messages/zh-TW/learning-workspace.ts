@@ -51,6 +51,8 @@ export const learningWorkspace = {
   "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.":
     "DeepLearning.AI 是首個精選提供者。課程摘要、技能對應與練習題目皆為獨立的編輯資料；開放狀態與價格由提供者決定，請以官方頁面為準。",
   "Course skill filter": "課程技能篩選",
+  "Location for job links": "職缺搜尋地點",
+  "City or region": "城市或地區",
   "All skills": "所有技能",
   "Course difficulty filter": "課程難度篩選",
   "Time available": "可用時間",
