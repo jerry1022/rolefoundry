@@ -348,9 +348,15 @@ describe("reviewed course translations", () => {
         completionCriteria: "保留測試結果",
         reviewedAt: "2026-11-24T00:00:00Z",
       },
+      ja: {
+        summary: "検索の基礎を学びます。",
+        practicePrompt: "検索器を作る",
+        completionCriteria: "テスト結果を保存する",
+        reviewedAt: "2026-12-05T00:00:00Z",
+      },
     },
   };
-  it("shows reviewed editorial text to zh-TW viewers and the source to everyone else", () => {
+  it("selects the reviewed locale and falls back to the source text", () => {
     expect(localizedCourseText(course, "zh-TW")).toMatchObject({
       summary: "學習檢索基礎。",
       practicePrompt: "建立一個檢索器",
@@ -362,6 +368,17 @@ describe("reviewed course translations", () => {
       lang: "en",
       reviewedAt: null,
     });
+    expect(localizedCourseText(course, "ja")).toMatchObject({
+      practicePrompt: "検索器を作る",
+      completionCriteria: "テスト結果を保存する",
+      lang: "ja",
+    });
+    expect(
+      localizedCourseText(
+        { ...course, translations: { "zh-TW": course.translations["zh-TW"] } },
+        "ja",
+      ).lang,
+    ).toBe("en");
     expect(localizedCourseText({ ...course, translations: {} }, "zh-TW").lang).toBe("en");
   });
   it("validates translations before the repository sees them", async () => {
@@ -380,6 +397,7 @@ describe("reviewed course translations", () => {
       reviewNote: "Bilingual editor review",
     };
     await service.translate(actor, crypto.randomUUID(), input);
+    await service.translate(actor, crypto.randomUUID(), { ...input, locale: "ja" });
     for (const bad of [
       { ...input, title: "x" },
       { ...input, locale: "en" },
@@ -388,6 +406,6 @@ describe("reviewed course translations", () => {
       await expect(service.translate(actor, crypto.randomUUID(), bad)).rejects.toMatchObject({
         status: 400,
       });
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 });

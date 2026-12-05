@@ -5236,11 +5236,11 @@ input[type="radio"] {
   color: var(--ink);
   line-height: 1.6;
 }
-.job-translation-pair label {
+.job-translation-pair > div {
   display: grid;
   gap: 6px;
 }
-.job-translation-pair label span {
+.job-translation-pair label {
   color: var(--muted);
   font-size: 12px;
 }
