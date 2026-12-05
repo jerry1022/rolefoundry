@@ -1,5 +1,13 @@
 export const publicRole = {
   "Study for multiple roles": "複数の求人に向けた学習",
+  "This week’s study plan": "今週の学習プラン",
+  "Time you have this week": "今週の学習時間",
+  "Study a section · {minutes} min": "コースの一部を学習 · {minutes} 分",
+  "Study the course · {minutes} min": "コースを学習 · {minutes} 分",
+  "Hands-on practice · {minutes} min": "実践演習 · {minutes} 分",
+  "Save one example, its test result and a trade-off you can explain in an interview.":
+    "面接で説明できる例を1つ、テスト結果と判断時のトレードオフを添えて記録しましょう。",
+  "Download this week’s plan": "今週のプランをダウンロード",
   "These roles have no shared tagged requirements.":
     "これらの求人で共通する必須スキルのタグはありません。",
   "Start with skills required by the most roles in this comparison.":

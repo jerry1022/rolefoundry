@@ -2,6 +2,7 @@ import { beforeAll, afterAll, afterEach, describe, it, expect, vi } from "vitest
 import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { chromium, expect as webExpect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
 import {
@@ -1609,7 +1610,7 @@ it("prioritizes courses for skills shared by compared roles without a private se
     );
     await page.goto(`${stack.origin}/compare/?jobs=${[first, second, third].join(",")}`);
     const section = page.locator("details.comparison-learning");
-    const summary = section.locator("summary");
+    const summary = section.locator(":scope > summary");
     await webExpect(summary).toHaveText("Study for multiple roles");
     expect(requests).toEqual([]);
     await summary.click();
@@ -1637,6 +1638,22 @@ it("prioritizes courses for skills shared by compared roles without a private se
     expect(href.searchParams.get("job")).toBe(first);
     expect(href.searchParams.get("requirement")).toBe("0");
     expect(href.searchParams.get("version")).toMatch(/^[a-f\d-]{36}$/);
+    const week = section.locator("details.comparison-week");
+    await week.locator("summary").click();
+    const budget = week.getByLabel("Time you have this week");
+    await webExpect(week.locator(".comparison-week-steps > li")).toHaveCount(2);
+    await budget.selectOption("30");
+    await webExpect(week.locator(".comparison-week-steps > li")).toHaveCount(1);
+    await webExpect(week).toContainText("Study a section · 15 min");
+    await webExpect(week).toContainText("Hands-on practice · 15 min");
+    const waitingForDownload = page.waitForEvent("download");
+    await week.getByRole("button", { name: "Download this week’s plan" }).click();
+    const download = await waitingForDownload;
+    expect(download.suggestedFilename()).toBe("rolefoundry-weekly-study.txt");
+    const contents = await readFile(await download.path(), "utf8");
+    expect(contents).toContain(matching.draft.url);
+    expect(contents).toContain(href.href);
+    expect(contents).toContain("Compare retrieved passages for a shared question.");
     expect(
       requests.every(
         ({ path, skill, method }) =>
@@ -1647,8 +1664,17 @@ it("prioritizes courses for skills shared by compared roles without a private se
     ).toBe(true);
     await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
     await webExpect(summary).toHaveText("準備多個職缺");
+    await webExpect(week.locator("summary")).toHaveText("本週學習計畫");
     await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
     await webExpect(summary).toHaveText("複数の求人に向けた学習");
+    await page.evaluate(async () => {
+      await Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+          .map((animation) => animation.finished),
+      );
+    });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
