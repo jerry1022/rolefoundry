@@ -88,6 +88,7 @@ test("command center renders private actions, calendar and a keyboard-selectable
     if (path.includes("/notifications"))
       json = {
         data: {
+          ownerId: id,
           revision: 0,
           enabled: false,
           locale: "en",
@@ -210,6 +211,7 @@ test("showcase requires a matching preview before publishing and can revoke its 
 
 test("email summary saves explicit opt-in and can be disabled after reload", async ({ page }) => {
   let state = {
+    ownerId: id,
     revision: 0,
     enabled: false,
     locale: "en",
@@ -224,8 +226,9 @@ test("email summary saves explicit opt-in and can be disabled after reload", asy
       if (route.request().method() === "PATCH") {
         const input = route.request().postDataJSON();
         expect(input.expectedRevision).toBe(state.revision);
+        expect(input.expectedOwnerId).toBe(id);
         expect(input).not.toHaveProperty("email");
-        const { expectedRevision: _expected, ...preferences } = input;
+        const { expectedRevision: _expected, expectedOwnerId: _owner, ...preferences } = input;
         state = { ...state, ...preferences, revision: state.revision + 1 };
       }
       await route.fulfill({ json: { data: state } });
@@ -233,10 +236,31 @@ test("email summary saves explicit opt-in and can be disabled after reload", asy
       await route.fulfill({
         json: {
           data: {
-            ownerId: "00000000-0000-4000-8000-0000000000a1",
+            ownerId: id,
             sessions: [],
             reportEnabled: false,
             recipients: [],
+          },
+        },
+      });
+    else if (path.includes("/applications"))
+      await route.fulfill({ json: { ownerId: id, data: [], nextCursor: null } });
+    else if (path.includes("/evidence"))
+      await route.fulfill({
+        json: { ownerId: id, data: [], nextCursor: null, revision: 0, dictionaryVersion: 1 },
+      });
+    else if (path.includes("/learning-plans"))
+      await route.fulfill({ json: { ownerId: id, data: [], nextCursor: null } });
+    else if (path.includes("/outcomes/daily"))
+      await route.fulfill({
+        json: {
+          data: {
+            ownerId: id,
+            weeklyHours: 5,
+            packets: [],
+            projects: [],
+            feedback: [],
+            radar: { hasPreferences: false, lastReviewedAt: null },
           },
         },
       });

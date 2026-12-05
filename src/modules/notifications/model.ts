@@ -21,6 +21,10 @@ export const notificationState = notificationInput.omit({ expectedRevision: true
   ),
 });
 export type NotificationState = z.infer<typeof notificationState>;
+/** HTTP owner metadata is separate from the stored preference contract. */
+export const notificationView = notificationState.extend({ ownerId: z.uuid() });
+export const notificationUpdateInput = notificationInput.extend({ expectedOwnerId: z.uuid() });
+export type NotificationView = z.infer<typeof notificationView>;
 export const digestSchema = z.object({
   id: z.uuid(),
   email: z.email(),
