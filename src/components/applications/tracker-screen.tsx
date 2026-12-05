@@ -534,6 +534,29 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     "Opening a source does not submit an application. No automatic submission or outcome verification occurs.",
                   )}
                 </p>
+                {catalogEnabled &&
+                  record.jobId &&
+                  record.available &&
+                  record.stage !== "Closed" && (
+                    <div className="button-row">
+                      <Link
+                        className="button secondary"
+                        prefetch={false}
+                        href={`/prepare/?job=${record.jobId}`}
+                      >
+                        {t("Prepare for this role")}
+                      </Link>
+                      {record.sources.some((source) => !source.isDemo && source.available) && (
+                        <Link
+                          className="button secondary"
+                          prefetch={false}
+                          href={`/warmup/?job=${record.jobId}`}
+                        >
+                          {t("Practice for this role")}
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 {record.stage === "Closed" && (
                   <button
                     className="button secondary"

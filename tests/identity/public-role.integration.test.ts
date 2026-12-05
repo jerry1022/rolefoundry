@@ -808,3 +808,74 @@ it("ignores delayed role suggestions after query changes and keeps rehearsal on 
     await browser.close();
   }
 });
+
+it("opens preparation and rehearsal for the tracked role without writing or losing a draft", async () => {
+  const member = await stack.member();
+  const response = await stack.request(
+    "applications",
+    member,
+    "POST",
+    { jobId: role },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(response.status).toBe(201);
+  const { data: record } = await response.json();
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+    });
+
+    const tracker = `${stack.origin}/applications/?application=${record.id}`;
+    await page.goto(tracker);
+    const note = page.getByLabel("Application note", { exact: true });
+    const prepare = page.getByRole("link", { name: "Prepare for this role", exact: true });
+    const practice = page.getByRole("link", { name: "Practice for this role", exact: true });
+    await webExpect(prepare).toHaveAttribute("href", `/prepare/?job=${role}`);
+    await webExpect(practice).toHaveAttribute("href", `/warmup/?job=${role}`);
+    await note.fill("A private draft to keep");
+    const dialog = page.waitForEvent("dialog").then(async (prompt) => {
+      expect(prompt.message()).toContain("Your application changes have not been saved");
+      await prompt.dismiss();
+    });
+    await Promise.all([dialog, prepare.click()]);
+    await webExpect(page).toHaveURL(tracker);
+    await webExpect(note).toHaveValue("A private draft to keep");
+    const discard = page.waitForEvent("dialog").then((prompt) => prompt.accept());
+    await Promise.all([discard, prepare.click()]);
+    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${role}`);
+    await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
+    await webExpect(
+      page.getByRole("heading", { name: "Authored AI engineer <review>" }),
+    ).toBeVisible();
+    await page.goto(tracker);
+    await practice.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/warmup/?job=${role}`);
+    await webExpect(page.locator(".warmup-role-offer")).toContainText(
+      "Authored AI engineer <review>",
+    );
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+    await stack.request(`applications/${record.id}`, member, "DELETE", {
+      expectedRevision: record.revision,
+    });
+  }
+});

@@ -16,7 +16,7 @@ Sign in at `http://127.0.0.1:3200/account/` with an invited local account, then 
 
 Open tracking from a public or saved role to preselect that opening. If the linked role is unavailable, choose another published role or add an external application. A valid linked role can still be selected if the general catalog list is temporarily unavailable.
 
-Choose **Track selected role** to create or return a private preparation record. Choose a confirmed resume version, add a note or reference and explicitly save a reported stage. The tracker stores a reference to the immutable resume version.
+Choose **Track selected role** to create or return a private preparation record. Choose a confirmed resume version, add a note or reference and explicitly save a reported stage. The tracker stores a reference to the immutable resume version. Open the same available catalog role in application preparation or, for a non-demo source, interview warm-up. Opening either tool preserves the recorded stage and asks before discarding an unsaved tracker edit.
 
 Follow-ups use device-local dates and times and are stored as UTC instants. Open tasks past their due time appear as overdue. Choosing a follow-up reminder in the career workspace focuses that saved task in its application. If the task was removed, the tracker opens the application’s current task list. The link carries only identifiers and uses the existing owner-scoped record read.
 
