@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
 import {
+  courseDiscussionHref,
+  courseLessons,
+  matchingCourseLesson,
+} from "../../src/modules/learning/course-lessons";
+import {
   courseFiltersFromSearch,
   courseJobLocationFromSearch,
   skillCoursesHref,
@@ -48,4 +53,30 @@ it("normalizes shareable keyword searches and rejects duplicate, unsafe or overs
   expect(courseFiltersFromSearch("?q=")).toEqual({ q: "" });
   for (const query of ["?q=a&q=b", "?q=" + "a".repeat(201), "?q=a%01b", "?q=" + "ﬃ".repeat(100)])
     expect(courseFiltersFromSearch(query)).toBeNull();
+});
+
+it("links known lessons to fixed official course discussions and drops URL metadata", () => {
+  const discussions = Object.values(courseLessons).map(({ path }) =>
+    courseDiscussionHref(`https://www.deeplearning.ai${path}/?query=private#interview`),
+  );
+  expect(new Set(discussions).size).toBe(Object.keys(courseLessons).length);
+  expect(discussions).toContain(
+    "https://community.deeplearning.ai/c/short-course-q-a/evaluating-ai-agents/504",
+  );
+  for (const href of discussions) {
+    expect(href).toMatch(
+      /^https:\/\/community\.deeplearning\.ai\/c\/short-course-q-a\/[a-z0-9-]+\/\d+$/,
+    );
+  }
+  const outline = "https://www.deeplearning.ai/courses/evaluating-ai-agents";
+  expect(matchingCourseLesson(outline, "rag")).toBeUndefined();
+  expect(matchingCourseLesson(outline, "evaluation")).toBe("agent-evaluation");
+  for (const other of [
+    outline + "-other",
+    outline.replace("https:", "http:"),
+    outline.replace("www.", "www.other."),
+    outline.replace("https://", "https://user@"),
+    "invalid",
+  ])
+    expect(courseDiscussionHref(other)).toBeNull();
 });

@@ -216,6 +216,7 @@ export const interview = {
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",
   "Retake starting with this skill": "このスキルから再練習",
   "Recommended lesson": "おすすめのレッスン",
+  "DeepLearning.AI course Q&A": "DeepLearning.AI コース Q&A",
   "Open official course outline": "公式のコース概要を開く",
   "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.":
     "同じサンプル文書と6つの質問で2種類の検索設定を比較し、引用箇所が各回答を裏づけているか記録してください。",

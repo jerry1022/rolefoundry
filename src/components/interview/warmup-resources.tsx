@@ -1,5 +1,6 @@
 "use client";
 import { useI18n } from "@/lib/i18n";
+import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
@@ -120,6 +121,7 @@ export function WarmupCourseExercise({
       <p>
         {t("Describe what you tested, what you observed and one limitation in your answer below.")}
       </p>
+      <CourseDiscussionLink courseUrl={course.url} />
     </section>
   );
 }

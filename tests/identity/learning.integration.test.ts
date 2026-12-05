@@ -2103,6 +2103,12 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     const exercise = page.locator(".warmup-course-exercise");
     await webExpect(exercise).toContainText(prompt);
     await webExpect(exercise).toContainText("Using files in Python");
+    await webExpect(
+      exercise.getByRole("link", { name: /^DeepLearning.AI course Q&A/ }),
+    ).toHaveAttribute(
+      "href",
+      "https://community.deeplearning.ai/c/short-course-q-a/ai-python-for-beginners-sc/533",
+    );
     await webExpect(exercise).not.toContainText(reviewed.draft.practice.prompt);
     await page.locator("#warmup-context").fill("I tested a short UTF-8 text file.");
     const downloading = page.waitForEvent("download");

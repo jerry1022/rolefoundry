@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
+import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
 import { publicCoursePracticeHref } from "@/modules/learning/course-links";
@@ -125,6 +126,7 @@ export function InterviewPracticeTask({
           )}
         </div>
       )}
+      {course && <CourseDiscussionLink courseUrl={course.url} />}
       {progress?.reviews ? (
         <p className="muted">
           {t("Practice reviews: {count}", { count: progress.reviews })} ·{" "}
