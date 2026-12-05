@@ -5,7 +5,9 @@ import {
   roleReturnTarget,
 } from "../../src/modules/jobs/role-signin";
 import {
+  externalRoleDraftFromHash,
   externalTrackerContext,
+  externalTrackerDraftHref,
   externalTrackerFromCatalog,
   externalTrackerSignIn,
 } from "../../src/modules/applications/external-entry";
@@ -59,6 +61,53 @@ it("carries only an allowed job search through the external tracker handoff", ()
       href: "/applications/?add=external",
     });
     expect(externalTrackerContext(tracker.split("?")[1] + suffix).catalogQuery).toBeNull();
+  }
+});
+it("carries a validated external role in the fragment through sign-in and back", () => {
+  const draft = {
+    title: "機器學習工程師 + R&D",
+    company: "東京 AI",
+    externalUrl: "https://jobs.example.invalid/apply?team=ml&locale=ja#role",
+  };
+  const tracker = new URL(externalTrackerDraftHref(draft), "https://example.invalid");
+  expect(tracker.search).toBe("?add=external");
+  expect(externalTrackerContext(tracker.search, tracker.hash)).toEqual({
+    adding: true,
+    catalogQuery: null,
+    prefill: draft,
+  });
+  const account = new URL(externalTrackerSignIn(null, draft), tracker);
+  expect(account.search).toBe("?returnExternalRole=1");
+  expect(roleReturnTarget(account.search, account.hash)).toEqual({
+    kind: "external",
+    href: tracker.pathname + tracker.search + tracker.hash,
+  });
+  expect(roleReturnTarget(`?returnRole=${id}`, tracker.hash)?.href).toBe(`/roles/${id}/`);
+  expect(
+    externalTrackerContext(`?add=external&application=${id}`, tracker.hash).prefill,
+  ).toBeNull();
+  expect(externalRoleDraftFromHash("#external-role?title=Engineer&company=Studio")).toEqual({
+    title: "Engineer",
+    company: "Studio",
+    externalUrl: null,
+  });
+});
+
+it("ignores malformed or unrelated external role fragments", () => {
+  for (const hash of [
+    "#external-role?title=Engineer",
+    "#external-role?title=Engineer&company=Studio&title=Duplicate",
+    "#external-role?title=Engineer&company=Studio&next=https%3A%2F%2Fexternal.invalid",
+    "#external-role?title=Engineer&company=Studio&url=http%3A%2F%2Fexternal.invalid",
+    "#external-role?title=Engineer&company=Studio&url=https%3A%2F%2Ftest%3Apass%40external.invalid",
+    "#external-role?title=" + "x".repeat(8192),
+    "#application-work-sample",
+  ]) {
+    expect(externalRoleDraftFromHash(hash)).toBeNull();
+    expect(roleReturnTarget("?returnExternalRole=1", hash)).toEqual({
+      kind: "external",
+      href: "/applications/?add=external",
+    });
   }
 });
 it("rejects missing, duplicate, oversized and URL-shaped return values", () => {

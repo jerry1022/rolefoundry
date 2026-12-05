@@ -14,7 +14,7 @@ export function comparisonSignInHref(ids: string[]) {
   return checked ? `/account/?returnComparison=${checked.join(",")}` : "/account/";
 }
 
-export function roleReturnTarget(search: string) {
+export function roleReturnTarget(search: string, hash = "") {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search);
   const role = params.getAll("returnRole"),
@@ -28,7 +28,7 @@ export function roleReturnTarget(search: string) {
   }
   if (external.length)
     return external[0] === "1"
-      ? { kind: "external" as const, href: externalTrackerReturn(params) }
+      ? { kind: "external" as const, href: externalTrackerReturn(params, hash) }
       : null;
   const parsed = z.uuid().safeParse(role[0] ?? tracking[0]);
   if (!parsed.success) return null;

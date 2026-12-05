@@ -56,6 +56,8 @@ export const applications = {
   "Track a role from elsewhere": "外部で見つけた求人を記録",
   "Privately record a role from a company website, referral or another job board. This creates preparation only. The listing and link are not independently checked or published to the catalog.":
     "企業サイト・紹介・他の求人サイトで見つけた求人を非公開で記録します。追加時は準備中です。求人やリンクの確認、公開カタログへの掲載は行いません。",
+  "Review the role details from this link before saving.":
+    "保存する前に、リンクから入力された求人情報をご確認ください。",
   "Enter a role title, company and an optional valid HTTPS link without embedded credentials.":
     "職種名と企業名を入力してください。任意のリンクは認証情報を含まない有効な HTTPS URL を指定してください。",
   "External role title": "外部求人の職種名",

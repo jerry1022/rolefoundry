@@ -24,6 +24,7 @@ import {
   nextOpenFollowUp,
 } from "@/modules/applications/record-state";
 import {
+  externalRoleDraftFromHash,
   externalTrackerSignIn,
   externalTrackerContext,
 } from "@/modules/applications/external-entry";
@@ -60,6 +61,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [externalEntry, setExternalEntry] = useState<ReturnType<typeof externalTrackerContext>>({
       adding: false,
       catalogQuery: null,
+      prefill: null,
     }),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
@@ -159,6 +161,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
             url.hash = "";
         }
         activeId.current = value.id;
+        if (url.searchParams.has("add") && externalRoleDraftFromHash(url.hash)) url.hash = "";
         url.searchParams.delete("add");
         url.searchParams.set("application", value.id);
         history.replaceState(null, "", url);
@@ -247,7 +250,12 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     live.current = true;
     const query = new URLSearchParams(location.search);
-    setExternalEntry(externalTrackerContext(location.search));
+    const syncExternalEntry = () => {
+      if (!externalDraft.current)
+        setExternalEntry(externalTrackerContext(location.search, location.hash));
+    };
+    syncExternalEntry();
+    window.addEventListener("hashchange", syncExternalEntry);
     const selection = uuid.safeParse(query.get("application"));
     const job = uuid.safeParse(query.get("job"));
     const target = uuid.safeParse(query.get("followup"));
@@ -271,6 +279,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       live.current = false;
       epoch.current++;
       window.removeEventListener("focus", focus);
+      window.removeEventListener("hashchange", syncExternalEntry);
     };
   }, [load]);
   useEffect(() => {
@@ -497,7 +506,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           <Link
             className="button primary"
             href={
-              externalEntry.adding ? externalTrackerSignIn(externalEntry.catalogQuery) : signInHref
+              externalEntry.adding
+                ? externalTrackerSignIn(externalEntry.catalogQuery, externalEntry.prefill)
+                : signInHref
             }
           >
             {t("Account and sign in")}
@@ -559,15 +570,22 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
             </button>
           </section>
           <ExternalApplicationForm
-            key={currentOwner.current ?? "private"}
+            key={JSON.stringify([currentOwner.current, externalEntry.prefill])}
             initiallyOpen={externalEntry.adding}
+            prefill={externalEntry.prefill}
             busy={busy}
             onDirtyChange={(dirty) => {
               externalDraft.current = dirty;
             }}
-            onCreate={(input) => {
+            onCreate={async (input) => {
               const op = `external:${JSON.stringify(input)}`;
-              return mutate(() => client.trackExternal(input, requestKey(op)), op, true);
+              const saved = await mutate(
+                () => client.trackExternal(input, requestKey(op)),
+                op,
+                true,
+              );
+              if (saved) setExternalEntry((current) => ({ ...current, prefill: null }));
+              return saved;
             }}
           />
           {record && (

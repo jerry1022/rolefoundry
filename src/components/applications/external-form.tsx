@@ -6,17 +6,22 @@ import { externalTrackSchema, type ExternalTrackInput } from "@/modules/applicat
 export function ExternalApplicationForm({
   busy,
   initiallyOpen,
+  prefill,
   onCreate,
   onDirtyChange,
 }: {
   busy: boolean;
   initiallyOpen: boolean;
+  prefill: ExternalTrackInput | null;
   onDirtyChange: (dirty: boolean) => void;
   onCreate: (value: ExternalTrackInput) => Promise<boolean>;
 }) {
   const { t } = useI18n();
   const empty = { title: "", company: "", url: "" };
-  const [draft, setDraft] = useState(empty),
+  const initialDraft = prefill
+    ? { title: prefill.title, company: prefill.company, url: prefill.externalUrl ?? "" }
+    : empty;
+  const [draft, setDraft] = useState(initialDraft),
     [error, setError] = useState("");
   const titleInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -26,7 +31,11 @@ export function ExternalApplicationForm({
   function change(fields: Partial<typeof draft>) {
     const next = { ...draft, ...fields };
     setDraft(next);
-    onDirtyChange(Boolean(next.title || next.company || next.url));
+    onDirtyChange(
+      next.title !== initialDraft.title ||
+        next.company !== initialDraft.company ||
+        next.url !== initialDraft.url,
+    );
   }
   return (
     <details
@@ -41,6 +50,9 @@ export function ExternalApplicationForm({
           "Privately record a role from a company website, referral or another job board. This creates preparation only. The listing and link are not independently checked or published to the catalog.",
         )}
       </p>
+      {prefill && (
+        <p className="notice">{t("Review the role details from this link before saving.")}</p>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
