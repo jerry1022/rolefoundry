@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PublishedJob } from "./model";
+import { latestSourceCheck } from "./source-checks";
 const idsSchema = z
   .array(z.uuid().transform((id) => id.toLowerCase()))
   .min(2)
@@ -26,6 +27,7 @@ export function comparisonJob(job: PublishedJob) {
     conditions: job.conditions,
     requirements,
     publishedAt: job.publishedAt,
+    lastValidatedAt: latestSourceCheck(job.sources),
     sources: job.sources.map(({ name, publisher, url, freshness, isDemo }) => ({
       name,
       publisher,

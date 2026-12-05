@@ -63,6 +63,8 @@ Lifecycle: draft → review → published; review can return to draft or reject;
 
 A network failure preserves the last successful validation and marks an active source uncertain. It cannot reopen a source already confirmed closed. Closing one of several sources retains the job while another permitted source remains available; closing the final one expires it. Explicit expiry is checked at every public read. Admin actions and catalog revisions commit together with an audit reference; no job description or private permission document enters the audit row.
 
+Public job cards and side-by-side comparison show the latest finite successful validation timestamp across non-demo sources, formatted with an explicit UTC date. Missing validation stays unknown; demonstration timestamps are excluded. A successful observation is historical evidence, not a guarantee that an opening remains available. Publication time is not substituted for validation time.
+
 ### Reviewed translations
 
 Administrators add reviewed Traditional Chinese text in the **Job translations** section of `/admin/` (migration `20261114320000`). The rules:
