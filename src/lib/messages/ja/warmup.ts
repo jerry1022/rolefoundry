@@ -38,8 +38,8 @@ export const warmup = {
   "Clear this recording? This only clears the audio in this page.":
     "この録音を消去しますか？このページ内の音声だけが消去されます。",
   "Clear recording": "録音を消去",
-  "Changing the question or leaving this tab stops recording. Written answers and recordings have separate clear and download controls.":
-    "質問を変えるか、このタブを離れると録音が停止します。文章の回答と録音は、それぞれ別の操作で消去・ダウンロードできます。",
+  "Changing the question, attempting to leave or switching tabs stops recording. Written answers and recordings have separate clear and download controls.":
+    "質問を変える、終了しようとする、タブを切り替えると録音が停止します。文章の回答と録音は、それぞれ別の操作で消去・ダウンロードできます。",
   "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.":
     "この練習を終了しますか？このページの回答と録音は消去されます。残したい内容は先にダウンロードしてください。",
   "Opens in a new tab": "新しいタブで開きます",

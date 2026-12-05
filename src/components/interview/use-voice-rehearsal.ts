@@ -247,12 +247,15 @@ export function useVoiceRehearsal(questionId: number, onDirtyChange: (dirty: boo
     const hidden = () => {
       if (document.visibilityState === "hidden") stop("hidden");
     };
+    const unloading = () => stop();
     document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("beforeunload", unloading);
     report.current(state.current !== "idle" || saved.current !== null);
     return () => {
       live.current = false;
       epoch.current++;
       document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("beforeunload", unloading);
       if (current.current) detach(current.current);
       current.current = null;
       state.current = "idle";

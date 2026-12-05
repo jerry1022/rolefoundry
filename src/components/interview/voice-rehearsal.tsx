@@ -1,5 +1,6 @@
 "use client";
 import { Mic, Square, Download, Trash2 } from "lucide-react";
+import { useImperativeHandle, type Ref } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useVoiceRehearsal } from "./use-voice-rehearsal";
 function clock(seconds: number) {
@@ -7,17 +8,21 @@ function clock(seconds: number) {
     .toString()
     .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
+export type VoiceRehearsalHandle = { stop: () => void };
 export function VoiceRehearsal({
+  ref,
   questionId,
   question,
   onDirtyChange,
 }: {
+  ref?: Ref<VoiceRehearsalHandle>;
   questionId: number;
   question: string;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useI18n(),
     voice = useVoiceRehearsal(questionId, onDirtyChange);
+  useImperativeHandle(ref, () => ({ stop: () => voice.stop() }), [voice.stop]);
   const active = voice.phase !== "idle";
   const extension = voice.clip?.mime.includes("mp4")
     ? "m4a"
@@ -146,7 +151,7 @@ export function VoiceRehearsal({
       )}
       <p className="muted">
         {t(
-          "Changing the question or leaving this tab stops recording. Written answers and recordings have separate clear and download controls.",
+          "Changing the question, attempting to leave or switching tabs stops recording. Written answers and recordings have separate clear and download controls.",
         )}
       </p>
     </section>

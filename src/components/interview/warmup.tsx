@@ -6,7 +6,7 @@ import "./warmup.css";
 import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupResources } from "./warmup-resources";
-import { VoiceRehearsal } from "./voice-rehearsal";
+import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 
 const questions = [
   msg(
@@ -61,6 +61,7 @@ export function InterviewWarmup() {
     [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
     [confirmReset, setConfirmReset] = useState(false);
   const [roleContext, setRoleContext] = useState<WarmupRole | null>(null);
+  const voiceControl = useRef<VoiceRehearsalHandle | null>(null);
   const draftSource = useRef(drafts),
     voiceDirty = useRef(false);
   draftSource.current = drafts;
@@ -69,15 +70,15 @@ export function InterviewWarmup() {
     draftSource.current.some(
       (item) => item.checked.length > 0 || fields.some(({ key }) => item[key].trim()),
     );
-  useNavigationCheck(
-    () =>
-      !hasWork() ||
-      window.confirm(
-        t(
-          "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.",
-        ),
+  useNavigationCheck(() => {
+    if (!hasWork()) return true;
+    voiceControl.current?.stop();
+    return window.confirm(
+      t(
+        "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.",
       ),
-  );
+    );
+  });
   useEffect(() => {
     const leave = (event: BeforeUnloadEvent) => {
       if (!hasWork()) return;
@@ -234,6 +235,7 @@ export function InterviewWarmup() {
         </p>
         <h2>{t(questions[selected])}</h2>
         <VoiceRehearsal
+          ref={voiceControl}
           questionId={selected}
           question={questions[selected]}
           onDirtyChange={(dirty) => {

@@ -249,6 +249,16 @@ test("navigation checks all written answers and recordings without persisting th
       JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }),
     ),
   ).not.toContain("blob:");
+  await page.keyboard.press("Control+k");
+  const menu = page.getByRole("dialog", { name: "Quick navigation", exact: true });
+  await menu.getByRole("searchbox").fill("Application preparation");
+  const warning = page.waitForEvent("dialog");
+  await menu.getByRole("searchbox").press("Enter");
+  expect((await warning).message()).toBe(
+    "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.",
+  );
+  await expect(menu).toBeVisible();
+  await menu.getByRole("button", { name: "Close navigation", exact: true }).click();
   accept = true;
   await next.click();
   await expect(page).toHaveURL(/\/prepare\/$/);
@@ -284,7 +294,7 @@ test("duration and byte limits finish bounded recordings", async ({ page }) => {
 test("recording controls and discard checks remain accessible in three languages and both mobile themes", async ({
   page,
 }, testInfo) => {
-  await fakeVoice(page);
+  await nativeSyntheticVoice(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const writes: string[] = [];
   page.on("request", (r) => {
@@ -293,7 +303,21 @@ test("recording controls and discard checks remain accessible in three languages
   page.on("dialog", (d) => d.dismiss());
   await page.goto("/warmup/");
   await page.locator("#warmup-action").fill("Private multilingual spoken practice text.");
-  await recordAndStop(page);
+  await page.getByRole("button", { name: "Record my answer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect
+    .poll(async () => (await page.getByRole("timer").textContent())?.slice(0, 5))
+    .not.toBe("00:00");
+  await page.getByRole("button", { name: "Stop recording", exact: true }).click();
+  await expect(page.locator(".warmup-voice audio")).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".warmup-voice audio")
+        .evaluate((element: HTMLAudioElement) => element.readyState),
+    )
+    .toBeGreaterThanOrEqual(2);
   const card = page.locator(".warmup-voice"),
     src = await card.locator("audio").getAttribute("src");
   for (const [language, locale, heading, download, warning, dark, light] of [
@@ -327,6 +351,13 @@ test("recording controls and discard checks remain accessible in three languages
   ]) {
     await page.getByRole("button", { name: language, exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.locator(".breadcrumb strong")).toHaveText(
+      locale === "en"
+        ? "Interview warm-up"
+        : locale === "zh-TW"
+          ? "面試暖身"
+          : "面接ウォームアップ",
+    );
     await expect(card.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     await expect(card.getByRole("link", { name: download, exact: true })).toHaveAttribute(
       "href",
@@ -354,4 +385,28 @@ test("recording controls and discard checks remain accessible in three languages
       JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }),
     ),
   ).not.toMatch(/Private multilingual|blob:/);
+});
+
+test("attempting to leave stops capture even when navigation is cancelled", async ({ page }) => {
+  await fakeVoice(page);
+  await page.goto("/warmup/");
+  await page.getByRole("button", { name: "Record my answer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("link", { name: "Build my preparation plan", exact: true }).click();
+  await expect(page).toHaveURL(/\/warmup\/$/);
+  await expect(page.locator(".warmup-voice audio")).toBeVisible();
+  expect(await voiceMetric(page, "stopped")).toBe(1);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Record another attempt", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+  ).toBe(true);
+  await expect(page.locator(".warmup-voice audio")).toBeVisible();
+  expect(await voiceMetric(page, "stopped")).toBe(2);
 });

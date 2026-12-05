@@ -36,8 +36,8 @@ export const warmup = {
   "Clear this recording? This only clears the audio in this page.":
     "要清除這段錄音嗎？只會清除此頁面的音訊。",
   "Clear recording": "清除錄音",
-  "Changing the question or leaving this tab stops recording. Written answers and recordings have separate clear and download controls.":
-    "更換題目或離開此分頁會停止錄音。文字回答與錄音各有獨立的清除、下載按鈕。",
+  "Changing the question, attempting to leave or switching tabs stops recording. Written answers and recordings have separate clear and download controls.":
+    "更換題目、嘗試離開或切換分頁會停止錄音。文字回答與錄音各有獨立的清除、下載按鈕。",
   "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.":
     "要離開這次暖身嗎？此頁面的回答與錄音將會清除，想保留的內容請先下載。",
   "Opens in a new tab": "在新分頁開啟",
