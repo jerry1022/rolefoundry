@@ -1,0 +1,70 @@
+import type { InterviewSession } from "./model";
+import { minimizeText } from "../gateway/prompt";
+import { sessionQuestions } from "./questions";
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+/** A deliberately selected saved report. No full transcript, identity or private evidence URLs. */
+export function offlineInterviewReport(session: InterviewSession, t: Translate): string | null {
+  const report = session.report;
+  if (session.state !== "completed" || !report) return null;
+  const questions = sessionQuestions(session);
+  const prompt = (ref: string) => {
+    const question = questions.find((q) => ref === q.id || ref === `${q.id}-followup`);
+    return question ? (ref.endsWith("-followup") ? question.followup : question.prompt) : null;
+  };
+  // Do not attach a quote to an inferred or missing source answer.
+  if (
+    report.feedback.reviews.some(
+      (r) =>
+        !prompt(r.answerRef) || !minimizeText(session.answers[r.answerRef] ?? "").includes(r.quote),
+    )
+  )
+    return null;
+  const lines = [
+    "RoleFoundry",
+    t("Your practice report"),
+    t(
+      "Formative AI feedback, grounded in your submitted answers. Review suggestions critically; no ability score is assigned.",
+    ),
+    `${report.provider} · ${report.model} · ${report.generatedAt}`,
+    "",
+  ];
+  for (const review of report.feedback.reviews) {
+    lines.push(prompt(review.answerRef)!, `“${review.quote}”`);
+    if (review.strength) lines.push(t("Observed strength"), review.strength);
+    if (review.improvement) lines.push(t("What to strengthen"), review.improvement);
+    if (review.practice) lines.push(t("Try this next"), review.practice);
+    lines.push("");
+  }
+  lines.push(t("Coverage and limits"));
+  for (const question of questions.filter((q) => (session.answers[q.id]?.trim().length ?? 0) < 4))
+    lines.push(`${question.prompt} — ${t("Not enough evidence")}`);
+  lines.push(
+    "",
+    t("Your next two weeks"),
+    t("Practice time includes resource exploration, not a promise to complete an entire course."),
+  );
+  for (const item of report.plan)
+    lines.push(
+      `${t("Week {number}", { number: item.week })} · ${t("{minutes} minutes", { minutes: item.minutes })}`,
+      item.practice,
+      "",
+    );
+  lines.push(t("Resources for your gaps"));
+  for (const course of report.courses)
+    lines.push(
+      course.title,
+      course.url,
+      `${course.skill} · ${course.language ?? t("Language unknown")}`,
+      "",
+    );
+  if (!report.courses.length)
+    lines.push(
+      t(
+        "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",
+      ),
+    );
+  lines.push(
+    t("Course availability, teaching language and pricing are controlled by the provider."),
+  );
+  return lines.join("\n") + "\n";
+}

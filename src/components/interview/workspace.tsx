@@ -9,10 +9,11 @@ import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
+import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
   sessionSchema,
@@ -812,6 +813,40 @@ export function InterviewWorkspace() {
               </p>
               <p className="muted">
                 {report.provider} · {report.model} · {fmt.date(report.generatedAt)}
+              </p>
+              <button
+                className="button secondary"
+                disabled={busy}
+                onClick={() =>
+                  void work(async () => {
+                    const id = session.id;
+                    const current = sessionSchema.parse((await request(`interviews/${id}`)).data);
+                    if (!isCurrent() || latest.current.session?.id !== id || current.id !== id)
+                      return;
+                    const text = offlineInterviewReport(current, t);
+                    if (text === null)
+                      throw new ApplicationError(
+                        "RF_CONFLICT",
+                        409,
+                        msg("This saved report could not be downloaded. Reload and try again."),
+                      );
+                    const url = URL.createObjectURL(
+                      new Blob([text], { type: "text/plain;charset=utf-8" }),
+                    );
+                    const anchor = document.createElement("a");
+                    anchor.href = url;
+                    anchor.download = "rolefoundry-interview-report.txt";
+                    anchor.click();
+                    URL.revokeObjectURL(url);
+                  })
+                }
+              >
+                {t("Download practice report (TXT)")}
+              </button>
+              <p className="muted">
+                {t(
+                  "Downloads the saved feedback, quoted excerpts, practice plan and course links. Original content keeps its language. Review personal details before sharing; downloaded copies cannot be revoked.",
+                )}
               </p>
               {report.feedback.reviews.map((review) => (
                 <article className="interview-feedback" key={review.answerRef}>

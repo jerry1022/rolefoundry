@@ -33,3 +33,5 @@ Adaptive follow-ups and role-specific generated questions; factual answer coachi
 These extensions are authorized but not yet implemented. Existing core question retakes do not measure improvement or transfer to unseen equivalent questions.
 
 Reproduce local database checks with `node scripts/test-interview-db.mjs`. Reproduce connected UI autosave with `ROLEFOUNDRY_IDENTITY_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/interview-connected.spec.ts --project chromium`. The latter mocks transport and does not establish working hosted authentication.
+
+Completed saved reports can be downloaded explicitly as an [offline text review](OFFLINE_INTERVIEW_REPORT.md), after a fresh owner-authorized read. No new AI call is made.

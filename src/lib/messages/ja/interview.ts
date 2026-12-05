@@ -131,4 +131,9 @@ export const interview = {
   "This replaces the edits on this page with the saved version. Download your draft first if you need it.":
     "このページの編集内容を保存版に置き換えます。必要な場合は先に下書きをダウンロードしてください。",
   "Replace with saved answers": "保存済みの回答に置き換える",
+  "Download practice report (TXT)": "練習レポートをダウンロード（TXT）",
+  "Downloads the saved feedback, quoted excerpts, practice plan and course links. Original content keeps its language. Review personal details before sharing; downloaded copies cannot be revoked.":
+    "保存済みのフィードバック、引用、練習計画、コースへのリンクをダウンロードします。本文の言語は変わりません。共有前に個人情報を確認してください。ダウンロードしたコピーは取り消せません。",
+  "This saved report could not be downloaded. Reload and try again.":
+    "保存済みレポートをダウンロードできませんでした。再読み込みしてお試しください。",
 };
