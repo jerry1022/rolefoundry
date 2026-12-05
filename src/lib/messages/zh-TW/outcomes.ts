@@ -75,6 +75,9 @@ export const outcomes = {
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "搭配你的雷達偏好預覽這些條件。若要日後繼續使用，請儲存雷達偏好。",
   "Use these filters": "使用這些條件",
+  "Your radar preferences are unsaved. Leave this page?": "雷達偏好尚未儲存。要離開此頁嗎？",
+  "Clear saved preferences and discard your radar draft?":
+    "要清除已儲存的設定，並捨棄目前的雷達草稿嗎？",
   "Replace the search fields in your radar draft?": "要替換雷達草稿中的搜尋欄位嗎？",
   "Back to tracked application": "返回這筆投遞紀錄",
   "Prepare from a tracked external role": "從已追蹤的站外職缺開始準備",

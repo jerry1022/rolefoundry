@@ -211,6 +211,8 @@ it("previews applied catalog filters in radar and persists them only with an exp
   ).toBe(200);
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const heldSave = Promise.withResolvers<void>();
+  const releaseSave = Promise.withResolvers<void>();
   try {
     await context.addCookies(
       member.cookie.split("; ").map((cookie) => {
@@ -275,10 +277,30 @@ it("previews applied catalog filters in radar and persists them only with an exp
     const unchanged = await (await stack.request("outcomes/radar", member)).json();
     expect(unchanged.data.preferences).toEqual(baseline);
 
+    const draftWarning = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toBe("Your radar preferences are unsaved. Leave this page?");
+      await dialog.dismiss();
+    });
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    await Promise.all([draftWarning, page.locator('.sidebar a[href="/jobs/"]').click()]);
+    await webExpect(page).toHaveURL(`${stack.origin}${href}`);
+    await webExpect(search).toHaveValue("python ai");
+
+    await page.route("**/api/v1/outcomes/radar**", async (route) => {
+      if (route.request().method() !== "PATCH") return route.continue();
+      const response = await route.fetch();
+      heldSave.resolve();
+      await releaseSave.promise;
+      await route.fulfill({ response });
+    });
     const saved = page.waitForResponse(
       (r) => r.url().includes("/outcomes/radar") && r.request().method() === "PATCH" && r.ok(),
     );
-    await page.getByRole("button", { name: "Save radar preferences", exact: true }).click();
+    const saveButton = page.getByRole("button", { name: "Save radar preferences", exact: true });
+    await saveButton.click();
+    await heldSave.promise;
+    await search.fill("newer pending query");
+    releaseSave.resolve();
     expect((await (await saved).json()).data.preferences).toMatchObject({
       query: "python ai",
       location: "Taipei",
@@ -287,9 +309,38 @@ it("previews applied catalog filters in radar and persists them only with an exp
       experienceYears: 4,
       minimumSalary: 60000,
     });
+    await webExpect(
+      page.getByText("Radar preferences saved privately.", { exact: true }),
+    ).toBeVisible();
+    await webExpect(search).toHaveValue("newer pending query");
+    const allowsReload = () =>
+      page.evaluate(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+    expect(await allowsReload()).toBe(false);
+
+    const beforeClear = writes;
+    const clearWarning = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toBe("Clear saved preferences and discard your radar draft?");
+      await dialog.dismiss();
+    });
+    await Promise.all([
+      clearWarning,
+      page.getByRole("button", { name: "Clear saved preferences", exact: true }).click(),
+    ]);
+    await webExpect(search).toHaveValue("newer pending query");
+    expect(writes).toBe(beforeClear);
+    await page.unroute("**/api/v1/outcomes/radar**");
+
+    const nextSave = page.waitForResponse(
+      (r) => r.url().includes("/outcomes/radar") && r.request().method() === "PATCH" && r.ok(),
+    );
+    await saveButton.click();
+    expect((await (await nextSave).json()).data.preferences.query).toBe("newer pending query");
+    await webExpect(saveButton).toBeEnabled();
+    expect(await allowsReload()).toBe(true);
     await page.goto(`${stack.origin}/radar/`);
-    await webExpect(search).toHaveValue("python ai");
+    await webExpect(search).toHaveValue("newer pending query");
   } finally {
+    releaseSave.resolve();
     await context.close();
     await browser.close();
   }
