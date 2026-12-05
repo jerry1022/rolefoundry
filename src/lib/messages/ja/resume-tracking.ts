@@ -247,6 +247,8 @@ export const resumeTracking = {
   "Private work sample link (optional)": "非公開の成果物リンク（任意）",
   "Save the HTTPS link to a project or practice result you want to revisit for this application.":
     "この応募の準備で見返したいプロジェクトや練習成果の HTTPS リンクを保存できます。",
+  "Continue mock interview": "模擬面接を再開する",
+  "Open latest practice report": "最新の面接練習レポートを開く",
   "Open saved work sample": "保存した成果物を開く",
   "Application note": "応募メモ",
   "Submission reference (optional)": "提出の参照（任意）",

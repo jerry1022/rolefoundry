@@ -122,6 +122,11 @@ export const followUpRecordSchema = z.object({
   completed: z.boolean(),
   createdAt: timestamp,
 });
+const applicationInterviewLinksSchema = z.object({
+  inProgressId: uuid.nullable(),
+  reportId: uuid.nullable(),
+});
+export type ApplicationInterviewLinks = z.infer<typeof applicationInterviewLinksSchema>;
 export const applicationSchema = z
   .object({
     id: uuid,
@@ -140,6 +145,7 @@ export const applicationSchema = z
     note: z.string(),
     confirmationReference: z.string().nullable(),
     workSampleUrl: externalUrlSchema.nullable().default(null),
+    interviewLinks: applicationInterviewLinksSchema.optional(),
     resume: resumeReferenceSchema.nullable(),
     followUps: z.array(followUpRecordSchema).max(50),
     createdAt: timestamp,

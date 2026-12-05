@@ -3,22 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { applicationStudyId, applicationWorkSampleId } from "@/modules/applications/record-state";
+import type { ApplicationInterviewLinks } from "@/modules/applications/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleStudyPlanHref } from "@/modules/learning/role-study-link";
 import { RoleLearning } from "../jobs/role-learning";
 import { GuardedLink as Link } from "../ui/navigation-guard";
+import { ApplicationInterviewActions } from "./interview-actions";
 
 export function TrackedRoleStudy({
   catalog,
   applicationId,
   jobId,
   workSampleUrl,
+  interviewLinks,
 }: {
   catalog: Pick<CatalogClient, "find">;
   applicationId: string;
   jobId: string;
   workSampleUrl: string | null;
+  interviewLinks?: ApplicationInterviewLinks;
 }) {
   const { t } = useI18n();
   const section = useRef<HTMLElement>(null);
@@ -80,6 +84,7 @@ export function TrackedRoleStudy({
         <p role="status">{t("Loading the current public role…")}</p>
       )}
       <div className="button-row">
+        <ApplicationInterviewActions links={interviewLinks} />
         {workSampleUrl && (
           <a className="text-link" href={workSampleUrl} target="_blank" rel="noopener noreferrer">
             {t("Open practice work sample")}

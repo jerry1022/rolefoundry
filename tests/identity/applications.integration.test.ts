@@ -2023,7 +2023,18 @@ it("returns from reopened interviews and retakes to the owner’s original track
   try {
     const context = await browserContext(browser, owner);
     const page = await context.newPage();
-    await page.goto(`${stack.origin}/applications/?application=${app.id}`);
+    const trackerUrl = `${stack.origin}/applications/?application=${app.id}`;
+    const continueMock = page.getByRole("link", { name: "Continue mock interview", exact: true });
+    const latestReport = page.getByRole("link", {
+      name: "Open latest practice report",
+      exact: true,
+    });
+    await page.goto(trackerUrl);
+    await webExpect(continueMock).toHaveAttribute("href", `/interviews/?session=${direct.id}`);
+    await webExpect(latestReport).toHaveCount(0);
+    await continueMock.click();
+    await webExpect(page.getByRole("heading", { name: "Your conversation" })).toBeVisible();
+    await page.getByRole("link", { name: "Back to tracked application", exact: true }).click();
     await page.getByRole("link", { name: "Mock interview for this role", exact: true }).click();
     await webExpect(page.getByText("Practice for a tracked role", { exact: true })).toBeVisible();
     const complete = async (interviewId: string) => {
@@ -2100,6 +2111,17 @@ it("returns from reopened interviews and retakes to the owner’s original track
       page.getByRole("region", { name: "DeepLearning.AI practice for this role" }),
     ).toBeFocused();
 
+    await webExpect(continueMock).toHaveAttribute("href", `/interviews/?session=${direct.id}`);
+    await webExpect(latestReport).toHaveAttribute("href", `/interviews/?session=${retake.id}`);
+    const recordResponse = await stack.request(`applications/${app.id}`, owner);
+    const recordBody = (await recordResponse.json()).data;
+    expect(recordBody.interviewLinks).toEqual({ inProgressId: direct.id, reportId: retake.id });
+    expect(JSON.stringify(recordBody)).not.toContain("Compare a held-out baseline");
+    expect((await stack.request(`applications/${app.id}`, other)).status).toBe(404);
+    await latestReport.click();
+    await webExpect(page).toHaveURL(reportUrl(retake.id));
+    await webExpect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
+
     const closed = await edit(app, { stage: "Closed" });
     expect((await create(owner, { ...setup, applicationId: closed.id })).status).toBe(404);
     const next = await stack.request(
@@ -2110,8 +2132,15 @@ it("returns from reopened interviews and retakes to the owner’s original track
       { "Idempotency-Key": id() },
     );
     expect(next.status).toBe(201);
-    expect((await next.json()).data.id).not.toBe(app.id);
-    await page.goto(reportUrl(retake.id));
+    const newCycle = (await next.json()).data;
+    expect(newCycle.id).not.toBe(app.id);
+    expect(newCycle.interviewLinks).toEqual({ inProgressId: null, reportId: null });
+    await page.goto(trackerUrl);
+    await webExpect(latestReport).toHaveAttribute("href", `/interviews/?session=${retake.id}`);
+    expect((await stack.request(`interviews/${retake.id}`, owner, "DELETE", {})).status).toBe(200);
+    await page.reload();
+    await webExpect(latestReport).toHaveAttribute("href", `/interviews/?session=${linked.id}`);
+    await latestReport.click();
     await webExpect(returnLink).toHaveAttribute("href", destination);
     const removed = await stack.request(`applications/${closed.id}`, owner, "DELETE", {
       expectedRevision: closed.revision,
