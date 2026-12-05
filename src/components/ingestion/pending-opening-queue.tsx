@@ -5,14 +5,21 @@ import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
 import { localizedSkillName, skillLabel } from "@/modules/skills/model";
 import type { ImportAdminClient } from "@/modules/ingestion/ports";
-import type {
-  ImportReview,
-  ImportSetting,
-  PendingOpeningsPage,
-  PendingOpeningsQuery,
+import {
+  pendingOpeningOrders,
+  type ImportReview,
+  type ImportSetting,
+  type PendingOpeningsPage,
+  type PendingOpeningsQuery,
 } from "@/modules/ingestion/model";
 import { ImportReviewPanel } from "./review-panel";
 import { LocationShortcuts } from "../jobs/location-shortcuts";
+
+const orderLabels = {
+  newest: msg("Newest observations first"),
+  ready: msg("Unflagged openings first"),
+  oldest: msg("Oldest observations first"),
+};
 
 export function PendingOpeningQueue({
   client,
@@ -29,6 +36,7 @@ export function PendingOpeningQueue({
   const [source, setSource] = useState("");
   const [location, setLocation] = useState("");
   const [clearOnly, setClearOnly] = useState(false);
+  const [order, setOrder] = useState<(typeof pendingOpeningOrders)[number]>("newest");
   const [page, setPage] = useState<PendingOpeningsPage | null>(null);
   const [applied, setApplied] = useState<PendingOpeningsQuery>({ location: "" });
   const [review, setReview] = useState<ImportReview | null>(null);
@@ -83,6 +91,7 @@ export function PendingOpeningQueue({
       location: value.trim(),
       clearOnly: clearOnly ? "true" : undefined,
       skill: applied.skill,
+      order,
     });
   }
 
@@ -154,6 +163,24 @@ export function PendingOpeningQueue({
               onChange={(event) => setClearOnly(event.target.checked)}
             />
             {t("Exclude blocking issues and possible duplicates")}
+          </label>
+          <label>
+            {t("Review order")}
+            <select
+              className="text-input"
+              value={order}
+              onChange={(event) => {
+                const value = event.target.value;
+                const next = pendingOpeningOrders.find((item) => item === value);
+                if (next) setOrder(next);
+              }}
+            >
+              {pendingOpeningOrders.map((item) => (
+                <option key={item} value={item}>
+                  {t(orderLabels[item])}
+                </option>
+              ))}
+            </select>
           </label>
           <button className="button secondary" type="submit">
             {t("Find pending openings")}

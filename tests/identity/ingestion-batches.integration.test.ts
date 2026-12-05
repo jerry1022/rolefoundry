@@ -5,6 +5,7 @@ import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
 import { courseFields } from "../../src/modules/learning/model";
 import { planImport } from "../../src/modules/ingestion/normalizer";
+import { pendingOpeningsPage } from "../../src/modules/ingestion/model";
 import { Sha256ImportKey } from "../../src/modules/ingestion/adapters/identity";
 const id = () => crypto.randomUUID(),
   prefix = `rf-import-${id()}`;
@@ -1101,11 +1102,15 @@ it("finds the latest new openings across batches and publishes through the exist
   sources.push(sourceId);
   await configure(sourceId);
   const old = await submit(
-    [data("queue-superseded", { title: "Old observation", location: "Tokyo" })],
+    [
+      data("queue-superseded", { title: "Old observation", location: "Tokyo" }),
+      data("queue-older-pending", { title: "Older Bangkok opening", location: "Bangkok" }),
+    ],
     sourceId,
   );
   await worker();
-  const oldId = (await find(old.id)).items[0].id;
+  const [oldReview, olderPending] = (await find(old.id)).items;
+  const oldId = oldReview.id;
   const current = await submit(
     [
       data("queue-superseded", {
@@ -1157,33 +1162,67 @@ it("finds the latest new openings across batches and publishes through the exist
     const result = await stack.request(route + query, admin);
     expect(result.status).toBe(200);
     expect(result.headers.get("cache-control")).toBe("no-store");
-    return result.json();
+    return pendingOpeningsPage.parse(await result.json());
   };
   const first = await list();
   expect(first.data).toHaveLength(20);
   expect(first.nextCursor).toBeTruthy();
   expect(first.facets).toMatchObject({
-    total: 24,
-    clear: 23,
+    total: 25,
+    clear: 24,
     locations: [
       { location: "Taipei", count: 21 },
       { location: "Tokyo", count: 3 },
+      { location: "Bangkok", count: 1 },
       { location: "Singapore", count: 1 },
     ],
     skills: [
-      { id: "python", count: 24 },
+      { id: "python", count: 25 },
       { id: "sql", count: 1 },
     ],
   });
-  const second = await list(`&cursor=${encodeURIComponent(first.nextCursor)}`);
-  expect(second.data).toHaveLength(4);
+  const second = await list(`&cursor=${encodeURIComponent(first.nextCursor!)}`);
+  expect(second.data).toHaveLength(5);
   expect(second.nextCursor).toBeNull();
   expect(second.facets).toBeNull();
   expect((await list("&skill=sql")).data).toMatchObject([{ title: "Second Tokyo observation" }]);
   const allIds = [...first.data, ...second.data].map((row) => row.id);
-  expect(new Set(allIds).size).toBe(24);
+  expect(new Set(allIds).size).toBe(25);
   expect(allIds).toContain(currentId);
   expect(allIds).not.toContain(oldId);
+  expect(allIds.at(-1)).toBe(olderPending.id);
+  const oldest = await list("&order=oldest");
+  expect(oldest.data[0].id).toBe(olderPending.id);
+  expect(oldest.nextCursor).toMatch(/^oldest:/);
+  expect(oldest.facets).toEqual(first.facets);
+  const oldestLast = await list(`&order=oldest&cursor=${encodeURIComponent(oldest.nextCursor!)}`);
+  expect(oldestLast.nextCursor).toBeNull();
+  expect([...oldest.data, ...oldestLast.data].map((row) => row.id).sort()).toEqual(
+    [...allIds].sort(),
+  );
+  const ready = await list("&order=ready");
+  expect(ready.data.every((row) => !row.blocking && !row.duplicate)).toBe(true);
+  expect(ready.nextCursor).toMatch(/^ready:1:/);
+  const readyLast = await list(`&order=ready&cursor=${encodeURIComponent(ready.nextCursor!)}`);
+  expect(readyLast.data.at(-1)).toMatchObject({
+    title: "Missing required metadata",
+    blocking: true,
+  });
+  expect([...ready.data, ...readyLast.data].map((row) => row.id).sort()).toEqual(
+    [...allIds].sort(),
+  );
+  expect(
+    (
+      await stack.request(
+        `${route}&order=oldest&cursor=${encodeURIComponent(ready.nextCursor!)}`,
+        admin,
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    (await stack.request(`${route}&cursor=${encodeURIComponent(oldest.nextCursor!)}`, admin))
+      .status,
+  ).toBe(400);
   const tokyo = await list("&location=tokyo");
   expect(tokyo.data).toMatchObject([
     { id: currentId, blocking: false },
@@ -1207,6 +1246,10 @@ it("finds the latest new openings across batches and publishes through the exist
     await page.goto(`${stack.origin}/admin/`);
     const queue = page.getByRole("region", { name: "Pending new openings", exact: true });
     await queue.getByLabel("Authorized source", { exact: true }).selectOption(sourceId);
+    await queue.getByLabel("Review order", { exact: true }).selectOption("oldest");
+    await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
+    await webExpect(queue.getByRole("listitem").first()).toContainText("Older Bangkok opening");
+    await queue.getByLabel("Review order", { exact: true }).selectOption("ready");
     await queue
       .getByRole("checkbox", { name: "Exclude blocking issues and possible duplicates" })
       .check();

@@ -253,18 +253,29 @@ export const importBatchSummarySchema = importBatchSchema
   .omit({ items: true, rejected: true })
   .extend({ rejectedCount: z.number().int().nonnegative() });
 export type ImportBatchSummary = z.infer<typeof importBatchSummarySchema>;
+export const pendingOpeningOrders = ["newest", "ready", "oldest"] as const;
 export const pendingOpeningsQuery = z
   .object({
     source: z.uuid().optional(),
     location: z.string().trim().max(120).default(""),
     clearOnly: z.literal("true").optional(),
     skill: skillIdSchema.optional(),
+    order: z.enum(pendingOpeningOrders).optional(),
     cursor: z
       .string()
-      .regex(/^[1-9]\d{0,18}:[1-9]\d{0,2}$/)
+      .regex(/^(?:oldest:|ready:[01]:)?[1-9]\d{0,18}:[1-9]\d{0,2}$/)
       .optional(),
   })
-  .strict();
+  .strict()
+  .refine(({ order, cursor }) => {
+    if (!cursor) return true;
+    const cursorOrder = cursor.startsWith("oldest:")
+      ? "oldest"
+      : cursor.startsWith("ready:")
+        ? "ready"
+        : "newest";
+    return cursorOrder === (order ?? "newest");
+  });
 export type PendingOpeningsQuery = z.output<typeof pendingOpeningsQuery>;
 const openingFacetCount = z.number().int().nonnegative();
 export const pendingOpeningsPage = z.object({
