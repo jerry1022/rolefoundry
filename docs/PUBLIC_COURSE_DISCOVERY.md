@@ -6,6 +6,10 @@ The JD preparation preview links up to five distinct detected skill topics to `/
 
 The course catalog accepts bounded skill/difficulty URL filters. Duplicate or invalid supported parameters produce a visible recovery message and the unfiltered catalog. Unknown extra parameters are not forwarded to the API. Existing course prerequisites, editorial duration estimates, independent summaries, availability uncertainty, official provider links and practice prompts are preserved. Empty results stay empty; no resource is invented.
 
+The public catalog and private learning workspace offer three career tracks with an
+independent project idea for each. Selecting a topic opens the matching reviewed
+resources using the same shareable skill filter. Course content stays on the provider's site.
+
 The public page is excluded from static demo exports, and the connected sitemap includes only its canonical path. This change does not establish external indexing, provider availability, course completion or employment outcomes. A link check may be blocked by the provider even when a person can open its page.
 
 ## Validation
@@ -20,3 +24,6 @@ checks up to three distinct mandatory skill topics and shows at most two availab
 DeepLearning.AI courses per topic. The preview sends only the public skill identifiers.
 Each topic links to the broader course catalog and to a practice question pinned to the
 current published role version and original requirement.
+A course-specific practice link also pins the published course version and matching
+skill. The warm-up rechecks both versions and shows the course's exercise and
+completion criteria when the link still matches.

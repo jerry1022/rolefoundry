@@ -1449,24 +1449,33 @@ describe("complete public course keyword search", () => {
       await webExpect(page.locator(".learning-card")).toHaveCount(11);
       await page.reload();
       await webExpect(page.locator(".learning-card")).toHaveCount(11);
-      for (const [language, locale, label, themes] of [
+      for (const [language, locale, label, trackHeading, themes] of [
         [
           "EN English",
           "en",
           "Search course titles, topics and skills",
+          "DeepLearning.AI career tracks",
           ["Light theme", "Dark theme"],
         ],
-        ["中文 繁體中文", "zh-TW", "搜尋課程名稱、主題與技能", ["淺色主題", "深色主題"]],
+        [
+          "中文 繁體中文",
+          "zh-TW",
+          "搜尋課程名稱、主題與技能",
+          "DeepLearning.AI 求職學習路線",
+          ["淺色主題", "深色主題"],
+        ],
         [
           "日本語 日本語",
           "ja",
           "コース名、トピック、スキルを検索",
+          "DeepLearning.AI キャリア別学習コース",
           ["ライトテーマ", "ダークテーマ"],
         ],
       ] as const) {
         await page.getByRole("button", { name: language, exact: true }).click();
         await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
         await webExpect(page.getByRole("searchbox", { name: label, exact: true })).toHaveValue(tag);
+        await webExpect(page.getByRole("heading", { name: trackHeading })).toBeVisible();
         for (const theme of themes) {
           await page.getByRole("button", { name: theme, exact: true }).click();
           await page.evaluate(async () => {
@@ -1484,7 +1493,29 @@ describe("complete public course keyword search", () => {
         }
       }
       await page.getByRole("button", { name: "EN English", exact: true }).click();
+      const topic = page.getByRole("button", { name: "Retrieval and RAG", exact: true });
+      const filterResponse = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          response.ok() &&
+          /^\/api\/v1\/courses\/?$/.test(url.pathname) &&
+          url.search === "?skill=rag"
+        );
+      });
+      await topic.press("Enter");
+      await filterResponse;
+      await webExpect(
+        page.getByRole("heading", { name: "Reviewed course resources" }),
+      ).toBeFocused();
+      await webExpect(page.getByLabel("Course skill filter", { exact: true })).toHaveValue("rag");
+      await webExpect(input).toHaveValue("");
+      expect(new URL(page.url()).searchParams.get("skill")).toBe("rag");
+      expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+      expect(new URL(page.url()).searchParams.has("difficulty")).toBe(false);
+      await page.reload();
+      await webExpect(page.getByLabel("Course skill filter", { exact: true })).toHaveValue("rag");
       await page.getByRole("button", { name: "Reset course filters", exact: true }).click();
+      expect(new URL(page.url()).searchParams.has("skill")).toBe(false);
       expect(new URL(page.url()).searchParams.has("q")).toBe(false);
       expect(new URL(page.url()).searchParams.has("difficulty")).toBe(false);
       expect(new URL(page.url()).searchParams.get("job")).toBe("keep-context");
@@ -1539,7 +1570,7 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     ).toBeVisible();
     expect(requests).toHaveLength(0);
     await section.getByText("Courses for required skills", { exact: true }).click();
-    const reviewed = section.getByRole("link", { name: /Authored matching RAG practice course/ });
+    const reviewed = section.getByRole("link", { name: /^Authored matching RAG practice course/ });
     await webExpect(reviewed).toHaveAttribute("href", matching.draft.url);
     await webExpect(
       section.getByText("Evaluate three document-search results.", { exact: true }),
@@ -1561,6 +1592,23 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    const coursePractice = section.getByRole("link", {
+      name: "Practice with this course · Authored matching RAG practice course",
+      exact: true,
+    });
+    await coursePractice.click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const exerciseUrl = new URL(page.url());
+    expect(exerciseUrl.pathname).toBe("/warmup/");
+    expect(exerciseUrl.searchParams.get("job")).toBe(role);
+    expect(exerciseUrl.searchParams.get("requirement")).toBe("0");
+    expect(exerciseUrl.searchParams.get("course")).toBe(matching.id);
+    expect(exerciseUrl.searchParams.get("courseVersion")).toMatch(/^[a-f\d-]{36}$/);
+    expect(exerciseUrl.searchParams.get("skill")).toBe("rag");
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(exercise).toContainText("Evaluate three document-search results.");
+    await webExpect(exercise).toContainText("Record which passage supports each result.");
   } finally {
     await browser.close();
   }
