@@ -120,6 +120,7 @@ test("explicitly leaving discards the view and removes its navigation check", as
   });
   await nav(page, "/jobs/").click();
   await expect(page).toHaveURL(/\/jobs\//);
+  await page.getByRole("button", { name: "Skills & learning", exact: true }).click();
   await nav(page, "/skills/").click();
   await expect(page).toHaveURL(/\/skills\//);
   expect(messages).toEqual([warning]);
