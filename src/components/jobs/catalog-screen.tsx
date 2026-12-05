@@ -21,6 +21,7 @@ import "./role-comparison.css";
 import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
+import { SearchRecovery } from "./search-recovery";
 import { BookmarksPanel } from "./bookmarks-panel";
 function catalogFilters(query?: JobQuery) {
   return {
@@ -63,6 +64,7 @@ export function CatalogScreen({
   const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
+    [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [loading, setLoading] = useState(!initialPage && !initialError),
     [busy, setBusy] = useState(false),
@@ -102,7 +104,10 @@ export function CatalogScreen({
       void catalog
         .list(query, controller.signal)
         .then((value) => {
-          if (!controller.signal.aborted) setPage(value);
+          if (!controller.signal.aborted) {
+            setPage(value);
+            setPageFor(jobSearchHref(query));
+          }
         })
         .catch((error) => {
           if (!controller.signal.aborted) {
@@ -206,6 +211,9 @@ export function CatalogScreen({
     careerPathIds.map((id) => [id, page?.counts[id] || 0]),
   ) as Record<CareerPathId, number>;
   const radarHref = radarSearchHref(query);
+  const currentSearchHref = jobSearchHref(query);
+  const emptySearch = !loading && page?.data.length === 0 && pageFor === currentSearchHref;
+
   return (
     <>
       <PageHeading
@@ -445,7 +453,7 @@ export function CatalogScreen({
           />
           <section className="section-block" aria-label={t("Published job results")}>
             {loading && <p role="status">{t("Loading published roles…")}</p>}
-            {!loading && page && !page.data.length && (
+            {emptySearch && (
               <div className="panel">
                 <h2>{t("No published roles match these filters")}</h2>
                 <p>
@@ -458,6 +466,16 @@ export function CatalogScreen({
                     {t("Track a role from elsewhere")}
                   </Link>
                 )}
+                <SearchRecovery
+                  key={currentSearchHref}
+                  catalog={catalog}
+                  query={query}
+                  onApply={(next) => {
+                    const confirmed = { ...next, limit: query.limit };
+                    setFilters(catalogFilters(confirmed));
+                    commitQuery(confirmed);
+                  }}
+                />
               </div>
             )}
             {compared.length > 0 && (

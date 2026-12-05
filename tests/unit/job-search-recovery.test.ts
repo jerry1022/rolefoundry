@@ -1,0 +1,74 @@
+import { expect, it, vi } from "vitest";
+import { querySchema, type PublishedJob } from "../../src/modules/jobs/model";
+import type { CatalogClient } from "../../src/modules/jobs/ports";
+import { suggestJobSearch } from "../../src/modules/jobs/search-recovery";
+
+const page = (data: PublishedJob[] = []) => ({
+  data,
+  nextCursor: null,
+  revision: 1,
+  recipe: "lexical-v1" as const,
+  appliedFilters: {},
+  counts: {},
+});
+const signal = new AbortController().signal;
+const checkedAt = new Date(Date.now() - 60_000).toISOString();
+const preview = (sourceFields = {}) =>
+  ({
+    expiresAt: null,
+    sources: [{ isDemo: false, freshness: "current", lastValidatedAt: checkedAt, ...sourceFields }],
+  }) as PublishedJob;
+
+it("retains disclosure filters when wider search only finds verified roles", async () => {
+  const query = querySchema.parse({
+    q: "test search",
+    location: "test city",
+    salaryDisclosure: "stated",
+    workAuthorizationDisclosure: "stated",
+    cursor: "discard-me",
+  });
+  const eligible = preview();
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(
+      page([
+        preview({ isDemo: true }),
+        preview({ employerCheck: { status: "not-listed", checkedAt } }),
+        eligible,
+      ]),
+    );
+  const suggestion = await suggestJobSearch({ list }, query, signal);
+  expect(suggestion).toEqual({
+    kind: "recent",
+    query: querySchema.parse({
+      sort: "newest",
+      freshness: "recent-validation",
+      salaryDisclosure: "stated",
+      workAuthorizationDisclosure: "stated",
+      limit: 6,
+    }),
+    jobs: [eligible],
+  });
+  expect(list.mock.calls.every(([adjusted]) => adjusted.cursor === undefined)).toBe(true);
+  expect(query.location).toBe("test city");
+});
+
+it("keeps the highest-priority successful single change without broadening other filters", async () => {
+  const first = preview();
+  const second = preview();
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValueOnce(page([first]))
+    .mockResolvedValueOnce(page([second]));
+  const query = querySchema.parse({ level: "Mid", q: "engineer" });
+  const suggestion = await suggestJobSearch({ list }, query, signal);
+  expect(suggestion).toMatchObject({
+    kind: "relaxed",
+    filter: "level",
+    query: { q: "engineer", level: undefined },
+    jobs: [first],
+  });
+  expect(list).toHaveBeenCalledTimes(2);
+});

@@ -75,4 +75,16 @@ export const publicRole = {
   "Job source reports": "求人掲載元への報告",
   "You reached the daily job report limit. Try again later.":
     "求人報告の1日の上限に達しました。時間をおいて再度お試しください。",
+  "Remove the experience level filter": "職位レベルの条件を外す",
+  "Remove the keyword filter": "キーワード条件を外す",
+  "Remove the career path filter": "職種カテゴリーの条件を外す",
+  "Remove the track filter": "職務分野の条件を外す",
+  "Remove the location filter": "勤務地の条件を外す",
+  "Remove the workplace filter": "勤務形態の条件を外す",
+  "Other published roles": "ほかの公開求人",
+  "Recently verified roles across the catalog": "最近確認済みの公開求人",
+  "These roles may differ from your original location, workplace or level.":
+    "勤務地、勤務形態、職位レベルが元の検索条件と異なる場合があります。",
+  "Search with this change": "条件を変更して検索",
+  "Browse verified roles": "確認済み求人を見る",
 };

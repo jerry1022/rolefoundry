@@ -1,4 +1,5 @@
 "use client";
+import { SearchRecovery } from "./search-recovery";
 import { ReportSource } from "./report-source";
 import type { SourceReportClient } from "@/modules/jobs/source-reports";
 import { EmployerCheckStatus } from "./employer-check-status";
@@ -306,6 +307,7 @@ export function PublicRoleUnavailable() {
       <Link className="button primary" href="/jobs/">
         {t("Browse roles")}
       </Link>
+      {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && <SearchRecovery />}
     </section>
   );
 }

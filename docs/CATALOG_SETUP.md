@@ -53,6 +53,16 @@ options filter for disclosure and leave the employer's wording visible on each c
 explicit restriction satisfies the disclosure filter. Both options are shareable and carry
 over to Job Radar.
 
+## Search recovery
+
+An empty catalog search can suggest a single filter to remove and show up to three public
+examples. The original search stays in place until the visitor chooses the suggestion.
+Salary and work authorization disclosure filters carry over. If no single adjustment
+produces an example, the catalog can show recently verified roles across the catalog and
+labels the broader scope. The unavailable public role page can also offer this verified
+list. Its status and robots metadata stay intact, and the suggestions use only current
+public catalog data.
+
 ## Job source reports
 
 A signed-in member can use **Report a problem with this source** on a real public role. The

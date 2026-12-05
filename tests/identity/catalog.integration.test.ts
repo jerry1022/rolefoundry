@@ -127,6 +127,95 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("offers a verified search adjustment and recovers unavailable role links without private reads", async () => {
+    const title = "Search recovery evaluation engineer";
+    const role = await published(
+      {
+        title,
+        location: "Taipei",
+        salary: { min: 70000, max: null, currency: "USD", interval: "year" },
+        conditions: {
+          ...baseJob.conditions,
+          workAuthorization: "Employer states sponsorship is available.",
+        },
+      },
+      await source(publicationFields, false),
+    );
+    const unchecked = await published({
+      title: "Search recovery evaluation engineer demo",
+    });
+    const hidden = await draft({ title: "Private search recovery evaluation engineer draft" });
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now(),freshness='current' where job_id=$1",
+      [role.id],
+    );
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const privateReads: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (/^\/api\/v1\/(?:identity|evidence|profile|outcomes|bookmarks)\b/.test(path))
+          privateReads.push(path);
+      });
+      const query = new URLSearchParams({
+        q: `${prefix} search recovery evaluation engineer`,
+        location: "Unmatched local test city",
+        freshness: "recent-validation",
+        salaryDisclosure: "stated",
+        workAuthorizationDisclosure: "stated",
+      });
+      await page.goto(`${stack.origin}/jobs/?${query}`);
+      await webExpect(
+        page.getByRole("heading", { name: "No published roles match these filters" }),
+      ).toBeVisible();
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Remove the location filter" }),
+      ).toBeVisible();
+      await webExpect(recovery.getByRole("link", { name: title, exact: true })).toHaveAttribute(
+        "href",
+        `/roles/${role.id}/`,
+      );
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue(
+        query.get("location")!,
+      );
+      expect(new URL(page.url()).searchParams.get("location")).toBe(query.get("location"));
+      await recovery.getByRole("link", { name: "Search with this change" }).click();
+      await webExpect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
+      expect(new URL(page.url()).searchParams.get("location")).toBeNull();
+      for (const field of ["q", "freshness", "salaryDisclosure", "workAuthorizationDisclosure"])
+        expect(new URL(page.url()).searchParams.get(field)).toBe(query.get(field));
+      await page.goBack();
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue(
+        query.get("location")!,
+      );
+
+      privateReads.length = 0;
+      const unavailable = `${stack.origin}/roles/${hidden.id}/`;
+      const bot = await fetch(unavailable, { headers: { "User-Agent": "Googlebot" } });
+      expect(bot.status).toBe(404);
+      await page.goto(unavailable);
+      await webExpect(
+        page.getByRole("heading", { name: "This public role is unavailable." }),
+      ).toBeVisible();
+      await webExpect(recovery.getByRole("link", { name: title, exact: true })).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${unchecked.id}/"]`)).toHaveCount(0);
+      await webExpect(page.getByText(hidden.job.title, { exact: true })).toHaveCount(0);
+      await webExpect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
+        "content",
+        /noindex/,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      expect(privateReads).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("accepts member source reports privately and lets administrators review a bounded batch", async () => {
     const job = await published(
       { title: "Candidate source report example" },

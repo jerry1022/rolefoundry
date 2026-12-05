@@ -1,0 +1,78 @@
+import { querySchema, type JobQuery, type PublishedJob } from "./model";
+import type { CatalogClient } from "./ports";
+import { hasRecentSourceValidation } from "./source-checks";
+
+const relaxedFilters = ["level", "q", "specialization", "track", "location", "workplace"] as const;
+type RelaxedFilter = (typeof relaxedFilters)[number];
+
+export function widerJobSearch(query?: JobQuery) {
+  return querySchema.parse({
+    sort: "newest",
+    freshness: "recent-validation",
+    salaryDisclosure: query?.salaryDisclosure,
+    workAuthorizationDisclosure: query?.workAuthorizationDisclosure,
+    limit: 6,
+  });
+}
+
+export type JobSearchSuggestion =
+  | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "recent"; query: JobQuery; jobs: PublishedJob[] };
+
+export async function suggestJobSearch(
+  catalog: Pick<CatalogClient, "list">,
+  query: JobQuery | undefined,
+  signal: AbortSignal,
+): Promise<JobSearchSuggestion | null> {
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
+  const preview = async (candidate: JobQuery) => {
+    try {
+      const page = await catalog.list(candidate, deadline);
+      const now = Date.now();
+      return page.data
+        .filter(
+          (job) =>
+            (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
+            (candidate.freshness
+              ? hasRecentSourceValidation(job.sources, now)
+              : job.sources.some(
+                  (source) =>
+                    !source.isDemo &&
+                    source.freshness === "current" &&
+                    source.employerCheck?.status !== "not-listed",
+                )),
+        )
+        .slice(0, 3);
+    } catch {
+      return [];
+    }
+  };
+
+  if (query) {
+    const filters = relaxedFilters.filter((field) => Boolean(query[field]));
+    for (let start = 0; start < filters.length && !deadline.aborted; start += 3) {
+      const suggestions = await Promise.all(
+        filters.slice(start, start + 3).map(async (filter) => {
+          const adjusted = querySchema.parse({
+            ...query,
+            [filter]: undefined,
+            cursor: undefined,
+            limit: 6,
+          });
+          return {
+            kind: "relaxed" as const,
+            filter,
+            query: adjusted,
+            jobs: await preview(adjusted),
+          };
+        }),
+      );
+      const useful = suggestions.find((candidate) => candidate.jobs.length > 0);
+      if (useful && !signal.aborted) return useful;
+    }
+  }
+  if (deadline.aborted) return null;
+  const adjusted = widerJobSearch(query);
+  const jobs = await preview(adjusted);
+  return jobs.length && !signal.aborted ? { kind: "recent", query: adjusted, jobs } : null;
+}
