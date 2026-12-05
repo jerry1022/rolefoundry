@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Practice this requirement": "この要件に沿って練習する",
   "Unable to save this role. Try again.": "この求人を保存できませんでした。再試行してください。",
   "View original opening": "元の求人を見る",
   "Full role details and sources": "求人の詳細と情報源",

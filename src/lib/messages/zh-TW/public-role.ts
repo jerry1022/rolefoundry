@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Practice this requirement": "練習這項要求",
   "Unable to save this role. Try again.": "無法儲存這個職缺，請重試。",
   "View original opening": "查看原始職缺",
   "Full role details and sources": "完整職缺與來源",

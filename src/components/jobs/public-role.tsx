@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Copy, Compass } from "lucide-react";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
@@ -23,6 +23,7 @@ export function PublicRolePage({
     text = localizedJobText(job, locale);
   const [notice, setNotice] = useState(""),
     [manualCopy, setManualCopy] = useState(false);
+  const requirementLabel = useId();
   const copyField = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false),
@@ -46,6 +47,8 @@ export function PublicRolePage({
       setSaving(false);
     }
   }
+  const hasPublicSource = job.sources.some((source) => !source.isDemo);
+  const practiceUrl = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/?job=${job.id}`;
   const primarySource =
     job.sources.find((s) => !s.isDemo && s.freshness === "current") ??
     job.sources.find((s) => !s.isDemo) ??
@@ -108,11 +111,8 @@ export function PublicRolePage({
         <Link className="button secondary" prefetch={false} href={`/prepare/?job=${job.id}`}>
           {t("Prepare for this role")}
         </Link>
-        {job.sources.some((source) => !source.isDemo) && (
-          <a
-            className="button secondary"
-            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/?job=${job.id}`}
-          >
+        {hasPublicSource && (
+          <a className="button secondary" href={practiceUrl}>
             {t("Practice for this role")}
           </a>
         )}
@@ -172,7 +172,9 @@ export function PublicRolePage({
             {job.requirements.map((r, i) => (
               <div className="public-role-requirement" key={i}>
                 <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
-                <p lang="en">{r.text}</p>
+                <p id={`${requirementLabel}-${i}`} lang="en">
+                  {r.text}
+                </p>
                 <div className="tags">
                   {r.skills.map((skill) => (
                     <span className="skill-tag" key={skill}>
@@ -183,6 +185,15 @@ export function PublicRolePage({
                     </span>
                   ))}
                 </div>
+                {hasPublicSource && (
+                  <a
+                    className="text-link public-role-practice"
+                    aria-describedby={`${requirementLabel}-${i}`}
+                    href={`${practiceUrl}&version=${job.versionId}&requirement=${i}`}
+                  >
+                    {t("Practice this requirement")}
+                  </a>
+                )}
               </div>
             ))}
           </section>

@@ -1,5 +1,7 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "This requirement link could not be matched. Use the current role and choose a requirement to practice.":
+    "無法比對連結中的要求。你可以使用目前的職缺版本，再選擇要練習的要求。",
   "Opens in a new tab": "在新分頁開啟",
   "Learn for this requirement": "針對這項要求補強",
   "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":

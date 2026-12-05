@@ -611,8 +611,20 @@ it("anchors guest rehearsal to an explicitly chosen public requirement and expor
     await webExpect(
       page.getByRole("link", { name: "Practice for this role", exact: true }),
     ).toHaveAttribute("href", `/warmup/?job=${role}`);
-    await page.getByRole("link", { name: "Practice for this role", exact: true }).click();
-    await webExpect(page).toHaveURL(`${stack.origin}/warmup/?job=${role}`);
+    const requirementLink = page
+      .locator(".public-role-requirement")
+      .filter({
+        hasText: "Authored Python requirement with failure analysis",
+      })
+      .getByRole("link", { name: "Practice this requirement", exact: true });
+    await webExpect(requirementLink).toHaveAttribute(
+      "href",
+      new RegExp(`^/warmup/\\?job=${role}&version=[0-9a-f-]{36}&requirement=0$`),
+    );
+    await requirementLink.click();
+    await webExpect(page.locator(".warmup-role-offer")).toContainText(
+      "Authored Python requirement with failure analysis",
+    );
     await webExpect(
       page.getByRole("button", { name: "Use this role for practice", exact: true }),
     ).toBeVisible();
@@ -624,7 +636,9 @@ it("anchors guest rehearsal to an explicitly chosen public requirement and expor
     await webExpect(page.getByLabel("Your own actions and reasoning", { exact: true })).toHaveValue(
       "My own evaluation example stays local.",
     );
-    await page.getByLabel("Focus on one published requirement", { exact: true }).selectOption("0");
+    await webExpect(
+      page.getByLabel("Focus on one published requirement", { exact: true }),
+    ).toHaveValue("0");
     await webExpect(page.locator(".warmup-role-requirement")).toHaveText(
       "Authored Python requirement with failure analysis",
     );

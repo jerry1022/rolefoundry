@@ -1,5 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "This requirement link could not be matched. Use the current role and choose a requirement to practice.":
+    "リンク先の要件を特定できませんでした。現在の求人情報から練習する要件を選べます。",
   "Opens in a new tab": "新しいタブで開きます",
   "Learn for this requirement": "この要件に向けて学ぶ",
   "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":

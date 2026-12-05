@@ -9,7 +9,10 @@ import { WarmupResources } from "./warmup-resources";
 
 const catalog = createCatalogClient();
 type Offer =
-  null | { status: "loading" } | { status: "error" } | { status: "ready"; job: PublishedJob };
+  | null
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; job: PublishedJob; focus: number | null; focusUnavailable: boolean };
 export type WarmupRole = { job: PublishedJob; focus: number | null };
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
 
@@ -30,18 +33,39 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
       onChange({ status: "error" });
       return;
     }
+    const version = params.get("version");
+    const requirement = params.get("requirement");
+    const focusRequested = params.has("version") || params.has("requirement");
+    const index =
+      params.getAll("version").length === 1 &&
+      params.getAll("requirement").length === 1 &&
+      requirement !== null &&
+      /^(?:0|[1-9][0-9]{0,2})$/.test(requirement)
+        ? Number(requirement)
+        : null;
     let cancelled = false;
     onChange({ status: "loading" });
     void catalog
       .find(id.data)
       .then((job) => {
-        if (!cancelled)
-          onChange(
-            job.id.toLowerCase() === id.data.toLowerCase() &&
-              job.sources.some((source) => !source.isDemo)
-              ? { status: "ready", job }
-              : { status: "error" },
-          );
+        if (cancelled) return;
+        if (
+          job.id.toLowerCase() !== id.data.toLowerCase() ||
+          !job.sources.some((source) => !source.isDemo)
+        ) {
+          onChange({ status: "error" });
+          return;
+        }
+        const focus =
+          version === job.versionId && index !== null && index < job.requirements.length
+            ? index
+            : null;
+        onChange({
+          status: "ready",
+          job,
+          focus,
+          focusUnavailable: focusRequested && focus === null,
+        });
       })
       .catch(() => {
         if (!cancelled) onChange({ status: "error" });
@@ -88,11 +112,23 @@ export function WarmupRoleContext({
               "Using a role keeps your current answers. Review their relevance when changing the role or requirement.",
             )}
           </p>
+          {offer.focus !== null && (
+            <p className="warmup-role-requirement" lang="en">
+              {offer.job.requirements[offer.focus].text}
+            </p>
+          )}
+          {offer.focusUnavailable && (
+            <p className="notice">
+              {t(
+                "This requirement link could not be matched. Use the current role and choose a requirement to practice.",
+              )}
+            </p>
+          )}
           <div className="button-row">
             <button
               className="button secondary"
               onClick={() => {
-                onChange({ job: offer.job, focus: null });
+                onChange({ job: offer.job, focus: offer.focus });
                 setOffer(null);
               }}
             >

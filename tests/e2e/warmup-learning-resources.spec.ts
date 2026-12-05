@@ -58,7 +58,7 @@ const job = publishedJobSchema.parse({
     },
   ],
 });
-async function setup(context: BrowserContext, page: Page) {
+async function setup(context: BrowserContext, page: Page, query = "") {
   const requests: { method: string; path: string; body: string | null }[] = [];
   await context.route("**/api/v1/**", async (route) => {
     const request = route.request(),
@@ -93,7 +93,7 @@ async function setup(context: BrowserContext, page: Page) {
         json: { error: { code: "RF_UNAUTHORIZED", message: "Sign in to continue." } },
       });
   });
-  await page.goto(`/warmup/?job=${id}`);
+  await page.goto(`/warmup/?job=${id}${query}`);
   await expect(
     page.getByRole("button", { name: "Use this role for practice", exact: true }),
   ).toBeVisible();
@@ -219,5 +219,27 @@ test("keeps localized topic labels and resource actions accessible in six mobile
     }
   }
   await resources(page).screenshot({ path: testInfo.outputPath("warmup-learning-ja-mobile.png") });
+  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
+});
+
+test("ignores an old role version even if its requirement index still exists", async ({
+  context,
+  page,
+}) => {
+  const requests = await setup(
+    context,
+    page,
+    "&version=00000000-0000-4000-8000-0000000000b1&requirement=0",
+  );
+  await expect(page.locator(".warmup-role-offer")).toContainText(
+    "This requirement link could not be matched.",
+  );
+  await page.locator("#warmup-action").fill("Keep my current answer.");
+  await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+  await expect(page.getByLabel("Focus on one published requirement", { exact: true })).toHaveValue(
+    "",
+  );
+  await expect(resources(page)).toHaveCount(0);
+  await expect(page.locator("#warmup-action")).toHaveValue("Keep my current answer.");
   expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
 });
