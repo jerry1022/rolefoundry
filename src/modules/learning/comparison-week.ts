@@ -9,8 +9,30 @@ export type ComparisonStudyTopic = {
   label: string;
   practiceHref: string;
   course?: LearningCourse;
+  courses?: readonly LearningCourse[];
   courseTopic?: string;
+  coverage?: { required: number; total: number };
 };
+
+function studyCourse(
+  topic: ComparisonStudyTopic,
+  studied: ReadonlySet<string>,
+  studyBudget: number,
+) {
+  const courses = topic.courses ?? (topic.course ? [topic.course] : []);
+  function rank(course: LearningCourse) {
+    const duration = course.officialMinutes ?? course.editorialMinutes ?? Infinity;
+    const chapter = matchingCourseLesson(course.url, topic.skill);
+    const minutes = chapter ? courseLessons[chapter].minutes : Infinity;
+    return minutes <= studyBudget ? minutes : duration;
+  }
+  return courses
+    .filter((course) => !studied.has(course.id))
+    .reduce<LearningCourse | undefined>(
+      (best, course) => (!best || rank(course) < rank(best) ? course : best),
+      undefined,
+    );
+}
 
 /** Follow the role coverage order. Keep a half-session for hands-on work. */
 export function planComparisonWeek(
@@ -22,9 +44,9 @@ export function planComparisonWeek(
   const studied = new Set<string>();
   return selected.map((topic, i) => {
     const minutes = perTopic + Number(i < budget % selected.length);
-    const course = topic.course && !studied.has(topic.course.id) ? topic.course : undefined;
-    const duration = course?.officialMinutes ?? course?.editorialMinutes;
     const studyBudget = Math.floor(minutes / 2);
+    const course = studyCourse(topic, studied, studyBudget);
+    const duration = course?.officialMinutes ?? course?.editorialMinutes;
     const chapter = course && matchingCourseLesson(course.url, topic.skill);
     const lesson =
       chapter && courseLessons[chapter].minutes <= studyBudget ? courseLessons[chapter] : undefined;

@@ -2201,7 +2201,7 @@ it("prioritizes courses for skills shared by compared roles without a private se
       section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
     ).toHaveAttribute("href", matching.draft.url);
     await webExpect(
-      section.getByText("Compare retrieved passages for a shared question."),
+      topics.nth(0).getByText("Compare retrieved passages for a shared question."),
     ).toBeVisible();
     const practice = topics.nth(0).getByRole("link", { name: "Practice this requirement" });
     const href = new URL((await practice.getAttribute("href"))!, stack.origin);
@@ -2217,6 +2217,9 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await webExpect(week.locator(".comparison-week-steps > li")).toHaveCount(1);
     await webExpect(week).toContainText("Study a section · 15 min");
     await webExpect(week).toContainText("Hands-on practice · 15 min");
+    await webExpect(week).toContainText("Required by 3 of 3 available roles");
+    await webExpect(week).toContainText("Keep the best passage and the reason you chose it.");
+    await webExpect(week).toContainText("Interview rehearsal question");
     const exerciseHref = new URL(
       (await week.getByRole("link", { name: "Practice this requirement" }).getAttribute("href"))!,
       stack.origin,
@@ -2232,6 +2235,8 @@ it("prioritizes courses for skills shared by compared roles without a private se
     expect(contents).toContain(matching.draft.url);
     expect(contents).toContain(exerciseHref.href);
     expect(contents).toContain("Compare retrieved passages for a shared question.");
+    expect(contents).toContain("Keep the best passage and the reason you chose it.");
+    expect(contents).toMatch(/How did you use .*what did you measure/);
     expect(
       requests.every(
         ({ path, skill, method }) =>

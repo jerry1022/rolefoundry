@@ -102,3 +102,29 @@ it("leaves time to practice Python and SQL after the verified lessons", () => {
     },
   ]);
 });
+
+it("chooses a fitting verified lesson over a shorter whole course", () => {
+  const chapterCourse = {
+    ...longCourse,
+    id: "python-foundation",
+    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+    officialMinutes: 690,
+  };
+  const plan = planComparisonWeek(
+    [
+      {
+        ...topics[1],
+        courses: [shortCourse, chapterCourse],
+        coverage: { required: 3, total: 3 },
+      },
+    ],
+    30,
+  );
+  expect(plan[0]).toMatchObject({
+    course: chapterCourse,
+    coverage: { required: 3, total: 3 },
+    studyMinutes: 5,
+    practiceMinutes: 25,
+    practiceHref: "/python?course=python-foundation&courseVersion=shared-published&skill=python",
+  });
+});

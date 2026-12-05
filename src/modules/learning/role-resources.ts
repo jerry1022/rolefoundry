@@ -162,6 +162,7 @@ export async function roleCourses(
   courses: Pick<CourseCatalog, "list">,
   skill: string,
   signal: AbortSignal,
+  limit = 2,
 ) {
   const resources = new Map<string, LearningCourse>();
   let cursor: string | undefined;
@@ -171,7 +172,7 @@ export async function roleCourses(
     for (const course of page.data) {
       if (course.skills.includes(skill) && isReviewedDeepLearningCourse(course))
         resources.set(course.id, course);
-      if (resources.size === 2) return [...resources.values()];
+      if (resources.size === limit) return [...resources.values()];
     }
     if (!page.nextCursor) break;
     cursor = page.nextCursor;
@@ -183,11 +184,12 @@ export async function loadRoleCourses(
   catalog: Pick<CourseCatalog, "list">,
   topics: readonly { skill: string }[],
   signal: AbortSignal,
+  limit = 2,
 ) {
   return Promise.all(
     topics.map(async ({ skill }) => {
       try {
-        return { skill, courses: await roleCourses(catalog, skill, signal), failed: false };
+        return { skill, courses: await roleCourses(catalog, skill, signal, limit), failed: false };
       } catch {
         return { skill, courses: [], failed: true };
       }

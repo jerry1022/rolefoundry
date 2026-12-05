@@ -26,7 +26,6 @@ export function WeeklyStudyPlan({
   const { t, locale } = useI18n();
   const id = useId();
   const [budget, setBudget] = useState<ComparisonWeekBudget>(60);
-  const plan = planComparisonWeek(topics, budget);
   const takeaway = t(
     "Save one example, its test result and a trade-off you can explain in an interview.",
   );
@@ -36,6 +35,20 @@ export function WeeklyStudyPlan({
       ? t("Study a section · {minutes} min", { minutes })
       : t("Study the course · {minutes} min", { minutes });
   const practiceLabel = (minutes: number) => t("Hands-on practice · {minutes} min", { minutes });
+  const coverageLabel = (coverage: NonNullable<ComparisonStudyTopic["coverage"]>) =>
+    t("Required by {count} of {total} available roles", {
+      count: coverage.required,
+      total: coverage.total,
+    });
+  const rehearsalQuestion = (skill: string) =>
+    t("How did you use {skill}, what did you measure, and what would you change next?", {
+      skill,
+    });
+  const plan = planComparisonWeek(topics, budget).map((step) => ({
+    ...step,
+    exercise: step.course ? localizedCourseText(step.course, locale) : null,
+    question: step.coverage ? rehearsalQuestion(step.label) : null,
+  }));
 
   function download() {
     const lines = [
@@ -44,16 +57,29 @@ export function WeeklyStudyPlan({
       timeLabel(budget),
       "",
       ...plan.flatMap(
-        ({ label, course, lesson, studyMinutes, partialCourse, practiceMinutes, practiceHref }) => [
+        ({
           label,
-          ...(course
+          course,
+          lesson,
+          studyMinutes,
+          partialCourse,
+          practiceMinutes,
+          practiceHref,
+          coverage,
+          exercise,
+          question,
+        }) => [
+          label,
+          ...(coverage ? [coverageLabel(coverage)] : []),
+          ...(course && exercise
             ? [
                 lesson
                   ? `${timeLabel(studyMinutes)} · ${lesson.title}`
                   : studyLabel(partialCourse, studyMinutes),
                 course.title,
                 course.url,
-                localizedCourseText(course, locale).practicePrompt,
+                exercise.practicePrompt,
+                ...(coverage ? [t("Completion criteria"), exercise.completionCriteria] : []),
               ]
             : []),
           practiceLabel(practiceMinutes),
@@ -62,6 +88,7 @@ export function WeeklyStudyPlan({
             window.location.origin,
           ).href,
           takeaway,
+          ...(question ? [t("Interview rehearsal question"), question] : []),
           "",
         ],
       ),
@@ -118,9 +145,13 @@ export function WeeklyStudyPlan({
             partialCourse,
             practiceMinutes,
             practiceHref,
+            coverage,
+            exercise,
+            question,
           }) => (
             <li key={`${skill}:${practiceHref}`}>
               <h2>{label}</h2>
+              {coverage && <p className="muted">{coverageLabel(coverage)}</p>}
               {course && (
                 <p>
                   {lesson ? (
@@ -149,6 +180,23 @@ export function WeeklyStudyPlan({
                   {t("Practice this requirement")}
                 </Link>
               </p>
+              {coverage && exercise && (
+                <>
+                  <p>
+                    <strong>{t("Practice prompt")}</strong>{" "}
+                    <span lang={exercise.lang}>{exercise.practicePrompt}</span>
+                  </p>
+                  <p>
+                    <strong>{t("Completion criteria")}</strong>{" "}
+                    <span lang={exercise.lang}>{exercise.completionCriteria}</span>
+                  </p>
+                </>
+              )}
+              {question && (
+                <p>
+                  <strong>{t("Interview rehearsal question")}</strong> {question}
+                </p>
+              )}
             </li>
           ),
         )}
