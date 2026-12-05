@@ -1470,10 +1470,16 @@ it("opens the private external tracker from empty searches and preserves that de
     const writes: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
-      if (request.method() !== "GET" && path.startsWith("/api/v1/applications")) writes.push(path);
+      if (
+        request.method() !== "GET" &&
+        !request.redirectedFrom() &&
+        path.startsWith("/api/v1/applications")
+      )
+        writes.push(path);
     });
     const noMatch = `authored-no-matching-jobs-${id()}`;
-    await page.goto(`${stack.origin}/jobs/?q=${noMatch}`);
+    const searchUrl = `${stack.origin}/jobs/?${new URLSearchParams({ q: noMatch, location: "東京" })}`;
+    await page.goto(searchUrl);
     await webExpect(
       page.getByRole("heading", { name: "No published roles match these filters" }),
     ).toBeVisible();
@@ -1481,10 +1487,12 @@ it("opens the private external tracker from empty searches and preserves that de
       name: "Track a role from elsewhere",
       exact: true,
     });
-    await webExpect(addExternal).toHaveAttribute("href", "/applications/?add=external");
+    const trackerHref = `/applications/?${new URLSearchParams({ add: "external", from: "job-search", q: noMatch, location: "東京" })}`;
+    const signInHref = `/account/?${new URLSearchParams({ returnExternalRole: "1", from: "job-search", q: noMatch, location: "東京" })}`;
+    await webExpect(addExternal).toHaveAttribute("href", trackerHref);
     await addExternal.click();
     const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
-    await webExpect(signIn).toHaveAttribute("href", "/account/?returnExternalRole=1");
+    await webExpect(signIn).toHaveAttribute("href", signInHref);
     await signIn.click();
     await webExpect(
       page.getByText("Sign in to continue adding an external role to your private tracker.", {
@@ -1501,7 +1509,30 @@ it("opens the private external tracker from empty searches and preserves that de
     await webExpect(
       page.getByRole("textbox", { name: "External company", exact: true }),
     ).toHaveValue("");
-    await webExpect(page).toHaveURL(`${stack.origin}/applications/?add=external`);
+    await webExpect(page).toHaveURL(stack.origin + trackerHref);
+    expect(writes).toEqual([]);
+    const back = page.getByRole("link", { name: "Back to this job search", exact: true });
+    await webExpect(back).toHaveAttribute(
+      "href",
+      new URL(searchUrl).pathname + new URL(searchUrl).search,
+    );
+    await title.fill("Authored regional board role");
+    await page
+      .getByRole("textbox", { name: "External company", exact: true })
+      .fill("Authored employer");
+    const stayed = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayed, back.click()]);
+    await webExpect(title).toHaveValue("Authored regional board role");
+    await page.getByRole("button", { name: "Save private external role", exact: true }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Selected application record" }),
+    ).toContainText("Authored regional board role");
+    await webExpect(title).toHaveValue("");
+    await page.reload();
+    await webExpect(back).toBeVisible();
+    await back.click();
+    await webExpect(page).toHaveURL(searchUrl);
+    await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("東京");
 
     await page.goto(`${stack.origin}/radar/`);
     await page.getByRole("textbox", { name: "Search jobs", exact: true }).fill(noMatch);
@@ -1510,7 +1541,7 @@ it("opens the private external tracker from empty searches and preserves that de
     const leave = page.waitForEvent("dialog").then((dialog) => dialog.accept());
     await Promise.all([leave, addExternal.click()]);
     await webExpect(title).toBeFocused();
-    expect(writes).toEqual([]);
+    expect(writes).toHaveLength(1);
   } finally {
     await visitor.close();
     await signed.close();

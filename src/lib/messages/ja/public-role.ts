@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Back to this job search": "この求人検索に戻る",
   "Job boards covering Taiwan": "台湾の求人サイト",
   "Job boards covering Japan": "日本の求人サイト",
   "Check the listing for location, language and application requirements.":
