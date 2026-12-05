@@ -887,9 +887,11 @@ export function InterviewWorkspace() {
               </ul>
               <h3>{t("Your next two weeks")}</h3>
               <p>
-                {t(
-                  "Practice time includes resource exploration, not a promise to complete an entire course.",
-                )}
+                {report.plan.some((item) => item.studyMinutes)
+                  ? t("Study and hands-on practice both count toward your weekly budget.")
+                  : t(
+                      "Practice time includes resource exploration, not a promise to complete an entire course.",
+                    )}
               </p>
               <p className="muted">
                 {t(
@@ -900,6 +902,7 @@ export function InterviewWorkspace() {
                 <InterviewPracticeTask
                   key={`${session.id}:${i}:${session.revision}`}
                   item={item}
+                  course={report.courses.find((course) => course.id === item.courseId)}
                   progress={session.practice[String(i)]}
                   busy={busy}
                   onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
@@ -913,8 +916,22 @@ export function InterviewWorkspace() {
                       {course.title}
                     </a>
                     <p>
-                      {course.skill} · {course.language ?? t("Language unknown")}
+                      {t("Supports your {skill} practice", { skill: course.skill })} ·{" "}
+                      {course.language ?? t("Language unknown")}
+                      {course.fit && <> · {t(course.fit.difficulty)}</>}
                     </p>
+                    {course.fit && (
+                      <p className="muted">
+                        {course.minutes === null
+                          ? t("Full course duration unknown")
+                          : t(
+                              course.fit.durationBasis === "official"
+                                ? msg("Full course: {minutes} minutes")
+                                : msg("Estimated full course: {minutes} minutes"),
+                              { minutes: course.minutes },
+                            )}
+                      </p>
+                    )}
                     <small>
                       {t(
                         "Course availability, teaching language and pricing are controlled by the provider.",

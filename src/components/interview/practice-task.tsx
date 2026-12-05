@@ -8,11 +8,13 @@ import {
 } from "@/modules/interview/model";
 export function InterviewPracticeTask({
   item,
+  course,
   progress,
   busy,
   onSave,
 }: {
   item: InterviewReport["plan"][number];
+  course?: InterviewReport["courses"][number];
   progress: InterviewSession["practice"][string] | undefined;
   busy: boolean;
   onSave: (evidenceUrl: string, reviewed: boolean) => void;
@@ -27,6 +29,17 @@ export function InterviewPracticeTask({
         {t("Week {number}", { number: item.week })} ·{" "}
         {t("{minutes} minutes", { minutes: item.minutes })}
       </span>
+      {item.studyMinutes && course && (
+        <p className="muted">
+          {t("Study {study} min · Practice {practice} min", {
+            study: item.studyMinutes,
+            practice: item.minutes - item.studyMinutes,
+          })}{" "}
+          <a href={course.url} target="_blank" rel="noreferrer">
+            {course.title}
+          </a>
+        </p>
+      )}
       <p>{item.practice}</p>
       <label>
         {t("Private evidence link (optional)")}

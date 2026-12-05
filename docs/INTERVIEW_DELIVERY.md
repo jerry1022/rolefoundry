@@ -8,6 +8,12 @@ Work branch: `feat/ai-interview`. This is an implementation in progress, not a r
 - Engineering question prompts and optional fixed follow-ups in English, Traditional Chinese, and Japanese. Follow-ups are predefined; adaptive AI follow-ups are not implemented.
 - Gateway report purpose, independent consent and quota, exact answer quote checks, original practice tasks, and two-week time allocations. No numerical ability score is assigned.
 - Recommendations restricted to available, non-demo, published DeepLearning.AI catalog resources. An empty catalog produces an explicit missing-resource state.
+- Match each practice task to the competency in its saved question. Rank reviewed courses by
+  target interview level and time available across the two-week plan. Reserve at least half of
+  each task's time for hands-on practice. A selected course may receive a partial allocation.
+  Course totals use the official duration when present, followed by a reviewed editorial estimate.
+  Unknown course totals stay unknown. Study allocations and the reviewed course links appear in
+  the browser and TXT export. Existing saved reports remain readable.
 - Interview workspace, transcript/report view, retake link and history; shell command palette.
 - Browser voice drafts in English, Traditional Chinese and Japanese, explicit speech-service consent, editable transcript and manual insertion. Browser support varies; no audio is stored by RoleFoundry. Mocked-recognition Chromium test verifies consent, review, insertion and subsequent autosave.
 
