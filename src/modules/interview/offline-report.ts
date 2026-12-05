@@ -1,3 +1,9 @@
+import { lessonPractice, lessonPracticeCriteria } from "../../lib/course-lesson-practice";
+import {
+  courseDiscussionHref,
+  courseLessons,
+  matchingCourseLesson,
+} from "../learning/course-lessons";
 import type { InterviewSession } from "./model";
 import { minimizeText } from "../gateway/prompt";
 import { sessionQuestions } from "./questions";
@@ -60,6 +66,15 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
         }),
         `${course.title} · ${course.url}`,
       );
+      const lesson = item.lesson;
+      if (lesson && matchingCourseLesson(course.url, courseLessons[lesson].skill) === lesson)
+        lines.push(
+          `${t("Recommended lesson")} · ${courseLessons[lesson].title}`,
+          t("Practice prompt"),
+          t(lessonPractice[lesson]),
+          t("Completion criteria"),
+          t(lessonPracticeCriteria),
+        );
     }
     lines.push(item.practice, "");
   }
@@ -71,13 +86,16 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
       t("The course catalog could not be checked. Your practice tasks are still available."),
     );
 
-  for (const course of report.courses)
+  for (const course of report.courses) {
     lines.push(
       course.title,
       course.url,
       `${course.skill} · ${course.language ?? t("Language unknown")}`,
-      "",
     );
+    const discussion = courseDiscussionHref(course.url);
+    if (discussion) lines.push(t("DeepLearning.AI course Q&A"), discussion);
+    lines.push("");
+  }
   if (
     !report.courses.length &&
     (report.courseCoverage === "complete" || report.courseCoverage === undefined)
