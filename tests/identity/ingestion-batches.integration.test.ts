@@ -1224,8 +1224,9 @@ it("finds the latest new openings across batches and publishes through the exist
       .status,
   ).toBe(400);
   const tokyo = await list("&location=tokyo");
+  const originalPosting = data("queue-superseded").url;
   expect(tokyo.data).toMatchObject([
-    { id: currentId, blocking: false },
+    { id: currentId, blocking: false, sourceUrl: originalPosting },
     { blocking: true },
     { title: "Second Tokyo observation", blocking: false },
   ]);
@@ -1273,9 +1274,17 @@ it("finds the latest new openings across batches and publishes through the exist
       queue.getByRole("button", { name: "Clear skill filter for Python" }),
     ).toBeVisible();
     const row = queue.getByRole("listitem").filter({ hasText: "Current Tokyo observation" });
+    const sourceLink = row.getByRole("link", { name: /^Open original source/ });
+    await webExpect(sourceLink).toHaveAttribute("href", originalPosting);
+    await webExpect(sourceLink).toHaveAttribute("target", "_blank");
+    await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
     await row.getByRole("button", { name: "Review opening", exact: true }).click();
     const editor = queue.getByRole("region", { name: "Import record review", exact: true });
     await webExpect(editor).toBeVisible();
+    await webExpect(editor.getByRole("link", { name: /^Open original source/ })).toHaveAttribute(
+      "href",
+      originalPosting,
+    );
     await webExpect(
       editor.getByRole("heading", { name: "Review source record queue-superseded" }),
     ).toBeVisible();
@@ -1376,6 +1385,20 @@ it("finds the latest new openings across batches and publishes through the exist
       editor.getByRole("heading", { name: "Review source record queue-next-tokyo" }),
     ).toBeVisible();
     await webExpect(editor.getByLabel("Import decision reason")).toHaveValue("");
+    const nextId = tokyo.data.find((item) => item.title === "Second Tokyo observation")!.id;
+    await stack.sql.query(
+      "update public.sources set allowed_hosts = array['changed.test.invalid'] where id = $1",
+      [sourceId],
+    );
+    expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
+      { id: nextId, sourceUrl: null },
+    ]);
+    await page.goto(`${stack.origin}/admin/?review=${nextId}#publication-review`);
+    const changed = page.locator("#publication-review");
+    await webExpect(changed).toContainText(
+      "The original source link is unavailable under the current source settings.",
+    );
+    await webExpect(changed.getByRole("link", { name: /^Open original source/ })).toHaveCount(0);
   } finally {
     await page.context().close();
     await browser.close();

@@ -135,6 +135,8 @@ export const ingestionAdmin = {
   "Preview {version}": "預覽 {version}",
   "Source ID: {id}.": "來源 ID：{id}。",
   "Open original source": "開啟原始來源",
+  "The original source link is unavailable under the current source settings.":
+    "目前的來源設定不允許開啟這個原始連結。",
   "This source record is linked to a published role.": "這筆來源資料已連結至一個上架的職缺。",
   "This preview needs attention: {reasons}. Rebuild a current preview before publishing. Superseded rows can only be rejected.":
     "這份預覽需要注意：{reasons}。發布前請重建最新預覽；已被取代的資料列只能拒絕。",

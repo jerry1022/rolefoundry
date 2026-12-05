@@ -269,13 +269,26 @@ export function PendingOpeningQueue({
               </p>
               {item.blocking && <p>{t("Needs metadata correction")}</p>}
               {item.duplicate && <p>{t("Potential duplicate")}</p>}
-              <button
-                className="button secondary"
-                disabled={busy}
-                onClick={() => void perform(() => openReview(item.id))}
-              >
-                {t("Review opening")}
-              </button>
+              <div className="button-row">
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => void perform(() => openReview(item.id))}
+                >
+                  {t("Review opening")}
+                </button>
+                {item.sourceUrl && (
+                  <a
+                    href={item.sourceUrl}
+                    className="text-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Open original source")}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </a>
+                )}
+              </div>
             </li>
           ))}
         </ul>
