@@ -206,6 +206,7 @@ export const interview = {
   "Draft a portfolio reference": "建立作品連結草稿",
   "Retake starting with this skill": "從這項技能開始重練",
   "Recommended lesson": "推薦章節",
+  "DeepLearning.AI course Q&A": "DeepLearning.AI 課程問答",
   "Open official course outline": "查看官方課程大綱",
   "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.":
     "用同一批範例文件和六個問題比較兩種檢索設定，記錄引用的段落是否支持每個答案。",

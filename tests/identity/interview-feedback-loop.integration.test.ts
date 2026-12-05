@@ -520,6 +520,22 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(
       lesson.getByRole("link", { name: /^Open official course outline/ }),
     ).toHaveAttribute("href", report.courses[0].url);
+    const discussionUrl =
+      "https://community.deeplearning.ai/c/short-course-q-a/evaluating-ai-agents/504";
+    const discussionLink = lesson.getByRole("link", { name: /^DeepLearning.AI course Q&A/ });
+    await webExpect(discussionLink).toHaveAttribute("href", discussionUrl);
+    await webExpect(discussionLink).toHaveAttribute("rel", "noopener noreferrer");
+    await context.route(discussionUrl, (route) =>
+      route.fulfill({ body: "Official forum fixture" }),
+    );
+    const openedForum = page.waitForEvent("popup");
+    const outbound = context.waitForEvent("request", (request) => request.url() === discussionUrl);
+    await discussionLink.click();
+    const forum = await openedForum;
+    await webExpect(forum).toHaveURL(discussionUrl);
+    expect((await (await outbound).allHeaders()).referer).toBeUndefined();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
+    await forum.close();
     const exerciseLink = lesson.getByRole("link", { name: /^Practice with this course/ });
     await webExpect(exerciseLink).toHaveAttribute(
       "href",
