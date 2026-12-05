@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ImportFailure } from "../../model";
 import { plainTextToHtml } from "../html";
 import type { CrawlAdapter, CrawledPosting, CrawledSalary } from "../model";
-import { bounded, parseJson, salary, text, workplace } from "./shared";
+import { bounded, joinPostedLocations, parseJson, salary, text, workplace } from "./shared";
 
 /**
  * Ashby Posting API: GET https://api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true
@@ -20,6 +20,10 @@ const jobSchema = z.object({
   title: z.string(),
   jobUrl: z.string(),
   location: z.string().nullish(),
+  secondaryLocations: z
+    .array(z.object({ location: z.string().nullish() }).catch({}))
+    .nullish()
+    .catch(undefined),
   workplaceType: z.string().nullish(),
   isRemote: z.boolean().nullish(),
   isListed: z.boolean().nullish(),
@@ -60,7 +64,10 @@ export const ashbyAdapter: CrawlAdapter = {
         url: data.jobUrl.trim(),
         title,
         company: null,
-        location: text(data.location),
+        location: joinPostedLocations(
+          data.location,
+          data.secondaryLocations?.map((place) => place.location),
+        ),
         workplace: workplace(data.workplaceType) ?? (data.isRemote ? "Remote" : null),
         descriptionHtml: data.descriptionHtml || plainTextToHtml(data.descriptionPlain ?? ""),
         salary: pay

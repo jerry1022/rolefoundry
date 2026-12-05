@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ImportFailure } from "../../model";
 import { escapeHtml, plainTextToHtml } from "../html";
 import type { CrawlAdapter, CrawledPosting, CrawledSalary } from "../model";
-import { bounded, parseJson, salary, text, workplace } from "./shared";
+import { bounded, joinPostedLocations, parseJson, salary, text, workplace } from "./shared";
 
 /**
  * Lever Postings API: GET https://api.lever.co/v0/postings/{company}?mode=json
@@ -13,7 +13,11 @@ const postingSchema = z.object({
   text: z.string(),
   hostedUrl: z.string(),
   categories: z
-    .object({ location: z.string().nullish(), commitment: z.string().nullish() })
+    .object({
+      location: z.string().nullish(),
+      allLocations: z.array(z.unknown()).nullish().catch(undefined),
+      commitment: z.string().nullish(),
+    })
     .nullish(),
   workplaceType: z.string().nullish(),
   description: z.string().nullish(),
@@ -62,7 +66,10 @@ export const leverAdapter: CrawlAdapter = {
         url: data.hostedUrl.trim(),
         title,
         company: null,
-        location: text(data.categories?.location),
+        location: joinPostedLocations(
+          data.categories?.location,
+          data.categories?.allLocations ?? [],
+        ),
         workplace: workplace(data.workplaceType),
         descriptionHtml: description + lists + (data.additional ?? ""),
         salary: data.salaryRange

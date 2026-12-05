@@ -1047,7 +1047,7 @@ it("finds the latest new openings across batches and publishes through the exist
       ),
       data("queue-next-tokyo", {
         title: "Second Tokyo observation",
-        location: "Tokyo",
+        location: "Tokyo; Singapore；Singapore",
         requirements: [
           ...fields.requirements,
           { text: "SQL is required", priority: "mandatory", skills: ["SQL"] },
@@ -1085,6 +1085,7 @@ it("finds the latest new openings across batches and publishes through the exist
     locations: [
       { location: "Taipei", count: 21 },
       { location: "Tokyo", count: 3 },
+      { location: "Singapore", count: 1 },
     ],
     skills: [
       { id: "python", count: 24 },
@@ -1110,6 +1111,11 @@ it("finds the latest new openings across batches and publishes through the exist
     { id: currentId },
     { title: "Second Tokyo observation" },
   ]);
+  for (const location of ["Singapore", "新加坡", "シンガポール", "Tokyo; Singapore；Singapore"]) {
+    expect((await list(`&location=${encodeURIComponent(location)}`)).data).toMatchObject([
+      { title: "Second Tokyo observation", location: "Tokyo; Singapore；Singapore" },
+    ]);
+  }
 
   const browser = await chromium.launch();
   const page = await browserPage(browser, admin);

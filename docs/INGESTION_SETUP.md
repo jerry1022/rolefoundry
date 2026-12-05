@@ -30,7 +30,7 @@ Paths below are under `/api/v1/admin/imports`. Mutations require JSON and the co
 | POST `/` | `{sourceId, batchId, format, content}` and `Idempotency-Key` | `202 {data: {id, taskId, status}}` |
 | GET `/{batchId}` | Batch UUID | Full bounded issues/latest previews, task status and source authority flag |
 | GET `/reviews/{reviewId}` | Review UUID | Immutable current preview, source/dictionary/target freshness, source-row recency and publication reference |
-| GET `/pending-openings` | Optional `source`, literal `location`, `clearOnly=true` and `cursor` | Up to 20 current pending new openings across real job sources |
+| GET `/pending-openings` | Optional `source`, `location`, `clearOnly=true` and `cursor` | Up to 20 current pending new openings across real job sources |
 | POST `/reviews/{reviewId}/rebase` | `{expectedRevision, targetId: UUID or null}` | New preview version against current permitted source, dictionary and curation |
 | POST `/reviews/{reviewId}/decide` | `{expectedRevision, decision, draft, reason, allowNewDuplicate}` and idempotency header | Stable publication/decision receipt |
 
@@ -58,10 +58,13 @@ The injected `ImportAdminClient` owns browser operations. Only its HTTP adapter 
 
 **Pending new openings** spans batches and lists only the latest observations of
 unlinked, active job postings that are still pending. Filter by source and the original
-location text. The issue filter excludes rows with blocking validation issues or duplicate
-suggestions. Opening a row uses the ordinary review screen, which rechecks current source
-and target authority before each editorial action. Apply migration `20261205170000` to
-enable the list.
+location text or a supported English, Traditional Chinese or Japanese location alias. A
+posting with semicolon-separated locations counts once under each distinct label, while
+the review row shows the full posted location. The issue filter excludes rows with
+blocking validation issues or duplicate suggestions. Opening a row uses the ordinary
+review screen, which rechecks current source and target authority before each editorial
+action. Migration `20261205170000` enables the list, and
+`20261205230000_pending_opening_review_facets.sql` adds its location and skill counts.
 
 ## Input, normalization and review
 
@@ -151,7 +154,8 @@ The pure crawl step lives in `src/modules/ingestion/crawl/`. Each provider is on
 - **Fields.** Summary, responsibilities and requirements come from the description's own headings and lists. Level and minimum experience are set only from explicit title/"N+ years" signals. Workplace, location and salary come from provider fields (Greenhouse's pay-transparency block, Lever `salaryRange`, Ashby compensation). Unknown values are omitted, never guessed, and fields the source does not permit are dropped before sealing.
 - **Skills.** Requirement text is matched against the reviewed dictionary's names and aliases. Only unambiguous active canonical IDs are emitted, so crawler output never creates unmapped-skill issues. Terms shorter than three characters are ignored.
 - **Batching.** One run seals at most 100 records: closures first, then postings the source has never sealed, then the rest ordered by their last sealed observation, oldest first. Rows still awaiting review rotate too, so a board larger than one batch is covered across consecutive scheduled runs instead of repeating the same 100. At 150–200 AI postings, two runs cover a board.
-- **Same-title postings.** One role advertised in several locations has one title and company but distinct provider IDs. Duplicate suggestions are cross-source only: another job that the same source links under a different external ID is not offered as a duplicate candidate, so those postings publish as separate jobs. Equal URLs still produce a suggestion.
+- **Multiple locations.** For one posting ID, the crawler keeps the main location and explicit additional labels from Ashby `secondaryLocations` or Lever `categories.allLocations`. It removes duplicate labels and includes only whole additional labels that fit the catalog field. Each label can be found in location search once the reviewed record is published.
+- **Same-title postings.** When a provider advertises one title under several posting IDs, the crawler retains those IDs as separate observations. Duplicate suggestions are cross-source only: another job that the same source links under a different external ID is not offered as a duplicate candidate, so those postings publish as separate jobs. Equal URLs still produce a suggestion.
 
 A posting the crawler cannot complete (for example, no recognizable requirements section) is still sealed. Its missing required fields are blocking issues, so it waits for manual review even when automation is on.
 

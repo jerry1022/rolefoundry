@@ -1,5 +1,5 @@
 -- Count the current editorial backlog independently of pagination.
-create function public.ingestion_pending_openings(
+create or replace function public.ingestion_pending_openings(
   p_source uuid, p_location text, p_clear_only boolean, p_cursor text, p_skill text
 ) returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -51,7 +51,7 @@ begin
         and r.state = 'pending' and v.normalized->>'state' = 'active'
         and v.normalized->'targetId' = 'null'::jsonb and sr.target_id is null
         and not exists(select 1 from public.job_sources js where js.source_id = s.id and js.external_id = sr.external_id)
-        and (p_location = '' or strpos(lower(v.normalized#>>'{candidate,location}'), lower(p_location)) > 0)
+        and (p_location = '' or public.catalog_location_matches(v.normalized#>>'{candidate,location}', p_location))
         and (not p_clear_only or (not flags.blocking and not flags.duplicate))
         and (p_skill is null or p_skill = any(tags.skill_ids))
     ), page as materialized (
@@ -77,9 +77,12 @@ begin
           'locations', coalesce((
             select jsonb_agg(jsonb_build_object('location', location, 'count', n) order by n desc, location)
             from (
-              select btrim(location) location, count(*) n from filtered
-              where length(btrim(location)) between 1 and 120
-              group by btrim(location) order by n desc, btrim(location) limit 6
+              select min(btrim(posted.label) collate pg_catalog."C") location, count(distinct f.id) n
+              from filtered f
+              cross join lateral regexp_split_to_table(f.location, '[;；]') posted(label)
+              where length(btrim(posted.label)) between 1 and 120
+              group by lower(normalize(btrim(posted.label), NFKC))
+              order by n desc, location limit 6
             ) locations
           ), '[]'::jsonb),
           'skills', coalesce((
