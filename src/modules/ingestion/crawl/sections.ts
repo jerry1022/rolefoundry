@@ -1,7 +1,8 @@
 import type { TextBlock } from "./html";
 import { crawlLimits } from "./model";
 
-export type SectionKind = "summary" | "responsibilities" | "requirements" | "preferred" | "other";
+export type SectionKind =
+  "summary" | "impact" | "responsibilities" | "requirements" | "preferred" | "other";
 
 export interface DescriptionSections {
   summary: string | null;
@@ -27,6 +28,7 @@ const headingRules: [SectionKind, RegExp][] = [
     "requirements",
     /requirement|qualification|what you('|’)?ll (need|bring)|what we('|’)re looking for|you (have|bring|should have|may be a good fit|might thrive)|who you are|about you|must[- ]have|skills|experience|minimum|good fit|we expect|expect you|seeking someone|background (might|may|should)|you('|’)?ll thrive|thrive in/i,
   ],
+  ["impact", /^(?:the )?impact you(?:['’]ll| will) make\b/i],
   [
     "responsibilities",
     /responsib|what you('|’)?ll (do|be doing|work on)|what you will (do|work on)|in this role|day[- ]to[- ]day|your (impact|role|work)|key duties|duties|you will\b|the work/i,
@@ -50,7 +52,11 @@ function clip(text: string, max: number): string {
   return (sentence > max * 0.6 ? cut.slice(0, sentence + 1) : cut.replace(/\s+\S*$/, "")) + "…";
 }
 
-const usable = (text: string) => text.length >= 3 && /[\p{L}]/u.test(text);
+const postingTag = /^#li-[a-z0-9]+(?:[-_][a-z0-9]+)*$/i;
+const usable = (text: string) =>
+  text.length >= 3 && /[\p{L}]/u.test(text) && !postingTag.test(text);
+const inlinePreferred =
+  /^(?:bonus(?: points)?|preferred(?: qualifications?)?|nice[- ]to[- ]haves?)\s*(?::|[–—])\s*\S/i;
 
 const choiceIntro = /\b(?:at least one|one or more|any one|one)\s+of\s*:?$/i;
 /** The skill-tag array cannot represent alternatives within one requirement. */
@@ -104,16 +110,19 @@ export function describe(blocks: readonly TextBlock[]): DescriptionSections {
         responsibilityIntro = block.text;
     }
     const text = clip(block.text, crawlLimits.itemChars);
-    if (section === "summary") {
+    const destination =
+      section === "requirements" && inlinePreferred.test(block.text) ? "preferred" : section;
+    if (destination === "summary" || destination === "impact") {
       if (block.kind === "text") summary.push(block.text);
+      else if (destination === "impact") result.responsibilities.push(text);
     } else if (
-      section === "responsibilities" ||
-      section === "requirements" ||
-      section === "preferred"
+      destination === "responsibilities" ||
+      destination === "requirements" ||
+      destination === "preferred"
     ) {
       // Paragraph-only sections still count, but long prose stays out of list fields.
       if (block.kind === "item" || block.text.length <= crawlLimits.itemChars)
-        result[section].push(text);
+        result[destination].push(text);
     }
   }
   const joined = summary.join(" ").replace(/\s+/g, " ").trim();

@@ -388,6 +388,35 @@ describe("description parsing", () => {
     expect(result.summary).toBeNull();
   });
 
+  it.each([
+    "The Impact You’ll Make at Example Labs",
+    "The impact you'll make",
+    "Impact you will make",
+  ])("keeps the full role introduction and any duty bullets under %s", (heading) => {
+    const result = sections(
+      htmlBlocks(`
+          <h3>About Example Labs</h3><p>General employer background.</p>
+          <h3>${heading}</h3>
+          <p>Join a team that builds simulation tools for field researchers.</p>
+          <p>Your focus will be measuring prediction errors against field observations.</p>
+          <ul><li>Document the accuracy of the baseline.</li></ul>
+          <h3>What You’ll Work On</h3><ul><li>Evaluate changes using held-out observations.</li></ul>
+          <h3>What We’re Looking For</h3><ul><li>Experience with Python.</li></ul>
+          <h3>Preferred qualifications</h3><ul><li>Experience with time series.</li></ul>
+        `),
+    );
+    expect(result).toEqual({
+      summary:
+        "Join a team that builds simulation tools for field researchers. Your focus will be measuring prediction errors against field observations.",
+      responsibilities: [
+        "Document the accuracy of the baseline.",
+        "Evaluate changes using held-out observations.",
+      ],
+      requirements: ["Experience with Python."],
+      preferred: ["Experience with time series."],
+    });
+  });
+
   it("splits a description into summary, responsibilities and requirements", () => {
     const result = sections(htmlBlocks(description));
     expect(result.summary).toBe(
@@ -402,6 +431,22 @@ describe("description parsing", () => {
       "Experience with large language models",
     ]);
     expect(result.preferred).toEqual(["Experience with Go services"]);
+  });
+
+  it("keeps an inline bonus optional and excludes a standalone recruiting tag", () => {
+    const result = sections(
+      htmlBlocks(`
+        <h3>What we’re looking for</h3>
+        <ul>
+          <li>Python experience</li>
+          <li>Bonus: experience with real-time inference</li>
+          <li>Experience running A/B tests</li>
+        </ul>
+        <p>#LI-TEST1</p>
+      `),
+    );
+    expect(result.requirements).toEqual(["Python experience", "Experience running A/B tests"]);
+    expect(result.preferred).toEqual(["Bonus: experience with real-time inference"]);
   });
 });
 
