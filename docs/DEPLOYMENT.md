@@ -42,6 +42,12 @@ For optional invitation-only authentication, local Supabase setup, runtime secre
 
 Import `jerry1022/rolefoundry` into Vercel, select Next.js, keep the repository root as Root Directory, and use the default install/build settings (`npm ci`, `npm run build`). Choose Node.js 24. No environment variables are needed for the demo. Leave `STATIC_EXPORT` and `NEXT_PUBLIC_BASE_PATH` unset. The repository's Deploy button opens this import flow; it does not imply that a deployment already exists.
 
+Vercel builds the catalog and identity flags from the selected environment's
+settings. A successful Preview build can serve the public demo while gated paths
+such as `/courses/` return 404. Check the desired paths on the exact deployment.
+For a connected Preview, use an isolated Supabase project and settings assigned
+to that Preview environment before building. See [catalog setup](CATALOG_SETUP.md).
+
 Vercel Hobby is free within its quotas for personal/non-commercial usage. A commercial career platform must use a suitable plan. Fees for a future database, worker or model provider are separate. See [Hobby](https://vercel.com/docs/plans/hobby) and [function limitations](https://vercel.com/docs/functions/limitations).
 
 The long-lived Node grading/matching/learning/resume worker is hosted separately using `Dockerfile.worker` or Node 24. Do not keep a Vercel request open indefinitely as a queue consumer. An API request should persist a task and return its identifier.

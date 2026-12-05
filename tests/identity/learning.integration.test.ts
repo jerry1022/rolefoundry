@@ -17,6 +17,7 @@ import {
 import { planLearning } from "../../src/modules/learning/planner";
 import { RuleLearningGapAnalyzer } from "../../src/modules/learning/adapters/matching";
 import { PublishedInterviewCourses } from "../../src/modules/interview/adapters/supabase";
+import { preparedJapaneseCourses } from "../../src/modules/learning/japanese-course-drafts";
 vi.mock("server-only", () => ({}));
 let stack: LocalFixtures, admin: LocalMember;
 const prefix = `rf-learn-${crypto.randomUUID()}`;
@@ -1621,6 +1622,25 @@ it("publishes Japanese editorial course text and retains independent language dr
     );
     const page = await session.newPage();
     page.setDefaultTimeout(7_000);
+    const [prepared] = preparedJapaneseCourses;
+    let simulatedVersion: string = crypto.randomUUID();
+    await page.route(
+      (url) => url.pathname.replace(/\/$/, "") === `/api/v1/courses/${prepared.courseId}`,
+      (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              ...details,
+              id: prepared.courseId,
+              versionId: simulatedVersion,
+              title: prepared.title,
+              url: prepared.url,
+              source: { ...details.source, isDemo: false },
+              translations: {},
+            },
+          },
+        }),
+    );
     // Select this fixture through the real catalog API while keeping the administrator list deterministic.
     await page.route(/\/api\/v1\/courses\/?$/, (route) =>
       route.continue({
@@ -1645,6 +1665,29 @@ it("publishes Japanese editorial course text and retains independent language dr
     await locale.selectOption("zh-TW");
     await webExpect(locale).toHaveValue("zh-TW");
     await webExpect(traditional).toHaveValue("尚未儲存的繁體中文草稿");
+    const preparedList = panel
+      .locator("details")
+      .filter({ hasText: "Prepared Japanese course drafts" });
+    await preparedList.locator("summary").click();
+    const preparedButton = preparedList.getByRole("button", { name: prepared.title, exact: true });
+    await preparedButton.click();
+    await webExpect(
+      panel.getByText("The prepared draft targets a different published course version.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(panel.getByLabel("Summary (Japanese)", { exact: true })).toHaveValue("");
+    simulatedVersion = prepared.versionId;
+    await preparedButton.click();
+    const japanese = panel.getByLabel("Summary (Japanese)", { exact: true });
+    await webExpect(japanese).toHaveValue(prepared.summary);
+    await webExpect(panel.getByLabel("Review note", { exact: true })).toHaveValue("");
+    await webExpect(
+      panel.getByRole("button", { name: "Save reviewed translation", exact: true }),
+    ).toBeDisabled();
+    await japanese.fill("校正中の日本語の草稿");
+    await preparedButton.click();
+    await webExpect(japanese).toHaveValue("校正中の日本語の草稿");
     const visitor = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await visitor.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: summary })}`);
     await visitor.getByRole("button", { name: "日本語 日本語", exact: true }).click();

@@ -103,6 +103,13 @@ export const admin = {
   "Title (Traditional Chinese)": "タイトル（繁体字中国語）",
   "Summary (Traditional Chinese)": "概要（繁体字中国語）",
   "Translation language": "翻訳言語",
+  "Prepared Japanese course drafts": "レビュー待ちの日本語コース下書き",
+  "The prepared draft targets a different published course version.":
+    "この下書きは別の公開バージョンを対象としています。",
+  "This version already has reviewed Japanese text.":
+    "このバージョンにはレビュー済みの日本語があります。",
+  "Review the Japanese draft and enter a review note before saving.":
+    "日本語の下書きを確認し、レビューの記録を入力して保存してください。",
   Japanese: "日本語",
   "Summary (Japanese)": "概要（日本語）",
   "Practice prompt (Japanese)": "実践課題（日本語）",

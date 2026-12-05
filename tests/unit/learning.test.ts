@@ -1,10 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { planLearning } from "../../src/modules/learning/planner";
 import { localizedCourseText } from "../../src/modules/learning/model";
+import {
+  preparedJapaneseCourseDraft,
+  preparedJapaneseCourses,
+} from "../../src/modules/learning/japanese-course-drafts";
 import { LearningAdministrationService } from "../../src/modules/learning/service";
 import {
   learningOutputSchema,
   courseDraftSchema,
+  courseTranslationInputSchema,
   type LearningCourse,
   type LearningSnapshot,
   type LearningGapInput,
@@ -408,4 +413,49 @@ describe("reviewed course translations", () => {
       });
     expect(calls).toHaveLength(2);
   });
+});
+
+it("accepts prepared Japanese drafts only for the matching available provider version", () => {
+  const ids = new Set<string>();
+  const versions = new Set<string>();
+  for (const prepared of preparedJapaneseCourses) {
+    const published = course({
+      id: prepared.courseId,
+      versionId: prepared.versionId,
+      title: prepared.title,
+      url: prepared.url,
+      availability: "available",
+      providerId: "deeplearning-ai",
+    });
+    published.source.isDemo = false;
+    const draft = preparedJapaneseCourseDraft(prepared, published);
+    expect(draft).toMatchObject({
+      summary: prepared.summary,
+      practicePrompt: prepared.practicePrompt,
+    });
+    expect(
+      courseTranslationInputSchema.safeParse({
+        ...draft,
+        versionId: prepared.versionId,
+        locale: "ja",
+        reviewNote: "An explicit reviewer would provide this note.",
+      }).success,
+    ).toBe(true);
+    expect(
+      preparedJapaneseCourseDraft(prepared, { ...published, versionId: crypto.randomUUID() }),
+    ).toBeNull();
+    expect(
+      preparedJapaneseCourseDraft(prepared, { ...published, availability: "uncertain" }),
+    ).toBeNull();
+    expect(
+      preparedJapaneseCourseDraft(prepared, {
+        ...published,
+        source: { ...published.source, isDemo: true },
+      }),
+    ).toBeNull();
+    ids.add(prepared.courseId);
+    versions.add(prepared.versionId);
+  }
+  expect(ids.size).toBe(preparedJapaneseCourses.length);
+  expect(versions.size).toBe(preparedJapaneseCourses.length);
 });
