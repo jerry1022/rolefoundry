@@ -53,8 +53,8 @@ test("native audio encodes and plays where supported, otherwise retains written 
     .poll(async () => (await page.getByRole("timer").textContent())?.slice(0, 5))
     .not.toBe("00:00");
   // Wall-clock UI duration does not prove the OS audio graph has delivered data.
-  // Stop only after the unchanged native encoder emits a real nonempty chunk.
-  await expect.poll(() => voiceMetric(page, "encodedBytes")).toBeGreaterThan(0);
+  // Chromium may initially emit a one-byte placeholder; wait for media bytes.
+  await expect.poll(() => voiceMetric(page, "encodedBytes")).toBeGreaterThan(1);
   expect(await voiceMetric(page, "audioTime")).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Stop recording", exact: true }).click();
   const audio = page.locator(".warmup-voice audio");
@@ -233,6 +233,17 @@ test("failed replacements keep old audio and interrupted recording remains recov
   await expect.poll(() => voiceMetric(page, "stopped")).toBe(2);
   await expect(audio).toHaveAttribute("src", original!);
   expect(await voiceMetric(page, "revoked")).not.toContain(original);
+  await voiceMode(page, "placeholder");
+  await page.getByRole("button", { name: "Record another attempt", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  await expect(audio).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop recording", exact: true }).click();
+  await expect(
+    page.getByText("No audio was recorded. Your written answers are kept.", { exact: true }),
+  ).toBeVisible();
+  await expect(audio).toHaveAttribute("src", original!);
+  expect(await voiceMetric(page, "stopped")).toBe(3);
+  expect(await voiceMetric(page, "revoked")).not.toContain(original);
   await voiceMode(page, "ok");
   await page.getByRole("button", { name: "Record another attempt", exact: true }).click();
   await expect(page.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
@@ -243,7 +254,7 @@ test("failed replacements keep old audio and interrupted recording remains recov
     }),
   ).toBeVisible();
   await expect(audio).toBeVisible();
-  expect(await voiceMetric(page, "stopped")).toBe(3);
+  expect(await voiceMetric(page, "stopped")).toBe(4);
   expect(await voiceMetric(page, "revoked")).toContain(original);
   await page.getByRole("button", { name: "Clear recording", exact: true }).click();
   await expect(audio).toHaveCount(0);

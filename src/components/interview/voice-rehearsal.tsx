@@ -106,7 +106,7 @@ export function VoiceRehearsal({
                 ? t(voice.message)
                 : ""}
       </p>
-      {voice.clip && (
+      {!active && voice.clip && (
         <div className="warmup-voice-clip">
           <p className="mini-label">{t("Recorded for this question")}</p>
           <p>{t(voice.clip.question)}</p>
@@ -133,7 +133,6 @@ export function VoiceRehearsal({
             </a>
             <button
               className="button secondary"
-              disabled={active}
               onClick={() => {
                 if (
                   window.confirm(
