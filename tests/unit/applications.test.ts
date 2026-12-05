@@ -10,6 +10,7 @@ import {
 import {
   mergeApplication,
   mergeApplications,
+  nextOpenFollowUp,
   localDateInput,
   localInputToUtc,
 } from "../../src/modules/applications/record-state";
@@ -37,6 +38,20 @@ function record(revision = 1) {
   });
 }
 describe("application use cases and portable state", () => {
+  it("chooses the earliest unfinished follow-up by its actual instant", () => {
+    const due = (dueAt: string, completed = false) => ({
+      id: id(),
+      title: "Authored reminder",
+      completed,
+      dueAt,
+      createdAt: "2026-11-01T00:00:00Z",
+    });
+    const completed = due("2026-12-01T00:00:00Z", true);
+    const earlier = due("2026-12-02T09:00:00+08:00");
+    const later = due("2026-12-02T02:00:00Z");
+    expect(nextOpenFollowUp([later, completed, earlier])).toBe(earlier);
+    expect(nextOpenFollowUp([completed])).toBeUndefined();
+  });
   it("authorizes before any replaceable persistence call", async () => {
     let calls = 0;
     const repo = {

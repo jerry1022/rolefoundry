@@ -2,6 +2,9 @@ import type { Messages } from "./types";
 
 /** Connected-mode resume workspace and application tracker (private, signed-in screens). */
 export const resumeTracking = {
+  "Application essentials": "申請重點",
+  "Next open follow-up": "下一項待辦",
+  "Add a next action": "新增下一步",
   // Resume workspace
   "PRIVATE SOURCES · CONFIRMED FACTS": "私人來源 · 已確認事實",
   "Express your experience with facts you can stand behind.": "用你站得住腳的事實呈現經歷。",

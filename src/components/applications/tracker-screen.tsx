@@ -14,7 +14,12 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
-import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
+import {
+  followUpAnchor,
+  mergeApplication,
+  mergeApplications,
+  nextOpenFollowUp,
+} from "@/modules/applications/record-state";
 import {
   externalTrackerSignIn,
   externalTrackerContext,
@@ -29,7 +34,7 @@ import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
 export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // Error and notice state hold English keys (or server messages), translated when rendered.
   const [records, setRecords] = useState<Application[]>([]),
     [record, setRecord] = useState<Application | null>(null),
@@ -140,6 +145,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           recruiterDraft.current = null;
           setLinkedTask(null);
           url.searchParams.delete("followup");
+          if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
         }
         activeId.current = value.id;
         url.searchParams.delete("add");
@@ -412,6 +418,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       const url = new URL(location.href);
       url.searchParams.delete("application");
       url.searchParams.delete("followup");
+      if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
       setLinkedTask(null);
       history.replaceState(null, "", url);
       setRemoveConfirm(false);
@@ -423,6 +430,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       setBusy(false);
     }
   }
+  const nextFollowUp = record && nextOpenFollowUp(record.followUps);
   return (
     <>
       <PageHeading
@@ -573,6 +581,66 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     </>
                   )}
                 </p>
+                <section
+                  className="application-essentials"
+                  aria-label={t("Application essentials")}
+                >
+                  <div className="button-row">
+                    {catalogEnabled &&
+                      record.targetKind === "catalog" &&
+                      record.available &&
+                      record.jobId && (
+                        <Link
+                          className="text-link"
+                          prefetch={false}
+                          href={`/roles/${record.jobId}/`}
+                        >
+                          {t("Full role details and sources")}
+                        </Link>
+                      )}
+                    {record.targetKind === "external" && record.externalUrl && (
+                      <a
+                        className="text-link"
+                        href={record.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("Open your provided link ↗")}
+                      </a>
+                    )}
+                    {record.resume && (
+                      <Link
+                        className="text-link"
+                        prefetch={false}
+                        href={`/resume/?version=${record.resume.id}`}
+                      >
+                        {t("View selected fixed resume version ↗")}
+                      </Link>
+                    )}
+                  </div>
+                  {nextFollowUp ? (
+                    <p>
+                      <strong>{t("Next open follow-up")}</strong>{" "}
+                      <a className="text-link" href={`#${followUpAnchor(nextFollowUp.id)}`}>
+                        {nextFollowUp.title}
+                      </a>{" "}
+                      ·{" "}
+                      <time dateTime={nextFollowUp.dueAt}>
+                        {new Date(nextFollowUp.dueAt).toLocaleString(locale, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </time>
+                      {Date.parse(nextFollowUp.dueAt) < Date.now() ? ` · ${t("Overdue")}` : ""}
+                    </p>
+                  ) : (
+                    record.followUps.length < 50 && (
+                      <a className="text-link" href={`#${followUpAnchor("new")}`}>
+                        {t("Add a next action")}
+                      </a>
+                    )
+                  )}
+                </section>
                 {catalogEnabled &&
                   record.targetKind === "catalog" &&
                   record.jobId &&
@@ -588,18 +656,6 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       {t("Browse verified roles")}
                     </Link>
                   )}
-                {record.targetKind === "external" && record.externalUrl && (
-                  <p>
-                    <a
-                      className="text-link"
-                      href={record.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("Open your provided link ↗")}
-                    </a>
-                  </p>
-                )}
                 {record.targetKind === "external" && record.stage !== "Closed" && (
                   <div className="button-row">
                     <Link
