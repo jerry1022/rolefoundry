@@ -3,6 +3,8 @@ import { useI18n } from "@/lib/i18n";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
+import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
+import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
 
 type Requirement = PublishedJob["requirements"][number];
 /** Only the published skill identifier enters the link; answers and role details never do. */
@@ -70,13 +72,21 @@ export function WarmupResources({ requirement }: { requirement: Requirement }) {
 
 export function WarmupCourseExercise({
   course,
+  lesson,
   standalone = false,
 }: {
   course: LearningCourse;
+  lesson?: CourseLessonId;
   standalone?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const exercise = localizedCourseText(course, locale);
+  const exercise = lesson
+    ? {
+        lang: locale,
+        practicePrompt: t(lessonPractice[lesson]),
+        completionCriteria: t(lessonPracticeCriteria),
+      }
+    : localizedCourseText(course, locale);
   const Heading = standalone ? "h2" : "h3";
   return (
     <section
@@ -88,6 +98,12 @@ export function WarmupCourseExercise({
         <span lang="en">{course.title}</span>
         <span className="sr-only"> · {t("Opens in a new tab")}</span>
       </a>
+      {lesson && (
+        <p className="muted">
+          <span lang="en">{courseLessons[lesson].title}</span> ·{" "}
+          {t("{minutes} minutes", { minutes: courseLessons[lesson].minutes })}
+        </p>
+      )}
       {standalone && (
         <p className="muted">
           {t("Hands-on practice · {minutes} min", { minutes: course.practice.minutes })}

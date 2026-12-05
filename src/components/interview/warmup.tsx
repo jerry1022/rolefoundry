@@ -7,6 +7,8 @@ import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./war
 import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { localizedCourseText } from "@/modules/learning/model";
+import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 
@@ -136,11 +138,18 @@ function WarmupPractice() {
   const focusedCourse = publicCourse.status === "ready" ? publicCourse.course : null;
   const roleContext = focusedCourse ? null : acceptedRole;
   const courseText = focusedCourse && localizedCourseText(focusedCourse, locale);
-  const question = courseText ? courseText.practicePrompt : questions[selected];
+  const lesson = roleContext?.lesson;
+  const question = lesson
+    ? lessonPractice[lesson]
+    : (courseText?.practicePrompt ?? questions[selected]);
   const waitingForCourse = publicCourse.status === "loading";
   const draftKey = focusedCourse
     ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
     : String(selected);
+  const voiceQuestionId =
+    lesson && roleContext?.course
+      ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
+      : draftKey;
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
   function change(value: Partial<Draft>) {
@@ -216,16 +225,17 @@ function WarmupPractice() {
             "",
           ]
         : []),
-      ...(!focusedCourse ? [t(question), ""] : []),
+      ...(!focusedCourse && !lesson ? [t(question), ""] : []),
       ...(course && exercise
         ? [
             t("Reviewed course exercise"),
             course.title,
             course.url,
+            ...(lesson ? [courseLessons[lesson].title] : []),
             t("Practice prompt"),
-            exercise.practicePrompt,
+            lesson ? t(question) : exercise.practicePrompt,
             t("Completion criteria"),
-            exercise.completionCriteria,
+            lesson ? t(lessonPracticeCriteria) : exercise.completionCriteria,
             "",
           ]
         : []),
@@ -274,7 +284,7 @@ function WarmupPractice() {
       )}
       {focusedCourse && <WarmupCourseExercise course={focusedCourse} standalone />}
       <section className="panel" hidden={waitingForCourse}>
-        {focusedCourse ? (
+        {focusedCourse || lesson ? (
           <h2>{t("Record your course exercise")}</h2>
         ) : (
           <>
@@ -304,7 +314,7 @@ function WarmupPractice() {
         )}
         <VoiceRehearsal
           ref={voiceControl}
-          questionId={draftKey}
+          questionId={voiceQuestionId}
           question={question}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;
@@ -315,7 +325,7 @@ function WarmupPractice() {
             <div key={key}>
               <label htmlFor={`warmup-${key}`}>{t(label)}</label>
               <p id={`warmup-${key}-hint`} className="muted">
-                {t(focusedCourse ? courseHints[key] : hint)}
+                {t(focusedCourse || lesson ? courseHints[key] : hint)}
               </p>
               <textarea
                 id={`warmup-${key}`}

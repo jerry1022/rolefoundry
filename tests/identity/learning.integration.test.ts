@@ -2057,6 +2057,66 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
   }
 });
 
+it("carries the scheduled lesson exercise from comparison to warm-up and rejects another lesson", async () => {
+  const roles = [await job(["python"], false), await job(["python"], false)];
+  const reviewed = await course({
+    sourceId: await source(false),
+    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+    skills: ["python"],
+    officialMinutes: 690,
+    practice: {
+      prompt: "Build a broader Python automation project.",
+      completionCriteria: "Document each part of the automation.",
+      minutes: 90,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/compare/?jobs=${roles.join(",")}`);
+    const comparison = page.locator("details.comparison-learning");
+    await comparison.locator(":scope > summary").click();
+    const week = comparison.locator("details.comparison-week");
+    await week.locator(":scope > summary").click();
+    await week.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(week).toContainText("Hands-on practice · 25 min");
+    await webExpect(week).toContainText("Using files in Python");
+    const prompt = "Write a Python script that summarizes a text file.";
+    await webExpect(week).toContainText(prompt);
+    await webExpect(week).not.toContainText(reviewed.draft.practice.prompt);
+    await week.getByRole("link", { name: "Practice this requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(reviewed.id);
+    expect(url.searchParams.get("lesson")).toBe("python-file-handling");
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(exercise).toContainText(prompt);
+    await webExpect(exercise).toContainText("Using files in Python");
+    await webExpect(exercise).not.toContainText(reviewed.draft.practice.prompt);
+    await page.locator("#warmup-context").fill("I tested a short UTF-8 text file.");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const download = await downloading;
+    const text = await readFile(await download.path(), "utf8");
+    expect(text).toContain("Using files in Python");
+    expect(text).toContain(prompt);
+    expect(text).not.toContain(reviewed.draft.practice.prompt);
+    url.searchParams.set("lesson", "sql-database-connection");
+    const fallback = await browser.newPage();
+    await fallback.goto(url.href);
+    await fallback.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(fallback.locator(".warmup-course-exercise")).toContainText(
+      reviewed.draft.practice.prompt,
+    );
+    await webExpect(fallback.locator(".warmup-course-exercise")).not.toContainText(
+      "Connecting to a SQL Database",
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens the reviewed course exercise for a named, untagged requirement", async () => {
   const requirement = "Benchmark serving performance with vLLM.";
   const role = await job([], false, requirement);

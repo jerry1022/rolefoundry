@@ -190,6 +190,8 @@ export const interview = {
   "Retake starting with this skill": "從這項技能開始重練",
   "Recommended lesson": "推薦章節",
   "Open official course outline": "查看官方課程大綱",
+  "Keep the example and the observed result for each case in a short README.":
+    "用一份簡短的 README 保留範例，以及每個案例的實際結果。",
   "Repeat the original core question": "重答原本的核心題目",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",

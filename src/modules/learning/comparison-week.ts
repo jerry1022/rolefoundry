@@ -56,12 +56,13 @@ export function planComparisonWeek(
     return {
       ...topic,
       course,
-      ...(lesson ? { lesson } : {}),
+      ...(chapter && lesson ? { lesson, lessonId: chapter } : {}),
       practiceHref: course
         ? coursePracticeHref(
             topic.practiceHref,
             course,
             topic.courseTopic ? { topic: topic.courseTopic } : topic.skill,
+            lesson ? chapter : undefined,
           )
         : topic.practiceHref,
       studyMinutes,

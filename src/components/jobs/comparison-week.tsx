@@ -4,6 +4,7 @@ import "./study-week.css";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import {
   comparisonWeekBudgets,
   planComparisonWeek,
@@ -46,7 +47,15 @@ export function WeeklyStudyPlan({
     });
   const plan = planComparisonWeek(topics, budget).map((step) => ({
     ...step,
-    exercise: step.course ? localizedCourseText(step.course, locale) : null,
+    exercise: step.lessonId
+      ? {
+          lang: locale,
+          practicePrompt: t(lessonPractice[step.lessonId]),
+          completionCriteria: t(lessonPracticeCriteria),
+        }
+      : step.course
+        ? localizedCourseText(step.course, locale)
+        : null,
     question: step.coverage ? rehearsalQuestion(step.label) : null,
   }));
 
@@ -79,7 +88,9 @@ export function WeeklyStudyPlan({
                 course.title,
                 course.url,
                 exercise.practicePrompt,
-                ...(coverage ? [t("Completion criteria"), exercise.completionCriteria] : []),
+                ...(coverage || lesson
+                  ? [t("Completion criteria"), exercise.completionCriteria]
+                  : []),
               ]
             : []),
           practiceLabel(practiceMinutes),
@@ -180,7 +191,7 @@ export function WeeklyStudyPlan({
                   {t("Practice this requirement")}
                 </Link>
               </p>
-              {coverage && exercise && (
+              {(coverage || lesson) && exercise && (
                 <>
                   <p>
                     <strong>{t("Practice prompt")}</strong>{" "}

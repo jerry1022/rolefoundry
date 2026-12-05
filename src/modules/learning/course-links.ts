@@ -1,5 +1,6 @@
 import { courseQuerySchema, type CourseQuery, type LearningCourse } from "./model";
 import { jobSearchLocation } from "../jobs/search-link";
+import type { CourseLessonId } from "./course-lessons";
 export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
 export const courseJobLocationKey = "jobLocation";
 
@@ -38,6 +39,7 @@ export function coursePracticeHref(
   href: string,
   course: LearningCourse,
   match: string | { topic: string },
+  lesson?: CourseLessonId,
 ) {
   const [path, query] = href.split("?", 2);
   const params = new URLSearchParams(query);
@@ -45,6 +47,7 @@ export function coursePracticeHref(
   params.set("courseVersion", course.versionId);
   if (typeof match === "string") params.set("skill", match);
   else params.set("topic", match.topic);
+  if (lesson) params.set("lesson", lesson);
   return `${path}?${params}`;
 }
 
