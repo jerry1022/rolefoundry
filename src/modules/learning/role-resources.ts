@@ -58,3 +58,19 @@ export async function roleCourses(
   }
   return [...resources.values()];
 }
+
+export async function loadRoleCourses(
+  catalog: Pick<CourseCatalog, "list">,
+  topics: readonly { skill: string }[],
+  signal: AbortSignal,
+) {
+  return Promise.all(
+    topics.map(async ({ skill }) => {
+      try {
+        return { skill, courses: await roleCourses(catalog, skill, signal), failed: false };
+      } catch {
+        return { skill, courses: [], failed: true };
+      }
+    }),
+  );
+}

@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
+import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
 import { EmployerCheckStatus } from "./employer-check-status";
-import type { ComparisonEntry } from "@/modules/jobs/comparison";
+import { ComparisonLearning } from "./comparison-learning";
+import { sharedRequiredSkills, type ComparisonEntry } from "@/modules/jobs/comparison";
 import "./role-comparison.css";
 export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null }) {
   const { t, fmt, locale } = useI18n();
+  const learning = useMemo(() => (entries ? sharedRequiredSkills(entries) : null), [entries]);
   return (
     <div className="role-comparison">
       <PageHeading
@@ -27,6 +30,14 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
           "Compare salary only in the same currency and pay period. Remote does not establish worldwide eligibility or work authorization.",
         )}
       </p>
+      {entries && learning && (
+        <ComparisonLearning
+          key={entries
+            .map((entry) => (entry.state === "available" ? entry.job.versionId : entry.id))
+            .join(",")}
+          {...learning}
+        />
+      )}
       {entries && (
         <p className="muted comparison-scroll-hint">
           {t("Swipe or scroll horizontally to compare roles.")}

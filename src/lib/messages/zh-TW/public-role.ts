@@ -1,4 +1,12 @@
 export const publicRole = {
+  "Study for multiple roles": "準備多個職缺",
+  "These roles have no shared tagged requirements.": "這些職缺的必備技能標籤沒有重疊。",
+  "Start with skills required by the most roles in this comparison.":
+    "優先補強這些職缺最常要求的技能。",
+  "Checking DeepLearning.AI courses…": "正在查詢 DeepLearning.AI 課程…",
+  "Required by {count} of {total} available roles":
+    "{total} 個可查看的職缺中，有 {count} 個要求這項技能",
+  "Retry course suggestions": "重新查詢課程推薦",
   "Practice this requirement": "練習這項要求",
   "Unable to save this role. Try again.": "無法儲存這個職缺，請重試。",
   "View original opening": "查看原始職缺",
