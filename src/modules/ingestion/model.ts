@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jobDraftSchema, type JobDraft } from "../jobs/model";
 import { courseDraftSchema, type CourseDraft } from "../learning/model";
-import { dictionarySchema, type SkillDictionary } from "../skills/model";
+import { dictionarySchema, skillIdSchema, type SkillDictionary } from "../skills/model";
 export const ingestionLimits = {
   bytes: 2 * 1024 * 1024,
   rows: 100,
@@ -258,6 +258,7 @@ export const pendingOpeningsQuery = z
     source: z.uuid().optional(),
     location: z.string().trim().max(120).default(""),
     clearOnly: z.literal("true").optional(),
+    skill: skillIdSchema.optional(),
     cursor: z
       .string()
       .regex(/^[1-9]\d{0,18}:[1-9]\d{0,2}$/)
@@ -265,6 +266,7 @@ export const pendingOpeningsQuery = z
   })
   .strict();
 export type PendingOpeningsQuery = z.output<typeof pendingOpeningsQuery>;
+const openingFacetCount = z.number().int().nonnegative();
 export const pendingOpeningsPage = z.object({
   data: z
     .array(
@@ -282,6 +284,25 @@ export const pendingOpeningsPage = z.object({
     )
     .max(20),
   nextCursor: z.string().nullable(),
+  facets: z
+    .object({
+      total: openingFacetCount,
+      clear: openingFacetCount,
+      locations: z
+        .array(z.object({ location: z.string().min(1).max(120), count: openingFacetCount }))
+        .max(6),
+      skills: z
+        .array(
+          z.object({
+            id: skillIdSchema,
+            nameEn: z.string(),
+            nameZhTw: z.string(),
+            count: openingFacetCount,
+          }),
+        )
+        .max(6),
+    })
+    .nullish(),
 });
 export type PendingOpeningsPage = z.infer<typeof pendingOpeningsPage>;
 export const importReviewSchema = z.object({

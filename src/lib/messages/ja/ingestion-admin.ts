@@ -2,6 +2,12 @@ import type { Messages } from "../zh-TW/types";
 
 export const ingestionAdmin = {
   "Review next opening": "次の求人を審査",
+  "{clear} of {total} openings have no blocking issues or duplicate flags.":
+    "{total} 件のうち {clear} 件に、審査を妨げる問題や重複の警告はありません。",
+  "Narrow by posted location or required skill": "掲載勤務地または必須スキルで絞り込む",
+  "Posted locations": "掲載勤務地",
+  "Required skills": "必須スキル",
+  "Clear skill filter for {skill}": "「{skill}」のスキル絞り込みを解除",
   "Decision saved. The review could not be refreshed.":
     "審査結果を保存しました。記録を再読み込みできませんでした。",
   "allowed hosts: {hosts}": "許可ホスト：{hosts}",

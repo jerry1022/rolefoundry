@@ -114,6 +114,7 @@ export class SupabaseImportRepository
         p_location: query.location,
         p_clear_only: query.clearOnly === "true",
         p_cursor: query.cursor ?? null,
+        p_skill: query.skill ?? null,
       }),
     );
   }

@@ -3,6 +3,12 @@ import type { Messages } from "./types";
 /** Source imports, approved feeds, source registration and publication review (administrators). */
 export const ingestionAdmin = {
   "Review next opening": "審查下一個職缺",
+  "{clear} of {total} openings have no blocking issues or duplicate flags.":
+    "{total} 個職缺中，有 {clear} 個沒有阻擋問題或重複警告。",
+  "Narrow by posted location or required skill": "依刊登地點或必備技能篩選",
+  "Posted locations": "刊登地點",
+  "Required skills": "必備技能",
+  "Clear skill filter for {skill}": "清除「{skill}」技能篩選",
   "Decision saved. The review could not be refreshed.": "審查決定已儲存，暫時無法重新載入紀錄。",
   // Import workspace
   "allowed hosts: {hosts}": "允許的主機：{hosts}",
