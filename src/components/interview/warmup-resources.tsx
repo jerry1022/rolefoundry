@@ -7,7 +7,7 @@ import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
-import type { CourseWorkSample } from "@/modules/learning/course-work-samples";
+import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
 
 type Requirement = PublishedJob["requirements"][number];
@@ -91,7 +91,8 @@ export function WarmupCourseExercise({
 }) {
   const { t, locale } = useI18n();
   const sample = workSample ? workSampleCopy[workSample] : undefined;
-  const suggestedLesson = workSample ?? lesson;
+  const sampleConfig = workSample ? courseWorkSamples[workSample] : undefined;
+  const suggestedLesson = sampleConfig?.lesson ?? lesson;
   const exercise = sample
     ? { lang: locale, practicePrompt: t(sample.prompt), completionCriteria: t(sample.criteria) }
     : lesson
@@ -102,10 +103,10 @@ export function WarmupCourseExercise({
         }
       : localizedCourseText(course, locale);
   const Heading = standalone ? "h2" : "h3";
+  const practiceSkill =
+    sampleConfig?.skill ?? (suggestedLesson && courseLessons[suggestedLesson].skill);
   const searchSkills = course.skills.filter((skill) =>
-    suggestedLesson
-      ? courseLessons[suggestedLesson].skill === skill
-      : requirement?.skills.includes(skill),
+    practiceSkill ? practiceSkill === skill : requirement?.skills.includes(skill),
   );
   const labels = labelsForLocale(locale, {
     en: requirement?.skillLabels,
@@ -125,6 +126,20 @@ export function WarmupCourseExercise({
         <p className="muted">
           <span lang="en">{courseLessons[suggestedLesson].title}</span> ·{" "}
           {t("{minutes} minutes", { minutes: courseLessons[suggestedLesson].minutes })}
+        </p>
+      )}
+      {sample?.module && <p className="muted">{t(sample.module)}</p>}
+      {sample?.source && (
+        <p>
+          <a
+            className="text-link"
+            href={sample.source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t(sample.source.label)}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </a>
         </p>
       )}
       {standalone && !sample && (

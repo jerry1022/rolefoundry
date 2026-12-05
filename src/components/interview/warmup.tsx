@@ -9,6 +9,7 @@ import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { courseLessons } from "@/modules/learning/course-lessons";
+import { courseWorkSamples } from "@/modules/learning/course-work-samples";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
@@ -143,7 +144,8 @@ function WarmupPractice() {
   const workSample =
     publicCourse.status === "ready" ? publicCourse.workSample : roleContext?.workSample;
   const sample = workSample ? workSampleCopy[workSample] : undefined;
-  const lesson = workSample ?? roleContext?.lesson;
+  const lesson =
+    (workSample ? courseWorkSamples[workSample].lesson : undefined) ?? roleContext?.lesson;
   const question =
     sample?.question ??
     (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
@@ -233,13 +235,15 @@ function WarmupPractice() {
             "",
           ]
         : []),
-      ...(!focusedCourse && !lesson ? [questionText, ""] : []),
+      ...(!focusedCourse && !lesson && !sample ? [questionText, ""] : []),
       ...(course && exercise
         ? [
             sample ? t(sample.title) : t("Reviewed course exercise"),
             course.title,
             course.url,
             ...(lesson ? [courseLessons[lesson].title] : []),
+            ...(sample?.module ? [t(sample.module)] : []),
+            ...(sample?.source ? [t(sample.source.label), sample.source.url] : []),
             t("Practice prompt"),
             sample ? t(sample.prompt) : lesson ? questionText : exercise.practicePrompt,
             t("Completion criteria"),
@@ -304,7 +308,7 @@ function WarmupPractice() {
         />
       )}
       <section className="panel" hidden={waitingForCourse}>
-        {focusedCourse || lesson ? (
+        {focusedCourse || lesson || sample ? (
           <h2>{sample ? t("Rehearse your work sample") : t("Record your course exercise")}</h2>
         ) : (
           <>
@@ -345,7 +349,7 @@ function WarmupPractice() {
             <div key={key}>
               <label htmlFor={`warmup-${key}`}>{t(label)}</label>
               <p id={`warmup-${key}-hint`} className="muted">
-                {t(focusedCourse || lesson ? courseHints[key] : hint)}
+                {t(focusedCourse || lesson || sample ? courseHints[key] : hint)}
               </p>
               <textarea
                 id={`warmup-${key}`}

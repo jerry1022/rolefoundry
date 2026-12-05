@@ -1,3 +1,8 @@
+export const dataAnalyticsCourse = {
+  title: "Data Analytics",
+  path: "/specializations/data-analytics",
+} as const;
+
 export const courseLessons = {
   "advanced-rag-pipeline": {
     path: "/courses/building-evaluating-advanced-rag",

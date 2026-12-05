@@ -1,7 +1,16 @@
 import type { CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { msg } from "./i18n";
 
-export const workSampleCopy = {
+type WorkSampleCopy = {
+  title: string;
+  prompt: string;
+  criteria: string;
+  question: string;
+  module?: string;
+  source?: { label: string; url: string };
+};
+
+export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
   "advanced-rag-pipeline": {
     title: msg("Build a RAG evaluation report"),
     prompt: msg(
@@ -26,4 +35,21 @@ export const workSampleCopy = {
       "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?",
     ),
   },
-} satisfies Record<CourseWorkSample, Record<"title" | "prompt" | "criteria" | "question", string>>;
+  "sql-analytics": {
+    title: msg("Build a Data Analyst SQL report"),
+    module: msg("Course 4, Module 4 · Preprocessing, validation, and joins with SQL"),
+    source: {
+      label: msg("NYC Taxi and Limousine Commission trip records and zone lookup"),
+      url: "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+    },
+    prompt: msg(
+      "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.",
+    ),
+    criteria: msg(
+      "Save the SQL query and one chart. In a one-page brief, name the source month, document the join check, recommend one shift to investigate and explain one limitation.",
+    ),
+    question: msg(
+      "How did you check that the join did not inflate trip counts, and what would you verify before acting on your recommendation?",
+    ),
+  },
+};

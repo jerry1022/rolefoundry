@@ -1,6 +1,5 @@
 import { msg, useI18n } from "@/lib/i18n";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
-import { courseLessons } from "@/modules/learning/course-lessons";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import type { CourseQuery } from "@/modules/learning/model";
 
@@ -83,7 +82,7 @@ export function CourseCareerTracks({
               className="button secondary"
               disabled={!ready}
               onClick={() =>
-                onChoose({ q: courseWorkSamples[id].search, skill: courseLessons[id].skill })
+                onChoose({ q: courseWorkSamples[id].search, skill: courseWorkSamples[id].skill })
               }
             >
               {t(workSampleCopy[id].title)}
