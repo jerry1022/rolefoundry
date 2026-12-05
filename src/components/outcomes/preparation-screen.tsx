@@ -34,10 +34,7 @@ import type { ResumeClient } from "@/modules/resume/ports";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
-import {
-  ExternalPreparationRequest,
-  type LinkedExternalRole,
-} from "./external-preparation-request";
+import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
 import "./preparation.css";
 
 const checkLabels = {
@@ -92,7 +89,8 @@ type Props = {
 export function PreparationScreen({ catalog, packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
   const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
-    [linkedExternal, setLinkedExternal] = useState<LinkedExternalRole | null>(null),
+    [trackedRole, setTrackedRole] = useState<TrackedPreparation | null>(null),
+    [externalOfferHidden, setExternalOfferHidden] = useState(false),
     [roleNotice, setRoleNotice] = useState("");
   const [letterNotice, setLetterNotice] = useState("");
   const [portable, setPortable] = useState<PortableDraft | null>(null),
@@ -168,7 +166,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     savedInput.current = null;
     previewBaseline.current = { letter: "", checked: [] };
     transferEpoch.current++;
-    setLinkedExternal(null);
+    setTrackedRole(null);
     setRoleNotice("");
     setPortable(null);
     setTransferError("");
@@ -275,6 +273,16 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       ),
     );
   }
+  const trackedRoleChanged = useCallback((next: TrackedPreparation | null) => {
+    setTrackedRole(next);
+    setExternalOfferHidden(false);
+  }, []);
+  const trackedApplication =
+    ready && trackedRole?.status === "ready" && trackedRole.ownerId === owner.current
+      ? trackedRole.id
+      : null;
+  const linkedExternal =
+    trackedRole?.kind === "external" && !externalOfferHidden ? trackedRole : null;
   function useExternalRole() {
     if (
       linkedExternal?.status !== "ready" ||
@@ -290,7 +298,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       resumeVersionId: null,
       locale,
     });
-    setLinkedExternal(null);
+    setExternalOfferHidden(true);
     setRoleNotice(msg("Title and company copied. Paste the job description to continue."));
   }
   function resetForTarget(next: PacketInput) {
@@ -496,8 +504,16 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           "Paste a job description. Turn confirmed resume facts into a focused preparation packet.",
         )}
         action={
-          <Link className="button secondary" href="/applications/">
-            {t("Applications")}
+          <Link
+            className="button secondary"
+            prefetch={false}
+            href={
+              trackedApplication
+                ? `/applications/?application=${trackedApplication}`
+                : "/applications/"
+            }
+          >
+            {trackedApplication ? t("Back to tracked application") : t("Applications")}
           </Link>
         }
       />
@@ -562,11 +578,11 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
         </section>
       )}
       <Suspense fallback={null}>
-        <ExternalPreparationRequest
+        <TrackedPreparationRequest
           applications={applications}
           ownerId={ready ? owner.current : null}
           unavailable={!ready && (guest || Boolean(error))}
-          onChange={setLinkedExternal}
+          onChange={trackedRoleChanged}
         />
       </Suspense>
       {linkedExternal && (
@@ -588,7 +604,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 <button
                   className="button secondary"
                   disabled={busy}
-                  onClick={() => setLinkedExternal(null)}
+                  onClick={() => setExternalOfferHidden(true)}
                 >
                   {t("Cancel")}
                 </button>

@@ -21,7 +21,9 @@ Choose **Track selected role** to create or return a private preparation record.
 An open external record can also start preparation. The preparation link carries the tracking ID
 and reads the record through the owner-scoped tracker API. Confirm the title and company before
 applying them to a draft, then paste the job description. The handoff uses only title and company.
-The tracking record and stage stay the same.
+The tracking record and stage stay the same. When preparation is opened from an owned
+record, **Back to tracked application** reopens that exact tracker record. The usual preparation
+draft protection applies when returning.
 
 Follow-ups use device-local dates and times and are stored as UTC instants. Open tasks past their due time appear as overdue. Choosing a follow-up reminder in the career workspace focuses that saved task in its application. If the task was removed, the tracker opens the application’s current task list. The link carries only identifiers and uses the existing owner-scoped record read.
 

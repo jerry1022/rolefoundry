@@ -847,7 +847,8 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     const note = page.getByLabel("Application note", { exact: true });
     const prepare = page.getByRole("link", { name: "Prepare for this role", exact: true });
     const practice = page.getByRole("link", { name: "Practice for this role", exact: true });
-    await webExpect(prepare).toHaveAttribute("href", `/prepare/?job=${role}`);
+    const preparation = `/prepare/?job=${role}&fromApplication=${record.id}`;
+    await webExpect(prepare).toHaveAttribute("href", preparation);
     await webExpect(practice).toHaveAttribute("href", `/warmup/?job=${role}`);
     await note.fill("A private draft to keep");
     const dialog = page.waitForEvent("dialog").then(async (prompt) => {
@@ -859,12 +860,26 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     await webExpect(note).toHaveValue("A private draft to keep");
     const discard = page.waitForEvent("dialog").then((prompt) => prompt.accept());
     await Promise.all([discard, prepare.click()]);
-    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${role}`);
+    await webExpect(page).toHaveURL(`${stack.origin}${preparation}`);
     await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
     await webExpect(
       page.getByRole("heading", { name: "Authored AI engineer <review>" }),
     ).toBeVisible();
-    await page.goto(tracker);
+    const back = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    await page.getByRole("button", { name: "Use this role", exact: true }).click();
+    const keep = page.waitForEvent("dialog").then(async (prompt) => {
+      expect(prompt.message()).toContain("You have unsaved application preparation");
+      await prompt.dismiss();
+    });
+    await Promise.all([keep, back.click()]);
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Authored AI engineer <review>",
+    );
+    const resumeTracking = page.waitForEvent("dialog").then((prompt) => prompt.accept());
+    await Promise.all([resumeTracking, back.click()]);
+    await webExpect(page).toHaveURL(tracker);
+    await webExpect(note).toHaveValue("");
     await practice.click();
     await webExpect(page).toHaveURL(`${stack.origin}/warmup/?job=${role}`);
     await webExpect(page.locator(".warmup-role-offer")).toContainText(

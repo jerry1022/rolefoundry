@@ -563,7 +563,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       <Link
                         className="button secondary"
                         prefetch={false}
-                        href={`/prepare/?job=${record.jobId}`}
+                        href={`/prepare/?job=${record.jobId}&fromApplication=${record.id}`}
                       >
                         {t("Prepare for this role")}
                       </Link>

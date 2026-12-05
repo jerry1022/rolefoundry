@@ -1246,7 +1246,9 @@ it("protects an external role draft on navigation and retains it when changing t
     await page.getByRole("button", { name: /Authored role external-draft-first/ }).click();
     await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${first.id}`);
     await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
-    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${first.jobId}`);
+    await webExpect(page).toHaveURL(
+      `${stack.origin}/prepare/?job=${first.jobId}&fromApplication=${first.id}`,
+    );
   } finally {
     await context.close();
     await browser.close();
@@ -1297,6 +1299,8 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(roleTitle).toHaveValue(record.title);
     await webExpect(company).toHaveValue(record.company);
     await webExpect(description).toHaveValue("");
+    const back = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
     await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
     await webExpect(page.locator('a[href="https://jobs.test.invalid/unshared"]')).toHaveCount(0);
     expect(writes).toEqual([]);
@@ -1311,6 +1315,29 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(
       unauthorized.getByRole("button", { name: "Use this role", exact: true }),
     ).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    const mismatch = await context.newPage();
+    const lookup = mismatch.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.replace(/\/$/, "") ===
+          `/api/v1/applications/${record.id}` &&
+        response.request().method() === "GET" &&
+        response.ok(),
+    );
+    await mismatch.goto(`${stack.origin}/prepare/?job=${jobId}&fromApplication=${record.id}`);
+    await lookup;
+    await webExpect(
+      mismatch.getByRole("button", { name: "Use this role", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      mismatch.getByRole("main").getByRole("link", { name: "Applications", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      mismatch.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    await mismatch.close();
     await context.clearCookies();
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await webExpect(roleTitle).toHaveValue("");
