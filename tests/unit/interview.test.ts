@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { interviewSpec, reportRequest, buildReport } from "../../src/modules/interview/report";
 import { nextPracticeActions } from "../../src/modules/interview/next-actions";
-import { sessionSchema } from "../../src/modules/interview/model";
+import type { LearningCourse } from "../../src/modules/learning/model";
+import { reportSchema, sessionSchema } from "../../src/modules/interview/model";
 const session = sessionSchema.parse({
   id: "00000000-0000-4000-8000-000000000001",
   locale: "ja",
@@ -30,6 +31,41 @@ const review = {
   improvement: "Explain the metric.",
   practice: "Define a metric and compare ten examples.",
 };
+function reviewedCourse(overrides: Partial<LearningCourse> = {}): LearningCourse {
+  return {
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    version: 1,
+    revision: 1,
+    providerId: "deeplearning-ai",
+    providerName: "DeepLearning.AI",
+    title: "Fictional course used in a local test",
+    url: "https://www.deeplearning.ai/courses/fictional-local-fixture/",
+    summary: "Authored test fixture.",
+    skills: ["product"],
+    prerequisiteSkills: [],
+    prerequisiteCourseIds: [],
+    difficulty: "Intermediate",
+    language: "en",
+    format: "Short Course",
+    officialMinutes: 50,
+    editorialMinutes: null,
+    durationNote: "Test duration",
+    practice: { prompt: "Build an example.", completionCriteria: "Save an example.", minutes: 15 },
+    availability: "available",
+    lastReviewedAt: "2026-12-01",
+    dictionaryVersion: 1,
+    source: {
+      id: crypto.randomUUID(),
+      name: "Fixture",
+      publisher: "Fixture",
+      rightsSummary: "Fictional",
+      isDemo: false,
+    },
+    ...overrides,
+  };
+}
+
 describe("interview evidence and plan boundaries", () => {
   it("rejects fabricated quotes and duplicate answer judgments", () => {
     expect(interviewSpec.verify!({ reviews: [review] }, request)).toBe(true);
@@ -103,6 +139,79 @@ describe("interview evidence and plan boundaries", () => {
     }));
     expect(nextPracticeActions(active, Date.now())).toHaveLength(3);
   });
+  it("picks a reviewed course that fits the question, depth and time independent of catalog order", () => {
+    const short = reviewedCourse();
+    const long = reviewedCourse({ officialMinutes: 300 });
+    const tooAdvanced = reviewedCourse({ difficulty: "Advanced", officialMinutes: 40 });
+    const unrelated = reviewedCourse({ skills: ["rag"], officialMinutes: 15 });
+    const nonProvider = reviewedCourse({ providerId: "external", officialMinutes: 15 });
+    const foreignHost = reviewedCourse({
+      url: "https://example.invalid/course",
+      officialMinutes: 15,
+    });
+    const retired = reviewedCourse({ availability: "retired", officialMinutes: 15 });
+    const demo = reviewedCourse({ source: { ...short.source, isDemo: true }, officialMinutes: 15 });
+    const choices = [nonProvider, foreignHost, retired, demo, long, tooAdvanced, unrelated, short];
+    const generate = (courses: LearningCourse[]) =>
+      buildReport(session, { reviews: [review] }, courses, "lunaroute", "test", "2026-12-01");
+    const result = generate(choices);
+    expect(result).toEqual(generate([...choices].reverse()));
+    expect(result.courses).toMatchObject([
+      {
+        id: short.id,
+        versionId: short.versionId,
+        minutes: 50,
+        skill: "product",
+        fit: { difficulty: "Intermediate", durationBasis: "official" },
+      },
+    ]);
+    expect(result.plan).toMatchObject([
+      { week: 1, courseId: short.id, minutes: 60, studyMinutes: 30 },
+      { week: 2, courseId: short.id, minutes: 60, studyMinutes: 20 },
+    ]);
+    const advanced = buildReport(
+      { ...session, level: "senior" },
+      { reviews: [review] },
+      choices,
+      "lunaroute",
+      "test",
+      "2026-12-01",
+    );
+    expect(advanced.courses[0].id).toBe(tooAdvanced.id);
+    expect(reportSchema.parse(JSON.parse(JSON.stringify(result)))).toEqual(result);
+  });
+
+  it("allocates part of a long course without using practice time twice or guessing a course duration", () => {
+    const long = reviewedCourse({ officialMinutes: 300 });
+    const report = buildReport(
+      session,
+      { reviews: [review, { ...review, answerRef: "project-followup" }] },
+      [long],
+      "lunaroute",
+      "test",
+      "2026-12-01",
+    );
+    expect(report.courses.map((course) => course.id)).toEqual([long.id]);
+    for (const week of [1, 2]) {
+      const items = report.plan.filter((item) => item.week === week);
+      expect(items.reduce((sum, item) => sum + item.minutes, 0)).toBe(60);
+      expect(
+        items.every((item) => item.studyMinutes === 15 && item.minutes - item.studyMinutes === 15),
+      ).toBe(true);
+    }
+    const unknown = reviewedCourse({ officialMinutes: null });
+    const limited = buildReport(
+      session,
+      { reviews: [review] },
+      [unknown],
+      "lunaroute",
+      "test",
+      "2026-12-01",
+    );
+    expect(limited.courses[0]).toMatchObject({ minutes: null, fit: { durationBasis: "unknown" } });
+    expect(limited.plan.map((item) => item.studyMinutes ?? 0)).toEqual([30, 0]);
+  });
+
   it("keeps practice within each week's budget without inventing courses", () => {
     const report = buildReport(
       session,

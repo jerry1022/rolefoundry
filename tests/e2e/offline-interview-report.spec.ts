@@ -95,6 +95,37 @@ test("exports the freshly read saved report in a constant text file with localiz
   expect(writes).toEqual([]);
   expect(downloads).toHaveLength(3);
 });
+test("shows a saved study allocation and exports it with its reviewed course link", async ({
+  page,
+}) => {
+  const session = offlineReportFixture();
+  const course = session.report!.courses[0];
+  course.fit = { difficulty: "Intermediate", durationBasis: "official" };
+  session.report!.plan[0].courseId = course.id;
+  session.report!.plan[0].studyMinutes = 12;
+  await page.route("**/api/v1/interviews**", (route) => {
+    const detail = new URL(route.request().url()).pathname.includes(session.id);
+    return route.fulfill({
+      json: {
+        data: detail
+          ? session
+          : { ownerId: ownerA, sessions: [session], reportEnabled: false, recipients: [] },
+      },
+    });
+  });
+  await page.goto("/interviews/?session=" + session.id);
+  const task = page.locator(".interview-plan");
+  await expect(task.getByText("Study 12 min · Practice 18 min", { exact: false })).toBeVisible();
+  await expect(task.getByRole("link", { name: course.title })).toHaveAttribute("href", course.url);
+  await expect(page.getByText("Full course: 60 minutes", { exact: true })).toBeVisible();
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download practice report (TXT)", exact: true }).click();
+  const text = await readFile((await (await waiting).path())!, "utf8");
+  expect(text).toContain("Study 12 min · Practice 18 min");
+  expect(text).toContain(`${course.title} · ${course.url}`);
+  expect(text).not.toContain(session.practice["0"].evidenceUrl);
+});
+
 for (const status of [401, 404])
   test(`does not download cached report after the source read returns ${status}`, async ({
     page,

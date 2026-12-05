@@ -8,9 +8,8 @@ import {
   type InterviewSession,
   type InterviewReport,
 } from "./model";
-import { sessionQuestions, skillForQuestion } from "./questions";
-import { courseSchema } from "../learning/model";
-type Course = z.infer<typeof courseSchema>;
+import { sessionQuestions } from "./questions";
+import type { LearningCourse } from "../learning/model";
 
 export const interviewTemplate = {
   purpose: "interview.report" as const,
@@ -80,58 +79,125 @@ export function reportRequest(
     allowedRefs: answers.map(([ref]) => ref),
   };
 }
+const officialHosts = new Set(["www.deeplearning.ai", "deeplearning.ai", "learn.deeplearning.ai"]);
+const courseLevels = { Beginner: 0, Intermediate: 1, Advanced: 2, Unknown: 3 };
+const interviewLevels = { junior: 0, mid: 1, senior: 2 };
+
+function isEligible(course: LearningCourse) {
+  const url = new URL(course.url);
+  return (
+    course.availability === "available" &&
+    !course.source.isDemo &&
+    course.providerId === "deeplearning-ai" &&
+    url.protocol === "https:" &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    officialHosts.has(url.hostname)
+  );
+}
+
+function chooseCourse(
+  courses: readonly LearningCourse[],
+  skill: string,
+  level: number,
+  studyBudget: number,
+) {
+  function rank(course: LearningCourse) {
+    const difficulty = courseLevels[course.difficulty];
+    const minutes = course.officialMinutes ?? course.editorialMinutes;
+    const depthFit = difficulty === 3 ? 2 : difficulty > level ? 1 : 0;
+    const budgetFit = minutes === null ? 2 : minutes > studyBudget ? 1 : 0;
+    return [depthFit, budgetFit, Math.abs(difficulty - level), minutes ?? Infinity] as const;
+  }
+  return courses
+    .filter((course) => course.skills.includes(skill))
+    .sort((left, right) => {
+      const a = rank(left);
+      const b = rank(right);
+      for (let index = 0; index < a.length; index++) {
+        if (a[index] !== b[index]) return a[index] - b[index];
+      }
+      return left.id.localeCompare(right.id);
+    })[0];
+}
+
 export function buildReport(
   session: InterviewSession,
   feedback: Feedback,
-  courses: readonly Course[],
+  courses: readonly LearningCourse[],
   provider: string,
   model: string,
   now: string,
 ): InterviewReport {
-  const priorities = feedback.reviews.filter((r) => r.improvement && r.practice).slice(0, 3);
-  const selected: InterviewReport["courses"] = [];
+  const priorities = feedback.reviews
+    .filter((review) => review.improvement && review.practice)
+    .slice(0, 3);
+  const skills = new Map(
+    sessionQuestions(session).map((question) => [String(question.id), question.skill]),
+  );
+  const eligibleCourses = courses.filter(isEligible);
+  const selected = new Map<string, InterviewReport["courses"][number]>();
+  const studyAssigned = new Map<string, number>();
   const plan: InterviewReport["plan"] = [];
   const weekly = Math.floor(session.weekly_hours * 60);
+  const perTask = Math.floor(weekly / Math.max(1, priorities.length));
+  const studyPerTask = Math.floor(perTask / 2);
+  const choices = priorities.map((review) => {
+    const skill = skills.get(review.answerRef.replace(/-followup$/, ""));
+    return {
+      review,
+      skill,
+      course:
+        skill && studyPerTask >= 10
+          ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask * 2)
+          : undefined,
+    };
+  });
   for (const week of [1, 2]) {
-    let remaining = weekly;
-    for (const item of priorities) {
-      const skill =
-        skillForQuestion[item.answerRef.replace(/-followup$/, "") as keyof typeof skillForQuestion];
-      const course = courses.find((c) => {
-        const url = new URL(c.url);
-        return (
-          c.availability === "available" &&
-          !c.source.isDemo &&
-          c.skills.includes(skill) &&
-          url.protocol === "https:" &&
-          ["www.deeplearning.ai", "deeplearning.ai", "learn.deeplearning.ai"].includes(url.hostname)
-        );
-      });
-      const minutes = Math.min(remaining, Math.max(20, Math.floor(weekly / priorities.length)));
-      if (!minutes) break;
+    for (const { review, skill, course } of choices) {
+      let studyMinutes = 0;
+      if (course && skill) {
+        const duration = course.officialMinutes ?? course.editorialMinutes;
+        const assigned = studyAssigned.get(course.id) ?? 0;
+        studyMinutes = Math.min(studyPerTask, Math.max(0, (duration ?? studyPerTask) - assigned));
+        if (studyMinutes > 0) {
+          studyAssigned.set(course.id, assigned + studyMinutes);
+          if (!selected.has(course.id)) {
+            selected.set(course.id, {
+              id: course.id,
+              versionId: course.versionId,
+              title: course.title,
+              url: course.url,
+              language: course.language,
+              skill,
+              minutes: duration,
+              fit: {
+                difficulty: course.difficulty,
+                durationBasis:
+                  course.officialMinutes !== null
+                    ? "official"
+                    : course.editorialMinutes !== null
+                      ? "editorial"
+                      : "unknown",
+              },
+            });
+          }
+        }
+      }
       plan.push({
         week,
-        answerRef: item.answerRef,
-        practice: item.practice!,
-        minutes,
-        courseId: course?.id ?? null,
+        answerRef: review.answerRef,
+        practice: review.practice!,
+        minutes: perTask,
+        courseId: studyMinutes > 0 ? (course?.id ?? null) : null,
+        ...(studyMinutes > 0 ? { studyMinutes } : {}),
       });
-      remaining -= minutes;
-      if (course && !selected.some((c) => c.id === course.id))
-        selected.push({
-          id: course.id,
-          versionId: course.versionId,
-          title: course.title,
-          url: course.url,
-          language: course.language,
-          skill,
-          minutes: course.editorialMinutes ?? course.officialMinutes ?? minutes,
-        });
     }
   }
   return {
     feedback,
-    courses: selected.slice(0, 3),
+    courses: [...selected.values()],
     plan,
     provider,
     model,
