@@ -57,6 +57,9 @@ export const publicRole = {
   "Save one example, its test result and a trade-off you can explain in an interview.":
     "面接で説明できる例を1つ、テスト結果と判断時のトレードオフを添えて記録しましょう。",
   "Download this week’s plan": "今週のプランをダウンロード",
+  "Interview rehearsal question": "面接練習の質問",
+  "How did you use {skill}, what did you measure, and what would you change next?":
+    "{skill} をどう活用し、何を測定しましたか？次は何を変えますか？",
   "These roles have no shared tagged requirements.":
     "これらの求人で共通する必須スキルのタグはありません。",
   "Start with skills required by the most roles in this comparison.":

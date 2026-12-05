@@ -28,7 +28,7 @@ export function ComparisonLearning({
     if (!open || !skills.length || results) return;
     const controller = new AbortController();
     const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    void loadRoleCourses(catalog, skills, deadline).then((courses) => {
+    void loadRoleCourses(catalog, skills, deadline, 20).then((courses) => {
       if (!controller.signal.aborted) setResults(courses);
     });
     return () => controller.abort();
@@ -51,7 +51,16 @@ export function ComparisonLearning({
       version: practiceRole.versionId,
       requirement: String(practiceRole.index),
     });
-    return { skill, label, roles, result, course, practiceHref: `/warmup/?${practiceParams}` };
+    return {
+      skill,
+      label,
+      roles,
+      result,
+      course,
+      courses: result?.courses,
+      coverage: { required: roles.length, total: eligible },
+      practiceHref: `/warmup/?${practiceParams}`,
+    };
   });
   return (
     <details
