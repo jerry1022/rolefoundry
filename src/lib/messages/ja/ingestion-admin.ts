@@ -132,7 +132,8 @@ export const ingestionAdmin = {
   "Preview {version}": "プレビュー {version}",
   "Source ID: {id}.": "ソースID：{id}。",
   "Open original source": "元の出典を開く",
-  "This source record is linked to a published role.": "この掲載元の記録は公開済みの求人に紐付いています。",
+  "This source record is linked to a published role.":
+    "この掲載元の記録は公開済みの求人に紐付いています。",
   "This preview needs attention: {reasons}. Rebuild a current preview before publishing. Superseded rows can only be rejected.":
     "このプレビューには確認が必要です：{reasons}。公開前に最新プレビューを作り直してください。置換済みの行は拒否のみ可能です。",
   "source permissions or settings changed": "ソースの許諾または設定が変更済み",
@@ -182,6 +183,8 @@ export const ingestionAdmin = {
   "Reload review and discard unsaved edits": "レビューを再読み込みし未保存の編集を破棄",
   "Role title": "職種名",
   Company: "企業",
+  "Check the posting for {countries} and add each confirmed country beside its city so country searches can find the role.":
+    "求人の原文で {countries} を確認し、確認できた国名を該当する都市名の横に追加すると、国名検索でも求人を見つけられます。",
   "Editorial summary": "編集した概要",
   "Disclosed salary": "公開給与",
   Minimum: "最低",

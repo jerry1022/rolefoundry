@@ -187,6 +187,8 @@ export const ingestionAdmin = {
   // Reviewed metadata editor
   "Role title": "職缺名稱",
   Company: "公司",
+  "Check the posting for {countries} and add each confirmed country beside its city so country searches can find the role.":
+    "請核對原始職缺是否列出 {countries}，並在對應城市旁補上已確認的國家，讓使用者用國家搜尋時也能找到這筆職缺。",
   "Editorial summary": "編輯摘要",
   "Disclosed salary": "公開薪資",
   Minimum: "最低",
