@@ -1135,6 +1135,46 @@ it("finds the latest new openings across batches and publishes through the exist
     await webExpect(
       editor.getByRole("heading", { name: "Review source record queue-superseded" }),
     ).toBeVisible();
+    const link = editor.getByRole("link", { name: "Open direct review link", exact: true });
+    const expectedPath = `/admin/?review=${currentId}#publication-review`;
+    await webExpect(link).toHaveAttribute("href", expectedPath);
+    const popupPromise = page.waitForEvent("popup");
+    await link.click();
+    const linked = await popupPromise;
+    await webExpect(linked).toHaveURL(stack.origin + expectedPath);
+    const linkedEditor = linked.locator("#publication-review");
+    await webExpect(linkedEditor).toBeFocused();
+    await webExpect(linkedEditor.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Current Tokyo observation",
+    );
+    await webExpect(linkedEditor.getByLabel("Import decision reason")).toHaveValue("");
+    await linked.reload();
+    await webExpect(linkedEditor.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Current Tokyo observation",
+    );
+    await linked.goto(`${stack.origin}/admin/?review=${currentId}&review=${currentId}`);
+    await webExpect(
+      linked
+        .getByRole("region", { name: "Source import administration", exact: true })
+        .getByRole("alert"),
+    ).toContainText("This publication review link is invalid.");
+    await webExpect(linkedEditor).toHaveCount(0);
+    await linked.close();
+    const visitor = await browserPage(browser);
+    const reviewRequests: string[] = [];
+    visitor.on("request", (request) => {
+      if (new URL(request.url()).pathname.includes("/admin/imports/reviews/"))
+        reviewRequests.push(request.url());
+    });
+    await visitor.goto(stack.origin + expectedPath);
+    await webExpect(
+      visitor.getByText("Administration requires a current administrator session.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await webExpect(visitor.locator("#publication-review")).toHaveCount(0);
+    expect(reviewRequests).toEqual([]);
+    await visitor.close();
     await editor.getByLabel("Import decision reason").fill("Verified authored local source");
     await page.route(new RegExp(`/api/v1/admin/imports/reviews/${currentId}/?$`), (request) =>
       request.fulfill({
