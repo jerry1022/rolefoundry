@@ -10,6 +10,15 @@ export const publicRole = {
   "TokyoDev machine learning jobs": "TokyoDev の機械学習求人",
   "Study for multiple roles": "複数の求人に向けた学習",
   "Reviewed course exercise": "確認済みのコース演習",
+  "Record your course exercise": "コース演習を記録",
+  "Name what you set out to test and describe the setup or constraints.":
+    "何を検証したかったか、どのような環境や制約があったかを記録しましょう。",
+  "Explain what you built or changed and how you tested it.":
+    "何を作成または変更し、どのように検証したかを説明しましょう。",
+  "Record an observed result and one limitation of your test.":
+    "観察した結果と、検証の限界を1つ記録しましょう。",
+  "Choose one change you would test next and explain why.":
+    "次に試したい変更を1つ選び、その理由を説明しましょう。",
   "This course exercise is unavailable. You can still use the practice questions below.":
     "このコース演習は現在利用できません。下の練習問題は引き続き利用できます。",
   "This course exercise is unavailable. You can still practice the role requirement.":

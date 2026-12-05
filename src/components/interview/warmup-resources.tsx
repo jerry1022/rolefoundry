@@ -88,6 +88,11 @@ export function WarmupCourseExercise({
         <span lang="en">{course.title}</span>
         <span className="sr-only"> · {t("Opens in a new tab")}</span>
       </a>
+      {standalone && (
+        <p className="muted">
+          {t("Hands-on practice · {minutes} min", { minutes: course.practice.minutes })}
+        </p>
+      )}
       <p>
         <strong>{t("Practice prompt")}</strong>{" "}
         <span lang={exercise.lang}>{exercise.practicePrompt}</span>

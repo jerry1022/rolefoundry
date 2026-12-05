@@ -1854,6 +1854,11 @@ it("opens a reviewed course exercise directly from the public course catalog", a
     await webExpect(exercise).toContainText("Compare retrieval results for two queries.");
     await webExpect(exercise).toContainText("Record a relevant passage and one retrieval failure.");
     await webExpect(exercise.getByRole("link")).toHaveAttribute("href", reviewed.draft.url);
+    await webExpect(exercise).toContainText("Hands-on practice · 20 min");
+    await webExpect(
+      page.getByRole("heading", { name: "Record your course exercise" }),
+    ).toBeVisible();
+    await webExpect(page.getByLabel("Choose a practice question")).toHaveCount(0);
 
     const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
     await evidence.fill("The query with the product name returned a relevant passage.");
@@ -1863,6 +1868,11 @@ it("opens a reviewed course exercise directly from the public course catalog", a
     expect(exported).toContain(reviewed.draft.title);
     expect(exported).toContain("Record a relevant passage and one retrieval failure.");
     expect(exported).toContain("The query with the product name returned a relevant passage.");
+    const reusableDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+    const reusable = JSON.parse(await readFile(await (await reusableDownload).path(), "utf8"));
+    expect(reusable.question).toBe("Compare retrieval results for two queries.");
+    expect(reusable.role).toBeNull();
 
     page.on("dialog", (dialog) => void dialog.accept());
     for (const invalid of [
@@ -1875,6 +1885,7 @@ it("opens a reviewed course exercise directly from the public course catalog", a
       ).toBeVisible();
       await webExpect(exercise).toHaveCount(0);
       await webExpect(evidence).toBeEnabled();
+      await webExpect(page.getByLabel("Choose a practice question")).toBeVisible();
     }
     expect(requests.every(({ method }) => method === "GET")).toBe(true);
     expect(
