@@ -15,12 +15,27 @@ import {
 } from "@/modules/jobs/model";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { externalTrackerHref } from "@/modules/applications/external-entry";
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
-import { jobSearchQuery, jobSearchHref } from "@/modules/jobs/search-link";
+import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
+import { SearchRecovery } from "./search-recovery";
 import { BookmarksPanel } from "./bookmarks-panel";
+function catalogFilters(query?: JobQuery) {
+  return {
+    q: query?.q ?? "",
+    track: query?.track ?? "",
+    workplace: query?.workplace ?? "",
+    location: query?.location ?? "",
+    level: query?.level ?? "",
+    sort: query?.sort ?? "",
+    freshness: query?.freshness ?? "",
+    salaryDisclosure: query?.salaryDisclosure ?? "",
+    workAuthorizationDisclosure: query?.workAuthorizationDisclosure ?? "",
+  };
+}
 export function CatalogScreen({
   catalog,
   bookmarks,
@@ -46,15 +61,10 @@ export function CatalogScreen({
           ? [...current, { id: job.id, title: job.title }]
           : current,
     );
-  const [filters, setFilters] = useState({
-    q: initialQuery?.q ?? "",
-    track: initialQuery?.track ?? "",
-    workplace: initialQuery?.workplace ?? "",
-    location: initialQuery?.location ?? "",
-    level: initialQuery?.level ?? "",
-  });
+  const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
+    [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [loading, setLoading] = useState(!initialPage && !initialError),
     [busy, setBusy] = useState(false),
@@ -81,28 +91,60 @@ export function CatalogScreen({
     refreshSaved();
   }, [bookmarks]);
   const firstQuery = useRef(true);
+  const moreRequest = useRef<AbortController | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   useEffect(() => {
-    if (firstQuery.current && initialPage) {
-      firstQuery.current = false;
-      return;
-    }
-    firstQuery.current = false;
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
+    const skipInitialRequest = firstQuery.current && initialPage;
+    firstQuery.current = false;
+    if (!skipInitialRequest) {
+      setLoadingMore(false);
+      setLoading(true);
+      setError("");
+      void catalog
+        .list(query, controller.signal)
+        .then((value) => {
+          if (!controller.signal.aborted) {
+            setPage(value);
+            setPageFor(jobSearchHref(query));
+          }
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            setPage(null);
+            failed(error);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }
+    return () => {
+      controller.abort();
+      moreRequest.current?.abort();
+      moreRequest.current = null;
+    };
+  }, [catalog, query]);
+  function loadMore() {
+    if (!page?.nextCursor || moreRequest.current) return;
+    const controller = new AbortController();
+    moreRequest.current = controller;
+    setLoadingMore(true);
     void catalog
-      .list(query, controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setPage(value);
+      .list({ ...query, cursor: page.nextCursor }, controller.signal)
+      .then((next) => {
+        if (!controller.signal.aborted) setPage({ ...next, data: [...page.data, ...next.data] });
       })
       .catch((error) => {
         if (!controller.signal.aborted) failed(error);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (moreRequest.current === controller) {
+          moreRequest.current = null;
+          setLoadingMore(false);
+        }
       });
-    return () => controller.abort();
-  }, [catalog, query]);
+  }
   function commitQuery(next: JobQuery) {
     setQuery(next);
     setNotice("");
@@ -115,13 +157,7 @@ export function CatalogScreen({
       if (!/\/jobs\/?$/.test(window.location.pathname)) return;
       const next = jobSearchQuery(new URLSearchParams(window.location.search));
       const value = next ?? querySchema.parse({});
-      setFilters({
-        q: value.q,
-        track: value.track ?? "",
-        workplace: value.workplace ?? "",
-        location: value.location ?? "",
-        level: value.level ?? "",
-      });
+      setFilters(catalogFilters(value));
       setQuery(value);
       setSelected(null);
       setTab("catalog");
@@ -174,6 +210,10 @@ export function CatalogScreen({
   const counts = Object.fromEntries(
     careerPathIds.map((id) => [id, page?.counts[id] || 0]),
   ) as Record<CareerPathId, number>;
+  const radarHref = radarSearchHref(query);
+  const currentSearchHref = jobSearchHref(query);
+  const emptySearch = !loading && page?.data.length === 0 && pageFor === currentSearchHref;
+
   return (
     <>
       <PageHeading
@@ -315,6 +355,65 @@ export function CatalogScreen({
                 </select>
               </label>
             </div>
+            <label>
+              {t("Sort results")}
+              <select
+                className="text-input"
+                aria-label={t("Sort results")}
+                name="sort"
+                value={filters.sort}
+                onChange={(event) => setFilters({ ...filters, sort: event.target.value })}
+              >
+                <option value="">{t("Catalog order")}</option>
+                <option value="newest">{t("Newest added to RoleFoundry")}</option>
+              </select>
+            </label>
+            <label className="catalog-compare-toggle">
+              <input
+                name="freshness"
+                type="checkbox"
+                value="recent-validation"
+                checked={filters.freshness === "recent-validation"}
+                onChange={(event) =>
+                  setFilters({
+                    ...filters,
+                    freshness: event.target.checked ? "recent-validation" : "",
+                  })
+                }
+              />
+              {t("Source verified in the past 7 days")}
+            </label>
+            {(
+              [
+                ["salaryDisclosure", msg("Salary disclosed")],
+                ["workAuthorizationDisclosure", msg("Work authorization details stated")],
+              ] as const
+            ).map(([field, label]) => (
+              <label className="catalog-compare-toggle" key={field}>
+                <input
+                  name={field}
+                  type="checkbox"
+                  value="stated"
+                  checked={filters[field] === "stated"}
+                  onChange={(event) =>
+                    setFilters({ ...filters, [field]: event.target.checked ? "stated" : "" })
+                  }
+                />
+                {t(label)}
+              </label>
+            ))}
+            {query.freshness && page?.appliedFilters.freshness === query.freshness && (
+              <p className="muted">
+                {t(
+                  "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
+                )}
+              </p>
+            )}
+            {query.workAuthorizationDisclosure && (
+              <p className="muted">
+                {t("Review the employer’s work authorization terms before applying.")}
+              </p>
+            )}
             <div className="button-row">
               <button className="button primary" type="submit">
                 {t("Search published roles")}
@@ -323,7 +422,7 @@ export function CatalogScreen({
                 className="button secondary"
                 type="button"
                 onClick={() => {
-                  setFilters({ q: "", track: "", workplace: "", location: "", level: "" });
+                  setFilters(catalogFilters());
                   commitQuery(querySchema.parse({}));
                 }}
               >
@@ -335,6 +434,11 @@ export function CatalogScreen({
                 "Your search link contains public filters, not saved roles or private matching results.",
               )}
             </p>
+            {radarHref && (
+              <Link className="text-link" prefetch={false} href={radarHref}>
+                {t("Preview in job radar")}
+              </Link>
+            )}
             <noscript>
               <a className="text-link" href="/jobs/">
                 {t("Browse roles")}
@@ -349,7 +453,7 @@ export function CatalogScreen({
           />
           <section className="section-block" aria-label={t("Published job results")}>
             {loading && <p role="status">{t("Loading published roles…")}</p>}
-            {!loading && page && !page.data.length && (
+            {emptySearch && (
               <div className="panel">
                 <h2>{t("No published roles match these filters")}</h2>
                 <p>
@@ -357,6 +461,21 @@ export function CatalogScreen({
                     "Try broader filters. Career guides stay available even when a specialization has no published opening.",
                   )}
                 </p>
+                {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+                  <Link className="button secondary" href={externalTrackerHref} prefetch={false}>
+                    {t("Track a role from elsewhere")}
+                  </Link>
+                )}
+                <SearchRecovery
+                  key={currentSearchHref}
+                  catalog={catalog}
+                  query={query}
+                  onApply={(next) => {
+                    const confirmed = { ...next, limit: query.limit };
+                    setFilters(catalogFilters(confirmed));
+                    commitQuery(confirmed);
+                  }}
+                />
               </div>
             )}
             {compared.length > 0 && (
@@ -413,15 +532,8 @@ export function CatalogScreen({
             {!loading && page?.nextCursor && (
               <button
                 className="button secondary"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void catalog
-                    .list({ ...query, cursor: page.nextCursor! })
-                    .then((next) => setPage({ ...next, data: [...page.data, ...next.data] }))
-                    .catch(failed)
-                    .finally(() => setBusy(false));
-                }}
+                disabled={busy || loadingMore}
+                onClick={loadMore}
               >
                 {t("Load more roles")}
               </button>

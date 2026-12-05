@@ -145,6 +145,16 @@ export const ingestionAdmin = {
   "Create a separate catalog record": "建立獨立的目錄紀錄",
   "Current linked record": "目前連結的紀錄",
   "Potential duplicate": "可能重複",
+  "Pending new openings": "待審的新職缺",
+  "All job sources": "所有職缺來源",
+  "Posted location": "原始刊登地點",
+  "Exclude blocking issues and possible duplicates": "排除有阻擋問題或可能重複的職缺",
+  "Find pending openings": "搜尋待審職缺",
+  "Unable to load pending openings.": "無法載入待審職缺。",
+  "No pending openings in these results.": "這組條件沒有待審職缺。",
+  "Needs metadata correction": "需要修正職缺資料",
+  "Review opening": "審查職缺",
+  "Load more pending openings": "載入更多待審職缺",
   "Choosing a target takes effect only after rebuilding the preview. Rebuilding or reloading replaces unsaved editorial edits with the new source proposal.":
     "選擇的目標要在重建預覽後才會生效。重建或重新載入會以新的來源提議取代尚未儲存的編輯內容。",
   "Rebuilt preview. Review the new differences before deciding.":

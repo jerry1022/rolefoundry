@@ -1246,7 +1246,9 @@ it("protects an external role draft on navigation and retains it when changing t
     await page.getByRole("button", { name: /Authored role external-draft-first/ }).click();
     await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${first.id}`);
     await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
-    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${first.jobId}`);
+    await webExpect(page).toHaveURL(
+      `${stack.origin}/prepare/?job=${first.jobId}&fromApplication=${first.id}`,
+    );
   } finally {
     await context.close();
     await browser.close();
@@ -1267,7 +1269,12 @@ it("offers private external-role details for explicit preparation only to the re
   );
   expect(response.status).toBe(201);
   const initial = applicationSchema.parse((await response.json()).data);
-  const record = await edit(initial, { note: "Private tracker note excluded from preparation" });
+  const document = await resume();
+  const versionId = document.currentVersion.id;
+  const record = await edit(initial, {
+    note: "Private tracker note excluded from preparation",
+    resumeVersionId: versionId,
+  });
   const browser = await chromium.launch();
   const context = await browserContext(browser, owner);
   const stranger = await browserContext(browser, other);
@@ -1297,6 +1304,23 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(roleTitle).toHaveValue(record.title);
     await webExpect(company).toHaveValue(record.company);
     await webExpect(description).toHaveValue("");
+    const versions = page.getByLabel("Confirmed resume version", { exact: true });
+    await webExpect(versions).toHaveValue("");
+    await webExpect(
+      versions.locator('optgroup[label="Resume selected in tracker"]').locator("option"),
+    ).toHaveAttribute("value", versionId);
+    await webExpect(versions.locator(`option[value="${versionId}"]`)).toHaveCount(1);
+    const loadedVersion = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.replace(/\/$/, "") ===
+          `/api/v1/resume-versions/${versionId}` && response.ok(),
+    );
+    await versions.selectOption(versionId);
+    await loadedVersion;
+    await webExpect(versions).toHaveValue(versionId);
+    await webExpect(roleTitle).toHaveValue(record.title);
+    const back = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
     await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
     await webExpect(page.locator('a[href="https://jobs.test.invalid/unshared"]')).toHaveCount(0);
     expect(writes).toEqual([]);
@@ -1311,13 +1335,185 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(
       unauthorized.getByRole("button", { name: "Use this role", exact: true }),
     ).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    await webExpect(
+      unauthorized.locator('optgroup[label="Resume selected in tracker"]'),
+    ).toHaveCount(0);
+    const mismatch = await context.newPage();
+    const lookup = mismatch.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.replace(/\/$/, "") ===
+          `/api/v1/applications/${record.id}` &&
+        response.request().method() === "GET" &&
+        response.ok(),
+    );
+    await mismatch.goto(`${stack.origin}/prepare/?job=${jobId}&fromApplication=${record.id}`);
+    await lookup;
+    await webExpect(
+      mismatch.getByRole("button", { name: "Use this role", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      mismatch.getByRole("main").getByRole("link", { name: "Applications", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      mismatch.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    await mismatch.close();
     await context.clearCookies();
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await webExpect(roleTitle).toHaveValue("");
     await webExpect(company).toHaveValue("");
+    await webExpect(versions).toHaveValue("");
+    await webExpect(versions.locator('optgroup[label="Resume selected in tracker"]')).toHaveCount(
+      0,
+    );
   } finally {
     await stranger.close();
     await context.close();
+    await browser.close();
+  }
+});
+
+it("offers external interview context explicitly and only to the tracker owner", async () => {
+  const response = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "External Site Reliability Engineer",
+      company: "Private Interview Fixture",
+      externalUrl: "https://jobs.test.invalid/private-interview",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(response.status).toBe(201);
+  const initial = applicationSchema.parse((await response.json()).data);
+  const record = await edit(initial, { note: "Tracker note stays in the tracker" });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  const url = `${stack.origin}/interviews/?application=${record.id}`;
+  const manual = "This tracked role is unavailable. You can enter interview context yourself.";
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const mock = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(mock).toHaveAttribute("href", `/interviews/?application=${record.id}`);
+    await mock.click();
+    await webExpect(page).toHaveURL(url);
+    const choose = page.getByRole("button", { name: "Use tracked role in interview setup" });
+    const field = page.getByRole("textbox", { name: "Target role or job description (optional)" });
+    const role = `${record.title} · ${record.company}`;
+    await webExpect(choose).toBeEnabled();
+    await webExpect(field).toHaveValue("");
+    await field.fill("Existing draft context");
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, choose.click()]);
+    await webExpect(field).toHaveValue("Existing draft context");
+    const replace = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([replace, choose.click()]);
+    await webExpect(field).toHaveValue(role);
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    const back = page.getByRole("link", { name: "Back to tracked application" });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(page).toHaveURL(url);
+    expect(writes).toEqual([]);
+    const started = page.waitForResponse(
+      (item) =>
+        new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+        item.request().method() === "POST" &&
+        item.ok(),
+    );
+    await page.getByRole("button", { name: "Start practice", exact: true }).click();
+    expect((await (await started).json()).data.role_context).toEqual(role);
+    expect((await find(record.id)).revision).toBe(record.revision);
+
+    const unauthorized = await stranger.newPage();
+    await unauthorized.goto(url);
+    await webExpect(unauthorized.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(unauthorized.getByText(role, { exact: true })).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: "Back to tracked application" }),
+    ).toHaveCount(0);
+
+    const ambiguous = await context.newPage();
+    await ambiguous.goto(`${url}&job=${jobId}`);
+    await webExpect(ambiguous.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(ambiguous.getByText(role, { exact: true })).toHaveCount(0);
+
+    await edit(record, { stage: "Closed" });
+    await ambiguous.goto(url);
+    await webExpect(ambiguous.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(ambiguous.getByText(role, { exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+    await stranger.close();
+    await browser.close();
+  }
+});
+
+it("opens the private external tracker from empty searches and preserves that destination across sign-in", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/applications")) writes.push(path);
+    });
+    const noMatch = `authored-no-matching-jobs-${id()}`;
+    await page.goto(`${stack.origin}/jobs/?q=${noMatch}`);
+    await webExpect(
+      page.getByRole("heading", { name: "No published roles match these filters" }),
+    ).toBeVisible();
+    const addExternal = page.getByRole("link", {
+      name: "Track a role from elsewhere",
+      exact: true,
+    });
+    await webExpect(addExternal).toHaveAttribute("href", "/applications/?add=external");
+    await addExternal.click();
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnExternalRole=1");
+    await signIn.click();
+    await webExpect(
+      page.getByText("Sign in to continue adding an external role to your private tracker.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(addExternal).toHaveCount(0);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    await addExternal.click();
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await webExpect(title).toBeFocused();
+    await webExpect(title).toHaveValue("");
+    await webExpect(
+      page.getByRole("textbox", { name: "External company", exact: true }),
+    ).toHaveValue("");
+    await webExpect(page).toHaveURL(`${stack.origin}/applications/?add=external`);
+
+    await page.goto(`${stack.origin}/radar/`);
+    await page.getByRole("textbox", { name: "Search jobs", exact: true }).fill(noMatch);
+    await page.getByRole("button", { name: "Find my shortlist", exact: true }).click();
+    await webExpect(page.getByRole("heading", { name: "No shortlist yet" })).toBeVisible();
+    const leave = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leave, addExternal.click()]);
+    await webExpect(title).toBeFocused();
+    expect(writes).toEqual([]);
+  } finally {
+    await visitor.close();
+    await signed.close();
     await browser.close();
   }
 });

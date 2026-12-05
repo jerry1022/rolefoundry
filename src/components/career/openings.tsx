@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { OpeningLinks, OpeningSource } from "./opening-source";
 import type { PublicRolePreview } from "@/modules/jobs/preview";
 export function CareerOpenings({
   roles = [],
@@ -25,10 +25,7 @@ export function CareerOpenings({
           <p className="eyebrow">{t("Recently added to RoleFoundry")}</p>
           <h2>{t("Start with an opening.")}</h2>
         </div>
-        <Link prefetch={false} className="text-link" href="/jobs/">
-          {t("See the published catalog")}
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        <OpeningLinks t={t} showVerified={process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"} />
       </div>
       {loading ? (
         <div className="panel">
@@ -45,10 +42,9 @@ export function CareerOpenings({
         <div className="landing-role-grid">
           {roles.map((job) => {
             const text =
-                locale === "zh-TW" && job.zhTw
-                  ? { ...job.zhTw, lang: "zh-Hant" }
-                  : { title: job.title, summary: job.summary, lang: "en" },
-              source = job.source;
+              locale === "zh-TW" && job.zhTw
+                ? { ...job.zhTw, lang: "zh-Hant" }
+                : { title: job.title, summary: job.summary, lang: "en" };
             return (
               <article className="panel landing-role" key={job.id}>
                 <small>{job.company}</small>
@@ -66,15 +62,7 @@ export function CareerOpenings({
                 <p className="landing-role-summary" lang={text.lang}>
                   {text.summary}
                 </p>
-                {job.uncertain && <p className="muted">{t("Freshness uncertain")}</p>}
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-link landing-source"
-                >
-                  {t("Source: {publisher}", { publisher: source.publisher })}
-                </a>
+                <OpeningSource job={job} locale={locale} t={t} />
               </article>
             );
           })}

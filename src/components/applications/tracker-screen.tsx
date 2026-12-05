@@ -11,10 +11,17 @@ import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
+import {
+  externalTrackerSignInHref,
+  requestsExternalTracker,
+} from "@/modules/applications/external-entry";
 import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { widerJobSearch } from "@/modules/jobs/search-recovery";
+import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
 export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Props) {
@@ -35,6 +42,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [removeConfirm, setRemoveConfirm] = useState(false),
     [notice, setNotice] = useState(""),
     [catalogNotice, setCatalogNotice] = useState(""),
+    [externalEntry, setExternalEntry] = useState(false),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
     currentOwner = useRef<string | null>(null),
@@ -115,6 +123,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           url.searchParams.delete("followup");
         }
         activeId.current = value.id;
+        url.searchParams.delete("add");
         url.searchParams.set("application", value.id);
         history.replaceState(null, "", url);
         setRemoveConfirm(false);
@@ -186,6 +195,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     live.current = true;
     const query = new URLSearchParams(location.search);
+    setExternalEntry(requestsExternalTracker(location.search));
     const selection = uuid.safeParse(query.get("application"));
     const target = uuid.safeParse(query.get("followup"));
     if (selection.success) {
@@ -397,7 +407,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         <section className="panel">
           <h2>{t("Sign in for your private tracker")}</h2>
           <p>{t("Your browser-local demo is not uploaded automatically.")}</p>
-          <Link className="button primary" href={signInHref}>
+          <Link
+            className="button primary"
+            href={externalEntry ? externalTrackerSignInHref : signInHref}
+          >
             {t("Account and sign in")}
           </Link>
         </section>
@@ -458,6 +471,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           </section>
           <ExternalApplicationForm
             key={currentOwner.current ?? "private"}
+            initiallyOpen={externalEntry}
             busy={busy}
             onDirtyChange={(dirty) => {
               externalDraft.current = dirty;
@@ -502,6 +516,21 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     </>
                   )}
                 </p>
+                {catalogEnabled &&
+                  record.targetKind === "catalog" &&
+                  record.jobId &&
+                  (!record.available ||
+                    record.sources.some(
+                      (source) => source.employerCheck?.status === "not-listed",
+                    )) && (
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={jobSearchHref(widerJobSearch())}
+                    >
+                      {t("Browse verified roles")}
+                    </Link>
+                  )}
                 {record.targetKind === "external" && record.externalUrl && (
                   <p>
                     <a
@@ -515,13 +544,22 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   </p>
                 )}
                 {record.targetKind === "external" && record.stage !== "Closed" && (
-                  <Link
-                    className="button secondary"
-                    prefetch={false}
-                    href={`/prepare/?application=${record.id}`}
-                  >
-                    {t("Prepare for this role")}
-                  </Link>
+                  <div className="button-row">
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={`/prepare/?application=${record.id}`}
+                    >
+                      {t("Prepare for this role")}
+                    </Link>
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={`/interviews/?application=${record.id}`}
+                    >
+                      {t("Mock interview for this role")}
+                    </Link>
+                  </div>
                 )}
                 {record.sources.map((source) => (
                   <div key={source.id}>
@@ -541,6 +579,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     ) : (
                       <p className="muted">{t("Historical source · current link unavailable")}</p>
                     )}
+                    {source.employerCheck && <EmployerCheckStatus check={source.employerCheck} />}
                     {source.freshness === "uncertain" && (
                       <p className="muted">
                         {t(
@@ -563,18 +602,27 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       <Link
                         className="button secondary"
                         prefetch={false}
-                        href={`/prepare/?job=${record.jobId}`}
+                        href={`/prepare/?job=${record.jobId}&fromApplication=${record.id}`}
                       >
                         {t("Prepare for this role")}
                       </Link>
                       {record.sources.some((source) => !source.isDemo && source.available) && (
-                        <Link
-                          className="button secondary"
-                          prefetch={false}
-                          href={`/warmup/?job=${record.jobId}`}
-                        >
-                          {t("Practice for this role")}
-                        </Link>
+                        <>
+                          <Link
+                            className="button secondary"
+                            prefetch={false}
+                            href={`/warmup/?job=${record.jobId}`}
+                          >
+                            {t("Practice for this role")}
+                          </Link>
+                          <Link
+                            className="button secondary"
+                            prefetch={false}
+                            href={`/interviews/?job=${record.jobId}`}
+                          >
+                            {t("Mock interview for this role")}
+                          </Link>
+                        </>
                       )}
                     </div>
                   )}

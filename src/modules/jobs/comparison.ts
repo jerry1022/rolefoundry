@@ -28,12 +28,13 @@ export function comparisonJob(job: PublishedJob) {
     requirements,
     publishedAt: job.publishedAt,
     lastValidatedAt: latestSourceCheck(job.sources),
-    sources: job.sources.map(({ name, publisher, url, freshness, isDemo }) => ({
+    sources: job.sources.map(({ name, publisher, url, freshness, isDemo, employerCheck }) => ({
       name,
       publisher,
       url,
       freshness,
       isDemo,
+      employerCheck,
     })),
   };
 }

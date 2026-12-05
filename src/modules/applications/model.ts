@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicEmployerCheckSchema } from "../jobs/employer-posting";
 export const applicationStages = ["Saved", "Applied", "Interview", "Offer", "Closed"] as const;
 export const stageSchema = z.enum(applicationStages);
 export const uuid = z.uuid().transform((value) => value.toLowerCase());
@@ -70,6 +71,7 @@ export const sourceSchema = z.object({
   isDemo: z.boolean(),
   available: z.boolean(),
   freshness: z.enum(["current", "uncertain", "closed"]),
+  employerCheck: publicEmployerCheckSchema.optional(),
 });
 export const resumeReferenceSchema = z.object({
   id: uuid,

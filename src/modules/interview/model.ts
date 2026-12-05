@@ -16,6 +16,7 @@ export const answersSchema = z.record(
   z.string().refine((value) => answerId.safeParse(value).success),
   z.string().trim().max(4000),
 );
+export const interviewRoleContextLimit = 4000;
 export const startSchema = z
   .object({
     locale: interviewLocale,
@@ -23,7 +24,7 @@ export const startSchema = z
     weeklyHours: z.number().min(1).max(10),
     retakeOf: z.uuid().optional(),
     retakeMode: z.enum(["same", "alternate"]).default("same"),
-    roleContext: z.string().trim().max(4000).default(""),
+    roleContext: z.string().trim().max(interviewRoleContextLimit).default(""),
   })
   .strict()
   .refine((input) => input.retakeMode !== "alternate" || Boolean(input.retakeOf), {
@@ -51,20 +52,36 @@ export const recommendationSchema = z.object({
   url: z.url(),
   skill: z.string(),
   language: z.string().nullable(),
-  minutes: z.number().int().positive(),
+  minutes: z.number().int().positive().nullable(),
+  fit: z
+    .object({
+      difficulty: z.enum(["Beginner", "Intermediate", "Advanced", "Unknown"]),
+      durationBasis: z.enum(["official", "editorial", "unknown"]),
+    })
+    .optional(),
 });
+export const courseCoverageSchema = z.enum(["complete", "limited", "unavailable"]);
+export type CourseCoverage = z.infer<typeof courseCoverageSchema>;
 export const reportSchema = z.object({
   feedback: feedbackSchema,
   courses: z.array(recommendationSchema).max(3),
+  courseCoverage: courseCoverageSchema.optional(),
   plan: z
     .array(
-      z.object({
-        week: z.number().int().min(1).max(2),
-        answerRef: z.string(),
-        practice: z.string(),
-        minutes: z.number().int().positive(),
-        courseId: z.uuid().nullable(),
-      }),
+      z
+        .object({
+          week: z.number().int().min(1).max(2),
+          answerRef: z.string(),
+          practice: z.string(),
+          minutes: z.number().int().positive(),
+          courseId: z.uuid().nullable(),
+          studyMinutes: z.number().int().positive().optional(),
+        })
+        .refine(
+          (task) =>
+            task.studyMinutes === undefined ||
+            (task.courseId !== null && task.studyMinutes <= Math.floor(task.minutes / 2)),
+        ),
     )
     .max(6),
   provider: z.string(),
@@ -124,7 +141,7 @@ export const sessionSchema = z.object({
   coaching: z
     .record(z.string(), z.object({ prompt: z.string(), hint: z.string(), quote: z.string() }))
     .default({}),
-  role_context: z.string().max(4000).default(""),
+  role_context: z.string().max(interviewRoleContextLimit).default(""),
   practice: z.record(z.string(), practiceEntrySchema).default({}),
   id: z.uuid(),
   locale: interviewLocale,

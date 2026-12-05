@@ -16,9 +16,26 @@ export function preparationApplicationId(search: string): string | null {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search),
     values = params.getAll("application");
-  if (values.length !== 1 || params.has("job") || params.has("record")) return null;
+  if (
+    values.length !== 1 ||
+    params.has("job") ||
+    params.has("record") ||
+    params.has("fromApplication")
+  )
+    return null;
   const id = z.uuid().safeParse(values[0]);
   return id.success ? id.data.toLowerCase() : null;
+}
+
+/** A tracked catalog return must carry both the application and its published job. */
+export function preparationTrackerTarget(search: string) {
+  if (search.length > 4096) return null;
+  const params = new URLSearchParams(search);
+  const ids = params.getAll("fromApplication");
+  const jobId = preparationJobId(search);
+  if (ids.length !== 1 || !jobId) return null;
+  const id = z.uuid().safeParse(ids[0]);
+  return id.success ? { id: id.data.toLowerCase(), jobId } : null;
 }
 
 /** Preserve all published text; refuse oversized input instead of silently losing requirements. */

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { publicCatalogContext, privateCatalogContext } from "./server";
 import { privateHeaders, errorResponse, readJsonBody, requireSameOrigin } from "../platform/http";
 import { ApplicationError } from "../platform/errors";
+import { sourceReportSubmission, sourceReportReview } from "./source-reports";
 function query(request: Request, allowed: string[]) {
   const params = new URL(request.url).searchParams;
   if ([...params.keys()].some((key) => !allowed.includes(key) || params.getAll(key).length !== 1))
@@ -32,6 +33,10 @@ export async function catalogHttp(
               "workplace",
               "location",
               "level",
+              "sort",
+              "freshness",
+              "salaryDisclosure",
+              "workAuthorizationDisclosure",
               "limit",
               "cursor",
             ]),
@@ -41,8 +46,19 @@ export async function catalogHttp(
       if (action.length === 1) return send(await catalog.find(action[0]));
       throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
     }
-    const { actor, config, bookmarks, admin } = await privateCatalogContext();
+    const { actor, config, bookmarks, admin, sourceReports } = await privateCatalogContext();
     requireSameOrigin(request, config.appOrigin);
+    if (
+      resource === "jobs" &&
+      request.method === "POST" &&
+      action.length === 2 &&
+      action[1] === "reports"
+    ) {
+      const job = z.uuid().safeParse(action[0]);
+      if (!job.success) throw new ApplicationError("RF_NOT_FOUND", 404, "The job is unavailable.");
+      const input = await readJsonBody(request, sourceReportSubmission);
+      return send(await sourceReports.report(job.data, input.sourceId, input.reason));
+    }
     if (resource === "bookmarks") {
       if (!action.length && request.method === "GET")
         return Response.json(await bookmarks.list(actor, query(request, ["limit", "cursor"])), {
@@ -63,6 +79,19 @@ export async function catalogHttp(
     }
     if (resource === "admin") {
       const body = () => readJsonBody(request, z.unknown(), 65536);
+      if (action.length === 1 && action[0] === "source-reports") {
+        if (request.method === "GET") return send(await sourceReports.list());
+        if (request.method === "PATCH") {
+          const input = await readJsonBody(request, sourceReportReview);
+          return send(await sourceReports.review(input.sourceId, input.latestReportAt));
+        }
+      }
+      if (action.length === 2 && action[0] === "employer-checks") {
+        if (request.method === "GET")
+          return send(await admin.readEmployerPosting(actor, action[1]));
+        if (request.method === "PATCH")
+          return send(await admin.setEmployerPosting(actor, action[1], await body()));
+      }
       if (action.join("/") === "sources" && request.method === "POST")
         return send(await admin.source(actor, await body()), 201);
       if (

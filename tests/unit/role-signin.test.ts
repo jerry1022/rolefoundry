@@ -17,6 +17,12 @@ it("returns an explicit tracker destination with only the selected public role",
     roleReturnTarget(`?returnTrackingRole=${id.toUpperCase()}&next=https://external.invalid`),
   ).toEqual({ kind: "tracking", href: `/applications/?job=${id}` });
 });
+it("returns to the external tracker form without carrying user-provided data", () => {
+  expect(roleReturnTarget("?returnExternalRole=1&next=https://external.invalid")).toEqual({
+    kind: "external",
+    href: "/applications/?add=external",
+  });
+});
 it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
   for (const search of [
     "",
@@ -24,6 +30,9 @@ it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
     "?returnRole=",
     `?returnRole=${id}&returnRole=${id}`,
     `?returnRole=${id}&returnTrackingRole=${id}`,
+    `?returnRole=${id}&returnExternalRole=1`,
+    "?returnExternalRole=1&returnExternalRole=1",
+    "?returnExternalRole=https%3A%2F%2Fexternal.invalid",
     `?returnTrackingRole=${id}&returnTrackingRole=${id}`,
     "?returnTrackingRole=https%3A%2F%2Fexternal.invalid",
     "?returnRole=https%3A%2F%2Fexternal.invalid",

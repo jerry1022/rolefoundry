@@ -5,10 +5,13 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { applicationAgenda } from "../../src/modules/applications/agenda";
+import { applicationSchema } from "../../src/modules/applications/model";
 import { publicationFields, type JobDraft, type PublishedJob } from "../../src/modules/jobs/model";
 import locationAliases from "../../src/modules/jobs/location-aliases.json";
 import { locationMatches } from "../../src/modules/jobs/location";
 import { careerPaths } from "../../src/modules/jobs/specializations";
+import { emptyRadarPreferences } from "../../src/modules/outcomes/radar";
 let stack: LocalFixtures, admin: LocalMember, owner: LocalMember, other: LocalMember;
 const prefix = `rf-cat-${crypto.randomUUID()}`;
 let sequence = 0;
@@ -126,6 +129,468 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("offers a verified search adjustment and recovers unavailable role links without private reads", async () => {
+    const title = "Search recovery evaluation engineer";
+    const role = await published(
+      {
+        title,
+        location: "Taipei",
+        salary: { min: 70000, max: null, currency: "USD", interval: "year" },
+        conditions: {
+          ...baseJob.conditions,
+          workAuthorization: "Employer states sponsorship is available.",
+        },
+      },
+      await source(publicationFields, false),
+    );
+    const unchecked = await published({
+      title: "Search recovery evaluation engineer demo",
+    });
+    const hidden = await draft({ title: "Private search recovery evaluation engineer draft" });
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now(),freshness='current' where job_id=$1",
+      [role.id],
+    );
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const privateReads: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (/^\/api\/v1\/(?:identity|evidence|profile|outcomes|bookmarks)\b/.test(path))
+          privateReads.push(path);
+      });
+      const query = new URLSearchParams({
+        q: `${prefix} search recovery evaluation engineer`,
+        location: "Unmatched local test city",
+        freshness: "recent-validation",
+        salaryDisclosure: "stated",
+        workAuthorizationDisclosure: "stated",
+      });
+      await page.goto(`${stack.origin}/jobs/?${query}`);
+      await webExpect(
+        page.getByRole("heading", { name: "No published roles match these filters" }),
+      ).toBeVisible();
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Remove the location filter" }),
+      ).toBeVisible();
+      await webExpect(recovery.getByRole("link", { name: title, exact: true })).toHaveAttribute(
+        "href",
+        `/roles/${role.id}/`,
+      );
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue(
+        query.get("location")!,
+      );
+      expect(new URL(page.url()).searchParams.get("location")).toBe(query.get("location"));
+      await recovery.getByRole("link", { name: "Search with this change" }).click();
+      await webExpect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
+      expect(new URL(page.url()).searchParams.get("location")).toBeNull();
+      for (const field of ["q", "freshness", "salaryDisclosure", "workAuthorizationDisclosure"])
+        expect(new URL(page.url()).searchParams.get(field)).toBe(query.get(field));
+      await page.goBack();
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue(
+        query.get("location")!,
+      );
+
+      privateReads.length = 0;
+      const unavailable = `${stack.origin}/roles/${hidden.id}/`;
+      const bot = await fetch(unavailable, { headers: { "User-Agent": "Googlebot" } });
+      expect(bot.status).toBe(404);
+      await page.goto(unavailable);
+      await webExpect(
+        page.getByRole("heading", { name: "This public role is unavailable." }),
+      ).toBeVisible();
+      await webExpect(recovery.getByRole("link", { name: title, exact: true })).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${unchecked.id}/"]`)).toHaveCount(0);
+      await webExpect(page.getByText(hidden.job.title, { exact: true })).toHaveCount(0);
+      await webExpect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
+        "content",
+        /noindex/,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      expect(privateReads).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("accepts member source reports privately and lets administrators review a bounded batch", async () => {
+    const job = await published(
+      { title: "Candidate source report example" },
+      await source(publicationFields, false),
+    );
+    const demo = await published({ title: "Unreportable demonstration listing" });
+    const original = ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
+    const example = ((await (await find(demo.id)).json()).data as PublishedJob).sources[0];
+    const path = `jobs/${job.id}/reports`;
+    const queue = "admin/catalog/source-reports";
+    const reason = { sourceId: original.id, reason: "link-broken" };
+    expect((await stack.request(path, undefined, "POST", reason)).status).toBe(401);
+    expect(
+      (await stack.request(path, owner, "POST", reason, { Origin: "https://outside.test.invalid" }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await stack.request(path, owner, "POST", { ...reason, reporterId: other.id })).status,
+    ).toBe(400);
+    expect(
+      (await stack.request(path, owner, "POST", { ...reason, sourceId: example.id })).status,
+    ).toBe(404);
+    expect(
+      (
+        await stack.request(`jobs/${demo.id}/reports`, owner, "POST", {
+          ...reason,
+          sourceId: example.id,
+        })
+      ).status,
+    ).toBe(404);
+    expect((await stack.request(queue, owner)).status).toBe(403);
+    expect((await owner.client.from("job_source_reports").select()).error).toBeTruthy();
+
+    const browser = await chromium.launch();
+    try {
+      const asUser = async (member: LocalMember) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        await context.addCookies(
+          member.cookie
+            .split("; ")
+            .filter(Boolean)
+            .map((entry) => {
+              const separator = entry.indexOf("=");
+              return {
+                name: entry.slice(0, separator),
+                value: entry.slice(separator + 1),
+                url: stack.origin,
+              };
+            }),
+        );
+        return context.newPage();
+      };
+      const publicPage = await asUser(owner);
+      await publicPage.goto(`${stack.origin}/roles/${job.id}/`);
+      await publicPage.getByText("Report a problem with this source", { exact: true }).click();
+      await publicPage.getByLabel("Reason for report").selectOption("link-broken");
+      await publicPage.getByRole("button", { name: "Send report" }).click();
+      await webExpect(publicPage.getByText("Report received for review.")).toBeVisible();
+      const repeat = await stack.request(path, owner, "POST", {
+        ...reason,
+        reason: "posting-closed",
+      });
+      expect((await repeat.json()).data).toBe("already-reported");
+      const second = await stack.request(path, other, "POST", {
+        ...reason,
+        reason: "details-mismatch",
+      });
+      expect((await second.json()).data).toBe("received");
+      const firstQueue = await stack.request(queue, admin);
+      expect(firstQueue.status).toBe(200);
+      const batches = (await firstQueue.json()).data as {
+        sourceId: string;
+        latestReportAt: string;
+      }[];
+      const batch = batches.find((entry) => entry.sourceId === original.id)!;
+      expect(batch).toMatchObject({
+        title: "Candidate source report example",
+        url: original.url,
+        freshness: original.freshness,
+        counts: { "link-broken": 1, "posting-closed": 0, "details-mismatch": 1 },
+      });
+      expect(JSON.stringify(batch)).not.toContain(owner.id);
+      expect(JSON.stringify(batch)).not.toContain(owner.email);
+      expect(
+        (await stack.request(path, admin, "POST", { ...reason, reason: "posting-closed" })).status,
+      ).toBe(200);
+      const review = { sourceId: batch.sourceId, latestReportAt: batch.latestReportAt };
+      expect((await stack.request(queue, owner, "PATCH", review)).status).toBe(403);
+      expect((await (await stack.request(queue, admin, "PATCH", review)).json()).data).toBe(true);
+      expect((await (await stack.request(queue, admin, "PATCH", review)).json()).data).toBe(false);
+
+      const staff = await asUser(admin);
+      await staff.goto(`${stack.origin}/admin/`);
+      await staff.getByText("Job source reports", { exact: true }).click();
+      await staff.getByRole("button", { name: "Load pending job reports" }).click();
+      const report = staff
+        .getByRole("heading", { name: /Candidate source report example/ })
+        .locator("..");
+      await webExpect(
+        report.getByText("The employer is no longer accepting applications · 1"),
+      ).toBeVisible();
+      await webExpect(
+        report.getByText("The application link is broken", { exact: false }),
+      ).toHaveCount(0);
+      await report.getByRole("button", { name: "Mark reports reviewed" }).click();
+      await webExpect(staff.getByText("Reports marked reviewed.")).toBeVisible();
+      await webExpect(report).toHaveCount(0);
+
+      const after = await find(job.id);
+      expect(after.status).toBe(200);
+      const data = (await after.json()).data as PublishedJob;
+      expect(data.sources[0]).toEqual(original);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("shows employer observations on saved and tracked roles without changing application history", async () => {
+    const member = await stack.member();
+    const title = "Tracked employer observation opening";
+    const job = await published({ title }, await source(publicationFields, false));
+    const original = ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
+    expect((await stack.request(`bookmarks/${job.id}`, member, "PUT", {})).status).toBe(200);
+    const tracking = await stack.request(
+      "applications",
+      member,
+      "POST",
+      { jobId: job.id },
+      {
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+    );
+    expect(tracking.status).toBe(201);
+    const record = applicationSchema.parse((await tracking.json()).data);
+    expect(record.ownerId).toBe(member.id);
+    expect(record.sources[0].employerCheck).toBeUndefined();
+    const endpoint = `applications/${record.id}`;
+    const bookmark = async () => {
+      const result = await stack.request("bookmarks", member);
+      expect(result.status).toBe(200);
+      return (await result.json()).data.find((item: { jobId: string }) => item.jobId === job.id);
+    };
+    expect((await bookmark()).employerCheck).toBeUndefined();
+    const otherBookmarks = await stack.request("bookmarks", other);
+    expect((await otherBookmarks.json()).data).toEqual([]);
+    expect((await stack.request(endpoint, other)).status).toBe(404);
+
+    const configured = await stack.request(
+      `admin/catalog/employer-checks/${original.id}`,
+      admin,
+      "PATCH",
+      {
+        jobId: job.id,
+        url: "https://job-boards.greenhouse.io/example/jobs/9423",
+      },
+    );
+    expect(configured.status).toBe(200);
+    const claim = await stack.privileged.rpc("catalog_employer_claim");
+    expect(claim.error).toBeNull();
+    expect(claim.data.id).toBe(original.id);
+    const observation = await stack.privileged.rpc("catalog_employer_settle", {
+      p_id: claim.data.id,
+      p_token: claim.data.token,
+      p_status: "not-listed",
+    });
+    expect(observation.error).toBeNull();
+    expect(observation.data).toBe(true);
+
+    const watched = await bookmark();
+    const latest = applicationSchema.parse(
+      (await (await stack.request(endpoint, member)).json()).data,
+    );
+    expect(watched.employerCheck).toEqual(latest.sources[0].employerCheck);
+    expect(latest.sources[0].employerCheck).toEqual({
+      status: "not-listed",
+      checkedAt: expect.any(String),
+    });
+    expect(latest).toMatchObject({
+      stage: record.stage,
+      note: record.note,
+      revision: record.revision,
+      available: true,
+    });
+    expect(latest.sources[0]).toMatchObject({ url: original.url, available: true });
+    expect(await bookmark()).not.toHaveProperty("posting");
+    expect(applicationAgenda([latest])).toMatchObject([
+      {
+        kind: "employer",
+        href: `/applications/?application=${record.id}`,
+        due: null,
+      },
+    ]);
+
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await context.addCookies(
+        member.cookie
+          .split("; ")
+          .filter(Boolean)
+          .map((entry) => {
+            const separator = entry.indexOf("=");
+            return {
+              name: entry.slice(0, separator),
+              value: entry.slice(separator + 1),
+              url: stack.origin,
+            };
+          }),
+      );
+      const page = await context.newPage();
+      await page.goto(`${stack.origin}/jobs/`);
+      await page.getByRole("button", { name: "My saved roles" }).click();
+      const savedRole = page
+        .locator(".catalog-results article")
+        .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+      await webExpect(
+        savedRole.getByText("Posting was not found at the employer", { exact: false }),
+      ).toBeVisible();
+      await webExpect(
+        savedRole.getByRole("link", { name: "Browse verified roles" }),
+      ).toHaveAttribute("href", "/jobs/?sort=newest&freshness=recent-validation");
+
+      await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+      const detail = page.getByRole("article", { name: "Selected application record" });
+      await webExpect(
+        detail.getByText("Posting was not found at the employer", { exact: false }),
+      ).toBeVisible();
+      await webExpect(
+        detail.getByRole("link", { name: "Visit original source ↗" }),
+      ).toHaveAttribute("href", original.url);
+      await webExpect(detail.getByRole("link", { name: "Browse verified roles" })).toBeVisible();
+    } finally {
+      await browser.close();
+    }
+
+    expect(
+      (
+        await stack.request(`admin/catalog/observations/${original.id}/record`, admin, "POST", {
+          event: "confirmed_closed",
+        })
+      ).status,
+    ).toBe(200);
+    expect(await bookmark()).toMatchObject({ title, available: false });
+    expect((await bookmark()).employerCheck).toBeUndefined();
+    const archived = applicationSchema.parse(
+      (await (await stack.request(endpoint, member)).json()).data,
+    );
+    expect(archived).toMatchObject({
+      title,
+      stage: record.stage,
+      revision: record.revision,
+      available: false,
+    });
+    expect(archived.sources[0].employerCheck).toBeUndefined();
+  });
+
+  it("checks an employer posting independently of its public source and recent-validation filter", async () => {
+    const title = "Employer posting verification case";
+    const job = await published({ title }, await source(publicationFields, false));
+    const original: PublishedJob = (await (await find(job.id)).json()).data;
+    const { id: sourceLink, url: sourceUrl } = original.sources[0];
+    const path = `admin/catalog/employer-checks/${sourceLink}`;
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now(), freshness='current' where id=$1",
+      [sourceLink],
+    );
+
+    const recent = async () => {
+      const result = await search({ q: `${prefix} ${title}`, freshness: "recent-validation" });
+      expect(result.status).toBe(200);
+      return ((await result.json()).data as PublishedJob[]).map(({ id }) => id);
+    };
+    expect(await recent()).toContain(job.id);
+    expect((await stack.request(path, owner)).status).toBe(403);
+    expect(
+      (
+        await stack.request(path, admin, "PATCH", {
+          jobId: job.id,
+          url: "https://example.invalid/posting/1234",
+        })
+      ).status,
+    ).toBe(400);
+
+    const configure = (posting: string | null) =>
+      stack.request(path, admin, "PATCH", {
+        jobId: job.id,
+        url: posting && `https://job-boards.greenhouse.io/example/jobs/${posting}`,
+      });
+    const configured = await configure("1234");
+    expect(configured.status).toBe(200);
+    expect((await configured.json()).data).toMatchObject({ status: "pending", checkedAt: null });
+    const registered = await stack.request(path, admin);
+    expect(registered.status).toBe(200);
+    expect((await registered.json()).data).toMatchObject({
+      posting: { provider: "greenhouse", board: "example", postingId: "1234" },
+      status: "pending",
+    });
+    expect(await recent()).not.toContain(job.id);
+
+    const claimed = await stack.privileged.rpc("catalog_employer_claim");
+    expect(claimed.error).toBeNull();
+    expect(claimed.data.id).toBe(sourceLink);
+    expect((await configure("1235")).status).toBe(200);
+    const settle = (claim: { id: string; token: string }, status: string) =>
+      stack.privileged.rpc("catalog_employer_settle", {
+        p_id: claim.id,
+        p_token: claim.token,
+        p_status: status,
+      });
+    expect((await settle(claimed.data, "listed")).data).toBe(false);
+    const active = await stack.privileged.rpc("catalog_employer_claim");
+    expect(active.error).toBeNull();
+    expect(active.data.posting.postingId).toBe("1235");
+    expect((await settle(active.data, "not-listed")).data).toBe(true);
+
+    const result = await find(job.id);
+    expect(result.status).toBe(200);
+    const updated = (await result.json()).data as PublishedJob;
+    expect(updated.sources[0]).toMatchObject({
+      url: sourceUrl,
+      freshness: "current",
+      employerCheck: { status: "not-listed", checkedAt: expect.any(String) },
+    });
+    expect(Object.keys(updated.sources[0].employerCheck!)).toEqual(
+      expect.arrayContaining(["status", "checkedAt"]),
+    );
+    expect(Object.keys(updated.sources[0].employerCheck!)).toHaveLength(2);
+    expect(await recent()).not.toContain(job.id);
+
+    const otherJob = await published({ title: "Independent comparison opening" });
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.goto(`${stack.origin}/roles/${job.id}/`);
+      await webExpect(
+        page.getByText("Posting was not found at the employer").first(),
+      ).toBeVisible();
+      await webExpect(page.locator(`a[href="${sourceUrl}"]`).first()).toBeVisible();
+      await page.goto(`${stack.origin}/compare/?jobs=${job.id},${otherJob.id}`);
+      const comparedRole = page.locator(".role-comparison article").filter({
+        has: page.getByRole("link", { name: title, exact: true }),
+      });
+      const employerCheck = comparedRole.getByRole("region", { name: "Employer posting checks" });
+      await webExpect(
+        employerCheck.getByText("Posting was not found at the employer"),
+      ).toBeVisible();
+      await webExpect(employerCheck.locator("time")).toHaveAttribute(
+        "datetime",
+        updated.sources[0].employerCheck!.checkedAt!,
+      );
+      await webExpect(page.getByRole("region", { name: "Employer posting checks" })).toHaveCount(1);
+      await webExpect(comparedRole.locator(`a[href="${sourceUrl}"]`)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await browser.close();
+    }
+
+    await stack.sql.query(
+      "update public.job_employer_checks set next_check_at=now() where source_link_id=$1",
+      [sourceLink],
+    );
+    const recheck = await stack.privileged.rpc("catalog_employer_claim");
+    expect(recheck.error).toBeNull();
+    expect((await settle(recheck.data, "listed")).data).toBe(true);
+    expect(await recent()).toContain(job.id);
+    expect((await configure(null)).status).toBe(200);
+    expect(
+      ((await (await find(job.id)).json()).data as PublishedJob).sources[0].employerCheck,
+    ).toBeUndefined();
+  });
+
   it("shows actual source validation dates in public cards while retaining failed-check warnings", async () => {
     const job = await published({}, await source(publicationFields, false));
     const browser = await chromium.launch();
@@ -153,7 +618,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(card.locator(".catalog-source-check")).toHaveText(
         "Last successful validation: Not yet independently validated.",
       );
-      await webExpect(card.locator("time")).toHaveCount(0);
+      await webExpect(card.locator(".catalog-source-check time")).toHaveCount(0);
       const first = (await (await find(job.id)).json()).data;
       expect(
         (
@@ -173,7 +638,10 @@ describe("module 03 published catalog and private bookmarks", () => {
       const checked = (await (await find(job.id)).json()).data.sources[0].lastValidatedAt;
       expect(checked).not.toBeNull();
       await page.reload();
-      await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+      await webExpect(card.locator(".catalog-source-check time")).toHaveAttribute(
+        "datetime",
+        checked,
+      );
       for (const [language, locale] of [
         ["EN English", "en"],
         ["中文 繁體中文", "zh-TW"],
@@ -181,8 +649,11 @@ describe("module 03 published catalog and private bookmarks", () => {
       ]) {
         await page.getByRole("button", { name: language, exact: true }).click();
         await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
-        await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
-        await webExpect(card.locator("time")).toHaveText(/UTC/);
+        await webExpect(card.locator(".catalog-source-check time")).toHaveAttribute(
+          "datetime",
+          checked,
+        );
+        await webExpect(card.locator(".catalog-source-check time")).toHaveText(/UTC/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
@@ -200,7 +671,10 @@ describe("module 03 published catalog and private bookmarks", () => {
       ).toBe(200);
       await page.reload();
       await page.getByRole("button", { name: "EN English", exact: true }).click();
-      await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+      await webExpect(card.locator(".catalog-source-check time")).toHaveAttribute(
+        "datetime",
+        checked,
+      );
       await webExpect(card.getByText("Freshness uncertain", { exact: true })).toBeVisible();
       expect(renderErrors).toEqual([]);
     } finally {
@@ -954,6 +1428,297 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect((await search({ q: tag, cursor: first.nextCursor })).status).toBe(409);
     expect((await search({ cursor: "malformed" })).status).toBe(400);
   });
+  it("orders filtered jobs by addition date, then UUID, across shareable sorted pages", async () => {
+    const tag = `${prefix} NewestOrder`;
+    const jobs = await Promise.all(
+      ["Older", "Tie A", "Tie B", "Newest", "Expired"].map((label) =>
+        published({ title: `${tag} ${label}` }),
+      ),
+    );
+    const [older, tieA, tieB, newest, expired] = jobs;
+    const expected = [newest.id, ...[tieA.id, tieB.id].sort(), older.id];
+    const newestAt = "2026-12-04T23:30:00Z";
+    await stack.sql.query(
+      `update public.jobs
+       set published_at = case
+         when id = $1 then '2026-10-02'::timestamptz
+         when id = $2 or id = $3 then '2026-11-18'::timestamptz
+         else $6::timestamptz
+       end,
+       expires_at = case when id = $5 then now() - interval '1 day' else expires_at end
+       where id in ($1, $2, $3, $4, $5)`,
+      [...jobs.map((job) => job.id), newestAt],
+    );
+    const params = { q: tag, sort: "newest", limit: 2 };
+    const first = await (await search(params)).json();
+    const next = await (await search({ ...params, cursor: first.nextCursor })).json();
+    expect([...first.data, ...next.data].map((item) => item.id)).toEqual(expected);
+    expect(next.nextCursor).toBeNull();
+    expect(first.appliedFilters.sort).toBe("newest");
+    expect((await search({ q: tag, cursor: first.nextCursor })).status).toBe(400);
+    expect((await search({ q: tag, sort: "arbitrary" })).status).toBe(400);
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const query = new URLSearchParams({ q: tag });
+      await page.goto(`${stack.origin}/jobs/?${query}`);
+      const selector = page.getByLabel("Sort results", { exact: true });
+      await selector.selectOption("newest");
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await webExpect(page).toHaveURL(/[?&]sort=newest/);
+      const cards = page.locator(".catalog-job-card");
+      await webExpect(cards).toHaveCount(4);
+      await webExpect(cards.first()).toContainText(`${tag} Newest`);
+      await webExpect(cards.first().locator("time").first()).toContainText("Added to RoleFoundry");
+      await page.reload();
+      await webExpect(selector).toHaveValue("newest");
+      await webExpect(cards.first()).toContainText(`${tag} Newest`);
+      await page.getByRole("button", { name: "Reset filters", exact: true }).click();
+      await webExpect(selector).toHaveValue("");
+      await webExpect(page).toHaveURL(`${stack.origin}/jobs/`);
+      await page.goBack();
+      await webExpect(selector).toHaveValue("newest");
+      await webExpect(cards.first()).toContainText(`${tag} Newest`);
+    } finally {
+      await browser.close();
+    }
+    await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+      first.data.at(-1).id,
+    ]);
+    expect((await search({ ...params, cursor: first.nextCursor })).status).toBe(409);
+  });
+  it("requires a current and permitted real source checked within the past seven days", async () => {
+    const tag = `${prefix} SourceWindow`;
+    const real = await source(publicationFields, false);
+    const demoSource = await source();
+    const withdrawn = await source(publicationFields, false);
+    const recent = await published({ title: `${tag} Recent` }, real);
+    const nearCutoff = await published({ title: `${tag} Near cutoff` }, real);
+    const older = await published({ title: `${tag} Older check` }, real);
+    const uncertain = await published({ title: `${tag} Uncertain real source` }, real);
+    const noCheck = await published({ title: `${tag} No check` }, real);
+    const testOnly = await published({ title: `${tag} Demo source` }, demoSource);
+    const future = await published({ title: `${tag} Future timestamp` }, real);
+    const revoked = await published({ title: `${tag} Revoked real source` }, withdrawn);
+    for (const [job, sourceId] of [
+      [uncertain, demoSource],
+      [revoked, real],
+    ] as const) {
+      const response = await stack.request(`admin/catalog/jobs/${job.id}/sources`, admin, "POST", {
+        sourceId,
+        externalId: `external-${++sequence}`,
+        url: `https://jobs.test.invalid/${sequence}`,
+      });
+      expect(response.status).toBe(200);
+    }
+    await stack.sql.query(
+      `update public.job_sources
+          set last_validated_at = case when job_id=$1 then now()-interval '167 hours'
+                                       when job_id=$2 then now()-interval '169 hours'
+                                       when job_id=$3 then now()+interval '1 hour'
+                                       else now()-interval '1 day' end,
+              freshness = case when job_id=$4 and source_id=$5 then 'uncertain' else 'current' end
+        where job_id=any($6::uuid[]) and not (job_id=$7 and source_id=$5)`,
+      [
+        nearCutoff.id,
+        older.id,
+        future.id,
+        uncertain.id,
+        real,
+        [recent.id, nearCutoff.id, older.id, uncertain.id, testOnly.id, future.id, revoked.id],
+        revoked.id,
+      ],
+    );
+    await stack.sql.query("update public.sources set status='revoked' where id=$1", [withdrawn]);
+    const order = { q: tag, sort: "newest", freshness: "recent-validation", limit: 1 };
+    const first = await (await search(order)).json();
+    expect(first.data).toHaveLength(1);
+    expect(first.nextCursor).toBeTypeOf("string");
+    const next = await (await search({ ...order, cursor: first.nextCursor })).json();
+    expect(next.data).toHaveLength(1);
+    expect(next.nextCursor).toBeNull();
+    expect([...first.data, ...next.data].map((job: PublishedJob) => job.id).sort()).toEqual(
+      [recent.id, nearCutoff.id].sort(),
+    );
+    expect(first.appliedFilters.freshness).toBe("recent-validation");
+    expect(Object.values(first.counts).reduce((sum: number, value) => sum + Number(value), 0)).toBe(
+      2,
+    );
+    expect((await search({ q: tag, sort: "newest", cursor: first.nextCursor })).status).toBe(400);
+    expect((await search({ q: tag, freshness: "arbitrary" })).status).toBe(400);
+    const unfiltered = await (await search({ q: tag })).json();
+    expect(unfiltered.data.map((job: PublishedJob) => job.id)).toContain(noCheck.id);
+    expect(unfiltered.data.map((job: PublishedJob) => job.id)).toContain(revoked.id);
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const oldPage = Promise.withResolvers<void>();
+      const releaseOldPage = Promise.withResolvers<void>();
+      const oldPageFinished = Promise.withResolvers<void>();
+      await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.has("cursor") && !url.searchParams.has("freshness")) {
+          try {
+            const response = await route.fetch();
+            oldPage.resolve();
+            await releaseOldPage.promise;
+            await route.fulfill({ response });
+          } catch (error) {
+            // Chromium may abort the unfiltered request when the filter changes.
+            if (!route.request().failure()) oldPage.reject(error);
+          } finally {
+            oldPageFinished.resolve();
+          }
+          return;
+        }
+        url.searchParams.set("limit", "2");
+        await route.continue({ url: url.href });
+      });
+      await page.goto(`${stack.origin}/jobs/?${new URLSearchParams({ q: tag })}`);
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await page.getByRole("button", { name: "Load more roles" }).click();
+      await oldPage.promise;
+      const toggle = page.getByRole("checkbox", { name: "Source verified in the past 7 days" });
+      await toggle.check();
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await webExpect(page).toHaveURL(/[?&]freshness=recent-validation/);
+      const cards = page.locator(".catalog-job-card");
+      await webExpect(cards).toHaveCount(2);
+      releaseOldPage.resolve();
+      await oldPageFinished.promise;
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      await webExpect(cards).toHaveCount(2);
+      await webExpect(cards.getByText(/Older check|Uncertain real source|Demo source/)).toHaveCount(
+        0,
+      );
+      await page.reload();
+      await webExpect(toggle).toBeChecked();
+      await webExpect(cards).toHaveCount(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await browser.close();
+    }
+  });
+  it("shows saved radar search counts for completed scans and clears them after a failed refresh", async () => {
+    const member = await stack.member();
+    const real = await source(publicationFields, false);
+    const tag = `${prefix}-radar-count`;
+    const first = await published(
+      { title: `${tag} First remote opening`, workplace: "Remote" },
+      real,
+    );
+    await stack.sql.query("update public.job_sources set last_validated_at=now() where job_id=$1", [
+      first.id,
+    ]);
+    await published({ title: `${tag} Unchecked remote opening`, workplace: "Remote" }, real);
+    await published({ title: `${tag} Hybrid opening`, workplace: "Hybrid" }, real);
+    await published({ title: `${tag} Demo opening`, workplace: "Remote" });
+    const expired = await published({ title: `${tag} Expired opening`, workplace: "Remote" }, real);
+    await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+      expired.id,
+    ]);
+    const preferences = {
+      ...emptyRadarPreferences,
+      query: tag,
+      workplaces: ["Remote"],
+      recentValidation: true,
+    };
+    for (const [revision, name, query] of [
+      [0, "Remote research", tag],
+      [1, "No matches", `${tag} impossible`],
+    ] as const) {
+      const response = await stack.request("outcomes/radar", member, "PATCH", {
+        operation: "save-search",
+        expectedRevision: revision,
+        name,
+        searchId: null,
+        preferences: { ...preferences, query },
+      });
+      expect(response.status).toBe(200);
+    }
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      await context.addCookies(
+        member.cookie.split("; ").map((cookie) => {
+          const separator = cookie.indexOf("=");
+          return {
+            name: cookie.slice(0, separator),
+            value: cookie.slice(separator + 1),
+            url: stack.origin,
+            httpOnly: true,
+            sameSite: "Lax" as const,
+          };
+        }),
+      );
+      const page = await context.newPage();
+      await page.goto(`${stack.origin}/radar/#saved-radar-searches`);
+      const options = page.getByLabel("Choose a radar search", { exact: true });
+      await webExpect(
+        options.getByRole("option", { name: "Remote research · 1 in this scan", exact: true }),
+      ).toHaveCount(1);
+      await webExpect(
+        options.getByRole("option", { name: "No matches · 0 in this scan", exact: true }),
+      ).toHaveCount(1);
+      await options.selectOption({ label: "Remote research · 1 in this scan" });
+      await page.getByRole("button", { name: "Open saved search", exact: true }).click();
+      await webExpect(
+        page
+          .getByRole("region", { name: "Radar shortlist" })
+          .getByText("1 roles match the current filters", { exact: true }),
+      ).toBeVisible();
+
+      const catalog = /\/api\/v1\/jobs\/?\?/;
+      await page.route(catalog, (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Fixture scan failed" } },
+        }),
+      );
+      const refresh = page.getByRole("button", { name: "Refresh radar", exact: true });
+      await refresh.click();
+      await webExpect(page.getByText("Fixture scan failed", { exact: true })).toBeVisible();
+      await webExpect(
+        options.getByRole("option", { name: "Remote research", exact: true }),
+      ).toHaveCount(1);
+      await webExpect(options.getByRole("option", { name: /in this scan/ })).toHaveCount(0);
+
+      await page.unroute(catalog);
+      const another = await published(
+        { title: `${tag} Another remote opening`, workplace: "Remote" },
+        real,
+      );
+      await stack.sql.query(
+        "update public.job_sources set last_validated_at=now() where job_id=$1",
+        [another.id],
+      );
+      await refresh.click();
+      await webExpect(
+        options.getByRole("option", { name: "Remote research · 2 in this scan", exact: true }),
+      ).toHaveCount(1);
+      await webExpect(
+        page
+          .getByRole("region", { name: "Radar shortlist" })
+          .getByText("2 roles match the current filters", { exact: true }),
+      ).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+
   it("isolates private idempotent bookmarks and preserves saved snapshots after retirement", async () => {
     const job = await published();
     expect((await stack.request(`bookmarks/${job.id}`, undefined, "PUT", {})).status).toBe(401);
@@ -1131,4 +1896,125 @@ describe("module 03 published catalog and private bookmarks", () => {
       });
     }
   });
+});
+
+it("filters explicit disclosures and carries them into private Radar and named searches", async () => {
+  const policy = "Applicants must already have authorization to work in Taiwan.";
+  const salary = { min: null, max: 120000, currency: "USD", interval: "year" } as const;
+  const real = await source(publicationFields, false);
+  const both = await published(
+    {
+      title: "DisclosureFixture Both",
+      salary,
+      conditions: { ...baseJob.conditions, workAuthorization: policy },
+    },
+    real,
+  );
+  const onlySalary = await published({ title: "DisclosureFixture Salary Only", salary }, real);
+  const onlyAuthorization = await published(
+    {
+      title: "DisclosureFixture Authorization Only",
+      conditions: { ...baseJob.conditions, workAuthorization: policy },
+    },
+    real,
+  );
+  await published(
+    {
+      title: "DisclosureFixture Blank",
+      conditions: { ...baseJob.conditions, workAuthorization: "　  " },
+    },
+    real,
+  );
+  const q = `${prefix} DisclosureFixture`;
+  const result = async (filters: Record<string, string>) => {
+    const response = await search({ q, ...filters });
+    expect(response.status).toBe(200);
+    return (await response.json()).data.map((job: PublishedJob) => job.id).sort();
+  };
+  expect(await result({ salaryDisclosure: "stated" })).toEqual([both.id, onlySalary.id].sort());
+  expect(await result({ workAuthorizationDisclosure: "stated" })).toEqual(
+    [both.id, onlyAuthorization.id].sort(),
+  );
+  expect(
+    await result({ salaryDisclosure: "stated", workAuthorizationDisclosure: "stated" }),
+  ).toEqual([both.id]);
+  expect((await search({ salaryDisclosure: "unknown" })).status).toBe(400);
+  expect((await search({ workAuthorizationDisclosure: "sponsorship" })).status).toBe(400);
+
+  const browser = await chromium.launch();
+  try {
+    const member = await stack.member();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addCookies(
+      member.cookie.split("; ").map((entry) => {
+        const separator = entry.indexOf("=");
+        return {
+          name: entry.slice(0, separator),
+          value: entry.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto(
+      `${stack.origin}/jobs/?${new URLSearchParams({ q, salaryDisclosure: "stated", workAuthorizationDisclosure: "stated" })}`,
+    );
+    await webExpect(
+      page.getByRole("checkbox", { name: "Salary disclosed", exact: true }),
+    ).toBeChecked();
+    await webExpect(
+      page.getByRole("checkbox", { name: "Work authorization details stated", exact: true }),
+    ).toBeChecked();
+    await webExpect(page.locator(".catalog-job-card")).toHaveCount(1);
+    await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
+    const radarLink = page.getByRole("link", { name: "Preview in job radar", exact: true });
+    await webExpect(radarLink).toHaveAttribute(
+      "href",
+      /salaryDisclosure=stated.*workAuthorizationDisclosure=stated/,
+    );
+    await radarLink.click();
+    await page.getByRole("button", { name: "Use these filters", exact: true }).click();
+    await webExpect(
+      page.getByRole("checkbox", { name: "Salary disclosed", exact: true }),
+    ).toBeChecked();
+    await webExpect(
+      page.getByRole("checkbox", { name: "Work authorization details stated", exact: true }),
+    ).toBeChecked();
+    await webExpect(
+      page.getByRole("region", { name: "Radar shortlist" }).locator(".catalog-job-card"),
+    ).toHaveCount(1);
+    await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
+
+    const preferences = {
+      ...emptyRadarPreferences,
+      query: `${q} applicants must already`,
+      salaryDisclosed: true,
+      workAuthorizationStated: true,
+    };
+    const state = (await (await stack.request("outcomes/radar", member)).json()).data;
+    const saved = await stack.request("outcomes/radar", member, "PATCH", {
+      operation: "save-search",
+      expectedRevision: state.revision,
+      searchId: null,
+      name: "Disclosures",
+      preferences,
+    });
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).data.savedSearches[0].preferences).toEqual(preferences);
+    const rejected = await member.client.rpc("job_radar_change", {
+      p_data: {
+        operation: "save",
+        expectedRevision: state.revision + 1,
+        preferences: { ...preferences, salaryDisclosed: false },
+      },
+    });
+    expect(rejected.error?.message).toContain("RF_INVALID_INPUT");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
 });

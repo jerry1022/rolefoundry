@@ -1,4 +1,8 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?":
+    "模擬面接の設定が保存されていません。このページを離れますか？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面接の設定と最新の回答が保存されていません。このページを離れますか？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新の回答はまだ保存されていません。このページを離れますか？",
   "Quick navigation": "クイックナビゲーション",
@@ -115,6 +119,24 @@ export const interview = {
   "A focused queue from your saved interviews and due practice reviews.":
     "保存済みの面接と期限を迎えた復習から、次の行動を選びます。",
   "Review a practice task": "練習課題を振り返る",
+  "Mock interview for this role": "この求人の模擬面接",
+  "This job could not be loaded. You can enter interview context yourself.":
+    "この求人を読み込めません。面接の背景情報を手入力できます。",
+  "Practice for a published role": "公開求人に合わせて練習",
+  "Choose the requirements to include in your interview setup.":
+    "面接設定に含める求人要件を選んでください。",
+  "Select fewer requirements to fit the interview context.":
+    "面接の背景情報の文字数上限に合わせて、選択する要件を減らしてください。",
+  "Use selected requirements": "選択した要件を使う",
+  "This tracked role is unavailable. You can enter interview context yourself.":
+    "この応募先を読み込めませんでした。面接の背景情報は自分で入力できます。",
+  "Loading your tracked role…": "応募先を読み込み中…",
+  "Practice for a tracked role": "応募先に合わせて練習",
+  "Use tracked role in interview setup": "この応募先を面接設定に使う",
+  "Replace the current interview context with this role?":
+    "現在の面接の背景情報をこの応募先で上書きしますか？",
+  "Replace the current interview context with these requirements?":
+    "現在の面接の背景情報を、選択した要件で置き換えますか？",
   "Target role or job description (optional)": "志望職種または求人内容（任意）",
   "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
     "公開されている求人要件を貼り付けると、フィードバックに反映されます。個人情報や機密情報は除いてください。",
@@ -136,4 +158,24 @@ export const interview = {
     "保存済みのフィードバック、引用、練習計画、コースへのリンクをダウンロードします。本文の言語は変わりません。共有前に個人情報を確認してください。ダウンロードしたコピーは取り消せません。",
   "This saved report could not be downloaded. Reload and try again.":
     "保存済みレポートをダウンロードできませんでした。再読み込みしてお試しください。",
+  "Study and hands-on practice both count toward your weekly budget.":
+    "学習と実践の両方を毎週の時間枠に含めます。",
+  "Supports your {skill} practice": "{skill} の練習を補強",
+  "Full course duration unknown": "コース全体の所要時間は不明",
+  "Full course: {minutes} minutes": "全コース：{minutes}分",
+  "Estimated full course: {minutes} minutes": "全コースの目安：{minutes}分",
+  "Study {study} min \u00b7 Practice {practice} min": "学習 {study} 分 · 実践 {practice} 分",
+  "The saved interview practice reference is unavailable.":
+    "保存済みの面接練習の参照を読み込めません。",
+  "Review this private practice reference before adding it to your profile.":
+    "プロフィールに追加する前に、この非公開の練習記録を確認してください。",
+  "Back to interview report": "面接レポートに戻る",
+  "Interview practice work sample": "面接練習の成果物",
+  "Practice resource: {course}": "練習の参考コース：{course}",
+  "Draft a portfolio reference": "ポートフォリオ参照の下書き",
+  "Retake starting with this skill": "このスキルから再練習",
+  "Only part of the reviewed course catalog was available for this report.":
+    "このレポートでは、確認済みのコースの一部を参照しました。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
 };

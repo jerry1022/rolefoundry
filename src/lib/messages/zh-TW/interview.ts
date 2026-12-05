@@ -1,4 +1,7 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?": "模擬面試設定尚未儲存。要離開此頁嗎？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面試設定和最新回答尚未儲存。要離開此頁嗎？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新的回答尚未儲存完成。仍要離開此頁嗎？",
   "Quick navigation": "快速導覽",
@@ -112,6 +115,22 @@ export const interview = {
   "A focused queue from your saved interviews and due practice reviews.":
     "根據已儲存的面試與到期的複習，安排下一步。",
   "Review a practice task": "回顧一項練習任務",
+  "Mock interview for this role": "模擬這份職缺的面試",
+  "This job could not be loaded. You can enter interview context yourself.":
+    "無法載入這份職缺。你可以手動輸入面試背景。",
+  "Practice for a published role": "依公開職缺練習",
+  "Choose the requirements to include in your interview setup.": "選擇要帶入面試設定的職缺要求。",
+  "Select fewer requirements to fit the interview context.":
+    "已超出面試背景的長度上限，請減少所選要求。",
+  "Use selected requirements": "帶入選取的要求",
+  "This tracked role is unavailable. You can enter interview context yourself.":
+    "無法載入這筆追蹤職缺。你可以自行輸入面試背景。",
+  "Loading your tracked role…": "正在載入你追蹤的職缺…",
+  "Practice for a tracked role": "為追蹤中的職缺練習",
+  "Use tracked role in interview setup": "將追蹤職缺帶入面試設定",
+  "Replace the current interview context with this role?": "要用這筆職缺取代目前的面試背景嗎？",
+  "Replace the current interview context with these requirements?":
+    "要用選取的職缺要求取代目前的面試背景嗎？",
   "Target role or job description (optional)": "目標職位或職缺描述（選填）",
   "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
     "貼上公開的職缺需求，讓回饋更貼近目標。請移除個人與機密資訊。",
@@ -133,4 +152,23 @@ export const interview = {
     "下載已儲存的回饋、引用片段、練習計畫與課程連結，原始內容保留原語言。分享前請檢查個人資訊；已下載的副本無法撤回。",
   "This saved report could not be downloaded. Reload and try again.":
     "無法下載這份已儲存報告，請重新載入後再試。",
+  "Study and hands-on practice both count toward your weekly budget.":
+    "課程學習與實作練習都計入每週時數。",
+  "Supports your {skill} practice": "用於補強 {skill}",
+  "Full course duration unknown": "完整課程時長未公布",
+  "Full course: {minutes} minutes": "完整課程：{minutes} 分鐘",
+  "Estimated full course: {minutes} minutes": "完整課程預估：{minutes} 分鐘",
+  "Study {study} min \u00b7 Practice {practice} min": "學習 {study} 分鐘 · 實作 {practice} 分鐘",
+  "The saved interview practice reference is unavailable.": "目前無法載入已儲存的面試練習成果。",
+  "Review this private practice reference before adding it to your profile.":
+    "加入技能檔案前，請先確認這筆私人練習成果。",
+  "Back to interview report": "返回面試報告",
+  "Interview practice work sample": "面試練習作品",
+  "Practice resource: {course}": "練習參考課程：{course}",
+  "Draft a portfolio reference": "建立作品連結草稿",
+  "Retake starting with this skill": "從這項技能開始重練",
+  "Only part of the reviewed course catalog was available for this report.":
+    "這份報告只能參考部分已審閱的課程。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "暫時無法查詢課程目錄，你仍可使用練習任務。",
 };

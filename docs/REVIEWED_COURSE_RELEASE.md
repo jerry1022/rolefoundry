@@ -42,9 +42,12 @@ fails atomically instead of overwriting an administrator's work. Review dates
 remain the actual page-observation times. Normal review-expiry, retirement and
 source-revocation rules remain in force. New releases require refreshed evidence.
 
-Interview recommendations read all catalog pages up to an explicit 200-resource
-limit. They only select available, non-demo DeepLearning.AI resources matching
-the answer's competency mapping. The model cannot invent course links. Historical
-reports retain their exact course/version references. The general learning UI
+Interview recommendations query the saved question competencies behind up to three
+actionable feedback priorities. Each distinct competency uses at most five pages and
+the lookups share a four-second deadline. Only available, non-demo DeepLearning.AI
+resources can enter the report. An incomplete lookup is labeled in the report and
+TXT export. If the catalog is unavailable, the original feedback and practice tasks
+remain usable. Course links come from published catalog versions, and historical
+reports retain their exact references. The general learning UI
 also needs the deployed catalog feature flag; published database records alone
 do not prove that browser feature is enabled.

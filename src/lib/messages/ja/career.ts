@@ -13,8 +13,6 @@ export const career = {
   "Create a practice session and work through a question.":
     "練習セッションを作成し、質問に1つ答えてみましょう。",
 
-  "Too many course resources. Narrow the published catalog before generating a report.":
-    "教材が多すぎます。公開カタログの対象を絞ってからレポートを生成してください。",
   "LunaRoute receives selected interview questions, target-role context and submitted answers for coaching and feedback. Its hosted inference policy states that bodies are not retained; usage metadata is kept. Your reports remain private in RoleFoundry.":
     "LunaRoute に選択した面接の質問、対象求人の背景、提出した回答を送り、コーチングとフィードバックを生成します。ホスト型推論の方針では本文を保存せず、利用メタデータを保持するとされています。レポートは RoleFoundry に非公開で保存します。",
   "Read LunaRoute data policy": "LunaRoute のデータ方針を読む",
@@ -27,9 +25,13 @@ export const career = {
   "Due and overdue follow-ups": "期限が近い・期限超過のフォローアップ",
   "Changes to tracked jobs": "追跡中の求人の変更",
   "New published roles since enabling": "有効化後に公開された求人",
+  "Match my saved job searches": "保存した検索条件に一致する求人",
+  "Subscribe to saved searches for new matching roles. Choosing a search switches off the all-roles option.":
+    "保存した検索条件に一致する新着求人を通知します。検索条件を選ぶと、すべての求人の通知はオフになります。",
+  "Save a search in job radar": "求人レーダーで検索条件を保存する",
+  "Dates use your saved follow-ups. The all-roles option covers the published catalog. Saved-search alerts reuse your radar filters.":
+    "日付は保存したフォローアップに基づきます。すべての求人の通知は公開求人が対象です。保存した検索条件の通知にはレーダーの絞り込みを使います。",
   "Save email preferences": "メール設定を保存",
-  "Dates use your saved follow-ups. Job expiry dates are not treated as application deadlines. New roles cover the published catalog, without personalized matching.":
-    "日付には保存したフォローアップを使います。求人の掲載終了日は応募締切とは扱いません。新着通知は公開済みの求人が対象で、個別のマッチングは行いません。",
   "Recent email activity": "最近のメール送信状況",
   "Email queued": "メール送信待ち",
   "Email sending": "メール送信中",

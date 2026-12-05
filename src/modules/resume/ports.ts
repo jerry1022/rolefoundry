@@ -123,6 +123,7 @@ export interface ResumeClient extends Pick<
     key: string,
   ): Promise<ResumeTaskReply>;
   download(exportId: string): Promise<{ bytes: Uint8Array; filename: string }>;
+  downloadDocx(versionId: string): Promise<{ bytes: Uint8Array; filename: string }>;
 }
 /** Service-only cleanup deliberately survives deletion of the source owner. */
 export interface ResumeCleanupRepository {

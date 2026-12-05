@@ -28,6 +28,8 @@ export const resumeTracking = {
   "Load more resume target roles": "載入更多目標職缺",
   "Suggest a fact-preserving order": "建議保留事實的排序",
   "Create a fixed PDF export": "建立固定版本的 PDF 匯出",
+  "Download editable Word file": "下載可編輯的 Word 檔",
+  "Download this version as Word": "下載此版本的 Word 檔",
   "Review linked claims in your skill profile": "在技能檔案中檢視已連結的主張",
   "Confirmed version history": "已確認版本紀錄",
   "View version {version}": "檢視版本 {version}",

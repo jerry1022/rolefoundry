@@ -12,13 +12,18 @@ Suggestions neither infer employer deadlines nor mark tasks, applications or ski
 
 `GET /api/v1/outcomes/daily/` calls `career_daily_snapshot()` under genuine owner identity.
 Its read-only projection includes only record IDs, role titles, saved completion flags,
-timestamps, weekly hours and whether radar preferences exist. It excludes the private JD,
+timestamps, weekly hours and whether active radar preferences or named searches exist. It excludes the private JD,
 original answers, feedback notes, cover letters and contact information. No new personal
 data is stored, so existing deletion and account-portability paths remain authoritative.
 
 Each saved-record action opens its exact owned record: `/prepare/?record=…`,
 `/projects/?record=…`, or the existing `/feedback/?record=…` link. A URL does not grant access;
 selection is limited to records returned by that owner's normal private API.
+
+A saved search can be reopened from the daily plan. The projection contains only a boolean
+about saved searches. The link opens the private radar section, where owners choose a search
+to preview. A due review of the active radar takes precedence. When other tasks fill the
+time budget, the saved searches link remains available alongside the radar link.
 
 Activity refresh clears the previous view first, commits responses only for the current
 refresh generation, and discards the aggregate if any authenticated source denies access or

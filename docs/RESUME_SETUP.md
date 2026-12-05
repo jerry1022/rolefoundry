@@ -22,6 +22,8 @@ Choose a published role to request the current exact-statement ordering fallback
 
 PDF creation selects a fixed confirmed version, including an explicit historical version. Later edits do not change that export. Download requires a fresh, owner-bound, expiring permit. Source history, proposals, accepted choices and versions survive reload. The private skill profile links resume claims back to the exact confirmed source version. Without identity enabled, `/resume/` retains the clearly labelled local editor/text-export demo.
 
+Download the current or an earlier confirmed version as editable Word (.docx) from its version controls. The document uses editable headings and paragraphs in confirmed order and preserves the in-progress and learning labels. The Word download is generated on demand from the same private version read, and edits made to the downloaded copy stay in that copy.
+
 ## API and authority
 
 Paths are under `/api/v1`. All operations require an active verified session. Mutations require the configured same origin. Single resources use `{data: value}`; source history uses `{data, nextCursor}`. Unknown fields, malformed IDs, invalid media and version conflicts are rejected. No client owner ID is trusted. Raw private tables and worker/cleanup/profile-producer functions are not granted to member roles.
@@ -36,6 +38,7 @@ Paths are under `/api/v1`. All operations require an active verified session. Mu
 | GET `/resumes/{id}` | Source UUID | Private status/error, extracted draft, current confirmed version and bounded history |
 | POST `/resumes/{id}/confirm` | `{expectedRevision, content: {facts, sections}}` | New immutable version, source-bound unreviewed claims and updated document |
 | GET `/resume-versions/{id}` | Version UUID | Exact owner source version and its dictionary version |
+| GET `/resume-versions/{id}/docx` | Version UUID and owner session | Editable Word attachment generated on demand; `Cache-Control: no-store` |
 | POST `/resumes/{id}/revisions` | `{versionId, jobId, expectedRevision, wording?: boolean}` and idempotency header | `202 {id, taskId, status, wording: {state, code}}` |
 | GET `/resume-revisions/{id}` | Proposal UUID | Source/job version, stale flag, before/after changes, accepted choices and `wording {state, code, suggestions}` |
 | POST `/resume-revisions/{id}/accept` | `{expectedRevision, changeIds}` | New version containing only accepted order changes |

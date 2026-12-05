@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
+import { EmployerCheckStatus } from "./employer-check-status";
 import type { ComparisonEntry } from "@/modules/jobs/comparison";
 import "./role-comparison.css";
 export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null }) {
@@ -86,6 +87,21 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
                       t("Last successful validation: Not yet independently validated.")
                     )}
                   </p>
+                )}
+                {entry.job.sources.some((source) => source.employerCheck) && (
+                  <section aria-label={t("Employer posting checks")}>
+                    <ul>
+                      {entry.job.sources.map(
+                        (source) =>
+                          source.employerCheck && (
+                            <li key={source.url}>
+                              {source.name}
+                              <EmployerCheckStatus check={source.employerCheck} />
+                            </li>
+                          ),
+                      )}
+                    </ul>
+                  </section>
                 )}
                 <dl>
                   <div>

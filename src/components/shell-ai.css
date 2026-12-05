@@ -32,22 +32,6 @@
 :root .app-shell.ai-shell .brand-dot {
   color: var(--shell-accent);
 }
-:root .app-shell.ai-shell .workspace-tag {
-  color: var(--shell-muted);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 9px;
-  line-height: 1.6;
-  letter-spacing: 0.1em;
-  margin: 18px 4px 20px;
-}
-:root .app-shell.ai-shell .workspace-tag .status-dot {
-  background: var(--shell-accent);
-  box-shadow: none;
-  animation: none;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-}
 :root .app-shell.ai-shell .command-trigger {
   display: flex;
   align-items: center;
@@ -55,7 +39,7 @@
   gap: 8px;
   width: 100%;
   min-height: 40px;
-  margin: 0 0 25px;
+  margin: 20px 0 15px;
   padding: 9px 10px;
   border: 1px solid #35485f;
   border-radius: 9px;
@@ -90,13 +74,6 @@
   font-size: 9px;
   line-height: 1.3;
   color: #b8cce2;
-}
-:root .app-shell.ai-shell .nav-label {
-  color: #93abc7;
-  margin: 0 12px 9px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 9px;
-  letter-spacing: 0.15em;
 }
 :root .app-shell.ai-shell .sidebar .nav-item {
   position: relative;
@@ -156,83 +133,43 @@
   gap: 5px;
   margin-left: auto;
 }
-:root .app-shell.ai-shell .nav-count {
-  margin-left: 0;
-  border: 1px solid #38516a;
-  border-radius: 4px;
-  padding: 1px 5px;
-  background: #1b3047;
-  color: #b6d7ec;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
+:root .app-shell.ai-shell .sidebar-navigation {
+  width: 100%;
+  padding-bottom: 16px;
+}
+:root .app-shell.ai-shell .sidebar-primary {
+  padding-bottom: 9px;
+  border-bottom: 1px solid #27384e;
+  margin-bottom: 9px;
+}
+:root .app-shell.ai-shell .sidebar .sidebar-group-trigger {
+  width: 100%;
+  text-align: start;
+  font-family: inherit;
+  cursor: pointer;
+}
+:root .app-shell.ai-shell .sidebar .sidebar-group-trigger.current-group {
+  color: var(--shell-accent);
+}
+:root .app-shell.ai-shell .sidebar-group-trigger[aria-expanded="true"] .sidebar-group-chevron {
+  transform: rotate(180deg);
+}
+:root .app-shell.ai-shell .sidebar-group-links {
+  margin: 2px 0 8px 20px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid #38516a;
+}
+:root .app-shell.ai-shell .sidebar .sidebar-group-links .nav-item {
+  padding-inline: 8px;
+}
+:root .app-shell.ai-shell .sidebar .sidebar-group-links .nav-item > svg:first-child {
+  width: 15px;
+  height: 15px;
 }
 :root .app-shell.ai-shell .sidebar-bottom {
-  padding-top: 24px;
-}
-:root .app-shell.ai-shell .sidebar-note {
-  border: 1px solid #2d455f;
-  border-radius: 12px;
-  background:
-    linear-gradient(90deg, transparent 95%, rgb(112 183 230 / 5%) 95%) 0 0 / 20px 20px,
-    linear-gradient(0deg, transparent 95%, rgb(112 183 230 / 5%) 95%) 0 0 / 20px 20px,
-    #12243a;
-  padding: 17px 14px;
-  margin-bottom: 18px;
-  box-shadow: none;
-  overflow: hidden;
-}
-:root .app-shell.ai-shell .sidebar-note::after {
-  display: none;
-}
-:root .app-shell.ai-shell .sidebar-note .tiny-star {
-  color: #87bcd9;
-  top: 15px;
-  right: 13px;
-  animation: none;
-}
-:root .app-shell.ai-shell .sidebar-note h3 {
-  color: #e0edfb;
-  font-size: 14px;
-  line-height: 1.5;
-  letter-spacing: -0.25px;
-  max-width: 145px;
-}
-:root .app-shell.ai-shell .sidebar-note p {
-  color: var(--shell-muted);
-  font-size: 11px;
-  line-height: 1.7;
-  margin-top: 9px;
-}
-:root .app-shell.ai-shell .sidebar-note a {
-  color: #a1e2f4;
-  font-size: 11px;
-  margin-top: 15px;
-}
-:root .app-shell.ai-shell .sidebar-bottom > .nav-item {
-  font-size: 11px;
-  min-height: 36px;
-  padding-block: 8px;
-}
-:root .app-shell.ai-shell .sidebar-profile {
-  border-top: 1px solid #2a3c53;
-  padding: 18px 3px;
-  margin-top: 14px;
-}
-:root .app-shell.ai-shell .sidebar-profile .avatar {
-  background: #1d354e;
-  color: #c2e8f7;
-  border: 1px solid #405a74;
-  border-radius: 9px;
-  flex-shrink: 0;
-}
-:root .app-shell.ai-shell .sidebar-profile strong {
-  color: #dfeafa;
-}
-:root .app-shell.ai-shell .sidebar-profile small {
-  color: #9fb3cc;
-}
-:root .app-shell.ai-shell .profile-dots {
-  color: #9fb3cc;
+  border-top: 1px solid #27384e;
+  margin-top: 11px;
+  padding-top: 8px;
 }
 :root .app-shell.ai-shell .topbar {
   min-height: 72px;

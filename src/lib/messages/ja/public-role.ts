@@ -7,6 +7,16 @@ export const publicRole = {
   "Public role link copied.": "公開求人のリンクをコピーしました。",
   "Copy the public role link from the field below.":
     "下の欄から公開求人のリンクをコピーしてください。",
+  "Source verified in the past 7 days": "過去7日以内に確認された掲載元",
+  "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.":
+    "結果には、掲載中と記録され、過去7日以内に確認が成功した実在の掲載元が1件以上あります。応募前に元の求人をご確認ください。",
+  "Recent source validation is temporarily unavailable.":
+    "最近の掲載元確認による絞り込みは一時的にご利用いただけません。",
+  "Sort results": "検索結果の並べ替え",
+  "Catalog order": "標準順",
+  "Newest added to RoleFoundry": "RoleFoundry への追加が新しい順",
+  "Newest-added order is temporarily unavailable.":
+    "追加日の新しい順に並べ替える機能は一時的にご利用いただけません。",
   "Added to RoleFoundry {date}": "RoleFoundryへの追加日：{date}",
   "Copy public role link": "公開求人のリンクをコピー",
   "Public role link": "公開求人のリンク",
@@ -16,4 +26,73 @@ export const publicRole = {
   "It may have expired or been removed. Browse current openings and verify their original sources.":
     "期限切れまたは掲載終了の可能性があります。現在の求人を探し、元の掲載情報を確認してください。",
   "Prepare for this role": "この求人の応募準備",
+  "The job disclosure filters are temporarily unavailable.":
+    "求人情報の開示条件で一時的に絞り込めません。",
+  "Salary disclosed": "給与の記載あり",
+  "Work authorization details stated": "就労資格の記載あり",
+  "Review the employer’s work authorization terms before applying.":
+    "応募前に、雇用主が示す就労資格の条件を確認してください。",
+  "Employer posting check pending": "雇用主の求人掲載を確認待ち",
+  "Posting found at the employer": "雇用主の掲載を確認済み",
+  "Posting was not found at the employer": "雇用主の求人掲載が見つかりませんでした",
+  "Employer posting could not be checked": "雇用主の求人掲載を確認できませんでした",
+  "Employer posting checks": "雇用主の求人掲載確認",
+  "Link a verified employer posting to a published source. Its availability is checked separately from the source listing.":
+    "確認した雇用主の求人を公開済みのソースに紐づけます。雇用主側の掲載状況を個別に確認します。",
+  "The employer posting check could not be loaded or saved.":
+    "雇用主の求人掲載確認を読み込むか保存できませんでした。",
+  "Employer posting check saved.": "雇用主の求人掲載確認を保存しました。",
+  "Employer posting check removed.": "雇用主の求人掲載確認を削除しました。",
+  "Find jobs for employer checks": "掲載状況を確認する求人を検索",
+  "Manage employer check for {source}": "{source} の求人掲載確認を管理",
+  "Employer posting URL": "雇用主の求人URL",
+  "Save employer posting": "雇用主の求人URLを保存",
+  "Refresh employer check": "確認結果を再読み込み",
+  "Remove employer check": "雇用主の求人掲載確認を削除",
+  "Enter a public Greenhouse, Lever, or Ashby job link.":
+    "Greenhouse、Lever、Ashby の公開求人URLを入力してください。",
+  "The application link is broken": "応募リンクが開かない",
+  "The employer is no longer accepting applications": "企業が応募受付を終了した",
+  "The listing details differ from the source": "掲載内容が掲載元と異なる",
+  "You already reported this source.": "この掲載元は報告済みです。",
+  "Report received for review.": "報告を受け付けました。管理者が確認します。",
+  "Unable to send the job report. Try again.":
+    "求人の報告を送信できませんでした。もう一度お試しください。",
+  "Report a problem with this source": "この掲載元の問題を報告",
+  "Reason for report": "報告理由",
+  "Choose a reason": "理由を選択",
+  "Send report": "報告を送信",
+  "Sign in to report this source": "ログインしてこの掲載元を報告",
+  "Reports marked reviewed.": "報告を確認済みにしました。",
+  "This report batch has already changed.": "この報告の内容はすでに更新されています。",
+  "Unable to load or review job reports. Try again.":
+    "求人の報告を読み込むか確認できませんでした。もう一度お試しください。",
+  "Load pending job reports": "未確認の求人報告を読み込む",
+  "No pending job reports.": "未確認の求人報告はありません。",
+  "Latest report": "最新の報告",
+  "Source already closed": "掲載元は終了済み",
+  "Mark reports reviewed": "報告を確認済みにする",
+  "Job source reports": "求人掲載元への報告",
+  "You reached the daily job report limit. Try again later.":
+    "求人報告の1日の上限に達しました。時間をおいて再度お試しください。",
+  "Remove the experience level filter": "職位レベルの条件を外す",
+  "Remove the keyword filter": "キーワード条件を外す",
+  "Remove the career path filter": "職種カテゴリーの条件を外す",
+  "Remove the track filter": "職務分野の条件を外す",
+  "Remove the location filter": "勤務地の条件を外す",
+  "Remove the workplace filter": "勤務形態の条件を外す",
+  "Other published roles": "ほかの公開求人",
+  "Recently verified roles across the catalog": "最近確認済みの公開求人",
+  "These roles may differ from your original location, workplace or level.":
+    "勤務地、勤務形態、職位レベルが元の検索条件と異なる場合があります。",
+  "Search with this change": "条件を変更して検索",
+  "Browse verified roles": "確認済み求人を見る",
+  "Courses for required skills": "必須スキルに対応するコース",
+  "Explore reviewed DeepLearning.AI courses for selected requirements. Use the exercises to build examples for an interview.":
+    "求人要件に対応するレビュー済みのDeepLearning.AIコースを探し、練習を通して面接で説明できる実例を作れます。",
+  "Checking courses for this role\u2026": "求人に合うコースを確認中…",
+  "Course suggestions could not be checked for this skill.":
+    "このスキルに対応するおすすめコースを確認できませんでした。",
+  "No reviewed DeepLearning.AI course was found in this preview.":
+    "このプレビューでは条件に合うレビュー済みのDeepLearning.AIコースが見つかりませんでした。",
 };

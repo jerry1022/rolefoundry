@@ -15,6 +15,7 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { FeedAdministration } from "./feed-administration";
 import { JobSourceRegistration } from "./source-registration";
 import { ImportReviewPanel } from "./review-panel";
+import { PendingOpeningQueue } from "./pending-opening-queue";
 function SourceSettings({
   source,
   busy,
@@ -281,6 +282,12 @@ export function ImportAdministration({
               />
             ))}
           </details>
+          <PendingOpeningQueue
+            client={client}
+            sources={sources}
+            onDenied={denied}
+            onChanged={async () => setHistory(await client.list())}
+          />
           <form
             className="panel section-block"
             onSubmit={(event) => {
