@@ -2019,6 +2019,12 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     await catalogLink.click();
     const guide = page.locator(".warmup-course-exercise");
     await webExpect(guide).toContainText("Course 4, Module 4");
+    const portfolio = page.getByRole("link", { name: /^Prepare portfolio draft/ });
+    await webExpect(portfolio).toHaveAttribute(
+      "href",
+      "/skills/?draft=work-sample#capability-evidence",
+    );
+    await webExpect(portfolio).toHaveAttribute("target", "_blank");
     const sourceLink = guide.getByRole("link", { name: /NYC Taxi and Limousine Commission/ });
     await webExpect(sourceLink).toHaveAttribute("href", dataset);
     await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");

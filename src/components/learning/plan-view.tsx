@@ -8,7 +8,7 @@ import { learningPracticePortfolioHref } from "@/modules/learning/practice-portf
 import {
   parseWarmupDraft,
   warmupDraftMaxBytes,
-  warmupFieldLabels,
+  warmupPracticeNotes,
 } from "@/modules/outcomes/portable-warmup";
 import { plannerText } from "./planner-text";
 
@@ -71,10 +71,7 @@ export function LearningPlanView({
     try {
       if (file.size > warmupDraftMaxBytes) throw Error();
       const { fields } = parseWarmupDraft(new Uint8Array(await file.arrayBuffer()));
-      const notes = (["context", "action", "evidence", "next"] as const)
-        .filter((key) => fields[key].trim())
-        .map((key) => `${t(warmupFieldLabels[key])}\n${fields[key].trim()}`)
-        .join("\n\n");
+      const notes = warmupPracticeNotes(fields, t);
       if (!notes) {
         setImportState("empty");
         return;

@@ -33,9 +33,13 @@ import { DemoImport } from "./demo-import";
 
 type DraftKind = "preferences" | "evidence";
 type EvidenceEditor =
-  CapabilityEvidence | { portfolio: PracticePortfolio | LearningPracticePortfolio } | "new" | null;
+  | CapabilityEvidence
+  | { portfolio: PracticePortfolio | LearningPracticePortfolio }
+  | "new"
+  | "new-portfolio"
+  | null;
 function editorKey(editor: EvidenceEditor) {
-  if (!editor || editor === "new") return editor;
+  if (!editor || typeof editor === "string") return editor;
   if (!("portfolio" in editor)) return editor.versionId;
   const { portfolio } = editor;
   return "planId" in portfolio
@@ -76,7 +80,7 @@ export function ProfileScreen({
   const snapshot = useRef<{ ownerId: string; revision: number } | null>(null);
   const editorSource = editorKey(editor);
   const practiceDraft =
-    editor && editor !== "new" && "portfolio" in editor ? editor.portfolio : null;
+    editor && typeof editor === "object" && "portfolio" in editor ? editor.portfolio : null;
   const learningDraft = practiceDraft && "planId" in practiceDraft ? practiceDraft : null;
   const interviewDraft = practiceDraft && "sessionId" in practiceDraft ? practiceDraft : null;
   const activeSources = useRef<{ preferences: string; evidence: string | null }>({
@@ -238,6 +242,12 @@ export function ProfileScreen({
   useEffect(() => {
     if (!profileOwner || practiceAttempted.current) return;
     const search = window.location.search;
+    const params = new URLSearchParams(search);
+    if (params.size === 1 && params.get("draft") === "work-sample") {
+      practiceAttempted.current = true;
+      setEditor((current) => current ?? "new-portfolio");
+      return;
+    }
     const interview = practiceSourceFromSearch(search);
     const learning = learningPracticeSourceFromSearch(search);
     if (interview && learning) return;
@@ -280,7 +290,10 @@ export function ProfileScreen({
           );
       });
   }, [profileOwner, practicePortfolio, learningPortfolio]);
-  const practiceTarget = learningDraft?.referenceId ?? interviewDraft?.sessionId;
+  const practiceTarget =
+    learningDraft?.referenceId ??
+    interviewDraft?.sessionId ??
+    (editor === "new-portfolio" ? editor : null);
   useEffect(() => {
     if (!practiceTarget) return;
     const section = document.getElementById("capability-evidence");
@@ -357,7 +370,7 @@ export function ProfileScreen({
     if (!profile) return;
     await mutate(
       () =>
-        editor && editor !== "new" && !("portfolio" in editor)
+        editor && typeof editor === "object" && !("portfolio" in editor)
           ? client.edit(
               editor.id,
               {
@@ -539,7 +552,9 @@ export function ProfileScreen({
             {editor && (
               <EvidenceForm
                 key={editorSource}
-                initial={editor === "new" || "portfolio" in editor ? undefined : editor}
+                initial={typeof editor === "string" || "portfolio" in editor ? undefined : editor}
+                ownerId={profile.ownerId}
+                startPortfolio={editor === "new-portfolio"}
                 draft={
                   learningDraft
                     ? {
@@ -617,7 +632,7 @@ export function ProfileScreen({
                       {
                         closeEvidence:
                           editor !== null &&
-                          editor !== "new" &&
+                          typeof editor === "object" &&
                           !("portfolio" in editor) &&
                           editor.id === evidence.id,
                       },
