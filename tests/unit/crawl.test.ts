@@ -473,6 +473,71 @@ describe("classification", () => {
     expect(classify("AI Deployment Strategist", "Measure partner signups.")).toBeNull();
   });
 
+  it("imports technical program leadership when the responsibilities show model delivery", () => {
+    const jobs = [
+      {
+        id: "active-learning",
+        title: "Senior Technical Program Manager, Active Learning Loop",
+        responsibility: "Lead delivery of the active learning loop for our perception team.",
+      },
+      {
+        id: "platform",
+        title: "Technical Programme Manager, Infrastructure",
+        responsibility:
+          "Coordinate rollout and reliability improvements for machine learning platforms.",
+      },
+      {
+        id: "boilerplate",
+        title: "Technical Program Manager, Infrastructure",
+        responsibility: "Coordinate office IT migrations and vendor renewals.",
+      },
+      {
+        id: "familiarity",
+        title: "Technical Program Manager, Cloud",
+        responsibility: "Maintain stakeholder dashboards and prepare milestone updates.",
+      },
+      {
+        id: "adjacent",
+        title: "Technical Program Manager, Supply Chain",
+        responsibility: "Lead purchase planning for machine learning infrastructure.",
+      },
+    ].map(({ id, title, responsibility }) => ({
+      id,
+      text: title,
+      hostedUrl: `https://jobs.lever.co/example/${id}`,
+      categories: { location: "Tokyo" },
+      description: "<h2>About Example Labs</h2><p>We build AI platforms.</p>",
+      lists: [
+        { text: "Responsibilities", content: `<li>${responsibility}</li>` },
+        {
+          text: "Qualifications",
+          content: "<li>Familiarity with machine learning infrastructure.</li>",
+        },
+      ],
+    }));
+    const result = crawl("lever", JSON.stringify(jobs), {
+      company: "Example Labs",
+      allowedHosts: ["jobs.lever.co"],
+      permittedFields: publicationFields,
+      dictionary,
+      allowClosure: false,
+      closeMissing: false,
+      known: [],
+      sealed: [],
+    });
+    expect(result.records.map((record) => record.externalId)).toEqual([
+      "active-learning",
+      "platform",
+    ]);
+    for (const record of result.records) {
+      expect(record.fields).toMatchObject({
+        specialization: "ai-product-consulting",
+        track: "Product & strategy",
+        location: "Tokyo",
+      });
+    }
+  });
+
   it("sets level and experience only from explicit signals", () => {
     expect(inferLevel("Senior ML Engineer")).toBe("Senior");
     expect(inferLevel("ML Engineer")).toBeNull();

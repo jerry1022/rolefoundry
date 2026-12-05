@@ -47,7 +47,7 @@ export function postingFields(
       ...sections.requirements,
       ...sections.preferred,
     ].join("\n"),
-    kind = classify(posting.title, roleText);
+    kind = classify(posting.title, roleText, sections.responsibilities);
   if (!kind) return null;
   const requirements = [
       ...sections.requirements.map((text) => ({ text, priority: "mandatory" as const })),
