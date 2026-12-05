@@ -43,6 +43,10 @@ export const outcomes = {
   "Load more": "載入更多",
   "Without a confirmed resume, the packet contains prompts to fill in yourself.":
     "尚未選擇已確認履歷時，準備包會提供需自行填寫的提示。",
+  "You have unsaved application preparation. Leave this draft?":
+    "你有尚未儲存的申請準備。要離開這份草稿嗎？",
+  "Discard the unsaved letter and checklist changes for this preview?":
+    "要捨棄這份預覽中尚未儲存的求職信與檢查清單變更嗎？",
   "Build preparation packet": "建立準備包",
   "Saved preparation packets": "已儲存的準備包",
   "Up to 50 private packets. Deleting a linked resume also deletes its packets.":

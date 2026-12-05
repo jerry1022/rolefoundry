@@ -46,6 +46,10 @@ export const outcomes = {
   "Load more": "さらに読み込む",
   "Without a confirmed resume, the packet contains prompts to fill in yourself.":
     "確認済みの経歴がない場合は、自分で記入するためのヒントを表示します。",
+  "You have unsaved application preparation. Leave this draft?":
+    "応募準備の変更が保存されていません。この下書きから離れますか？",
+  "Discard the unsaved letter and checklist changes for this preview?":
+    "このプレビューの未保存の応募文とチェックリストの変更を破棄しますか？",
   "Build preparation packet": "準備資料を作成",
   "Saved preparation packets": "保存した準備資料",
   "Up to 50 private packets. Deleting a linked resume also deletes its packets.":
