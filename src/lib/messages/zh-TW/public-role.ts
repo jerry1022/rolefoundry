@@ -111,6 +111,8 @@ export const publicRole = {
   "Search with this change": "套用此變更並搜尋",
   "Browse verified roles": "瀏覽已驗證職缺",
   "Courses for required skills": "必要技能的課程",
+  "Courses for this role": "這個職缺的相關課程",
+  "Preferred by the employer": "雇主加分條件",
   "Explore reviewed DeepLearning.AI courses for selected requirements. Use the exercises to build examples for an interview.":
     "查看對應部分職缺要求的 DeepLearning.AI 課程，用練習做出可在面試說明的例子。",
   "Checking courses for this role\u2026": "正在查詢這個職缺的課程…",

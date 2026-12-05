@@ -93,7 +93,12 @@ async function transition(record: CourseRecord, action: string) {
   expect(response.status).toBe(200);
   record.revision++;
 }
-async function job(skills = ["rag"], isDemo = true, requirement = "Demonstrate the listed skills") {
+async function job(
+  skills = ["rag"],
+  isDemo = true,
+  requirement = "Demonstrate the listed skills",
+  priority: "mandatory" | "preferred" = "mandatory",
+) {
   const policy = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-jobs-${++sequence}`,
     publisher: "Local job fixture",
@@ -119,7 +124,7 @@ async function job(skills = ["rag"], isDemo = true, requirement = "Demonstrate t
       salary: null,
       summary: "Fictional target for learning",
       responsibilities: [],
-      requirements: [{ text: requirement, priority: "mandatory", skills }],
+      requirements: [{ text: requirement, priority, skills }],
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
@@ -1902,6 +1907,42 @@ it("opens the reviewed course exercise for a named, untagged requirement", async
     await webExpect(
       page.getByText("This course exercise is unavailable.", { exact: false }),
     ).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});
+
+it("labels a preferred voice requirement and opens its exact course exercise", async () => {
+  const requirement = "Experience building voice agents with speech recognition";
+  const role = await job([], false, requirement, "preferred");
+  const matching = await course({
+    sourceId: await source(false),
+    title: "Building Live Voice Agents test fixture",
+    url: "https://www.deeplearning.ai/courses/building-live-voice-agents-with-googles-adk",
+    skills: ["agents"],
+    practice: {
+      prompt: "Test a voice assistant during a tool timeout.",
+      completionCriteria: "Record one failed conversation and the recovery.",
+      minutes: 15,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await section.getByText("Courses for this role", { exact: true }).click();
+    await webExpect(section.getByText("Preferred by the employer", { exact: true })).toBeVisible();
+    await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
+    await section.getByRole("link", { name: /^Practice with this course/ }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(matching.id);
+    expect(url.searchParams.get("topic")).toBe("voice-agents");
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      "Test a voice assistant during a tool timeout.",
+    );
   } finally {
     await browser.close();
   }

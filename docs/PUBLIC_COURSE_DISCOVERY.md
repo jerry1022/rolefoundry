@@ -24,11 +24,11 @@ The public page is excluded from static demo exports, and the connected sitemap 
 - A real popup test follows a JD topic to the matching resource filter while retaining the original draft.
 - Localized homepage fallbacks include a normal catalog link, so visitors without JavaScript can leave the streamed loading placeholder and browse the existing server-rendered catalog.
 
-A public non-demo role also offers a **Courses for required skills** section. Expanding it
-checks up to three distinct mandatory skill topics and shows at most two available, reviewed
-DeepLearning.AI courses per topic. The preview sends only the public skill identifiers.
-Each topic links to the broader course catalog and to a practice question pinned to the
-current published role version and original requirement.
-A course-specific practice link also pins the published course version and matching
-skill. The warm-up rechecks both versions and shows the course's exercise and
-completion criteria when the link still matches.
+A public non-demo role also offers a course section. Expanding it checks up to three
+distinct mandatory skill tags and up to three explicit topics from the published
+requirements. Explicit topics cover tools and practices such as PyTorch, voice agents,
+agent memory and retrieval ranking. Mandatory matches come first, and a course tied to
+a preferred requirement is labeled as such. Requests use public skill identifiers or
+fixed course search terms. Each exercise link pins the published job, requirement and
+course version. Warm-up rechecks the versions and the original match before showing the
+exercise and completion criteria.

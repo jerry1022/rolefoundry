@@ -26,6 +26,9 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
   const [results, setResults] = useState<Resources | null>(null);
   const topics = useMemo(() => roleSkillTopics(job.requirements), [job.requirements]);
   const namedTopics = useMemo(() => requirementCourseMatches(job.requirements), [job.requirements]);
+  const includesPreferred = namedTopics.some(
+    ({ requirementIndex }) => job.requirements[requirementIndex].priority === "preferred",
+  );
 
   useEffect(() => {
     if (!open || (!topics.length && !namedTopics.length) || results) return;
@@ -51,7 +54,9 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
       className="panel public-role-learning"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>{t("Courses for required skills")}</summary>
+      <summary>
+        {includesPreferred ? t("Courses for this role") : t("Courses for required skills")}
+      </summary>
       <p className="muted">
         {t(
           "Explore reviewed DeepLearning.AI courses for selected requirements. Use the exercises to build examples for an interview.",
@@ -60,6 +65,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
       {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
       {namedCourses.map(({ key, requirementIndex, course }) => {
         const practice = localizedCourseText(course, locale);
+        const requirement = job.requirements[requirementIndex];
         const warmup = `/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`;
         return (
           <section className="role-learning-topic" key={key}>
@@ -69,9 +75,10 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
                 <span className="sr-only"> · {t("Opens in a new tab")}</span>
               </a>
             </h3>
-            <blockquote className="role-learning-requirement">
-              {job.requirements[requirementIndex].text}
-            </blockquote>
+            {requirement.priority === "preferred" && (
+              <p className="muted">{t("Preferred by the employer")}</p>
+            )}
+            <blockquote className="role-learning-requirement">{requirement.text}</blockquote>
             <p lang={practice.lang}>{practice.practicePrompt}</p>
             <Link
               className="text-link"

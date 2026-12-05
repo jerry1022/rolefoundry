@@ -53,7 +53,7 @@ it("fetches the next skill page when the first has only ineligible courses", asy
   expect(list).toHaveBeenNthCalledWith(2, { skill: "rag", cursor: "second" }, signal);
 });
 
-it("matches direct course topics only to mandatory requirement text and official reviewed courses", async () => {
+it("prioritizes mandatory requirements and verifies the exact reviewed course", async () => {
   const requirements = [
     { priority: "preferred", text: "Familiarity with vLLM" },
     { priority: "mandatory", text: "PyTorchLightning and Python" },
@@ -90,4 +90,31 @@ it("matches direct course topics only to mandatory requirement text and official
   expect(courseMatchesRequirement(resource, requirements[3], "pytorch")).toBe(true);
   expect(courseMatchesRequirement(resource, requirements[2], "pytorch")).toBe(false);
   expect(courseMatchesRequirement(demo, requirements[3], "pytorch")).toBe(false);
+});
+
+it("matches specific applied systems topics and retains employer priority", () => {
+  const requirements = [
+    { priority: "preferred", text: "Experience with speech recognition or TTS" },
+    { priority: "mandatory", text: "Propose an agent memory strategy" },
+    { priority: "mandatory", text: "Build hybrid search with reranking" },
+    { priority: "mandatory", text: "Be the voice of the customer" },
+  ] as PublishedJob["requirements"];
+  expect(
+    requirementCourseMatches(requirements).map(({ topic, requirementIndex }) => [
+      topic.key,
+      requirementIndex,
+    ]),
+  ).toEqual([
+    ["agent-memory", 1],
+    ["advanced-retrieval", 2],
+    ["voice-agents", 0],
+  ]);
+  const voiceCourse = {
+    providerId: "deeplearning-ai",
+    availability: "available",
+    url: "https://www.deeplearning.ai/courses/building-live-voice-agents-with-googles-adk",
+    source: { isDemo: false },
+  } as LearningCourse;
+  expect(courseMatchesRequirement(voiceCourse, requirements[0], "voice-agents")).toBe(true);
+  expect(courseMatchesRequirement(voiceCourse, requirements[3], "voice-agents")).toBe(false);
 });

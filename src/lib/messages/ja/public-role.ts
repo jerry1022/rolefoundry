@@ -120,6 +120,8 @@ export const publicRole = {
   "Search with this change": "条件を変更して検索",
   "Browse verified roles": "確認済み求人を見る",
   "Courses for required skills": "必須スキルに対応するコース",
+  "Courses for this role": "この求人に関連するコース",
+  "Preferred by the employer": "企業の歓迎条件",
   "Explore reviewed DeepLearning.AI courses for selected requirements. Use the exercises to build examples for an interview.":
     "求人要件に対応するレビュー済みのDeepLearning.AIコースを探し、練習を通して面接で説明できる実例を作れます。",
   "Checking courses for this role\u2026": "求人に合うコースを確認中…",

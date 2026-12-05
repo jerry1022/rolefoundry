@@ -38,12 +38,31 @@ const requirementCourseTopics = [
     query: "NeMo Agent Toolkit",
     path: "/courses/nvidia-nat-making-agents-reliable",
   },
+  {
+    key: "voice-agents",
+    pattern:
+      /\b(?:voice ai|voice agents?|speech recognition|speech processing|text[- ]to[- ]speech|speech[- ]to[- ]text|real[- ]time audio|tts|stt)\b/i,
+    query: "Building Live Voice Agents",
+    path: "/courses/building-live-voice-agents-with-googles-adk",
+  },
+  {
+    key: "agent-memory",
+    pattern: /\b(?:agent memory|memory[- ]aware agents?|cross[- ]session memory)\b/i,
+    query: "Building Memory-Aware Agents",
+    path: "/courses/agent-memory-building-memory-aware-agents",
+  },
+  {
+    key: "advanced-retrieval",
+    pattern:
+      /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|semantic search|hybrid search|dense retrieval|vector search)\b/i,
+    query: "Advanced Retrieval for AI with Chroma",
+    path: "/courses/advanced-retrieval-for-ai",
+  },
 ] as const;
 type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
 type RoleRequirement = PublishedJob["requirements"][number];
 
 function matchesRequirement(requirement: RoleRequirement, topic: RequirementCourseTopic) {
-  if (requirement.priority !== "mandatory") return false;
   const text = requirement.text.normalize("NFKC");
   return topic.pattern.test(
     topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
@@ -52,8 +71,11 @@ function matchesRequirement(requirement: RoleRequirement, topic: RequirementCour
 
 export function requirementCourseMatches(requirements: PublishedJob["requirements"]) {
   const matches: { topic: RequirementCourseTopic; requirementIndex: number }[] = [];
-  for (const [requirementIndex, requirement] of requirements.entries()) {
-    if (requirement.priority !== "mandatory") continue;
+  const priority = { mandatory: 0, preferred: 1 };
+  const ordered = [...requirements.entries()].sort(
+    ([, first], [, second]) => priority[first.priority] - priority[second.priority],
+  );
+  for (const [requirementIndex, requirement] of ordered) {
     for (const topic of requirementCourseTopics) {
       if (
         !matchesRequirement(requirement, topic) ||
