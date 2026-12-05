@@ -338,32 +338,34 @@ export function RadarScreen({
           <Link href="/account/">{t("Account & privacy")}</Link>
         </p>
       )}
-      {state?.savedSearches && (
-        <RadarSavedSearches
-          key={state.ownerId}
-          searches={state.savedSearches}
-          busy={busy}
-          onOpen={(search) => {
-            if (
-              hasUnsaved() &&
-              !window.confirm(t("Replace your radar draft with this saved search?"))
-            )
-              return;
-            replaceDraft(search.preferences);
-            setApplied(search.preferences);
-            setLimit(10);
-            setError("");
-            setNotice("");
-          }}
-          onSave={async (name, searchId) => {
-            const updated = await change({ operation: "save-search", name, searchId });
-            return updated?.savedSearches?.find((item) =>
-              searchId ? item.id === searchId : item.name === name,
-            )?.id;
-          }}
-          onDelete={(searchId) => void change({ operation: "delete-search", searchId })}
-        />
-      )}
+      <div id="saved-radar-searches">
+        {state?.savedSearches && (
+          <RadarSavedSearches
+            key={state.ownerId}
+            searches={state.savedSearches}
+            busy={busy}
+            onOpen={(search) => {
+              if (
+                hasUnsaved() &&
+                !window.confirm(t("Replace your radar draft with this saved search?"))
+              )
+                return;
+              replaceDraft(search.preferences);
+              setApplied(search.preferences);
+              setLimit(10);
+              setError("");
+              setNotice("");
+            }}
+            onSave={async (name, searchId) => {
+              const updated = await change({ operation: "save-search", name, searchId });
+              return updated?.savedSearches?.find((item) =>
+                searchId ? item.id === searchId : item.name === name,
+              )?.id;
+            }}
+            onDelete={(searchId) => void change({ operation: "delete-search", searchId })}
+          />
+        )}
+      </div>
       <Suspense fallback={null}>
         <RadarSearchOffer disabled={!accessResolved || busy} onApply={useCatalogSearch} />
       </Suspense>

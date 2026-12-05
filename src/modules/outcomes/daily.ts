@@ -36,8 +36,13 @@ export const dailySnapshotSchema = z.object({
       }),
     )
     .max(50),
-  radar: z.object({ hasPreferences: z.boolean(), lastReviewedAt: z.string().nullable() }),
+  radar: z.object({
+    hasPreferences: z.boolean(),
+    hasSavedSearches: z.boolean().optional(),
+    lastReviewedAt: z.string().nullable(),
+  }),
 });
+export const savedRadarSearchHref = "/radar/#saved-radar-searches";
 export type DailySnapshot = z.infer<typeof dailySnapshotSchema>;
 export type DailyKind =
   | "packet-source"
@@ -50,7 +55,8 @@ export type DailyKind =
   | "feedback-review"
   | "feedback-draft"
   | "radar-setup"
-  | "radar-review";
+  | "radar-review"
+  | "radar-saved-searches";
 export type DailySuggestion = {
   key: string;
   kind: DailyKind;
@@ -104,16 +110,20 @@ export function dailySuggestions(snapshot: DailySnapshot, now: number): DailySug
           order: Date.parse(p.createdAt),
         });
     }
-  if (
-    !snapshot.radar.hasPreferences ||
-    !snapshot.radar.lastReviewedAt ||
-    now - Date.parse(snapshot.radar.lastReviewedAt) >= 86400000
-  )
+  const { hasPreferences, hasSavedSearches, lastReviewedAt } = snapshot.radar;
+  const needsReview =
+    hasPreferences && (!lastReviewedAt || now - Date.parse(lastReviewedAt) >= 86400000);
+  let radarKind: DailyKind | undefined;
+  if (needsReview) radarKind = "radar-review";
+  else if (hasSavedSearches) radarKind = "radar-saved-searches";
+  else if (!hasPreferences) radarKind = "radar-setup";
+
+  if (radarKind)
     suggestions.push({
       key: "radar",
-      kind: snapshot.radar.hasPreferences ? "radar-review" : "radar-setup",
+      kind: radarKind,
       detail: "",
-      href: "/radar/",
+      href: radarKind === "radar-saved-searches" ? savedRadarSearchHref : "/radar/",
       minutes: 10,
       priority: 50,
       order: 0,

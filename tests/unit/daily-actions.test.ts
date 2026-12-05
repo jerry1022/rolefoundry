@@ -64,3 +64,19 @@ it("fits the selected time, prioritizes real due follow-ups and avoids repeated 
   expect(selectDailyActions(actions, 0)).toEqual([]);
   expect(selectDailyActions([actions[0], actions[0]], 60)).toHaveLength(1);
 });
+
+it("reopens saved radar searches without hiding a due active radar review", () => {
+  const s = snapshot();
+  s.radar = { hasPreferences: false, hasSavedSearches: true, lastReviewedAt: null };
+  const now = Date.parse(date);
+  const radar = () => dailySuggestions(s, now).filter((action) => action.key === "radar");
+  expect(radar()).toMatchObject([
+    { kind: "radar-saved-searches", href: "/radar/#saved-radar-searches", detail: "" },
+  ]);
+  s.radar = { hasPreferences: true, hasSavedSearches: true, lastReviewedAt: null };
+  expect(radar()).toMatchObject([{ kind: "radar-review", href: "/radar/" }]);
+  s.radar.lastReviewedAt = date;
+  expect(radar()).toMatchObject([{ kind: "radar-saved-searches" }]);
+  delete s.radar.hasSavedSearches;
+  expect(radar()).toEqual([]);
+});
