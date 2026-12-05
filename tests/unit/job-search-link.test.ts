@@ -41,12 +41,16 @@ it("hands only compatible and validated public search fields to the radar", () =
     q: "Python AI",
     specialization: "ai-llm-applications",
     workplace: "Hybrid",
+    freshness: "recent-validation",
   })!;
   const href = radarSearchHref({ ...query, cursor: "private" })!;
-  expect(href).toBe("/radar/?from=job-search&q=python+ai&workplace=Hybrid");
+  expect(href).toBe(
+    "/radar/?from=job-search&q=python+ai&workplace=Hybrid&freshness=recent-validation",
+  );
   expect(radarCatalogSearch(new URL(href, "https://example.com").search)).toMatchObject({
     q: "python ai",
     workplace: "Hybrid",
+    freshness: "recent-validation",
   });
   expect(radarSearchHref(jobSearchQuery({ specialization: "ai-llm-applications" })!)).toBeNull();
   for (const search of [
@@ -54,6 +58,7 @@ it("hands only compatible and validated public search fields to the radar", () =
     "?from=job-search&from=job-search&q=python",
     "?from=job-search&location=taipei&location=tokyo",
     "?from=job-search&workplace=invented",
+    "?from=job-search&freshness=unverified",
   ])
     expect(radarCatalogSearch(search)).toBeNull();
 });

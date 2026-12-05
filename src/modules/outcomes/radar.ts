@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { locationMatches } from "../jobs/location";
+import { hasRecentSourceValidation } from "../jobs/source-checks";
 export { locationMatches } from "../jobs/location";
 import { jobLevels, workplaces, type PublishedJob } from "../jobs/model";
 import type { CatalogClient } from "../jobs/ports";
@@ -28,6 +29,7 @@ export const radarPreferencesSchema = z
     currency: z.string().regex(/^[A-Z]{3}$/),
     interval: z.enum(["hour", "month", "year"]),
     includeUnknown: z.boolean(),
+    recentValidation: z.literal(true).optional(),
   })
   .strict();
 export type RadarPreferences = z.infer<typeof radarPreferencesSchema>;
@@ -100,11 +102,16 @@ export interface RadarClient {
   read(): Promise<RadarState>;
   change(input: z.infer<typeof radarChangeSchema>, expectedOwnerId?: string): Promise<RadarState>;
 }
-export type RadarField = "track" | "workplace" | "level" | "location" | "experience" | "salary";
+export type RadarField =
+  "track" | "workplace" | "level" | "location" | "experience" | "salary" | "source";
 export type RadarCheck = { field: RadarField; status: "match" | "conflict" | "unknown" };
 const normalize = (v: string) =>
   v.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en");
-export function radarChecks(job: PublishedJob, p: RadarPreferences): RadarCheck[] {
+export function radarChecks(
+  job: PublishedJob,
+  p: RadarPreferences,
+  now = Date.now(),
+): RadarCheck[] {
   const checks: RadarCheck[] = [];
   const add = (field: RadarField, result: boolean | null) =>
     checks.push({ field, status: result === null ? "unknown" : result ? "match" : "conflict" });
@@ -140,6 +147,7 @@ export function radarChecks(job: PublishedJob, p: RadarPreferences): RadarCheck[
             : null,
     );
   }
+  if (p.recentValidation) add("source", hasRecentSourceValidation(job.sources, now));
   return checks;
 }
 function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, now: number) {
@@ -149,7 +157,7 @@ function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, n
       (job) =>
         job.sources.some((s) => !s.isDemo) && (!job.expiresAt || Date.parse(job.expiresAt) > now),
     )
-    .map((job) => ({ job, checks: radarChecks(job, p) }))
+    .map((job) => ({ job, checks: radarChecks(job, p, now) }))
     .filter(({ job, checks }) => {
       const haystack = normalize(
         [job.title, job.company, job.summary, ...job.requirements.map((r) => r.text)].join(" "),

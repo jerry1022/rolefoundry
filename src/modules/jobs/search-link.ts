@@ -33,7 +33,7 @@ export function jobSearchHref(input: JobQuery) {
   return "/jobs/" + (params.size ? "?" + params.toString() : "");
 }
 
-const radarSearchFields = ["q", "track", "workplace", "location", "level"] as const;
+const radarSearchFields = ["q", "track", "workplace", "location", "level", "freshness"] as const;
 export type RadarCatalogSearch = Pick<JobQuery, (typeof radarSearchFields)[number]>;
 
 export function radarSearchHref(query: JobQuery) {
@@ -58,6 +58,6 @@ export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
   if (!allowed.size) return null;
   const query = jobSearchQuery(allowed);
   if (!query) return null;
-  const { q, track, workplace, location, level } = query;
-  return { q, track, workplace, location, level };
+  const { q, track, workplace, location, level, freshness } = query;
+  return { q, track, workplace, location, level, freshness };
 }

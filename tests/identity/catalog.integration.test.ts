@@ -1148,14 +1148,26 @@ describe("module 03 published catalog and private bookmarks", () => {
     const member = await stack.member();
     const real = await source(publicationFields, false);
     const tag = `${prefix}-radar-count`;
-    await published({ title: `${tag} First remote opening`, workplace: "Remote" }, real);
+    const first = await published(
+      { title: `${tag} First remote opening`, workplace: "Remote" },
+      real,
+    );
+    await stack.sql.query("update public.job_sources set last_validated_at=now() where job_id=$1", [
+      first.id,
+    ]);
+    await published({ title: `${tag} Unchecked remote opening`, workplace: "Remote" }, real);
     await published({ title: `${tag} Hybrid opening`, workplace: "Hybrid" }, real);
     await published({ title: `${tag} Demo opening`, workplace: "Remote" });
     const expired = await published({ title: `${tag} Expired opening`, workplace: "Remote" }, real);
     await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
       expired.id,
     ]);
-    const preferences = { ...emptyRadarPreferences, query: tag, workplaces: ["Remote"] };
+    const preferences = {
+      ...emptyRadarPreferences,
+      query: tag,
+      workplaces: ["Remote"],
+      recentValidation: true,
+    };
     for (const [revision, name, query] of [
       [0, "Remote research", tag],
       [1, "No matches", `${tag} impossible`],
@@ -1217,7 +1229,14 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(options.getByRole("option", { name: /in this scan/ })).toHaveCount(0);
 
       await page.unroute(catalog);
-      await published({ title: `${tag} Another remote opening`, workplace: "Remote" }, real);
+      const another = await published(
+        { title: `${tag} Another remote opening`, workplace: "Remote" },
+        real,
+      );
+      await stack.sql.query(
+        "update public.job_sources set last_validated_at=now() where job_id=$1",
+        [another.id],
+      );
       await refresh.click();
       await webExpect(
         options.getByRole("option", { name: "Remote research · 2 in this scan", exact: true }),

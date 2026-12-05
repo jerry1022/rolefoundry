@@ -35,6 +35,7 @@ const fieldLabels: Record<RadarField, string> = {
   location: msg("Location"),
   experience: msg("Experience"),
   salary: msg("Salary"),
+  source: msg("Source verified in the past 7 days"),
 };
 function preferenceKey({ workplaces, levels, ...fields }: RadarPreferences) {
   return JSON.stringify({
@@ -214,6 +215,7 @@ export function RadarScreen({
       workplaces: search.workplace ? [search.workplace] : [],
       location: search.location ?? "",
       levels: search.level ? [search.level] : [],
+      recentValidation: search.freshness === "recent-validation" ? true : undefined,
     });
     if (!next.success) {
       setError(msg("Check the radar fields and try again."));
@@ -543,6 +545,14 @@ export function RadarScreen({
             ))}
           </div>
         </fieldset>
+        <label className="preparation-check">
+          <input
+            type="checkbox"
+            checked={!!draft.recentValidation}
+            onChange={(e) => edit({ recentValidation: e.target.checked ? true : undefined })}
+          />
+          {t("Source verified in the past 7 days")}
+        </label>
         <label className="preparation-check">
           <input
             type="checkbox"

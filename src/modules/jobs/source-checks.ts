@@ -16,3 +16,19 @@ export function latestSourceCheck(
   }
   return latest;
 }
+
+/** Match the public catalog's trailing 168-hour source check window. */
+export function hasRecentSourceValidation(
+  sources: readonly Pick<
+    PublishedJob["sources"][number],
+    "isDemo" | "freshness" | "lastValidatedAt"
+  >[],
+  now: number,
+) {
+  const cutoff = now - 7 * 24 * 60 * 60 * 1000;
+  return sources.some((source) => {
+    if (source.isDemo || source.freshness !== "current" || !source.lastValidatedAt) return false;
+    const checkedAt = Date.parse(source.lastValidatedAt);
+    return checkedAt >= cutoff && checkedAt <= now;
+  });
+}

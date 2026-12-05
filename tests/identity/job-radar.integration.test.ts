@@ -235,6 +235,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       workplace: "Hybrid",
       level: "Entry",
       specialization: "ai-llm-applications",
+      freshness: "recent-validation",
     });
     let writes = 0;
     page.on("request", (r) => {
@@ -246,6 +247,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
     });
     const href = await handoff.getAttribute("href");
     expect(href).not.toContain("specialization");
+    expect(href).toContain("freshness=recent-validation");
     expect(href).not.toMatch(/salary|experience|Japan/);
     await handoff.click();
     await webExpect(page).toHaveURL(`${stack.origin}${href}`);
@@ -273,6 +275,9 @@ it("previews applied catalog filters in radar and persists them only with an exp
     await webExpect(page.getByLabel("Minimum advertised salary", { exact: true })).toHaveValue(
       "60000",
     );
+    await webExpect(
+      page.getByRole("checkbox", { name: "Source verified in the past 7 days" }),
+    ).toBeChecked();
     expect(writes).toBe(0);
     const unchanged = await (await stack.request("outcomes/radar", member)).json();
     expect(unchanged.data.preferences).toEqual(baseline);
@@ -308,6 +313,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       levels: ["Entry"],
       experienceYears: 4,
       minimumSalary: 60000,
+      recentValidation: true,
     });
     await webExpect(
       page.getByText("Radar preferences saved privately.", { exact: true }),
@@ -348,6 +354,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
 
 it("keeps named radar searches owner-scoped, bounded and revision checked", async () => {
   const member = await stack.member();
+  const withFreshness = { ...prefs, recentValidation: true as const };
   const write = (body: Record<string, unknown>, user = member) =>
     stack.request("outcomes/radar", user, "PATCH", body);
   const make = (name: string, revision: number) =>
@@ -356,7 +363,7 @@ it("keeps named radar searches owner-scoped, bounded and revision checked", asyn
       expectedRevision: revision,
       name,
       searchId: null,
-      preferences: prefs,
+      preferences: withFreshness,
     });
 
   const created = await make("Hybrid roles", 0);
@@ -364,7 +371,7 @@ it("keeps named radar searches owner-scoped, bounded and revision checked", asyn
   const current = radarStateSchema.parse((await created.json()).data);
   const id = current.savedSearches![0].id;
   expect(current.preferences).toBeNull();
-  expect(current.savedSearches).toEqual([{ id, name: "Hybrid roles", preferences: prefs }]);
+  expect(current.savedSearches).toEqual([{ id, name: "Hybrid roles", preferences: withFreshness }]);
   expect((await make("hybrid roles", 1)).status).toBe(409);
   expect((await make("Remote roles", 0)).status).toBe(409);
   expect(
@@ -400,6 +407,7 @@ it("keeps named radar searches owner-scoped, bounded and revision checked", asyn
   });
   const ownerExport = await stack.privileged.rpc("account_export_snapshot", { u: member.id });
   expect(ownerExport.data.data.jobRadarSearches).toHaveLength(8);
+  expect(ownerExport.data.data.jobRadarSearches[1].preferences.recentValidation).toBe(true);
   const otherExport = await stack.privileged.rpc("account_export_snapshot", { u: other.id });
   expect(otherExport.data.data.jobRadarSearches).toEqual([]);
 

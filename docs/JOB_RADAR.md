@@ -12,7 +12,7 @@ included in the owner's account archive. Deploy the schema in
 `20261205140000_named_radar_searches.sql` to enable named searches.
 
 From the job catalog, use the radar preview link to bring across the applied keyword, career
-track, workplace, location and level. Review the incoming fields before using them. The
+track, workplace, location, level and recent source validation. Review the incoming fields before using them. The
 preview combines these fields with your existing salary, experience and unknown-field
 preferences. Save the preferences explicitly to use the setup again later. Leaving via app
 links or reloading with unsaved preferences prompts for confirmation. If a save is already in
@@ -28,6 +28,11 @@ phrase, self-reported relevant experience, and advertised salary. A Remote workp
 mean worldwide eligibility. Only an explicit Anywhere/Worldwide/Global location is treated as
 matching any location phrase. Phrase boundaries prevent US matching Australia or Russia.
 Language and work authorization remain source requirements for the applicant to verify.
+
+Select **Source verified in the past 7 days** to require at least one permitted real source
+marked current with a successful check in the trailing 168 hours. The setting carries over
+from the catalog and can be saved with active or named preferences. Apply
+`20261205160000_radar_recent_source_filter.sql` before saving it in a hosted environment.
 
 Salary comparisons require the same currency and period. A lower bound meeting the threshold
 is a match; an upper bound below it is a conflict. Overlapping ranges, absent lower bounds,
