@@ -3,10 +3,9 @@ import limits from "./limits.json";
 import { skillIdSchema } from "../skills/model";
 export const resumeLimits = limits;
 const uuid = z.uuid().transform((value) => value.toLowerCase());
-export const resumeMediaSchema = z.enum([
-  "application/pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-]);
+export const resumeDocxMedia =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const resumeMediaSchema = z.enum(["application/pdf", resumeDocxMedia]);
 export type ResumeMedia = z.infer<typeof resumeMediaSchema>;
 const plainText = (max: number) =>
   z

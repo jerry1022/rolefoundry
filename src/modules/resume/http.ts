@@ -3,7 +3,8 @@ import { z } from "zod";
 import { resumeContext } from "./server";
 import { ApplicationError } from "../platform/errors";
 import { errorResponse, privateHeaders, requireSameOrigin, readJsonBody } from "../platform/http";
-import { resumeLimits } from "./model";
+import { resumeDocxMedia, resumeLimits } from "./model";
+import { renderResumeDocx } from "./adapters/docx";
 async function readBytes(request: Request, signal: AbortSignal) {
   const length = request.headers.get("content-length");
   if (length !== null && (!/^\d+$/.test(length) || Number(length) > resumeLimits.sourceBytes))
@@ -101,6 +102,25 @@ export async function resumeHttp(
     }
     if (resource === "versions" && action.length === 1 && request.method === "GET")
       return send(await service.version(actor, action[0]));
+    if (
+      resource === "versions" &&
+      action.length === 2 &&
+      action[1] === "docx" &&
+      request.method === "GET"
+    ) {
+      const version = await service.version(actor, action[0]);
+      const bytes = await renderResumeDocx(version.content, signal);
+      return new Response(new Uint8Array(bytes).buffer, {
+        headers: {
+          ...privateHeaders(requestId),
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "Content-Type": resumeDocxMedia,
+          "Content-Disposition": `attachment; filename="resume-v${version.version}.docx"`,
+          "Content-Length": String(bytes.length),
+        },
+      });
+    }
     if (resource === "proposals") {
       if (action.length === 1 && request.method === "GET")
         return send(await service.proposal(actor, action[0]));

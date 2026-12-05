@@ -4,8 +4,13 @@ import { writeFile, readFile } from "node:fs/promises";
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { spawn } from "node:child_process";
 import PDFDocument from "pdfkit";
+import mammoth from "mammoth";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { resumeDocumentSchema, proposalSchema } from "../../src/modules/resume/model";
+import {
+  resumeDocumentSchema,
+  proposalSchema,
+  resumeDocxMedia,
+} from "../../src/modules/resume/model";
 import type { ResumeDocument, ConfirmedResume, ResumeMedia } from "../../src/modules/resume/model";
 import { extractedText } from "../../src/modules/resume/rules";
 import { publicationFields } from "../../src/modules/jobs/model";
@@ -502,6 +507,18 @@ describe("private resume services", () => {
     const edited = structuredClone(version.content);
     edited.facts[0].text = "Later confirmed content is separate.";
     const newer = await confirm(document, edited);
+    const wordPath = `resume-versions/${version.id}/docx`;
+    const word = await stack.request(wordPath, owner);
+    expect(word.status).toBe(200);
+    expect(word.headers.get("content-type")).toBe(resumeDocxMedia);
+    expect(word.headers.get("cache-control")).toBe("no-store");
+    expect(word.headers.get("content-disposition")).toBe('attachment; filename="resume-v1.docx"');
+    const historical = await mammoth.extractRawText({
+      buffer: Buffer.from(await word.arrayBuffer()),
+    });
+    expect(historical.value).toContain(version.content.facts[0].text);
+    expect(historical.value).not.toContain(edited.facts[0].text);
+    expect((await stack.request(wordPath, other)).status).toBe(404);
     await worker();
     const intent = await stack.request(
       `resume-exports/${exported.id}/download-intents`,
@@ -529,6 +546,7 @@ describe("private resume services", () => {
       expectedRevision: newer.revision,
     });
     expect(removed.status).toBe(200);
+    expect((await stack.request(wordPath, owner)).status).toBe(404);
     expect((await stack.request(`resume-downloads/${permit.id}`, owner)).status).toBe(404);
     expect((await stack.request(`resumes/${document.id}`, owner)).status).toBe(404);
     await worker();
@@ -1016,6 +1034,16 @@ it("runs the actual mobile upload, confirmation, partial acceptance, fixed downl
     await webExpect(
       page.getByRole("heading", { name: "Confirmed version 2", exact: true }),
     ).toBeVisible();
+    const wordDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this version as Word", exact: true }).click();
+    const editable = await wordDownload;
+    expect(editable.suggestedFilename()).toBe("resume-v2.docx");
+    await editable.saveAs(".local/resume-browser-mobile.docx");
+    const editableText = await mammoth.extractRawText({
+      path: ".local/resume-browser-mobile.docx",
+    });
+    expect(editableText.value).toContain("Projects / 專案");
+    expect(editableText.value).toContain("[In progress]");
     await page.getByRole("button", { name: "Create a fixed PDF export", exact: true }).click();
     await worker();
     await webExpect(

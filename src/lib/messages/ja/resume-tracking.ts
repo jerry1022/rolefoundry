@@ -28,6 +28,8 @@ export const resumeTracking = {
   "Load more resume target roles": "目標求人をさらに読み込む",
   "Suggest a fact-preserving order": "事実を保つ並び順を提案",
   "Create a fixed PDF export": "固定版PDFを作成",
+  "Download editable Word file": "編集可能なWordファイルをダウンロード",
+  "Download this version as Word": "このバージョンをWordでダウンロード",
   "Review linked claims in your skill profile": "スキルプロフィールで関連申告を確認",
   "Confirmed version history": "確定版の履歴",
   "View version {version}": "バージョン {version}を見る",

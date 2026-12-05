@@ -9,6 +9,7 @@ import type {
   ConfirmedResume,
   resumeListSchema,
 } from "@/modules/resume/model";
+import { resumeDocxMedia } from "@/modules/resume/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { CatalogPage, PublishedJob } from "@/modules/jobs/model";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -406,13 +407,15 @@ export function ResumeWorkspaceScreen({
       setBusy(false);
     }
   }
-  async function download(id: string) {
+  async function download(id: string, format: "pdf" | "docx" = "pdf") {
     setBusy(true);
     setError("");
     try {
-      const result = await client.download(id),
+      const result = await (format === "docx" ? client.downloadDocx(id) : client.download(id)),
         url = URL.createObjectURL(
-          new Blob([new Uint8Array(result.bytes).buffer], { type: "application/pdf" }),
+          new Blob([new Uint8Array(result.bytes).buffer], {
+            type: format === "docx" ? resumeDocxMedia : "application/pdf",
+          }),
         ),
         anchor = document.createElement("a");
       anchor.href = url;
@@ -687,6 +690,13 @@ export function ResumeWorkspaceScreen({
                 >
                   {t("Create a fixed PDF export")}
                 </button>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => void download(active.currentVersion!.id, "docx")}
+                >
+                  {t("Download editable Word file")}
+                </button>
                 <Link className="text-link" href="/skills/">
                   {t("Review linked claims in your skill profile")}
                 </Link>
@@ -746,13 +756,22 @@ export function ResumeWorkspaceScreen({
           {version && version.documentId === active.id && (
             <>
               <ResumeVersionView version={version} dictionary={versionDictionary} />
-              <button
-                className="button secondary"
-                disabled={busy}
-                onClick={() => void exportVersion(version.id)}
-              >
-                {t("Export this historical version")}
-              </button>
+              <div className="resume-actions">
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => void exportVersion(version.id)}
+                >
+                  {t("Export this historical version")}
+                </button>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => void download(version.id, "docx")}
+                >
+                  {t("Download this version as Word")}
+                </button>
+              </div>
             </>
           )}
           {!!active.exports.length && (
