@@ -51,6 +51,16 @@ it("fetches the next skill page when the first has only ineligible courses", asy
   const signal = new AbortController().signal;
   expect(await roleCourses({ list }, "rag", signal)).toEqual([result]);
   expect(list).toHaveBeenNthCalledWith(2, { skill: "rag", cursor: "second" }, signal);
+
+  list
+    .mockResolvedValueOnce({
+      data: [result],
+      nextCursor: "try-later",
+      revision: 1,
+      dictionaryVersion: 1,
+    })
+    .mockRejectedValueOnce(new Error("Temporary lookup failure"));
+  expect(await roleCourses({ list }, "rag", signal)).toEqual([result]);
 });
 
 it("prioritizes mandatory requirements and verifies the exact reviewed course", async () => {

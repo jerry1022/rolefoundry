@@ -1,5 +1,5 @@
 import type { PublishedJob } from "../jobs/model";
-import type { LearningCourse } from "./model";
+import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
 
 export type RoleSkillTopic = {
@@ -158,6 +158,8 @@ export async function loadRequirementCourses(
   );
 }
 
+export const studyCoursePreviewLimit = 20;
+
 export async function roleCourses(
   courses: Pick<CourseCatalog, "list">,
   skill: string,
@@ -167,8 +169,14 @@ export async function roleCourses(
   const resources = new Map<string, LearningCourse>();
   let cursor: string | undefined;
   for (let pageIndex = 0; pageIndex < 2; pageIndex++) {
-    signal.throwIfAborted();
-    const page = await courses.list({ skill, ...(cursor ? { cursor } : {}) }, signal);
+    let page: CoursePage;
+    try {
+      signal.throwIfAborted();
+      page = await courses.list({ skill, ...(cursor ? { cursor } : {}) }, signal);
+    } catch (error) {
+      if (!resources.size) throw error;
+      break;
+    }
     for (const course of page.data) {
       if (course.skills.includes(skill) && isReviewedDeepLearningCourse(course))
         resources.set(course.id, course);
