@@ -7,3 +7,9 @@ Each asynchronous request is bound to its render's ownership generation and uses
 A verified authentication/access failure or unavailable session removes private interview state. Consent-required analysis errors, transient service failures and normal revision conflicts retain recoverable answers or transcripts. Reloading after access is restored uses the verified server listing; discarded local drafts are not recovered from another owner.
 
 Validation uses isolated synthetic browser data and a local Supabase stack. Coverage includes 401/403 removal and recovery, a successful owner switch during a pending save/finish, retained drafts on 503, retained transcripts on consent-required 403, obsolete listing errors and existing conflict recovery. No real production interview is created or modified for these tests. This change does not alter AI providers, consent policy, quotas or backend row-level ownership enforcement.
+
+## Unsaved answers and link navigation
+
+The shell and interview's internal Next links use `onNavigate` with a shell-scoped check registry. An active interview reads its current owner epoch, saved answers and current edits when navigation is attempted. If saving has not completed, a translated native confirmation lets the user stay or explicitly leave. Cancelling preserves the existing editor and autosave; successful saves remove the warning. A conflict remains recoverable through the existing retry/download controls. Checks are removed on unmount and do not retain another owner's state.
+
+Same-document links, modifier clicks and downloads retain their ordinary behavior. External/full-document navigation and the quick-navigation menu's native anchors retain the existing `beforeunload` check. This adds no storage, API, background save or AI operation. The Next Link API does not intercept browser-history SPA navigation; this change does not claim to recover a draft lost through every possible navigation path.
