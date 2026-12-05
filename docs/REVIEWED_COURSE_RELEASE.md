@@ -10,6 +10,12 @@ snippets can have older durations and are not the duration source. A successful
 page fetch proves the public catalog page is available; it does not guarantee
 enrollment, pricing, account access or course completion.
 
+The [production engineering addendum](../data/courses/deeplearning-ai-2026-12-06.json)
+adds five independently reviewed references for data pipelines, model training,
+inference benchmarks and agent reliability. It uses the same source record and
+adds only new course keys. PyTorch and vLLM are searchable by course title.
+Their drafts map to model evaluation in the current skill dictionary.
+
 Summaries, nine-skill mappings, suggested prerequisites and independent practice
 exercises are RoleFoundry editorial guidance. They are not official provider
 outcomes or certification. No lessons or syllabus bodies are stored. The public
@@ -28,6 +34,8 @@ Application administrator changes continue to require a verified real account.
 node --import tsx scripts/prepare-course-release.ts --check
 # Requires each actual page observation to be less than 24 hours old.
 node --import tsx scripts/prepare-course-release.ts
+# Prepare only the five addendum records with their own fresh observations.
+node --import tsx scripts/prepare-course-release.ts data/courses/deeplearning-ai-2026-12-06.json
 # First rehearse the generated SQL inside a local BEGIN/ROLLBACK transaction.
 # Then apply to the explicitly selected hosted project:
 npx supabase db query --remote=<reviewed-project-ref> --file .local/reviewed-course-release.sql --yes
