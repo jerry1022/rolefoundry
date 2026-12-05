@@ -12,6 +12,7 @@ import {
 } from "@/modules/ingestion/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
+import { importReviewFromSearch } from "@/modules/ingestion/review-link";
 import { FeedAdministration } from "./feed-administration";
 import { JobSourceRegistration } from "./source-registration";
 import { ImportReviewPanel } from "./review-panel";
@@ -90,12 +91,15 @@ export function ImportAdministration({
     [content, setContent] = useState(""),
     [batch, setBatch] = useState<ImportBatch | null>(null),
     [review, setReview] = useState<ImportReview | null>(null),
+    [linkedReviewId, setLinkedReviewId] = useState<string | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [polling, setPolling] = useState(true);
   const lock = useRef(false),
     epoch = useRef(0),
     pending = useRef<{ payload: string; key: string } | null>(null);
+  const linkedEditor = useRef<HTMLDivElement>(null);
+  const openedFromLink = !!review && review.id === linkedReviewId;
   function denied() {
     epoch.current++;
     setAccess("denied");
@@ -103,6 +107,7 @@ export function ImportAdministration({
     setHistory(null);
     setBatch(null);
     setReview(null);
+    setLinkedReviewId(null);
     setContent("");
   }
   function failed(error: unknown) {
@@ -128,6 +133,19 @@ export function ImportAdministration({
           setHistory(batches);
           setAccess("allowed");
         }
+        const params = new URLSearchParams(window.location.search);
+        if (!present || !params.has("review")) return;
+        const id = importReviewFromSearch(params);
+        if (!id) {
+          setError(msg("This publication review link is invalid."));
+          return;
+        }
+        const stamp = epoch.current;
+        const linked = await client.review(id);
+        if (present && stamp === epoch.current) {
+          setLinkedReviewId(id);
+          setReview(linked);
+        }
       })
       .catch((error) => {
         if (present) failed(error);
@@ -137,6 +155,11 @@ export function ImportAdministration({
       epoch.current++;
     };
   }, [client, isAdmin]);
+  useEffect(() => {
+    if (!openedFromLink) return;
+    linkedEditor.current?.focus({ preventScroll: true });
+    linkedEditor.current?.scrollIntoView({ block: "start" });
+  }, [openedFromLink]);
   useEffect(() => {
     if (!batch || !["queued", "running"].includes(batch.status) || !polling || access !== "allowed")
       return;
@@ -208,6 +231,23 @@ export function ImportAdministration({
     setHistory(await client.list());
   }
   const selected = sources.find((source) => source.id === sourceId);
+  const reviewPanel = review && (
+    <ImportReviewPanel
+      key={`${review.id}:${review.previewId}`}
+      initial={review}
+      client={client}
+      onDenied={denied}
+      onChanged={async () => {
+        if (batch) {
+          const next = await client.find(batch.id);
+          setBatch((current) =>
+            current?.id === next.id && next.revision >= current.revision ? next : current,
+          );
+        }
+        setHistory(await client.list());
+      }}
+    />
+  );
   return (
     <section
       className="section-block ingestion-workspace"
@@ -237,6 +277,11 @@ export function ImportAdministration({
       )}
       {access === "allowed" && (
         <>
+          {openedFromLink && (
+            <div id="publication-review" ref={linkedEditor} tabIndex={-1}>
+              {reviewPanel}
+            </div>
+          )}
           <FeedAdministration
             client={feedClient}
             onDenied={denied}
@@ -548,23 +593,7 @@ export function ImportAdministration({
               ))}
             </section>
           )}
-          {review && (
-            <ImportReviewPanel
-              key={`${review.id}:${review.previewId}`}
-              initial={review}
-              client={client}
-              onDenied={denied}
-              onChanged={async () => {
-                if (batch) {
-                  const next = await client.find(batch.id);
-                  setBatch((current) =>
-                    current?.id === next.id && next.revision >= current.revision ? next : current,
-                  );
-                }
-                setHistory(await client.list());
-              }}
-            />
-          )}
+          {!openedFromLink && reviewPanel}
         </>
       )}
     </section>

@@ -2,6 +2,8 @@ import type { Messages } from "./types";
 
 /** Source imports, approved feeds, source registration and publication review (administrators). */
 export const ingestionAdmin = {
+  "This publication review link is invalid.": "這個刊登審核連結無效。",
+  "Open direct review link": "開啟這筆審核的直接連結",
   "Review next opening": "審查下一個職缺",
   "{clear} of {total} openings have no blocking issues or duplicate flags.":
     "{total} 個職缺中，有 {clear} 個沒有阻擋問題或重複警告。",

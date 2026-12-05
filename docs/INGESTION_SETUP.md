@@ -49,6 +49,11 @@ Open `/admin/` on the configured local server. The public demo inspector remains
 5. Correct publication metadata in structured fields. Canonical identity, provider, source and original URL remain bound to the reviewed source. Skill inputs accept canonical IDs; inspect `/dictionary/` for reviewed concepts. No raw JSON replacement is needed for editorial review. Unknown values remain empty. The server independently validates complete producer drafts.
 6. Explain the decision and publish, reject, confirm unchanged metadata or confirm an explicit source closure. Creating a separate record despite duplicate suggestions requires explicit acknowledgement. A conflict preserves unsaved editorial input. **Rebuild preview** and **Reload review** explicitly discard those edits; a superseded row cannot be rebased or published. Completed decisions show their saved publication reference and remain available after reload.
 
+Use **Open direct review link** to bookmark a record or share it with another
+administrator. The link contains the review ID. Opening it loads the retained
+review after the normal administrator check. Publication still requires a separate
+decision, and the same source and version checks apply.
+
 The injected `ImportAdminClient` owns browser operations. Only its HTTP adapter chooses routes; screens do not import a database client or privileged credentials. File contents and editorial drafts stay in component memory rather than browser storage. Retried identical submissions/decisions reuse their request key until acknowledged.
 
 **Pending new openings** spans batches and lists only the latest observations of

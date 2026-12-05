@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import type { ImportAdminClient } from "@/modules/ingestion/ports";
 import type { ImportReview } from "@/modules/ingestion/model";
+import { importReviewHref } from "@/modules/ingestion/review-link";
 import { jobDraftSchema } from "@/modules/jobs/model";
 import { courseDraftSchema } from "@/modules/learning/model";
 import { msg, useI18n } from "@/lib/i18n";
@@ -131,6 +132,16 @@ export function ImportReviewPanel({
         {t("Source ID: {id}.", { id: review.sourceId })}{" "}
         <a href={row.url} target="_blank" rel="noreferrer">
           {t("Open original source")}
+        </a>
+      </p>
+      <p>
+        <a
+          className="text-link"
+          href={(process.env.NEXT_PUBLIC_BASE_PATH || "") + importReviewHref(review.id)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Open direct review link")}
         </a>
       </p>
       {editable && !current && (

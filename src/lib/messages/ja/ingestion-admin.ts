@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const ingestionAdmin = {
+  "This publication review link is invalid.": "この掲載レビューのリンクは無効です。",
+  "Open direct review link": "このレビューを直接開く",
   "Review next opening": "次の求人を審査",
   "{clear} of {total} openings have no blocking issues or duplicate flags.":
     "{total} 件のうち {clear} 件に、審査を妨げる問題や重複の警告はありません。",
