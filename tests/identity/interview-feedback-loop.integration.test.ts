@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
@@ -8,6 +9,7 @@ import {
 } from "../../src/modules/outcomes/feedback";
 import { sessionSchema, type InterviewSession } from "../../src/modules/interview/model";
 import { sessionQuestions } from "../../src/modules/interview/questions";
+import { courseSchema } from "../../src/modules/learning/model";
 let stack: LocalFixtures,
   owner: LocalMember,
   other: LocalMember,
@@ -547,13 +549,79 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
     await forum.close();
     const exerciseLink = lesson.getByRole("link", { name: /^Practice with this course/ });
-    await webExpect(exerciseLink).toHaveAttribute(
-      "href",
-      `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`,
-    );
+    const coursePath = `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`;
+    await webExpect(exerciseLink).toHaveAttribute("href", `${coursePath}&lesson=agent-evaluation`);
+    const courseApi = new RegExp(`/api/v1/courses/${courseId}/?$`);
+    const { id, versionId, title, url, language } = report.courses[0];
+    const publicCourse = courseSchema.parse({
+      id,
+      versionId,
+      title,
+      url,
+      language,
+      providerId: "deeplearning-ai",
+      providerName: "DeepLearning.AI",
+      summary: "Authored review of agent evaluation.",
+      skills: ["evaluation"],
+      prerequisiteSkills: [],
+      prerequisiteCourseIds: [],
+      difficulty: "Beginner",
+      format: "Short course",
+      officialMinutes: 60,
+      editorialMinutes: null,
+      durationNote: "Authored test fixture",
+      practice: {
+        prompt: "Write a general course exercise.",
+        completionCriteria: "Describe a baseline.",
+        minutes: 20,
+      },
+      version: 1,
+      revision: 1,
+      availability: "available",
+      lastReviewedAt: null,
+      dictionaryVersion: 1,
+      source: {
+        id: crypto.randomUUID(),
+        name: "Official course link",
+        publisher: "DeepLearning.AI",
+        rightsSummary: "Public link and original editorial material",
+        isDemo: false,
+      },
+    });
+    await context.route(courseApi, (route) => route.fulfill({ json: { data: publicCourse } }));
     const popup = page.waitForEvent("popup");
+    const exerciseResponse = context.waitForEvent("response", {
+      predicate: (response) => courseApi.test(response.url()),
+      timeout: 5000,
+    });
     await exerciseLink.click();
     const warmup = await popup;
+    expect((await exerciseResponse).status()).toBe(200);
+    await webExpect(warmup.getByRole("region", { name: "Reviewed course exercise" })).toContainText(
+      "Adding structure to your evaluations",
+    );
+    await webExpect(
+      warmup.getByText("Write a general course exercise.", { exact: true }),
+    ).toHaveCount(0);
+    await warmup.getByLabel("Outcome and supporting evidence").fill("Three of five cases passed.");
+    const reuse = warmup.waitForEvent("download");
+    await warmup.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+    const exported = JSON.parse(await readFile(await (await reuse).path(), "utf8"));
+    expect(exported.question).toContain("Evaluate two versions of one agent step");
+    expect(exported.role).toBeNull();
+    warmup.on("dialog", (dialog) => void dialog.accept());
+    for (const invalid of [
+      "lesson=model-graded-evals",
+      "lesson=agent-evaluation&lesson=agent-evaluation",
+      "lesson=agent-evaluation&workSample=1",
+    ]) {
+      await warmup.goto(`${stack.origin}${coursePath}&${invalid}`);
+      await webExpect(
+        warmup.getByText("This course exercise is unavailable.", { exact: false }),
+      ).toBeVisible();
+    }
+    await context.unroute(courseApi);
+    await warmup.goto(`${stack.origin}${coursePath}&lesson=agent-evaluation`);
     await webExpect(
       warmup.getByText("This course exercise is unavailable.", { exact: false }),
     ).toBeVisible();

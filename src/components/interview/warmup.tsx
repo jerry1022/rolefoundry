@@ -146,18 +146,21 @@ function WarmupPractice() {
     publicCourse.status === "ready" ? publicCourse.workSample : roleContext?.workSample;
   const sample = workSample ? workSampleCopy[workSample] : undefined;
   const lesson =
-    (workSample ? courseWorkSamples[workSample].lesson : undefined) ?? roleContext?.lesson;
+    (workSample ? courseWorkSamples[workSample].lesson : undefined) ??
+    (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
   const question =
     sample?.question ??
     (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
-  const questionText = sample || !courseText ? t(question) : question;
+  const questionText = sample || lesson || !courseText ? t(question) : question;
   const waitingForCourse = publicCourse.status === "loading";
   const draftKey =
     workSample && course
       ? `work-sample:${course.id}:${course.versionId}:${roleContext?.job.versionId ?? "standalone"}:${roleContext?.focus ?? ""}`
-      : focusedCourse
-        ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
-        : String(selected);
+      : focusedCourse && lesson
+        ? `lesson:${focusedCourse.id}:${focusedCourse.versionId}:${lesson}`
+        : focusedCourse
+          ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
+          : String(selected);
   const voiceQuestionId =
     !sample && lesson && roleContext?.course
       ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
@@ -303,6 +306,7 @@ function WarmupPractice() {
       {publicCourse.status === "ready" && (
         <WarmupCourseExercise
           course={publicCourse.course}
+          lesson={publicCourse.lesson}
           workSample={publicCourse.workSample}
           jobLocation={publicCourse.jobLocation}
           standalone

@@ -59,9 +59,11 @@ export function coursePracticeHref(
 export function publicCoursePracticeHref(
   course: Pick<LearningCourse, "id" | "versionId">,
   jobLocation?: string,
+  lesson?: CourseLessonId,
 ) {
   const params = new URLSearchParams({ course: course.id, courseVersion: course.versionId });
   const location = courseJobLocation(jobLocation);
   if (location) params.set(courseJobLocationKey, location);
+  if (lesson) params.set("lesson", lesson);
   return `/warmup/?${params}`;
 }
