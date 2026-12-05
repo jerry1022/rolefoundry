@@ -48,6 +48,55 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   padding-left: 1.5rem;
+  margin-block: 1.25rem;
+}
+.career-actions li {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.career-actions li::marker {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.career-actions a {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+.career-actions a > span {
+  min-width: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.career-actions a > svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+.career-actions li:focus-within {
+  border-color: var(--accent-strong);
+}
+.career-actions li p {
+  margin-block: 0.65rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.career-actions li small {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  color: var(--ink);
+}
+#daily-actions {
+  scroll-margin-top: 6rem;
+}
+#daily-actions > p {
+  margin-block: 0.65rem 1rem;
+  line-height: 1.6;
 }
 .career-actions li,
 .career-reminders li {

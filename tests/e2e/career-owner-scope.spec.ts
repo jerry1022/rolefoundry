@@ -192,7 +192,7 @@ for (const panel of ["interviews", "evidence", "learning-plans"] as const)
         ),
       ).toBeVisible();
       await expect(page.getByText("A private evidence", { exact: true })).toHaveCount(0);
-      await expect(page.locator(".career-stats strong")).toHaveText(["0", "0", "0"]);
+      await expect(page.locator(".career-stats strong")).toHaveText(["—", "—", "—"]);
       await expect(page.locator(`a[href="/interviews/?session=${a}"]`)).toHaveCount(0);
     });
   }
@@ -361,7 +361,7 @@ for (const mixed of [false, true])
       await expect(
         page.getByRole("heading", { name: "Second private evidence", exact: true }),
       ).toHaveCount(0);
-      await expect(page.locator(".career-stats strong")).toHaveText(["0", "0", "0"]);
+      await expect(page.locator(".career-stats strong")).toHaveText(["—", "—", "—"]);
     } else {
       await ready(page);
       await expect(
