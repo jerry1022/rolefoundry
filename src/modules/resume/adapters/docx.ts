@@ -11,21 +11,28 @@ const packageRelationships = "http://schemas.openxmlformats.org/package/2006/rel
 const wordPart = "application/vnd.openxmlformats-officedocument.wordprocessingml";
 const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
-function paragraph(text: string, heading = false) {
-  const runs = text
+function escapeXml(text: string) {
+  return text
+    .replace(/[\ufffe\uffff]/g, "\ufffd")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function paragraph(text: string, heading = false, link?: { id: string; url: string }) {
+  const runs = (link ? text.slice(0, -link.url.length) : text)
     .split(/(\r\n|\r|\n|\t)/)
     .map((part, index) => {
       if (index % 2) return part === "\t" ? "<w:tab/>" : "<w:br/>";
-      const escaped = part
-        .replace(/[\ufffe\uffff]/g, "\ufffd")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;");
-      return `<w:t xml:space="preserve">${escaped}</w:t>`;
+      return `<w:t xml:space="preserve">${escapeXml(part)}</w:t>`;
     })
     .join("");
   const style = heading ? '<w:pPr><w:pStyle w:val="Heading1"/></w:pPr>' : "";
-  return `<w:p>${style}<w:r>${runs}</w:r></w:p>`;
+  const hyperlink = link
+    ? `<w:hyperlink r:id="${link.id}"><w:r><w:rPr><w:color w:val="214F42"/><w:u w:val="single"/></w:rPr><w:t>${escapeXml(link.url)}</w:t></w:r></w:hyperlink>`
+    : "";
+  return `<w:p>${style}<w:r>${runs}</w:r>${hyperlink}</w:p>`;
 }
 
 const styles = `<w:styles xmlns:w="${word}">
@@ -44,10 +51,19 @@ const styles = `<w:styles xmlns:w="${word}">
 
 export async function renderResumeDocx(content: ConfirmedResume, signal: AbortSignal) {
   signal.throwIfAborted();
+  const links: string[] = [];
   const body = resumeRenderSections(content)
-    .flatMap(({ heading, statements }) => [
+    .flatMap(({ heading, statements, projectLinks }) => [
       paragraph(heading, true),
-      ...statements.map((item) => paragraph(item)),
+      ...statements.map((item, index) => {
+        const url = projectLinks?.find((link) => link.statement === index)?.url;
+        if (!url) return paragraph(item);
+        const id = `rId${links.length + 2}`;
+        links.push(
+          `<Relationship Id="${id}" Type="${officeRelationships}/hyperlink" Target="${escapeXml(url)}" TargetMode="External"/>`,
+        );
+        return paragraph(item, false, { id, url });
+      }),
     ])
     .join("");
   const parts = {
@@ -62,8 +78,9 @@ export async function renderResumeDocx(content: ConfirmedResume, signal: AbortSi
     </Relationships>`,
     "word/_rels/document.xml.rels": `<Relationships xmlns="${packageRelationships}">
       <Relationship Id="rId1" Type="${officeRelationships}/styles" Target="styles.xml"/>
+      ${links.join("")}
     </Relationships>`,
-    "word/document.xml": `<w:document xmlns:w="${word}"><w:body>${body}
+    "word/document.xml": `<w:document xmlns:w="${word}" xmlns:r="${officeRelationships}"><w:body>${body}
       <w:sectPr><w:pgSz w:w="12240" w:h="15840"/>
         <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
       </w:sectPr></w:body></w:document>`,

@@ -983,7 +983,7 @@ it("carries an owner-authored portfolio project through an editable private resu
   const learner = await stack.member();
   const label = "Document search evaluation project";
   const context = "Traced 12 of 15 responses to a source. Tables remained a limitation.";
-  const projectUrl = "https://example.org/private-project";
+  const projectUrl = "https://example.org/private-project?view=report&sample=sql";
   const reference = await stack.request("evidence", learner, "POST", {
     expectedRevision: 0,
     evidence: {
@@ -1064,10 +1064,11 @@ it("carries an owner-authored portfolio project through an editable private resu
     expect(saved.confirmedClaimCount).toBe(0);
     const word = await stack.request(`resume-versions/${saved.currentVersion!.id}/docx`, learner);
     expect(word.status).toBe(200);
-    const exported = await mammoth.extractRawText({
-      buffer: Buffer.from(await word.arrayBuffer()),
-    });
+    const wordBytes = Buffer.from(await word.arrayBuffer());
+    const exported = await mammoth.extractRawText({ buffer: wordBytes });
     expect(exported.value).toContain(projectUrl);
+    const html = await mammoth.convertToHtml({ buffer: wordBytes });
+    expect(html.value).toContain(`href="${projectUrl.replaceAll("&", "&amp;")}"`);
     expect((await (await stack.request(resource, learner)).json()).data).toEqual({
       label,
       context,

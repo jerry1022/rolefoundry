@@ -6,6 +6,7 @@ import {
   ResumeProcessingError,
   resumeLimits,
 } from "./model";
+import { portfolioUrlSchema } from "../profile/model";
 import type {
   ConfirmedResume,
   ExtractedResume,
@@ -186,14 +187,28 @@ export function acceptResumeChanges(
 }
 
 /** Exact visible source for the controlled PDF template; status is part of confirmed content. */
-export function resumeRenderSections(
-  content: ConfirmedResume,
-): { heading: string; statements: string[] }[] {
+export function resumeRenderSections(content: ConfirmedResume): {
+  heading: string;
+  statements: string[];
+  projectLinks?: { statement: number; url: string }[];
+}[] {
   content = confirmedResumeSchema.parse(content);
-  return content.sections.map((section) => ({
-    heading: section.heading,
-    statements: section.factIds.map((id) => {
+  return content.sections.map((section) => {
+    const projectLinks: { statement: number; url: string }[] = [];
+    const statements = section.factIds.map((id, statement) => {
       const fact = content.facts.find((fact) => fact.id === id)!;
+      if (fact.kind === "project") {
+        const lines = fact.text.split(/\r\n|\r|\n/);
+        const terminal = lines.at(-1)!;
+        if (
+          lines.length > 1 &&
+          terminal.startsWith("https://") &&
+          !/[\\\s]/u.test(terminal) &&
+          portfolioUrlSchema.safeParse(terminal).success
+        ) {
+          projectLinks.push({ statement, url: terminal });
+        }
+      }
       const prefix =
         fact.state === "in-progress"
           ? "[In progress] "
@@ -201,8 +216,13 @@ export function resumeRenderSections(
             ? "[Learning goal] "
             : "";
       return prefix + fact.text;
-    }),
-  }));
+    });
+    return {
+      heading: section.heading,
+      statements,
+      ...(projectLinks.length ? { projectLinks } : {}),
+    };
+  });
 }
 export function resumeText(content: ConfirmedResume): string {
   return resumeRenderSections(content)
