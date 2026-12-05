@@ -5,8 +5,19 @@ import {
   applicationPageSchema,
   eventPageSchema,
   resumeChoicePageSchema,
+  trackedShortlistSchema,
 } from "../model";
 import type { ApplicationClient } from "../ports";
+const shortlistRequest = createBrowserTransport();
+export async function trackApplicationShortlist(jobIds: string[], key: string) {
+  const response = await shortlistRequest("applications/shortlist", {
+    method: "POST",
+    body: { jobIds },
+    idempotencyKey: key,
+    signal: AbortSignal.timeout(30000),
+  });
+  return trackedShortlistSchema.parse(response.data);
+}
 export function createApplicationClient(fetcher: typeof fetch = fetch): ApplicationClient {
   const request = createBrowserTransport(fetcher),
     path = (id: string) => `applications/${encodeURIComponent(id)}`;

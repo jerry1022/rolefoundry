@@ -22,6 +22,30 @@ export const applicationSearchSchema = z
   .strict();
 export type ApplicationSearch = z.infer<typeof applicationSearchSchema>;
 export const trackSchema = z.object({ jobId: uuid }).strict();
+export const trackShortlistSchema = z
+  .object({
+    jobIds: z
+      .array(uuid)
+      .min(2)
+      .max(3)
+      .refine((ids) => new Set(ids).size === ids.length),
+  })
+  .strict();
+export const trackedShortlistSchema = z
+  .array(
+    z.discriminatedUnion("state", [
+      z.object({
+        jobId: uuid,
+        state: z.literal("tracked"),
+        applicationId: uuid,
+        stage: stageSchema,
+      }),
+      z.object({ jobId: uuid, state: z.enum(["unavailable", "limit", "retry"]) }),
+    ]),
+  )
+  .min(2)
+  .max(3);
+export type TrackedShortlist = z.infer<typeof trackedShortlistSchema>;
 export const externalUrlSchema = z
   .string()
   .trim()

@@ -6,6 +6,7 @@ import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { ComparisonLearning } from "./comparison-learning";
+import { ComparisonTracking } from "./comparison-tracking";
 import {
   comparisonHref,
   sharedRequiredSkills,
@@ -149,6 +150,9 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
                 onFocus={(event) => event.currentTarget.select()}
               />
             </label>
+          )}
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+            <ComparisonTracking key={shortlistPath} jobs={publicJobs} />
           )}
         </section>
       )}
