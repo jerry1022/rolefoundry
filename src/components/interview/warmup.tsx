@@ -6,6 +6,7 @@ import "./warmup.css";
 import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
+import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
@@ -106,6 +107,14 @@ function WarmupIntro() {
 function WarmupPractice() {
   const { t, locale } = useI18n();
   const publicCourse = useWarmupPublicCourse();
+  const [returnToPractice, setReturnToPractice] = useState<string>();
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
+    const read = () => setReturnToPractice(warmupPracticeReturnHref(window.location.hash));
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const [transferError, setTransferError] = useState("");
   const [selected, setSelected] = useState(0),
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
@@ -445,6 +454,11 @@ function WarmupPractice() {
           >
             {t("Clear this answer")}
           </button>
+          {returnToPractice && publicCourse.status !== "general" && (
+            <Link className="button secondary" href={returnToPractice} prefetch={false}>
+              {t("Back to interview practice task")}
+            </Link>
+          )}
         </div>
         <p className="muted">
           {t(

@@ -8,12 +8,17 @@ import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learni
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { matchingCourseWorkSample } from "@/modules/learning/course-work-samples";
 import {
+  warmupPracticeReturnFragment,
+  type PracticeSource,
+} from "@/modules/interview/practice-portfolio";
+import {
   practiceUpdateSchema,
   type InterviewReport,
   type InterviewSession,
 } from "@/modules/interview/model";
 export function InterviewPracticeTask({
   id,
+  practiceSource,
   item,
   course,
   portfolioHref,
@@ -24,6 +29,7 @@ export function InterviewPracticeTask({
   onSave,
 }: {
   id: string;
+  practiceSource: PracticeSource;
   item: InterviewReport["plan"][number];
   course?: InterviewReport["courses"][number];
   portfolioHref?: string;
@@ -47,6 +53,7 @@ export function InterviewPracticeTask({
   const workSample =
     course &&
     matchingCourseWorkSample(course.url, [course.skill, ...(lesson ? [lesson.skill] : [])]);
+  const returnFragment = warmupPracticeReturnFragment(practiceSource);
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
@@ -109,7 +116,7 @@ export function InterviewPracticeTask({
           {course && (
             <Link
               className="button secondary"
-              href={publicCoursePracticeHref(course, undefined, lessonId)}
+              href={`${publicCoursePracticeHref(course, undefined, lessonId)}#${returnFragment}`}
               prefetch={false}
               target="_blank"
               rel="noopener noreferrer"
@@ -121,7 +128,7 @@ export function InterviewPracticeTask({
           {course && workSample && (
             <Link
               className="button secondary"
-              href={courseWorkSampleHref(publicCoursePracticeHref(course))}
+              href={`${courseWorkSampleHref(publicCoursePracticeHref(course))}#${returnFragment}`}
               prefetch={false}
               target="_blank"
               rel="noopener noreferrer"

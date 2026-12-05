@@ -45,6 +45,17 @@ export function interviewPracticeHref(
   return `/interviews/?${params}#${interviewPracticeTaskId(taskIndex)}`;
 }
 
+export function warmupPracticeReturnFragment({ sessionId, taskIndex }: PracticeSource) {
+  return new URLSearchParams({ practiceSession: sessionId, practiceTask: String(taskIndex) });
+}
+
+export function warmupPracticeReturnHref(hash: string) {
+  const params = new URLSearchParams(hash.slice(1));
+  if (!hash.startsWith("#") || params.size !== 2) return;
+  const practice = practiceSourceFromSearch(params.toString());
+  if (practice) return interviewPracticeHref(practice.sessionId, practice.taskIndex);
+}
+
 export function interviewReflectionHref(sessionId: string) {
   return `/interviews/?${new URLSearchParams({ session: sessionId })}#${interviewReflectionId}`;
 }
