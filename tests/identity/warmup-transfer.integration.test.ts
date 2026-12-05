@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { parseWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
+import { parsePracticeReview } from "../../src/modules/outcomes/portable-review";
 import { sessionSchema } from "../../src/modules/interview/model";
 import { sessionQuestions } from "../../src/modules/interview/questions";
 let stack: LocalFixtures, owner: LocalMember, other: LocalMember;
@@ -14,7 +15,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await stack?.close();
 });
-it("downloads guest work, explicitly imports/saves it as owned practice and pins the same question in linked practice", async () => {
+it("downloads guest work, returns reader feedback and explicitly imports/saves it as owned practice and pins the same question in linked practice", async () => {
   const browser = await chromium.launch();
   try {
     const guest = await browser.newContext({ reducedMotion: "reduce" }),
@@ -39,6 +40,27 @@ it("downloads guest work, explicitly imports/saves it as owned practice and pins
     expect(draft.fields.action).toContain("I compared two approaches");
     expect(guestWrites).toEqual([]);
     await guest.close();
+    const reviewerContext = await browser.newContext({ reducedMotion: "reduce" });
+    const reviewer = await reviewerContext.newPage(),
+      reviewerRequests: string[] = [];
+    reviewer.on("request", (r) => {
+      if (r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/"))
+        reviewerRequests.push(r.url());
+    });
+    await reviewer.goto(stack.origin + "/review/");
+    await reviewer
+      .getByLabel("Practice answer file (JSON)", { exact: true })
+      .setInputFiles({ name: "warmup.json", mimeType: "application/json", buffer: raw });
+    await webExpect(reviewer.getByText(draft.fields.action, { exact: true })).toBeVisible();
+    await reviewer
+      .getByLabel("Which claim needs an example or stronger evidence?", { exact: true })
+      .fill("Explain the held-out example and its limitation.");
+    const returning = reviewer.waitForEvent("download");
+    await reviewer.getByRole("button", { name: "Download review (JSON)", exact: true }).click();
+    const returned = await readFile((await (await returning).path())!);
+    expect(parsePracticeReview(returned).warmup).toEqual(draft);
+    expect(reviewerRequests).toEqual([]);
+    await reviewerContext.close();
     const context = await browser.newContext({ reducedMotion: "reduce" });
     await context.addCookies(
       owner.cookie.split("; ").map((p) => {
@@ -62,7 +84,7 @@ it("downloads guest work, explicitly imports/saves it as owned practice and pins
     await member.locator("summary").filter({ hasText: "Review a saved warm-up draft" }).click();
     await member
       .getByLabel("Warm-up draft file", { exact: true })
-      .setInputFiles({ name: "warmup.json", mimeType: "application/json", buffer: raw });
+      .setInputFiles({ name: "warmup.json", mimeType: "application/json", buffer: returned });
     await webExpect(
       member.getByRole("button", { name: "Use this warm-up draft", exact: true }),
     ).toBeVisible();
@@ -96,6 +118,8 @@ it("downloads guest work, explicitly imports/saves it as owned practice and pins
     expect(saved.ownerId).toBe(owner.id);
     expect(saved.origin).toBe("practice");
     expect(saved.question).toBe(draft.question);
+    expect(saved.feedback).toContain("Reader feedback (unverified)");
+    expect(saved.feedback).toContain("Explain the held-out example and its limitation.");
     expect(saved.originalAnswer).toContain(draft.fields.action);
     expect(posts.every((p) => p.body.expectedOwnerId === owner.id)).toBe(true);
     await member

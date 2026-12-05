@@ -23,7 +23,7 @@ export const warmupCheckLabels = [
   "I can support the outcome without inventing facts or numbers.",
   "I chose a concrete improvement for my next attempt.",
 ] as const;
-const schema = z
+export const portableWarmupSchema = z
   .object({
     format: z.literal("rolefoundry-interview-warmup"),
     version: z.literal(1),
@@ -42,9 +42,9 @@ const schema = z
       .refine((v) => new Set(v).size === v.length),
   })
   .strict();
-export type PortableWarmup = z.infer<typeof schema>;
+export type PortableWarmup = z.infer<typeof portableWarmupSchema>;
 export function serializeWarmupDraft(value: PortableWarmup) {
-  const result = JSON.stringify(schema.parse(value), null, 2);
+  const result = JSON.stringify(portableWarmupSchema.parse(value), null, 2);
   if (new TextEncoder().encode(result).byteLength > warmupDraftMaxBytes)
     throw Error("Invalid warm-up file");
   return result;
@@ -52,7 +52,9 @@ export function serializeWarmupDraft(value: PortableWarmup) {
 export function parseWarmupDraft(bytes: Uint8Array): PortableWarmup {
   try {
     if (bytes.byteLength > warmupDraftMaxBytes) throw Error();
-    return schema.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+    return portableWarmupSchema.parse(
+      JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+    );
   } catch {
     throw Error("Invalid warm-up file");
   }

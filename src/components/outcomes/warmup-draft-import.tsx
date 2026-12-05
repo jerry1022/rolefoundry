@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
+import { warmupDraftMaxBytes, warmupFieldLabels } from "@/modules/outcomes/portable-warmup";
+
 import {
-  parseWarmupDraft,
-  warmupDraftMaxBytes,
-  warmupFieldLabels,
-  type PortableWarmup,
-} from "@/modules/outcomes/portable-warmup";
+  parsePracticeFile,
+  practiceFileWarmup,
+  practiceReviewLabels,
+  type PracticeFile,
+} from "@/modules/outcomes/portable-review";
 
 /** The owner key unmounts this local preview when identity changes; async file reads are fenced too. */
 export function WarmupDraftImport({
@@ -16,12 +18,12 @@ export function WarmupDraftImport({
 }: {
   ownerId: string;
   busy: boolean;
-  onApply: (draft: PortableWarmup, ownerId: string) => boolean;
+  onApply: (draft: PracticeFile, ownerId: string) => boolean;
 }) {
   const { t } = useI18n(),
     epoch = useRef(0),
     live = useRef(true);
-  const [preview, setPreview] = useState<PortableWarmup | null>(null),
+  const [preview, setPreview] = useState<PracticeFile | null>(null),
     [error, setError] = useState(""),
     [reading, setReading] = useState(false),
     [notice, setNotice] = useState(false);
@@ -32,6 +34,7 @@ export function WarmupDraftImport({
       epoch.current++;
     };
   }, []);
+  const warmup = preview ? practiceFileWarmup(preview) : null;
   return (
     <details className="panel" aria-label={t("Review a saved warm-up draft")}>
       <summary>
@@ -40,6 +43,11 @@ export function WarmupDraftImport({
       <p className="muted">
         {t(
           "Choose the reusable JSON file downloaded from interview warm-up. Reading it stays in this tab; nothing is saved or sent to AI.",
+        )}
+      </p>
+      <p className="muted">
+        {t(
+          "You can also choose a returned reader-review JSON file. Review its original answer and unverified comments before applying.",
         )}
       </p>
       <label>
@@ -59,11 +67,15 @@ export function WarmupDraftImport({
             setReading(true);
             try {
               if (file.size > warmupDraftMaxBytes) throw Error();
-              const draft = parseWarmupDraft(new Uint8Array(await file.arrayBuffer()));
+              const draft = parsePracticeFile(new Uint8Array(await file.arrayBuffer()));
               if (live.current && stamp === epoch.current) setPreview(draft);
             } catch {
               if (live.current && stamp === epoch.current)
-                setError(msg("Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less."));
+                setError(
+                  msg(
+                    "Choose a valid RoleFoundry warm-up or reader-review JSON file of 64 KiB or less.",
+                  ),
+                );
             } finally {
               if (live.current && stamp === epoch.current) setReading(false);
             }
@@ -76,25 +88,46 @@ export function WarmupDraftImport({
           {t(error)}
         </p>
       )}
-      {preview && (
+      {preview && warmup && (
         <>
           <details open>
             <summary>{t("Review warm-up contents")}</summary>
             <blockquote
-              lang={preview.locale}
+              lang={warmup.locale}
               style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
             >
-              {preview.question}
+              {warmup.question}
             </blockquote>
             {Object.entries(warmupFieldLabels).map(([key, label]) => (
               <div key={key}>
                 <strong>{t(label)}</strong>
                 <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                  {preview.fields[key as keyof typeof warmupFieldLabels]}
+                  {warmup.fields[key as keyof typeof warmupFieldLabels]}
                 </p>
               </div>
             ))}
           </details>
+          {preview.format === "rolefoundry-practice-review" && (
+            <section aria-label={t("Reader feedback (unverified)")}>
+              <h3>{t("Reader feedback (unverified)")}</h3>
+              <p className="muted">
+                {t(
+                  "These comments are personal observations, not verified employer feedback or a hiring score.",
+                )}
+              </p>
+              {Object.entries(practiceReviewLabels).map(([key, label]) => (
+                <div key={key}>
+                  <strong>{t(label)}</strong>
+                  <p
+                    lang={preview.locale}
+                    style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                  >
+                    {preview.comments[key as keyof typeof practiceReviewLabels]}
+                  </p>
+                </div>
+              ))}
+            </section>
+          )}
           <p className="muted">
             {t(
               "Imported warm-ups are practice notes. Review the form and save only when you choose.",
