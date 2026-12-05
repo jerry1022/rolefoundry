@@ -22,6 +22,19 @@ import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/s
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { BookmarksPanel } from "./bookmarks-panel";
+function catalogFilters(query?: JobQuery) {
+  return {
+    q: query?.q ?? "",
+    track: query?.track ?? "",
+    workplace: query?.workplace ?? "",
+    location: query?.location ?? "",
+    level: query?.level ?? "",
+    sort: query?.sort ?? "",
+    freshness: query?.freshness ?? "",
+    salaryDisclosure: query?.salaryDisclosure ?? "",
+    workAuthorizationDisclosure: query?.workAuthorizationDisclosure ?? "",
+  };
+}
 export function CatalogScreen({
   catalog,
   bookmarks,
@@ -47,15 +60,7 @@ export function CatalogScreen({
           ? [...current, { id: job.id, title: job.title }]
           : current,
     );
-  const [filters, setFilters] = useState({
-    q: initialQuery?.q ?? "",
-    track: initialQuery?.track ?? "",
-    workplace: initialQuery?.workplace ?? "",
-    location: initialQuery?.location ?? "",
-    level: initialQuery?.level ?? "",
-    sort: initialQuery?.sort ?? "",
-    freshness: initialQuery?.freshness ?? "",
-  });
+  const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
     [selected, setSelected] = useState<PublishedJob | null>(null);
@@ -147,15 +152,7 @@ export function CatalogScreen({
       if (!/\/jobs\/?$/.test(window.location.pathname)) return;
       const next = jobSearchQuery(new URLSearchParams(window.location.search));
       const value = next ?? querySchema.parse({});
-      setFilters({
-        q: value.q,
-        track: value.track ?? "",
-        workplace: value.workplace ?? "",
-        location: value.location ?? "",
-        level: value.level ?? "",
-        sort: value.sort ?? "",
-        freshness: value.freshness ?? "",
-      });
+      setFilters(catalogFilters(value));
       setQuery(value);
       setSelected(null);
       setTab("catalog");
@@ -378,11 +375,35 @@ export function CatalogScreen({
               />
               {t("Source verified in the past 7 days")}
             </label>
+            {(
+              [
+                ["salaryDisclosure", msg("Salary disclosed")],
+                ["workAuthorizationDisclosure", msg("Work authorization details stated")],
+              ] as const
+            ).map(([field, label]) => (
+              <label className="catalog-compare-toggle" key={field}>
+                <input
+                  name={field}
+                  type="checkbox"
+                  value="stated"
+                  checked={filters[field] === "stated"}
+                  onChange={(event) =>
+                    setFilters({ ...filters, [field]: event.target.checked ? "stated" : "" })
+                  }
+                />
+                {t(label)}
+              </label>
+            ))}
             {query.freshness && page?.appliedFilters.freshness === query.freshness && (
               <p className="muted">
                 {t(
                   "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
                 )}
+              </p>
+            )}
+            {query.workAuthorizationDisclosure && (
+              <p className="muted">
+                {t("Review the employer’s work authorization terms before applying.")}
               </p>
             )}
             <div className="button-row">
@@ -393,15 +414,7 @@ export function CatalogScreen({
                 className="button secondary"
                 type="button"
                 onClick={() => {
-                  setFilters({
-                    q: "",
-                    track: "",
-                    workplace: "",
-                    location: "",
-                    level: "",
-                    sort: "",
-                    freshness: "",
-                  });
+                  setFilters(catalogFilters());
                   commitQuery(querySchema.parse({}));
                 }}
               >

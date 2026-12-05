@@ -1433,3 +1433,124 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 });
+
+it("filters explicit disclosures and carries them into private Radar and named searches", async () => {
+  const policy = "Applicants must already have authorization to work in Taiwan.";
+  const salary = { min: null, max: 120000, currency: "USD", interval: "year" } as const;
+  const real = await source(publicationFields, false);
+  const both = await published(
+    {
+      title: "DisclosureFixture Both",
+      salary,
+      conditions: { ...baseJob.conditions, workAuthorization: policy },
+    },
+    real,
+  );
+  const onlySalary = await published({ title: "DisclosureFixture Salary Only", salary }, real);
+  const onlyAuthorization = await published(
+    {
+      title: "DisclosureFixture Authorization Only",
+      conditions: { ...baseJob.conditions, workAuthorization: policy },
+    },
+    real,
+  );
+  await published(
+    {
+      title: "DisclosureFixture Blank",
+      conditions: { ...baseJob.conditions, workAuthorization: "　  " },
+    },
+    real,
+  );
+  const q = `${prefix} DisclosureFixture`;
+  const result = async (filters: Record<string, string>) => {
+    const response = await search({ q, ...filters });
+    expect(response.status).toBe(200);
+    return (await response.json()).data.map((job: PublishedJob) => job.id).sort();
+  };
+  expect(await result({ salaryDisclosure: "stated" })).toEqual([both.id, onlySalary.id].sort());
+  expect(await result({ workAuthorizationDisclosure: "stated" })).toEqual(
+    [both.id, onlyAuthorization.id].sort(),
+  );
+  expect(
+    await result({ salaryDisclosure: "stated", workAuthorizationDisclosure: "stated" }),
+  ).toEqual([both.id]);
+  expect((await search({ salaryDisclosure: "unknown" })).status).toBe(400);
+  expect((await search({ workAuthorizationDisclosure: "sponsorship" })).status).toBe(400);
+
+  const browser = await chromium.launch();
+  try {
+    const member = await stack.member();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addCookies(
+      member.cookie.split("; ").map((entry) => {
+        const separator = entry.indexOf("=");
+        return {
+          name: entry.slice(0, separator),
+          value: entry.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto(
+      `${stack.origin}/jobs/?${new URLSearchParams({ q, salaryDisclosure: "stated", workAuthorizationDisclosure: "stated" })}`,
+    );
+    await webExpect(
+      page.getByRole("checkbox", { name: "Salary disclosed", exact: true }),
+    ).toBeChecked();
+    await webExpect(
+      page.getByRole("checkbox", { name: "Work authorization details stated", exact: true }),
+    ).toBeChecked();
+    await webExpect(page.locator(".catalog-job-card")).toHaveCount(1);
+    await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
+    const radarLink = page.getByRole("link", { name: "Preview in job radar", exact: true });
+    await webExpect(radarLink).toHaveAttribute(
+      "href",
+      /salaryDisclosure=stated.*workAuthorizationDisclosure=stated/,
+    );
+    await radarLink.click();
+    await page.getByRole("button", { name: "Use these filters", exact: true }).click();
+    await webExpect(
+      page.getByRole("checkbox", { name: "Salary disclosed", exact: true }),
+    ).toBeChecked();
+    await webExpect(
+      page.getByRole("checkbox", { name: "Work authorization details stated", exact: true }),
+    ).toBeChecked();
+    await webExpect(
+      page.getByRole("region", { name: "Radar shortlist" }).locator(".catalog-job-card"),
+    ).toHaveCount(1);
+    await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
+
+    const preferences = {
+      ...emptyRadarPreferences,
+      query: `${q} applicants must already`,
+      salaryDisclosed: true,
+      workAuthorizationStated: true,
+    };
+    const state = (await (await stack.request("outcomes/radar", member)).json()).data;
+    const saved = await stack.request("outcomes/radar", member, "PATCH", {
+      operation: "save-search",
+      expectedRevision: state.revision,
+      searchId: null,
+      name: "Disclosures",
+      preferences,
+    });
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).data.savedSearches[0].preferences).toEqual(preferences);
+    const rejected = await member.client.rpc("job_radar_change", {
+      p_data: {
+        operation: "save",
+        expectedRevision: state.revision + 1,
+        preferences: { ...preferences, salaryDisclosed: false },
+      },
+    });
+    expect(rejected.error?.message).toContain("RF_INVALID_INPUT");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+});

@@ -40,6 +40,11 @@ before applying.
 
 A job retains its company/title/version, requirements with mandatory/preferred priority, canonical skills, explicit conditions and source freshness. Missing location, workplace, level, salary, experience or authorization remain null/unknown. Salary stores positive bounds, currency and hour/month/year separately; undisclosed is null. This catalog does not imply market completeness, employer eligibility or hiring probability.
 
+Catalog searches can require a posted salary bound or stated work authorization terms. These
+options filter for disclosure and leave the employer's wording visible on each card. An
+explicit restriction satisfies the disclosure filter. Both options are shareable and carry
+over to Job Radar.
+
 ## Private bookmarks
 
 | Method/path | Contract |

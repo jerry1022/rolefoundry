@@ -30,6 +30,8 @@ export const radarPreferencesSchema = z
     interval: z.enum(["hour", "month", "year"]),
     includeUnknown: z.boolean(),
     recentValidation: z.literal(true).optional(),
+    salaryDisclosed: z.literal(true).optional(),
+    workAuthorizationStated: z.literal(true).optional(),
   })
   .strict();
 export type RadarPreferences = z.infer<typeof radarPreferencesSchema>;
@@ -103,7 +105,15 @@ export interface RadarClient {
   change(input: z.infer<typeof radarChangeSchema>, expectedOwnerId?: string): Promise<RadarState>;
 }
 export type RadarField =
-  "track" | "workplace" | "level" | "location" | "experience" | "salary" | "source";
+  | "track"
+  | "workplace"
+  | "level"
+  | "location"
+  | "experience"
+  | "salary"
+  | "source"
+  | "salary-disclosure"
+  | "work-authorization";
 export type RadarCheck = { field: RadarField; status: "match" | "conflict" | "unknown" };
 const normalize = (v: string) =>
   v.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("en");
@@ -148,6 +158,9 @@ export function radarChecks(
     );
   }
   if (p.recentValidation) add("source", hasRecentSourceValidation(job.sources, now));
+  if (p.salaryDisclosed) add("salary-disclosure", job.salary !== null);
+  if (p.workAuthorizationStated)
+    add("work-authorization", !!job.conditions.workAuthorization?.trim());
   return checks;
 }
 function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, now: number) {
@@ -160,7 +173,14 @@ function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, n
     .map((job) => ({ job, checks: radarChecks(job, p, now) }))
     .filter(({ job, checks }) => {
       const haystack = normalize(
-        [job.title, job.company, job.summary, ...job.requirements.map((r) => r.text)].join(" "),
+        [
+          job.title,
+          job.company,
+          job.summary,
+          job.conditions.workAuthorization,
+          job.conditions.education,
+          ...job.requirements.map((r) => r.text),
+        ].join(" "),
       );
       return (
         terms.every((term) => haystack.includes(term)) &&

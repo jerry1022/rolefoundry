@@ -26,6 +26,8 @@ export function RadarSearchOffer({
     fields.location,
     fields.level ? t(levelLabels[fields.level]) : null,
     fields.freshness ? t("Source verified in the past 7 days") : null,
+    fields.salaryDisclosure ? t("Salary disclosed") : null,
+    fields.workAuthorizationDisclosure ? t("Work authorization details stated") : null,
   ].filter(Boolean);
   return (
     <section className="panel section-block" aria-label={t("Filters from your job search")}>

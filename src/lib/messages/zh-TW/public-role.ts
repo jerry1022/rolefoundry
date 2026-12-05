@@ -10,6 +10,11 @@ export const publicRole = {
   "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.":
     "結果至少有一個標為有效、且在過去 7 天內通過驗證的正式來源。投遞前請查看原始職缺。",
   "Recent source validation is temporarily unavailable.": "暫時無法依近期來源驗證篩選。",
+  "The job disclosure filters are temporarily unavailable.": "暫時無法依職缺揭露資訊篩選。",
+  "Salary disclosed": "有揭露薪資",
+  "Work authorization details stated": "有註明工作許可條件",
+  "Review the employer’s work authorization terms before applying.":
+    "投遞前請查看雇主列出的工作許可條件。",
   "Sort results": "排序搜尋結果",
   "Catalog order": "預設順序",
   "Newest added to RoleFoundry": "最近加入 RoleFoundry",

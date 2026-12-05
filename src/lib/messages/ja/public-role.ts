@@ -26,4 +26,10 @@ export const publicRole = {
   "It may have expired or been removed. Browse current openings and verify their original sources.":
     "期限切れまたは掲載終了の可能性があります。現在の求人を探し、元の掲載情報を確認してください。",
   "Prepare for this role": "この求人の応募準備",
+  "The job disclosure filters are temporarily unavailable.":
+    "求人情報の開示条件で一時的に絞り込めません。",
+  "Salary disclosed": "給与の記載あり",
+  "Work authorization details stated": "就労資格の記載あり",
+  "Review the employer’s work authorization terms before applying.":
+    "応募前に、雇用主が示す就労資格の条件を確認してください。",
 };

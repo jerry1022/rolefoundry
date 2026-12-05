@@ -95,6 +95,8 @@ Deploy `20261205180000_radar_search_notifications.sql` before releasing the save
 controls and delivery worker, after the named Radar search migrations. Older workers can
 process ordinary digests during rollout. Their claim function leaves saved-search digests
 for workers capable of including the match count.
+Release new Radar filter controls together with their matching worker. The current worker
+skips individual saved searches whose filter format it cannot interpret.
 Latest actual CI/deployment/workflow evidence belongs in `CONTINUATION.md` and
 the PR. Code existence, SMTP authentication and a green empty-queue run are not
 proof that a real user's digest reached their inbox.
