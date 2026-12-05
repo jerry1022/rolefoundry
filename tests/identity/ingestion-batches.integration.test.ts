@@ -846,10 +846,9 @@ it("links the public role when a separate publication follows a new-opening prev
     await page.goto(`${stack.origin}/admin/?review=${item.id}#publication-review`);
     const panel = page.getByRole("region", { name: "Import record review" });
     await webExpect(panel).toContainText("This source record is linked to a published role.");
-    await webExpect(panel.getByRole("link", { name: "View published role details" })).toHaveAttribute(
-      "href",
-      `/roles/${record.id}/`,
-    );
+    await webExpect(
+      panel.getByRole("link", { name: "View published role details" }),
+    ).toHaveAttribute("href", `/roles/${record.id}/`);
   } finally {
     await browser.close();
   }
@@ -1277,7 +1276,16 @@ it("finds the latest new openings across batches and publishes through the exist
     await webExpect(visitor.locator("#publication-review")).toHaveCount(0);
     expect(reviewRequests).toEqual([]);
     await visitor.close();
-    await editor.getByLabel("Import decision reason").fill("Verified authored local source");
+    const locationField = editor.getByRole("textbox", { name: "Location", exact: true });
+    const locationHint =
+      "Check the posting for Japan and add each confirmed country beside its city so country searches can find the role.";
+    await webExpect(locationField).toHaveValue("Tokyo");
+    await webExpect(locationField).toHaveAccessibleDescription(locationHint);
+    await locationField.fill("Tokyo, Japan");
+    await webExpect(editor.getByText(locationHint, { exact: true })).toHaveCount(0);
+    await editor
+      .getByLabel("Import decision reason")
+      .fill("Verified authored local source and confirmed the country");
     await page.route(new RegExp(`/api/v1/admin/imports/reviews/${currentId}/?$`), (request) =>
       request.fulfill({
         status: 503,
@@ -1299,6 +1307,17 @@ it("finds the latest new openings across batches and publishes through the exist
       queue.getByText("1 of 1 openings have no blocking issues or duplicate flags."),
     ).toBeVisible();
     expect((await stack.request(`jobs/${receipt.resourceId}`)).status).toBe(200);
+    for (const country of ["Japan", "日本"]) {
+      const countrySearch = await stack.request(
+        `jobs?${new URLSearchParams({ q: "Current Tokyo observation", location: country })}`,
+      );
+      expect(countrySearch.status).toBe(200);
+      expect((await countrySearch.json()).data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: receipt.resourceId, location: "Tokyo, Japan" }),
+        ]),
+      );
+    }
     expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
       { title: "Second Tokyo observation" },
     ]);
