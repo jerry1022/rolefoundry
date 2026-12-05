@@ -1,11 +1,12 @@
 "use client";
-import Link from "next/link";
-import { useState } from "react";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
+import { useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupResources } from "./warmup-resources";
+import { VoiceRehearsal } from "./voice-rehearsal";
 
 const questions = [
   msg(
@@ -60,13 +61,41 @@ export function InterviewWarmup() {
     [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
     [confirmReset, setConfirmReset] = useState(false);
   const [roleContext, setRoleContext] = useState<WarmupRole | null>(null);
+  const draftSource = useRef(drafts),
+    voiceDirty = useRef(false);
+  draftSource.current = drafts;
+  const hasWork = () =>
+    voiceDirty.current ||
+    draftSource.current.some(
+      (item) => item.checked.length > 0 || fields.some(({ key }) => item[key].trim()),
+    );
+  useNavigationCheck(
+    () =>
+      !hasWork() ||
+      window.confirm(
+        t(
+          "Leave this warm-up? Answers and recordings in this page will be cleared. Download anything you want to keep first.",
+        ),
+      ),
+  );
+  useEffect(() => {
+    const leave = (event: BeforeUnloadEvent) => {
+      if (!hasWork()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, []);
   const draft = drafts[selected],
     hasText = fields.some(({ key }) => draft[key].trim());
   function change(value: Partial<Draft>) {
     setTransferError("");
-    setDrafts((current) =>
-      current.map((item, i) => (i === selected ? { ...item, ...value } : item)),
+    const next = draftSource.current.map((item, i) =>
+      i === selected ? { ...item, ...value } : item,
     );
+    draftSource.current = next;
+    setDrafts(next);
     setConfirmReset(false);
   }
   function downloadReusable() {
@@ -204,6 +233,13 @@ export function InterviewWarmup() {
           )}
         </p>
         <h2>{t(questions[selected])}</h2>
+        <VoiceRehearsal
+          questionId={selected}
+          question={questions[selected]}
+          onDirtyChange={(dirty) => {
+            voiceDirty.current = dirty;
+          }}
+        />
         <div className="warmup-fields">
           {fields.map(({ key, label, hint }) => (
             <div key={key}>

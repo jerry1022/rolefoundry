@@ -1,0 +1,154 @@
+"use client";
+import { Mic, Square, Download, Trash2 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { useVoiceRehearsal } from "./use-voice-rehearsal";
+function clock(seconds: number) {
+  return `${Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+}
+export function VoiceRehearsal({
+  questionId,
+  question,
+  onDirtyChange,
+}: {
+  questionId: number;
+  question: string;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const { t } = useI18n(),
+    voice = useVoiceRehearsal(questionId, onDirtyChange);
+  const active = voice.phase !== "idle";
+  const extension = voice.clip?.mime.includes("mp4")
+    ? "m4a"
+    : voice.clip?.mime.includes("ogg")
+      ? "ogg"
+      : voice.clip?.mime.includes("webm")
+        ? "webm"
+        : "audio";
+  return (
+    <section className="warmup-voice" aria-label={t("Spoken rehearsal")} data-phase={voice.phase}>
+      <div className="warmup-voice-heading">
+        <span className="warmup-voice-mark" aria-hidden="true">
+          <Mic size={22} />
+        </span>
+        <div>
+          <h3>{t("Spoken rehearsal")}</h3>
+          <p className="muted">
+            {t("Say your answer out loud, then listen back. Up to two minutes.")}
+          </p>
+        </div>
+      </div>
+      <p className="muted">
+        {t(
+          "Microphone access starts only when you choose Record. Audio stays in this open page. Download a copy before leaving; it is not uploaded, transcribed or assessed by AI.",
+        )}
+      </p>
+      {voice.available === false && (
+        <p className="notice" role="status">
+          {t("This browser cannot record audio here. You can continue with written practice.")}
+        </p>
+      )}
+      <div className="button-row">
+        {voice.phase === "idle" && (
+          <button
+            className="button secondary"
+            disabled={!voice.available}
+            onClick={() => {
+              if (
+                voice.clip &&
+                !window.confirm(
+                  t("Replace this recording? Download it first if you want to keep it."),
+                )
+              )
+                return;
+              void voice.begin(question);
+            }}
+          >
+            <Mic size={16} aria-hidden="true" />
+            {voice.clip
+              ? voice.clip.questionId === questionId
+                ? t("Record another attempt")
+                : t("Record the selected question")
+              : t("Record my answer")}
+          </button>
+        )}
+        {voice.phase === "requesting" && (
+          <button className="button secondary" onClick={voice.cancelRequest}>
+            {t("Cancel microphone request")}
+          </button>
+        )}
+        {voice.phase === "recording" && (
+          <button className="button secondary" onClick={() => voice.stop()}>
+            <Square size={16} aria-hidden="true" />
+            {t("Stop recording")}
+          </button>
+        )}
+        {active && (
+          <span role="timer" aria-label={t("Recording duration")} className="warmup-voice-timer">
+            {clock(voice.seconds)} / 02:00
+          </span>
+        )}
+      </div>
+      <p role="status" className="muted">
+        {voice.phase === "requesting"
+          ? t("Waiting for microphone permission…")
+          : voice.phase === "recording"
+            ? t("Recording on this page…")
+            : voice.phase === "stopping"
+              ? t("Finishing your recording…")
+              : voice.message
+                ? t(voice.message)
+                : ""}
+      </p>
+      {voice.clip && (
+        <div className="warmup-voice-clip">
+          <p className="mini-label">{t("Recorded for this question")}</p>
+          <p>{t(voice.clip.question)}</p>
+          <audio
+            controls
+            preload="metadata"
+            src={voice.clip.url}
+            aria-label={t("Your local practice recording")}
+          />
+          <p className="muted">
+            {t("Recording length: {duration} · {n} KB", {
+              duration: clock(voice.clip.seconds),
+              n: Math.ceil(voice.clip.bytes / 1024),
+            })}
+          </p>
+          <div className="button-row">
+            <a
+              className="button secondary"
+              href={voice.clip.url}
+              download={`rolefoundry-voice-practice.${extension}`}
+            >
+              <Download size={16} aria-hidden="true" />
+              {t("Download recording")}
+            </a>
+            <button
+              className="button secondary"
+              disabled={active}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    t("Clear this recording? This only clears the audio in this page."),
+                  )
+                )
+                  voice.clear();
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              {t("Clear recording")}
+            </button>
+          </div>
+        </div>
+      )}
+      <p className="muted">
+        {t(
+          "Changing the question or leaving this tab stops recording. Written answers and recordings have separate clear and download controls.",
+        )}
+      </p>
+    </section>
+  );
+}
