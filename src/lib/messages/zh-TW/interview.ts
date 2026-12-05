@@ -148,4 +148,8 @@ export const interview = {
   "Practice resource: {course}": "練習參考課程：{course}",
   "Draft a portfolio reference": "建立作品連結草稿",
   "Retake starting with this skill": "從這項技能開始重練",
+  "Only part of the reviewed course catalog was available for this report.":
+    "這份報告只能參考部分已審閱的課程。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "暫時無法查詢課程目錄，你仍可使用練習任務。",
 };

@@ -152,4 +152,8 @@ export const interview = {
   "Practice resource: {course}": "練習の参考コース：{course}",
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",
   "Retake starting with this skill": "このスキルから再練習",
+  "Only part of the reviewed course catalog was available for this report.":
+    "このレポートでは、確認済みのコースの一部を参照しました。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
 };

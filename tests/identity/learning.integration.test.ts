@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, afterEach, describe, it, expect } from "vitest";
+import { beforeAll, afterAll, afterEach, describe, it, expect, vi } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { chromium, expect as webExpect } from "@playwright/test";
@@ -15,6 +15,8 @@ import {
 } from "../../src/modules/learning/model";
 import { planLearning } from "../../src/modules/learning/planner";
 import { RuleLearningGapAnalyzer } from "../../src/modules/learning/adapters/matching";
+import { PublishedInterviewCourses } from "../../src/modules/interview/adapters/supabase";
+vi.mock("server-only", () => ({}));
 let stack: LocalFixtures, admin: LocalMember;
 const prefix = `rf-learn-${crypto.randomUUID()}`;
 let sequence = 0,
@@ -339,6 +341,20 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 07 reviewed courses and private learning plans", () => {
+  it("loads only the requested interview competency from the real course catalog", async () => {
+    const related = await course({ skills: ["evaluation"] });
+    const unrelated = await course({ skills: ["content"] });
+    const member = await stack.member();
+    const result = await new PublishedInterviewCourses(member.client).list(
+      ["evaluation"],
+      new AbortController().signal,
+    );
+    expect(result.coverage).toBe("complete");
+    expect(result.courses.map(({ id }) => id)).toContain(related.id);
+    expect(result.courses.map(({ id }) => id)).not.toContain(unrelated.id);
+    expect(result.courses.every((course) => course.skills.includes("evaluation"))).toBe(true);
+  });
+
   it("lets anonymous visitors follow a skill link to public resources without private reads or writes", async () => {
     const browser = await chromium.launch(),
       context = await browser.newContext({
