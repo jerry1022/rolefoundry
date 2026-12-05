@@ -141,6 +141,16 @@ export const ingestionAdmin = {
   "Create a separate catalog record": "別のカタログ記録を作成",
   "Current linked record": "現在のリンク先記録",
   "Potential duplicate": "重複の可能性",
+  "Pending new openings": "審査待ちの新規求人",
+  "All job sources": "すべての求人ソース",
+  "Posted location": "掲載上の勤務地",
+  "Exclude blocking issues and possible duplicates": "公開を妨げる問題や重複候補がある求人を除外",
+  "Find pending openings": "審査待ちの求人を探す",
+  "Unable to load pending openings.": "審査待ちの求人を読み込めません。",
+  "No pending openings in these results.": "この条件に一致する審査待ちの求人はありません。",
+  "Needs metadata correction": "求人情報の修正が必要",
+  "Review opening": "求人を審査",
+  "Load more pending openings": "審査待ちの求人をさらに表示",
   "Choosing a target takes effect only after rebuilding the preview. Rebuilding or reloading replaces unsaved editorial edits with the new source proposal.":
     "対象の選択はプレビュー再作成後に適用します。再作成・再読み込みでは未保存の編集を新しいソース提案で置き換えます。",
   "Rebuilt preview. Review the new differences before deciding.":
