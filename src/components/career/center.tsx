@@ -1,6 +1,7 @@
 "use client";
 import "./styles.css";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useI18n, msg } from "@/lib/i18n";
@@ -27,6 +28,26 @@ import {
   type DailySnapshot,
   type DailyKind,
 } from "@/modules/outcomes/daily";
+import {
+  unknownStartingActivity,
+  hasWorkExample,
+  startingSuggestions,
+  type StartingKind,
+} from "@/modules/outcomes/starting-actions";
+const startingLabels: Record<StartingKind, { label: string; detail: string }> = {
+  target: {
+    label: msg("Choose one target role"),
+    detail: msg("Open the original posting and pick a role worth preparing for."),
+  },
+  "work-example": {
+    label: msg("Add one work example"),
+    detail: msg("Record what you built, your contribution and a result you can explain."),
+  },
+  interview: {
+    label: msg("Start a practice interview"),
+    detail: msg("Create a practice session and work through a question."),
+  },
+};
 const dailyLabels: Record<DailyKind, string> = {
   "packet-source": msg("Verify the opening for your saved preparation"),
   "packet-evidence": msg("Check the evidence in your preparation"),
@@ -66,6 +87,7 @@ export function CareerCenter() {
     hadPrivateActivity = useRef(false);
   const [guest, setGuest] = useState(false);
   const [activityOwner, setActivityOwner] = useState<string | null>(null);
+  const [starting, setStarting] = useState(unknownStartingActivity);
   const refresh = useCallback(async () => {
     if (!connected) {
       setBusy(false);
@@ -75,6 +97,7 @@ export function CareerCenter() {
     // Clear the prior snapshot before requests: a failed refresh must not retain private activity.
     setBusy(true);
     setActivityOwner(null);
+    setStarting(unknownStartingActivity());
     setApplications([]);
     setSessions([]);
     setEvidence([]);
@@ -85,6 +108,7 @@ export function CareerCenter() {
     setErrors([]);
     setGuest(false);
     const failures: string[] = [];
+    const startingActivity = unknownStartingActivity();
     let denied = false,
       unauthorized = false,
       forbidden = false,
@@ -124,6 +148,7 @@ export function CareerCenter() {
             if (cursor && cursors.has(cursor)) throw Error("repeated cursor");
             if (cursor) cursors.add(cursor);
           } while (cursor && records.length < 500);
+          startingActivity.applications = records.length > 0 ? true : cursor ? null : false;
           if (cursor) failures.push(msg("More records are available in the full workspace."));
           if (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true") {
             const catalogRecords = records.filter(
@@ -150,6 +175,7 @@ export function CareerCenter() {
           }
         } catch (e) {
           records = [];
+          startingActivity.applications = null;
           failed(e, msg("Application reminders could not be loaded."));
         }
       })(),
@@ -164,6 +190,7 @@ export function CareerCenter() {
           }
           ownerMatches(listing.data.ownerId);
           interviews = listing.data.sessions;
+          startingActivity.interview = interviews.length > 0;
         } catch (e) {
           failed(e, msg("Interview activity could not be loaded."));
         }
@@ -180,9 +207,15 @@ export function CareerCenter() {
             if (cursor && cursors.has(cursor)) throw Error("repeated cursor");
             if (cursor) cursors.add(cursor);
           } while (cursor && observations.length < 500);
+          startingActivity.workExample = hasWorkExample(observations)
+            ? true
+            : cursor
+              ? null
+              : false;
           if (cursor) failures.push(msg("More records are available in the full workspace."));
         } catch (e) {
           observations = [];
+          startingActivity.workExample = null;
           failed(e, msg("Skill evidence could not be loaded."));
         }
       })(),
@@ -191,6 +224,7 @@ export function CareerCenter() {
           const page = await learning.list();
           ownerMatches(page.ownerId);
           history = page.data;
+          startingActivity.learning = history.length > 0 ? true : page.nextCursor ? null : false;
           if (page.nextCursor)
             failures.push(msg("More records are available in the full workspace."));
         } catch (e) {
@@ -201,6 +235,7 @@ export function CareerCenter() {
         try {
           snapshot = dailySnapshotSchema.parse((await request("outcomes/daily/")).data);
           ownerMatches(snapshot.ownerId);
+          startingActivity.preparation = snapshot.packets.length > 0;
         } catch (e) {
           failed(e, msg("Saved preparation, project and feedback actions could not be loaded."));
         }
@@ -216,6 +251,7 @@ export function CareerCenter() {
         ]);
     } else {
       setActivityOwner(ownerId);
+      setStarting(startingActivity);
       if (ownerId !== null) hadPrivateActivity.current = true;
       setApplications(records);
       setSessions(interviews);
@@ -245,6 +281,13 @@ export function CareerCenter() {
   const practice = nextPracticeActions(sessions, Date.now());
   const activePlan = plans.find((p) => p.status === "succeeded");
   const candidates = [
+    ...(activityOwner && !busy
+      ? startingSuggestions(starting).map((item) => ({
+          ...item,
+          label: t(startingLabels[item.kind].label),
+          detail: t(startingLabels[item.kind].detail),
+        }))
+      : []),
     ...agenda
       .filter((a) => a.due && Date.parse(a.due) <= Date.now() + 86400000)
       .map((a) => ({
@@ -398,18 +441,32 @@ export function CareerCenter() {
       </button>
       <section className="career-stats" aria-label={t("Career activity")}>
         {[
-          [msg("Applications"), applications.length],
-          [msg("Interview history"), sessions.length],
-          [msg("Skill evidence"), evidence.length],
-        ].map(([label, value]) => (
-          <article className="panel" key={label}>
-            <span>{t(String(label))}</span>
-            <strong>{busy ? "…" : value}</strong>
+          {
+            label: msg("Applications"),
+            value: applications.length,
+            known: starting.applications !== null || applications.length > 0,
+          },
+          {
+            label: msg("Interview history"),
+            value: sessions.length,
+            known: starting.interview !== null || sessions.length > 0,
+          },
+          {
+            label: msg("Skill evidence"),
+            value: evidence.length,
+            known: starting.workExample !== null || evidence.length > 0,
+          },
+        ].map((metric) => (
+          <article className="panel" key={metric.label}>
+            <span>{t(metric.label)}</span>
+            <strong aria-label={!busy && !metric.known ? t("Activity unavailable") : undefined}>
+              {busy ? "…" : metric.known ? metric.value : "—"}
+            </strong>
           </article>
         ))}
       </section>
-      <section className="panel">
-        <h2>{t("Today's three actions")}</h2>
+      <section id="daily-actions" className="panel" aria-labelledby="daily-actions-heading">
+        <h2 id="daily-actions-heading">{t("Today's three actions")}</h2>
         <p>
           {t(
             "Choose time you have today. These estimates suggest small next steps; they do not complete work or send applications.",
@@ -440,13 +497,20 @@ export function CareerCenter() {
         )}
         {actions.length ? (
           <ol className="career-actions">
-            {actions.map((a) => (
+            {actions.map((a, index) => (
               <li key={a.key}>
-                <Link prefetch={false} href={a.href}>
-                  {a.label}
+                <Link
+                  prefetch={false}
+                  href={a.href}
+                  aria-describedby={`daily-description-${index} daily-estimate-${index}`}
+                >
+                  <span>{a.label}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <p>{a.detail}</p>
-                <small>{t("About {minutes} minutes", { minutes: a.minutes })}</small>
+                <p id={`daily-description-${index}`}>{a.detail}</p>
+                <small id={`daily-estimate-${index}`}>
+                  {t("About {minutes} minutes", { minutes: a.minutes })}
+                </small>
               </li>
             ))}
           </ol>
@@ -454,7 +518,13 @@ export function CareerCenter() {
           <p>
             {busy
               ? t("Loading…")
-              : t("No actions are due. Save a role, start an interview or create a learning plan.")}
+              : errors.length > 0
+                ? t("Some activity could not be loaded. Refresh to check your next steps.")
+                : !connected
+                  ? t("Sign in to connect your private career activity.")
+                  : t(
+                      "No actions are due. Save a role, start an interview or create a learning plan.",
+                    )}
           </p>
         )}
         <div className="career-links">

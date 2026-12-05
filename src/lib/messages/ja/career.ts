@@ -1,4 +1,18 @@
 export const career = {
+  "Activity unavailable": "アクティビティを取得できません",
+  "Some activity could not be loaded. Refresh to check your next steps.":
+    "一部のアクティビティを読み込めませんでした。更新して次のステップを確認してください。",
+
+  "Choose one target role": "目標の求人を1件選ぶ",
+  "Open the original posting and pick a role worth preparing for.":
+    "企業の元の求人を確認し、応募に向けて準備したい仕事を選びましょう。",
+  "Add one work example": "仕事の実例を1件追加",
+  "Record what you built, your contribution and a result you can explain.":
+    "作ったもの、自分の貢献、説明できる結果を記録しましょう。",
+  "Start a practice interview": "面接練習を始める",
+  "Create a practice session and work through a question.":
+    "練習セッションを作成し、質問に1つ答えてみましょう。",
+
   "Too many course resources. Narrow the published catalog before generating a report.":
     "教材が多すぎます。公開カタログの対象を絞ってからレポートを生成してください。",
   "LunaRoute receives selected interview questions, target-role context and submitted answers for coaching and feedback. Its hosted inference policy states that bodies are not retained; usage metadata is kept. Your reports remain private in RoleFoundry.":

@@ -1,4 +1,17 @@
 export const career = {
+  "Activity unavailable": "暫時無法取得活動資料",
+  "Some activity could not be loaded. Refresh to check your next steps.":
+    "部分活動資料無法載入，請重新整理以確認下一步。",
+
+  "Choose one target role": "選定一個目標職缺",
+  "Open the original posting and pick a role worth preparing for.":
+    "查看雇主原始職缺，選定值得投入準備的工作。",
+  "Add one work example": "加入一個工作實例",
+  "Record what you built, your contribution and a result you can explain.":
+    "記錄你做了什麼、自己的貢獻，以及能清楚說明的結果。",
+  "Start a practice interview": "開始一次面試練習",
+  "Create a practice session and work through a question.": "建立練習紀錄，試著回答一道問題。",
+
   "Too many course resources. Narrow the published catalog before generating a report.":
     "課程資源過多，請先縮小已發布目錄範圍，再產生報告。",
   "LunaRoute receives selected interview questions, target-role context and submitted answers for coaching and feedback. Its hosted inference policy states that bodies are not retained; usage metadata is kept. Your reports remain private in RoleFoundry.":
