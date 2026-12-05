@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
+import { sessionSchema } from "../../src/modules/interview/model";
 import {
   applicationSchema,
   applicationPageSchema,
@@ -1698,7 +1699,9 @@ it("offers external interview context explicitly and only to the tracker owner",
     await page.getByRole("button", { name: "Start practice", exact: true }).click();
     const created = await started;
     expect(created.request().postData()).not.toContain(record.workSampleUrl);
-    expect((await created.json()).data.role_context).toEqual(role);
+    const interview = sessionSchema.parse((await created.json()).data);
+    expect(interview.role_context).toEqual(role);
+    expect(interview.application_id).toBe(record.id);
     expect((await find(record.id)).revision).toBe(record.revision);
 
     const unauthorized = await stranger.newPage();
@@ -1816,9 +1819,9 @@ it("opens the private external tracker from empty searches and preserves that de
   }
 });
 
-it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
+async function authoredStudySource() {
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
-    name: `${prefix}-study`,
+    name: `${prefix}-study-${id()}`,
     publisher: "Authored study fixture",
     authorizationBasis: "Synthetic test metadata",
     rightsSummary: "Fictional test source",
@@ -1829,6 +1832,11 @@ it("opens and focuses a tracked role’s study plan without carrying private app
   expect(source.status).toBe(201);
   const studySource = (await source.json()).data.id;
   studySources.push(studySource);
+  return studySource as string;
+}
+
+it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
+  const studySource = await authoredStudySource();
   const role = await createJob("study-plan", studySource);
   const fallbackRole = await createJob("study-fallback", studySource, [
     { text: "Explain how you communicate with teammates.", priority: "mandatory", skills: [] },
@@ -1991,6 +1999,129 @@ it("opens and focuses a tracked role’s study plan without carrying private app
       "href",
       `/warmup/?job=${fallbackRole}`,
     );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("returns from reopened interviews and retakes to the owner’s original tracked application", async () => {
+  const role = await createJob("interview-report-return", await authoredStudySource());
+  const app = await track(role);
+  const setup = { locale: "en", level: "mid", weeklyHours: 3, roleContext: "" };
+  const create = (user: LocalMember, payload: object, key = id()) =>
+    stack.request("interviews", user, "POST", payload, { "Idempotency-Key": key });
+  expect((await create(other, { ...setup, applicationId: app.id })).status).toBe(404);
+  const key = id();
+  const initial = await create(owner, { ...setup, applicationId: app.id }, key);
+  expect(initial.status).toBe(201);
+  const direct = sessionSchema.parse((await initial.json()).data);
+  const replay = await create(owner, { ...setup, applicationId: app.id }, key);
+  expect((await replay.json()).data.id).toBe(direct.id);
+  expect((await create(owner, setup, key)).status).toBe(409);
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/applications/?application=${app.id}`);
+    await page.getByRole("link", { name: "Mock interview for this role", exact: true }).click();
+    await webExpect(page.getByText("Practice for a tracked role", { exact: true })).toBeVisible();
+    const complete = async (interviewId: string) => {
+      const answer = "Compare a held-out baseline with the same test cases.";
+      const report = {
+        feedback: {
+          reviews: [
+            {
+              answerRef: "evaluation",
+              quote: answer,
+              strength: null,
+              improvement: "Describe the comparison criteria.",
+              practice: null,
+            },
+          ],
+        },
+        provider: "authored-local-fixture",
+        model: "no-external-call",
+        generatedAt: new Date().toISOString(),
+        templateVersion: "interview-report-v1",
+        courses: [],
+        plan: [],
+      };
+      await stack.sql.query(
+        "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+        [interviewId, report, { evaluation: answer }],
+      );
+    };
+    const start = async (label: string) => {
+      const response = page.waitForResponse(
+        (item) =>
+          new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+          item.request().method() === "POST" &&
+          item.ok(),
+      );
+      await page.getByRole("button", { name: label, exact: true }).click();
+      return sessionSchema.parse((await (await response).json()).data);
+    };
+    const linked = await start("Start practice");
+    expect(linked.application_id).toBe(app.id);
+    expect(
+      (await create(owner, { ...setup, retakeOf: linked.id, applicationId: app.id })).status,
+    ).toBe(400);
+    await complete(linked.id);
+    const reportUrl = (interviewId: string) => `${stack.origin}/interviews/?session=${interviewId}`;
+    await page.goto(reportUrl(linked.id));
+    const returnLink = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    const destination = `/applications/?application=${app.id}#application-study`;
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download practice report (TXT)" }).click();
+    expect(await readFile(await (await downloading).path(), "utf8")).not.toContain(app.id);
+
+    const retake = await start("Repeat core questions");
+    expect(retake.retake_of).toBe(linked.id);
+    expect(retake.retake_mode).toBe("same");
+    expect(retake.application_id).toBe(app.id);
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+    await complete(retake.id);
+    await page.goto(reportUrl(retake.id));
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+
+    const stranger = await browserContext(browser, other);
+    const foreignReport = await stranger.newPage();
+    await foreignReport.goto(reportUrl(retake.id));
+    await webExpect(foreignReport.getByRole("button", { name: "Start practice" })).toBeEnabled();
+    await webExpect(
+      foreignReport.getByRole("link", { name: "Back to tracked application" }),
+    ).toHaveCount(0);
+
+    await returnLink.click();
+    await webExpect(page).toHaveURL(stack.origin + destination);
+    await webExpect(
+      page.getByRole("region", { name: "DeepLearning.AI practice for this role" }),
+    ).toBeFocused();
+
+    const closed = await edit(app, { stage: "Closed" });
+    expect((await create(owner, { ...setup, applicationId: closed.id })).status).toBe(404);
+    const next = await stack.request(
+      `applications/${closed.id}/new-cycle`,
+      owner,
+      "POST",
+      { expectedRevision: closed.revision },
+      { "Idempotency-Key": id() },
+    );
+    expect(next.status).toBe(201);
+    expect((await next.json()).data.id).not.toBe(app.id);
+    await page.goto(reportUrl(retake.id));
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+    const removed = await stack.request(`applications/${closed.id}`, owner, "DELETE", {
+      expectedRevision: closed.revision,
+    });
+    expect(removed.ok).toBe(true);
+    await page.reload();
+    await webExpect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
+    await webExpect(returnLink).toHaveCount(0);
+    const reloaded = await stack.request(`interviews/${linked.id}`, owner);
+    expect(sessionSchema.parse((await reloaded.json()).data).application_id).toBeNull();
   } finally {
     await browser.close();
   }

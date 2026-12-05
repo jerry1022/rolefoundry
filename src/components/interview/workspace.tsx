@@ -6,7 +6,11 @@ import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
-import { InterviewTrackedRoleOffer } from "./tracked-role-offer";
+import {
+  InterviewTrackedRoleOffer,
+  matchesTrackedRole,
+  trackedRoleTarget,
+} from "./tracked-role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { InterviewRetakeReflection } from "./retake-reflection";
@@ -17,6 +21,7 @@ import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
+import { applicationStudyId } from "@/modules/applications/record-state";
 import {
   interviewPracticeTaskId,
   interviewReflectionId,
@@ -291,12 +296,25 @@ export function InterviewWorkspace() {
     retakeMode: "same" | "alternate" = "alternate",
     focus?: QuestionId,
   ) => {
+    const target = retake ? null : trackedRoleTarget(location.search);
+    let applicationId: string | undefined;
+    if (target && ownerId) {
+      try {
+        const record = await readTrackedRole(target.id);
+        if (matchesTrackedRole(record, target, ownerId)) applicationId = record.id;
+      } catch (error) {
+        if (!(error instanceof ApplicationError && error.status === 404)) throw error;
+      }
+      const current = trackedRoleTarget(location.search);
+      if (!isCurrent() || current?.id !== target.id || current.jobId !== target.jobId) return;
+    }
     const body = {
       locale: retake?.locale ?? language,
       level: retake?.level ?? level,
       weeklyHours: retake?.weekly_hours ?? hours,
       roleContext: retake?.role_context ?? roleContext,
       ...(retake ? { retakeOf: retake.id, retakeMode } : {}),
+      ...(applicationId ? { applicationId } : {}),
     };
     const requestScope = retake ? `${retake.id}:${retakeMode}` : null;
     if (requestScope && !retakeKeys.current.has(requestScope))
@@ -386,6 +404,18 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  const listedSession = session && sessions.find((item) => item.id === session.id);
+  const applicationId = (listedSession ?? session)?.application_id;
+  const applicationReturn = applicationId && (
+    <Link
+      className="button secondary"
+      prefetch={false}
+      href={`/applications/?application=${applicationId}#${applicationStudyId}`}
+    >
+      {t("Back to tracked application")}
+    </Link>
+  );
+
   const previous = sessions.find((s) => s.id === session?.retake_of);
   const dirty = JSON.stringify(answers) !== saved.current;
   useNavigationCheck(() => {
@@ -608,6 +638,7 @@ export function InterviewWorkspace() {
         <div className="interview-grid">
           <aside className="panel interview-outline">
             <h2>{t("Your conversation")}</h2>
+            {!report && applicationReturn}
             <p>
               {t("{count} answers saved", {
                 count: Object.values(session.answers).filter(Boolean).length,
@@ -976,6 +1007,7 @@ export function InterviewWorkspace() {
                   "Downloads the saved feedback, quoted excerpts, practice plan and course links. Original content keeps its language. Review personal details before sharing; downloaded copies cannot be revoked.",
                 )}
               </p>
+              {applicationReturn}
               {previous?.report && session.retake_mode === "same" && (
                 <InterviewRetakeReflection previous={previous} current={session} />
               )}

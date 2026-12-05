@@ -24,6 +24,7 @@ export const startSchema = z
     level: z.enum(["junior", "mid", "senior"]),
     weeklyHours: z.number().min(1).max(10),
     retakeOf: z.uuid().optional(),
+    applicationId: z.uuid().optional(),
     retakeMode: z.enum(["same", "alternate"]).default("same"),
     roleContext: z.string().trim().max(interviewRoleContextLimit).default(""),
   })
@@ -31,6 +32,10 @@ export const startSchema = z
   .refine((input) => input.retakeMode !== "alternate" || Boolean(input.retakeOf), {
     message: "A different set requires a previous interview.",
     path: ["retakeMode"],
+  })
+  .refine((input) => !(input.retakeOf && input.applicationId), {
+    message: "A retake uses the application from its original interview.",
+    path: ["applicationId"],
   });
 export const saveSchema = z
   .object({ expectedRevision: z.number().int().positive(), answers: answersSchema })
@@ -120,6 +125,7 @@ export const practiceEntrySchema = z.object({
   nextDue: z.string().nullable(),
 });
 export const sessionSchema = z.object({
+  application_id: z.uuid().nullable().optional(),
   feedback_ref: z.uuid().nullable().optional(),
   feedback_question_id: z.enum(questionIds).nullable().optional(),
   feedback_origin: z.enum(["real", "practice"]).nullable().optional(),
