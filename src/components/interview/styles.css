@@ -136,6 +136,31 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 5px var(--accent-soft);
 }
+.interview-role-offer {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.interview-role-offer fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+.interview-role-offer ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin-block: 0.75rem;
+  list-style: none;
+}
+.interview-role-offer label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.interview-role-offer input {
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
 .interview-preview {
   margin-top: 1.8rem;
   display: grid;

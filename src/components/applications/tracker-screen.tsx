@@ -563,18 +563,27 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       <Link
                         className="button secondary"
                         prefetch={false}
-                        href={`/prepare/?job=${record.jobId}`}
+                        href={`/prepare/?job=${record.jobId}&fromApplication=${record.id}`}
                       >
                         {t("Prepare for this role")}
                       </Link>
                       {record.sources.some((source) => !source.isDemo && source.available) && (
-                        <Link
-                          className="button secondary"
-                          prefetch={false}
-                          href={`/warmup/?job=${record.jobId}`}
-                        >
-                          {t("Practice for this role")}
-                        </Link>
+                        <>
+                          <Link
+                            className="button secondary"
+                            prefetch={false}
+                            href={`/warmup/?job=${record.jobId}`}
+                          >
+                            {t("Practice for this role")}
+                          </Link>
+                          <Link
+                            className="button secondary"
+                            prefetch={false}
+                            href={`/interviews/?job=${record.jobId}`}
+                          >
+                            {t("Mock interview for this role")}
+                          </Link>
+                        </>
                       )}
                     </div>
                   )}

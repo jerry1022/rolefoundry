@@ -1,4 +1,7 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?": "模擬面試設定尚未儲存。要離開此頁嗎？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面試設定和最新回答尚未儲存。要離開此頁嗎？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新的回答尚未儲存完成。仍要離開此頁嗎？",
   "Quick navigation": "快速導覽",
@@ -112,6 +115,16 @@ export const interview = {
   "A focused queue from your saved interviews and due practice reviews.":
     "根據已儲存的面試與到期的複習，安排下一步。",
   "Review a practice task": "回顧一項練習任務",
+  "Mock interview for this role": "模擬這份職缺的面試",
+  "This job could not be loaded. You can enter interview context yourself.":
+    "無法載入這份職缺。你可以手動輸入面試背景。",
+  "Practice for a published role": "依公開職缺練習",
+  "Choose the requirements to include in your interview setup.": "選擇要帶入面試設定的職缺要求。",
+  "Select fewer requirements to fit the interview context.":
+    "已超出面試背景的長度上限，請減少所選要求。",
+  "Use selected requirements": "帶入選取的要求",
+  "Replace the current interview context with these requirements?":
+    "要用選取的職缺要求取代目前的面試背景嗎？",
   "Target role or job description (optional)": "目標職位或職缺描述（選填）",
   "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
     "貼上公開的職缺需求，讓回饋更貼近目標。請移除個人與機密資訊。",

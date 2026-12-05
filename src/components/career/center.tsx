@@ -25,6 +25,7 @@ import {
   dailySnapshotSchema,
   dailySuggestions,
   selectDailyActions,
+  savedRadarSearchHref,
   type DailySnapshot,
   type DailyKind,
 } from "@/modules/outcomes/daily";
@@ -60,6 +61,7 @@ const dailyLabels: Record<DailyKind, string> = {
   "feedback-draft": msg("Draft a stronger answer to your recorded question"),
   "radar-setup": msg("Choose constraints for your job radar"),
   "radar-review": msg("Review your job radar for new openings"),
+  "radar-saved-searches": msg("Reopen your saved radar searches"),
 };
 
 const apps = createApplicationClient(),
@@ -528,6 +530,13 @@ export function CareerCenter() {
           </p>
         )}
         <div className="career-links">
+          {!busy &&
+            daily?.radar.hasSavedSearches &&
+            !actions.some((a) => a.href === savedRadarSearchHref) && (
+              <Link prefetch={false} className="button secondary" href={savedRadarSearchHref}>
+                {t(dailyLabels["radar-saved-searches"])}
+              </Link>
+            )}
           <Link prefetch={false} className="button secondary" href="/radar/">
             {t("Personal job radar")}
           </Link>

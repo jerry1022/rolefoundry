@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
-import { jobSearchQuery, jobSearchHref } from "../../src/modules/jobs/search-link";
+import {
+  jobSearchQuery,
+  jobSearchHref,
+  radarSearchHref,
+  radarCatalogSearch,
+} from "../../src/modules/jobs/search-link";
 it("normalizes public filters and omits cursors, private state and unknown parameters from links", () => {
   const query = jobSearchQuery(
     new URLSearchParams(
@@ -29,4 +34,31 @@ it("rejects duplicate, malformed and oversized filters while accepting empty nat
     { q: "bad\u0000query" },
   ])
     expect(jobSearchQuery(input)).toBeNull();
+});
+
+it("hands only compatible and validated public search fields to the radar", () => {
+  const query = jobSearchQuery({
+    q: "Python AI",
+    specialization: "ai-llm-applications",
+    workplace: "Hybrid",
+    freshness: "recent-validation",
+  })!;
+  const href = radarSearchHref({ ...query, cursor: "private" })!;
+  expect(href).toBe(
+    "/radar/?from=job-search&q=python+ai&workplace=Hybrid&freshness=recent-validation",
+  );
+  expect(radarCatalogSearch(new URL(href, "https://example.com").search)).toMatchObject({
+    q: "python ai",
+    workplace: "Hybrid",
+    freshness: "recent-validation",
+  });
+  expect(radarSearchHref(jobSearchQuery({ specialization: "ai-llm-applications" })!)).toBeNull();
+  for (const search of [
+    "?q=python",
+    "?from=job-search&from=job-search&q=python",
+    "?from=job-search&location=taipei&location=tokyo",
+    "?from=job-search&workplace=invented",
+    "?from=job-search&freshness=unverified",
+  ])
+    expect(radarCatalogSearch(search)).toBeNull();
 });
