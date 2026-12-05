@@ -45,6 +45,12 @@ export const publicRole = {
     "這項課程練習目前無法取得。你仍可練習這項職缺要求。",
   "Describe what you tested, what you observed and one limitation in your answer below.":
     "請在下方回答中寫下你測試了什麼、觀察到什麼，以及一項限制。",
+  "DeepLearning.AI practice for this role": "此職缺的 DeepLearning.AI 練習",
+  "The study plan could not be loaded.": "暫時無法載入學習計畫。",
+  "Open practice work sample": "開啟練習作品",
+  "Edit work sample link": "編輯作品連結",
+  "Add a work sample link": "新增作品連結",
+  "Continue this role’s study plan": "繼續此職缺的學習計畫",
   "This week’s study plan": "本週學習計畫",
   "Open this role’s study plan": "開啟此職缺的學習計畫",
   "This role has no mapped study topics yet. You can still warm up for this interview.":

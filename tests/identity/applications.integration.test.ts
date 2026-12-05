@@ -1846,8 +1846,30 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     const page = await context.newPage();
     const privatePage = `${stack.origin}/applications/?application=${app.id}`;
     await page.goto(privatePage);
+    const trackedStudy = page.getByRole("region", {
+      name: "DeepLearning.AI practice for this role",
+    });
+    const inlinePlan = trackedStudy.locator("details.comparison-week");
+    await inlinePlan.locator("summary").click();
+    await inlinePlan.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(
+      inlinePlan.getByRole("link", { name: "Practice this requirement" }),
+    ).toHaveAttribute("href", /requirement=0/);
+    await trackedStudy.getByRole("link", { name: "Add a work sample link" }).click();
+    await webExpect(
+      page.getByLabel("Private work sample link (optional)", { exact: true }),
+    ).toBeFocused();
+    await page.goto(privatePage);
     const note = page.getByLabel("Application note", { exact: true });
     await note.fill("Private draft that stays in the tracker");
+    await inlinePlan.locator("summary").click();
+    const stayInline = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([
+      stayInline,
+      inlinePlan.getByRole("link", { name: "Practice this requirement" }).click(),
+    ]);
+    await webExpect(page).toHaveURL(privatePage);
+    await webExpect(note).toHaveValue("Private draft that stays in the tracker");
     const study = page.getByRole("link", { name: "Open this role’s study plan" });
     const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
     await Promise.all([stay, study.click()]);
@@ -1891,8 +1913,18 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(savedSample).toHaveAttribute("href", sample);
     await page.reload();
     await webExpect(savedSample).toHaveAttribute("href", sample);
+    await webExpect(
+      trackedStudy.getByRole("link", { name: /^Open practice work sample/ }),
+    ).toHaveAttribute("href", sample);
     const saved = await find(app.id);
     expect(saved.workSampleUrl).toBe(sample);
+    await inlinePlan.locator("summary").click();
+    const downloaded = page.waitForEvent("download");
+    await inlinePlan.getByRole("button", { name: "Download this week’s plan" }).click();
+    const planText = await readFile(await (await downloaded).path(), "utf8");
+    expect(planText).toContain("/warmup/?job=");
+    expect(planText).not.toContain(app.id);
+    expect(planText).not.toContain(sample);
     const mock = page.getByRole("link", { name: "Mock interview for this role", exact: true });
     await webExpect(mock).toHaveAttribute(
       "href",
@@ -1921,6 +1953,13 @@ it("opens and focuses a tracked role’s study plan without carrying private app
       "href",
       sample,
     );
+    const continueStudy = page.getByRole("link", { name: "Continue this role’s study plan" });
+    await webExpect(continueStudy).toHaveAttribute(
+      "href",
+      `/applications/?application=${app.id}#application-study`,
+    );
+    await continueStudy.click();
+    await webExpect(trackedStudy).toBeFocused();
     expect((await edit(saved, { note: "Legacy client edit" })).workSampleUrl).toBe(sample);
     const current = await find(app.id);
     expect(

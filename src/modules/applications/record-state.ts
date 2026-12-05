@@ -38,3 +38,15 @@ export function localInputToUtc(value: string) {
   // Reject nonexistent local times normalized by Date (for example DST spring-forward).
   return localDateInput(date.toISOString()) === value ? date.toISOString() : null;
 }
+
+export const applicationStudyId = "application-study";
+export const applicationWorkSampleId = "application-work-sample";
+
+export function hasTrackedRoleStudy(record: Application) {
+  return (
+    record.targetKind === "catalog" &&
+    record.available &&
+    record.stage !== "Closed" &&
+    record.sources.some((source) => !source.isDemo && source.available)
+  );
+}

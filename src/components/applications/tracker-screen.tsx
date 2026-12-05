@@ -15,7 +15,9 @@ import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import {
+  applicationStudyId,
   followUpAnchor,
+  hasTrackedRoleStudy,
   mergeApplication,
   mergeApplications,
   nextOpenFollowUp,
@@ -29,10 +31,10 @@ import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
 import { jobSearchHref } from "@/modules/jobs/search-link";
-import { roleStudyPlanHref } from "@/modules/learning/role-study-link";
 import { widerJobSearch } from "@/modules/jobs/search-recovery";
 import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
+import { TrackedRoleStudy } from "./tracked-role-study";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
 export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Props) {
   const { t, locale } = useI18n();
@@ -148,6 +150,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           setLinkedTask(null);
           url.searchParams.delete("followup");
           if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
+          if (
+            url.hash === `#${applicationStudyId}` &&
+            url.searchParams.get("application") !== value.id
+          )
+            url.hash = "";
         }
         activeId.current = value.id;
         url.searchParams.delete("add");
@@ -740,31 +747,6 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       >
                         {t("Prepare for this role")}
                       </Link>
-                      {record.sources.some((source) => !source.isDemo && source.available) && (
-                        <>
-                          <Link
-                            className="button secondary"
-                            prefetch={false}
-                            href={roleStudyPlanHref(record.jobId)}
-                          >
-                            {t("Open this role’s study plan")}
-                          </Link>
-                          <Link
-                            className="button secondary"
-                            prefetch={false}
-                            href={`/warmup/?job=${record.jobId}`}
-                          >
-                            {t("Practice for this role")}
-                          </Link>
-                          <Link
-                            className="button secondary"
-                            prefetch={false}
-                            href={`/interviews/?job=${record.jobId}&fromApplication=${record.id}`}
-                          >
-                            {t("Mock interview for this role")}
-                          </Link>
-                        </>
-                      )}
                     </div>
                   )}
                 {record.stage === "Closed" && (
@@ -784,6 +766,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   </button>
                 )}
               </section>
+              {catalogEnabled && record.jobId && hasTrackedRoleStudy(record) && (
+                <TrackedRoleStudy
+                  catalog={catalog}
+                  applicationId={record.id}
+                  jobId={record.jobId}
+                  workSampleUrl={record.workSampleUrl}
+                />
+              )}
               <ApplicationEditor
                 record={record}
                 choices={choices}

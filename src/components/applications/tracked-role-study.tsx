@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { applicationStudyId, applicationWorkSampleId } from "@/modules/applications/record-state";
+import type { CatalogClient } from "@/modules/jobs/ports";
+import type { PublishedJob } from "@/modules/jobs/model";
+import { roleStudyPlanHref } from "@/modules/learning/role-study-link";
+import { RoleLearning } from "../jobs/role-learning";
+import { GuardedLink as Link } from "../ui/navigation-guard";
+
+export function TrackedRoleStudy({
+  catalog,
+  applicationId,
+  jobId,
+  workSampleUrl,
+}: {
+  catalog: Pick<CatalogClient, "find">;
+  applicationId: string;
+  jobId: string;
+  workSampleUrl: string | null;
+}) {
+  const { t } = useI18n();
+  const section = useRef<HTMLElement>(null);
+  const [role, setRole] = useState<PublishedJob | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void catalog.find(jobId).then(
+      (job) => {
+        if (!active) return;
+        if (job.id === jobId) setRole(job);
+        else setFailed(true);
+      },
+      () => {
+        if (active) setFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [attempt, catalog, jobId]);
+  useEffect(() => {
+    if (
+      location.hash === `#${applicationStudyId}` &&
+      new URLSearchParams(location.search).get("application") === applicationId
+    ) {
+      section.current?.focus({ preventScroll: true });
+      section.current?.scrollIntoView({ block: "start" });
+    }
+  }, [applicationId]);
+
+  return (
+    <section
+      className="panel"
+      id={applicationStudyId}
+      aria-labelledby="application-study-heading"
+      ref={section}
+      tabIndex={-1}
+    >
+      <h3 id="application-study-heading">{t("DeepLearning.AI practice for this role")}</h3>
+      {role?.id === jobId ? (
+        <RoleLearning job={role} planOnly />
+      ) : failed ? (
+        <p role="status">
+          {t("The study plan could not be loaded.")}{" "}
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            {t("Try again")}
+          </button>
+        </p>
+      ) : (
+        <p role="status">{t("Loading the current public role…")}</p>
+      )}
+      <div className="button-row">
+        {workSampleUrl && (
+          <a className="text-link" href={workSampleUrl} target="_blank" rel="noopener noreferrer">
+            {t("Open practice work sample")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </a>
+        )}
+        <a className="text-link" href={`#${applicationWorkSampleId}`}>
+          {workSampleUrl ? t("Edit work sample link") : t("Add a work sample link")}
+        </a>
+        <Link
+          className="button secondary"
+          prefetch={false}
+          href={`/interviews/?job=${jobId}&fromApplication=${applicationId}`}
+        >
+          {t("Mock interview for this role")}
+        </Link>
+        <Link className="text-link" prefetch={false} href={roleStudyPlanHref(jobId)}>
+          {t("Open this role’s study plan")}
+        </Link>
+        <Link className="text-link" prefetch={false} href={`/warmup/?job=${jobId}`}>
+          {t("Practice for this role")}
+        </Link>
+      </div>
+    </section>
+  );
+}

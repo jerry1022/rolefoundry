@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Application } from "@/modules/applications/model";
+import { hasTrackedRoleStudy } from "@/modules/applications/record-state";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import { preparationApplicationId, preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 
@@ -12,7 +13,7 @@ type TrackedPreparationRecord = Pick<Application, "ownerId" | "id" | "resume" | 
 export type TrackedPreparation =
   | { kind: "external"; status: "loading" | "error" }
   | (TrackedPreparationRecord & { kind: "external"; title: string; company: string })
-  | (TrackedPreparationRecord & { kind: "catalog" });
+  | (TrackedPreparationRecord & { kind: "catalog"; canStudy: boolean });
 
 export function TrackedPreparationRequest({
   applications,
@@ -70,7 +71,11 @@ export function TrackedPreparationRequest({
             record.targetKind === "catalog" &&
             record.jobId === catalogTarget.jobId
           ) {
-            onChange({ ...context, kind: "catalog" });
+            onChange({
+              ...context,
+              kind: "catalog",
+              canStudy: hasTrackedRoleStudy(record),
+            });
           } else {
             onChange(error);
           }

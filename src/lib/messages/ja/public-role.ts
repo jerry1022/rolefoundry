@@ -46,6 +46,12 @@ export const publicRole = {
     "このコース演習は現在利用できません。求人要件に沿った練習は引き続き行えます。",
   "Describe what you tested, what you observed and one limitation in your answer below.":
     "下の回答欄に、何をテストしたか、観察した結果、分かった限界を1つ記入してください。",
+  "DeepLearning.AI practice for this role": "この求人向けの DeepLearning.AI 演習",
+  "The study plan could not be loaded.": "学習プランを読み込めませんでした。",
+  "Open practice work sample": "演習の成果物を開く",
+  "Edit work sample link": "成果物のリンクを編集",
+  "Add a work sample link": "成果物のリンクを追加",
+  "Continue this role’s study plan": "この求人の学習プランを続ける",
   "This week’s study plan": "今週の学習プラン",
   "Open this role’s study plan": "この求人の学習プランを開く",
   "This role has no mapped study topics yet. You can still warm up for this interview.":

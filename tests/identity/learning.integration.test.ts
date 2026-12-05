@@ -2122,7 +2122,24 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     await webExpect(fallback.locator(".warmup-course-exercise")).not.toContainText(
       "Connecting to a SQL Database",
     );
-    const trackedPlan = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const learner = await stack.member();
+    const tracked = await stack.request(
+      "applications",
+      learner,
+      "POST",
+      { jobId: roles[0] },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(tracked.status).toBe(201);
+    const applicationId = (await tracked.json()).data.id;
+    const trackerContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await trackerContext.addCookies(
+      learner.cookie.split("; ").map((cookie) => {
+        const split = cookie.indexOf("=");
+        return { name: cookie.slice(0, split), value: cookie.slice(split + 1), url: stack.origin };
+      }),
+    );
+    const trackedPlan = await trackerContext.newPage();
     const listing = /\/api\/v1\/courses\/?\?skill=python$/;
     await trackedPlan.route(listing, async (route) => {
       const response = await route.fetch();
@@ -2142,9 +2159,15 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
         }),
       { times: 1 },
     );
-    await trackedPlan.goto(`${stack.origin}/roles/${roles[0]}/#role-weekly-study`);
-    const plan = trackedPlan.locator("#role-weekly-study");
-    await webExpect(plan.locator("summary")).toBeFocused();
+    await trackedPlan.goto(
+      `${stack.origin}/applications/?application=${applicationId}#application-study`,
+    );
+    const panel = trackedPlan.getByRole("region", {
+      name: "DeepLearning.AI practice for this role",
+    });
+    await webExpect(panel).toBeFocused();
+    const plan = panel.locator("details.comparison-week");
+    await plan.locator("summary").click();
     await trackedPlan.getByRole("button", { name: "Retry course suggestions" }).click();
     await plan.getByLabel("Time you have this week").selectOption("30");
     await webExpect(plan).toContainText("Using files in Python");
@@ -2153,6 +2176,12 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
       "href",
       /&lesson=python-file-handling$/,
     );
+    await plan.getByRole("link", { name: "Practice this requirement" }).click();
+    await trackedPlan.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(trackedPlan.locator(".warmup-course-exercise")).toContainText(prompt);
+    await trackedPlan.getByRole("link", { name: "Open in application tracker" }).click();
+    await webExpect(trackedPlan).toHaveURL(new RegExp(`application=${applicationId}`));
+    await webExpect(panel).toBeVisible();
   } finally {
     await browser.close();
   }

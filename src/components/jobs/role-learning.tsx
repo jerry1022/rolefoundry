@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -24,7 +24,7 @@ type Resources = {
   bySkill: Awaited<ReturnType<typeof loadRoleCourses>>;
   byRequirement: Awaited<ReturnType<typeof loadRequirementCourses>>;
 };
-export function RoleLearning({ job }: { job: PublishedJob }) {
+export function RoleLearning({ job, planOnly = false }: { job: PublishedJob; planOnly?: boolean }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [linked, setLinked] = useState(false);
@@ -37,11 +37,12 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
   );
 
   useEffect(() => {
+    if (planOnly) return;
     const followHash = () => setLinked(window.location.hash === `#${roleStudyPlanId}`);
     followHash();
     window.addEventListener("hashchange", followHash);
     return () => window.removeEventListener("hashchange", followHash);
-  }, []);
+  }, [planOnly]);
 
   useEffect(() => {
     if (!linked) return;
@@ -73,9 +74,9 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
   }, [open, topics, namedTopics, results]);
 
   if (!topics.length && !namedTopics.length) {
-    return linked ? (
+    return linked || planOnly ? (
       <section
-        id={roleStudyPlanId}
+        id={planOnly ? undefined : roleStudyPlanId}
         tabIndex={-1}
         className="panel role-study-unavailable"
         aria-labelledby="role-study-heading"
@@ -130,6 +131,19 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
           Number(job.requirements[b].priority === "preferred") || a - b,
     )
     .map(([, topic]) => topic);
+  if (planOnly) {
+    return (
+      <>
+        <WeeklyStudyPlan topics={studyTopics} loading={!results} onToggle={setOpen} />
+        {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
+        {!!results?.bySkill.some((result) => result.failed) && (
+          <button className="button secondary" type="button" onClick={() => setResults(null)}>
+            {t("Retry course suggestions")}
+          </button>
+        )}
+      </>
+    );
+  }
   return (
     <details
       ref={details}
