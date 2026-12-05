@@ -44,7 +44,9 @@ export function SearchRecovery({
       <Heading>
         {suggestion.kind === "relaxed"
           ? t(relaxedLabels[suggestion.filter])
-          : t("Recently verified roles across the catalog")}
+          : query?.requiredSkill
+            ? t("Recently verified roles requiring the selected skill")
+            : t("Recently verified roles across the catalog")}
       </Heading>
       {suggestion.kind === "recent" && query && (
         <p>{t("These roles may differ from your original location, workplace or level.")}</p>

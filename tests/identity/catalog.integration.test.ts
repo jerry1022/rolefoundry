@@ -129,6 +129,41 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("filters by canonical skills on mandatory published requirements before paging", async () => {
+    const title = `Required skill focus ${crypto.randomUUID()}`;
+    const fixture = { title, company: "Required skill fixture" };
+    const required = { text: "Build a retriever", priority: "mandatory" as const, skills: ["rag"] };
+    const preferred = { ...required, priority: "preferred" as const };
+    const first = await published({ ...fixture, requirements: [required] });
+    const second = await published({ ...fixture, requirements: [required] });
+    await published({ ...fixture, requirements: [preferred] });
+    await draft({ ...fixture, requirements: [required] });
+    const request = { q: title, requiredSkill: "rag", limit: 1 };
+    const response = await search(request);
+    expect(response.status).toBe(200);
+    const page = await response.json();
+    expect(page.appliedFilters.requiredSkill).toBe("rag");
+    expect(page.data).toHaveLength(1);
+    expect(page.counts["ai-llm-applications"]).toBe(2);
+    expect(page.nextCursor).toBeTruthy();
+    const end = await (await search({ ...request, cursor: page.nextCursor })).json();
+    expect(new Set([...page.data, ...end.data].map((item: PublishedJob) => item.id))).toEqual(
+      new Set([first.id, second.id]),
+    );
+    expect(end.nextCursor).toBeNull();
+    expect(
+      (await search({ ...request, requiredSkill: "python", cursor: page.nextCursor })).status,
+    ).toBe(400);
+    expect((await search({ ...request, requiredSkill: "invalid skill" })).status).toBe(400);
+    expect(
+      (await (await search({ ...request, requiredSkill: "missing.canonical.skill" })).json()).data,
+    ).toEqual([]);
+    const invalid = await stack.privileged.rpc("catalog_search_jobs", {
+      p_filters: { requiredSkill: 42 },
+    });
+    expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+  });
+
   it("opens relevant regional job boards without sharing the candidate's search", async () => {
     const browser = await chromium.launch();
     try {
@@ -986,7 +1021,7 @@ describe("module 03 published catalog and private bookmarks", () => {
     page.setDefaultTimeout(7000);
     try {
       await page.goto(stack.origin + "/jobs/");
-      await page.getByLabel("Search jobs", { exact: true }).fill(prefix);
+      await page.getByLabel("Search jobs", { exact: true }).fill(`${prefix} comparison`);
       await page.getByRole("button", { name: "Search published roles", exact: true }).click();
       for (const job of [one, two, three])
         await page.getByRole("checkbox", { name: `Compare ${job.job.title}`, exact: true }).check();

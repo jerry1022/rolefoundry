@@ -9,6 +9,7 @@ import { courseQuerySchema, localizedCourseText } from "@/modules/learning/model
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import { courseFiltersFromSearch } from "@/modules/learning/course-links";
+import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { CourseCareerTracks } from "./course-career-tracks";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
 export function CourseCatalog({
@@ -220,6 +221,17 @@ export function CourseCatalog({
         </div>
       )}
       {loading && <p role="status">{t("Loading course resources…")}</p>}
+      {query.skill && (
+        <p>
+          <Link
+            className="button secondary"
+            href={requiredSkillJobsHref(query.skill)}
+            prefetch={false}
+          >
+            {t("Find roles requiring {skill}", { skill: skillLabel(query.skill, labels) })}
+          </Link>
+        </p>
+      )}
       {!loading && page && !page.data.length && (
         <p className="panel">
           {t(
@@ -264,11 +276,24 @@ export function CourseCatalog({
                 {course.durationNote}
               </p>
               <div className="tags">
-                {course.skills.map((skill) => (
-                  <span className="skill-tag" key={skill}>
-                    {skillLabel(skill, labels)}
-                  </span>
-                ))}
+                {course.skills.map((skill) => {
+                  const label = skillLabel(skill, labels);
+                  return !course.source.isDemo && course.availability === "available" ? (
+                    <Link
+                      className="skill-tag text-link"
+                      key={skill}
+                      href={requiredSkillJobsHref(skill)}
+                      aria-label={t("Find roles requiring {skill}", { skill: label })}
+                      prefetch={false}
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    <span className="skill-tag" key={skill}>
+                      {label}
+                    </span>
+                  );
+                })}
               </div>
               <p>
                 {t("Prerequisite skills: {skills}. Required foundation resources: {count}.", {

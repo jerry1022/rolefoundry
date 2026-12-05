@@ -1709,6 +1709,54 @@ it("publishes Japanese editorial course text and retains independent language dr
   }
 });
 
+it("takes a signed-out learner from a course topic to roles that require the skill", async () => {
+  const skill = `${prefix}-course-topic`;
+  const expectedVersion = (await (await stack.request("skills")).json()).data.version;
+  const created = await stack.request("admin/skills", admin, "POST", {
+    id: skill,
+    nameEn: "Course discovery fixture skill",
+    nameZhTw: "課程篩選測試技能",
+    description: "Authored course-to-job fixture skill",
+    expectedVersion,
+    reason: "Isolate the course discovery fixture",
+  });
+  expect(created.status).toBe(201);
+  conceptIds.push(skill);
+  const relevant = await job([skill], false);
+  const unrelated = await job(["python"], false);
+  const review = await course({
+    sourceId: await source(false),
+    title: `Reviewed retrieval practice ${crypto.randomUUID()}`,
+    skills: [skill],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (["POST", "PATCH", "DELETE", "PUT"].includes(request.method()))
+        writes.push(new URL(request.url()).pathname);
+    });
+    await page.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: review.draft.title })}`);
+    const card = page.locator(".learning-card").filter({ hasText: review.draft.title });
+    const link = card.getByRole("link", { name: /^Find roles requiring / });
+    await webExpect(link).toHaveAttribute("href", `/jobs/?requiredSkill=${skill}`);
+    await link.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/jobs/?requiredSkill=${skill}`);
+    await webExpect(page.getByLabel("Required skill", { exact: true })).toHaveValue(skill);
+    await page.getByLabel("Search jobs", { exact: true }).fill(prefix);
+    await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+    await webExpect(page.locator(`.catalog-job-card a[href="/roles/${relevant}/"]`)).toBeVisible();
+    await webExpect(page.locator(`.catalog-job-card a[href="/roles/${unrelated}/"]`)).toHaveCount(
+      0,
+    );
+    expect(new URL(page.url()).searchParams.get("requiredSkill")).toBe(skill);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
   const realSource = await source(false);
   const role = await job(["rag"], false);

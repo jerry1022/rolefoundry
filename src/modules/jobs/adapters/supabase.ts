@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeDatabaseError } from "../../platform/database-errors";
 import { ApplicationError } from "../../platform/errors";
+import { skillIdSchema } from "../../skills/model";
 import {
   bookmarkPageSchema,
   bookmarkSchema,
@@ -52,6 +53,7 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         data: z.array(publishedJobSchema),
         lastId: z.uuid().nullable(),
         sort: z.enum(["catalog", "newest"]).optional(),
+        requiredSkill: skillIdSchema.nullish(),
         freshness: z.literal("recent-validation").nullish(),
         salaryDisclosure: z.literal("stated").nullish(),
         workAuthorizationDisclosure: z.literal("stated").nullish(),
@@ -71,6 +73,12 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         "RF_UNAVAILABLE",
         503,
         "Newest-added order is temporarily unavailable.",
+      );
+    if (filters.requiredSkill && result.requiredSkill !== filters.requiredSkill)
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "Required skill search is temporarily unavailable.",
       );
     if (filters.freshness && result.freshness !== filters.freshness)
       throw new ApplicationError(

@@ -109,6 +109,7 @@ export const querySchema = z
       .transform((v) => v.normalize("NFKC").replace(/\s+/g, " ").toLowerCase())
       .default(""),
     track: z.enum(tracks).optional(),
+    requiredSkill: skillSchema.optional(),
     specialization: z.enum(careerPathIds).optional(),
     workplace: z.enum(workplaces).optional(),
     location: catalogText(200).optional(),

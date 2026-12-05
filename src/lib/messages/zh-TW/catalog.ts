@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Required skill": "必備技能",
+  "Any required skill": "不限必備技能",
+  "Find roles requiring {skill}": "查看需要 {skill} 的職缺",
+  "Required skill search is temporarily unavailable.": "目前暫時無法依必備技能搜尋。",
+  "Recently verified roles requiring the selected skill": "近期已驗證且需要這項技能的職缺",
   "This search link is invalid. Showing all published roles.":
     "搜尋連結無效，目前顯示所有已刊登職缺。",
   "Your search link contains public filters, not saved roles or private matching results.":

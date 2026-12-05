@@ -10,6 +10,11 @@ The public catalog and private learning workspace offer three career tracks with
 independent project idea for each. Selecting a topic opens the matching reviewed
 resources using the same shareable skill filter. Course content stays on the provider's site.
 
+From a skill-filtered catalog or an available reviewed course card, choose
+**Find roles requiring** to open the public job catalog with that skill selected.
+The shared URL carries the public dictionary ID. Job search matches mandatory
+requirements on the published version before it counts or pages the results.
+
 The public page is excluded from static demo exports, and the connected sitemap includes only its canonical path. This change does not establish external indexing, provider availability, course completion or employment outcomes. A link check may be blocked by the provider even when a person can open its page.
 
 ## Validation

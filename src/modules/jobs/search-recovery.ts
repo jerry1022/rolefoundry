@@ -9,6 +9,7 @@ export function widerJobSearch(query?: JobQuery) {
   return querySchema.parse({
     sort: "newest",
     freshness: "recent-validation",
+    requiredSkill: query?.requiredSkill,
     salaryDisclosure: query?.salaryDisclosure,
     workAuthorizationDisclosure: query?.workAuthorizationDisclosure,
     limit: 6,
