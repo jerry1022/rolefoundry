@@ -1852,6 +1852,39 @@ it("opens and focuses a tracked role’s study plan without carrying private app
       page.getByRole("article", { name: "Selected application record" }),
     ).toBeVisible();
     expect((await find(app.id)).revision).toBe(app.revision);
+    const sample = "https://work.example.test/python-file-handling";
+    await page.getByLabel("Private work sample link (optional)", { exact: true }).fill(sample);
+    await page.getByRole("button", { name: "Save application record", exact: true }).click();
+    const savedSample = page.getByRole("link", { name: "Open saved work sample", exact: true });
+    await webExpect(savedSample).toHaveAttribute("href", sample);
+    await page.reload();
+    await webExpect(savedSample).toHaveAttribute("href", sample);
+    const saved = await find(app.id);
+    expect(saved.workSampleUrl).toBe(sample);
+    expect((await edit(saved, { note: "Legacy client edit" })).workSampleUrl).toBe(sample);
+    const current = await find(app.id);
+    expect(
+      (
+        await stack.request(
+          `applications/${app.id}`,
+          other,
+          "PATCH",
+          fields(current, { workSampleUrl: "https://work.example.test/foreign" }),
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await stack.request(
+          `applications/${app.id}`,
+          owner,
+          "PATCH",
+          fields(current, { workSampleUrl: "http://work.example.test/insecure" }),
+        )
+      ).status,
+    ).toBe(400);
+    expect((await find(app.id)).workSampleUrl).toBe(sample);
+    expect((await edit(current, { workSampleUrl: null })).workSampleUrl).toBeNull();
     await page.goto(`${stack.origin}/roles/${fallbackRole}/#role-weekly-study`);
     const fallback = page.getByRole("region", { name: "This week’s study plan" });
     await webExpect(fallback).toBeFocused();

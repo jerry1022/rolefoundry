@@ -129,6 +129,33 @@ export function ApplicationEditor({
             {t("This is a private reference you supply; it is not independent confirmation.")}
           </p>
           <label>
+            {t("Private work sample link (optional)")}
+            <input
+              type="url"
+              maxLength={2048}
+              value={
+                (draft.workSampleUrl === undefined ? record.workSampleUrl : draft.workSampleUrl) ??
+                ""
+              }
+              onChange={(event) => change({ workSampleUrl: event.target.value.trim() || null })}
+            />
+          </label>
+          <p className="muted">
+            {t(
+              "Save the HTTPS link to a project or practice result you want to revisit for this application.",
+            )}
+          </p>
+          {record.workSampleUrl && (
+            <a
+              className="text-link"
+              href={record.workSampleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Open saved work sample")}
+            </a>
+          )}
+          <label>
             {t("Confirmed resume version")}
             <select
               aria-label={t("Confirmed resume version")}

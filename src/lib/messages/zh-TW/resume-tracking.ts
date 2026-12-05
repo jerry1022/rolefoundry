@@ -255,6 +255,10 @@ export const resumeTracking = {
   Stage: "階段",
   "Application stage": "應徵階段",
   "Private note": "私人備註",
+  "Private work sample link (optional)": "私人作品連結（選填）",
+  "Save the HTTPS link to a project or practice result you want to revisit for this application.":
+    "儲存這次投遞想再查看的專案或練習成果 HTTPS 連結。",
+  "Open saved work sample": "開啟已儲存的作品",
   "Application note": "應徵備註",
   "Submission reference (optional)": "送出參考編號（選填）",
   "Submission reference": "送出參考編號",
