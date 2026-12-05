@@ -93,19 +93,21 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
           </ol>
         </aside>
       </section>
-      <Suspense
-        fallback={
-          <section id="openings" className="section-block" aria-busy="true">
-            <h2>{t("Start with an opening.")}</h2>
-            <p role="status">{t("Loading published openings…")}</p>
-            <a className="text-link" href="/jobs/">
-              {t("See the published catalog")}
-            </a>
-          </section>
-        }
-      >
-        <LocalizedOpenings locale={locale} />
-      </Suspense>
+      <div id="openings">
+        <Suspense
+          fallback={
+            <section className="section-block" aria-busy="true">
+              <h2>{t("Start with an opening.")}</h2>
+              <p role="status">{t("Loading published openings…")}</p>
+              <a className="text-link" href="/jobs/">
+                {t("See the published catalog")}
+              </a>
+            </section>
+          }
+        >
+          <LocalizedOpenings locale={locale} />
+        </Suspense>
+      </div>
       <section className="panel landing-next">
         <div>
           <h2>{t("Have a job description already?")}</h2>
@@ -135,7 +137,6 @@ async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
   }
   return (
     <section
-      id="openings"
       className="section-block"
       aria-busy="false"
       aria-label={t("Recently added to RoleFoundry")}
