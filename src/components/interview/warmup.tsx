@@ -5,6 +5,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
+import { localizedCourseText } from "@/modules/learning/model";
 import { warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 
@@ -137,6 +138,8 @@ export function InterviewWarmup() {
       requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
         ? warmupResources(requirement, locale)
         : [];
+    const course = roleContext?.course;
+    const exercise = course && localizedCourseText(course, locale);
     const text = [
       t("Interview warm-up"),
       t("Self-review only. This is not an AI assessment, employer feedback or proof of skill."),
@@ -164,6 +167,18 @@ export function InterviewWarmup() {
         : []),
       t(questions[selected]),
       "",
+      ...(course && exercise
+        ? [
+            t("Reviewed course exercise"),
+            course.title,
+            course.url,
+            t("Practice prompt"),
+            exercise.practicePrompt,
+            t("Completion criteria"),
+            exercise.completionCriteria,
+            "",
+          ]
+        : []),
       ...fields.flatMap(({ key, label }) => [t(label), draft[key].trim() || t("Not recorded"), ""]),
       t("Your self-review"),
       ...checks.map((check, i) => `${draft.checked.includes(i) ? "[x]" : "[ ]"} ${t(check)}`),

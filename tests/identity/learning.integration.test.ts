@@ -1646,13 +1646,20 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await webExpect(week.locator(".comparison-week-steps > li")).toHaveCount(1);
     await webExpect(week).toContainText("Study a section · 15 min");
     await webExpect(week).toContainText("Hands-on practice · 15 min");
+    const exerciseHref = new URL(
+      (await week.getByRole("link", { name: "Practice this requirement" }).getAttribute("href"))!,
+      stack.origin,
+    );
+    expect(exerciseHref.searchParams.get("course")).toBe(matching.id);
+    expect(exerciseHref.searchParams.get("courseVersion")).toMatch(/^[a-f\d-]{36}$/);
+    expect(exerciseHref.searchParams.get("skill")).toBe("rag");
     const waitingForDownload = page.waitForEvent("download");
     await week.getByRole("button", { name: "Download this week’s plan" }).click();
     const download = await waitingForDownload;
     expect(download.suggestedFilename()).toBe("rolefoundry-weekly-study.txt");
     const contents = await readFile(await download.path(), "utf8");
     expect(contents).toContain(matching.draft.url);
-    expect(contents).toContain(href.href);
+    expect(contents).toContain(exerciseHref.href);
     expect(contents).toContain("Compare retrieved passages for a shared question.");
     expect(
       requests.every(
@@ -1681,6 +1688,49 @@ it("prioritizes courses for skills shared by compared roles without a private se
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.goto(`${stack.origin}/compare/?jobs=${[first, demo].join(",")}`);
     await webExpect(page.locator("details.comparison-learning")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    const staleExercise = new URL(exerciseHref);
+    staleExercise.searchParams.set("courseVersion", crypto.randomUUID());
+    await page.goto(staleExercise.href);
+    await webExpect(
+      page.getByText(
+        "This course exercise is unavailable. You can still practice the role requirement.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+    await webExpect(page.locator(".warmup-course-exercise")).toHaveCount(0);
+
+    await page.goto(exerciseHref.href);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(
+      exercise.getByRole("heading", { name: "Reviewed course exercise" }),
+    ).toBeVisible();
+    await webExpect(
+      exercise.getByText("Compare retrieved passages for a shared question."),
+    ).toBeVisible();
+    await webExpect(
+      exercise.getByText("Keep the best passage and the reason you chose it."),
+    ).toBeVisible();
+    const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await webExpect(evidence).toHaveValue("");
+    await evidence.fill("I checked three passages and recorded the two that supported the claim.");
+    const waitingForEvidence = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const exported = await readFile(await (await waitingForEvidence).path(), "utf8");
+    expect(exported).toContain("Keep the best passage and the reason you chose it.");
+    expect(exported).toContain(
+      "\nOutcome and supporting evidence\nI checked three passages and recorded the two that supported the claim.",
+    );
+    await page.getByLabel("Focus on one published requirement").selectOption("");
+    await webExpect(exercise).toHaveCount(0);
+    await webExpect(evidence).toHaveValue(
+      "I checked three passages and recorded the two that supported the claim.",
+    );
+    expect(requests.every(({ method }) => method === "GET")).toBe(true);
   } finally {
     await browser.close();
   }

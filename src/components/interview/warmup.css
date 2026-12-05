@@ -54,6 +54,9 @@
   padding-block: 0.5rem;
   overflow-wrap: anywhere;
 }
+.warmup-course-exercise .text-link {
+  white-space: normal;
+}
 .interview-warmup label,
 .interview-warmup legend {
   font-weight: 600;

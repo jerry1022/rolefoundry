@@ -1,5 +1,10 @@
 export const publicRole = {
   "Study for multiple roles": "準備多個職缺",
+  "Reviewed course exercise": "已審核的課程練習",
+  "This course exercise is unavailable. You can still practice the role requirement.":
+    "這項課程練習目前無法取得。你仍可練習這項職缺要求。",
+  "Describe what you tested, what you observed and one limitation in your answer below.":
+    "請在下方回答中寫下你測試了什麼、觀察到什麼，以及一項限制。",
   "This week’s study plan": "本週學習計畫",
   "Time you have this week": "本週可投入時間",
   "Study a section · {minutes} min": "選讀部分課程 · {minutes} 分鐘",

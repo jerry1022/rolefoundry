@@ -9,6 +9,15 @@ export type ComparisonStudyTopic = {
   course?: LearningCourse;
 };
 
+function coursePracticeHref(href: string, course: LearningCourse, skill: string) {
+  const [path, query] = href.split("?", 2);
+  const params = new URLSearchParams(query);
+  params.set("course", course.id);
+  params.set("courseVersion", course.versionId);
+  params.set("skill", skill);
+  return `${path}?${params}`;
+}
+
 /** Follow the role coverage order. Keep a half-session for hands-on work. */
 export function planComparisonWeek(
   topics: readonly ComparisonStudyTopic[],
@@ -26,6 +35,9 @@ export function planComparisonWeek(
     return {
       ...topic,
       course,
+      practiceHref: course
+        ? coursePracticeHref(topic.practiceHref, course, topic.skill)
+        : topic.practiceHref,
       studyMinutes,
       practiceMinutes: minutes - studyMinutes,
       partialCourse: !!course && studyMinutes < (duration ?? Infinity),

@@ -22,7 +22,7 @@ import type {
 } from "./model";
 export interface CourseCatalog {
   list(query: CourseQuery, signal?: AbortSignal): Promise<CoursePage>;
-  find(id: string): Promise<LearningCourse>;
+  find(id: string, signal?: AbortSignal): Promise<LearningCourse>;
 }
 export interface LearningRepository {
   start(input: PlanRequest, key: string): Promise<z.infer<typeof learningTaskSchema>>;

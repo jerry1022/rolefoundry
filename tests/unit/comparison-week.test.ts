@@ -2,8 +2,18 @@ import { expect, it } from "vitest";
 import { planComparisonWeek } from "../../src/modules/learning/comparison-week";
 import type { LearningCourse } from "../../src/modules/learning/model";
 
-const longCourse = { id: "shared", officialMinutes: 45, editorialMinutes: null } as LearningCourse;
-const shortCourse = { id: "short", officialMinutes: null, editorialMinutes: 10 } as LearningCourse;
+const longCourse = {
+  id: "shared",
+  versionId: "shared-published",
+  officialMinutes: 45,
+  editorialMinutes: null,
+} as LearningCourse;
+const shortCourse = {
+  id: "short",
+  versionId: "short-published",
+  officialMinutes: null,
+  editorialMinutes: 10,
+} as LearningCourse;
 const topics = [
   { skill: "rag", label: "RAG", practiceHref: "/rag", course: longCourse },
   { skill: "python", label: "Python", practiceHref: "/python", course: longCourse },
@@ -14,6 +24,7 @@ it("uses a small budget on the highest coverage skill with matched study and pra
   expect(planComparisonWeek(topics, 30)).toEqual([
     {
       ...topics[0],
+      practiceHref: "/rag?course=shared&courseVersion=shared-published&skill=rag",
       studyMinutes: 15,
       practiceMinutes: 15,
       partialCourse: true,
