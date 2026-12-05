@@ -168,6 +168,7 @@ export function PendingOpeningQueue({
             {t("Review order")}
             <select
               className="text-input"
+              aria-label={t("Review order")}
               value={order}
               onChange={(event) => {
                 const value = event.target.value;
