@@ -19,7 +19,7 @@ export async function learningHttp(
           params.getAll(key).length !== 1 ||
           !(
             resource === "courses"
-              ? ["skill", "difficulty", "cursor"]
+              ? ["q", "skill", "difficulty", "cursor"]
               : resource === "admin" &&
                   action.join("/") === "link-checks" &&
                   request.method === "GET"

@@ -3390,6 +3390,18 @@ tr:last-child td {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+.learning-course-search {
+  margin-block: 1.25rem;
+}
+.learning-course-search > label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.learning-course-search .text-input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
 .learning-filter-row {
   display: flex;
   gap: 16px;

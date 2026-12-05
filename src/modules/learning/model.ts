@@ -163,9 +163,17 @@ export const coursePageSchema = z.object({
 export type CoursePage = z.infer<typeof coursePageSchema>;
 export const courseQuerySchema = z
   .object({
+    q: z
+      .string()
+      .trim()
+      .max(200)
+      .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))
+      .transform((value) => value.normalize("NFKC").replace(/\s+/g, " ").toLowerCase())
+      .pipe(z.string().max(200))
+      .optional(),
     skill: skillIdSchema.optional(),
     difficulty: z.enum(["Beginner", "Intermediate", "Advanced", "Unknown"]).optional(),
-    cursor: z.string().min(1).max(512).optional(),
+    cursor: z.string().min(1).max(2048).optional(),
   })
   .strict();
 export type CourseQuery = z.infer<typeof courseQuerySchema>;

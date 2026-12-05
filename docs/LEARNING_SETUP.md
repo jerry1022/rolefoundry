@@ -101,3 +101,11 @@ The test bank is authored synthetic metadata marked as demonstration content, ne
 ## Demo catalog
 
 The public demo's `/learning/` page (no backend) uses 30 DeepLearning.AI courses from `src/lib/fixtures.ts`. Their titles, levels, formats and canonical URLs were checked against the official catalog on the `reviewedAt` date shown on each card. Skill mappings, summaries and practice exercises are RoleFoundry editorial content pending human review. Gap recommendations show the six best matches (fewest missing prerequisites first), and **All resources** lists the full set. A unit test enforces unique IDs and URLs, canonical `deeplearning.ai/courses|specializations/<slug>/` links and review dates. The configured database catalog is separate: it starts empty and publishes only reviewed source records.
+
+### Course keyword search
+
+The public catalog at `/courses/` and the embedded course catalog accept an optional `q` alongside skill and difficulty. Search is bounded to 200 characters before and after Unicode NFKC normalization, with case/whitespace normalization and AND terms. It covers the complete eligible published catalog: titles, summaries, practice text, taught-skill aliases and reviewed editorial translations of the published version. Prerequisite-only skills, private review notes and unpublished versions are excluded. Search does not fetch a provider, call AI or save personal activity.
+
+Search links preserve `q`, skill and difficulty through reload; unrelated job context and fragments remain intact. Results use stable 20-row pagination with catalog, dictionary, normalized filter and search revision checks. Encoded cursors allow at most 2,048 characters to accommodate a bounded CJK query. Blank queries retain the existing list RPC and cursor format. Reviewed translation changes increment a separate search revision, so search pages are invalidated without marking saved learning plans stale.
+
+Migration `20261205010000` adds the narrow `learning_courses_search` RPC and service-only search revision state. Apply the reviewed migration before deploying the keyword-search client. Existing blank-query clients continue to use `learning_courses_list` unchanged. Both paths enforce the same source/publication visibility. Browser generation checks ignore delayed results from older queries or pages.

@@ -5,6 +5,11 @@ import type { Messages } from "./types";
  * dictionary and its administration, and the published job catalog with saved roles.
  */
 export const profileWorkspace = {
+  "Course search": "課程搜尋",
+  "Search course titles, topics and skills": "搜尋課程名稱、主題與技能",
+  "Search courses": "搜尋課程",
+  "Reset course filters": "重設課程篩選",
+  "Check the course search and try again.": "請檢查課程搜尋內容後再試一次。",
   // Career profile
   "YOUR PRIVATE CAREER PROFILE": "你的私人職涯檔案",
   "Claims, context and evidence.": "主張、脈絡與證據。",
