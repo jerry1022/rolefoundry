@@ -99,19 +99,23 @@ function isEligible(course: LearningCourse) {
   );
 }
 
+function lessonWithinBudget(course: LearningCourse, skill: string, studyMinutes: number) {
+  const lesson = matchingCourseLesson(course.url, skill);
+  return lesson && courseLessons[lesson].minutes <= studyMinutes ? lesson : undefined;
+}
+
 function chooseCourse(
   courses: readonly LearningCourse[],
   skill: string,
   level: number,
-  studyBudget: number,
+  studyMinutes: number,
 ) {
   function rank(course: LearningCourse) {
     const difficulty = courseLevels[course.difficulty];
     const minutes = course.officialMinutes ?? course.editorialMinutes;
-    const lesson = matchingCourseLesson(course.url, skill);
-    const lessonFit = lesson && courseLessons[lesson].minutes <= studyBudget / 2 ? 0 : 1;
+    const lessonFit = lessonWithinBudget(course, skill, studyMinutes) ? 0 : 1;
     const depthFit = difficulty === 3 ? 2 : difficulty > level ? 1 : 0;
-    const budgetFit = minutes === null ? 2 : minutes > studyBudget ? 1 : 0;
+    const budgetFit = minutes === null ? 2 : minutes > studyMinutes * 2 ? 1 : 0;
     return [
       depthFit,
       lessonFit,
@@ -171,13 +175,13 @@ export function buildReport(
   const choices = priorities.map(({ review, skill }) => {
     const course =
       skill && studyPerTask >= 10
-        ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask * 2)
+        ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask)
         : undefined;
     return {
       review,
       skill,
       course,
-      lesson: course && skill ? matchingCourseLesson(course.url, skill) : undefined,
+      lesson: course && skill ? lessonWithinBudget(course, skill, studyPerTask) : undefined,
     };
   });
   for (const week of [1, 2]) {

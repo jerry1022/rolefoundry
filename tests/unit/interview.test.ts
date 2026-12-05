@@ -277,6 +277,98 @@ describe("interview evidence and plan boundaries", () => {
     expect(create([generic, wrongHost]).plan.some((item) => item.lesson)).toBe(false);
   });
 
+  it("keeps a 15-minute lesson out of a 10-minute study slot and still recommends its course", () => {
+    const longLesson = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+      skills: ["rag"],
+      officialMinutes: 60,
+    });
+    const shortLesson = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+      skills: ["rag"],
+      officialMinutes: 52,
+    });
+    const feedback = {
+      reviews: ["project", "retrieval", "evaluation"].map((answerRef) => ({
+        ...review,
+        answerRef,
+      })),
+    };
+    const generate = (weeklyHours: number, courses: LearningCourse[]) =>
+      reportSchema.parse(
+        buildReport(
+          { ...session, weekly_hours: weeklyHours },
+          feedback,
+          courses,
+          "provider",
+          "model",
+          "2026-12-01",
+        ),
+      );
+    const onlyLongCourse = generate(1, [longLesson]);
+    const firstWeek = onlyLongCourse.plan.filter(({ week }) => week === 1);
+    const retrieval = firstWeek.find(({ answerRef }) => answerRef === "retrieval");
+    expect(firstWeek.reduce((total, item) => total + item.minutes, 0)).toBe(60);
+    expect(retrieval).toMatchObject({ minutes: 20, studyMinutes: 10, courseId: longLesson.id });
+    expect(retrieval?.lesson).toBeUndefined();
+
+    const fitting = generate(1, [longLesson, shortLesson]);
+    expect(fitting.plan.find(({ lesson }) => lesson)).toMatchObject({
+      courseId: shortLesson.id,
+      lesson: "reranking",
+      studyMinutes: 6,
+    });
+    const spacious = generate(2, [longLesson]);
+    expect(spacious.plan.find(({ lesson }) => lesson)).toMatchObject({
+      courseId: longLesson.id,
+      lesson: "advanced-rag-pipeline",
+      studyMinutes: 15,
+    });
+  });
+
+  it("opens older over-budget reports without rewriting the feedback or changing task positions", () => {
+    const course = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+      skills: ["rag"],
+    });
+    const report = buildReport(
+      session,
+      { reviews: [{ ...review, answerRef: "retrieval" }] },
+      [course],
+      "provider",
+      "model",
+      "2026-12-01",
+    );
+    const legacyTask = { ...report.plan[0], minutes: 20 };
+    const saved = {
+      ...session,
+      state: "completed",
+      report: { ...report, plan: [legacyTask, report.plan[1]] },
+      practice: {
+        "0": {
+          evidenceUrl: "https://portfolio.test.invalid/rag",
+          reviews: 0,
+          reviewedAt: null,
+          nextDue: null,
+        },
+      },
+    };
+    expect(reportSchema.safeParse(saved.report).success).toBe(false);
+    const restored = sessionSchema.parse(saved);
+    const { lesson: _lesson, ...planned } = legacyTask;
+    expect(restored.report).toEqual({
+      ...report,
+      plan: [{ ...planned, studyMinutes: 10 }, report.plan[1]],
+    });
+    expect(restored.practice).toEqual(saved.practice);
+    expect(
+      sessionSchema.safeParse({
+        ...saved,
+        report: { ...report, plan: [{ ...legacyTask, studyMinutes: 17 }] },
+      }).success,
+    ).toBe(false);
+  });
+
   it("recommends human approval practice after agent safety feedback", () => {
     const course = reviewedCourse({
       url: "https://www.deeplearning.ai/courses/event-driven-agentic-document-workflows",

@@ -68,36 +68,60 @@ export const recommendationSchema = z.object({
 });
 export const courseCoverageSchema = z.enum(["complete", "limited", "unavailable"]);
 export type CourseCoverage = z.infer<typeof courseCoverageSchema>;
-export const reportSchema = z.object({
+const interviewPlanTaskSchema = z.object({
+  week: z.number().int().min(1).max(2),
+  answerRef: z.string(),
+  practice: z.string(),
+  minutes: z.number().int().positive(),
+  courseId: z.uuid().nullable(),
+  studyMinutes: z.number().int().positive().optional(),
+  lesson: z.enum(Object.keys(courseLessons) as (keyof typeof courseLessons)[]).optional(),
+});
+const interviewReportFields = z.object({
   feedback: feedbackSchema,
   courses: z.array(recommendationSchema).max(3),
   courseCoverage: courseCoverageSchema.optional(),
-  plan: z
-    .array(
-      z
-        .object({
-          week: z.number().int().min(1).max(2),
-          answerRef: z.string(),
-          practice: z.string(),
-          minutes: z.number().int().positive(),
-          courseId: z.uuid().nullable(),
-          studyMinutes: z.number().int().positive().optional(),
-          lesson: z.enum(Object.keys(courseLessons) as (keyof typeof courseLessons)[]).optional(),
-        })
-        .refine(
-          (task) =>
-            (task.studyMinutes === undefined ||
-              (task.courseId !== null && task.studyMinutes <= Math.floor(task.minutes / 2))) &&
-            (!task.lesson ||
-              (task.week === 1 && task.studyMinutes === courseLessons[task.lesson].minutes)),
-        ),
-    )
-    .max(6),
+  plan: z.array(interviewPlanTaskSchema).max(6),
   provider: z.string(),
   model: z.string(),
   templateVersion: z.literal("interview-report-v1"),
   generatedAt: z.string(),
 });
+export const reportSchema = interviewReportFields.extend({
+  plan: z
+    .array(
+      interviewPlanTaskSchema.refine(
+        (task) =>
+          (task.studyMinutes === undefined ||
+            (task.courseId !== null && task.studyMinutes <= Math.floor(task.minutes / 2))) &&
+          (!task.lesson ||
+            (task.week === 1 && task.studyMinutes === courseLessons[task.lesson].minutes)),
+      ),
+    )
+    .max(6),
+});
+
+const savedReportSchema = interviewReportFields
+  .transform((report) => ({
+    ...report,
+    plan: report.plan.map((task) => {
+      const studyBudget = Math.floor(task.minutes / 2);
+      const { lesson, studyMinutes, ...rest } = task;
+      // Earlier reports could save a whole first-week lesson that exceeded its allotted study time.
+      if (
+        task.week === 1 &&
+        task.courseId &&
+        lesson &&
+        studyMinutes === courseLessons[lesson].minutes &&
+        studyBudget >= 10 &&
+        studyMinutes > studyBudget
+      )
+        return { ...rest, studyMinutes: studyBudget };
+      return task;
+    }),
+  }))
+  .pipe(reportSchema);
+
 export type InterviewReport = z.infer<typeof reportSchema>;
 export const practiceUpdateSchema = z
   .object({
@@ -160,7 +184,7 @@ export const sessionSchema = z.object({
   revision: z.number().int().positive(),
   state: z.enum(["active", "sealed", "generating", "completed"]),
   answers: answersSchema,
-  report: reportSchema.nullable(),
+  report: savedReportSchema.nullable(),
   error_code: z.string().nullable(),
   attempts: z.number().int(),
   retake_of: z.uuid().nullable(),
