@@ -3,6 +3,7 @@ import Link from "next/link";
 import { localizedJobText, type jobLevels, type PublishedJob } from "@/modules/jobs/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { latestSourceCheck } from "@/modules/jobs/source-checks";
+import { EmployerCheckStatus } from "./employer-check-status";
 
 /** Display labels for job levels; the English values remain the filter and API codes. */
 export const levelLabels = {
@@ -36,6 +37,9 @@ export function JobCard({
   const text = localizedJobText(job, locale);
   const { salary } = job;
   const lastCheck = latestSourceCheck(job.sources);
+  const missingEmployer = job.sources.find(
+    (source) => source.employerCheck?.status === "not-listed",
+  )?.employerCheck;
   // A named zone keeps the SSR date identical to the hydrated browser date.
   const dateFormat = new Intl.DateTimeFormat(locale, {
     year: "numeric",
@@ -115,6 +119,7 @@ export function JobCard({
           )}
         </p>
       )}
+      {missingEmployer && <EmployerCheckStatus check={missingEmployer} />}
       <small>
         {job.sources.length === 1
           ? t("{count} permitted source · Requirements distinguish mandatory from preferred.", {

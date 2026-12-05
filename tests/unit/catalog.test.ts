@@ -100,6 +100,8 @@ describe("catalog contracts and replaceable adapters", () => {
     const repo = {
       source: vi.fn(),
       sourceStatus: vi.fn(),
+      readEmployerPosting: vi.fn(),
+      setEmployerPosting: vi.fn(),
       create: vi.fn(),
       revise: vi.fn(),
       link: vi.fn(),
@@ -127,6 +129,8 @@ describe("catalog contracts and replaceable adapters", () => {
     const repo = {
       source: vi.fn(),
       sourceStatus: vi.fn(),
+      readEmployerPosting: vi.fn(),
+      setEmployerPosting: vi.fn(),
       create: vi.fn(),
       revise: vi.fn(),
       link: vi.fn(),

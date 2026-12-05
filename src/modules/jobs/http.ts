@@ -67,6 +67,12 @@ export async function catalogHttp(
     }
     if (resource === "admin") {
       const body = () => readJsonBody(request, z.unknown(), 65536);
+      if (action.length === 2 && action[0] === "employer-checks") {
+        if (request.method === "GET")
+          return send(await admin.readEmployerPosting(actor, action[1]));
+        if (request.method === "PATCH")
+          return send(await admin.setEmployerPosting(actor, action[1], await body()));
+      }
       if (action.join("/") === "sources" && request.method === "POST")
         return send(await admin.source(actor, await body()), 201);
       if (

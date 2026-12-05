@@ -28,4 +28,22 @@ export const publicRole = {
   "It may have expired or been removed. Browse current openings and verify their original sources.":
     "職缺可能已過期或下架，請瀏覽目前職缺並核對原始來源。",
   "Prepare for this role": "為此職缺準備申請",
+  "Employer posting check pending": "雇主職缺待查核",
+  "Posting found at the employer": "在雇主端找到這筆職缺",
+  "Posting was not found at the employer": "雇主端暫時找不到這筆職缺",
+  "Employer posting could not be checked": "暫時無法查核雇主職缺",
+  "Employer posting checks": "雇主端職缺查核",
+  "Link a verified employer posting to a published source. Its availability is checked separately from the source listing.":
+    "將已核對的雇主職缺連到公開來源，系統會另外查核雇主端的刊登狀態。",
+  "The employer posting check could not be loaded or saved.": "無法載入或儲存雇主職缺查核。",
+  "Employer posting check saved.": "已儲存雇主職缺查核。",
+  "Employer posting check removed.": "已移除雇主職缺查核。",
+  "Find jobs for employer checks": "搜尋要查核的職缺",
+  "Manage employer check for {source}": "管理 {source} 的雇主端查核",
+  "Employer posting URL": "雇主職缺網址",
+  "Save employer posting": "儲存雇主職缺網址",
+  "Refresh employer check": "重新載入查核結果",
+  "Remove employer check": "移除雇主端查核",
+  "Enter a public Greenhouse, Lever, or Ashby job link.":
+    "請輸入 Greenhouse、Lever 或 Ashby 的公開職缺網址。",
 };

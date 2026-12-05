@@ -10,6 +10,7 @@ import {
   publishedJobSchema,
 } from "../model";
 import { careerPathIds } from "../specializations";
+import { employerCheckAdminSchema, type EmployerPosting } from "../employer-posting";
 import type { CatalogRepository, BookmarkRepository, CatalogAdminRepository } from "../ports";
 const revision = z.number().int().nonnegative();
 async function rpc(client: SupabaseClient, name: string, input?: Record<string, unknown>) {
@@ -200,6 +201,18 @@ export class SupabaseCatalogAdminRepository implements CatalogAdminRepository {
   }
   async observe(id: string, event: Parameters<CatalogAdminRepository["observe"]>[1]) {
     await rpc(this.client, "catalog_observe_source", { p_id: id, p_event: event });
+  }
+  async readEmployerPosting(id: string) {
+    return employerCheckAdminSchema
+      .nullable()
+      .parse(await rpc(this.client, "catalog_employer_read", { p_id: id }));
+  }
+  async setEmployerPosting(id: string, jobId: string, posting: EmployerPosting | null) {
+    return employerCheckAdminSchema
+      .nullable()
+      .parse(
+        await rpc(this.client, "catalog_employer_set", { p_id: id, p_job: jobId, p_data: posting }),
+      );
   }
   async translate(id: string, input: Parameters<CatalogAdminRepository["translate"]>[1]) {
     const { versionId, locale, ...text } = input;

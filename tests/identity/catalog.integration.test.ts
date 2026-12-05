@@ -127,6 +127,105 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("checks an employer posting independently of its public source and recent-validation filter", async () => {
+    const title = "Employer posting verification case";
+    const job = await published({ title }, await source(publicationFields, false));
+    const original: PublishedJob = (await (await find(job.id)).json()).data;
+    const { id: sourceLink, url: sourceUrl } = original.sources[0];
+    const path = `admin/catalog/employer-checks/${sourceLink}`;
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now(), freshness='current' where id=$1",
+      [sourceLink],
+    );
+
+    const recent = async () => {
+      const result = await search({ q: `${prefix} ${title}`, freshness: "recent-validation" });
+      expect(result.status).toBe(200);
+      return ((await result.json()).data as PublishedJob[]).map(({ id }) => id);
+    };
+    expect(await recent()).toContain(job.id);
+    expect((await stack.request(path, owner)).status).toBe(403);
+    expect(
+      (
+        await stack.request(path, admin, "PATCH", {
+          jobId: job.id,
+          url: "https://example.invalid/posting/1234",
+        })
+      ).status,
+    ).toBe(400);
+
+    const configure = (posting: string | null) =>
+      stack.request(path, admin, "PATCH", {
+        jobId: job.id,
+        url: posting && `https://job-boards.greenhouse.io/example/jobs/${posting}`,
+      });
+    const configured = await configure("1234");
+    expect(configured.status).toBe(200);
+    expect((await configured.json()).data).toMatchObject({ status: "pending", checkedAt: null });
+    const registered = await stack.request(path, admin);
+    expect(registered.status).toBe(200);
+    expect((await registered.json()).data).toMatchObject({
+      posting: { provider: "greenhouse", board: "example", postingId: "1234" },
+      status: "pending",
+    });
+    expect(await recent()).not.toContain(job.id);
+
+    const claimed = await stack.privileged.rpc("catalog_employer_claim");
+    expect(claimed.error).toBeNull();
+    expect(claimed.data.id).toBe(sourceLink);
+    expect((await configure("1235")).status).toBe(200);
+    const settle = (claim: { id: string; token: string }, status: string) =>
+      stack.privileged.rpc("catalog_employer_settle", {
+        p_id: claim.id,
+        p_token: claim.token,
+        p_status: status,
+      });
+    expect((await settle(claimed.data, "listed")).data).toBe(false);
+    const active = await stack.privileged.rpc("catalog_employer_claim");
+    expect(active.error).toBeNull();
+    expect(active.data.posting.postingId).toBe("1235");
+    expect((await settle(active.data, "not-listed")).data).toBe(true);
+
+    const result = await find(job.id);
+    expect(result.status).toBe(200);
+    const updated = (await result.json()).data as PublishedJob;
+    expect(updated.sources[0]).toMatchObject({
+      url: sourceUrl,
+      freshness: "current",
+      employerCheck: { status: "not-listed", checkedAt: expect.any(String) },
+    });
+    expect(Object.keys(updated.sources[0].employerCheck!)).toEqual(
+      expect.arrayContaining(["status", "checkedAt"]),
+    );
+    expect(Object.keys(updated.sources[0].employerCheck!)).toHaveLength(2);
+    expect(await recent()).not.toContain(job.id);
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${stack.origin}/roles/${job.id}/`);
+      await webExpect(
+        page.getByText("Posting was not found at the employer").first(),
+      ).toBeVisible();
+      await webExpect(page.locator(`a[href="${sourceUrl}"]`).first()).toBeVisible();
+    } finally {
+      await browser.close();
+    }
+
+    await stack.sql.query(
+      "update public.job_employer_checks set next_check_at=now() where source_link_id=$1",
+      [sourceLink],
+    );
+    const recheck = await stack.privileged.rpc("catalog_employer_claim");
+    expect(recheck.error).toBeNull();
+    expect((await settle(recheck.data, "listed")).data).toBe(true);
+    expect(await recent()).toContain(job.id);
+    expect((await configure(null)).status).toBe(200);
+    expect(
+      ((await (await find(job.id)).json()).data as PublishedJob).sources[0].employerCheck,
+    ).toBeUndefined();
+  });
+
   it("shows actual source validation dates in public cards while retaining failed-check warnings", async () => {
     const job = await published({}, await source(publicationFields, false));
     const browser = await chromium.launch();
