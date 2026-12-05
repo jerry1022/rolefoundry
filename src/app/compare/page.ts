@@ -14,7 +14,8 @@ export default async function ComparePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
-  const ids = comparisonIds((await searchParams).jobs);
+  const { jobs, study } = await searchParams;
+  const ids = comparisonIds(jobs);
   if (!ids) return createElement(RoleComparison, { entries: null });
   const catalog = publicCatalogContext();
   const entries: ComparisonEntry[] = await Promise.all(
@@ -35,5 +36,5 @@ export default async function ComparePage({
       }
     }),
   );
-  return createElement(RoleComparison, { entries });
+  return createElement(RoleComparison, { entries, openStudy: study === "1" });
 }

@@ -31,11 +31,12 @@ export const catalog = {
   "Not stated by the source": "來源未提供",
   "Role comparison selection": "職缺比較選擇",
   "Choose two or three published roles": "選擇兩到三份已刊登職缺",
-  "Compare source facts before choosing where to spend your preparation time.":
-    "先比較來源條件，再決定把準備時間投入哪份申請。",
+  "Select two or three roles to find skills they share and courses to practice them.":
+    "選擇兩到三份職缺，找出共同技能與適合的練習課程。",
   "{n} of 3 roles selected": "已選擇 {n} 份，最多 3 份",
   "Remove {title} from comparison": "從比較中移除 {title}",
   "Compare selected roles": "比較已選職缺",
+  "Find courses for selected roles": "為已選職缺找課程",
   "Compare {title}": "比較 {title}",
   "Add to comparison": "加入比較",
   "Compare before you apply.": "比較之後，再決定投遞。",

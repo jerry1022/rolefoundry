@@ -296,6 +296,7 @@ afterAll(async () => {
     "delete from public.job_requirements where job_version_id in(select id from public.job_versions where job_id=any($1::uuid[]))",
     [jobIds],
   );
+  await stack.sql.query("delete from public.bookmarks where job_id=any($1::uuid[])", [jobIds]);
   await stack.sql.query("delete from public.job_versions where job_id=any($1::uuid[])", [jobIds]);
   await stack.sql.query("delete from public.job_sources where job_id=any($1::uuid[])", [jobIds]);
   await stack.sql.query("delete from public.jobs where id=any($1::uuid[])", [jobIds]);
@@ -2527,6 +2528,38 @@ it("prioritizes courses for skills shared by compared roles without a private se
       "I checked three passages and recorded the two that supported the claim.",
     );
     expect(requests.every(({ method }) => method === "GET")).toBe(true);
+
+    const learner = await stack.member();
+    for (const id of [first, second, third]) {
+      expect((await stack.request(`bookmarks/${id}`, learner, "PUT", {})).status).toBe(200);
+    }
+    await context.addCookies(
+      learner.cookie.split("; ").map((cookie) => {
+        const split = cookie.indexOf("=");
+        return { name: cookie.slice(0, split), value: cookie.slice(split + 1), url: stack.origin };
+      }),
+    );
+    await page.goto(`${stack.origin}/jobs/`);
+    await page.getByRole("button", { name: "My saved roles" }).click();
+    const saved = page.locator(".catalog-results article");
+    await webExpect(saved).toHaveCount(3);
+    const compare = saved.getByRole("checkbox", { name: /^Compare / });
+    await compare.nth(0).check();
+    await compare.nth(1).check();
+    const study = page.getByRole("link", { name: "Find courses for selected roles" });
+    const target = new URL((await study.getAttribute("href"))!, stack.origin);
+    const selected = target.searchParams.get("jobs")!.split(",");
+    expect(selected).toHaveLength(2);
+    expect(selected.every((id) => [first, second, third].includes(id))).toBe(true);
+    await compare.nth(0).uncheck();
+    await webExpect(study).toHaveCount(0);
+    await compare.nth(0).check();
+    await study.click();
+    await webExpect(page).toHaveURL(/&study=1#shared-role-study$/);
+    await webExpect(section).toHaveJSProperty("open", true);
+    await webExpect(
+      section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
+    ).toHaveAttribute("href", matching.draft.url);
   } finally {
     await browser.close();
   }

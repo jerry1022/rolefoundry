@@ -14,7 +14,13 @@ import {
   type ComparisonJob,
 } from "@/modules/jobs/comparison";
 import "./role-comparison.css";
-export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null }) {
+export function RoleComparison({
+  entries,
+  openStudy = false,
+}: {
+  entries: ComparisonEntry[] | null;
+  openStudy?: boolean;
+}) {
   const { t, fmt, locale } = useI18n();
   const learning = useMemo(() => (entries ? sharedRequiredSkills(entries) : null), [entries]);
   const [share, setShare] = useState<{ path: string; fallbackUrl: string | null } | null>(null);
@@ -158,9 +164,10 @@ export function RoleComparison({ entries }: { entries: ComparisonEntry[] | null 
       )}
       {entries && learning && (
         <ComparisonLearning
-          key={entries
+          key={`${openStudy}:${entries
             .map((entry) => (entry.state === "available" ? entry.job.versionId : entry.id))
-            .join(",")}
+            .join(",")}`}
+          initiallyOpen={openStudy}
           {...learning}
         />
       )}
