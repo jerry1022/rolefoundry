@@ -87,4 +87,12 @@ export const publicRole = {
     "勤務地、勤務形態、職位レベルが元の検索条件と異なる場合があります。",
   "Search with this change": "条件を変更して検索",
   "Browse verified roles": "確認済み求人を見る",
+  "Courses for required skills": "必須スキルに対応するコース",
+  "Explore reviewed DeepLearning.AI courses for selected requirements. Use the exercises to build examples for an interview.":
+    "求人要件に対応するレビュー済みのDeepLearning.AIコースを探し、練習を通して面接で説明できる実例を作れます。",
+  "Checking courses for this role\u2026": "求人に合うコースを確認中…",
+  "Course suggestions could not be checked for this skill.":
+    "このスキルに対応するおすすめコースを確認できませんでした。",
+  "No reviewed DeepLearning.AI course was found in this preview.":
+    "このプレビューでは条件に合うレビュー済みのDeepLearning.AIコースが見つかりませんでした。",
 };

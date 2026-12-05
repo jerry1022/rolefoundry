@@ -1,4 +1,5 @@
 "use client";
+import { RoleLearning } from "./role-learning";
 import { SearchRecovery } from "./search-recovery";
 import { ReportSource } from "./report-source";
 import type { SourceReportClient } from "@/modules/jobs/source-reports";
@@ -191,6 +192,7 @@ export function PublicRolePage({
               ))}
             </ul>
           </section>
+          {hasPublicSource && <RoleLearning job={job} />}
           <section className="panel">
             <h2>{t("Requirements")}</h2>
             {job.requirements.map((r, i) => (

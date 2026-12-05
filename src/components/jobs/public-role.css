@@ -56,3 +56,28 @@
   align-items: center;
   min-height: 44px;
 }
+
+.public-role-learning > summary {
+  cursor: pointer;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.public-role-learning[open] > p,
+.role-learning-topic {
+  margin-top: 1rem;
+}
+.role-learning-topic {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.role-learning-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.role-learning-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
