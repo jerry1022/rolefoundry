@@ -7,6 +7,66 @@ export type RoleSkillTopic = {
   requirementIndex: number;
 };
 
+const requirementCourseTopics = [
+  {
+    key: "pytorch",
+    pattern: /\bpytorch\b/i,
+    query: "PyTorch for Deep Learning",
+    path: "/specializations/pytorch-for-deep-learning-professional-certificate",
+  },
+  {
+    key: "vllm",
+    pattern: /\bvllm\b/i,
+    query: "vLLM",
+    path: "/courses/fast-and-efficient-llm-inference-with-vllm",
+  },
+  {
+    key: "multimodal-pipelines",
+    pattern: /\bmultimodal data pipelines?\b/i,
+    query: "Building Multimodal Data Pipelines",
+    path: "/courses/building-multimodal-data-pipelines",
+  },
+  {
+    key: "data-engineering",
+    pattern: /\b(?:data engineering|data pipelines?|etl|elt)\b/i,
+    query: "Data Engineering",
+    path: "/specializations/data-engineering",
+  },
+  {
+    key: "nemo-agents",
+    pattern: /\b(?:nemo agent toolkit|agent observability|agent reliability)\b/i,
+    query: "NeMo Agent Toolkit",
+    path: "/courses/nvidia-nat-making-agents-reliable",
+  },
+] as const;
+type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
+type RoleRequirement = PublishedJob["requirements"][number];
+
+function matchesRequirement(requirement: RoleRequirement, topic: RequirementCourseTopic) {
+  if (requirement.priority !== "mandatory") return false;
+  const text = requirement.text.normalize("NFKC");
+  return topic.pattern.test(
+    topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
+  );
+}
+
+export function requirementCourseMatches(requirements: PublishedJob["requirements"]) {
+  const matches: { topic: RequirementCourseTopic; requirementIndex: number }[] = [];
+  for (const [requirementIndex, requirement] of requirements.entries()) {
+    if (requirement.priority !== "mandatory") continue;
+    for (const topic of requirementCourseTopics) {
+      if (
+        !matchesRequirement(requirement, topic) ||
+        matches.some((entry) => entry.topic.key === topic.key)
+      )
+        continue;
+      matches.push({ topic, requirementIndex });
+      if (matches.length === 3) return matches;
+    }
+  }
+  return matches;
+}
+
 export function roleSkillTopics(requirements: PublishedJob["requirements"]): RoleSkillTopic[] {
   const topics = new Map<string, RoleSkillTopic>();
   for (const [requirementIndex, requirement] of requirements.entries()) {
@@ -35,6 +95,44 @@ export function isReviewedDeepLearningCourse(course: LearningCourse) {
     !url.password &&
     !url.port &&
     officialCourseHosts.has(url.hostname)
+  );
+}
+
+export function courseMatchesRequirement(
+  course: LearningCourse,
+  requirement: RoleRequirement,
+  key: string,
+) {
+  const topic = requirementCourseTopics.find((entry) => entry.key === key);
+  return !!topic && matchesRequirement(requirement, topic) && matchesTopicCourse(course, topic);
+}
+
+function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopic) {
+  if (!isReviewedDeepLearningCourse(course)) return false;
+  const url = new URL(course.url);
+  return (
+    url.hostname === "www.deeplearning.ai" &&
+    !url.search &&
+    !url.hash &&
+    url.pathname.replace(/\/$/, "") === topic.path
+  );
+}
+
+export async function loadRequirementCourses(
+  catalog: Pick<CourseCatalog, "list">,
+  matches: ReturnType<typeof requirementCourseMatches>,
+  signal: AbortSignal,
+) {
+  return Promise.all(
+    matches.map(async ({ topic, requirementIndex }) => {
+      try {
+        const page = await catalog.list({ q: topic.query }, signal);
+        const course = page.data.find((entry) => matchesTopicCourse(entry, topic));
+        return { key: topic.key, requirementIndex, course };
+      } catch {
+        return { key: topic.key, requirementIndex, course: undefined };
+      }
+    }),
   );
 }
 

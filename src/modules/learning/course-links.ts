@@ -12,11 +12,16 @@ export function courseFiltersFromSearch(search: string): CourseQuery | null {
   return result.success ? result.data : null;
 }
 
-export function coursePracticeHref(href: string, course: LearningCourse, skill: string) {
+export function coursePracticeHref(
+  href: string,
+  course: LearningCourse,
+  match: string | { topic: string },
+) {
   const [path, query] = href.split("?", 2);
   const params = new URLSearchParams(query);
   params.set("course", course.id);
   params.set("courseVersion", course.versionId);
-  params.set("skill", skill);
+  if (typeof match === "string") params.set("skill", match);
+  else params.set("topic", match.topic);
   return `${path}?${params}`;
 }
