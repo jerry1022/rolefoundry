@@ -19,6 +19,17 @@ export const learning = {
     "タスクの成否、応答時間、ツールの失敗、変更前後の実行ログ1組、再現手順を短いレポートにまとめます。",
   "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
     "どの失敗を最初に修正しましたか。変更が有効で、以前できていた処理も引き続き成功することを示す根拠は何ですか。",
+  "Build a Data Analyst SQL report": "データアナリスト向けの SQL レポートを作る",
+  "Course 4, Module 4 · Preprocessing, validation, and joins with SQL":
+    "第4コース、第4章 · SQL による前処理、検証、結合",
+  "NYC Taxi and Limousine Commission trip records and zone lookup":
+    "ニューヨーク市タクシー・リムジン委員会の乗車記録とゾーン対応表",
+  "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.":
+    "イエローキャブの公開データを1か月分使います。乗車ゾーン ID を対応表と結合し、行政区と時間帯別に乗車件数を比較して、対応表にない ID と不明と記載されたゾーンの両方を確認しましょう。",
+  "Save the SQL query and one chart. In a one-page brief, name the source month, document the join check, recommend one shift to investigate and explain one limitation.":
+    "SQL クエリとグラフ1枚を保存します。1ページの概要に対象月、結合の検証、詳しく調べるべきシフト1つと分析上の制約1つを記載します。",
+  "How did you check that the join did not inflate trip counts, and what would you verify before acting on your recommendation?":
+    "結合によって乗車件数が水増しされていないことをどう確認しましたか。提案を実行する前に何を検証しますか。",
   "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
     "スキルを選んでレビュー済みのコースを探し、面接で説明できる実例を作りましょう。",
   "LLM application engineering": "LLM アプリケーション開発",

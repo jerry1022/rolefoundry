@@ -20,6 +20,17 @@ export const learning = {
     "保留一份簡短報告，記錄任務成功情況、延遲、工具失敗、一組修改前後的執行紀錄，以及重現測試的方式。",
   "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
     "你優先修正了哪個失敗案例？哪些證據顯示修正有效，而且原本正常的功能依然正常？",
+  "Build a Data Analyst SQL report": "製作資料分析師的 SQL 作品",
+  "Course 4, Module 4 · Preprocessing, validation, and joins with SQL":
+    "第 4 門課，第 4 單元 · SQL 前處理、驗證與資料表連接",
+  "NYC Taxi and Limousine Commission trip records and zone lookup":
+    "紐約市計程車暨禮車委員會的行程資料與區域對照表",
+  "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.":
+    "選用一個月的公開黃色計程車行程。用上車區域 ID 連接區域對照表，依行政區和小時比較行程數，並檢查無法對應的 ID 與標示為未知的區域。",
+  "Save the SQL query and one chart. In a one-page brief, name the source month, document the join check, recommend one shift to investigate and explain one limitation.":
+    "保留 SQL 查詢和一張圖表。用一頁摘要標明資料月份、記錄連接驗證、建議一個值得進一步研究的班次，並說明一項限制。",
+  "How did you check that the join did not inflate trip counts, and what would you verify before acting on your recommendation?":
+    "你如何確認資料表連接沒有高估行程數？採納你的建議之前，還需要驗證什麼？",
   "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
     "選擇一項技能，瀏覽已審閱的課程，做出一個面試時可以分享的作品。",
   "LLM application engineering": "LLM 應用工程",

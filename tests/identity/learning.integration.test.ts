@@ -1994,6 +1994,68 @@ it("opens a reviewed course exercise directly from the public course catalog", a
   }
 });
 
+it("connects a published SQL analytics requirement to a dataset-backed work sample", async () => {
+  const requirement = "Build weekly reporting with SQL joins and verify counts.";
+  const role = await job([], false, requirement, "mandatory", "Tokyo");
+  const resource = await course({
+    sourceId: await source(false),
+    title: "Data Analytics",
+    url: "https://www.deeplearning.ai/specializations/data-analytics/",
+    skills: ["sql", "python"],
+  });
+  const dataset = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page";
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/courses/`);
+    await page.getByRole("button", { name: "Build a Data Analyst SQL report" }).click();
+    const catalogLink = page.locator(".learning-card").getByRole("link", {
+      name: "Build an interview work sample · Data Analytics",
+    });
+    await webExpect(catalogLink).toHaveAttribute(
+      "href",
+      new RegExp(`course=${resource.id}&.*workSample=1$`),
+    );
+    await catalogLink.click();
+    const guide = page.locator(".warmup-course-exercise");
+    await webExpect(guide).toContainText("Course 4, Module 4");
+    const sourceLink = guide.getByRole("link", { name: /NYC Taxi and Limousine Commission/ });
+    await webExpect(sourceLink).toHaveAttribute("href", dataset);
+    await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
+
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const preview = page.locator("details.public-role-learning");
+    await preview.getByText("Courses for required skills", { exact: true }).click();
+    await preview.getByRole("link", { name: /^Build an interview work sample/ }).click();
+    expect(new URL(page.url()).searchParams.get("topic")).toBe("sql-analytics");
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(page.getByRole("heading", { name: "Rehearse your work sample" })).toBeVisible();
+    await webExpect(page.getByLabel("Choose a practice question")).toHaveCount(0);
+    await webExpect(guide.getByRole("link", { name: /^Find roles requiring SQL/ })).toHaveAttribute(
+      "href",
+      "/jobs/?requiredSkill=sql&location=Tokyo",
+    );
+    await webExpect(guide).toContainText(
+      "How did you check that the join did not inflate trip counts",
+    );
+    await page
+      .getByLabel("Outcome and supporting evidence")
+      .fill("I measured the unmatched pickup zones.");
+    const downloaded = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const notes = await readFile(await (await downloaded).path(), "utf8");
+    expect(notes).toContain(dataset);
+    expect(notes).toContain(requirement);
+    expect(notes).toContain("I measured the unmatched pickup zones.");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(
+      guide.getByRole("heading", { name: "データアナリスト向けの SQL レポートを作る" }),
+    ).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
   const realSource = await source(false);
   const role = await job(["rag"], false, undefined, undefined, "Tokyo");

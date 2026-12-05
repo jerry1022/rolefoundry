@@ -1,6 +1,7 @@
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
+import { dataAnalyticsCourse } from "./course-lessons";
 
 export type RoleSkillTopic = {
   skill: string;
@@ -98,6 +99,13 @@ const requirementCourseTopics = [
     query: "Advanced Retrieval for AI with Chroma",
     path: "/courses/advanced-retrieval-for-ai",
     lessonSkill: "rag",
+  },
+  {
+    key: "sql-analytics",
+    pattern:
+      /(?:\bSQL\s+(?:joins?|aggregation|reporting|validation|for (?:analytics|reporting))\b|\b(?:report(?:s|ing)?|analyt(?:ics|ical)|metrics?)\s+(?:with|using|in) SQL\b|SQL\s*(?:查詢|報表|聚合|結合|集計|分析|クエリ))/i,
+    query: dataAnalyticsCourse.title,
+    path: dataAnalyticsCourse.path,
   },
 ] as const;
 type RequirementCourseTopic = (typeof requirementCourseTopics)[number];

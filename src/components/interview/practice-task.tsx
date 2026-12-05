@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
 import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learning/course-links";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
-import { courseWorkSamples } from "@/modules/learning/course-work-samples";
+import { matchingCourseWorkSample } from "@/modules/learning/course-work-samples";
 import {
   practiceUpdateSchema,
   type InterviewReport,
@@ -44,6 +44,9 @@ export function InterviewPracticeTask({
       ? item.lesson
       : undefined;
   const lesson = lessonId ? courseLessons[lessonId] : undefined;
+  const workSample =
+    course &&
+    matchingCourseWorkSample(course.url, [course.skill, ...(lesson ? [lesson.skill] : [])]);
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
@@ -115,7 +118,7 @@ export function InterviewPracticeTask({
               <span className="sr-only"> · {t("Opens in a new tab")}</span>
             </Link>
           )}
-          {course && lessonId && Object.hasOwn(courseWorkSamples, lessonId) && (
+          {course && workSample && (
             <Link
               className="button secondary"
               href={courseWorkSampleHref(publicCoursePracticeHref(course))}
