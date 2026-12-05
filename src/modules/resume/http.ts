@@ -63,7 +63,7 @@ export async function resumeHttp(
     )
       throw new ApplicationError("RF_INVALID_INPUT", 400, "The query is invalid.");
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(30000)]),
-      { actor, config, service } = await resumeContext(signal);
+      { actor, config, service, portfolioEvidence } = await resumeContext(signal);
     requireSameOrigin(request, config.appOrigin);
     const body = () => readJsonBody(request, z.unknown(), 400000),
       key = () => request.headers.get("idempotency-key");
@@ -78,6 +78,17 @@ export async function resumeHttp(
         return send(await service.paste(actor, await body(), key()), 202);
       if (action.length === 1 && request.method === "GET")
         return send(await service.find(actor, action[0]));
+      if (action.length === 3 && action[1] === "portfolio" && request.method === "GET") {
+        await service.find(actor, action[0]);
+        const [reference] = await portfolioEvidence(action[2]);
+        if (reference?.source !== "portfolio-reference")
+          throw new ApplicationError(
+            "RF_NOT_FOUND",
+            404,
+            "The portfolio reference is unavailable.",
+          );
+        return send({ label: reference.label, context: reference.context });
+      }
       if (action.length === 1 && request.method === "DELETE")
         return send(await service.remove(actor, action[0], await body()));
       if (action.length === 2 && action[1] === "source" && request.method === "PUT")

@@ -979,6 +979,80 @@ async function twoPagePdf() {
   document.end();
   return done;
 }
+it("carries an owner-authored portfolio project through an editable private resume draft", async () => {
+  const learner = await stack.member();
+  const label = "Document search evaluation project";
+  const context = "Traced 12 of 15 responses to a source. Tables remained a limitation.";
+  const reference = await stack.request("evidence", learner, "POST", {
+    expectedRevision: 0,
+    evidence: {
+      source: "portfolio-reference",
+      label,
+      context,
+      url: "https://example.org/private-project",
+      skills: ["rag"],
+      observedAt: new Date().toISOString(),
+    },
+  });
+  expect(reference.status).toBe(201);
+  const evidence = (await reference.json()).data.evidence;
+  const resume = await paste("Authored first statement.", learner);
+  const foreignResume = await paste("An independent resume source.", other);
+  await worker();
+  const resource = `resumes/${resume.documentId}/portfolio/${evidence.id}`;
+  expect((await stack.request(resource)).status).toBe(401);
+  expect((await stack.request(resource, other)).status).toBe(404);
+  expect(
+    (await stack.request(`resumes/${foreignResume.documentId}/portfolio/${evidence.id}`, other))
+      .status,
+  ).toBe(404);
+  const browser = await chromium.launch();
+  try {
+    const session = await browserContext(browser, learner);
+    const page = await session.newPage();
+    await page.goto(`${stack.origin}/skills/`);
+    const link = page.getByRole("link", { name: "Use in a resume draft", exact: true });
+    await webExpect(link).toHaveAttribute("href", `/resume/?portfolio=${evidence.id}`);
+    await link.click();
+    await webExpect(page.getByText(/Open a private resume from your history/)).toBeVisible();
+    await page.getByRole("button", { name: "Open private source", exact: true }).click();
+    const action = page.getByRole("button", {
+      name: "Add portfolio project to draft",
+      exact: true,
+    });
+    await action.click();
+    await webExpect(action).toBeDisabled();
+    const statement = page.getByLabel("Statement 2", { exact: true });
+    await webExpect(statement).toHaveValue(`${label}\n${context}`);
+    await webExpect(page.getByLabel("Statement type 2", { exact: true })).toHaveValue("project");
+    await webExpect(page.getByLabel("Completion state 2", { exact: true })).toHaveValue(
+      "unspecified",
+    );
+    expect((await get(resume.documentId, learner)).currentVersion).toBeNull();
+    const revised = label + "\n" + context + " Used a reproducible test set.";
+    await statement.fill(revised);
+    await page
+      .getByRole("button", { name: "Confirm facts and linked claims", exact: true })
+      .click();
+    await webExpect(
+      page.getByRole("heading", { name: "Targeted review and fixed exports" }),
+    ).toBeVisible();
+    const saved = await get(resume.documentId, learner);
+    expect(saved.currentVersion?.content.facts[1]).toMatchObject({
+      text: revised,
+      kind: "project",
+      skillIds: [],
+      sourceBlockId: null,
+    });
+    expect(saved.confirmedClaimCount).toBe(0);
+    expect((await (await stack.request(resource, learner)).json()).data).toEqual({
+      label,
+      context,
+    });
+  } finally {
+    await browser.close();
+  }
+});
 it("runs the actual mobile upload, confirmation, partial acceptance, fixed download and source-link journey", async () => {
   const browser = await chromium.launch({ headless: true }),
     context = await browserContext(browser, owner),

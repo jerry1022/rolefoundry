@@ -4,6 +4,7 @@ import type { ResumeClient } from "../ports";
 import {
   resumeListSchema,
   resumeDocumentSchema,
+  resumePortfolioSchema,
   resumeVersionSchema,
   resumeUploadSchema,
   resumeDocumentTaskSchema,
@@ -56,6 +57,11 @@ export function createResumeClient(fetcher: typeof fetch = fetch): ResumeClient 
     },
     async find(id) {
       return resumeDocumentSchema.parse((await request(`resumes/${id}`)).data);
+    },
+    async portfolio(id, evidenceId) {
+      return resumePortfolioSchema.parse(
+        (await request(`resumes/${id}/portfolio/${evidenceId}`)).data,
+      );
     },
     async version(id) {
       return resumeVersionSchema.parse((await request(`resume-versions/${id}`)).data);

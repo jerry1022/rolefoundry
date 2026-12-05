@@ -2,6 +2,7 @@ import "server-only";
 import { IdentityWorkerGuard } from "../identity/service";
 import { createClient } from "@supabase/supabase-js";
 import { identityContext } from "../identity/server";
+import { profileService } from "../profile/server";
 import { ResumeService } from "./service";
 import { SupabaseResumeRepository } from "./adapters/repository";
 import { SupabaseResumeStorage, Sha256ResumeDigest } from "./adapters/storage";
@@ -25,6 +26,7 @@ export async function resumeContext(signal?: AbortSignal) {
   return {
     actor,
     config: identity.config,
+    portfolioEvidence: (id: string) => profileService(identity).history(actor, id),
     service: new ResumeService(
       new SupabaseResumeRepository(identity.client, privileged, actor.userId),
       new SupabaseResumeStorage(privileged),

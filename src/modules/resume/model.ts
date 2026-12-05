@@ -97,6 +97,11 @@ export const resumeFactSchema = z
   .strict()
   .refine((value) => new Set(value.skillIds).size === value.skillIds.length);
 export type ResumeFact = z.infer<typeof resumeFactSchema>;
+export const resumePortfolioSchema = z.object({
+  label: plainText(160),
+  context: z.string().max(2000),
+});
+export type ResumePortfolio = z.infer<typeof resumePortfolioSchema>;
 export const resumeSectionSchema = z
   .object({
     id: uuid,
