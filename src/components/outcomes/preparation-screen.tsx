@@ -90,6 +90,7 @@ type Props = {
 export function PreparationScreen({ catalog, packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
   const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
+    [draftRoleId, setDraftRoleId] = useState<string | null>(null),
     [trackedRole, setTrackedRole] = useState<TrackedPreparation | null>(null),
     [hiddenExternalId, setHiddenExternalId] = useState<string | null>(null),
     [roleNotice, setRoleNotice] = useState("");
@@ -167,6 +168,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     savedInput.current = null;
     previewBaseline.current = { letter: "", checked: [] };
     transferEpoch.current++;
+    setDraftRoleId(null);
     setTrackedRole(null);
     setHiddenExternalId(null);
     setRoleNotice("");
@@ -268,6 +270,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       return;
     }
     resetForTarget(next);
+    if (linkedRole.job.sources.some((source) => !source.isDemo)) setDraftRoleId(linkedRole.job.id);
     setLinkedRole(null);
     setRoleNotice(
       msg(
@@ -314,6 +317,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setTransferNotice("");
     savedInput.current = null;
     previewBaseline.current = { letter: "", checked: [] };
+    setDraftRoleId(null);
     setInput(next);
     setVersion(null);
     setRecord(null);
@@ -371,6 +375,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   }
   function select(value: ApplicationPacket) {
     if (!dictionary) return;
+    setDraftRoleId(null);
     setInput(value.input);
     setVersion(value.resume);
     setRecord(value);
@@ -396,6 +401,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   function updateTarget(value: Partial<PacketInput>) {
     selected.current = null;
     previewBaseline.current = { letter: "", checked: [] };
+    if (value.title !== undefined || value.company !== undefined) setDraftRoleId(null);
     setInput((current) => ({ ...current, ...value }));
     setPlan(null);
     setLetter("");
@@ -457,6 +463,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     autoOpened.current = true;
     selected.current = null;
     keys.current.clear();
+    setDraftRoleId(null);
     setInput(next);
     setVersion(null);
     setRecord(null);
@@ -709,6 +716,22 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       <div className="preparation-columns">
         <section className="panel preparation-input">
           <h2>{t("Target role")}</h2>
+          {draftRoleId &&
+            !trackedApplication &&
+            process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <p>
+                <Link
+                  className="text-link"
+                  href={`/applications/?job=${draftRoleId}`}
+                  prefetch={false}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("Open in application tracker")}
+                  <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                </Link>
+              </p>
+            )}
           <label>
             {t("Role title")}
             <input

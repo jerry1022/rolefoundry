@@ -220,6 +220,18 @@ it("takes a public role into an explicit guest preparation draft without writes"
     expect(description).toContain("Original source: https://jobs.test.invalid/authored");
     expect(description).toContain(`RoleFoundry reference: /roles/${role}/ (version 1)`);
     expect(description).toContain("Work authorization: Not supplied by the source");
+    const openTracker = page.getByRole("link", { name: /^Open in application tracker/ });
+    await webExpect(openTracker).toHaveAttribute("href", `/applications/?job=${role}`);
+    await webExpect(openTracker).toHaveAttribute("rel", "noopener noreferrer");
+    const opening = page.waitForEvent("popup");
+    await openTracker.click();
+    const tracker = await opening;
+    await webExpect(tracker).toHaveURL(`${stack.origin}/applications/?job=${role}`);
+    await webExpect(
+      tracker.getByRole("link", { name: "Account and sign in", exact: true }),
+    ).toHaveAttribute("href", `/account/?returnTrackingRole=${role}`);
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
+    await tracker.close();
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     await webExpect(
       page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
@@ -234,6 +246,9 @@ it("takes a public role into an explicit guest preparation draft without writes"
       );
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await page.getByLabel("Company", { exact: true }).fill("A different employer");
+    await webExpect(openTracker).toHaveCount(0);
     expect(writes).toEqual([]);
   } finally {
     await context.close();
