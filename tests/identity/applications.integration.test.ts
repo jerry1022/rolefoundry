@@ -9,6 +9,7 @@ import {
   applicationSchema,
   applicationPageSchema,
   eventPageSchema,
+  trackedShortlistSchema,
   type Application,
 } from "../../src/modules/applications/model";
 const id = () => crypto.randomUUID(),
@@ -730,6 +731,80 @@ it("finds tracked roles by company, title and stage without replacing the active
     await webExpect(notes).toHaveValue("Keep this private draft while searching");
   } finally {
     await browser.close();
+  }
+});
+
+it("tracks a shortlist idempotently and reports unavailable roles without losing successful records", async () => {
+  const first = await createJob("shortlist-first");
+  const second = await createJob("shortlist-second");
+  const missing = id();
+  const path = "applications/shortlist";
+  const input = { jobIds: [first, missing, second] };
+  const key = { "Idempotency-Key": id() };
+  expect((await stack.request(path, undefined, "POST", input, key)).status).toBe(401);
+  expect((await stack.request(path, owner, "POST", { jobIds: [first, first] }, key)).status).toBe(
+    400,
+  );
+  const tracked = async (requestKey: Record<string, string>) => {
+    const response = await stack.request(path, owner, "POST", input, requestKey);
+    expect(response.status).toBe(200);
+    return trackedShortlistSchema.parse((await response.json()).data);
+  };
+  const results = await tracked(key);
+  expect(results.map(({ jobId, state }) => ({ jobId, state }))).toEqual([
+    { jobId: first, state: "tracked" },
+    { jobId: missing, state: "unavailable" },
+    { jobId: second, state: "tracked" },
+  ]);
+  expect(await tracked(key)).toEqual(results);
+  const firstResult = results[0];
+  if (firstResult.state !== "tracked") throw Error("First fixture should be tracked.");
+  const applicationId = firstResult.applicationId;
+  await edit(await find(applicationId), { stage: "Closed" });
+  const before = await tracked({ "Idempotency-Key": id() });
+  expect(before[0]).toEqual({ ...firstResult, stage: "Closed" });
+  expect((await stack.request(`applications/${firstResult.applicationId}`, other)).status).toBe(
+    404,
+  );
+  await webCheckShortlist();
+
+  async function webCheckShortlist() {
+    const browser = await chromium.launch();
+    try {
+      const guest = await browserContext(browser);
+      const page = await guest.newPage();
+      // Compare only genuine listings, as in the normal public catalog.
+      await stack.sql.query("update public.sources set is_demo=false where id=$1", [sourceId]);
+      await page.goto(`${stack.origin}/compare/?jobs=${first},${second}`);
+      await page.getByRole("button", { name: "Track shortlisted roles" }).click();
+      const signIn = page.getByRole("link", { name: "Sign in to track the shortlist" });
+      await webExpect(signIn).toHaveAttribute(
+        "href",
+        `/account/?returnComparison=${first},${second}`,
+      );
+      await signIn.click();
+      await webExpect(
+        page.getByText("Sign in to track the roles in your shortlist.", { exact: true }),
+      ).toBeVisible();
+      await guest.close();
+      const signedIn = await browserContext(browser, owner);
+      const tracker = await signedIn.newPage();
+      await tracker.goto(`${stack.origin}/compare/?jobs=${first},${second}`);
+      await tracker.getByRole("button", { name: "Track shortlisted roles" }).click();
+      const outcome = tracker.getByRole("list", { name: "Shortlist tracking results" });
+      const link = outcome.getByRole("link", { name: /shortlist-first/ });
+      await webExpect(link).toHaveAttribute("href", `/applications/?application=${applicationId}`);
+      await webExpect(
+        outcome.getByRole("listitem").filter({ hasText: "shortlist-first" }),
+      ).toContainText("· Closed");
+      await link.click();
+      await webExpect(tracker).toHaveURL(
+        `${stack.origin}/applications/?application=${applicationId}`,
+      );
+    } finally {
+      await stack.sql.query("update public.sources set is_demo=true where id=$1", [sourceId]);
+      await browser.close();
+    }
   }
 });
 it("deletes owned events and follow-ups, prevents request-key resurrection and rejects inactive sessions", async () => {
