@@ -7,12 +7,27 @@ import type { Application } from "@/modules/applications/model";
 import { preparationApplicationId, preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 import { GuardedLink } from "../ui/navigation-guard";
 
-function trackedRoleTarget(search: string) {
+export function trackedRoleTarget(search: string) {
   if (search.length > 4096 || new URLSearchParams(search).has("session")) return null;
   const catalog = preparationTrackerTarget(search);
   if (catalog) return catalog;
   const id = preparationApplicationId(search);
   return id ? { id, jobId: null } : null;
+}
+
+export function matchesTrackedRole(
+  record: Application,
+  target: NonNullable<ReturnType<typeof trackedRoleTarget>>,
+  ownerId: string,
+) {
+  return (
+    record.id === target.id &&
+    record.ownerId === ownerId &&
+    record.stage !== "Closed" &&
+    (target.jobId
+      ? record.targetKind === "catalog" && record.jobId === target.jobId
+      : record.targetKind === "external")
+  );
 }
 
 type Offer = {
@@ -55,14 +70,7 @@ export function InterviewTrackedRoleOffer({
       try {
         const record = await readApplication(applicationId);
         if (stamp !== generation) return;
-        const matches =
-          record.id === applicationId &&
-          record.ownerId === expectedOwner &&
-          record.stage !== "Closed" &&
-          (jobId
-            ? record.targetKind === "catalog" && record.jobId === jobId
-            : record.targetKind === "external");
-        const details = matches
+        const details = matchesTrackedRole(record, { id: applicationId, jobId }, expectedOwner)
           ? {
               context: jobId ? null : `${record.title} · ${record.company}`,
               workSampleUrl: record.workSampleUrl,
