@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
+import { localizedSkillName, skillLabel } from "@/modules/skills/model";
 import type { ImportAdminClient } from "@/modules/ingestion/ports";
 import type {
   ImportReview,
@@ -23,7 +24,7 @@ export function PendingOpeningQueue({
   onChanged: () => Promise<void>;
   onDenied: () => void;
 }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const [source, setSource] = useState("");
   const [location, setLocation] = useState("");
   const [clearOnly, setClearOnly] = useState(false);
@@ -37,6 +38,7 @@ export function PendingOpeningQueue({
   const lock = useRef(false);
   const searchEpoch = useRef(0);
   const currentSearch = searchEpoch.current;
+  const filteredSkill = page?.facets?.skills.find((facet) => facet.id === applied.skill);
 
   useEffect(() => {
     if (review) reviewRegion.current?.focus();
@@ -65,6 +67,15 @@ export function PendingOpeningQueue({
     setNextPosition(null);
   }
 
+  function findOpenings(query: PendingOpeningsQuery) {
+    return perform(async () => {
+      searchEpoch.current++;
+      setNextPosition(null);
+      setPage(await client.pendingOpenings(query));
+      setApplied(query);
+    });
+  }
+
   async function openNext() {
     if (!page || nextPosition === null) return;
     const next = page.data[nextPosition];
@@ -76,7 +87,7 @@ export function PendingOpeningQueue({
     const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
     const seen = new Set(page.data.map((item) => item.id));
     const remaining = loaded.data.filter((item) => !seen.has(item.id));
-    setPage({ ...loaded, data: [...page.data, ...remaining] });
+    setPage({ ...loaded, facets: page.facets, data: [...page.data, ...remaining] });
     if (remaining[0]) await openReview(remaining[0].id);
   }
 
@@ -86,16 +97,11 @@ export function PendingOpeningQueue({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void perform(async () => {
-            searchEpoch.current++;
-            setNextPosition(null);
-            const query: PendingOpeningsQuery = {
-              source: source || undefined,
-              location: location.trim(),
-              clearOnly: clearOnly ? "true" : undefined,
-            };
-            setPage(await client.pendingOpenings(query));
-            setApplied(query);
+          void findOpenings({
+            source: source || undefined,
+            location: location.trim(),
+            clearOnly: clearOnly ? "true" : undefined,
+            skill: applied.skill,
           });
         }}
       >
@@ -147,6 +153,70 @@ export function PendingOpeningQueue({
           {t(error)}
         </p>
       )}
+      {page?.facets && (
+        <div className="section-block">
+          <p role="status">
+            {t("{clear} of {total} openings have no blocking issues or duplicate flags.", {
+              clear: fmt.number(page.facets.clear),
+              total: fmt.number(page.facets.total),
+            })}
+          </p>
+          {!!(page.facets.locations.length || page.facets.skills.length) && (
+            <details>
+              <summary>{t("Narrow by posted location or required skill")}</summary>
+              {!!page.facets.locations.length && (
+                <div className="button-row" role="group" aria-label={t("Posted locations")}>
+                  {page.facets.locations.map((facet) => (
+                    <button
+                      key={facet.location}
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      aria-pressed={applied.location === facet.location}
+                      onClick={() => {
+                        setLocation(facet.location);
+                        void findOpenings({ ...applied, location: facet.location });
+                      }}
+                    >
+                      {facet.location} · {fmt.number(facet.count)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!!page.facets.skills.length && (
+                <div className="button-row" role="group" aria-label={t("Required skills")}>
+                  {page.facets.skills.map((facet) => (
+                    <button
+                      key={facet.id}
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      aria-pressed={applied.skill === facet.id}
+                      onClick={() => void findOpenings({ ...applied, skill: facet.id })}
+                    >
+                      {localizedSkillName(facet, locale)} · {fmt.number(facet.count)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </details>
+          )}
+        </div>
+      )}
+      {applied.skill && (
+        <button
+          type="button"
+          className="button secondary"
+          disabled={busy}
+          onClick={() => void findOpenings({ ...applied, skill: undefined })}
+        >
+          {t("Clear skill filter for {skill}", {
+            skill: filteredSkill
+              ? localizedSkillName(filteredSkill, locale)
+              : skillLabel(applied.skill),
+          })}
+        </button>
+      )}
       {page?.data.length === 0 && <p role="status">{t("No pending openings in these results.")}</p>}
       {!!page?.data.length && (
         <ul>
@@ -177,7 +247,7 @@ export function PendingOpeningQueue({
           onClick={() =>
             void perform(async () => {
               const next = await client.pendingOpenings({ ...applied, cursor: page.nextCursor! });
-              setPage({ ...next, data: [...page.data, ...next.data] });
+              setPage({ ...next, facets: page.facets, data: [...page.data, ...next.data] });
             })
           }
         >
@@ -197,16 +267,25 @@ export function PendingOpeningQueue({
             }
             nextBusy={busy}
             onChanged={async () => {
+              let refreshStats: Promise<void> | undefined;
               if (searchEpoch.current === currentSearch) {
                 const position = page?.data.findIndex((item) => item.id === review.id) ?? -1;
                 setNextPosition(position >= 0 ? position : null);
                 setPage((current) =>
                   current
-                    ? { ...current, data: current.data.filter((item) => item.id !== review.id) }
+                    ? {
+                        ...current,
+                        facets: null,
+                        data: current.data.filter((item) => item.id !== review.id),
+                      }
                     : current,
                 );
+                refreshStats = client.pendingOpenings(applied).then(({ facets }) => {
+                  if (searchEpoch.current !== currentSearch) return;
+                  setPage((current) => (current ? { ...current, facets } : current));
+                });
               }
-              await onChanged();
+              await Promise.all([onChanged(), refreshStats]);
             }}
             onDenied={onDenied}
           />

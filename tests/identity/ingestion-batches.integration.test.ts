@@ -1025,7 +1025,15 @@ it("finds the latest new openings across batches and publishes through the exist
   const oldId = (await find(old.id)).items[0].id;
   const current = await submit(
     [
-      data("queue-superseded", { title: "Current Tokyo observation", location: "Tokyo" }),
+      data("queue-superseded", {
+        title: "Current Tokyo observation",
+        location: "Tokyo",
+        requirements: [
+          ...fields.requirements,
+          { text: "Python debugging", priority: "mandatory", skills: ["Python"] },
+          { text: "SQL is optional", priority: "preferred", skills: ["SQL"] },
+        ],
+      }),
       data("queue-needs-correction", {
         title: "Missing required metadata",
         location: "Tokyo",
@@ -1037,7 +1045,14 @@ it("finds the latest new openings across batches and publishes through the exist
           location: "Taipei",
         }),
       ),
-      data("queue-next-tokyo", { title: "Second Tokyo observation", location: "Tokyo" }),
+      data("queue-next-tokyo", {
+        title: "Second Tokyo observation",
+        location: "Tokyo; Singapore；Singapore",
+        requirements: [
+          ...fields.requirements,
+          { text: "SQL is required", priority: "mandatory", skills: ["SQL"] },
+        ],
+      }),
     ],
     sourceId,
   );
@@ -1064,9 +1079,24 @@ it("finds the latest new openings across batches and publishes through the exist
   const first = await list();
   expect(first.data).toHaveLength(20);
   expect(first.nextCursor).toBeTruthy();
+  expect(first.facets).toMatchObject({
+    total: 24,
+    clear: 23,
+    locations: [
+      { location: "Taipei", count: 21 },
+      { location: "Tokyo", count: 3 },
+      { location: "Singapore", count: 1 },
+    ],
+    skills: [
+      { id: "python", count: 24 },
+      { id: "sql", count: 1 },
+    ],
+  });
   const second = await list(`&cursor=${encodeURIComponent(first.nextCursor)}`);
   expect(second.data).toHaveLength(4);
   expect(second.nextCursor).toBeNull();
+  expect(second.facets).toBeNull();
+  expect((await list("&skill=sql")).data).toMatchObject([{ title: "Second Tokyo observation" }]);
   const allIds = [...first.data, ...second.data].map((row) => row.id);
   expect(new Set(allIds).size).toBe(24);
   expect(allIds).toContain(currentId);
@@ -1081,6 +1111,11 @@ it("finds the latest new openings across batches and publishes through the exist
     { id: currentId },
     { title: "Second Tokyo observation" },
   ]);
+  for (const location of ["Singapore", "新加坡", "シンガポール", "Tokyo; Singapore；Singapore"]) {
+    expect((await list(`&location=${encodeURIComponent(location)}`)).data).toMatchObject([
+      { title: "Second Tokyo observation", location: "Tokyo; Singapore；Singapore" },
+    ]);
+  }
 
   const browser = await chromium.launch();
   const page = await browserPage(browser, admin);
@@ -1089,11 +1124,16 @@ it("finds the latest new openings across batches and publishes through the exist
     await page.goto(`${stack.origin}/admin/`);
     const queue = page.getByRole("region", { name: "Pending new openings", exact: true });
     await queue.getByLabel("Authorized source", { exact: true }).selectOption(sourceId);
-    await queue.getByLabel("Posted location", { exact: true }).fill("Tokyo");
     await queue
       .getByRole("checkbox", { name: "Exclude blocking issues and possible duplicates" })
       .check();
     await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
+    await queue.getByText("Narrow by posted location or required skill", { exact: true }).click();
+    await queue.getByRole("button", { name: "Tokyo · 2", exact: true }).click();
+    await queue.getByRole("button", { name: "Python · 2", exact: true }).click();
+    await webExpect(
+      queue.getByRole("button", { name: "Clear skill filter for Python" }),
+    ).toBeVisible();
     const row = queue.getByRole("listitem").filter({ hasText: "Current Tokyo observation" });
     await row.getByRole("button", { name: "Review opening", exact: true }).click();
     const editor = queue.getByRole("region", { name: "Import record review", exact: true });
@@ -1119,6 +1159,9 @@ it("finds the latest new openings across batches and publishes through the exist
     expect(published.status()).toBe(200);
     const receipt = (await published.json()).data;
     await webExpect(row).toHaveCount(0);
+    await webExpect(
+      queue.getByText("1 of 1 openings have no blocking issues or duplicate flags."),
+    ).toBeVisible();
     expect((await stack.request(`jobs/${receipt.resourceId}`)).status).toBe(200);
     expect((await list("&location=Tokyo&clearOnly=true")).data).toMatchObject([
       { title: "Second Tokyo observation" },
