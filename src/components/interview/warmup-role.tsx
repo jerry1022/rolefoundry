@@ -65,6 +65,7 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
     const id = z.uuid().safeParse(params.get("job"));
     if (
       params.getAll("job").length !== 1 ||
+      params.has("application") ||
       !id.success ||
       process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true"
     ) {

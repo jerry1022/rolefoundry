@@ -1,9 +1,10 @@
 "use client";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
+import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { localizedCourseText } from "@/modules/learning/model";
 import { warmupResources } from "./warmup-resources";
@@ -226,6 +227,9 @@ export function InterviewWarmup() {
         )}
       </p>
       <WarmupRoleContext value={roleContext} onChange={setRoleContext} />
+      <Suspense fallback={null}>
+        <WarmupTrackedRole />
+      </Suspense>
       <section className="panel">
         <label htmlFor="warmup-question">{t("Choose a practice question")}</label>
         <select

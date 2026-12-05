@@ -1376,6 +1376,75 @@ it("offers private external-role details for explicit preparation only to the re
   }
 });
 
+it("opens a local warm-up for an external application without carrying its private notes", async () => {
+  const created = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "Authored external warm-up role",
+      company: "Authored private employer",
+      externalUrl: "https://jobs.test.invalid/unshared-warmup",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(created.status).toBe(201);
+  const record = await edit(applicationSchema.parse((await created.json()).data), {
+    note: "Tracker note excluded from this warm-up.",
+  });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  const offerName = "Practice for a tracked role";
+  const unavailable =
+    "This tracked role is unavailable. You can still practice with the questions below.";
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && /\/api\/v1\/(applications|interviews)/.test(path))
+        writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const practice = page.getByRole("link", { name: "Practice for this role", exact: true });
+    await webExpect(practice).toHaveAttribute("href", `/warmup/?application=${record.id}`);
+    await practice.click();
+    const offer = page.getByRole("region", { name: offerName, exact: true });
+    await webExpect(offer).toContainText(`${record.title} · ${record.company}`);
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    await webExpect(
+      page.locator('a[href="https://jobs.test.invalid/unshared-warmup"]'),
+    ).toHaveCount(0);
+    const answer = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await answer.fill("My own browser-local worked example");
+    const back = offer.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(answer).toHaveValue("My own browser-local worked example");
+    expect(writes).toEqual([]);
+
+    const foreign = await stranger.newPage();
+    await foreign.goto(page.url());
+    await webExpect(foreign.getByText(unavailable, { exact: true })).toBeVisible();
+    await webExpect(foreign.getByText(record.title, { exact: false })).toHaveCount(0);
+    await webExpect(foreign.getByRole("link", { name: "Back to tracked application" })).toHaveCount(
+      0,
+    );
+    await context.clearCookies();
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(page.getByText(unavailable, { exact: true })).toBeVisible();
+    await webExpect(offer).toHaveCount(0);
+    await webExpect(answer).toHaveValue("My own browser-local worked example");
+  } finally {
+    await stranger.close();
+    await context.close();
+    await browser.close();
+  }
+});
+
 it("offers external interview context explicitly and only to the tracker owner", async () => {
   const response = await stack.request(
     "applications/external",

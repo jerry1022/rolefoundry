@@ -572,6 +572,13 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     <Link
                       className="button secondary"
                       prefetch={false}
+                      href={`/warmup/?application=${record.id}`}
+                    >
+                      {t("Practice for this role")}
+                    </Link>
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
                       href={`/interviews/?application=${record.id}`}
                     >
                       {t("Mock interview for this role")}
