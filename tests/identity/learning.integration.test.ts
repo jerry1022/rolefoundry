@@ -18,6 +18,7 @@ import { planLearning } from "../../src/modules/learning/planner";
 import { RuleLearningGapAnalyzer } from "../../src/modules/learning/adapters/matching";
 import { PublishedInterviewCourses } from "../../src/modules/interview/adapters/supabase";
 import { preparedJapaneseCourses } from "../../src/modules/learning/japanese-course-drafts";
+import { serializeWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
 vi.mock("server-only", () => ({}));
 let stack: LocalFixtures, admin: LocalMember;
 const prefix = `rf-learn-${crypto.randomUUID()}`;
@@ -238,7 +239,7 @@ beforeAll(async () => {
   stack = await LocalFixtures.open();
   admin = await stack.member(true);
   sourceId = await source();
-  foundation = await course({ skills: ["python"] });
+  foundation = await course({ skills: ["python"], sourceId: await source(false) });
   target = await course({
     skills: ["rag"],
     prerequisiteSkills: ["python"],
@@ -1004,12 +1005,61 @@ describe("module 07 reviewed courses and private learning plans", () => {
       await page
         .getByLabel("Learning practice URL", { exact: true })
         .fill("https://example.org/my-browser-learning-practice");
-      await page
-        .getByLabel("Learning practice summary", { exact: true })
-        .fill("An independently authored practice note");
-      await page
-        .getByRole("button", { name: "Save private practice reference", exact: true })
-        .click();
+      const practiceSummary = page.getByLabel("Learning practice summary", { exact: true });
+      await practiceSummary.fill("An independently authored practice note");
+      const notes = "Measured four successful outputs and kept one reproducible failure.";
+      const assignedCourse = page.locator(".learning-plan-steps article").filter({
+        has: page.getByRole("heading", { name: foundation.draft.title, exact: true }),
+      });
+      const opening = page.waitForEvent("popup");
+      await assignedCourse.getByRole("link", { name: /^Practice with this course/ }).click();
+      const rehearsal = await opening;
+      await webExpect(rehearsal).toHaveURL(/\/warmup\/\?course=.+&courseVersion=/);
+      expect([...new URL(rehearsal.url()).searchParams.keys()]).toEqual([
+        "course",
+        "courseVersion",
+      ]);
+      await webExpect(
+        rehearsal.getByRole("heading", { name: "Reviewed course exercise" }),
+      ).toBeVisible();
+      await webExpect(rehearsal.locator(".warmup-course-exercise")).toContainText(
+        foundation.draft.practice.prompt,
+      );
+      await rehearsal.getByLabel("Outcome and supporting evidence", { exact: true }).fill(notes);
+      const downloading = rehearsal.waitForEvent("download");
+      await rehearsal.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+      const exported = await readFile(await (await downloading).path());
+      await rehearsal.close();
+      await page.getByText("Import written notes from warm-up", { exact: true }).click();
+      const file = page.getByLabel("Warm-up draft file", { exact: true });
+      const save = page.getByRole("button", {
+        name: "Save private practice reference",
+        exact: true,
+      });
+      const large = JSON.parse(exported.toString("utf8"));
+      large.fields.action = "complete detail ".repeat(85).trim();
+      await file.setInputFiles({
+        name: "long-warmup.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(serializeWarmupDraft(large)),
+      });
+      await webExpect(practiceSummary).toHaveValue(/complete detail.*Measured four/s);
+      await webExpect(save).toBeDisabled();
+      await webExpect(
+        page.getByRole("alert").filter({ hasText: "Shorten the practice summary" }),
+      ).toBeVisible();
+      await practiceSummary.fill("An independently authored practice note");
+      await file.setInputFiles({
+        name: "warmup.json",
+        mimeType: "application/json",
+        buffer: exported,
+      });
+      await webExpect(practiceSummary).toHaveValue(
+        `An independently authored practice note\n\nOutcome and supporting evidence\n${notes}`,
+      );
+      const pendingPlanId = new URL(page.url()).searchParams.get("plan")!;
+      expect((await find(owner, pendingPlanId)).practiceSubmissions).toEqual([]);
+      await save.click();
       await webExpect(
         page.getByRole("heading", { name: "Your independent practice references", exact: true }),
       ).toBeVisible();
@@ -1028,9 +1078,7 @@ describe("module 07 reviewed courses and private learning plans", () => {
       await webExpect(
         page.getByRole("button", { name: "Assigned step done · undo", exact: true }),
       ).toHaveCount(1);
-      await webExpect(
-        page.getByText("An independently authored practice note", { exact: true }),
-      ).toBeVisible();
+      await webExpect(page.locator(".learning-reference")).toContainText(notes);
       expect((await (await stack.request("profile", owner)).json()).data.revision).toBe(0);
       expect((await (await stack.request("evidence", owner)).json()).data).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -1082,6 +1130,12 @@ describe("module 07 reviewed courses and private learning plans", () => {
         context: reference.summary,
         claimedLevel: null,
       });
+      const portfolioCard = page.getByRole("article").filter({
+        has: page.getByRole("heading", { name: "My measured course project", exact: true }),
+      });
+      await webExpect(
+        portfolioCard.getByRole("link", { name: "Use in a resume draft" }),
+      ).toHaveAttribute("href", `/resume/?portfolio=${evidence[0].id}`);
       expect((await find(owner, current.id)).practiceSubmissions[0].id).toBe(reference.id);
     } finally {
       await browser.close();

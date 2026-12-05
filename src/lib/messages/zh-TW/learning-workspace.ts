@@ -136,6 +136,12 @@ export const learningWorkspace = {
   "HTTPS reference": "HTTPS 連結",
   "Learning practice URL": "學習練習網址",
   "What you practiced": "你練習了什麼",
+  "Import written notes from warm-up": "匯入暖身練習筆記",
+  "Choose a warm-up JSON file to add its written notes to your practice summary.":
+    "選擇暖身練習的 JSON 檔，把裡面的文字筆記加到練習摘要。",
+  "This warm-up file has no written notes to import.": "這份暖身練習檔沒有可匯入的文字筆記。",
+  "Shorten the practice summary to 1,000 characters before saving.":
+    "儲存前請將練習摘要縮短到 1,000 個字元以內。",
   "Learning practice summary": "學習練習摘要",
   "Save private practice reference": "保存私人練習紀錄",
   "Your independent practice references": "你的練習紀錄",
