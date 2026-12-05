@@ -22,6 +22,7 @@ import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/s
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { SearchRecovery } from "./search-recovery";
+import { RegionalJobBoards } from "./regional-job-boards";
 import { BookmarksPanel } from "./bookmarks-panel";
 function catalogFilters(query?: JobQuery) {
   return {
@@ -476,6 +477,7 @@ export function CatalogScreen({
                     commitQuery(confirmed);
                   }}
                 />
+                <RegionalJobBoards location={query.location} />
               </div>
             )}
             {compared.length > 0 && (

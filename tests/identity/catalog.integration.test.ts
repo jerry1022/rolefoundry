@@ -129,6 +129,72 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("opens relevant regional job boards without sharing the candidate's search", async () => {
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      const keyword = `${prefix}-unmatched-candidate-keyword`;
+      const external: { url: string; referer?: string }[] = [];
+      await context.route("https://www.yourator.co/**", (route) => {
+        const request = route.request();
+        external.push({ url: request.url(), referer: request.headers().referer });
+        return route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: "<title>Read-only board fixture</title>",
+        });
+      });
+      const search = (location: string) =>
+        `${stack.origin}/jobs/?${new URLSearchParams({ q: keyword, location })}`;
+      const taiwan = page.getByRole("region", { name: "Job boards covering Taiwan", exact: true });
+      const japan = page.getByRole("region", { name: "Job boards covering Japan", exact: true });
+      await page.goto(search("臺北市"));
+      await webExpect(taiwan).toBeVisible();
+      await webExpect(japan).toHaveCount(0);
+      const board = taiwan.getByRole("link", { name: /Yourator AI jobs/ });
+      await webExpect(board).toHaveAttribute("rel", "noopener noreferrer");
+      await webExpect(taiwan.getByRole("link", { name: /Cake AI jobs in Taiwan/ })).toHaveAttribute(
+        "href",
+        "https://www.cake.me/jobs/ai/in-Taiwan",
+      );
+      expect(external).toEqual([]);
+      const opened = context.waitForEvent("page");
+      await board.click();
+      const popup = await opened;
+      await popup.waitForLoadState("domcontentloaded");
+      expect(external).toEqual([
+        { url: "https://www.yourator.co/events/-ai-jobs", referer: undefined },
+      ]);
+      expect(new URL(page.url()).searchParams.get("q")).toBe(keyword);
+      await popup.close();
+
+      await page.goto(search("東京都"));
+      await webExpect(japan).toBeVisible();
+      await webExpect(taiwan).toHaveCount(0);
+      await webExpect(japan.getByRole("link", { name: /Japan Dev AI jobs/ })).toHaveAttribute(
+        "href",
+        "https://japan-dev.com/ai-jobs-in-japan",
+      );
+      await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+      await webExpect(
+        page.getByRole("region", { name: "日本の求人サイト", exact: true }),
+      ).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await page.goto(search("Unknown location"));
+      await webExpect(
+        page.getByRole("heading", { name: "No published roles match these filters" }),
+      ).toBeVisible();
+      await webExpect(taiwan).toHaveCount(0);
+      await webExpect(japan).toHaveCount(0);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("offers a verified search adjustment and recovers unavailable role links without private reads", async () => {
     const title = "Search recovery evaluation engineer";
     const role = await published(
