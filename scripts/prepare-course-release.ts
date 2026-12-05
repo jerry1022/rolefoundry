@@ -26,9 +26,11 @@ const manifestSchema = z.object({
     .min(1)
     .max(100),
 });
-const manifest = manifestSchema.parse(
-  JSON.parse(await readFile("data/courses/deeplearning-ai-2026-12-03.json", "utf8")),
-);
+const [manifestPath = "data/courses/deeplearning-ai-2026-12-03.json", ...extraPaths] =
+  process.argv.slice(2).filter((argument) => argument !== "--check");
+if (extraPaths.length || manifestPath.startsWith("-"))
+  throw Error("Usage: prepare-course-release.ts [manifest-path] [--check]");
+const manifest = manifestSchema.parse(JSON.parse(await readFile(manifestPath, "utf8")));
 const keys = new Set<string>(),
   urls = new Set<string>();
 for (const { course, proof } of manifest.courses) {
