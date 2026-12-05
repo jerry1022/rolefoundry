@@ -22,10 +22,15 @@ Sources, drafts and permission documents are not anonymous-readable tables. Publ
 
 | Method/path | Contract |
 | --- | --- |
-| GET `/api/v1/jobs` | Optional `q`, `track`, `specialization`, `workplace`, `location`, `level`, `sort=newest`, `freshness=recent-validation`, `limit` (1–50), `cursor` |
+| GET `/api/v1/jobs` | Optional `q`, `track`, `requiredSkill`, `specialization`, `workplace`, `location`, `level`, `sort=newest`, `freshness=recent-validation`, `limit` (1–50), `cursor` |
 | GET `/api/v1/jobs/{id}` | Current published job version; draft/review/retired/unknown IDs return 404 |
 
 Lists return `{data, nextCursor, revision, recipe, appliedFilters, counts}`. Keyword search is AND-based, case-insensitive and includes role/company/content, requirement text, canonical skill IDs, reviewed bilingual dictionary aliases/labels and the original specialization aliases. `%`, SQL-looking text and other symbols are literal text, never SQL or wildcard instructions. Supported full-width query characters are normalized. The lexical recipe is `lexical-v1`; UUID ordering provides deterministic tie-breaking. Cursor tokens bind the original normalized filters and catalog revision. Mutations require restarting stale pagination; naturally elapsed expiry is always rechecked so expired jobs cannot leak through an old cursor. Counts include all ten categories and reflect the other applied filters.
+
+`requiredSkill` takes a public dictionary ID and matches only mandatory
+requirements on the published job version. Merged IDs resolve to the current
+canonical skill. The filter applies before public counts and cursor pagination.
+Use migration `20261206010000` before enabling job links from learning resources.
 
 **Newest added to RoleFoundry** orders matching roles by their catalog publication timestamp,
 with UUID as the tie-breaker. The dates on cards help distinguish catalog addition from source

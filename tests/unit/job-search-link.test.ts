@@ -4,6 +4,7 @@ import {
   jobSearchHref,
   radarSearchHref,
   radarCatalogSearch,
+  requiredSkillJobsHref,
 } from "../../src/modules/jobs/search-link";
 it("normalizes public filters and omits cursors, private state and unknown parameters from links", () => {
   const query = jobSearchQuery(
@@ -22,6 +23,16 @@ it("normalizes public filters and omits cursors, private state and unknown param
   expect(href).toContain("q=python+ai");
   expect(href).not.toMatch(/private|ownerId|saved|cursor|limit/);
   expect(jobSearchQuery(new URL(href, "https://example.com").searchParams)).toEqual(query);
+});
+
+it("shares the exact required skill with job discovery and rejects broadened radar links", () => {
+  const href = requiredSkillJobsHref("rag");
+  expect(href).toBe("/jobs/?requiredSkill=rag");
+  const query = jobSearchQuery(new URL(href, "https://example.com").searchParams)!;
+  expect(query.requiredSkill).toBe("rag");
+  expect(radarSearchHref({ ...query, q: "engineer" })).toBeNull();
+  expect(jobSearchQuery(new URLSearchParams("requiredSkill=rag&requiredSkill=python"))).toBeNull();
+  expect(jobSearchQuery({ requiredSkill: "Retrieval skills" })).toBeNull();
 });
 it("rejects duplicate, malformed and oversized filters while accepting empty native-form fields", () => {
   expect(jobSearchHref(jobSearchQuery({ q: "", track: "", level: "" })!)).toBe("/jobs/");

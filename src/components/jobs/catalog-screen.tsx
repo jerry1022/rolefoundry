@@ -5,6 +5,8 @@ import { PageHeading } from "../ui/page-heading";
 import { CareerPathBrowser } from "../career-path-browser";
 import { careerPathIds, type CareerPathId } from "@/modules/jobs/specializations";
 import { tracks } from "@/modules/skills/catalog";
+import { localizedSkillName, type SkillEntry } from "@/modules/skills/model";
+import type { SkillClient } from "@/modules/skills/ports";
 import {
   jobLevels,
   workplaces,
@@ -28,6 +30,7 @@ function catalogFilters(query?: JobQuery) {
   return {
     q: query?.q ?? "",
     track: query?.track ?? "",
+    requiredSkill: query?.requiredSkill ?? "",
     workplace: query?.workplace ?? "",
     location: query?.location ?? "",
     level: query?.level ?? "",
@@ -40,6 +43,7 @@ function catalogFilters(query?: JobQuery) {
 export function CatalogScreen({
   catalog,
   bookmarks,
+  skills,
   initialPage,
   initialError,
   initialQuery,
@@ -47,12 +51,26 @@ export function CatalogScreen({
 }: {
   catalog: CatalogClient;
   bookmarks: BookmarkClient;
+  skills: SkillClient;
   initialPage?: CatalogPage;
   initialError?: string;
   initialQuery?: JobQuery;
   initialNotice?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const [skillOptions, setSkillOptions] = useState<SkillEntry[]>([]);
+  useEffect(() => {
+    let active = true;
+    void skills
+      .get()
+      .then((dictionary) => {
+        if (active) setSkillOptions(dictionary.skills.filter((skill) => skill.status === "active"));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [skills]);
   const [compared, setCompared] = useState<{ id: string; title: string }[]>([]);
   const toggleCompare = (job: PublishedJob) =>
     setCompared((current) =>
@@ -324,6 +342,32 @@ export function CatalogScreen({
                       {t(mode)}
                     </option>
                   ))}
+                </select>
+              </label>
+              <label>
+                {t("Required skill")}
+                <select
+                  className="text-input"
+                  aria-label={t("Required skill")}
+                  name="requiredSkill"
+                  value={filters.requiredSkill}
+                  onChange={(event) =>
+                    setFilters({ ...filters, requiredSkill: event.target.value })
+                  }
+                >
+                  <option value="">{t("Any required skill")}</option>
+                  {filters.requiredSkill &&
+                    !skillOptions.some((skill) => skill.id === filters.requiredSkill) && (
+                      <option value={filters.requiredSkill}>{filters.requiredSkill}</option>
+                    )}
+                  {skillOptions
+                    .map((skill) => ({ id: skill.id, label: localizedSkillName(skill, locale) }))
+                    .sort((a, b) => a.label.localeCompare(b.label, locale))
+                    .map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label>

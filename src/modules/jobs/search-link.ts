@@ -2,6 +2,7 @@ import { querySchema, type JobQuery } from "./model";
 export const jobSearchFields = [
   "q",
   "track",
+  "requiredSkill",
   "specialization",
   "workplace",
   "location",
@@ -34,6 +35,9 @@ export function jobSearchHref(input: JobQuery) {
   for (const field of jobSearchFields) if (query[field]) params.set(field, query[field]);
   return "/jobs/" + (params.size ? "?" + params.toString() : "");
 }
+export function requiredSkillJobsHref(skill: string) {
+  return jobSearchHref(querySchema.parse({ requiredSkill: skill }));
+}
 
 const radarSearchFields = [
   "q",
@@ -49,6 +53,7 @@ export type RadarCatalogSearch = Pick<JobQuery, (typeof radarSearchFields)[numbe
 
 export function radarSearchHref(query: JobQuery) {
   const parsed = querySchema.parse(query);
+  if (parsed.requiredSkill) return null;
   const params = new URLSearchParams({ from: "job-search" });
   for (const field of radarSearchFields) {
     if (parsed[field]) params.set(field, parsed[field]);

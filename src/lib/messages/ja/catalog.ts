@@ -1,6 +1,13 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Required skill": "必須スキル",
+  "Any required skill": "必須スキルの指定なし",
+  "Find roles requiring {skill}": "{skill} が必須の求人を見る",
+  "Required skill search is temporarily unavailable.":
+    "必須スキルによる検索は一時的に利用できません。",
+  "Recently verified roles requiring the selected skill":
+    "選択したスキルが必須の、最近確認済みの求人",
   "This search link is invalid. Showing all published roles.":
     "検索リンクが無効なため、公開済みの求人をすべて表示しています。",
   "Your search link contains public filters, not saved roles or private matching results.":
