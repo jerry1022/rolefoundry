@@ -65,6 +65,7 @@ export function CareerCenter() {
   const generation = useRef(0),
     hadPrivateActivity = useRef(false);
   const [guest, setGuest] = useState(false);
+  const [activityOwner, setActivityOwner] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     if (!connected) {
       setBusy(false);
@@ -73,6 +74,7 @@ export function CareerCenter() {
     const stamp = ++generation.current;
     // Clear the prior snapshot before requests: a failed refresh must not retain private activity.
     setBusy(true);
+    setActivityOwner(null);
     setApplications([]);
     setSessions([]);
     setEvidence([]);
@@ -213,6 +215,7 @@ export function CareerCenter() {
           msg("Your account changed or signed out. Sign in and refresh your private activity."),
         ]);
     } else {
+      setActivityOwner(ownerId);
       if (ownerId !== null) hadPrivateActivity.current = true;
       setApplications(records);
       setSessions(interviews);
@@ -520,7 +523,9 @@ export function CareerCenter() {
           ))}
         </ul>
       </section>
-      {connected && <NotificationSettings />}
+      {connected && !busy && activityOwner && (
+        <NotificationSettings key={activityOwner} ownerId={activityOwner} />
+      )}
       <section className="panel">
         <p className="eyebrow">{t("EVIDENCE CONSTELLATION")}</p>
         <h2>{t("Interactive skill map")}</h2>

@@ -1,44 +1,85 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n, msg } from "@/lib/i18n";
 import { createBrowserTransport } from "@/modules/platform/browser-http";
-import { notificationState, type NotificationState } from "@/modules/notifications/model";
+import { notificationView, type NotificationView } from "@/modules/notifications/model";
 const request = createBrowserTransport();
-export function NotificationSettings() {
+export function NotificationSettings({ ownerId }: { ownerId: string }) {
   const { t, locale, fmt } = useI18n();
-  const [state, setState] = useState<NotificationState | null>(null);
+  const [state, setState] = useState<NotificationView | null>(null);
   const [busy, setBusy] = useState(false),
     [status, setStatus] = useState("");
+  const epoch = useRef(0),
+    live = useRef(false),
+    lock = useRef<symbol | null>(null),
+    controllers = useRef(new Set<AbortController>());
+  const current = (stamp: number) => live.current && epoch.current === stamp;
+  const readView = (data: unknown) => {
+    const result = notificationView.parse(data);
+    if (result.ownerId !== ownerId) throw Error("Notification owner changed");
+    return result;
+  };
   useEffect(() => {
-    let active = true;
-    request("notifications/")
+    live.current = true;
+    const stamp = ++epoch.current,
+      controller = new AbortController();
+    controllers.current.add(controller);
+    setState(null);
+    setStatus("");
+    setBusy(false);
+    lock.current = null;
+    request("notifications/", { signal: controller.signal })
       .then((r) => {
-        if (active) setState(notificationState.parse(r.data));
+        if (current(stamp)) setState(readView(r.data));
       })
       .catch(() => {
-        if (active)
+        if (current(stamp) && !controller.signal.aborted) {
+          setState(null);
           setStatus(msg("Email reminder settings could not be loaded. Sign in and try again."));
-      });
+        }
+      })
+      .finally(() => controllers.current.delete(controller));
     return () => {
-      active = false;
+      live.current = false;
+      epoch.current++;
+      for (const pending of controllers.current) pending.abort();
+      controllers.current.clear();
+      lock.current = null;
     };
-  }, []);
+  }, [ownerId]);
   const save = async () => {
-    if (!state) return;
+    if (!state || state.ownerId !== ownerId || lock.current || !live.current) return;
+    const stamp = epoch.current,
+      operation = Symbol(),
+      controller = new AbortController();
+    lock.current = operation;
+    controllers.current.add(controller);
     setBusy(true);
     setStatus("");
     try {
-      const { revision, history: _history, ...input } = state;
+      const { revision, ownerId: _owner, history: _history, ...input } = state;
       const result = await request("notifications/", {
         method: "PATCH",
-        body: { ...input, locale, expectedRevision: revision },
+        signal: controller.signal,
+        body: { ...input, locale, expectedRevision: revision, expectedOwnerId: ownerId },
       });
-      setState(notificationState.parse(result.data));
-      setStatus(msg("Email reminder preferences saved."));
+      if (current(stamp) && !controller.signal.aborted) {
+        setState(readView(result.data));
+        setStatus(msg("Email reminder preferences saved."));
+      }
     } catch {
-      setStatus(msg("Email reminder settings could not be saved. Refresh activity and try again."));
+      if (current(stamp) && !controller.signal.aborted) {
+        setState(null);
+        setStatus(
+          msg("Email reminder settings could not be saved. Refresh activity and try again."),
+        );
+      }
     } finally {
-      setBusy(false);
+      controllers.current.delete(controller);
+      if (lock.current === operation) {
+        lock.current = null;
+        if (current(stamp)) setBusy(false);
+      }
     }
   };
   return (
@@ -49,7 +90,8 @@ export function NotificationSettings() {
           "Receive a daily summary at your verified email, even when this site is closed. Messages contain counts and a workspace link. Turn it off here at any time.",
         )}
       </p>
-      {state && (
+      {!state && !status && <p role="status">{t("Loading…")}</p>}
+      {state?.ownerId === ownerId && (
         <>
           <fieldset disabled={busy}>
             <legend>{t("Email reminder preferences")}</legend>
