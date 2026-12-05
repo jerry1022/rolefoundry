@@ -1029,33 +1029,58 @@ export function InterviewWorkspace() {
               {previous?.report && session.retake_mode === "same" && (
                 <InterviewRetakeReflection previous={previous} current={session} />
               )}
-              {report.feedback.reviews.map((review) => (
-                <article className="interview-feedback" key={review.answerRef}>
-                  <h3>{qs.find((item) => review.answerRef.startsWith(item.id))?.prompt}</h3>
-                  <blockquote>{review.quote}</blockquote>
-                  {review.strength && (
-                    <p>
-                      <strong>{t("Observed strength")}</strong>
-                      <br />
-                      {review.strength}
-                    </p>
-                  )}
-                  {review.improvement && (
-                    <p>
-                      <strong>{t("What to strengthen")}</strong>
-                      <br />
-                      {review.improvement}
-                    </p>
-                  )}
-                  {review.practice && (
-                    <p>
-                      <strong>{t("Try this next")}</strong>
-                      <br />
-                      {review.practice}
-                    </p>
-                  )}
-                </article>
-              ))}
+              {report.feedback.reviews.map((review) => {
+                const followingUp = review.answerRef.endsWith("-followup");
+                const question = qs.find(
+                  (item) => item.id === review.answerRef.replace(/-followup$/, ""),
+                );
+                const taskIndex = report.plan.findIndex(
+                  (item) => item.answerRef === review.answerRef,
+                );
+                return (
+                  <article className="interview-feedback" key={review.answerRef}>
+                    <h3>{followingUp ? question?.followup : question?.prompt}</h3>
+                    <blockquote>{review.quote}</blockquote>
+                    {review.strength && (
+                      <p>
+                        <strong>{t("Observed strength")}</strong>
+                        <br />
+                        {review.strength}
+                      </p>
+                    )}
+                    {review.improvement && (
+                      <p>
+                        <strong>{t("What to strengthen")}</strong>
+                        <br />
+                        {review.improvement}
+                      </p>
+                    )}
+                    {review.practice && (
+                      <p>
+                        <strong>{t("Try this next")}</strong>
+                        <br />
+                        {review.practice}
+                      </p>
+                    )}
+                    {taskIndex >= 0 && (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => {
+                          const id = interviewPracticeTaskId(taskIndex);
+                          setPracticeTarget((target) => ({
+                            id,
+                            returnToDailyHref:
+                              target?.id === id ? target.returnToDailyHref : undefined,
+                          }));
+                        }}
+                      >
+                        {t("Open the practice for this answer")}
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
               <h3>{t("Coverage and limits")}</h3>
               <ul>
                 {qs
@@ -1102,12 +1127,7 @@ export function InterviewWorkspace() {
                         : undefined
                     }
                     onRetake={
-                      focus
-                        ? () =>
-                            void work(() =>
-                              start(session, item.lesson ? "same" : "alternate", focus),
-                            )
-                        : undefined
+                      focus ? () => void work(() => start(session, "same", focus)) : undefined
                     }
                     progress={progress}
                     busy={busy}

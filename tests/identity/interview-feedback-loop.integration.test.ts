@@ -512,6 +512,16 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     );
     const page = await context.newPage();
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
+    const originalEvaluationFollowup = sessionQuestions(saved).find(
+      (question) => question.id === "evaluation",
+    )!.followup;
+    const followupReview = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: originalEvaluationFollowup, exact: true }),
+    });
+    await followupReview.getByRole("button", { name: "Open the practice for this answer" }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Record a disagreement as a regression case." }),
+    ).toBeFocused();
     const lesson = page.getByRole("article", { name: "Run a held-out evaluation." });
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
     await webExpect(
@@ -550,6 +560,19 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toBeEnabled();
     await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
     await warmup.close();
+    await page
+      .getByRole("article", { name: "Summarize the project goals." })
+      .getByRole("button", { name: "Repeat the original core question" })
+      .click();
+    await webExpect(page).toHaveURL(/focus=project/);
+    const practiceOnlyRetakeId = new URL(page.url()).searchParams.get("session");
+    expect(practiceOnlyRetakeId).not.toBe(sessionId);
+    const practiceOnlyRetake = sessionSchema.parse(
+      (await (await stack.request(`interviews/${practiceOnlyRetakeId}`, owner)).json()).data,
+    );
+    expect(practiceOnlyRetake.retake_mode).toBe("same");
+    expect(sessionQuestions(practiceOnlyRetake)).toEqual(sessionQuestions(saved));
+    await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
     await page.getByRole("link", { name: "Draft a portfolio reference" }).click();
     await webExpect(page).toHaveURL(/\/skills\/\?practiceSession=/);
     await webExpect(page.getByLabel("Evidence type")).toHaveValue("portfolio-reference");

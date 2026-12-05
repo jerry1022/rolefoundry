@@ -121,9 +121,7 @@ export function InterviewPracticeTask({
           )}
           {onRetake && (
             <button type="button" className="button secondary" disabled={busy} onClick={onRetake}>
-              {lesson
-                ? t("Repeat the original core question")
-                : t("Retake starting with this skill")}
+              {t("Repeat the original core question")}
             </button>
           )}
         </div>
