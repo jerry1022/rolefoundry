@@ -2059,8 +2059,18 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
 
 it("carries the scheduled lesson exercise from comparison to warm-up and rejects another lesson", async () => {
   const roles = [await job(["python"], false), await job(["python"], false)];
+  const reviewedSource = await source(false);
+  const shorterCourses = await Promise.all(
+    [20, 40].map((officialMinutes) =>
+      course({
+        sourceId: reviewedSource,
+        skills: ["python"],
+        officialMinutes,
+      }),
+    ),
+  );
   const reviewed = await course({
-    sourceId: await source(false),
+    sourceId: reviewedSource,
     url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
     skills: ["python"],
     officialMinutes: 690,
@@ -2111,6 +2121,37 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     );
     await webExpect(fallback.locator(".warmup-course-exercise")).not.toContainText(
       "Connecting to a SQL Database",
+    );
+    const trackedPlan = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const listing = /\/api\/v1\/courses\/?\?skill=python$/;
+    await trackedPlan.route(listing, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const ordered = [...shorterCourses, reviewed].map(({ id }) =>
+        body.data.find((entry: { id: string }) => entry.id === id),
+      );
+      expect(ordered.every(Boolean)).toBe(true);
+      await route.fulfill({ response, json: { ...body, data: ordered, nextCursor: null } });
+    });
+    await trackedPlan.route(
+      listing,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Temporary local test failure" } },
+        }),
+      { times: 1 },
+    );
+    await trackedPlan.goto(`${stack.origin}/roles/${roles[0]}/#role-weekly-study`);
+    const plan = trackedPlan.locator("#role-weekly-study");
+    await webExpect(plan.locator("summary")).toBeFocused();
+    await trackedPlan.getByRole("button", { name: "Retry course suggestions" }).click();
+    await plan.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(plan).toContainText("Using files in Python");
+    await webExpect(plan).toContainText("Hands-on practice · 25 min");
+    await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
+      "href",
+      /&lesson=python-file-handling$/,
     );
   } finally {
     await browser.close();

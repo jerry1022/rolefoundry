@@ -14,6 +14,7 @@ import {
   loadRoleCourses,
   requirementCourseMatches,
   roleSkillTopics,
+  studyCoursePreviewLimit,
 } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import { WeeklyStudyPlan } from "./comparison-week";
@@ -63,7 +64,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
     const controller = new AbortController();
     const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
     void Promise.all([
-      loadRoleCourses(catalog, topics, deadline),
+      loadRoleCourses(catalog, topics, deadline, studyCoursePreviewLimit),
       loadRequirementCourses(catalog, namedTopics, deadline),
     ]).then(([bySkill, byRequirement]) => {
       if (!controller.signal.aborted) setResults({ bySkill, byRequirement });
@@ -107,7 +108,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
       skill,
       label: skillLabelFor(skill, index),
       practiceHref: practiceHrefFor(index),
-      course: results?.bySkill.find((entry) => entry.skill === skill)?.courses[0],
+      courses: results?.bySkill.find((entry) => entry.skill === skill)?.courses,
     });
   }
   for (const { topic, requirementIndex: index } of namedTopics) {
@@ -190,7 +191,8 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
       {topics.map(({ skill, requirementIndex }) => {
         const label = skillLabelFor(skill, requirementIndex);
         const result = results?.bySkill.find((entry) => entry.skill === skill);
-        const courses = result?.courses.filter((course) => !namedCourseIds.has(course.id)) ?? [];
+        const courses =
+          result?.courses.slice(0, 2).filter((course) => !namedCourseIds.has(course.id)) ?? [];
         const featured = courses[0];
         const practice = featured && localizedCourseText(featured, locale);
         const practiceHref = practiceHrefFor(requirementIndex);
@@ -270,6 +272,11 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
           </section>
         );
       })}
+      {!!results?.bySkill.some((result) => result.failed) && (
+        <button className="button secondary" type="button" onClick={() => setResults(null)}>
+          {t("Retry course suggestions")}
+        </button>
+      )}
     </details>
   );
 }

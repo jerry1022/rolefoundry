@@ -7,7 +7,7 @@ import type { SharedSkill } from "@/modules/jobs/comparison";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { skillCoursesHref } from "@/modules/learning/course-links";
 import { localizedCourseText } from "@/modules/learning/model";
-import { loadRoleCourses } from "@/modules/learning/role-resources";
+import { loadRoleCourses, studyCoursePreviewLimit } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import { WeeklyStudyPlan } from "./comparison-week";
 
@@ -28,7 +28,7 @@ export function ComparisonLearning({
     if (!open || !skills.length || results) return;
     const controller = new AbortController();
     const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    void loadRoleCourses(catalog, skills, deadline, 20).then((courses) => {
+    void loadRoleCourses(catalog, skills, deadline, studyCoursePreviewLimit).then((courses) => {
       if (!controller.signal.aborted) setResults(courses);
     });
     return () => controller.abort();
