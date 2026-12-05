@@ -1,0 +1,9 @@
+.application-follow-up-section[tabindex="-1"],
+.application-follow-ups > li[tabindex="-1"] {
+  scroll-margin-block-start: 7rem;
+}
+.application-follow-up-section[tabindex="-1"]:focus,
+.application-follow-ups > li[tabindex="-1"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
