@@ -129,6 +129,13 @@ export const learningWorkspace = {
   "HTTPS reference": "HTTPS参照",
   "Learning practice URL": "実践のURL",
   "What you practiced": "実践した内容",
+  "Import written notes from warm-up": "ウォームアップのメモを取り込む",
+  "Choose a warm-up JSON file to add its written notes to your practice summary.":
+    "ウォームアップの JSON ファイルを選び、記入したメモを練習の概要に追加します。",
+  "This warm-up file has no written notes to import.":
+    "このウォームアップファイルには取り込めるメモがありません。",
+  "Shorten the practice summary to 1,000 characters before saving.":
+    "練習の概要を1,000文字以内に短くしてから保存してください。",
   "Learning practice summary": "実践の概要",
   "Save private practice reference": "非公開の実践参照を保存",
   "Your independent practice references": "独立した実践参照",
