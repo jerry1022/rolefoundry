@@ -4,6 +4,7 @@ import { useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
+import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 
 const questions = [
   msg(
@@ -52,7 +53,8 @@ type Draft = Record<(typeof fields)[number]["key"], string> & { checked: number[
 const empty = (): Draft => ({ context: "", action: "", evidence: "", next: "", checked: [] });
 
 export function InterviewWarmup() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const [transferError, setTransferError] = useState("");
   const [selected, setSelected] = useState(0),
     [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
     [confirmReset, setConfirmReset] = useState(false);
@@ -60,10 +62,40 @@ export function InterviewWarmup() {
   const draft = drafts[selected],
     hasText = fields.some(({ key }) => draft[key].trim());
   function change(value: Partial<Draft>) {
+    setTransferError("");
     setDrafts((current) =>
       current.map((item, i) => (i === selected ? { ...item, ...value } : item)),
     );
     setConfirmReset(false);
+  }
+  function downloadReusable() {
+    try {
+      const { checked, ...values } = draft;
+      const text = serializeWarmupDraft({
+        format: "rolefoundry-interview-warmup",
+        version: 1,
+        locale,
+        question: t(questions[selected]),
+        role: roleContext
+          ? { title: roleContext.job.title, company: roleContext.job.company }
+          : null,
+        fields: values,
+        checked,
+      });
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" })),
+        link = document.createElement("a");
+      link.href = url;
+      link.download = "rolefoundry-warmup.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTransferError("");
+    } catch {
+      setTransferError(
+        msg(
+          "This warm-up draft could not be exported. Keep the text download or review your entries.",
+        ),
+      );
+    }
   }
   function download() {
     const text = [
@@ -196,6 +228,24 @@ export function InterviewWarmup() {
             {t("Download this practice")}
           </button>
           <button
+            type="button"
+            className="button secondary"
+            disabled={!hasText}
+            onClick={downloadReusable}
+          >
+            {t("Download reusable draft (JSON)")}
+          </button>
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+            <Link
+              className="button secondary"
+              href="/feedback/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Open private practice notes ↗")}
+            </Link>
+          )}
+          <button
             className="button secondary"
             disabled={!hasText && !draft.checked.length}
             onClick={() => setConfirmReset(true)}
@@ -203,6 +253,16 @@ export function InterviewWarmup() {
             {t("Clear this answer")}
           </button>
         </div>
+        <p className="muted">
+          {t(
+            "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.",
+          )}
+        </p>
+        {transferError && (
+          <p role="alert" className="notice">
+            {t(transferError)}
+          </p>
+        )}
         {confirmReset && (
           <div role="group" aria-label={t("Confirm clearing this answer")}>
             <p>

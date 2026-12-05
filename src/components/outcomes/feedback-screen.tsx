@@ -15,6 +15,8 @@ import {
 } from "@/modules/outcomes/feedback";
 import { questionIds } from "@/modules/interview/model";
 import "./preparation.css";
+import { WarmupDraftImport } from "./warmup-draft-import";
+import { warmupFeedbackDraft } from "@/modules/outcomes/portable-warmup";
 const categories = {
   project: msg("Project and impact"),
   retrieval: msg("Retrieval and grounding"),
@@ -34,6 +36,8 @@ const initial: InterviewFeedbackInput = {
 export function FeedbackScreen({ client }: { client: FeedbackClient }) {
   const { t } = useI18n();
   const [records, setRecords] = useState<InterviewFeedbackRecord[]>([]),
+    [draftOwner, setDraftOwner] = useState<string | null>(null),
+    [importedWarmup, setImportedWarmup] = useState(false),
     [selected, setSelected] = useState<string | null>(null),
     [input, setInput] = useState(initial),
     [error, setError] = useState(""),
@@ -45,6 +49,8 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
     keys = useRef(new Map<string, string>()),
     opened = useRef(false);
   const clear = useCallback(() => {
+    setDraftOwner(null);
+    setImportedWarmup(false);
     setRecords([]);
     setSelected(null);
     setInput(initial);
@@ -73,6 +79,7 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
       if (!live.current || stamp !== generation.current) return;
       if (owner.current && owner.current !== page.ownerId) clear();
       owner.current = page.ownerId;
+      setDraftOwner(page.ownerId);
       setRecords(page.data);
       setError("");
       if (!opened.current) {
@@ -156,9 +163,50 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
           {t(error)} {!owner.current && <Link href="/account/">{t("Account & privacy")}</Link>}
         </p>
       )}
+      {owner.current && (
+        <WarmupDraftImport
+          key={owner.current}
+          ownerId={owner.current}
+          busy={busy}
+          onApply={(draft, expectedOwner) => {
+            if (busy || locked.current || owner.current !== expectedOwner) return false;
+            if (
+              Object.entries(input).some(
+                ([key, value]) => key !== "origin" && value !== null && value !== "",
+              ) &&
+              !window.confirm(t("Replace the current unsaved note with this warm-up draft?"))
+            )
+              return false;
+            setInput(warmupFeedbackDraft(draft, t));
+            setDraftOwner(expectedOwner);
+            setImportedWarmup(true);
+            return true;
+          }}
+        />
+      )}
       <div className="preparation-columns">
         <section className="panel">
           <h2>{t("Record an interview question")}</h2>
+          {importedWarmup && (
+            <div className="notice">
+              <p>
+                {t(
+                  "Imported warm-ups are practice notes. Review the form and save only when you choose.",
+                )}
+              </p>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={() => {
+                  setInput(initial);
+                  setImportedWarmup(false);
+                }}
+              >
+                {t("Discard imported draft")}
+              </button>
+            </div>
+          )}
           <label>
             {t("Role title")}
             <input
@@ -182,7 +230,7 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
             <select
               aria-label={t("Record source")}
               value={input.origin}
-              disabled={busy}
+              disabled={busy || importedWarmup}
               onChange={(e) =>
                 change({ origin: e.target.value as InterviewFeedbackInput["origin"] })
               }
@@ -240,11 +288,38 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
               "The source question and notes stay fixed. Add later reflection separately, or create a corrected record.",
             )}
           </p>
+          {input.originalAnswer.length > 4000 && (
+            <p role="status" className="notice">
+              {t(
+                "Shorten the imported answer to 4,000 characters before saving. The full text remains in your file.",
+              )}
+            </p>
+          )}
+          {input.feedback.length > 4000 && (
+            <p role="status" className="notice">
+              {t(
+                "Shorten the imported reflection to 4,000 characters before saving. The full text remains in your file.",
+              )}
+            </p>
+          )}
           <button
             className="button primary"
-            disabled={busy || !owner.current}
+            disabled={
+              busy ||
+              !owner.current ||
+              !draftOwner ||
+              draftOwner !== owner.current ||
+              input.originalAnswer.length > 4000 ||
+              input.feedback.length > 4000
+            }
             onClick={() =>
               void run(async () => {
+                if (!draftOwner || owner.current !== draftOwner)
+                  throw new ApplicationError(
+                    "RF_UNAUTHORIZED",
+                    401,
+                    msg("Your account changed. Refresh the private tracker."),
+                  );
                 const parsed = interviewFeedbackInput.safeParse(input);
                 if (!parsed.success)
                   throw new ApplicationError(
@@ -255,8 +330,9 @@ export function FeedbackScreen({ client }: { client: FeedbackClient }) {
                 const encoded = JSON.stringify(parsed.data),
                   key = keys.current.get(encoded) ?? crypto.randomUUID();
                 keys.current.set(encoded, key);
-                accept(await client.create(parsed.data, key));
+                accept(await client.create(parsed.data, key, draftOwner));
                 setInput(initial);
+                setImportedWarmup(false);
               })
             }
           >

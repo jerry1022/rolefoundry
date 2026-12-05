@@ -29,9 +29,15 @@ export function createFeedbackClient(fetcher: typeof fetch = fetch): FeedbackCli
   const request = createBrowserTransport(fetcher);
   return {
     list: async () => feedbackPageSchema.parse((await request("outcomes/feedback")).data),
-    create: async (body, idempotencyKey) =>
+    create: async (body, idempotencyKey, expectedOwnerId) =>
       interviewFeedbackRecord.parse(
-        (await request("outcomes/feedback", { method: "POST", body, idempotencyKey })).data,
+        (
+          await request("outcomes/feedback", {
+            method: "POST",
+            body: { ...body, ...(expectedOwnerId ? { expectedOwnerId } : {}) },
+            idempotencyKey,
+          })
+        ).data,
       ),
     edit: async (id, body) =>
       interviewFeedbackRecord.parse(

@@ -13,7 +13,11 @@ import type {
 } from "./feedback";
 export interface FeedbackClient {
   list(): Promise<FeedbackPage>;
-  create(input: InterviewFeedbackInput, key: string): Promise<InterviewFeedbackRecord>;
+  create(
+    input: InterviewFeedbackInput,
+    key: string,
+    expectedOwnerId?: string,
+  ): Promise<InterviewFeedbackRecord>;
   edit(id: string, input: InterviewFeedbackEdit): Promise<InterviewFeedbackRecord>;
   practice(
     id: string,

@@ -5,6 +5,31 @@ import type { Messages } from "./types";
  * dictionary and its administration, and the published job catalog with saved roles.
  */
 export const profileWorkspace = {
+  "This warm-up draft could not be exported. Keep the text download or review your entries.":
+    "無法匯出這份暖身草稿。請先保留文字下載檔，或檢查輸入內容。",
+  "Download reusable draft (JSON)": "下載可匯入草稿（JSON）",
+  "Open private practice notes ↗": "開啟私人練習筆記 ↗",
+  "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.":
+    "保留這份可匯入檔案，登入後可在私人練習筆記預覽並匯入。匯入不會自動儲存，也不會要求 AI 報告。",
+  "Review a saved warm-up draft": "預覽已下載的暖身草稿",
+  "Choose the reusable JSON file downloaded from interview warm-up. Reading it stays in this tab; nothing is saved or sent to AI.":
+    "選擇從面試暖身下載的 JSON 草稿。檔案只在這個分頁讀取，不會儲存或傳給 AI。",
+  "Warm-up draft file": "暖身草稿檔案",
+  "Reading your warm-up draft…": "正在讀取暖身草稿…",
+  "Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less.":
+    "請選擇有效且不超過 64 KiB 的 RoleFoundry 暖身 JSON 草稿。",
+  "Review warm-up contents": "檢查暖身內容",
+  "Imported warm-ups are practice notes. Review the form and save only when you choose.":
+    "匯入的暖身會歸類為練習筆記。請檢查表單，再自行決定是否儲存。",
+  "Use this warm-up draft": "將這份暖身草稿放入表單",
+  "Draft placed in the form. Review it before saving.": "草稿已放入表單，儲存前請先檢查。",
+  "Replace the current unsaved note with this warm-up draft?":
+    "要用這份暖身草稿取代目前尚未儲存的筆記嗎？",
+  "Discard imported draft": "捨棄這份匯入草稿",
+  "Shorten the imported answer to 4,000 characters before saving. The full text remains in your file.":
+    "儲存前請將匯入的回答縮短至 4,000 字元內。原檔仍保留完整內容。",
+  "Shorten the imported reflection to 4,000 characters before saving. The full text remains in your file.":
+    "儲存前請將匯入的反思縮短至 4,000 字元內。原檔仍保留完整內容。",
   "Course search": "課程搜尋",
   "Search course titles, topics and skills": "搜尋課程名稱、主題與技能",
   "Search courses": "搜尋課程",

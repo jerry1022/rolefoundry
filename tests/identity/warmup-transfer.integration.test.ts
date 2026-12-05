@@ -1,0 +1,167 @@
+import { beforeAll, afterAll, it, expect } from "vitest";
+import { readFile } from "node:fs/promises";
+import { chromium, expect as webExpect } from "@playwright/test";
+import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { parseWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
+import { sessionSchema } from "../../src/modules/interview/model";
+import { sessionQuestions } from "../../src/modules/interview/questions";
+let stack: LocalFixtures, owner: LocalMember, other: LocalMember;
+beforeAll(async () => {
+  stack = await LocalFixtures.open();
+  owner = await stack.member();
+  other = await stack.member();
+});
+afterAll(async () => {
+  await stack?.close();
+});
+it("downloads guest work, explicitly imports/saves it as owned practice and pins the same question in linked practice", async () => {
+  const browser = await chromium.launch();
+  try {
+    const guest = await browser.newContext({ reducedMotion: "reduce" }),
+      page = await guest.newPage(),
+      guestWrites: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") guestWrites.push(r.method());
+    });
+    await page.goto(stack.origin + "/warmup/");
+    await page.locator("#warmup-context").fill("Authored local context: a constrained evaluation.");
+    await page.locator("#warmup-action").fill("I compared two approaches using held-out cases.");
+    await page
+      .locator("#warmup-evidence")
+      .fill("I recorded observable failures; no invented metric.");
+    await page.locator("#warmup-next").fill("Explain one failure case more clearly.");
+    const waiting = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download reusable draft (JSON)", exact: true }).click();
+    const download = await waiting;
+    expect(download.suggestedFilename()).toBe("rolefoundry-warmup.json");
+    const raw = await readFile((await download.path())!),
+      draft = parseWarmupDraft(raw);
+    expect(draft.fields.action).toContain("I compared two approaches");
+    expect(guestWrites).toEqual([]);
+    await guest.close();
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    await context.addCookies(
+      owner.cookie.split("; ").map((p) => {
+        const at = p.indexOf("=");
+        return {
+          name: p.slice(0, at),
+          value: p.slice(at + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const member = await context.newPage(),
+      posts: { path: string; body: Record<string, unknown> }[] = [];
+    member.on("request", (r) => {
+      if (r.method() === "POST")
+        posts.push({ path: new URL(r.url()).pathname, body: r.postDataJSON() });
+    });
+    await member.goto(stack.origin + "/feedback/");
+    await member.locator("summary").filter({ hasText: "Review a saved warm-up draft" }).click();
+    await member
+      .getByLabel("Warm-up draft file", { exact: true })
+      .setInputFiles({ name: "warmup.json", mimeType: "application/json", buffer: raw });
+    await webExpect(
+      member.getByRole("button", { name: "Use this warm-up draft", exact: true }),
+    ).toBeVisible();
+    expect(posts).toEqual([]);
+    await member.getByRole("button", { name: "Use this warm-up draft", exact: true }).click();
+    await webExpect(
+      member.getByRole("combobox", { name: "Record source", exact: true }),
+    ).toHaveValue("practice");
+    await webExpect(
+      member.getByRole("combobox", { name: "Record source", exact: true }),
+    ).toBeDisabled();
+    await webExpect
+      .poll(() =>
+        member
+          .getByRole("textbox", { name: "Your original answer (optional)", exact: true })
+          .inputValue(),
+      )
+      .toContain(draft.fields.action);
+    await member
+      .getByRole("textbox", { name: "Role title", exact: true })
+      .fill("Authored warm-up role");
+    expect(posts).toEqual([]);
+    const saving = member.waitForResponse(
+      (r) =>
+        r.status() === 201 &&
+        r.request().method() === "POST" &&
+        new URL(r.url()).pathname.replace(/\/$/, "") === "/api/v1/outcomes/feedback",
+    );
+    await member.getByRole("button", { name: "Save recorded question", exact: true }).click();
+    const saved = (await (await saving).json()).data;
+    expect(saved.ownerId).toBe(owner.id);
+    expect(saved.origin).toBe("practice");
+    expect(saved.question).toBe(draft.question);
+    expect(saved.originalAnswer).toContain(draft.fields.action);
+    expect(posts.every((p) => p.body.expectedOwnerId === owner.id)).toBe(true);
+    await member
+      .getByRole("combobox", { name: "Practice category", exact: true })
+      .selectOption("project");
+    const linking = member.waitForResponse(
+      (r) =>
+        r.status() === 201 &&
+        r.request().method() === "POST" &&
+        new URL(r.url()).pathname.endsWith("/practice/"),
+    );
+    await member.getByRole("button", { name: "Create linked practice", exact: true }).click();
+    const linked = (await (await linking).json()).data;
+    const loaded = await stack.request(`interviews/${linked.sessionId}`, owner);
+    expect(loaded.status).toBe(200);
+    const session = sessionSchema.parse((await loaded.json()).data);
+    expect(session.feedback_ref).toBe(saved.id);
+    expect(session.feedback_origin).toBe("practice");
+    expect(sessionQuestions(session).find((q) => q.id === "project")?.prompt).toBe(draft.question);
+    expect(session.state).toBe("active");
+    expect(session.answers).toEqual({});
+    expect(posts.every((p) => !p.path.includes("/report") && !p.path.includes("/coach"))).toBe(
+      true,
+    );
+    const removed = await stack.request(`outcomes/feedback/${saved.id}`, owner, "DELETE", {
+      expectedRevision: linked.record.revision,
+    });
+    expect(removed.status).toBe(200);
+    expect((await stack.request(`interviews/${linked.sessionId}`, owner)).status).toBe(404);
+  } finally {
+    await browser.close();
+  }
+});
+it("rejects a stale expected owner before creating a note while retaining legacy create compatibility", async () => {
+  const input = {
+    title: "Authored stale-owner draft",
+    company: "Local fixture",
+    question: "Which result supports your contribution?",
+    originalAnswer: "Local private fixture",
+    feedback: "Self-reflection",
+    interviewDate: null,
+    origin: "practice",
+  };
+  for (const actor of [owner, other]) {
+    const response = await stack.request(
+      "outcomes/feedback",
+      actor,
+      "POST",
+      { ...input, expectedOwnerId: actor.id === owner.id ? other.id : owner.id },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const list = await stack.request("outcomes/feedback", actor);
+    expect((await list.json()).data.data).toEqual([]);
+  }
+  const legacy = await stack.request("outcomes/feedback", owner, "POST", input, {
+    "Idempotency-Key": crypto.randomUUID(),
+  });
+  expect(legacy.status).toBe(201);
+  const record = (await legacy.json()).data;
+  expect(
+    (
+      await stack.request(`outcomes/feedback/${record.id}`, owner, "DELETE", {
+        expectedRevision: record.revision,
+      })
+    ).status,
+  ).toBe(200);
+});
