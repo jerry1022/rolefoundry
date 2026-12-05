@@ -36,6 +36,7 @@ import {
   selectDailyActions,
   savedRadarSearchHref,
   type DailySnapshot,
+  type DailySuggestion,
   type DailyKind,
 } from "@/modules/outcomes/daily";
 import {
@@ -44,6 +45,12 @@ import {
   startingSuggestions,
   type StartingKind,
 } from "@/modules/outcomes/starting-actions";
+type CareerAction = Omit<DailySuggestion, "kind"> & {
+  label: string;
+  category: string;
+  application?: Pick<Application, "id" | "title" | "company">;
+};
+
 const startingLabels: Record<StartingKind, { label: string; detail: string }> = {
   target: {
     label: msg("Choose one target role"),
@@ -306,7 +313,7 @@ export function CareerCenter() {
       .map((application) => [application.id, application]),
   );
   const activePlan = plans.find((p) => p.status === "succeeded");
-  const candidates = [
+  const candidates: CareerAction[] = [
     ...(activityOwner && !busy
       ? startingSuggestions(starting).map((item) => ({
           ...item,
@@ -556,7 +563,7 @@ export function CareerCenter() {
         {actions.length ? (
           <ol className="career-actions">
             {actions.map((a, index) => {
-              const application = "application" in a ? a.application : undefined;
+              const { application } = a;
               const role = application ? `${application.title} · ${application.company}` : null;
               return (
                 <li key={a.key}>
