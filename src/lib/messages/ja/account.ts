@@ -25,6 +25,9 @@ export const account = {
   "Sign-in code": "ログインコード",
   "Verify and sign in": "確認してログイン",
   "You are signed in.": "ログインしました。",
+  "After signing in, you can continue to your portfolio draft.":
+    "ログインするとポートフォリオの下書きに進めます。",
+  "Return to your portfolio draft": "ポートフォリオの下書きに戻る",
   "Continue tracking this role": "この求人の応募管理を続ける",
   "After signing in, you can continue tracking the opening you selected.":
     "ログイン後、選択した求人の応募管理を続けられます。",
