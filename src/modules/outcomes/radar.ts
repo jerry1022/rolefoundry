@@ -43,11 +43,26 @@ export const emptyRadarPreferences: RadarPreferences = {
   interval: "year",
   includeUnknown: true,
 };
+export const radarSearchNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  .refine((value) => !/[\u0000-\u001f\u007f]/.test(value));
+export const radarSavedSearchSchema = z.object({
+  id: z.uuid(),
+  name: radarSearchNameSchema,
+  preferences: radarPreferencesSchema,
+});
+export type RadarSavedSearch = z.infer<typeof radarSavedSearchSchema>;
+export const radarSavedSearchLimit = 8;
+
 export const radarStateSchema = z.object({
   ownerId: z.uuid(),
   revision: z.number().int().nonnegative(),
   preferences: radarPreferencesSchema.nullable(),
   lastReviewedAt: z.string().nullable(),
+  savedSearches: z.array(radarSavedSearchSchema).max(radarSavedSearchLimit).optional(),
 });
 export type RadarState = z.infer<typeof radarStateSchema>;
 export const radarChangeSchema = z.discriminatedUnion("operation", [
@@ -63,6 +78,22 @@ export const radarChangeSchema = z.discriminatedUnion("operation", [
     .strict(),
   z
     .object({ operation: z.literal("review"), expectedRevision: z.number().int().nonnegative() })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("save-search"),
+      expectedRevision: z.number().int().nonnegative(),
+      searchId: z.uuid().nullable(),
+      name: radarSearchNameSchema,
+      preferences: radarPreferencesSchema,
+    })
+    .strict(),
+  z
+    .object({
+      operation: z.literal("delete-search"),
+      expectedRevision: z.number().int().nonnegative(),
+      searchId: z.uuid(),
+    })
     .strict(),
 ]);
 export interface RadarClient {
@@ -111,11 +142,7 @@ export function radarChecks(job: PublishedJob, p: RadarPreferences): RadarCheck[
   }
   return checks;
 }
-export function shortlistJobs(
-  jobs: readonly PublishedJob[],
-  p: RadarPreferences,
-  now = Date.now(),
-) {
+function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, now: number) {
   const terms = normalize(p.query).split(" ").filter(Boolean);
   return jobs
     .filter(
@@ -133,14 +160,29 @@ export function shortlistJobs(
           (c) => c.status === "conflict" || (!p.includeUnknown && c.status === "unknown"),
         )
       );
-    })
-    .sort(
-      (a, b) =>
-        a.checks.filter((c) => c.status === "unknown").length -
-          b.checks.filter((c) => c.status === "unknown").length ||
-        Date.parse(b.job.publishedAt) - Date.parse(a.job.publishedAt) ||
-        a.job.id.localeCompare(b.job.id),
-    );
+    });
+}
+
+export function countRadarMatches(
+  jobs: readonly PublishedJob[],
+  preferences: RadarPreferences,
+  now: number,
+) {
+  return matchingRadarJobs(jobs, preferences, now).length;
+}
+
+export function shortlistJobs(
+  jobs: readonly PublishedJob[],
+  preferences: RadarPreferences,
+  now = Date.now(),
+) {
+  return matchingRadarJobs(jobs, preferences, now).sort(
+    (a, b) =>
+      a.checks.filter((c) => c.status === "unknown").length -
+        b.checks.filter((c) => c.status === "unknown").length ||
+      Date.parse(b.job.publishedAt) - Date.parse(a.job.publishedAt) ||
+      a.job.id.localeCompare(b.job.id),
+  );
 }
 /** Bounded, revision-consistent catalog scan. Never describe a truncated scan as the full market. */
 export async function loadRadarCatalog(catalog: CatalogClient, signal: AbortSignal) {

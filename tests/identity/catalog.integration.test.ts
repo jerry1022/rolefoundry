@@ -9,6 +9,7 @@ import { publicationFields, type JobDraft, type PublishedJob } from "../../src/m
 import locationAliases from "../../src/modules/jobs/location-aliases.json";
 import { locationMatches } from "../../src/modules/jobs/location";
 import { careerPaths } from "../../src/modules/jobs/specializations";
+import { emptyRadarPreferences } from "../../src/modules/outcomes/radar";
 let stack: LocalFixtures, admin: LocalMember, owner: LocalMember, other: LocalMember;
 const prefix = `rf-cat-${crypto.randomUUID()}`;
 let sequence = 0;
@@ -954,6 +955,98 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect((await search({ q: tag, cursor: first.nextCursor })).status).toBe(409);
     expect((await search({ cursor: "malformed" })).status).toBe(400);
   });
+  it("shows saved radar search counts for completed scans and clears them after a failed refresh", async () => {
+    const member = await stack.member();
+    const real = await source(publicationFields, false);
+    const tag = `${prefix}-radar-count`;
+    await published({ title: `${tag} First remote opening`, workplace: "Remote" }, real);
+    await published({ title: `${tag} Hybrid opening`, workplace: "Hybrid" }, real);
+    await published({ title: `${tag} Demo opening`, workplace: "Remote" });
+    const expired = await published({ title: `${tag} Expired opening`, workplace: "Remote" }, real);
+    await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+      expired.id,
+    ]);
+    const preferences = { ...emptyRadarPreferences, query: tag, workplaces: ["Remote"] };
+    for (const [revision, name, query] of [
+      [0, "Remote research", tag],
+      [1, "No matches", `${tag} impossible`],
+    ] as const) {
+      const response = await stack.request("outcomes/radar", member, "PATCH", {
+        operation: "save-search",
+        expectedRevision: revision,
+        name,
+        searchId: null,
+        preferences: { ...preferences, query },
+      });
+      expect(response.status).toBe(200);
+    }
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      await context.addCookies(
+        member.cookie.split("; ").map((cookie) => {
+          const separator = cookie.indexOf("=");
+          return {
+            name: cookie.slice(0, separator),
+            value: cookie.slice(separator + 1),
+            url: stack.origin,
+            httpOnly: true,
+            sameSite: "Lax" as const,
+          };
+        }),
+      );
+      const page = await context.newPage();
+      await page.goto(`${stack.origin}/radar/#saved-radar-searches`);
+      const options = page.getByLabel("Choose a radar search", { exact: true });
+      await webExpect(
+        options.getByRole("option", { name: "Remote research · 1 in this scan", exact: true }),
+      ).toHaveCount(1);
+      await webExpect(
+        options.getByRole("option", { name: "No matches · 0 in this scan", exact: true }),
+      ).toHaveCount(1);
+      await options.selectOption({ label: "Remote research · 1 in this scan" });
+      await page.getByRole("button", { name: "Open saved search", exact: true }).click();
+      await webExpect(
+        page
+          .getByRole("region", { name: "Radar shortlist" })
+          .getByText("1 roles match the current filters", { exact: true }),
+      ).toBeVisible();
+
+      const catalog = /\/api\/v1\/jobs\/?\?/;
+      await page.route(catalog, (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Fixture scan failed" } },
+        }),
+      );
+      const refresh = page.getByRole("button", { name: "Refresh radar", exact: true });
+      await refresh.click();
+      await webExpect(page.getByText("Fixture scan failed", { exact: true })).toBeVisible();
+      await webExpect(
+        options.getByRole("option", { name: "Remote research", exact: true }),
+      ).toHaveCount(1);
+      await webExpect(options.getByRole("option", { name: /in this scan/ })).toHaveCount(0);
+
+      await page.unroute(catalog);
+      await published({ title: `${tag} Another remote opening`, workplace: "Remote" }, real);
+      await refresh.click();
+      await webExpect(
+        options.getByRole("option", { name: "Remote research · 2 in this scan", exact: true }),
+      ).toHaveCount(1);
+      await webExpect(
+        page
+          .getByRole("region", { name: "Radar shortlist" })
+          .getByText("2 roles match the current filters", { exact: true }),
+      ).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+
   it("isolates private idempotent bookmarks and preserves saved snapshots after retirement", async () => {
     const job = await published();
     expect((await stack.request(`bookmarks/${job.id}`, undefined, "PUT", {})).status).toBe(401);

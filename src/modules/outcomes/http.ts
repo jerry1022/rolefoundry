@@ -52,12 +52,12 @@ export async function outcomesHttp(request: Request, action: string[]) {
         return send(radarStateSchema.parse(await rpc("job_radar_read")));
       if (request.method === "PATCH") {
         const ownerField = { expectedOwnerId: z.uuid().optional() };
+        const [first, ...remaining] = radarChangeSchema.options;
         const { expectedOwnerId, ...input } = await readJsonBody(
           request,
           z.discriminatedUnion("operation", [
-            radarChangeSchema.options[0].extend(ownerField),
-            radarChangeSchema.options[1].extend(ownerField),
-            radarChangeSchema.options[2].extend(ownerField),
+            first.extend(ownerField),
+            ...remaining.map((option) => option.extend(ownerField)),
           ]),
           8192,
         );
