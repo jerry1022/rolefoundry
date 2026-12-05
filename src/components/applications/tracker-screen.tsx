@@ -9,6 +9,7 @@ import type { Application, ResumeChoicePage } from "@/modules/applications/model
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
 import { ExternalApplicationForm } from "./external-form";
 import { ApplicationEditor } from "./application-editor";
@@ -32,7 +33,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [jobId, setJobId] = useState(""),
     [removeConfirm, setRemoveConfirm] = useState(false),
     [notice, setNotice] = useState(""),
-    [catalogNotice, setCatalogNotice] = useState("");
+    [catalogNotice, setCatalogNotice] = useState(""),
+    [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
     currentOwner = useRef<string | null>(null),
     deleted = useRef(new Set<string>()),
@@ -186,6 +188,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     let active = true;
     const requested = new URLSearchParams(location.search).getAll("job");
     const id = uuid.safeParse(requested.length === 1 ? requested[0] : null);
+    setSignInHref(id.success ? roleSignInHref(id.data, "tracking") : "/account/");
     void Promise.allSettled([
       catalog.list({ q: "", limit: 20 }),
       id.success ? catalog.find(id.data) : Promise.resolve(null),
@@ -368,7 +371,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         <section className="panel">
           <h2>{t("Sign in for your private tracker")}</h2>
           <p>{t("Your browser-local demo is not uploaded automatically.")}</p>
-          <Link className="button primary" href="/account/">
+          <Link className="button primary" href={signInHref}>
             {t("Account and sign in")}
           </Link>
         </section>

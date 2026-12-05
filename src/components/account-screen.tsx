@@ -13,7 +13,7 @@ import { IdentityAdministration } from "./identity/administration";
 import { createIdentityAdminClient } from "@/modules/identity/adapters/admin-client";
 import { createAccessRequestClient } from "@/modules/identity/adapters/access-requests-client";
 import { z } from "zod";
-import { roleReturnHref } from "@/modules/jobs/role-signin";
+import { roleReturnTarget } from "@/modules/jobs/role-signin";
 import { msg, useI18n } from "@/lib/i18n";
 import { CheckCircle2, LogOut, Mail, ShieldCheck } from "lucide-react";
 import {
@@ -75,18 +75,21 @@ type Usage = z.infer<typeof usageSchema>;
 
 function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
   const search = useSearchParams();
-  const href = roleReturnHref(search.toString());
+  const target = roleReturnTarget(search.toString());
   const { t } = useI18n();
-  if (!href) return null;
+  if (!target) return null;
+  const tracking = target.kind === "tracking";
   return (
     <div className="notice">
       {signedIn ? (
         <>
-          <Link className="text-link" prefetch={false} href={href}>
-            {t("Return to this role")}
-          </Link>{" "}
-          {t("Return to the opening to save it or continue preparing.")}
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {tracking ? t("Continue tracking this role") : t("Return to this role")}
+          </Link>
+          {!tracking && <> {t("Return to the opening to save it or continue preparing.")}</>}
         </>
+      ) : tracking ? (
+        t("After signing in, you can continue tracking the opening you selected.")
       ) : (
         t("After signing in, you can return to the opening you selected.")
       )}
