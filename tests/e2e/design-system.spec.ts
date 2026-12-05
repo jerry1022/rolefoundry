@@ -6,6 +6,7 @@ for (const viewport of [
   test(`AI workspace stays usable at ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
     await page.goto("/interviews/");
+    await expect(page.locator("#main-content")).toHaveAttribute("aria-busy", "false");
     for (const theme of ["Light", "Dark"]) {
       await page.getByRole("button", { name: `${theme} theme`, exact: true }).click();
       await expect(
@@ -60,6 +61,8 @@ test("quick navigation stays available until the requested route commits", async
   });
   try {
     await page.goto("/interviews/");
+    // A keyboard shortcut cannot be replayed before the client shell installs its listener.
+    await expect(page.locator("#main-content")).toHaveAttribute("aria-busy", "false");
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: "Quick navigation", exact: true });
     await expect(dialog).toBeVisible();
