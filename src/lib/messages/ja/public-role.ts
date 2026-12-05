@@ -120,6 +120,9 @@ export const publicRole = {
     "求人報告の1日の上限に達しました。時間をおいて再度お試しください。",
   "Remove the experience level filter": "職位レベルの条件を外す",
   "Remove the keyword filter": "キーワード条件を外す",
+  "Search with one fewer keyword": "キーワードを1つ減らして検索",
+  "Try “{keywords}” without “{removed}”. Your other search filters stay in place.":
+    "「{removed}」を外して「{keywords}」で検索できます。ほかの検索条件は維持されます。",
   "Remove the career path filter": "職種カテゴリーの条件を外す",
   "Remove the track filter": "職務分野の条件を外す",
   "Remove the location filter": "勤務地の条件を外す",

@@ -21,7 +21,7 @@ const preview = (sourceFields = {}) =>
 
 it("retains disclosure filters when wider search only finds verified roles", async () => {
   const query = querySchema.parse({
-    q: "test search",
+    q: "search",
     location: "test city",
     salaryDisclosure: "stated",
     workAuthorizationDisclosure: "stated",
@@ -96,4 +96,36 @@ it("suggests switching to the same preferred skill without changing the location
   expect(suggestion).toEqual({ kind: "preferred-skill", query: alternate, jobs: [eligible] });
   expect(list).toHaveBeenCalledTimes(1);
   expect(list.mock.calls[0][0]).toMatchObject(alternate);
+});
+
+it("tries dropping a single distinct keyword without weakening structured filters", async () => {
+  const query = querySchema.parse({
+    q: "retrieval retrieval engineer enginer",
+    location: "Tokyo",
+    workplace: "Remote",
+    freshness: "recent-validation",
+    requiredSkill: "rag",
+    salaryDisclosure: "stated",
+    workAuthorizationDisclosure: "stated",
+    cursor: "discard-me",
+  });
+  const eligible = preview();
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockImplementation(async (candidate) =>
+      candidate.q === "retrieval engineer" ? page([preview({ isDemo: true }), eligible]) : page(),
+    );
+  const suggestion = await suggestJobSearch({ list }, query, signal);
+  const adjusted = { ...query, q: "retrieval engineer", cursor: undefined, limit: 6 };
+  expect(suggestion).toEqual({
+    kind: "keyword",
+    removed: "enginer",
+    query: adjusted,
+    jobs: [eligible],
+  });
+  expect(list.mock.calls.map(([candidate]) => candidate)).toEqual([
+    adjusted,
+    { ...adjusted, q: "retrieval enginer" },
+    { ...adjusted, q: "engineer enginer" },
+  ]);
 });
