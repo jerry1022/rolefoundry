@@ -15,7 +15,9 @@ import { applicationAgenda, agendaCalendar } from "@/modules/applications/agenda
 import type { Application } from "@/modules/applications/model";
 import type { CapabilityEvidence } from "@/modules/profile/model";
 import { sessionSchema, type InterviewSession } from "@/modules/interview/model";
-import { nextPracticeActions } from "@/modules/interview/next-actions";
+import { dueInterviewActions } from "@/modules/interview/next-actions";
+import { interviewPracticeHref } from "@/modules/interview/practice-portfolio";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { skillLabels, type Skill } from "@/modules/skills/catalog";
 import { InterviewGrowth } from "../interview/growth";
 import type { LearningPlan } from "@/modules/learning/model";
@@ -280,7 +282,7 @@ export function CareerCenter() {
     };
   }, [refresh]);
   const agenda = applicationAgenda(applications, changed);
-  const practice = nextPracticeActions(sessions, Date.now());
+  const practice = dueInterviewActions(sessions, Date.now());
   const activePlan = plans.find((p) => p.status === "succeeded");
   const candidates = [
     ...(activityOwner && !busy
@@ -309,22 +311,38 @@ export function CareerCenter() {
           category: a.kind.split("-")[0],
         }))
       : []),
-    ...practice.map((a) => ({
-      key: a.session.id + ":" + a.kind + ":" + (a.index ?? 0),
-      label: t(
-        a.kind === "continue"
-          ? "Continue practice"
-          : a.kind === "report"
-            ? "Generate feedback"
-            : "Try this next",
-      ),
-      detail: fmt.date(a.session.created_at),
-      href: `/interviews/?session=${a.session.id}`,
-      minutes: a.kind === "report" ? 5 : 20,
-      priority: 40,
-      order: Date.parse(a.session.created_at),
-      category: "practice",
-    })),
+    ...practice.map((action) => {
+      const { session, kind } = action;
+      const item = kind === "practice" ? action.item : null;
+      const course = item && session.report?.courses.find((entry) => entry.id === item.courseId);
+      const lesson =
+        item?.lesson &&
+        course &&
+        matchingCourseLesson(course.url, courseLessons[item.lesson].skill) === item.lesson
+          ? courseLessons[item.lesson].title
+          : null;
+      return {
+        key: `${session.id}:${kind}:${action.index ?? 0}`,
+        label: lesson
+          ? t("Review {lesson}", { lesson })
+          : t(
+              kind === "continue"
+                ? "Continue practice"
+                : kind === "report"
+                  ? "Generate feedback"
+                  : "Review a practice task",
+            ),
+        detail: item?.practice ?? fmt.date(session.created_at),
+        href:
+          kind === "practice"
+            ? interviewPracticeHref(session.id, action.index)
+            : `/interviews/?session=${session.id}`,
+        minutes: item?.minutes ?? (kind === "report" ? 5 : 20),
+        priority: 40,
+        order: action.due,
+        category: "practice",
+      };
+    }),
     ...(activePlan && daily?.weeklyHours !== 0
       ? [
           {

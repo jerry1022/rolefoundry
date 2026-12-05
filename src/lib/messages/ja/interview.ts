@@ -148,6 +148,7 @@ export const interview = {
   "Your next three practice actions": "次の三つの練習アクション",
   "A focused queue from your saved interviews and due practice reviews.":
     "保存済みの面接と期限を迎えた復習から、次の行動を選びます。",
+  "Review {lesson}": "「{lesson}」を復習",
   "Review a practice task": "練習課題を振り返る",
   "Mock interview for this role": "この求人の模擬面接",
   "This job could not be loaded. You can enter interview context yourself.":

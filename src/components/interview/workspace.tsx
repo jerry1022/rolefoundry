@@ -504,7 +504,7 @@ export function InterviewWorkspace() {
               </strong>
               <span>
                 {action.kind === "practice"
-                  ? action.session.report?.plan[action.index!].practice
+                  ? action.item.practice
                   : fmt.date(action.session.created_at)}
               </span>
             </button>
