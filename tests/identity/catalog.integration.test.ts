@@ -153,7 +153,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(card.locator(".catalog-source-check")).toHaveText(
         "Last successful validation: Not yet independently validated.",
       );
-      await webExpect(card.locator("time")).toHaveCount(0);
+      await webExpect(card.locator(".catalog-source-check time")).toHaveCount(0);
       const first = (await (await find(job.id)).json()).data;
       expect(
         (
@@ -173,7 +173,10 @@ describe("module 03 published catalog and private bookmarks", () => {
       const checked = (await (await find(job.id)).json()).data.sources[0].lastValidatedAt;
       expect(checked).not.toBeNull();
       await page.reload();
-      await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+      await webExpect(card.locator(".catalog-source-check time")).toHaveAttribute(
+        "datetime",
+        checked,
+      );
       for (const [language, locale] of [
         ["EN English", "en"],
         ["中文 繁體中文", "zh-TW"],
@@ -181,8 +184,11 @@ describe("module 03 published catalog and private bookmarks", () => {
       ]) {
         await page.getByRole("button", { name: language, exact: true }).click();
         await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
-        await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
-        await webExpect(card.locator("time")).toHaveText(/UTC/);
+        await webExpect(card.locator(".catalog-source-check time")).toHaveAttribute(
+          "datetime",
+          checked,
+        );
+        await webExpect(card.locator(".catalog-source-check time")).toHaveText(/UTC/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
@@ -200,7 +206,10 @@ describe("module 03 published catalog and private bookmarks", () => {
       ).toBe(200);
       await page.reload();
       await page.getByRole("button", { name: "EN English", exact: true }).click();
-      await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+      await webExpect(card.locator(".catalog-source-check time")).toHaveAttribute(
+        "datetime",
+        checked,
+      );
       await webExpect(card.getByText("Freshness uncertain", { exact: true })).toBeVisible();
       expect(renderErrors).toEqual([]);
     } finally {
@@ -953,6 +962,66 @@ describe("module 03 published catalog and private bookmarks", () => {
     await published({ title: `${tag} new` });
     expect((await search({ q: tag, cursor: first.nextCursor })).status).toBe(409);
     expect((await search({ cursor: "malformed" })).status).toBe(400);
+  });
+  it("orders filtered jobs by addition date, then UUID, across shareable sorted pages", async () => {
+    const tag = `${prefix} NewestOrder`;
+    const jobs = await Promise.all(
+      ["Older", "Tie A", "Tie B", "Newest", "Expired"].map((label) =>
+        published({ title: `${tag} ${label}` }),
+      ),
+    );
+    const [older, tieA, tieB, newest, expired] = jobs;
+    const expected = [newest.id, ...[tieA.id, tieB.id].sort(), older.id];
+    const newestAt = "2026-12-04T23:30:00Z";
+    await stack.sql.query(
+      `update public.jobs
+       set published_at = case
+         when id = $1 then '2026-10-02'::timestamptz
+         when id = $2 or id = $3 then '2026-11-18'::timestamptz
+         else $6::timestamptz
+       end,
+       expires_at = case when id = $5 then now() - interval '1 day' else expires_at end
+       where id in ($1, $2, $3, $4, $5)`,
+      [...jobs.map((job) => job.id), newestAt],
+    );
+    const params = { q: tag, sort: "newest", limit: 2 };
+    const first = await (await search(params)).json();
+    const next = await (await search({ ...params, cursor: first.nextCursor })).json();
+    expect([...first.data, ...next.data].map((item) => item.id)).toEqual(expected);
+    expect(next.nextCursor).toBeNull();
+    expect(first.appliedFilters.sort).toBe("newest");
+    expect((await search({ q: tag, cursor: first.nextCursor })).status).toBe(400);
+    expect((await search({ q: tag, sort: "arbitrary" })).status).toBe(400);
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const query = new URLSearchParams({ q: tag });
+      await page.goto(`${stack.origin}/jobs/?${query}`);
+      const selector = page.getByLabel("Sort results", { exact: true });
+      await selector.selectOption("newest");
+      await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+      await webExpect(page).toHaveURL(/[?&]sort=newest/);
+      const cards = page.locator(".catalog-job-card");
+      await webExpect(cards).toHaveCount(4);
+      await webExpect(cards.first()).toContainText(`${tag} Newest`);
+      await webExpect(cards.first().locator("time").first()).toContainText("Added to RoleFoundry");
+      await page.reload();
+      await webExpect(selector).toHaveValue("newest");
+      await webExpect(cards.first()).toContainText(`${tag} Newest`);
+      await page.getByRole("button", { name: "Reset filters", exact: true }).click();
+      await webExpect(selector).toHaveValue("");
+      await webExpect(page).toHaveURL(`${stack.origin}/jobs/`);
+      await page.goBack();
+      await webExpect(selector).toHaveValue("newest");
+      await webExpect(cards.first()).toContainText(`${tag} Newest`);
+    } finally {
+      await browser.close();
+    }
+    await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+      first.data.at(-1).id,
+    ]);
+    expect((await search({ ...params, cursor: first.nextCursor })).status).toBe(409);
   });
   it("isolates private idempotent bookmarks and preserves saved snapshots after retirement", async () => {
     const job = await published();

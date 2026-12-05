@@ -32,6 +32,7 @@ export async function catalogHttp(
               "workplace",
               "location",
               "level",
+              "sort",
               "limit",
               "cursor",
             ]),

@@ -52,6 +52,7 @@ export function CatalogScreen({
     workplace: initialQuery?.workplace ?? "",
     location: initialQuery?.location ?? "",
     level: initialQuery?.level ?? "",
+    sort: initialQuery?.sort ?? "",
   });
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
@@ -121,6 +122,7 @@ export function CatalogScreen({
         workplace: value.workplace ?? "",
         location: value.location ?? "",
         level: value.level ?? "",
+        sort: value.sort ?? "",
       });
       setQuery(value);
       setSelected(null);
@@ -315,6 +317,19 @@ export function CatalogScreen({
                 </select>
               </label>
             </div>
+            <label>
+              {t("Sort results")}
+              <select
+                className="text-input"
+                aria-label={t("Sort results")}
+                name="sort"
+                value={filters.sort}
+                onChange={(event) => setFilters({ ...filters, sort: event.target.value })}
+              >
+                <option value="">{t("Catalog order")}</option>
+                <option value="newest">{t("Newest added to RoleFoundry")}</option>
+              </select>
+            </label>
             <div className="button-row">
               <button className="button primary" type="submit">
                 {t("Search published roles")}
@@ -323,7 +338,14 @@ export function CatalogScreen({
                 className="button secondary"
                 type="button"
                 onClick={() => {
-                  setFilters({ q: "", track: "", workplace: "", location: "", level: "" });
+                  setFilters({
+                    q: "",
+                    track: "",
+                    workplace: "",
+                    location: "",
+                    level: "",
+                    sort: "",
+                  });
                   commitQuery(querySchema.parse({}));
                 }}
               >

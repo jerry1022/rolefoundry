@@ -7,6 +7,11 @@ export const publicRole = {
   "Public role link copied.": "公開求人のリンクをコピーしました。",
   "Copy the public role link from the field below.":
     "下の欄から公開求人のリンクをコピーしてください。",
+  "Sort results": "検索結果の並べ替え",
+  "Catalog order": "標準順",
+  "Newest added to RoleFoundry": "RoleFoundry への追加が新しい順",
+  "Newest-added order is temporarily unavailable.":
+    "追加日の新しい順に並べ替える機能は一時的にご利用いただけません。",
   "Added to RoleFoundry {date}": "RoleFoundryへの追加日：{date}",
   "Copy public role link": "公開求人のリンクをコピー",
   "Public role link": "公開求人のリンク",
