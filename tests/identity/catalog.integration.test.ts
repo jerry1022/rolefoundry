@@ -5,6 +5,8 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { applicationAgenda } from "../../src/modules/applications/agenda";
+import { applicationSchema } from "../../src/modules/applications/model";
 import { publicationFields, type JobDraft, type PublishedJob } from "../../src/modules/jobs/model";
 import locationAliases from "../../src/modules/jobs/location-aliases.json";
 import { locationMatches } from "../../src/modules/jobs/location";
@@ -331,6 +333,145 @@ describe("module 03 published catalog and private bookmarks", () => {
     } finally {
       await browser.close();
     }
+  });
+
+  it("shows employer observations on saved and tracked roles without changing application history", async () => {
+    const member = await stack.member();
+    const title = "Tracked employer observation opening";
+    const job = await published({ title }, await source(publicationFields, false));
+    const original = ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
+    expect((await stack.request(`bookmarks/${job.id}`, member, "PUT", {})).status).toBe(200);
+    const tracking = await stack.request(
+      "applications",
+      member,
+      "POST",
+      { jobId: job.id },
+      {
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+    );
+    expect(tracking.status).toBe(201);
+    const record = applicationSchema.parse((await tracking.json()).data);
+    expect(record.ownerId).toBe(member.id);
+    expect(record.sources[0].employerCheck).toBeUndefined();
+    const endpoint = `applications/${record.id}`;
+    const bookmark = async () => {
+      const result = await stack.request("bookmarks", member);
+      expect(result.status).toBe(200);
+      return (await result.json()).data.find((item: { jobId: string }) => item.jobId === job.id);
+    };
+    expect((await bookmark()).employerCheck).toBeUndefined();
+    const otherBookmarks = await stack.request("bookmarks", other);
+    expect((await otherBookmarks.json()).data).toEqual([]);
+    expect((await stack.request(endpoint, other)).status).toBe(404);
+
+    const configured = await stack.request(
+      `admin/catalog/employer-checks/${original.id}`,
+      admin,
+      "PATCH",
+      {
+        jobId: job.id,
+        url: "https://job-boards.greenhouse.io/example/jobs/9423",
+      },
+    );
+    expect(configured.status).toBe(200);
+    const claim = await stack.privileged.rpc("catalog_employer_claim");
+    expect(claim.error).toBeNull();
+    expect(claim.data.id).toBe(original.id);
+    const observation = await stack.privileged.rpc("catalog_employer_settle", {
+      p_id: claim.data.id,
+      p_token: claim.data.token,
+      p_status: "not-listed",
+    });
+    expect(observation.error).toBeNull();
+    expect(observation.data).toBe(true);
+
+    const watched = await bookmark();
+    const latest = applicationSchema.parse(
+      (await (await stack.request(endpoint, member)).json()).data,
+    );
+    expect(watched.employerCheck).toEqual(latest.sources[0].employerCheck);
+    expect(latest.sources[0].employerCheck).toEqual({
+      status: "not-listed",
+      checkedAt: expect.any(String),
+    });
+    expect(latest).toMatchObject({
+      stage: record.stage,
+      note: record.note,
+      revision: record.revision,
+      available: true,
+    });
+    expect(latest.sources[0]).toMatchObject({ url: original.url, available: true });
+    expect(await bookmark()).not.toHaveProperty("posting");
+    expect(applicationAgenda([latest])).toMatchObject([
+      {
+        kind: "employer",
+        href: `/applications/?application=${record.id}`,
+        due: null,
+      },
+    ]);
+
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await context.addCookies(
+        member.cookie
+          .split("; ")
+          .filter(Boolean)
+          .map((entry) => {
+            const separator = entry.indexOf("=");
+            return {
+              name: entry.slice(0, separator),
+              value: entry.slice(separator + 1),
+              url: stack.origin,
+            };
+          }),
+      );
+      const page = await context.newPage();
+      await page.goto(`${stack.origin}/jobs/`);
+      await page.getByRole("button", { name: "My saved roles" }).click();
+      const savedRole = page
+        .locator(".catalog-results article")
+        .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+      await webExpect(
+        savedRole.getByText("Posting was not found at the employer", { exact: false }),
+      ).toBeVisible();
+      await webExpect(
+        savedRole.getByRole("link", { name: "Browse verified roles" }),
+      ).toHaveAttribute("href", "/jobs/?sort=newest&freshness=recent-validation");
+
+      await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+      const detail = page.getByRole("article", { name: "Selected application record" });
+      await webExpect(
+        detail.getByText("Posting was not found at the employer", { exact: false }),
+      ).toBeVisible();
+      await webExpect(
+        detail.getByRole("link", { name: "Visit original source ↗" }),
+      ).toHaveAttribute("href", original.url);
+      await webExpect(detail.getByRole("link", { name: "Browse verified roles" })).toBeVisible();
+    } finally {
+      await browser.close();
+    }
+
+    expect(
+      (
+        await stack.request(`admin/catalog/observations/${original.id}/record`, admin, "POST", {
+          event: "confirmed_closed",
+        })
+      ).status,
+    ).toBe(200);
+    expect(await bookmark()).toMatchObject({ title, available: false });
+    expect((await bookmark()).employerCheck).toBeUndefined();
+    const archived = applicationSchema.parse(
+      (await (await stack.request(endpoint, member)).json()).data,
+    );
+    expect(archived).toMatchObject({
+      title,
+      stage: record.stage,
+      revision: record.revision,
+      available: false,
+    });
+    expect(archived.sources[0].employerCheck).toBeUndefined();
   });
 
   it("checks an employer posting independently of its public source and recent-validation filter", async () => {

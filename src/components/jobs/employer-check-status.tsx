@@ -1,7 +1,8 @@
 "use client";
 
 import { msg, useI18n } from "@/lib/i18n";
-import type { PublishedJob } from "@/modules/jobs/model";
+import type { z } from "zod";
+import type { publicEmployerCheckSchema } from "@/modules/jobs/employer-posting";
 
 const statusLabels = {
   pending: msg("Employer posting check pending"),
@@ -13,7 +14,7 @@ const statusLabels = {
 export function EmployerCheckStatus({
   check,
 }: {
-  check: NonNullable<PublishedJob["sources"][number]["employerCheck"]>;
+  check: z.infer<typeof publicEmployerCheckSchema>;
 }) {
   const { t, fmt } = useI18n();
   return (

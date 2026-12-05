@@ -586,9 +586,11 @@ export function CareerCenter() {
                 {t(
                   a.kind === "source"
                     ? msg("Source unavailable")
-                    : a.kind === "change"
-                      ? msg("Job details changed")
-                      : msg("Follow-up"),
+                    : a.kind === "employer"
+                      ? msg("Posting was not found at the employer")
+                      : a.kind === "change"
+                        ? msg("Job details changed")
+                        : msg("Follow-up"),
                 )}
               </span>{" "}
               <Link prefetch={false} href={a.href}>
