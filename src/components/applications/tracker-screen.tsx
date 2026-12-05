@@ -759,7 +759,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                           <Link
                             className="button secondary"
                             prefetch={false}
-                            href={`/interviews/?job=${record.jobId}`}
+                            href={`/interviews/?job=${record.jobId}&fromApplication=${record.id}`}
                           >
                             {t("Mock interview for this role")}
                           </Link>

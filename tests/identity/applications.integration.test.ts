@@ -1646,7 +1646,10 @@ it("offers external interview context explicitly and only to the tracker owner",
   );
   expect(response.status).toBe(201);
   const initial = applicationSchema.parse((await response.json()).data);
-  const record = await edit(initial, { note: "Tracker note stays in the tracker" });
+  const record = await edit(initial, {
+    note: "Tracker note stays in the tracker",
+    workSampleUrl: "https://work.example.test/private-interview-sample",
+  });
   const browser = await chromium.launch();
   const context = await browserContext(browser, owner);
   const stranger = await browserContext(browser, other);
@@ -1668,6 +1671,9 @@ it("offers external interview context explicitly and only to the tracker owner",
     const field = page.getByRole("textbox", { name: "Target role or job description (optional)" });
     const role = `${record.title} · ${record.company}`;
     await webExpect(choose).toBeEnabled();
+    const sample = page.getByRole("link", { name: /^Open saved work sample/ });
+    await webExpect(sample).toHaveAttribute("href", record.workSampleUrl!);
+    await webExpect(sample).toHaveAttribute("rel", "noopener noreferrer");
     await webExpect(field).toHaveValue("");
     await field.fill("Existing draft context");
     const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
@@ -1690,13 +1696,18 @@ it("offers external interview context explicitly and only to the tracker owner",
         item.ok(),
     );
     await page.getByRole("button", { name: "Start practice", exact: true }).click();
-    expect((await (await started).json()).data.role_context).toEqual(role);
+    const created = await started;
+    expect(created.request().postData()).not.toContain(record.workSampleUrl);
+    expect((await created.json()).data.role_context).toEqual(role);
     expect((await find(record.id)).revision).toBe(record.revision);
 
     const unauthorized = await stranger.newPage();
     await unauthorized.goto(url);
     await webExpect(unauthorized.getByText(manual, { exact: true })).toBeVisible();
     await webExpect(unauthorized.getByText(role, { exact: true })).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: /^Open saved work sample/ }),
+    ).toHaveCount(0);
     await webExpect(
       unauthorized.getByRole("link", { name: "Back to tracked application" }),
     ).toHaveCount(0);
@@ -1882,6 +1893,29 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(savedSample).toHaveAttribute("href", sample);
     const saved = await find(app.id);
     expect(saved.workSampleUrl).toBe(sample);
+    const mock = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(mock).toHaveAttribute(
+      "href",
+      `/interviews/?job=${role}&fromApplication=${app.id}`,
+    );
+    await mock.click();
+    await webExpect(page.getByText("Practice for a published role", { exact: true })).toBeVisible();
+    await webExpect(page.getByRole("link", { name: /^Open saved work sample/ })).toHaveAttribute(
+      "href",
+      sample,
+    );
+    const mismatch = await context.newPage();
+    await mismatch.goto(
+      `${stack.origin}/interviews/?job=${fallbackRole}&fromApplication=${app.id}`,
+    );
+    await webExpect(
+      mismatch.getByText(
+        "This tracked role is unavailable. You can enter interview context yourself.",
+      ),
+    ).toBeVisible();
+    await webExpect(mismatch.getByRole("link", { name: /^Open saved work sample/ })).toHaveCount(0);
+    await mismatch.close();
+    await page.getByRole("link", { name: "Back to tracked application", exact: true }).click();
     await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
     await webExpect(page.getByRole("link", { name: /^Open saved work sample/ })).toHaveAttribute(
       "href",

@@ -2,21 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { z } from "zod";
 import { useI18n } from "@/lib/i18n";
 import type { Application } from "@/modules/applications/model";
+import { preparationApplicationId, preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 import { GuardedLink } from "../ui/navigation-guard";
 
-function trackedRoleId(search: string) {
-  if (search.length > 4096) return null;
-  const params = new URLSearchParams(search);
-  const ids = params.getAll("application");
-  if (ids.length !== 1 || params.has("job") || params.has("session")) return null;
-  const id = z.uuid().safeParse(ids[0]);
-  return id.success ? id.data.toLowerCase() : null;
+function trackedRoleTarget(search: string) {
+  if (search.length > 4096 || new URLSearchParams(search).has("session")) return null;
+  const catalog = preparationTrackerTarget(search);
+  if (catalog) return catalog;
+  const id = preparationApplicationId(search);
+  return id ? { id, jobId: null } : null;
 }
 
-type Offer = { id: string; ownerId: string; context: string | null };
+type Offer = {
+  id: string;
+  ownerId: string;
+  jobId: string | null;
+  details: { context: string | null; workSampleUrl: string | null } | null;
+};
 
 export function InterviewTrackedRoleOffer({
   ownerId,
@@ -33,59 +37,89 @@ export function InterviewTrackedRoleOffer({
 }) {
   const { t } = useI18n();
   const params = useSearchParams();
-  const id = trackedRoleId(params.toString());
+  const target = trackedRoleTarget(params.toString());
+  const id = target?.id;
+  const jobId = target?.jobId ?? null;
   const [offer, setOffer] = useState<Offer | null>(null);
-  const [applied, setApplied] = useState<Offer | null>(null);
+  const [applied, setApplied] = useState<{ id: string; ownerId: string; context: string } | null>(
+    null,
+  );
   useEffect(() => {
     if (!id || !ownerId) return;
-    let cancelled = false;
-    void readApplication(id)
-      .then((record) => {
-        if (cancelled) return;
-        const context =
-          record.id === id &&
-          record.ownerId === ownerId &&
-          record.targetKind === "external" &&
-          record.stage !== "Closed"
-            ? `${record.title} · ${record.company}`
-            : null;
-        setOffer({ id, ownerId, context });
-      })
-      .catch(() => {
-        if (!cancelled) setOffer({ id, ownerId, context: null });
-      });
+    const applicationId = id;
+    const expectedOwner = ownerId;
+    let generation = 0;
+    async function lookup() {
+      const stamp = ++generation;
+      if (document.hidden) return;
+      try {
+        const record = await readApplication(applicationId);
+        if (stamp !== generation) return;
+        const matches =
+          record.id === applicationId &&
+          record.ownerId === expectedOwner &&
+          record.stage !== "Closed" &&
+          (jobId
+            ? record.targetKind === "catalog" && record.jobId === jobId
+            : record.targetKind === "external");
+        const details = matches
+          ? {
+              context: jobId ? null : `${record.title} · ${record.company}`,
+              workSampleUrl: record.workSampleUrl,
+            }
+          : null;
+        setOffer({ id: applicationId, ownerId: expectedOwner, jobId, details });
+      } catch {
+        if (stamp === generation)
+          setOffer({ id: applicationId, ownerId: expectedOwner, jobId, details: null });
+      }
+    }
+    void lookup();
+    window.addEventListener("focus", lookup);
+    document.addEventListener("visibilitychange", lookup);
     return () => {
-      cancelled = true;
+      generation++;
+      window.removeEventListener("focus", lookup);
+      document.removeEventListener("visibilitychange", lookup);
     };
-  }, [id, ownerId, readApplication]);
+  }, [id, jobId, ownerId, readApplication]);
 
-  if (!params.has("application")) return null;
-  const current = offer?.id === id && offer.ownerId === ownerId ? offer : null;
-  if (!id || unavailable || current?.context === null) {
+  if (!params.has("application") && !params.has("fromApplication")) return null;
+  const current =
+    offer && offer.id === id && offer.jobId === jobId && offer.ownerId === ownerId ? offer : null;
+  if (!id || unavailable || current?.details === null) {
     return (
       <p className="notice" role="status">
         {t("This tracked role is unavailable. You can enter interview context yourself.")}
       </p>
     );
   }
-  if (!current) return <p role="status">{t("Loading your tracked role…")}</p>;
+  if (!current?.details) return <p role="status">{t("Loading your tracked role…")}</p>;
+  const { context, workSampleUrl } = current.details;
+  const contextApplied =
+    applied && applied.id === id && applied.ownerId === ownerId && applied.context === context;
   return (
     <section className="panel interview-role-offer">
       <h3>{t("Practice for a tracked role")}</h3>
-      <p>{current.context}</p>
+      {context && <p>{context}</p>}
+      {workSampleUrl && (
+        <div className="section-block">
+          <p>{t("Rehearse what you built, how you checked the result, and one trade-off.")}</p>
+          <a className="text-link" href={workSampleUrl} target="_blank" rel="noopener noreferrer">
+            {t("Open saved work sample")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </a>
+        </div>
+      )}
       <div className="button-row">
-        {applied !== current && (
+        {context && !contextApplied && (
           <button
             type="button"
             className="button secondary"
             disabled={disabled}
             onClick={() => {
-              if (
-                trackedRoleId(location.search) === current.id &&
-                current.context &&
-                onApply(current.context)
-              )
-                setApplied(current);
+              if (trackedRoleTarget(location.search)?.id === current.id && onApply(context))
+                setApplied({ id: current.id, ownerId: current.ownerId, context });
             }}
           >
             {t("Use tracked role in interview setup")}
