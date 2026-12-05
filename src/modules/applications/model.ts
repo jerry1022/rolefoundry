@@ -11,6 +11,16 @@ const text = (maximum: number) =>
     .refine((value) => value.length <= maximum)
     .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value));
 const timestamp = z.iso.datetime({ offset: true });
+export const applicationSearchSchema = z
+  .object({
+    q: text(200)
+      .transform((value) => value.normalize("NFKC").trim().replace(/\s+/gu, " "))
+      .pipe(z.string().max(200))
+      .optional(),
+    stage: stageSchema.optional(),
+  })
+  .strict();
+export type ApplicationSearch = z.infer<typeof applicationSearchSchema>;
 export const trackSchema = z.object({ jobId: uuid }).strict();
 export const externalUrlSchema = z
   .string()

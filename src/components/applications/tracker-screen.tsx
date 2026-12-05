@@ -4,8 +4,12 @@ import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard"
 import { PageHeading } from "../ui/page-heading";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
-import { uuid } from "@/modules/applications/model";
-import type { Application, ResumeChoicePage } from "@/modules/applications/model";
+import { applicationSearchSchema, applicationStages, uuid } from "@/modules/applications/model";
+import type {
+  Application,
+  ApplicationSearch,
+  ResumeChoicePage,
+} from "@/modules/applications/model";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -31,6 +35,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [record, setRecord] = useState<Application | null>(null),
     [linkedTask, setLinkedTask] = useState<{ application: string; task: string } | null>(null),
     [cursor, setCursor] = useState<string | null>(null),
+    [searchDraft, setSearchDraft] = useState({ q: "", stage: "" }),
     [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null }),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
@@ -48,6 +53,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     }),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
+    appliedSearch = useRef<ApplicationSearch>({}),
     currentOwner = useRef<string | null>(null),
     deleted = useRef(new Set<string>()),
     epoch = useRef(0),
@@ -93,6 +99,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       edited.current = null;
       setRecord(null);
       setRecords([]);
+      setCursor(null);
+      appliedSearch.current = {};
+      setSearchDraft({ q: "", stage: "" });
       setChoices({ data: [], nextCursor: null });
       setPrivateReady(false);
     }
@@ -115,7 +124,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         );
         return;
       }
-      setRecords((current) => mergeApplications(current, [value], deleted.current));
+      const search = appliedSearch.current;
+      setRecords((current) => {
+        if (search.stage && value.stage !== search.stage)
+          return current.filter((item) => item.id !== value.id);
+        if ((search.q || search.stage) && !current.some((item) => item.id === value.id))
+          return current;
+        return mergeApplications(current, [value], deleted.current);
+      });
       if (select) {
         const url = new URL(location.href);
         if (activeId.current !== value.id) {
@@ -140,7 +156,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     if (mutationBusy.current) return;
     const generation = ++epoch.current;
     try {
-      const page = await client.list();
+      let search = appliedSearch.current;
+      let page = await client.list(undefined, search);
       if (!live.current || generation !== epoch.current) return;
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
         externalDraft.current = false;
@@ -151,15 +168,23 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         edited.current = null;
         setRecord(null);
         setRecords([]);
+        setCursor(null);
+        setSearchDraft({ q: "", stage: "" });
+        appliedSearch.current = {};
         setChoices({ data: [], nextCursor: null });
         keys.current.clear();
         deleted.current.clear();
+        if (search.q || search.stage) {
+          search = {};
+          page = await client.list();
+          if (!live.current || generation !== epoch.current) return;
+        }
       }
       currentOwner.current = page.ownerId;
       setRecords((current) =>
         mergeApplications(
           page.data,
-          current.filter((item) => item.id === activeId.current),
+          search.q || search.stage ? [] : current.filter((item) => item.id === activeId.current),
           deleted.current,
         ),
       );
@@ -263,10 +288,12 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     setBusy(true);
     setError("");
     setNotice("");
+    let refreshMatches = false;
     try {
       const value = await work();
       if (!live.current || generation !== epoch.current) return false;
       accept(value, true);
+      refreshMatches = Boolean(appliedSearch.current.q || appliedSearch.current.stage);
       if (operation) keys.current.delete(operation);
       return true;
     } catch (problem) {
@@ -275,6 +302,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     } finally {
       mutationBusy.current = false;
       if (live.current) setBusy(false);
+      if (refreshMatches && live.current) void load();
     }
   }
   function requestKey(operation: string) {
@@ -303,7 +331,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     const generation = epoch.current;
     setBusy(true);
     try {
-      const page = await client.list(cursor);
+      const page = await client.list(cursor, appliedSearch.current);
       if (!live.current || generation !== epoch.current) return;
       if (page.ownerId !== currentOwner.current) {
         failed(
@@ -321,6 +349,18 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       failed(problem);
     } finally {
       setBusy(false);
+    }
+  }
+  async function searchRecords(search: ApplicationSearch) {
+    if (busy || mutationBusy.current) return;
+    appliedSearch.current = search;
+    setBusy(true);
+    setRecords([]);
+    setCursor(null);
+    try {
+      await load();
+    } finally {
+      if (live.current) setBusy(false);
     }
   }
   async function moreResumes() {
@@ -736,13 +776,76 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           )}
           <section className="panel" aria-label={t("Tracked roles")}>
             <h2>{t("Your tracked roles")}</h2>
+            <form
+              className="application-track-search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const parsed = applicationSearchSchema.safeParse({
+                  q: searchDraft.q,
+                  stage: searchDraft.stage || undefined,
+                });
+                if (parsed.success) void searchRecords(parsed.data);
+                else setError(msg("Use a shorter company or role search."));
+              }}
+            >
+              <label>
+                {t("Company or role")}
+                <input
+                  type="search"
+                  autoComplete="off"
+                  maxLength={200}
+                  value={searchDraft.q}
+                  onChange={(event) => setSearchDraft({ ...searchDraft, q: event.target.value })}
+                />
+              </label>
+              <label>
+                {t("Tracked role stage")}
+                <select
+                  value={searchDraft.stage}
+                  onChange={(event) =>
+                    setSearchDraft({ ...searchDraft, stage: event.target.value })
+                  }
+                >
+                  <option value="">{t("All stages")}</option>
+                  {applicationStages.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {t(stage)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="button-row">
+                <button className="button secondary" disabled={busy}>
+                  {t("Search tracked roles")}
+                </button>
+                {(appliedSearch.current.q || appliedSearch.current.stage) && (
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={busy}
+                    onClick={() => {
+                      setSearchDraft({ q: "", stage: "" });
+                      void searchRecords({});
+                    }}
+                  >
+                    {t("Clear tracked role filters")}
+                  </button>
+                )}
+              </div>
+            </form>
             <p>
               {records.length === 1
                 ? t("{count} loaded record", { count: records.length })
                 : t("{count} loaded records", { count: records.length })}
               {cursor ? ` · ${t("more history available")}` : ""}
             </p>
-            {!records.length && <p>{t("Choose a role to begin a private record.")}</p>}
+            {!busy && !records.length && (
+              <p>
+                {appliedSearch.current.q || appliedSearch.current.stage
+                  ? t("No tracked roles match these filters.")
+                  : t("Choose a role to begin a private record.")}
+              </p>
+            )}
             <div className="application-record-list">
               {records.map((item) => (
                 <button

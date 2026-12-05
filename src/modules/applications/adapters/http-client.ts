@@ -23,10 +23,16 @@ export function createApplicationClient(fetcher: typeof fetch = fetch): Applicat
           signal: AbortSignal.timeout(15000),
         }),
       ),
-    list: async (cursor) =>
-      applicationPageSchema.parse(
-        await request(`applications${query(cursor)}`, { signal: AbortSignal.timeout(15000) }),
-      ),
+    list: async (cursor, search) => {
+      const params = new URLSearchParams(query(cursor));
+      if (search?.q) params.set("q", search.q);
+      if (search?.stage) params.set("stage", search.stage);
+      return applicationPageSchema.parse(
+        await request(`applications${params.size ? `?${params}` : ""}`, {
+          signal: AbortSignal.timeout(15000),
+        }),
+      );
+    },
     find: async (id) =>
       applicationSchema.parse(
         (await request(path(id), { signal: AbortSignal.timeout(15000) })).data,

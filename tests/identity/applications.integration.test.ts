@@ -672,6 +672,65 @@ it("paginates event history and application cycles without leaking another owner
   );
   expect(foreign.data).toHaveLength(0);
   expect((await stack.request("applications?cursor=malformed", owner)).status).toBe(400);
+
+  const filters = new URLSearchParams({ q: `${prefix} ＡＬＴＥＲＮＡＴＥ`, stage: "Closed" });
+  const filtered = applicationPageSchema.parse(
+    await (await stack.request(`applications?${filters}`, owner)).json(),
+  );
+  expect(filtered.data).toHaveLength(20);
+  expect(filtered.data.every((item) => item.jobId === alternateId && item.stage === "Closed")).toBe(
+    true,
+  );
+  expect(filtered.nextCursor).not.toBeNull();
+  const laterFilters = new URLSearchParams(filters);
+  laterFilters.set("cursor", filtered.nextCursor!);
+  const filteredLater = applicationPageSchema.parse(
+    await (await stack.request(`applications?${laterFilters}`, owner)).json(),
+  );
+  expect(filteredLater.data.length).toBeGreaterThan(0);
+  expect(
+    filteredLater.data.every((item) => item.jobId === alternateId && item.stage === "Closed"),
+  ).toBe(true);
+  const filteredForeign = applicationPageSchema.parse(
+    await (await stack.request(`applications?${laterFilters}`, other)).json(),
+  );
+  expect(filteredForeign.data).toHaveLength(0);
+  laterFilters.set("stage", "Saved");
+  expect((await stack.request(`applications?${laterFilters}`, owner)).status).toBe(400);
+  expect((await stack.request("applications?q=one&q=two", owner)).status).toBe(400);
+  expect((await stack.request("applications?stage=unknown", owner)).status).toBe(400);
+  expect((await stack.request("applications?q=alternate")).status).toBe(401);
+});
+
+it("finds tracked roles by company, title and stage without replacing the active draft", async () => {
+  const selected = await track(await createJob("search-active"));
+  const match = await edit(await track(await createJob("search-match")), { stage: "Applied" });
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/applications/?application=${selected.id}`);
+    const notes = page.getByLabel("Application note", { exact: true });
+    await notes.fill("Keep this private draft while searching");
+    const region = page.getByRole("region", { name: "Tracked roles", exact: true });
+    await region.getByLabel("Company or role").fill(`${prefix} SEARCH-MATCH`);
+    await region.getByLabel("Tracked role stage").selectOption("Applied");
+    await region.getByRole("button", { name: "Search tracked roles" }).click();
+    await webExpect(region.getByRole("button", { name: new RegExp(match.title) })).toBeVisible();
+    await webExpect(region.getByRole("button", { name: new RegExp(selected.title) })).toHaveCount(
+      0,
+    );
+    await webExpect(notes).toHaveValue("Keep this private draft while searching");
+    expect(new URL(page.url()).searchParams.get("q")).toBeNull();
+    await region.getByLabel("Tracked role stage").selectOption("Offer");
+    await region.getByRole("button", { name: "Search tracked roles" }).click();
+    await webExpect(region.getByText("No tracked roles match these filters.")).toBeVisible();
+    await region.getByRole("button", { name: "Clear tracked role filters" }).click();
+    await webExpect(region.getByRole("button", { name: new RegExp(selected.title) })).toBeVisible();
+    await webExpect(notes).toHaveValue("Keep this private draft while searching");
+  } finally {
+    await browser.close();
+  }
 });
 it("deletes owned events and follow-ups, prevents request-key resurrection and rejects inactive sessions", async () => {
   const key = id();

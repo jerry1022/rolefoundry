@@ -3,6 +3,7 @@ import type { Actor } from "../identity/core";
 import { ApplicationError } from "../platform/errors";
 import {
   uuid,
+  applicationSearchSchema,
   trackSchema,
   externalTrackSchema,
   editSchema,
@@ -35,9 +36,12 @@ export class ApplicationService {
       actor.userId,
     );
   }
-  async list(actor: Actor, value?: unknown) {
+  async list(actor: Actor, value?: unknown, search?: unknown) {
     await this.allow(actor);
-    return this.repository.list(value === undefined ? undefined : parse(cursor, value));
+    return this.repository.list(
+      value === undefined ? undefined : parse(cursor, value),
+      search === undefined ? undefined : parse(applicationSearchSchema, search),
+    );
   }
   async resumeChoices(actor: Actor, value?: unknown) {
     await this.allow(actor);
