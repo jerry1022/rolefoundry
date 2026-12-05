@@ -4,10 +4,16 @@ export const catalog = {
   "Required skill": "必須スキル",
   "Any required skill": "必須スキルの指定なし",
   "Find roles requiring {skill}": "{skill} が必須の求人を見る",
-  "Required skill search is temporarily unavailable.":
-    "必須スキルによる検索は一時的に利用できません。",
-  "Recently verified roles requiring the selected skill":
-    "選択したスキルが必須の、最近確認済みの求人",
+  "Preferred skill": "歓迎スキル",
+  "Any preferred skill": "歓迎スキルの指定なし",
+  "Skill requirement search is temporarily unavailable.":
+    "スキル条件による検索は一時的に利用できません。",
+  "Recently verified roles matching the selected skill":
+    "選択したスキルに該当する、最近確認済みの求人",
+  "Roles listing this skill as a plus": "このスキルを歓迎条件に挙げている求人",
+  "Search roles with this preferred skill": "このスキルが歓迎条件の求人を検索",
+  "These employers list the selected skill as preferred. Your other search filters stay in place.":
+    "これらの求人では、選択したスキルが歓迎条件です。ほかの絞り込み条件も引き継ぎます。",
   "This search link is invalid. Showing all published roles.":
     "検索リンクが無効なため、公開済みの求人をすべて表示しています。",
   "Your search link contains public filters, not saved roles or private matching results.":

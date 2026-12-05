@@ -10,6 +10,7 @@ export function widerJobSearch(query?: JobQuery) {
     sort: "newest",
     freshness: "recent-validation",
     requiredSkill: query?.requiredSkill,
+    preferredSkill: query?.preferredSkill,
     salaryDisclosure: query?.salaryDisclosure,
     workAuthorizationDisclosure: query?.workAuthorizationDisclosure,
     limit: 6,
@@ -18,6 +19,7 @@ export function widerJobSearch(query?: JobQuery) {
 
 export type JobSearchSuggestion =
   | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "recent"; query: JobQuery; jobs: PublishedJob[] };
 
 export async function suggestJobSearch(
@@ -49,6 +51,18 @@ export async function suggestJobSearch(
     }
   };
 
+  if (query?.requiredSkill) {
+    const alternate = querySchema.parse({
+      ...query,
+      requiredSkill: undefined,
+      preferredSkill: query.requiredSkill,
+      cursor: undefined,
+      limit: 6,
+    });
+    const jobs = await preview(alternate);
+    if (signal.aborted) return null;
+    if (jobs.length) return { kind: "preferred-skill", query: alternate, jobs };
+  }
   if (query) {
     const filters = relaxedFilters.filter((field) => Boolean(query[field]));
     for (let start = 0; start < filters.length && !deadline.aborted; start += 3) {

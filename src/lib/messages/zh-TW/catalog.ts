@@ -5,8 +5,14 @@ export const catalog = {
   "Required skill": "必備技能",
   "Any required skill": "不限必備技能",
   "Find roles requiring {skill}": "查看需要 {skill} 的職缺",
-  "Required skill search is temporarily unavailable.": "目前暫時無法依必備技能搜尋。",
-  "Recently verified roles requiring the selected skill": "近期已驗證且需要這項技能的職缺",
+  "Preferred skill": "加分技能",
+  "Any preferred skill": "不限加分技能",
+  "Skill requirement search is temporarily unavailable.": "目前暫時無法依技能條件搜尋。",
+  "Recently verified roles matching the selected skill": "近期已驗證且符合所選技能的職缺",
+  "Roles listing this skill as a plus": "將這項技能列為加分條件的職缺",
+  "Search roles with this preferred skill": "搜尋將這項技能列為加分的職缺",
+  "These employers list the selected skill as preferred. Your other search filters stay in place.":
+    "這些職缺將所選技能列為加分條件。搜尋會保留你設定的其他篩選條件。",
   "This search link is invalid. Showing all published roles.":
     "搜尋連結無效，目前顯示所有已刊登職缺。",
   "Your search link contains public filters, not saved roles or private matching results.":

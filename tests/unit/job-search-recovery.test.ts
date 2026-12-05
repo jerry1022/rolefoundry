@@ -72,3 +72,28 @@ it("keeps the highest-priority successful single change without broadening other
   });
   expect(list).toHaveBeenCalledTimes(2);
 });
+
+it("suggests switching to the same preferred skill without changing the location or level", async () => {
+  const required = querySchema.parse({
+    requiredSkill: "agents",
+    location: "Tokyo",
+    level: "Mid",
+    workAuthorizationDisclosure: "stated",
+    cursor: "discard-me",
+  });
+  const eligible = preview();
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValue(page([preview({ isDemo: true }), eligible]));
+  const suggestion = await suggestJobSearch({ list }, required, signal);
+  const alternate = querySchema.parse({
+    preferredSkill: "agents",
+    location: "Tokyo",
+    level: "Mid",
+    workAuthorizationDisclosure: "stated",
+    limit: 6,
+  });
+  expect(suggestion).toEqual({ kind: "preferred-skill", query: alternate, jobs: [eligible] });
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(list.mock.calls[0][0]).toMatchObject(alternate);
+});

@@ -135,8 +135,8 @@ describe("module 03 published catalog and private bookmarks", () => {
     const required = { text: "Build a retriever", priority: "mandatory" as const, skills: ["rag"] };
     const preferred = { ...required, priority: "preferred" as const };
     const first = await published({ ...fixture, requirements: [required] });
-    const second = await published({ ...fixture, requirements: [required] });
-    await published({ ...fixture, requirements: [preferred] });
+    const second = await published({ ...fixture, requirements: [required, preferred] });
+    const preferredOnly = await published({ ...fixture, requirements: [preferred] });
     await draft({ ...fixture, requirements: [required] });
     const request = { q: title, requiredSkill: "rag", limit: 1 };
     const response = await search(request);
@@ -162,6 +162,88 @@ describe("module 03 published catalog and private bookmarks", () => {
       p_filters: { requiredSkill: 42 },
     });
     expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+    const preferredPage = await (await search({ q: title, preferredSkill: "rag" })).json();
+    expect(preferredPage.appliedFilters.preferredSkill).toBe("rag");
+    expect(preferredPage.data.map((item: PublishedJob) => item.id)).toEqual([preferredOnly.id]);
+    expect((await search({ q: title, requiredSkill: "rag", preferredSkill: "rag" })).status).toBe(
+      400,
+    );
+    const both = await stack.privileged.rpc("catalog_search_jobs", {
+      p_filters: { requiredSkill: "rag", preferredSkill: "rag" },
+    });
+    expect(both.error?.message).toContain("RF_INVALID_INPUT");
+  });
+
+  it("offers a preferred-skill result from an empty mandatory search without changing location or level", async () => {
+    const title = `Skill recovery ${crypto.randomUUID()}`;
+    const fixture = { title, company: "Preferred skill recovery fixture" };
+    const policy = await source(publicationFields, false);
+    const preferred = {
+      text: "Agent workflows are a plus",
+      priority: "preferred" as const,
+      skills: ["agents"],
+    };
+    const required = {
+      ...preferred,
+      text: "Build agent workflows",
+      priority: "mandatory" as const,
+    };
+    const match = await published(
+      { ...fixture, location: "Tokyo", requirements: [preferred] },
+      policy,
+    );
+    const elsewhere = await published(
+      { ...fixture, location: "Singapore", requirements: [preferred] },
+      policy,
+    );
+    const mandatory = await published(
+      { ...fixture, location: "Singapore", requirements: [required] },
+      policy,
+    );
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const writes: string[] = [];
+      page.on("request", (request) => {
+        if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()))
+          writes.push(request.url());
+      });
+      await page.goto(
+        `${stack.origin}/jobs/?${new URLSearchParams({
+          q: title,
+          requiredSkill: "agents",
+          location: "Tokyo",
+          level: "Mid",
+        })}`,
+      );
+      await webExpect(
+        page.getByRole("heading", { name: "No published roles match these filters" }),
+      ).toBeVisible();
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Roles listing this skill as a plus" }),
+      ).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${match.id}/"]`)).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${elsewhere.id}/"]`)).toHaveCount(0);
+      await webExpect(recovery.locator(`a[href="/roles/${mandatory.id}/"]`)).toHaveCount(0);
+      expect(new URL(page.url()).searchParams.get("requiredSkill")).toBe("agents");
+      await recovery.getByRole("link", { name: "Search roles with this preferred skill" }).click();
+      await webExpect(page.getByLabel("Preferred skill", { exact: true })).toHaveValue("agents");
+      await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("Tokyo");
+      await webExpect(page.getByLabel("Level", { exact: true })).toHaveValue("Mid");
+      await webExpect(
+        page.locator(`.catalog-job-card a[href="/roles/${match.id}/"]`),
+      ).toBeVisible();
+      const filters = new URL(page.url()).searchParams;
+      expect(filters.get("preferredSkill")).toBe("agents");
+      expect(filters.has("requiredSkill")).toBe(false);
+      expect(writes).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    } finally {
+      await browser.close();
+    }
   });
 
   it("opens relevant regional job boards without sharing the candidate's search", async () => {

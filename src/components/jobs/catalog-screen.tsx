@@ -31,6 +31,7 @@ function catalogFilters(query?: JobQuery) {
     q: query?.q ?? "",
     track: query?.track ?? "",
     requiredSkill: query?.requiredSkill ?? "",
+    preferredSkill: query?.preferredSkill ?? "",
     workplace: query?.workplace ?? "",
     location: query?.location ?? "",
     level: query?.level ?? "",
@@ -85,6 +86,10 @@ export function CatalogScreen({
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
     [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
     [selected, setSelected] = useState<PublishedJob | null>(null);
+  const skillFilter = query.preferredSkill ? "preferredSkill" : "requiredSkill";
+  const skillFilterLabel =
+    skillFilter === "preferredSkill" ? t("Preferred skill") : t("Required skill");
+  const selectedSkill = filters[skillFilter];
   const [loading, setLoading] = useState(!initialPage && !initialError),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -345,21 +350,24 @@ export function CatalogScreen({
                 </select>
               </label>
               <label>
-                {t("Required skill")}
+                {skillFilterLabel}
                 <select
                   className="text-input"
-                  aria-label={t("Required skill")}
-                  name="requiredSkill"
-                  value={filters.requiredSkill}
+                  aria-label={skillFilterLabel}
+                  name={skillFilter}
+                  value={selectedSkill}
                   onChange={(event) =>
-                    setFilters({ ...filters, requiredSkill: event.target.value })
+                    setFilters({ ...filters, [skillFilter]: event.target.value })
                   }
                 >
-                  <option value="">{t("Any required skill")}</option>
-                  {filters.requiredSkill &&
-                    !skillOptions.some((skill) => skill.id === filters.requiredSkill) && (
-                      <option value={filters.requiredSkill}>{filters.requiredSkill}</option>
-                    )}
+                  <option value="">
+                    {skillFilter === "preferredSkill"
+                      ? t("Any preferred skill")
+                      : t("Any required skill")}
+                  </option>
+                  {selectedSkill && !skillOptions.some((skill) => skill.id === selectedSkill) && (
+                    <option value={selectedSkill}>{selectedSkill}</option>
+                  )}
                   {skillOptions
                     .map((skill) => ({ id: skill.id, label: localizedSkillName(skill, locale) }))
                     .sort((a, b) => a.label.localeCompare(b.label, locale))
