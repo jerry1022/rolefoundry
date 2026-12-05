@@ -464,6 +464,46 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
     await page.reload();
     await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
+    const retakeAnswer =
+      "I compare 4 of 5 passing cases against the previous 3 of 5. One severe routing failure blocks release.";
+    const retakeReport = {
+      ...report,
+      courses: [],
+      plan: [],
+      feedback: {
+        reviews: [
+          {
+            ...report.feedback.reviews[0],
+            quote: "4 of 5 passing cases",
+            strength: "You gave a measured baseline.",
+          },
+        ],
+      },
+    };
+    await stack.sql.query(
+      "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+      [retakeId, retakeReport, { evaluation: retakeAnswer }],
+    );
+    expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
+    await page.reload();
+    const reflection = page.getByRole("region", { name: "Retake reflection" });
+    await webExpect(reflection.getByRole("heading", { name: "First answer" })).toBeVisible();
+    await webExpect(reflection.getByRole("heading", { name: "Retake answer" })).toBeVisible();
+    await webExpect(
+      reflection.locator("blockquote").filter({ hasText: "I use held-out examples." }),
+    ).toBeVisible();
+    await webExpect(reflection.getByText("4 of 5 passing cases", { exact: true })).toBeVisible();
+    await webExpect(
+      reflection.getByText(
+        "Compare pass rates on the same cases and explain which failure blocks release.",
+      ),
+    ).toBeVisible();
+    await webExpect(reflection.getByText(retakeAnswer)).toBeHidden();
+    await reflection.getByText("Read full answer", { exact: true }).last().click();
+    await webExpect(reflection.getByText(retakeAnswer)).toBeVisible();
+    expect(await reflection.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true,
+    );
   } finally {
     await browser.close();
   }

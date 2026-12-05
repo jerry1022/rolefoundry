@@ -5,6 +5,7 @@ import type { InterviewRepository } from "../../src/modules/interview/ports";
 import { nextPracticeActions } from "../../src/modules/interview/next-actions";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import { reportSchema, sessionSchema } from "../../src/modules/interview/model";
+import { sameQuestionReflections } from "../../src/modules/interview/retake-reflection";
 const session = sessionSchema.parse({
   id: "00000000-0000-4000-8000-000000000001",
   locale: "ja",
@@ -69,6 +70,32 @@ function reviewedCourse(overrides: Partial<LearningCourse> = {}): LearningCourse
 }
 
 describe("interview evidence and plan boundaries", () => {
+  it("pairs only same-session retake prompts with grounded feedback on both answers", () => {
+    const report = buildReport(
+      session,
+      { reviews: [review] },
+      [],
+      "provider",
+      "model",
+      "2026-12-01",
+    );
+    const previous = { ...session, report, state: "completed" as const };
+    const current = {
+      ...previous,
+      id: crypto.randomUUID(),
+      retake_mode: "same" as const,
+      retake_of: previous.id,
+    };
+    expect(sameQuestionReflections(previous, current)).toMatchObject([{ ref: "project" }]);
+    expect(sameQuestionReflections(previous, { ...current, retake_mode: "alternate" })).toEqual([]);
+    expect(sameQuestionReflections(previous, { ...current, question_form: 1 })).toEqual([]);
+    expect(
+      sameQuestionReflections(previous, { ...current, answers: { project: "Different answer." } }),
+    ).toEqual([]);
+    expect(
+      sameQuestionReflections(previous, { ...current, retake_of: crypto.randomUUID() }),
+    ).toEqual([]);
+  });
   it("rejects fabricated quotes and duplicate answer judgments", () => {
     expect(interviewSpec.verify!({ reviews: [review] }, request)).toBe(true);
     expect(

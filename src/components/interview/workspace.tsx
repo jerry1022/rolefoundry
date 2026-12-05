@@ -9,6 +9,7 @@ import { InterviewRoleOffer } from "./role-offer";
 import { InterviewTrackedRoleOffer } from "./tracked-role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
+import { InterviewRetakeReflection } from "./retake-reflection";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -966,6 +967,9 @@ export function InterviewWorkspace() {
                   "Downloads the saved feedback, quoted excerpts, practice plan and course links. Original content keeps its language. Review personal details before sharing; downloaded copies cannot be revoked.",
                 )}
               </p>
+              {previous?.report && session.retake_mode === "same" && (
+                <InterviewRetakeReflection previous={previous} current={session} />
+              )}
               {report.feedback.reviews.map((review) => (
                 <article className="interview-feedback" key={review.answerRef}>
                   <h3>{qs.find((item) => review.answerRef.startsWith(item.id))?.prompt}</h3>
@@ -1098,7 +1102,7 @@ export function InterviewWorkspace() {
                   )}
                 </p>
               )}
-              {previous?.report && (
+              {previous?.report && session.retake_mode !== "same" && (
                 <div className="notice">
                   <h3>{t("Retake reflection")}</h3>
                   <p>

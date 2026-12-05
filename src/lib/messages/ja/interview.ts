@@ -82,6 +82,21 @@ export const interview = {
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "該当する公開済みの DeepLearning.AI 教材はありません。上記の練習課題に取り組んでください。",
   "Retake reflection": "再練習の振り返り",
+  "Review both reports separately when the same prompt has no reviewed answer in both attempts.":
+    "同じ質問への回答に両方の回でフィードバックが付いていない場合は、各レポートを個別に確認してください。",
+  "Use the same checklist for both answers": "両方の回答を同じチェックリストで確認",
+  "Describe a concrete baseline and what changed.":
+    "具体的な比較基準と、何を変更したかを説明する。",
+  "Compare relevance and latency on the same queries.":
+    "同じクエリを使い、関連性とレイテンシーを比較する。",
+  "Compare pass rates on the same cases and explain which failure blocks release.":
+    "同じケースで合格率を比較し、どの失敗ならリリースを見送るかを説明する。",
+  "Name the evidence that supports your conclusion.": "結論を裏付ける根拠を示す。",
+  "Explain one tradeoff or failure and your next step.":
+    "トレードオフまたは失敗例を一つ挙げ、次に行うことを説明する。",
+  "First answer": "初回の回答",
+  "Retake answer": "再練習の回答",
+  "Read full answer": "回答の全文を読む",
   "Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.":
     "2回の回答と提案を比較しましょう。対象範囲の違いは能力向上の測定値ではありません。",
   "Previous answers: {before}. Current answers: {after}.":
