@@ -16,7 +16,10 @@ import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
-import { practicePortfolioHref } from "@/modules/interview/practice-portfolio";
+import {
+  interviewPracticeTaskId,
+  practicePortfolioHref,
+} from "@/modules/interview/practice-portfolio";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
@@ -58,6 +61,7 @@ export function InterviewWorkspace() {
   const changeSetup = (changes: Partial<typeof setup>) =>
     setSetup((current) => ({ ...current, ...changes }));
   const [index, setIndex] = useState(0);
+  const [practiceTarget, setPracticeTarget] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -92,6 +96,7 @@ export function InterviewWorkspace() {
     savedSetup.current = initialSetup.current;
     setSetup(initialSetup.current);
     setIndex(0);
+    setPracticeTarget(null);
     setOwnerId(null);
     setEnabled(false);
     setCoachingEnabled(false);
@@ -165,9 +170,14 @@ export function InterviewWorkspace() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [connected, refresh, failed]);
-  const open = (value: InterviewSession, focus?: QuestionId) => {
+  const open = (value: InterviewSession, focus?: QuestionId, taskIndex?: number) => {
     if (!isCurrent()) return;
     setSession(value);
+    setPracticeTarget(
+      taskIndex !== undefined && value.report?.plan[taskIndex]
+        ? interviewPracticeTaskId(taskIndex)
+        : null,
+    );
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
     const startQuestion = focus ?? value.feedback_question_id;
@@ -188,8 +198,19 @@ export function InterviewWorkspace() {
     const focus = questionIds.find((question) => question === search.get("focus"));
     const value = sessions.find((item) => item.id === id);
     deepLinkOpened.current = true;
-    if (value) open(value, focus);
+    if (value) {
+      const taskIndex = value.report?.plan.findIndex(
+        (_, index) => window.location.hash === `#${interviewPracticeTaskId(index)}`,
+      );
+      open(value, focus, taskIndex);
+    }
   }, [sessions]);
+  useEffect(() => {
+    if (!practiceTarget) return;
+    const task = document.getElementById(practiceTarget);
+    task?.focus({ preventScroll: true });
+    task?.scrollIntoView({ block: "start" });
+  }, [practiceTarget]);
   const flush = useCallback(async () => {
     if (!isCurrent()) return;
     if (inFlight.current) await inFlight.current;
@@ -287,6 +308,7 @@ export function InterviewWorkspace() {
       const url = new URL(window.location.href);
       url.searchParams.set("session", created.id);
       url.searchParams.set("focus", focus);
+      url.hash = "";
       window.history.replaceState(null, "", url);
     }
     if (requestScope) retakeKeys.current.delete(requestScope);
@@ -431,7 +453,7 @@ export function InterviewWorkspace() {
             <button
               className="interview-history-item"
               key={`${action.session.id}:${action.index ?? action.kind}`}
-              onClick={() => open(action.session)}
+              onClick={() => open(action.session, undefined, action.index)}
             >
               <strong>
                 {action.kind === "continue"
@@ -605,6 +627,7 @@ export function InterviewWorkspace() {
               disabled={busy || saving || dirty}
               onClick={() => {
                 setSession(null);
+                setPracticeTarget(null);
                 setAnswers({});
               }}
             >
@@ -1002,6 +1025,7 @@ export function InterviewWorkspace() {
                 return (
                   <InterviewPracticeTask
                     key={`${session.id}:${i}:${session.revision}`}
+                    id={interviewPracticeTaskId(i)}
                     item={item}
                     course={course}
                     portfolioHref={
@@ -1119,6 +1143,7 @@ export function InterviewWorkspace() {
                       await request(`interviews/${session.id}`, { method: "DELETE" });
                       if (!isCurrent()) return;
                       setSession(null);
+                      setPracticeTarget(null);
                       setAnswers({});
                       await refresh();
                     })

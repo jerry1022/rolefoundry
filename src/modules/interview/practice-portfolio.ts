@@ -22,6 +22,14 @@ export function practicePortfolioHref(sessionId: string, taskIndex: number) {
   return `/skills/?${new URLSearchParams({ practiceSession: sessionId, practiceTask: String(taskIndex) })}#capability-evidence`;
 }
 
+export function interviewPracticeTaskId(taskIndex: number) {
+  return `interview-practice-${taskIndex}`;
+}
+
+export function interviewPracticeHref(sessionId: string, taskIndex: number) {
+  return `/interviews/?${new URLSearchParams({ session: sessionId })}#${interviewPracticeTaskId(taskIndex)}`;
+}
+
 export function practiceSourceFromSearch(search: string): PracticeSource | null {
   const params = new URLSearchParams(search);
   const ids = params.getAll("practiceSession");

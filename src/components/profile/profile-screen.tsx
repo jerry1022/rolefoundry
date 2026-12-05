@@ -16,6 +16,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import { PreferencesForm } from "./preferences-form";
 import { EvidenceForm } from "./evidence-form";
 import {
+  interviewPracticeHref,
   practiceSourceFromSearch,
   type PracticePortfolio,
   type PracticeSource,
@@ -63,6 +64,7 @@ export function ProfileScreen({
   const [notice, setNotice] = useState("");
   const [preferencesReset, setPreferencesReset] = useState(0);
   const [editor, setEditor] = useState<EvidenceEditor>(null);
+  const [interviewReturn, setInterviewReturn] = useState<PracticeSource | null>(null);
   const practiceAttempted = useRef(false);
   const live = useRef(true),
     generation = useRef(0),
@@ -146,6 +148,7 @@ export function ProfileScreen({
       setPage(null);
       setSkills(null);
       setEditor(null);
+      setInterviewReturn(null);
       setNotice("");
       setBusy(false);
     }
@@ -178,6 +181,7 @@ export function ProfileScreen({
         setPage(null);
         setSkills(null);
         setEditor(null);
+        setInterviewReturn(null);
         setNotice("");
         owner.current = nextProfile.ownerId;
       }
@@ -257,6 +261,8 @@ export function ProfileScreen({
         if (!live.current || owner.current !== profileOwner || mutationEpoch.current !== token)
           return;
         if (!draft || draft.ownerId !== profileOwner) return;
+        if ("sessionId" in draft)
+          setInterviewReturn({ sessionId: draft.sessionId, taskIndex: draft.taskIndex });
         setEditor((current) => current ?? { portfolio: draft });
       })
       .catch(() => {
@@ -486,16 +492,22 @@ export function ProfileScreen({
                 {t("Add claim or reference")}
               </button>
             </div>
-            {practiceDraft && (
+            {(practiceDraft || interviewReturn) && (
               <p>
-                {t("Review this private practice reference before adding it to your profile.")}{" "}
+                {practiceDraft && (
+                  <>
+                    {t("Review this private practice reference before adding it to your profile.")}{" "}
+                  </>
+                )}
                 {learningDraft ? (
                   <Link href={`/learning/?plan=${learningDraft.planId}`}>
                     {t("Back to learning plan")}
                   </Link>
-                ) : interviewDraft ? (
-                  <Link href={`/interviews/?session=${interviewDraft.sessionId}`}>
-                    {t("Back to interview report")}
+                ) : interviewReturn ? (
+                  <Link
+                    href={interviewPracticeHref(interviewReturn.sessionId, interviewReturn.taskIndex)}
+                  >
+                    {t("Back to interview practice task")}
                   </Link>
                 ) : null}
               </p>

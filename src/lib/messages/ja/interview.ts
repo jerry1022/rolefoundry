@@ -173,7 +173,7 @@ export const interview = {
     "保存済みの面接練習の参照を読み込めません。",
   "Review this private practice reference before adding it to your profile.":
     "プロフィールに追加する前に、この非公開の練習記録を確認してください。",
-  "Back to interview report": "面接レポートに戻る",
+  "Back to interview practice task": "面接の練習課題に戻る",
   "Interview practice work sample": "面接練習の成果物",
   "Practice resource: {course}": "練習の参考コース：{course}",
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",
