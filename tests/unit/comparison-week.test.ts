@@ -63,7 +63,8 @@ it("plans a verified chapter inside the time budget and keeps the named requirem
     lesson: { title: "Cross-encoder re-ranking", minutes: 6 },
     studyMinutes: 6,
     practiceMinutes: 24,
-    practiceHref: "/rag?course=shared&courseVersion=shared-published&topic=advanced-retrieval",
+    practiceHref:
+      "/rag?course=shared&courseVersion=shared-published&topic=advanced-retrieval&lesson=reranking",
   });
 });
 
@@ -125,6 +126,7 @@ it("chooses a fitting verified lesson over a shorter whole course", () => {
     coverage: { required: 3, total: 3 },
     studyMinutes: 5,
     practiceMinutes: 25,
-    practiceHref: "/python?course=python-foundation&courseVersion=shared-published&skill=python",
+    practiceHref:
+      "/python?course=python-foundation&courseVersion=shared-published&skill=python&lesson=python-file-handling",
   });
 });

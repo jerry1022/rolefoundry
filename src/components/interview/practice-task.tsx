@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
+import { lessonPractice } from "@/lib/course-lesson-practice";
 import { publicCoursePracticeHref } from "@/modules/learning/course-links";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
@@ -39,23 +40,6 @@ export function InterviewPracticeTask({
       ? item.lesson
       : undefined;
   const lesson = lessonId ? courseLessons[lessonId] : undefined;
-  const lessonPractice = {
-    reranking: t(
-      "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.",
-    ),
-    "agent-evaluation": t(
-      "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.",
-    ),
-    "python-file-handling": t(
-      "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.",
-    ),
-    "sql-database-connection": t(
-      "Connect to a local sample database, compare an inner join with a left join, and explain why the row counts differ.",
-    ),
-    "agent-human-review": t(
-      "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.",
-    ),
-  } satisfies Record<keyof typeof courseLessons, string>;
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
@@ -72,7 +56,7 @@ export function InterviewPracticeTask({
             </a>{" "}
             · {lesson.title} · {t("{minutes} minutes", { minutes: lesson.minutes })}
           </p>
-          <p>{lessonPractice[lessonId]}</p>
+          <p>{t(lessonPractice[lessonId])}</p>
         </div>
       ) : item.studyMinutes && course ? (
         <p className="muted">

@@ -7,6 +7,7 @@ import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { LearningCourse } from "@/modules/learning/model";
+import { matchingCourseLesson, type CourseLessonId } from "@/modules/learning/course-lessons";
 import {
   courseMatchesRequirement,
   isReviewedDeepLearningCourse,
@@ -20,7 +21,12 @@ type Offer =
   | { status: "loading" }
   | { status: "error" }
   | ({ status: "ready"; focusUnavailable: boolean; courseUnavailable: boolean } & WarmupRole);
-export type WarmupRole = { job: PublishedJob; focus: number | null; course?: LearningCourse };
+export type WarmupRole = {
+  job: PublishedJob;
+  focus: number | null;
+  course?: LearningCourse;
+  lesson?: CourseLessonId;
+};
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
 const courseKeys = ["course", "courseVersion", "skill", "topic"] as const;
 
@@ -59,12 +65,21 @@ async function linkedCourse(
     return;
   const course = await publishedExercise(params, signal);
   if (
-    course &&
-    (topic
+    !course ||
+    !(topic
       ? courseMatchesRequirement(course, requirement, topic)
       : !!skill && course.skills.includes(skill))
   )
-    return course;
+    return;
+  const teachingSkill = topic === "advanced-retrieval" ? "rag" : skill;
+  const lesson = teachingSkill ? matchingCourseLesson(course.url, teachingSkill) : undefined;
+  return {
+    course,
+    lesson:
+      lesson && params.getAll("lesson").length === 1 && params.get("lesson") === lesson
+        ? lesson
+        : undefined,
+  };
 }
 
 export function useWarmupPublicCourse() {
@@ -141,7 +156,7 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
           version === job.versionId && index !== null && index < job.requirements.length
             ? index
             : null;
-        const course =
+        const exercise =
           courseRequested && focus !== null
             ? await linkedCourse(params, job.requirements[focus], controller.signal)
             : undefined;
@@ -150,8 +165,8 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
           status: "ready",
           job,
           focus,
-          course,
-          courseUnavailable: courseRequested && !course,
+          ...exercise,
+          courseUnavailable: courseRequested && !exercise,
           focusUnavailable: focusRequested && focus === null,
         });
       })
@@ -221,7 +236,12 @@ export function WarmupRoleContext({
             <button
               className="button secondary"
               onClick={() => {
-                onChange({ job: offer.job, focus: offer.focus, course: offer.course });
+                onChange({
+                  job: offer.job,
+                  focus: offer.focus,
+                  course: offer.course,
+                  lesson: offer.lesson,
+                });
                 setOffer(null);
               }}
             >
@@ -263,6 +283,7 @@ export function WarmupRoleContext({
               onChange({
                 ...value,
                 course: undefined,
+                lesson: undefined,
                 focus:
                   next !== null &&
                   Number.isInteger(next) &&
@@ -295,7 +316,9 @@ export function WarmupRoleContext({
           {focused && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
             <WarmupResources requirement={focused} />
           )}
-          {focused && value.course && <WarmupCourseExercise course={value.course} />}
+          {focused && value.course && (
+            <WarmupCourseExercise course={value.course} lesson={value.lesson} />
+          )}
           <p className="muted">
             {t(
               "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.",

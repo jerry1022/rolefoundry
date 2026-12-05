@@ -200,6 +200,8 @@ export const interview = {
   "Retake starting with this skill": "このスキルから再練習",
   "Recommended lesson": "おすすめのレッスン",
   "Open official course outline": "公式のコース概要を開く",
+  "Keep the example and the observed result for each case in a short README.":
+    "短い README に例と各ケースで確認した結果を記録してください。",
   "Repeat the original core question": "元の質問にもう一度答える",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
