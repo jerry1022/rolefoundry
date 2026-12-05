@@ -200,14 +200,32 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(Object.keys(updated.sources[0].employerCheck!)).toHaveLength(2);
     expect(await recent()).not.toContain(job.id);
 
+    const otherJob = await published({ title: "Independent comparison opening" });
     const browser = await chromium.launch();
     try {
-      const page = await browser.newPage();
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       await page.goto(`${stack.origin}/roles/${job.id}/`);
       await webExpect(
         page.getByText("Posting was not found at the employer").first(),
       ).toBeVisible();
       await webExpect(page.locator(`a[href="${sourceUrl}"]`).first()).toBeVisible();
+      await page.goto(`${stack.origin}/compare/?jobs=${job.id},${otherJob.id}`);
+      const comparedRole = page.locator(".role-comparison article").filter({
+        has: page.getByRole("link", { name: title, exact: true }),
+      });
+      const employerCheck = comparedRole.getByRole("region", { name: "Employer posting checks" });
+      await webExpect(
+        employerCheck.getByText("Posting was not found at the employer"),
+      ).toBeVisible();
+      await webExpect(employerCheck.locator("time")).toHaveAttribute(
+        "datetime",
+        updated.sources[0].employerCheck!.checkedAt!,
+      );
+      await webExpect(page.getByRole("region", { name: "Employer posting checks" })).toHaveCount(1);
+      await webExpect(comparedRole.locator(`a[href="${sourceUrl}"]`)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
     } finally {
       await browser.close();
     }
