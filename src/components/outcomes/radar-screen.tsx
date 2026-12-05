@@ -57,7 +57,8 @@ export function RadarScreen({
     [checkedAt, setCheckedAt] = useState<string | null>(null);
   const dirty = useRef(false),
     owner = useRef<string | null>(null),
-    alive = useRef(true);
+    alive = useRef(true),
+    privateEpoch = useRef(0);
   function edit(value: Partial<RadarPreferences>) {
     dirty.current = true;
     setDraft((d) => ({ ...d, ...value }));
@@ -65,6 +66,7 @@ export function RadarScreen({
   function failed(e: unknown) {
     if (!alive.current) return;
     if (e instanceof ApplicationError && (e.status === 401 || e.status === 403)) {
+      privateEpoch.current++;
       if (owner.current) {
         setDraft(emptyRadarPreferences);
         setApplied(emptyRadarPreferences);
@@ -88,10 +90,11 @@ export function RadarScreen({
   }, []);
   useEffect(() => {
     let cancelled = false;
+    const epoch = ++privateEpoch.current;
     void radar
       .read()
       .then((value) => {
-        if (cancelled) return;
+        if (cancelled || epoch !== privateEpoch.current) return;
         const switched = owner.current !== null && owner.current !== value.ownerId;
         owner.current = value.ownerId;
         setState(value);
@@ -102,12 +105,13 @@ export function RadarScreen({
         }
       })
       .catch((e) => {
-        if (!cancelled) failed(e);
+        if (!cancelled && epoch === privateEpoch.current) failed(e);
       });
     void bookmarks
       .list({ limit: 50 })
       .then((value) => {
-        if (!cancelled) setSaved(new Set(value.data.map((j) => j.jobId)));
+        if (!cancelled && epoch === privateEpoch.current)
+          setSaved(new Set(value.data.map((j) => j.jobId)));
       })
       .catch(() => {});
     return () => {
@@ -136,7 +140,10 @@ export function RadarScreen({
     return () => controller.abort();
   }, [catalog, scan]);
   async function change(operation: "save" | "clear" | "review") {
-    if (!state) return;
+    if (!state || busy) return;
+    const expectedOwnerId = state.ownerId;
+    if (owner.current !== expectedOwnerId) return;
+    const epoch = ++privateEpoch.current;
     setBusy(true);
     setError("");
     setNotice("");
@@ -149,8 +156,15 @@ export function RadarScreen({
               preferences: radarPreferencesSchema.parse(draft),
             }
           : { operation, expectedRevision: state.revision },
+        expectedOwnerId,
       );
-      if (!alive.current) return;
+      if (!alive.current || epoch !== privateEpoch.current) return;
+      if (value.ownerId !== expectedOwnerId)
+        throw new ApplicationError(
+          "RF_UNAUTHORIZED",
+          401,
+          "Your account changed. Refresh the private tracker.",
+        );
       owner.current = value.ownerId;
       setState(value);
       if (operation === "save") {
@@ -170,7 +184,7 @@ export function RadarScreen({
             : msg("Radar preferences saved privately."),
       );
     } catch (e) {
-      failed(e);
+      if (epoch === privateEpoch.current) failed(e);
     } finally {
       if (alive.current) setBusy(false);
     }

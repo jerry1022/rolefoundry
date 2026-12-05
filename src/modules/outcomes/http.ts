@@ -50,14 +50,25 @@ export async function outcomesHttp(request: Request, action: string[]) {
     if (action.join("/") === "radar") {
       if (request.method === "GET")
         return send(radarStateSchema.parse(await rpc("job_radar_read")));
-      if (request.method === "PATCH")
-        return send(
-          radarStateSchema.parse(
-            await rpc("job_radar_change", {
-              p_data: await readJsonBody(request, radarChangeSchema, 8192),
-            }),
-          ),
+      if (request.method === "PATCH") {
+        const ownerField = { expectedOwnerId: z.uuid().optional() };
+        const { expectedOwnerId, ...input } = await readJsonBody(
+          request,
+          z.discriminatedUnion("operation", [
+            radarChangeSchema.options[0].extend(ownerField),
+            radarChangeSchema.options[1].extend(ownerField),
+            radarChangeSchema.options[2].extend(ownerField),
+          ]),
+          8192,
         );
+        if (expectedOwnerId !== undefined && expectedOwnerId !== actor.userId)
+          throw new ApplicationError(
+            "RF_UNAUTHORIZED",
+            401,
+            "Your account changed. Refresh the private tracker.",
+          );
+        return send(radarStateSchema.parse(await rpc("job_radar_change", { p_data: input })));
+      }
     }
     if (action.join("/") === "feedback") {
       if (request.method === "GET")

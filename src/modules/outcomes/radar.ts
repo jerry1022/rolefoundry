@@ -67,7 +67,7 @@ export const radarChangeSchema = z.discriminatedUnion("operation", [
 ]);
 export interface RadarClient {
   read(): Promise<RadarState>;
-  change(input: z.infer<typeof radarChangeSchema>): Promise<RadarState>;
+  change(input: z.infer<typeof radarChangeSchema>, expectedOwnerId?: string): Promise<RadarState>;
 }
 export type RadarField = "track" | "workplace" | "level" | "location" | "experience" | "salary";
 export type RadarCheck = { field: RadarField; status: "match" | "conflict" | "unknown" };
