@@ -70,8 +70,7 @@ export const outcomes = {
   "Delete preparation": "刪除準備包",
   "Delete this private packet and its edited letter?": "要刪除這份私人準備包與已編輯的信件嗎？",
   "Resume selected in tracker": "追蹤紀錄中選用的履歷",
-  "Preview keyword, track, workplace, location and level in radar":
-    "在雷達預覽關鍵字、職涯領域、工作型態、地點與職級",
+  "Preview in job radar": "在職缺雷達預覽",
   "Filters from your job search": "來自職缺搜尋的條件",
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "搭配你的雷達偏好預覽這些條件。若要日後繼續使用，請儲存雷達偏好。",

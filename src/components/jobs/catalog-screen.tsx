@@ -338,7 +338,7 @@ export function CatalogScreen({
             </p>
             {radarHref && (
               <Link className="text-link" prefetch={false} href={radarHref}>
-                {t("Preview keyword, track, workplace, location and level in radar")}
+                {t("Preview in job radar")}
               </Link>
             )}
             <noscript>
