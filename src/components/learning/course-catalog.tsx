@@ -15,6 +15,8 @@ import { msg, useI18n } from "@/lib/i18n";
 import {
   courseFilterKeys,
   courseFiltersFromSearch,
+  courseJobLocationFromSearch,
+  courseJobLocationKey,
   publicCoursePracticeHref,
 } from "@/modules/learning/course-links";
 import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
@@ -78,6 +80,7 @@ export function CourseCatalog({
     setInvalidFilter(initial === null);
     setQuery(initial ?? {});
     setSearch(initial?.q ?? "");
+    setJobLocation(courseJobLocationFromSearch(window.location.search) ?? "");
     setFilterReady(true);
   }, []);
   useEffect(() => {
@@ -275,7 +278,14 @@ export function CourseCatalog({
               list={locationOptionsId}
               maxLength={200}
               value={jobLocation}
-              onChange={(event) => setJobLocation(event.target.value)}
+              onChange={(event) => {
+                setJobLocation(event.target.value);
+                const url = new URL(window.location.href);
+                if (url.searchParams.has(courseJobLocationKey)) {
+                  url.searchParams.delete(courseJobLocationKey);
+                  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+                }
+              }}
               placeholder={t("City or region")}
             />
           </label>

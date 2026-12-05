@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
-import { coursePracticeHref } from "@/modules/learning/course-links";
+import { coursePracticeHref, skillCoursesHref } from "@/modules/learning/course-links";
 import { roleStudyPlanId } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 import {
@@ -259,7 +259,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
               <Link
                 className="text-link"
                 prefetch={false}
-                href={`/courses/?${new URLSearchParams({ skill })}`}
+                href={skillCoursesHref(skill, job.location)}
               >
                 {t("Explore {skill} courses", { skill: label })}
               </Link>
