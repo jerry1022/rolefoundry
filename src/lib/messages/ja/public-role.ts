@@ -1,4 +1,12 @@
 export const publicRole = {
+  "Job boards covering Taiwan": "台湾の求人サイト",
+  "Job boards covering Japan": "日本の求人サイト",
+  "Check the listing for location, language and application requirements.":
+    "応募前に、求人票で勤務地、言語、応募条件を確認してください。",
+  "Yourator AI jobs": "Yourator の AI 求人",
+  "Cake AI jobs in Taiwan": "Cake の台湾 AI 求人",
+  "Japan Dev AI jobs": "Japan Dev の AI 求人",
+  "TokyoDev machine learning jobs": "TokyoDev の機械学習求人",
   "Study for multiple roles": "複数の求人に向けた学習",
   "Reviewed course exercise": "確認済みのコース演習",
   "This course exercise is unavailable. You can still practice the role requirement.":
