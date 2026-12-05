@@ -244,6 +244,10 @@ export const resumeTracking = {
   Stage: "段階",
   "Application stage": "応募の段階",
   "Private note": "非公開メモ",
+  "Private work sample link (optional)": "非公開の成果物リンク（任意）",
+  "Save the HTTPS link to a project or practice result you want to revisit for this application.":
+    "この応募の準備で見返したいプロジェクトや練習成果の HTTPS リンクを保存できます。",
+  "Open saved work sample": "保存した成果物を開く",
   "Application note": "応募メモ",
   "Submission reference (optional)": "提出の参照（任意）",
   "Submission reference": "提出の参照",

@@ -83,6 +83,7 @@ export const editSchema = z
     note: text(4000),
     resumeVersionId: uuid.nullable(),
     confirmationReference: text(300).nullable(),
+    workSampleUrl: externalUrlSchema.nullable().optional(),
   })
   .strict();
 export const expectedSchema = z.object({ expectedRevision: revisionSchema }).strict();
@@ -138,6 +139,7 @@ export const applicationSchema = z
     stage: stageSchema,
     note: z.string(),
     confirmationReference: z.string().nullable(),
+    workSampleUrl: externalUrlSchema.nullable().default(null),
     resume: resumeReferenceSchema.nullable(),
     followUps: z.array(followUpRecordSchema).max(50),
     createdAt: timestamp,
