@@ -34,6 +34,26 @@
   display: block;
   margin-top: 0.35rem;
 }
+.warmup-resources {
+  padding: 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.warmup-resources h3 {
+  margin-top: 0;
+}
+.warmup-resources ul {
+  padding-inline-start: 1.25rem;
+}
+.warmup-resources li + li {
+  margin-top: 0.75rem;
+}
+.warmup-resources a {
+  display: inline-block;
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
 .interview-warmup label,
 .interview-warmup legend {
   font-weight: 600;

@@ -628,6 +628,16 @@ it("anchors guest rehearsal to an explicitly chosen public requirement and expor
     await webExpect(page.locator(".warmup-role-requirement")).toHaveText(
       "Authored Python requirement with failure analysis",
     );
+    const courseLink = page.locator('.warmup-resources a[href="/courses/?skill=python"]');
+    await webExpect(courseLink).toHaveAttribute("target", "_blank");
+    await webExpect(courseLink).toHaveAttribute("rel", "noopener noreferrer");
+    const courseResponse = await stack.request("courses?skill=python");
+    expect(courseResponse.status).toBe(200);
+    const courseData = (await courseResponse.json()).data;
+    expect(Array.isArray(courseData)).toBe(true);
+    expect(
+      courseData.every((course: { skills: string[] }) => course.skills.includes("python")),
+    ).toBe(true);
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download this practice", exact: true }).click();
     const downloaded = await download,
@@ -642,6 +652,8 @@ it("anchors guest rehearsal to an explicitly chosen public requirement and expor
     expect(text).toContain("RoleFoundry version: 1");
     expect(text).toContain("My own evaluation example stays local.");
     expect(text).toContain("not an eligibility assessment");
+    expect(text).toContain(`${stack.origin}/courses/?skill=python`);
+    expect(text).toContain("an observable result and a limitation");
     for (const [language, locale] of [
       ["EN English", "en"],
       ["中文 繁體中文", "zh-TW"],

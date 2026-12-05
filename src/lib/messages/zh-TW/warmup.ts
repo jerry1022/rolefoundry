@@ -1,5 +1,15 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Opens in a new tab": "在新分頁開啟",
+  "Learn for this requirement": "針對這項要求補強",
+  "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":
+    "這些主題來自公開職缺要求，並非對你能力的評估。在新分頁探索經審閱的資源，繼續保留目前的回答。",
+  "Explore {skill} courses": "探索「{skill}」課程",
+  "This requirement has no mapped skill topics. Browse the catalog to choose your own.":
+    "這項要求尚未對應技能主題，請瀏覽課程目錄自行選擇。",
+  "Browse all reviewed resources": "瀏覽所有經審閱的資源",
+  "After learning, build one small example. Record what you did, an observable result and a limitation, then use that evidence to improve this answer.":
+    "學習後，做一個小型實作。記下你的行動、可觀察的結果與一項限制，再用這些證據改善目前的回答。",
   "Minimum experience (years)": "最低年資（年）",
   "Loading public role context…": "正在載入公開職缺背景…",
   "The linked public role is unavailable. Your answers and current practice context are unchanged.":

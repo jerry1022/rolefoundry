@@ -1,0 +1,68 @@
+"use client";
+import { useI18n } from "@/lib/i18n";
+import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import type { PublishedJob } from "@/modules/jobs/model";
+
+type Requirement = PublishedJob["requirements"][number];
+/** Only the published skill identifier enters the link; answers and role details never do. */
+export function warmupResources(requirement: Requirement, locale: string) {
+  const labels = labelsForLocale(locale, {
+    en: requirement.skillLabels,
+    zhTw: requirement.skillLabelsZhTw,
+  });
+  return requirement.skills.map((id) => ({
+    id,
+    label: skillLabel(id, labels),
+    path: `/courses/?${new URLSearchParams({ skill: id })}`,
+  }));
+}
+
+export function WarmupResources({ requirement }: { requirement: Requirement }) {
+  const { t, locale } = useI18n();
+  const resources = warmupResources(requirement, locale);
+  return (
+    <section className="warmup-resources" aria-label={t("Learn for this requirement")}>
+      <h3>{t("Learn for this requirement")}</h3>
+      <p className="muted">
+        {t(
+          "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.",
+        )}
+      </p>
+      {resources.length ? (
+        <ul>
+          {resources.map((resource) => (
+            <li key={resource.id}>
+              <a
+                className="text-link"
+                href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${resource.path}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Explore {skill} courses", { skill: resource.label })}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          {t("This requirement has no mapped skill topics. Browse the catalog to choose your own.")}
+        </p>
+      )}
+      <a
+        className="text-link"
+        href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/courses/`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {t("Browse all reviewed resources")}
+        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+      </a>
+      <p>
+        {t(
+          "After learning, build one small example. Record what you did, an observable result and a limitation, then use that evidence to improve this answer.",
+        )}
+      </p>
+    </section>
+  );
+}

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { msg, useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
+import { WarmupResources } from "./warmup-resources";
 
 const catalog = createCatalogClient();
 type Offer =
@@ -160,6 +161,9 @@ export function WarmupRoleContext({
             <p className="warmup-role-requirement" lang="en">
               {focused.text}
             </p>
+          )}
+          {focused && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+            <WarmupResources requirement={focused} />
           )}
           <p className="muted">
             {t(
