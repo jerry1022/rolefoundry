@@ -1,4 +1,6 @@
 export const interview = {
+  "Your latest answers are not saved yet. Leave this page?":
+    "最新的回答尚未儲存完成。仍要離開此頁嗎？",
   "Quick navigation": "快速導覽",
   "Find a workspace page": "搜尋工作區頁面",
   "Mock interview feedback": "模擬面試回饋",

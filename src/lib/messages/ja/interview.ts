@@ -1,4 +1,6 @@
 export const interview = {
+  "Your latest answers are not saved yet. Leave this page?":
+    "最新の回答はまだ保存されていません。このページを離れますか？",
   "Quick navigation": "クイックナビゲーション",
   "Find a workspace page": "ワークスペースのページを検索",
   "Mock interview feedback": "模擬面接のフィードバック",

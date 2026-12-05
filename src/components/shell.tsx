@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { GuardedLink as Link, NavigationGuardProvider } from "./ui/navigation-guard";
 import "./shell-ai.css";
 import { usePathname } from "next/navigation";
 import {
@@ -363,7 +363,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <WorkspaceProvider>
         <SkipLink />
         <PointerGlow />
-        <ShellContent>{children}</ShellContent>
+        <NavigationGuardProvider>
+          <ShellContent>{children}</ShellContent>
+        </NavigationGuardProvider>
       </WorkspaceProvider>
     </LocaleProvider>
   );

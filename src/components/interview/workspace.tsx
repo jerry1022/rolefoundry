@@ -1,6 +1,6 @@
 "use client";
 import "./styles.css";
-import Link from "next/link";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
 import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
@@ -319,6 +319,15 @@ export function InterviewWorkspace() {
   const report = session?.report;
   const previous = sessions.find((s) => s.id === session?.retake_of);
   const dirty = JSON.stringify(answers) !== saved.current;
+  useNavigationCheck(() => {
+    if (
+      !isCurrent() ||
+      latest.current.session?.state !== "active" ||
+      JSON.stringify(latest.current.answers) === saved.current
+    )
+      return true;
+    return window.confirm(t("Your latest answers are not saved yet. Leave this page?"));
+  });
   return (
     <Fragment key={scopeKey}>
       <PageHeading
