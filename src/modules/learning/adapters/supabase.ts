@@ -42,10 +42,12 @@ export class SupabaseCourseCatalog implements CourseCatalog {
     const filter = JSON.stringify({
       skill: query.skill || null,
       difficulty: query.difficulty || null,
+      ...(query.q ? { q: query.q } : {}),
     });
     let after: string | null = null,
       revision: number | null = null,
-      dictionary: number | null = null;
+      dictionary: number | null = null,
+      searchRevision: number | null = null;
     if (query.cursor) {
       const cursor = z
         .object({
@@ -53,13 +55,19 @@ export class SupabaseCourseCatalog implements CourseCatalog {
           revision: z.number().int().nonnegative(),
           dictionary: z.number().int().positive(),
           filter: z.string(),
+          searchRevision: z.number().int().nonnegative().optional(),
         })
         .safeParse(decode(query.cursor));
-      if (!cursor.success || cursor.data.filter !== filter)
+      if (
+        !cursor.success ||
+        cursor.data.filter !== filter ||
+        (query.q && cursor.data.searchRevision === undefined)
+      )
         throw safeDatabaseError({ message: "RF_INVALID_INPUT" });
       after = cursor.data.id;
       revision = cursor.data.revision;
       dictionary = cursor.data.dictionary;
+      searchRevision = cursor.data.searchRevision ?? null;
     }
     const result = z
       .object({
@@ -67,9 +75,12 @@ export class SupabaseCourseCatalog implements CourseCatalog {
         lastId: z.uuid().nullable(),
         revision: z.number().int().nonnegative(),
         dictionaryVersion: z.number().int().positive(),
+        searchRevision: z.number().int().nonnegative().optional(),
       })
+      .refine((value) => !query.q || value.searchRevision !== undefined)
       .parse(
-        await rpc(this.client, "learning_courses_list", {
+        await rpc(this.client, query.q ? "learning_courses_search" : "learning_courses_list", {
+          ...(query.q ? { p_q: query.q, p_search_revision: searchRevision } : {}),
           p_skill: query.skill || null,
           p_difficulty: query.difficulty || null,
           p_after: after,
@@ -85,6 +96,7 @@ export class SupabaseCourseCatalog implements CourseCatalog {
             revision: result.revision,
             dictionary: result.dictionaryVersion,
             filter,
+            ...(query.q ? { searchRevision: result.searchRevision } : {}),
           })
         : null,
     });

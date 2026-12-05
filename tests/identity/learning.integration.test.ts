@@ -7,6 +7,7 @@ import { publicationFields } from "../../src/modules/jobs/model";
 import {
   courseFields,
   courseSchema,
+  coursePageSchema,
   planSchema,
   learningSnapshotSchema,
   type CourseDraft,
@@ -598,6 +599,7 @@ describe("module 07 reviewed courses and private learning plans", () => {
     expect(translate.status).toBe(200);
     try {
       const translated = await find(owner, task.planId);
+      expect(translated.stale).toBe(plan.stale);
       expect(translated.steps[0].translations?.["zh-TW"]?.practicePrompt).toBe(
         "做一個小範例並測試",
       );
@@ -1205,5 +1207,275 @@ describe("module 07 reviewed courses and private learning plans", () => {
       task = await start(owner, 1, role);
     await worker();
     expect((await find(owner, task.planId)).steps[0].courseId).toBe(record.id);
+  });
+});
+
+describe("complete public course keyword search", () => {
+  const tag = `kw-${crypto.randomUUID()}`;
+  const records: CourseRecord[] = [];
+  let policy: string;
+  const search = async (q: string, extra: Record<string, string> = {}) => {
+    const response = await stack.request(`courses?${new URLSearchParams({ q, ...extra })}`);
+    expect(response.status).toBe(200);
+    return coursePageSchema.parse(await response.json());
+  };
+  beforeAll(async () => {
+    policy = await source();
+    for (let i = 0; i < 21; i++)
+      records.push(
+        await course({
+          sourceId: policy,
+          title: `${tag} lesson ${i}`,
+          skills: ["rag"],
+          difficulty: i % 2 ? "Intermediate" : "Beginner",
+        }),
+      );
+  });
+  it("searches beyond the first page, combines filters, binds cursors and retains blank-query cursor compatibility", async () => {
+    const first = await search(`  ${tag.toUpperCase()}　 `);
+    if (!first.nextCursor) throw Error("Expected a second matching page");
+    expect(first.data).toHaveLength(20);
+    expect(first.nextCursor).not.toBeNull();
+    const next = await search(tag, { cursor: first.nextCursor });
+    expect(next.data).toHaveLength(1);
+    expect(next.nextCursor).toBeNull();
+    expect([...first.data, ...next.data].map((c) => c.id).sort()).toEqual(
+      records.map((c) => c.id).sort(),
+    );
+    const beginner = await search(tag, { skill: "rag", difficulty: "Beginner" });
+    expect(beginner.data).toHaveLength(11);
+    expect(beginner.nextCursor).toBeNull();
+    expect((await search(tag, { skill: "python" })).data).toEqual([]);
+    for (const extra of [{ q: tag + "different" }, { q: tag, difficulty: "Beginner" }] as Record<
+      string,
+      string
+    >[]) {
+      expect(
+        (
+          await stack.request(
+            `courses?${new URLSearchParams({ cursor: first.nextCursor, ...extra })}`,
+          )
+        ).status,
+      ).toBe(400);
+    }
+    const forged = JSON.parse(Buffer.from(first.nextCursor, "base64url").toString("utf8"));
+    forged.dictionary++;
+    expect(
+      (
+        await stack.request(
+          `courses?${new URLSearchParams({ q: tag, cursor: Buffer.from(JSON.stringify(forged)).toString("base64url") })}`,
+        )
+      ).status,
+    ).toBe(409);
+    const blank = await (await stack.request("courses")).json();
+    expect(blank.nextCursor).not.toBeNull();
+    expect(
+      (await stack.request(`courses?${new URLSearchParams({ q: "", cursor: blank.nextCursor })}`))
+        .status,
+    ).toBe(200);
+    await course({ sourceId: policy, title: "Unrelated catalog revision fixture" });
+    expect(
+      (await stack.request(`courses?${new URLSearchParams({ q: tag, cursor: first.nextCursor })}`))
+        .status,
+    ).toBe(409);
+  });
+  it("round-trips a maximum-length Chinese query in an encoded pagination cursor", async () => {
+    const q = "課".repeat(200),
+      own: string[] = [];
+    for (let i = 0; i < 21; i++) own.push((await course({ sourceId: policy, title: q })).id);
+    const first = await search(q);
+    if (!first.nextCursor) throw Error("Expected a second matching page");
+    expect(first.data).toHaveLength(20);
+    expect(first.nextCursor.length).toBeGreaterThan(512);
+    expect(first.nextCursor.length).toBeLessThanOrEqual(2048);
+    const next = await search(q, { cursor: first.nextCursor });
+    expect(next.nextCursor).toBeNull();
+    expect([...first.data, ...next.data].map((c) => c.id).sort()).toEqual(own.sort());
+    expect(
+      (await stack.request(`courses?${new URLSearchParams({ q: "ﬃ".repeat(100) })}`)).status,
+    ).toBe(400);
+    const direct = await stack.privileged.rpc("learning_courses_search", { p_q: "x".repeat(201) });
+    expect(direct.error?.message).toContain("RF_INVALID_INPUT");
+  });
+  it("searches reviewed text and taught-skill aliases without draft, private review, retired or revoked leakage", async () => {
+    const title = `review-${crypto.randomUUID()}`,
+      record = await course({
+        sourceId: policy,
+        title,
+        skills: ["rag"],
+        prerequisiteSkills: ["sql"],
+      });
+    const value = (await (await stack.request(`courses/${record.id}`)).json()).data;
+    const translationCursor = await search(tag);
+    const planRevisionBefore = (
+      await stack.sql.query("select revision from public.course_catalog_state")
+    ).rows[0].revision;
+    const note = `internal-${crypto.randomUUID()}`,
+      translated = "對照驗證" + crypto.randomUUID();
+    expect(
+      (
+        await stack.request(`admin/courses/${record.id}/translations`, admin, "POST", {
+          versionId: value.versionId,
+          locale: "zh-TW",
+          summary: translated,
+          practicePrompt: "建立並檢查一個原創範例",
+          completionCriteria: "記錄結果與限制",
+          reviewNote: note,
+        })
+      ).status,
+    ).toBe(200);
+    expect((await search(translated)).data.map((c) => c.id)).toEqual([record.id]);
+    expect(
+      (
+        await stack.request(
+          `courses?${new URLSearchParams({ q: tag, cursor: translationCursor.nextCursor! })}`,
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (await stack.sql.query("select revision from public.course_catalog_state")).rows[0].revision,
+    ).toBe(planRevisionBefore);
+    const deletionCursor = await search(tag);
+    expect(
+      (
+        await stack.request(`admin/courses/${record.id}/translations/remove`, admin, "POST", {
+          versionId: value.versionId,
+          locale: "zh-TW",
+          reason: "Fixture translation removal",
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await stack.request(
+          `courses?${new URLSearchParams({ q: tag, cursor: deletionCursor.nextCursor! })}`,
+        )
+      ).status,
+    ).toBe(409);
+    expect((await search(translated)).data).toEqual([]);
+    expect(
+      (
+        await stack.request(`admin/courses/${record.id}/translations`, admin, "POST", {
+          versionId: value.versionId,
+          locale: "zh-TW",
+          summary: translated,
+          practicePrompt: "建立並檢查一個原創範例",
+          completionCriteria: "記錄結果與限制",
+          reviewNote: note,
+        })
+      ).status,
+    ).toBe(200);
+
+    expect((await search(note)).data).toEqual([]);
+    expect((await search(title + " 檢索")).data.map((c) => c.id)).toEqual([record.id]);
+    expect((await search(title + " sql")).data).toEqual([]); // Prerequisites are not taught-skill matches.
+    const ja = await course({ sourceId: policy, title: "検索拡張 " + title });
+    expect((await search(title + " 検索拡張")).data.map((c) => c.id)).toEqual([ja.id]);
+    const unpublished = `draft-${crypto.randomUUID()}`;
+    const update = await stack.request(`admin/courses/${record.id}`, admin, "PATCH", {
+      expectedRevision: record.revision,
+      course: { ...record.draft, summary: unpublished },
+    });
+    expect(update.status).toBe(200);
+    record.revision = (await update.json()).data.revision;
+    expect((await search(unpublished)).data).toEqual([]);
+    expect((await search(translated)).data.map((c) => c.id)).toEqual([record.id]);
+    await transition(record, "review");
+    await transition(record, "publish");
+    expect((await search(translated)).data).toEqual([]);
+    expect((await search(unpublished)).data.map((c) => c.id)).toEqual([record.id]);
+    await transition(record, "retire");
+    expect((await search(unpublished)).data).toEqual([]);
+    const otherPolicy = await source(),
+      revoked = `revoked-${crypto.randomUUID()}`;
+    await course({ sourceId: otherPolicy, title: revoked });
+    expect(
+      (
+        await stack.request(`admin/courses/sources/${otherPolicy}/status`, admin, "POST", {
+          status: "revoked",
+          reason: "Isolated fixture revocation",
+        })
+      ).status,
+    ).toBe(200);
+    expect((await search(revoked)).data).toEqual([]);
+  });
+  it("supports anonymous mobile search, reload, combined filters and three translated interfaces without private calls", async () => {
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({
+          viewport: { width: 390, height: 844 },
+          reducedMotion: "reduce",
+        }),
+        page = await context.newPage(),
+        calls: string[] = [],
+        writes: string[] = [];
+      page.on("request", (r) => {
+        const path = new URL(r.url()).pathname;
+        if (path.startsWith("/api/v1/") && !/^\/api\/v1\/(courses|skills)(\/|$)/.test(path))
+          calls.push(path);
+        if (["POST", "PATCH", "PATCH", "DELETE"].includes(r.method())) writes.push(path);
+      });
+      await page.goto(stack.origin + "/courses/?q=" + tag + "&job=keep-context#resources");
+      const input = page.getByRole("searchbox", {
+        name: "Search course titles, topics and skills",
+        exact: true,
+      });
+      await webExpect(input).toHaveValue(tag);
+      await webExpect(page.locator(".learning-card")).toHaveCount(20);
+      await page.getByRole("button", { name: "Load more course resources", exact: true }).click();
+      await webExpect(page.locator(".learning-card")).toHaveCount(21);
+      await input.fill("  " + tag.toUpperCase() + "　 ");
+      await input.press("Enter");
+      await webExpect(page.locator(".learning-card")).toHaveCount(20);
+      expect(new URL(page.url()).searchParams.get("q")).toBe(tag);
+      await page.getByLabel("Course difficulty filter", { exact: true }).selectOption("Beginner");
+      await webExpect(page.locator(".learning-card")).toHaveCount(11);
+      await page.reload();
+      await webExpect(page.locator(".learning-card")).toHaveCount(11);
+      for (const [language, locale, label, themes] of [
+        [
+          "EN English",
+          "en",
+          "Search course titles, topics and skills",
+          ["Light theme", "Dark theme"],
+        ],
+        ["中文 繁體中文", "zh-TW", "搜尋課程名稱、主題與技能", ["淺色主題", "深色主題"]],
+        [
+          "日本語 日本語",
+          "ja",
+          "コース名、トピック、スキルを検索",
+          ["ライトテーマ", "ダークテーマ"],
+        ],
+      ] as const) {
+        await page.getByRole("button", { name: language, exact: true }).click();
+        await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
+        await webExpect(page.getByRole("searchbox", { name: label, exact: true })).toHaveValue(tag);
+        for (const theme of themes) {
+          await page.getByRole("button", { name: theme, exact: true }).click();
+          await page.evaluate(async () => {
+            await Promise.allSettled(
+              document
+                .getAnimations()
+                .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+                .map((a) => a.finished),
+            );
+          });
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          ).toBe(true);
+          expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        }
+      }
+      await page.getByRole("button", { name: "EN English", exact: true }).click();
+      await page.getByRole("button", { name: "Reset course filters", exact: true }).click();
+      expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+      expect(new URL(page.url()).searchParams.has("difficulty")).toBe(false);
+      expect(new URL(page.url()).searchParams.get("job")).toBe("keep-context");
+      expect(new URL(page.url()).hash).toBe("#resources");
+      expect(calls).toEqual([]);
+      expect(writes).toEqual([]);
+    } finally {
+      await browser.close();
+    }
   });
 });

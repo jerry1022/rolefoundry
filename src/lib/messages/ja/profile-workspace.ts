@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const profileWorkspace = {
+  "Course search": "コース検索",
+  "Search course titles, topics and skills": "コース名、トピック、スキルを検索",
+  "Search courses": "コースを検索",
+  "Reset course filters": "コースの絞り込みをリセット",
+  "Check the course search and try again.": "コースの検索条件を確認して、もう一度お試しください。",
   "YOUR PRIVATE CAREER PROFILE": "あなたの非公開キャリアプロフィール",
   "Claims, context and evidence.": "申告、背景、裏付けをひとつに。",
   "Keep your preferences and evidence together. A missing skill record means unknown, and course completion does not prove ability.":

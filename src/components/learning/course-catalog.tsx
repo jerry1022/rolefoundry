@@ -5,7 +5,7 @@ import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
 import { localizedSkillName, skillLabel } from "@/modules/skills/model";
-import { localizedCourseText } from "@/modules/learning/model";
+import { courseQuerySchema, localizedCourseText } from "@/modules/learning/model";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import { courseFiltersFromSearch } from "@/modules/learning/course-links";
@@ -31,6 +31,7 @@ export function CourseCatalog({
   const epoch = useRef(0);
   const [filterReady, setFilterReady] = useState(false),
     [invalidFilter, setInvalidFilter] = useState(false);
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState<CoursePage | null>(null),
     [query, setQuery] = useState<CourseQuery>({}),
     [labels, setLabels] = useState<Record<string, string>>({}),
@@ -41,7 +42,7 @@ export function CourseCatalog({
     setQuery(next);
     setInvalidFilter(false);
     const url = new URL(window.location.href);
-    for (const key of ["skill", "difficulty"] as const) {
+    for (const key of ["q", "skill", "difficulty"] as const) {
       url.searchParams.delete(key);
       if (next[key]) url.searchParams.set(key, next[key]);
     }
@@ -56,6 +57,7 @@ export function CourseCatalog({
     const initial = courseFiltersFromSearch(window.location.search);
     setInvalidFilter(initial === null);
     setQuery(initial ?? {});
+    setSearch(initial?.q ?? "");
     setFilterReady(true);
   }, []);
   useEffect(() => {
@@ -112,6 +114,47 @@ export function CourseCatalog({
           {t("This course filter is invalid. Showing all reviewed resources.")}
         </p>
       )}
+      <form
+        className="learning-course-search"
+        role="search"
+        aria-label={t("Course search")}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const parsed = courseQuerySchema.safeParse({ ...query, q: search });
+          if (!parsed.success) {
+            setError(msg("Check the course search and try again."));
+            return;
+          }
+          setSearch(parsed.data.q ?? "");
+          changeFilters(parsed.data);
+        }}
+      >
+        <label htmlFor="course-search">{t("Search course titles, topics and skills")}</label>
+        <div className="learning-filter-row">
+          <input
+            id="course-search"
+            type="search"
+            className="text-input"
+            maxLength={200}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <button type="submit" className="button primary" disabled={!filterReady}>
+            {t("Search courses")}
+          </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!filterReady}
+            onClick={() => {
+              setSearch("");
+              changeFilters({});
+            }}
+          >
+            {t("Reset course filters")}
+          </button>
+        </div>
+      </form>
       <div className="learning-filter-row">
         <label>
           {t("Skill")}
