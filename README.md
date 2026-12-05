@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/icon.svg" width="72" height="72" alt="RoleFoundry sprout mark" />
+<img src="public/icon.svg" width="72" height="72" alt="RoleFoundry logo" />
 
 # RoleFoundry
 
@@ -13,16 +13,16 @@ An open-source career workspace that connects **AI jobs → skill evidence → l
 [![Next.js](https://img.shields.io/badge/Next.js-16-202f29?logo=nextdotjs)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-547b63?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-[Explore the demo](https://jerry1022.github.io/rolefoundry/) · [Read the architecture](docs/HLD.md) · [Detailed designs](docs/design/README.md) · [Contribute](CONTRIBUTING.md)
+[Open RoleFoundry](https://rolefoundry.vercel.app/) · [Browse the static demo](https://jerry1022.github.io/rolefoundry/) · [Read the architecture](docs/HLD.md) · [Contribute](CONTRIBUTING.md)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fjerry1022%2Frolefoundry&project-name=rolefoundry&repository-name=rolefoundry)
 
 </div>
 
-![RoleFoundry career workspace preview](docs/assets/dashboard.png)
+![RoleFoundry public homepage](docs/assets/dashboard.png)
 
 <details>
-<summary>Dark theme and Traditional Chinese</summary>
+<summary>Published roles in Traditional Chinese and the dark theme</summary>
 
 ![Role discovery in the dark theme and Traditional Chinese](docs/assets/jobs-zh-dark.png)
 
@@ -34,7 +34,18 @@ Finding an interesting AI role is only the beginning. RoleFoundry helps you conn
 
 **Discover a role. Understand the gap. Build something that proves progress.**
 
-## Try it in two minutes
+## Start with a real role
+
+1. [Browse published openings](https://rolefoundry.vercel.app/jobs/), inspect the original source and check location, work authorization and salary disclosure.
+2. Open a role to preview an [application preparation draft](https://rolefoundry.vercel.app/prepare/) or try a [guest interview warmup](https://rolefoundry.vercel.app/warmup/).
+3. [Search reviewed course resources](https://rolefoundry.vercel.app/courses/) by title, topic or skill, then choose a practical example to build.
+4. [Request workspace access](https://rolefoundry.vercel.app/request-access/) to keep private evidence, application records and interview practice after invitation and email verification.
+
+Public browsing and guest previews work without an account. Private work requires sign-in.
+AI reports and coaching additionally require the current purpose consent, an approved
+deployment route and available allowance. You choose when to save, publish or send anything.
+
+## Run the local demo
 
 Requires **Node.js 24+**. No API key, account or database needed.
 
@@ -56,28 +67,34 @@ Changes stay in your browser. Reset them from **Catalog studio**.
 
 ## What you can explore today
 
-| Workspace | Working scaffold behavior |
+| Workspace | Behavior in a configured deployment |
 | --- | --- |
 | **Overview** | Recommended sample roles, growth snapshot and a next learning step |
 | **Discover roles** | Ten specialization guides; optional published database catalog with source freshness, structured filters and private bookmarks; static fixtures remain clearly fictional |
+| **Career command center** | Time-bounded next actions across application preparation, interview practice, evidence and learning |
+| **Personal job radar** | Private search preferences and an explained shortlist with explicit salary/location uncertainty |
 | **My skill profile** | Account-backed preferences, private claims/references and immutable history when configured; static demo remains local |
 | **Skill check** | Private versioned attempts, autosaved answers, durable fixed-choice grading and scenario evidence when configured; twelve-question local demo retained |
 | **Matching & gaps** | Private versioned reports, explicit conditions, cited evidence, stale/deletion guards and durable rule-based ranking when configured; local demo retained |
 | **Learning path** | Optional reviewed database catalog, private two-week plans, prerequisites, practice references and owner progress; six-link local demo retained |
+| **Course resources** | Anonymous full-catalog keyword search, combined skill/difficulty filters and shareable course-filter links |
+| **Mock interview** | Private saved answers and retakes; opt-in role questions, answer-specific coaching, quote-linked reports and practice tasks through the configured AI gateway |
+| **Application preparation** | JD preview, confirmed-evidence mapping, an editable cover-letter draft and a saved preparation checklist |
 | **Resume studio** | Optional private PDF/DOCX sources, confirmed facts/claim histories, grounded order proposals, individual acceptance and fixed-version PDF exports; local demo retained |
 | **Applications** | Optional private cycles, manual stages, fixed resume references, notes, UTC follow-ups and event history; local board retained |
+| **Interview feedback & portfolio** | Owner-recorded feedback linked to practice, bounded portfolio project briefs and explicitly selected, revocable evidence sharing |
 | **Catalog studio** | Optional administrator source/upload/feed/schedule/diff/publication workflows; fixture inspector and local reset retained |
 | **Architecture** | An explorable overview of the planned service boundaries |
 | **Skill dictionary** | Optional bilingual concepts, exact aliases, immutable snapshots, reviewed relations/merges and runtime skill choices |
 | **Account & privacy** | Optional server-backed email OTP, invitations, consent, weekly allowance and admin controls; static demo stays local |
 
-**English, Traditional Chinese and Japanese.** The interface, the demo roles, course notes and scenarios, and the version-pinned skill names follow the selected language ([localization](docs/LOCALIZATION.md)). Administrators can publish reviewed zh-TW translations of [jobs](docs/CATALOG_SETUP.md#reviewed-translations), [course notes](docs/LEARNING_SETUP.md#reviewed-course-translations) and [assessment questions](docs/ASSESSMENT_SETUP.md#reviewed-question-translations). Each translation is bound to one published version and audited, and English remains the fallback.
+**English, Traditional Chinese and Japanese.** The interface and demo content follow the selected language ([localization](docs/LOCALIZATION.md)); the public home also has dedicated [Traditional Chinese](https://rolefoundry.vercel.app/zh-tw/) and [Japanese](https://rolefoundry.vercel.app/ja/) URLs. Published source content retains its source language unless a reviewed translation exists. Administrators can publish reviewed zh-TW translations of [jobs](docs/CATALOG_SETUP.md#reviewed-translations), [course notes](docs/LEARNING_SETUP.md#reviewed-course-translations) and [assessment questions](docs/ASSESSMENT_SETUP.md#reviewed-question-translations). Each translation is bound to one published version and audited, with an explicit fallback.
 
 ### Honest by default
 
-This is a **functional product scaffold**, not a live recruiting service. Employers, openings and salaries are fictional. Course summaries and skill mappings are independent editorial metadata; course availability and pricing belong to the provider. RoleFoundry is not affiliated with DeepLearning.AI.
+The **static demo and default local demo use fictional employers, openings and salaries** stored in the browser. The connected site separately publishes reviewed source-governed role metadata and identifies demonstration records. Check each original opening and its source status before acting. Course summaries and skill mappings are independent editorial metadata; course availability and pricing belong to the provider. RoleFoundry is not affiliated with DeepLearning.AI.
 
-The public demo has no connected authentication or private backend. Configured server deployments now support [module 01 identity](docs/IDENTITY_SETUP.md) with Supabase Auth/PostgreSQL, invitations, consent and quotas. [Module 02](docs/PROFILE_SETUP.md) adds private profile/evidence persistence with explicit demo import. [Module 03](docs/CATALOG_SETUP.md) adds a published source-governed catalog and private bookmarks. [Module 04](docs/SKILL_DICTIONARY_SETUP.md) adds reviewed bilingual skill versions. [Module 05](docs/ASSESSMENT_SETUP.md) adds private assessments with a real pgmq/Node grading worker. [Module 06](docs/MATCHING_SETUP.md) adds versioned private matching and gap reports with deletion-safe citations. [Module 07](docs/LEARNING_SETUP.md) adds reviewed courses and private, budgeted learning plans with an actual worker. [Module 08](docs/RESUME_SETUP.md) adds private document workflows and fixed PDF exports with a real worker. [Module 09](docs/APPLICATIONS_SETUP.md) adds private manual tracking, history and follow-ups. [Module 10](docs/INGESTION_SETUP.md) adds authorized uploads, approved remote feeds, source schedules and audited publication review. No live feed is enabled by default. Model-assisted wording/analysis and application submission remain future work. The resume checklist and skill overlap are deterministic. Completing a course does **not** verify a skill; overlap does **not** predict hiring. Use sample information in the public demo.
+The static demo has no connected authentication or private backend. Configured server deployments support [identity](docs/IDENTITY_SETUP.md) with Supabase Auth/PostgreSQL, invitations, consent and quotas; [private profile/evidence](docs/PROFILE_SETUP.md); a [source-governed catalog](docs/CATALOG_SETUP.md); [versioned skills](docs/SKILL_DICTIONARY_SETUP.md); [assessments](docs/ASSESSMENT_SETUP.md); [matching reports](docs/MATCHING_SETUP.md); [reviewed learning plans](docs/LEARNING_SETUP.md); [private resume workflows](docs/RESUME_SETUP.md); [manual application tracking](docs/APPLICATIONS_SETUP.md); and [authorized ingestion with publication review](docs/INGESTION_SETUP.md). New self-hosted instances start without enabled live feeds or AI routes. Optional model-assisted wording, ranking and interview feedback use the implemented gateway. Application submission remains manual. Completing a course does **not** verify a skill; overlap does **not** predict hiring. Use sample information in the static demo.
 
 ### Run the identity foundation locally
 
@@ -94,7 +111,7 @@ Open `http://127.0.0.1:3200/account/`; receive your code in local Mailpit at por
 
 ### Continue module development
 
-Follow the [numbered delivery plan and dependency rules](docs/MODULE_DEVELOPMENT.md). Modules 01–10 implement identity, private profiles, published jobs, versioned bilingual skills, assessments, matching, reviewed learning, private resume workflows, manual application tracking and authorized ingestion. The [persistent career journey](docs/PERSISTENT_JOURNEY.md) verifies the same account across assessed matching, reviewed learning, confirmed PDF export and manual tracking, including mobile reload, isolation and privacy deletion. Matching can optionally use [AI-assisted ordering of equally rated roles](docs/MATCHING_SETUP.md#optional-semantic-ordering) through module 11, with consent, allowance and a rules fallback. The resume studio can add owner-applied, fact-preserving [AI wording suggestions](docs/RESUME_SETUP.md#optional-ai-wording-suggestions). Module 10 adds [uploads, deployment-approved feeds, source schedules, administrator review forms, immutable previews and audited publication](docs/INGESTION_SETUP.md). Real metadata rights, matching hosted web/worker configuration and an owned deployment run remain release gates. The [AI Gateway plan](docs/design/11-ai-gateway.md#provider-candidates-and-fallback-policy) includes **LunaRoute as a fallback candidate**, pending capability/data-use evaluation and implementation; no automatic provider fallback is connected. The [gateway core](docs/AI_GATEWAY_SETUP.md) (policy, adapters, validation, `npm run gateway:eval`) is implemented with every purpose disabled by default. The [complete design audit](docs/IMPLEMENTATION_AUDIT.md) retains every remaining acceptance gate. Each step updates its design, README and executable acceptance tests. Open PRs remain separate review gates.
+Follow the [numbered delivery plan and dependency rules](docs/MODULE_DEVELOPMENT.md). Modules 01–10 implement identity, private profiles, published jobs, versioned bilingual skills, assessments, matching, reviewed learning, private resume workflows, manual application tracking and authorized ingestion. The [persistent career journey](docs/PERSISTENT_JOURNEY.md) verifies the same account across assessed matching, reviewed learning, confirmed PDF export and manual tracking, including mobile reload, isolation and privacy deletion. Matching can optionally use [AI-assisted ordering of equally rated roles](docs/MATCHING_SETUP.md#optional-semantic-ordering) through module 11, with consent, allowance and a rules fallback. The resume studio can add owner-applied, fact-preserving [AI wording suggestions](docs/RESUME_SETUP.md#optional-ai-wording-suggestions). Module 10 adds [uploads, deployment-approved feeds, source schedules, administrator review forms, immutable previews and audited publication](docs/INGESTION_SETUP.md). Real metadata rights, matching hosted web/worker configuration and an owned deployment run remain release gates. The implemented [gateway](docs/AI_GATEWAY_SETUP.md) includes LunaRoute and OpenAI-compatible transport adapters, explicit routing policy, structured-output validation and `npm run gateway:eval`. Routes start disabled; a configured route still requires reviewed recipients, purpose consent and budgets. The hosted interview route uses LunaRoute. Fallback is an explicit policy choice rather than an automatic provider switch. The [design acceptance audit](docs/IMPLEMENTATION_AUDIT.md) and dated delivery checkpoints describe their own historical scope; current implementation and CI must establish a new release. Open PRs remain separate review gates.
 
 [The consolidated administrator workspace](docs/ADMIN_WORKSPACE_SETUP.md) now combines existing skill/question/source editors, shared invitation/allowance/refund controls and minimized identity directories with task/deletion recovery. [Administrator task/worker diagnostics](docs/OPERATIONS_SETUP.md) provide audited metadata reads, task/event filters and pagination, queue/lease observations and real worker heartbeats in the private `/admin/` workspace. [Audited domain task recovery](docs/TASK_REPLAY_SETUP.md) now creates new attempts with current owner/input/source checks and preserves old history. Hosted/off-host restore operations and external alerts remain pending.
 
@@ -113,20 +130,23 @@ The local helper also enables the database catalog at `/jobs/`, initially empty.
 ```mermaid
 flowchart LR
     UI[Next.js workspace] --> D[Typed domain modules]
-    D --> F[Fixture repositories — today]
+    D --> F[Browser-local demo fixtures]
     D --> Ports[Repository and authorization ports]
     Ports --> DB[(Supabase identity, profile, catalog, assessment, matching, learning, resume and tracking adapters)]
     D --> Q[pgmq + independent Node grading/matching/learning/resume worker]
-    Q -.-> AI[AI Gateway — planned]
+    Q --> AI[Configured AI Gateway]
+    D --> Interview[Private interview service]
+    Interview --> DB
+    Interview --> AI
     DB -.-> S[Jobs ↔ skills ↔ evidence ↔ courses]
 ```
 
 Today: **Next.js · React · TypeScript · Zod · Supabase Auth/PostgreSQL · CSS tokens · Lucide · Vitest · Playwright**.
 
-The independent worker now consumes pgmq and executes fixed-choice grading, matching, learning plans, isolated resume workflows and authorized remote retrieval/catalog review planning with source schedules, leases, retries and atomic result publication. Run `npm run worker:local` alongside the configured web server; for assessment grading, author/review questions first using [assessment setup](docs/ASSESSMENT_SETUP.md). This scoring uses no external model or AI analysis allowance. Production extensions: **pgvector · schema-validated AI adapters**. The [durable invalidation dispatcher](docs/INVALIDATION_SETUP.md) now consumes profile/dictionary events through domain-owned contracts and cancels obsolete queued matching, learning and resume-revision tasks. The [worker resource budgets](docs/WORKER_RESOURCE_SETUP.md) now independently bound document, remote-fetch and general handler execution per instance. Opt-in analyses reserve identity allowance and share provider concurrency slots and token budgets; hosted telemetry remains a deployment gate. Core profile, catalog, dictionary, assessment, matching, learning, resume, tracking, account-export and worker rules have no framework or database SDK dependency. The UI uses a replaceable client port, and request-scoped composition roots select adapters. [Architecture checks](scripts/check-boundaries.mjs) protect these boundaries. The architecture is a modular monolith, with explicit module ports rather than premature microservices.
+The independent worker now consumes pgmq and executes fixed-choice grading, matching, learning plans, isolated resume workflows and authorized remote retrieval/catalog review planning with source schedules, leases, retries and atomic result publication. Run `npm run worker:local` alongside the configured web server; for assessment grading, author/review questions first using [assessment setup](docs/ASSESSMENT_SETUP.md). This scoring uses no external model or AI analysis allowance. Production extensions: **pgvector**. The [durable invalidation dispatcher](docs/INVALIDATION_SETUP.md) now consumes profile/dictionary events through domain-owned contracts and cancels obsolete queued matching, learning and resume-revision tasks. The [worker resource budgets](docs/WORKER_RESOURCE_SETUP.md) now independently bound document, remote-fetch and general handler execution per instance. Opt-in analyses reserve identity allowance and share provider concurrency slots and token budgets; hosted telemetry remains a deployment gate. Core profile, catalog, dictionary, assessment, matching, learning, resume, tracking, account-export and worker rules have no framework or database SDK dependency. The UI uses a replaceable client port, and request-scoped composition roots select adapters. [Architecture checks](scripts/check-boundaries.mjs) protect these boundaries. The architecture is a modular monolith, with explicit module ports rather than premature microservices.
 
 ```text
-src/app/             Twelve pages, domain API routes and application layout
+src/app/             Public entry points, private workspaces, domain API routes and layout
 src/components/      Shared shell and interactive screens
 src/lib/             Domain rules, schemas, fixtures and service ports
 src/modules/identity Verified identity services and worker authorization guards
@@ -140,6 +160,8 @@ src/modules/resume   Private sources, confirmed facts/claims, grounded revisions
 src/modules/tasks    Queue/handler ports, lease-aware engine and Supabase adapter
 src/modules/platform Safe application errors and bounded HTTP helpers
 src/modules/applications Private cycles, source snapshots, fixed resume links, event history and UTC follow-ups
+src/modules/interview Private questions/answers, coaching, quote-linked reports and retakes
+src/modules/outcomes  Preparation packets, outcomes, projects, evidence sharing and feedback
 src/modules/ingestion Authorized uploads/approved feeds/source schedules, ATS job-board crawler and reviewed or opt-in automatic publication through replaceable ports
 supabase/            Identity/profile/catalog/dictionary/assessment/matching/learning/resume/tracking migrations, owner RLS and local OTP templates
 apps/worker/         Independent queue consumer and explicit dry-run example
@@ -201,7 +223,7 @@ npm run worker:demo
 
 See [deployment details](docs/DEPLOYMENT.md). The long-running worker uses `Dockerfile.worker` or `npm run worker:start` and is deployed separately from Vercel Functions; see [worker setup](docs/ASSESSMENT_SETUP.md).
 
-The [AI mock interview plan](docs/design/14-mock-interview.md) proposes a private text interview, evidence-linked feedback, reviewed DeepLearning.AI recommendations and focused retakes. This extension is design only; no mock-interview runtime is connected.
+The [AI mock interview design](docs/design/14-mock-interview.md) has an implemented private runtime at `/interviews/`: saved question/answer snapshots, role-specific questions, answer-dependent follow-ups, quote-linked feedback, focused retakes and practice tasks. Reviewed course recommendations use the available published learning catalog. Reports and coaching require an approved configured route, purpose consent and allowance. [Recorded interview feedback](docs/INTERVIEW_FEEDBACK_LOOP.md) can become linked practice without treating owner notes as verified employer feedback. These are preparation tools, not employer evaluations.
 
 ## Build the next chapter with us
 
