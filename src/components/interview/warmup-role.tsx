@@ -24,22 +24,10 @@ export type WarmupRole = { job: PublishedJob; focus: number | null; course?: Lea
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
 const courseKeys = ["course", "courseVersion", "skill", "topic"] as const;
 
-async function linkedCourse(
-  params: URLSearchParams,
-  requirement: PublishedJob["requirements"][number],
-  signal: AbortSignal,
-) {
+async function publishedExercise(params: URLSearchParams, signal: AbortSignal) {
   const id = z.uuid().safeParse(params.get("course"));
   const version = z.uuid().safeParse(params.get("courseVersion"));
-  const skill = params.get("skill");
-  const topic = params.get("topic");
-  if (
-    !id.success ||
-    !version.success ||
-    params.has("skill") === params.has("topic") ||
-    (!topic && (!skill || !requirement.skills.includes(skill))) ||
-    courseKeys.some((key) => params.getAll(key).length > 1)
-  )
+  if (!id.success || !version.success || courseKeys.some((key) => params.getAll(key).length > 1))
     return;
   try {
     const response = await courseCatalog.find(
@@ -49,14 +37,78 @@ async function linkedCourse(
     if (
       response.id === id.data &&
       response.versionId === version.data &&
-      (topic
-        ? courseMatchesRequirement(response, requirement, topic)
-        : !!skill && response.skills.includes(skill) && isReviewedDeepLearningCourse(response))
+      isReviewedDeepLearningCourse(response)
     )
       return response;
   } catch {
     return;
   }
+}
+
+async function linkedCourse(
+  params: URLSearchParams,
+  requirement: PublishedJob["requirements"][number],
+  signal: AbortSignal,
+) {
+  const skill = params.get("skill");
+  const topic = params.get("topic");
+  if (
+    params.has("skill") === params.has("topic") ||
+    (!topic && (!skill || !requirement.skills.includes(skill)))
+  )
+    return;
+  const course = await publishedExercise(params, signal);
+  if (
+    course &&
+    (topic
+      ? courseMatchesRequirement(course, requirement, topic)
+      : !!skill && course.skills.includes(skill))
+  )
+    return course;
+}
+
+export function WarmupPublicCourse({
+  onChange,
+}: {
+  onChange: (course: LearningCourse | null) => void;
+}) {
+  const { t } = useI18n();
+  const search = useSearchParams().toString();
+  const params = new URLSearchParams(search);
+  const requested =
+    (params.has("course") || params.has("courseVersion")) &&
+    !params.has("job") &&
+    !params.has("application");
+  const [result, setResult] = useState<{ search: string; course?: LearningCourse }>();
+  useEffect(() => {
+    if (!requested) {
+      onChange(null);
+      return;
+    }
+    const query = new URLSearchParams(search);
+    const controller = new AbortController();
+    onChange(null);
+    void (
+      query.size === 2 && query.has("course") && query.has("courseVersion")
+        ? publishedExercise(query, controller.signal)
+        : Promise.resolve(undefined)
+    ).then((course) => {
+      if (controller.signal.aborted) return;
+      setResult({ search, course });
+      onChange(course ?? null);
+    });
+    return () => controller.abort();
+  }, [search, requested, onChange]);
+  if (!requested) return null;
+  if (result?.search !== search)
+    return <p role="status">{t("Checking DeepLearning.AI courses…")}</p>;
+  if (!result.course)
+    return (
+      <p className="notice" role="status">
+        {t("This course exercise is unavailable. You can still use the practice questions below.")}
+      </p>
+    );
+  return <WarmupCourseExercise course={result.course} standalone />;
 }
 
 function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {

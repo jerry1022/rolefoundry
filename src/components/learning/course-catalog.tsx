@@ -12,7 +12,12 @@ import {
 } from "@/modules/learning/model";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
-import { courseFilterKeys, courseFiltersFromSearch } from "@/modules/learning/course-links";
+import {
+  courseFilterKeys,
+  courseFiltersFromSearch,
+  publicCoursePracticeHref,
+} from "@/modules/learning/course-links";
+import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { CourseCareerTracks } from "./course-career-tracks";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
@@ -345,6 +350,16 @@ export function CourseCatalog({
                 )}
               </details>
               <div className="learning-actions">
+                {isReviewedDeepLearningCourse(course) && (
+                  <Link
+                    className="button primary"
+                    href={publicCoursePracticeHref(course)}
+                    prefetch={false}
+                  >
+                    {t("Practice with this course")}
+                    <span className="sr-only"> · {course.title}</span>
+                  </Link>
+                )}
                 <a
                   className="button secondary"
                   href={course.url}

@@ -68,15 +68,22 @@ export function WarmupResources({ requirement }: { requirement: Requirement }) {
   );
 }
 
-export function WarmupCourseExercise({ course }: { course: LearningCourse }) {
+export function WarmupCourseExercise({
+  course,
+  standalone = false,
+}: {
+  course: LearningCourse;
+  standalone?: boolean;
+}) {
   const { t, locale } = useI18n();
   const exercise = localizedCourseText(course, locale);
+  const Heading = standalone ? "h2" : "h3";
   return (
     <section
       className="warmup-resources warmup-course-exercise"
       aria-label={t("Reviewed course exercise")}
     >
-      <h3>{t("Reviewed course exercise")}</h3>
+      <Heading>{t("Reviewed course exercise")}</Heading>
       <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
         <span lang="en">{course.title}</span>
         <span className="sr-only"> · {t("Opens in a new tab")}</span>

@@ -40,7 +40,7 @@
   border-radius: 12px;
   background: var(--surface);
 }
-.warmup-resources h3 {
+.warmup-resources :is(h2, h3) {
   margin-top: 0;
 }
 .warmup-resources ul {

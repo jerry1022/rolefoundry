@@ -24,3 +24,8 @@ export function coursePracticeHref(
   else params.set("topic", match.topic);
   return `${path}?${params}`;
 }
+
+export function publicCoursePracticeHref(course: LearningCourse) {
+  const params = new URLSearchParams({ course: course.id, courseVersion: course.versionId });
+  return `/warmup/?${params}`;
+}
