@@ -53,8 +53,6 @@ export function warmupPracticeNotes(
     .join("\n\n");
 }
 
-export const workSamplePortfolioHref = "/skills/?draft=work-sample#capability-evidence";
-
 export function serializeWarmupDraft(value: PortableWarmup) {
   const result = JSON.stringify(portableWarmupSchema.parse(value), null, 2);
   if (new TextEncoder().encode(result).byteLength > warmupDraftMaxBytes)

@@ -31,6 +31,8 @@ export const account = {
   "Sign-in code": "登入驗證碼",
   "Verify and sign in": "驗證並登入",
   "You are signed in.": "你已登入。",
+  "After signing in, you can continue to your portfolio draft.": "登入後即可繼續編輯作品集草稿。",
+  "Return to your portfolio draft": "返回作品集草稿",
   "Continue tracking this role": "繼續追蹤這個職缺",
   "After signing in, you can continue tracking the opening you selected.":
     "登入後，可以繼續追蹤你選擇的職缺。",

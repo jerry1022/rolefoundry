@@ -2004,6 +2004,7 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     skills: ["sql", "python"],
   });
   const dataset = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page";
+  const learner = await stack.member();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -2025,6 +2026,36 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
       "/skills/?draft=work-sample#capability-evidence",
     );
     await webExpect(portfolio).toHaveAttribute("target", "_blank");
+    const evidenceField = page.getByLabel("Outcome and supporting evidence");
+    await evidenceField.fill("I kept this evidence in the original practice tab.");
+    const opened = page.waitForEvent("popup");
+    await portfolio.click();
+    const profile = await opened;
+    const signIn = profile.getByRole("link", { name: "Sign in to your account" });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnWorkSample=1");
+    await signIn.click();
+    await webExpect(profile).toHaveURL(`${stack.origin}/account/?returnWorkSample=1`);
+    await webExpect(
+      profile.getByText("After signing in, you can continue to your portfolio draft."),
+    ).toBeVisible();
+    await webExpect(
+      profile.getByRole("link", { name: "Return to your portfolio draft" }),
+    ).toHaveCount(0);
+    await profile.getByLabel("Email address").fill(learner.email);
+    await profile.getByRole("button", { name: "Send sign-in code" }).click();
+    await profile.getByLabel("Sign-in code").fill(await stack.mailCode(learner));
+    await profile.getByRole("button", { name: "Verify and sign in" }).click();
+    await webExpect(profile).toHaveURL(
+      `${stack.origin}/skills/?draft=work-sample#capability-evidence`,
+    );
+    await webExpect(profile.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
+    await webExpect(profile.getByLabel("Context", { exact: true })).toHaveValue("");
+    await webExpect(profile.getByLabel("Portfolio URL")).toHaveValue("");
+    await webExpect(evidenceField).toHaveValue(
+      "I kept this evidence in the original practice tab.",
+    );
+    await profile.close();
+    await evidenceField.fill("");
     const sourceLink = guide.getByRole("link", { name: /NYC Taxi and Limousine Commission/ });
     await webExpect(sourceLink).toHaveAttribute("href", dataset);
     await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");

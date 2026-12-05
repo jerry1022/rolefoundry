@@ -407,26 +407,9 @@ it("saves a public role only after genuine sign-in", async () => {
     ).toHaveCount(0);
     await page.getByRole("textbox", { name: "Email address", exact: true }).fill(member.email);
     await page.getByRole("button", { name: "Send sign-in code", exact: true }).click();
-    const mailbox = new URL(stack.env.MAILPIT_URL);
-    expect(["127.0.0.1", "localhost"]).toContain(mailbox.hostname);
-    let code: string | undefined;
-    for (let attempt = 0; attempt < 30 && !code; attempt++) {
-      const messages = await (
-        await fetch(
-          `${mailbox.origin}/api/v1/search?query=${encodeURIComponent(`to:${member.email}`)}`,
-        )
-      ).json();
-      const found = messages.messages?.find((message: { To: { Address: string }[] }) =>
-        message.To.some((to) => to.Address === member.email),
-      );
-      if (found) {
-        const body = await (await fetch(`${mailbox.origin}/api/v1/message/${found.ID}`)).json();
-        code = `${body.Text || ""} ${body.HTML || ""}`.match(/\b\d{6}\b/)?.[0];
-      }
-      if (!code) await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-    expect(code).toBeTruthy();
-    await page.getByRole("textbox", { name: "Sign-in code", exact: true }).fill(code!);
+    await page
+      .getByRole("textbox", { name: "Sign-in code", exact: true })
+      .fill(await stack.mailCode(member));
     await page.getByRole("button", { name: "Verify and sign in", exact: true }).click();
     const back = page.getByRole("link", { name: "Return to this role", exact: true });
     await webExpect(back).toHaveAttribute("href", `/roles/${role}/`);

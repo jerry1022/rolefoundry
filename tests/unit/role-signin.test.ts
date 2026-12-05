@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { accountReturnTarget } from "../../src/lib/account-return";
 import {
   comparisonSignInHref,
   roleSignInHref,
@@ -12,6 +13,22 @@ import {
   externalTrackerSignIn,
 } from "../../src/modules/applications/external-entry";
 const id = "00000000-0000-4000-8000-0000000000a1";
+it("uses only a fixed, empty work-sample draft destination", () => {
+  expect(accountReturnTarget("?returnWorkSample=1")).toEqual({
+    kind: "work-sample",
+    href: "/skills/?draft=work-sample#capability-evidence",
+  });
+  for (const search of [
+    "?returnWorkSample=1&returnWorkSample=1",
+    "?returnWorkSample=https%3A%2F%2Fexternal.invalid",
+    "?returnWorkSample=1&next=%2F%2Fexternal.invalid",
+    `?returnWorkSample=1&returnRole=${id}`,
+  ]) {
+    expect(accountReturnTarget(search)).toBeNull();
+  }
+  expect(accountReturnTarget("?returnWorkSample=1", "#text")).toBeNull();
+  expect(accountReturnTarget(`?returnRole=${id}`)).toEqual(roleReturnTarget(`?returnRole=${id}`));
+});
 it("preserves only the selected public role across sign-in", () => {
   expect(roleSignInHref(id)).toBe(`/account/?returnRole=${id}`);
   expect(roleReturnTarget(new URL(roleSignInHref(id), "https://example.invalid").search)).toEqual({

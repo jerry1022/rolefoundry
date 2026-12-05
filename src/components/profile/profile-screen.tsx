@@ -30,6 +30,10 @@ import {
 } from "@/modules/learning/practice-portfolio";
 import { EvidenceCard } from "./evidence-card";
 import { DemoImport } from "./demo-import";
+import {
+  workSamplePortfolioRequested,
+  workSamplePortfolioSignInHref,
+} from "@/modules/outcomes/work-sample-portfolio";
 
 type DraftKind = "preferences" | "evidence";
 type EvidenceEditor =
@@ -67,6 +71,7 @@ export function ProfileScreen({
   // Error and notice hold English keys (or server messages) and are translated on render.
   const [error, setError] = useState("");
   const [unauthorized, setUnauthorized] = useState(false);
+  const [signInHref, setSignInHref] = useState("/account/");
   const [notice, setNotice] = useState("");
   const [preferencesReset, setPreferencesReset] = useState(0);
   const [editor, setEditor] = useState<EvidenceEditor>(null);
@@ -225,6 +230,9 @@ export function ProfileScreen({
   }, [client, dictionary, reportError, hasDraft]);
   useEffect(() => {
     live.current = true;
+    if (workSamplePortfolioRequested(window.location.search)) {
+      setSignInHref(workSamplePortfolioSignInHref);
+    }
     void read().finally(() => {
       if (live.current) setLoading(false);
     });
@@ -242,8 +250,7 @@ export function ProfileScreen({
   useEffect(() => {
     if (!profileOwner || practiceAttempted.current) return;
     const search = window.location.search;
-    const params = new URLSearchParams(search);
-    if (params.size === 1 && params.get("draft") === "work-sample") {
+    if (workSamplePortfolioRequested(search)) {
       practiceAttempted.current = true;
       setEditor((current) => current ?? "new-portfolio");
       return;
@@ -409,7 +416,7 @@ export function ProfileScreen({
         <div role="alert" className="notice profile-alert">
           <p>{t(error)}</p>
           {unauthorized && (
-            <Link className="button secondary" href="/account/">
+            <Link className="button secondary" href={signInHref}>
               {t("Sign in to your account")}
             </Link>
           )}
