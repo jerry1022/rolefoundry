@@ -1375,3 +1375,88 @@ it("offers private external-role details for explicit preparation only to the re
     await browser.close();
   }
 });
+
+it("offers external interview context explicitly and only to the tracker owner", async () => {
+  const response = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "External Site Reliability Engineer",
+      company: "Private Interview Fixture",
+      externalUrl: "https://jobs.test.invalid/private-interview",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(response.status).toBe(201);
+  const initial = applicationSchema.parse((await response.json()).data);
+  const record = await edit(initial, { note: "Tracker note stays in the tracker" });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  const url = `${stack.origin}/interviews/?application=${record.id}`;
+  const manual = "This tracked role is unavailable. You can enter interview context yourself.";
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const mock = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(mock).toHaveAttribute("href", `/interviews/?application=${record.id}`);
+    await mock.click();
+    await webExpect(page).toHaveURL(url);
+    const choose = page.getByRole("button", { name: "Use tracked role in interview setup" });
+    const field = page.getByRole("textbox", { name: "Target role or job description (optional)" });
+    const role = `${record.title} · ${record.company}`;
+    await webExpect(choose).toBeEnabled();
+    await webExpect(field).toHaveValue("");
+    await field.fill("Existing draft context");
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, choose.click()]);
+    await webExpect(field).toHaveValue("Existing draft context");
+    const replace = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([replace, choose.click()]);
+    await webExpect(field).toHaveValue(role);
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    const back = page.getByRole("link", { name: "Back to tracked application" });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(page).toHaveURL(url);
+    expect(writes).toEqual([]);
+    const started = page.waitForResponse(
+      (item) =>
+        new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+        item.request().method() === "POST" &&
+        item.ok(),
+    );
+    await page.getByRole("button", { name: "Start practice", exact: true }).click();
+    expect((await (await started).json()).data.role_context).toEqual(role);
+    expect((await find(record.id)).revision).toBe(record.revision);
+
+    const unauthorized = await stranger.newPage();
+    await unauthorized.goto(url);
+    await webExpect(unauthorized.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(unauthorized.getByText(role, { exact: true })).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: "Back to tracked application" }),
+    ).toHaveCount(0);
+
+    const ambiguous = await context.newPage();
+    await ambiguous.goto(`${url}&job=${jobId}`);
+    await webExpect(ambiguous.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(ambiguous.getByText(role, { exact: true })).toHaveCount(0);
+
+    await edit(record, { stage: "Closed" });
+    await ambiguous.goto(url);
+    await webExpect(ambiguous.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(ambiguous.getByText(role, { exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+    await stranger.close();
+    await browser.close();
+  }
+});

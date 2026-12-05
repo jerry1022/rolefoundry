@@ -6,14 +6,16 @@ import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
+import { InterviewTrackedRoleOffer } from "./tracked-role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
+import { applicationSchema } from "@/modules/applications/model";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
@@ -58,7 +60,8 @@ export function InterviewWorkspace() {
   const [saving, setSaving] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
-  const [ready, setReady] = useState(false);
+  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
@@ -86,7 +89,7 @@ export function InterviewWorkspace() {
     savedSetup.current = initialSetup.current;
     setSetup(initialSetup.current);
     setIndex(0);
-    setReady(false);
+    setOwnerId(null);
     setEnabled(false);
     setCoachingEnabled(false);
     setRecipients([]);
@@ -100,6 +103,17 @@ export function InterviewWorkspace() {
   }, []);
   const { scopeKey, request, isCurrent, invalidate, acceptOwner } =
     useInterviewOwnerScope(clearPrivateState);
+  const readTrackedRole = useCallback(
+    async (id: string) =>
+      applicationSchema.parse(
+        (
+          await request(`applications/${encodeURIComponent(id)}`, {
+            signal: AbortSignal.timeout(15000),
+          })
+        ).data,
+      ),
+    [request],
+  );
   const failed = useCallback(
     (err: unknown) => {
       if (!isCurrent() || err instanceof ObsoleteInterviewRequest) return;
@@ -129,7 +143,7 @@ export function InterviewWorkspace() {
       setEnabled(data.reportEnabled);
       setCoachingEnabled(data.coachingEnabled);
       setRecipients(data.recipients);
-      setReady(true);
+      setOwnerId(data.ownerId);
     } catch (error) {
       if (stamp === loadGeneration.current && isCurrent()) throw error;
     }
@@ -487,6 +501,27 @@ export function InterviewWorkspace() {
                 return true;
               }}
             />
+          )}
+          {connected && (
+            <Suspense fallback={null}>
+              <InterviewTrackedRoleOffer
+                ownerId={ownerId}
+                unavailable={!ready && !!error}
+                disabled={busy || !ready}
+                readApplication={readTrackedRole}
+                onApply={(context) => {
+                  if (!isCurrent() || !ready) return false;
+                  if (
+                    roleContext &&
+                    roleContext !== context &&
+                    !window.confirm(t("Replace the current interview context with this role?"))
+                  )
+                    return false;
+                  changeSetup({ roleContext: context });
+                  return true;
+                }}
+              />
+            </Suspense>
           )}
           <label>
             {t("Target role or job description (optional)")}

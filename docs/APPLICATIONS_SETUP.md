@@ -26,6 +26,11 @@ record, **Back to tracked application** reopens that exact tracker record. The u
 draft protection applies when returning. A confirmed resume already selected in that record
 appears in the preparation picker. Choose it to load the exact version into the draft.
 
+An open external record can also start a mock interview. Review its title and company and
+choose whether to use them in the interview setup. You can add requirements in the setup
+before starting. Private tracker notes, resumes, and source links stay in the tracker. The
+interview setup links back to the same application.
+
 Follow-ups use device-local dates and times and are stored as UTC instants. Open tasks past their due time appear as overdue. Choosing a follow-up reminder in the career workspace focuses that saved task in its application. If the task was removed, the tracker opens the application’s current task list. The link carries only identifiers and uses the existing owner-scoped record read.
 
 A selected record has a bookmarkable `?application=<UUID>` URL and survives reload. A newer revision preserves unsaved editor/task drafts; the owner must reload saved fields or explicitly review the draft against the new revision. A conflict never silently overwrites another tab. Closed cycles remain closed. Starting a new cycle is an explicit action and requires the job to be available again. Notes, selected resume and follow-ups are not silently copied to the new cycle.

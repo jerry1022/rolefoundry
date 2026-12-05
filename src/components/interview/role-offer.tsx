@@ -14,7 +14,13 @@ type Offer = { status: "loading" } | { status: "error" } | { status: "ready"; jo
 function interviewRoleId(search: string) {
   const params = new URLSearchParams(search);
   const ids = params.getAll("job");
-  if (search.length > 4096 || ids.length !== 1 || params.has("session")) return null;
+  if (
+    search.length > 4096 ||
+    ids.length !== 1 ||
+    params.has("session") ||
+    params.has("application")
+  )
+    return null;
   const id = z.uuid().safeParse(ids[0]);
   return id.success ? id.data.toLowerCase() : null;
 }
