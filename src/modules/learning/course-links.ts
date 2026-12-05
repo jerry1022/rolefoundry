@@ -1,5 +1,28 @@
 import { courseQuerySchema, type CourseQuery, type LearningCourse } from "./model";
+import { jobSearchLocation } from "../jobs/search-link";
 export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
+export const courseJobLocationKey = "jobLocation";
+
+function singlePostedLocation(value?: string | null) {
+  const location = jobSearchLocation(value);
+  return location &&
+    !/[;|/；｜／]|\bor\b/i.test(location) &&
+    !/^(remote|worldwide|global|hybrid|anywhere)$/i.test(location)
+    ? location
+    : undefined;
+}
+
+export function skillCoursesHref(skill: string, postedLocation?: string | null) {
+  const params = new URLSearchParams({ skill });
+  const location = singlePostedLocation(postedLocation);
+  if (location) params.set(courseJobLocationKey, location);
+  return `/courses/?${params}`;
+}
+
+export function courseJobLocationFromSearch(search: string) {
+  const values = new URLSearchParams(search).getAll(courseJobLocationKey);
+  return values.length === 1 ? singlePostedLocation(values[0]) : undefined;
+}
 export function courseFiltersFromSearch(search: string): CourseQuery | null {
   const params = new URLSearchParams(search);
   if (courseFilterKeys.some((key) => params.getAll(key).length > 1)) return null;

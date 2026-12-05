@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { SharedSkill } from "@/modules/jobs/comparison";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
+import { skillCoursesHref } from "@/modules/learning/course-links";
 import { localizedCourseText } from "@/modules/learning/model";
 import { loadRoleCourses } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
@@ -129,11 +130,7 @@ export function ComparisonLearning({
                 </div>
               )}
               <div className="comparison-learning-actions">
-                <Link
-                  className="text-link"
-                  prefetch={false}
-                  href={`/courses/?${new URLSearchParams({ skill })}`}
-                >
+                <Link className="text-link" prefetch={false} href={skillCoursesHref(skill)}>
                   {t("Explore {skill} courses", { skill: label })}
                 </Link>
                 <Link className="text-link" prefetch={false} href={practiceHref}>

@@ -1922,7 +1922,7 @@ it("opens a reviewed course exercise directly from the public course catalog", a
 
 it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
   const realSource = await source(false);
-  const role = await job(["rag"], false);
+  const role = await job(["rag"], false, undefined, undefined, "Tokyo");
   const matching = await course({
     sourceId: realSource,
     title: "Authored matching RAG practice course",
@@ -1999,6 +1999,21 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    const explore = section.getByRole("link", { name: /^Explore .* courses$/ });
+    const coursePath = "/courses/?skill=rag&jobLocation=Tokyo";
+    await webExpect(explore).toHaveAttribute("href", coursePath);
+    const coursePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await coursePage.goto(new URL(coursePath, stack.origin).href);
+    const chosenLocation = coursePage.getByLabel("Location for job links", { exact: true });
+    await webExpect(chosenLocation).toHaveValue("Tokyo");
+    const toJobs = coursePage
+      .locator(".course-job-search")
+      .getByRole("link", { name: /^Find roles requiring/ });
+    await webExpect(toJobs).toHaveAttribute("href", "/jobs/?requiredSkill=rag&location=Tokyo");
+    await chosenLocation.fill("Singapore");
+    await webExpect(toJobs).toHaveAttribute("href", "/jobs/?requiredSkill=rag&location=Singapore");
+    expect(new URL(coursePage.url()).searchParams.has("jobLocation")).toBe(false);
+    await coursePage.close();
     const week = section.locator("details.comparison-week");
     await week.getByText("This week’s study plan", { exact: true }).click();
     await week.getByLabel("Time you have this week").selectOption("30");

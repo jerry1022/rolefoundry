@@ -1,5 +1,26 @@
 import { it, expect } from "vitest";
-import { courseFiltersFromSearch } from "../../src/modules/learning/course-links";
+import {
+  courseFiltersFromSearch,
+  courseJobLocationFromSearch,
+  skillCoursesHref,
+} from "../../src/modules/learning/course-links";
+
+it("prefills one published location for job links without passing it to the course catalog", () => {
+  const url = new URL(skillCoursesHref("rag", " 東京 "), "https://rolefoundry.test");
+  expect(courseJobLocationFromSearch(url.search)).toBe("東京");
+  expect(courseFiltersFromSearch(url.search)).toEqual({ skill: "rag" });
+  for (const location of [
+    null,
+    "Remote",
+    "Tokyo; Singapore",
+    "Taipei / Tokyo",
+    "Tokyo or Kyoto",
+    "a".repeat(201),
+  ])
+    expect(skillCoursesHref("rag", location)).toBe("/courses/?skill=rag");
+  expect(courseJobLocationFromSearch("?jobLocation=Tokyo&jobLocation=Taipei")).toBeUndefined();
+  expect(courseJobLocationFromSearch("?jobLocation=Tokyo%01")).toBeUndefined();
+});
 it("admits bounded public course filters without including a JD, resume, plan or tracking data", () => {
   expect(
     courseFiltersFromSearch(
