@@ -38,6 +38,15 @@ jobs:
             sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
           fi
           npx playwright install --with-deps chromium firefox webkit
+      - name: Start virtual audio for native browser media tests
+        run: |
+          # Headless Firefox needs an audio server for realtime AudioContext.
+          # A null sink handles only authored synthetic audio; no physical input.
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=rolefoundry_test
+          pactl set-default-sink rolefoundry_test
+          pactl info
       - name: Verify built app across Chromium, Firefox and WebKit
         run: E2E_USE_BUILD=true npm run test:e2e
       - run: NEXT_PUBLIC_BASE_PATH=/rolefoundry npm run build:pages

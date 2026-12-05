@@ -15,7 +15,7 @@ async function recordAndStop(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Stop recording", exact: true }).click();
   await expect(page.locator(".warmup-voice audio")).toBeVisible();
 }
-test("encodes, plays and downloads actual local audio without requesting a physical microphone", async ({
+test("native audio encodes and plays where supported, otherwise retains written practice", async ({
   page,
 }, testInfo) => {
   await nativeSyntheticVoice(page);
@@ -24,6 +24,26 @@ test("encodes, plays and downloads actual local audio without requesting a physi
     if (!["GET", "HEAD", "OPTIONS"].includes(r.method())) writes.push(r.url());
   });
   await page.goto("/warmup/");
+  // Linux WebKit can lack MediaRecorder even though macOS WebKit provides it.
+  // Exercise the real capability contract rather than skipping that engine.
+  if (!(await page.evaluate(() => typeof MediaRecorder !== "undefined"))) {
+    await expect(
+      page.getByRole("button", { name: "Record my answer", exact: true }),
+    ).toBeDisabled();
+    await expect(
+      page.getByText(
+        "This browser cannot record audio here. You can continue with written practice.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.locator("#warmup-action").fill("Native unsupported written alternative.");
+    await expect(page.locator("#warmup-action")).toHaveValue(
+      "Native unsupported written alternative.",
+    );
+    expect(await voiceMetric(page, "requests")).toBe(0);
+    expect(writes).toEqual([]);
+    return;
+  }
   await expect(page.getByRole("button", { name: "Record my answer", exact: true })).toBeEnabled();
   expect(await voiceMetric(page, "requests")).toBe(0);
   await page.locator("#warmup-action").fill("Private authored voice rehearsal text.");
@@ -294,7 +314,9 @@ test("duration and byte limits finish bounded recordings", async ({ page }) => {
 test("recording controls and discard checks remain accessible in three languages and both mobile themes", async ({
   page,
 }, testInfo) => {
-  await nativeSyntheticVoice(page);
+  // Protocol fixtures cover every localized control independently of OS codecs.
+  // The native test above separately verifies real encoding, playback and downloads.
+  await fakeVoice(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const writes: string[] = [];
   page.on("request", (r) => {
@@ -311,13 +333,6 @@ test("recording controls and discard checks remain accessible in three languages
     .not.toBe("00:00");
   await page.getByRole("button", { name: "Stop recording", exact: true }).click();
   await expect(page.locator(".warmup-voice audio")).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator(".warmup-voice audio")
-        .evaluate((element: HTMLAudioElement) => element.readyState),
-    )
-    .toBeGreaterThanOrEqual(2);
   const card = page.locator(".warmup-voice"),
     src = await card.locator("audio").getAttribute("src");
   for (const [language, locale, heading, download, warning, dark, light] of [
