@@ -1269,7 +1269,12 @@ it("offers private external-role details for explicit preparation only to the re
   );
   expect(response.status).toBe(201);
   const initial = applicationSchema.parse((await response.json()).data);
-  const record = await edit(initial, { note: "Private tracker note excluded from preparation" });
+  const document = await resume();
+  const versionId = document.currentVersion.id;
+  const record = await edit(initial, {
+    note: "Private tracker note excluded from preparation",
+    resumeVersionId: versionId,
+  });
   const browser = await chromium.launch();
   const context = await browserContext(browser, owner);
   const stranger = await browserContext(browser, other);
@@ -1299,6 +1304,21 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(roleTitle).toHaveValue(record.title);
     await webExpect(company).toHaveValue(record.company);
     await webExpect(description).toHaveValue("");
+    const versions = page.getByLabel("Confirmed resume version", { exact: true });
+    await webExpect(versions).toHaveValue("");
+    await webExpect(
+      versions.locator('optgroup[label="Resume selected in tracker"]').locator("option"),
+    ).toHaveAttribute("value", versionId);
+    await webExpect(versions.locator(`option[value="${versionId}"]`)).toHaveCount(1);
+    const loadedVersion = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.replace(/\/$/, "") ===
+          `/api/v1/resume-versions/${versionId}` && response.ok(),
+    );
+    await versions.selectOption(versionId);
+    await loadedVersion;
+    await webExpect(versions).toHaveValue(versionId);
+    await webExpect(roleTitle).toHaveValue(record.title);
     const back = page.getByRole("link", { name: "Back to tracked application", exact: true });
     await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
     await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
@@ -1317,6 +1337,9 @@ it("offers private external-role details for explicit preparation only to the re
     ).toHaveCount(0);
     await webExpect(
       unauthorized.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    await webExpect(
+      unauthorized.locator('optgroup[label="Resume selected in tracker"]'),
     ).toHaveCount(0);
     const mismatch = await context.newPage();
     const lookup = mismatch.waitForResponse(
@@ -1342,6 +1365,10 @@ it("offers private external-role details for explicit preparation only to the re
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await webExpect(roleTitle).toHaveValue("");
     await webExpect(company).toHaveValue("");
+    await webExpect(versions).toHaveValue("");
+    await webExpect(versions.locator('optgroup[label="Resume selected in tracker"]')).toHaveCount(
+      0,
+    );
   } finally {
     await stranger.close();
     await context.close();

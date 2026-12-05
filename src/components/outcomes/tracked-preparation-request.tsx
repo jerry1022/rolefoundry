@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import type { Application } from "@/modules/applications/model";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import { preparationApplicationId, preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 
@@ -14,8 +15,15 @@ export type TrackedPreparation =
       id: string;
       title: string;
       company: string;
+      resume: Application["resume"];
     }
-  | { kind: "catalog"; status: "ready"; ownerId: string; id: string };
+  | {
+      kind: "catalog";
+      status: "ready";
+      ownerId: string;
+      id: string;
+      resume: Application["resume"];
+    };
 
 export function TrackedPreparationRequest({
   applications,
@@ -58,13 +66,14 @@ export function TrackedPreparationRequest({
             id,
             title: record.title,
             company: record.company,
+            resume: record.resume,
           });
         } else if (
           catalogTarget &&
           record.targetKind === "catalog" &&
           record.jobId === catalogTarget.jobId
         ) {
-          onChange({ kind: "catalog", status: "ready", ownerId, id });
+          onChange({ kind: "catalog", status: "ready", ownerId, id, resume: record.resume });
         } else {
           onChange(error);
         }

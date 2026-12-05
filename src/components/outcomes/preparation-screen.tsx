@@ -277,10 +277,12 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setTrackedRole(next);
     setExternalOfferHidden(false);
   }, []);
-  const trackedApplication =
+  const ownedTrackedRole =
     ready && trackedRole?.status === "ready" && trackedRole.ownerId === owner.current
-      ? trackedRole.id
+      ? trackedRole
       : null;
+  const trackedApplication = ownedTrackedRole?.id;
+  const trackedResume = ownedTrackedRole?.resume;
   const linkedExternal =
     trackedRole?.kind === "external" && !externalOfferHidden ? trackedRole : null;
   function useExternalRole() {
@@ -741,16 +743,27 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               }}
             >
               <option value="">{t("Prepare without a resume")}</option>
-              {version && !choices.data.some((choice) => choice.id === version.id) && (
-                <option value={version.id}>
-                  {t("Confirmed version {version}", { version: version.version })}
-                </option>
+              {trackedResume && (
+                <optgroup label={t("Resume selected in tracker")}>
+                  <option value={trackedResume.id}>
+                    {trackedResume.filename} · v{trackedResume.version}
+                  </option>
+                </optgroup>
               )}
-              {choices.data.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.filename} · v{r.version}
-                </option>
-              ))}
+              {version &&
+                version.id !== trackedResume?.id &&
+                !choices.data.some((choice) => choice.id === version.id) && (
+                  <option value={version.id}>
+                    {t("Confirmed version {version}", { version: version.version })}
+                  </option>
+                )}
+              {choices.data
+                .filter((choice) => choice.id !== trackedResume?.id)
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.filename} · v{r.version}
+                  </option>
+                ))}
             </select>
           </label>
           {choices.nextCursor && (
