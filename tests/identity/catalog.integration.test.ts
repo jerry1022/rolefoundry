@@ -127,6 +127,123 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("accepts member source reports privately and lets administrators review a bounded batch", async () => {
+    const job = await published(
+      { title: "Candidate source report example" },
+      await source(publicationFields, false),
+    );
+    const demo = await published({ title: "Unreportable demonstration listing" });
+    const original = ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
+    const example = ((await (await find(demo.id)).json()).data as PublishedJob).sources[0];
+    const path = `jobs/${job.id}/reports`;
+    const queue = "admin/catalog/source-reports";
+    const reason = { sourceId: original.id, reason: "link-broken" };
+    expect((await stack.request(path, undefined, "POST", reason)).status).toBe(401);
+    expect(
+      (await stack.request(path, owner, "POST", reason, { Origin: "https://outside.test.invalid" }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await stack.request(path, owner, "POST", { ...reason, reporterId: other.id })).status,
+    ).toBe(400);
+    expect(
+      (await stack.request(path, owner, "POST", { ...reason, sourceId: example.id })).status,
+    ).toBe(404);
+    expect(
+      (
+        await stack.request(`jobs/${demo.id}/reports`, owner, "POST", {
+          ...reason,
+          sourceId: example.id,
+        })
+      ).status,
+    ).toBe(404);
+    expect((await stack.request(queue, owner)).status).toBe(403);
+    expect((await owner.client.from("job_source_reports").select()).error).toBeTruthy();
+
+    const browser = await chromium.launch();
+    try {
+      const asUser = async (member: LocalMember) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        await context.addCookies(
+          member.cookie
+            .split("; ")
+            .filter(Boolean)
+            .map((entry) => {
+              const separator = entry.indexOf("=");
+              return {
+                name: entry.slice(0, separator),
+                value: entry.slice(separator + 1),
+                url: stack.origin,
+              };
+            }),
+        );
+        return context.newPage();
+      };
+      const publicPage = await asUser(owner);
+      await publicPage.goto(`${stack.origin}/roles/${job.id}/`);
+      await publicPage.getByText("Report a problem with this source", { exact: true }).click();
+      await publicPage.getByLabel("Reason for report").selectOption("link-broken");
+      await publicPage.getByRole("button", { name: "Send report" }).click();
+      await webExpect(publicPage.getByText("Report received for review.")).toBeVisible();
+      const repeat = await stack.request(path, owner, "POST", {
+        ...reason,
+        reason: "posting-closed",
+      });
+      expect((await repeat.json()).data).toBe("already-reported");
+      const second = await stack.request(path, other, "POST", {
+        ...reason,
+        reason: "details-mismatch",
+      });
+      expect((await second.json()).data).toBe("received");
+      const firstQueue = await stack.request(queue, admin);
+      expect(firstQueue.status).toBe(200);
+      const batches = (await firstQueue.json()).data as {
+        sourceId: string;
+        latestReportAt: string;
+      }[];
+      const batch = batches.find((entry) => entry.sourceId === original.id)!;
+      expect(batch).toMatchObject({
+        title: "Candidate source report example",
+        url: original.url,
+        freshness: original.freshness,
+        counts: { "link-broken": 1, "posting-closed": 0, "details-mismatch": 1 },
+      });
+      expect(JSON.stringify(batch)).not.toContain(owner.id);
+      expect(JSON.stringify(batch)).not.toContain(owner.email);
+      expect(
+        (await stack.request(path, admin, "POST", { ...reason, reason: "posting-closed" })).status,
+      ).toBe(200);
+      const review = { sourceId: batch.sourceId, latestReportAt: batch.latestReportAt };
+      expect((await stack.request(queue, owner, "PATCH", review)).status).toBe(403);
+      expect((await (await stack.request(queue, admin, "PATCH", review)).json()).data).toBe(true);
+      expect((await (await stack.request(queue, admin, "PATCH", review)).json()).data).toBe(false);
+
+      const staff = await asUser(admin);
+      await staff.goto(`${stack.origin}/admin/`);
+      await staff.getByText("Job source reports", { exact: true }).click();
+      await staff.getByRole("button", { name: "Load pending job reports" }).click();
+      const report = staff
+        .getByRole("heading", { name: /Candidate source report example/ })
+        .locator("..");
+      await webExpect(
+        report.getByText("The employer is no longer accepting applications · 1"),
+      ).toBeVisible();
+      await webExpect(
+        report.getByText("The application link is broken", { exact: false }),
+      ).toHaveCount(0);
+      await report.getByRole("button", { name: "Mark reports reviewed" }).click();
+      await webExpect(staff.getByText("Reports marked reviewed.")).toBeVisible();
+      await webExpect(report).toHaveCount(0);
+
+      const after = await find(job.id);
+      expect(after.status).toBe(200);
+      const data = (await after.json()).data as PublishedJob;
+      expect(data.sources[0]).toEqual(original);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("checks an employer posting independently of its public source and recent-validation filter", async () => {
     const title = "Employer posting verification case";
     const job = await published({ title }, await source(publicationFields, false));

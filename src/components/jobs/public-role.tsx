@@ -1,4 +1,6 @@
 "use client";
+import { ReportSource } from "./report-source";
+import type { SourceReportClient } from "@/modules/jobs/source-reports";
 import { EmployerCheckStatus } from "./employer-check-status";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
@@ -15,10 +17,12 @@ export function PublicRolePage({
   job,
   shareUrl,
   client,
+  reports,
 }: {
   job: PublishedJob;
   shareUrl: string;
   client: BookmarkClient;
+  reports: SourceReportClient;
 }) {
   const { t, fmt, locale } = useI18n(),
     text = localizedJobText(job, locale);
@@ -269,6 +273,9 @@ export function PublicRolePage({
                 >
                   {t("Visit original source ↗")}
                 </a>
+                {!source.isDemo && (
+                  <ReportSource jobId={job.id} sourceId={source.id} client={reports} />
+                )}
               </div>
             ))}
           </section>

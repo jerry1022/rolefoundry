@@ -7,6 +7,12 @@ import type {
   CatalogTranslationClient,
   EmployerPostingClient,
 } from "../ports";
+import {
+  sourceReportQueue,
+  sourceReportReceipt,
+  type SourceReportAdminClient,
+  type SourceReportClient,
+} from "../source-reports";
 import { employerCheckAdminSchema } from "../employer-posting";
 function params(input: Record<string, unknown>) {
   return new URLSearchParams(
@@ -62,5 +68,31 @@ export function createEmployerPostingClient(fetcher: typeof fetch = fetch): Empl
     read: async (id) => result.parse((await request(path(id))).data),
     save: async (id, jobId, url) =>
       result.parse((await request(path(id), { method: "PATCH", body: { jobId, url } })).data),
+  };
+}
+
+export function createSourceReportClient(fetcher: typeof fetch = fetch): SourceReportClient {
+  const request = createBrowserTransport(fetcher);
+  return {
+    report: async (jobId, sourceId, reason) =>
+      sourceReportReceipt.parse(
+        (
+          await request(`jobs/${encodeURIComponent(jobId)}/reports`, {
+            method: "POST",
+            body: { sourceId, reason },
+          })
+        ).data,
+      ),
+  };
+}
+export function createSourceReportAdminClient(
+  fetcher: typeof fetch = fetch,
+): SourceReportAdminClient {
+  const request = createBrowserTransport(fetcher);
+  const path = "admin/catalog/source-reports";
+  return {
+    list: async () => sourceReportQueue.parse((await request(path)).data),
+    review: async (input) =>
+      z.boolean().parse((await request(path, { method: "PATCH", body: input })).data),
   };
 }

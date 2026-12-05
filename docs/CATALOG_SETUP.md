@@ -53,6 +53,25 @@ options filter for disclosure and leave the employer's wording visible on each c
 explicit restriction satisfies the disclosure filter. Both options are shareable and carry
 over to Job Radar.
 
+## Job source reports
+
+A signed-in member can use **Report a problem with this source** on a real public role. The
+report contains a structured reason and the source identifier. Members can submit one report
+per source URL, up to ten per day. Repeated submissions for the same source URL are idempotent.
+
+The **Job source reports** panel shows administrators the latest 30 source groups, aggregated
+by reason, beside the source validation date and any employer observation. Marking a batch
+reviewed covers the reports visible when it loaded. Later arrivals remain pending. A report
+and a review leave the original job and its source status intact.
+
+| Method/path | Contract |
+| --- | --- |
+| POST `/api/v1/jobs/{jobId}/reports` | Active member, same origin. `{sourceId, reason}` returns `received` or `already-reported`. |
+| GET `/api/v1/admin/catalog/source-reports` | Administrator-only aggregate queue. |
+| PATCH `/api/v1/admin/catalog/source-reports` | Administrator, same origin. `{sourceId, latestReportAt}` returns whether a pending batch was reviewed. |
+
+Apply `20261205210000_job_source_reports.sql` before deploying these controls.
+
 ## Private bookmarks
 
 | Method/path | Contract |

@@ -51,4 +51,28 @@ export const publicRole = {
   "Remove employer check": "雇用主の求人掲載確認を削除",
   "Enter a public Greenhouse, Lever, or Ashby job link.":
     "Greenhouse、Lever、Ashby の公開求人URLを入力してください。",
+  "The application link is broken": "応募リンクが開かない",
+  "The employer is no longer accepting applications": "企業が応募受付を終了した",
+  "The listing details differ from the source": "掲載内容が掲載元と異なる",
+  "You already reported this source.": "この掲載元は報告済みです。",
+  "Report received for review.": "報告を受け付けました。管理者が確認します。",
+  "Unable to send the job report. Try again.":
+    "求人の報告を送信できませんでした。もう一度お試しください。",
+  "Report a problem with this source": "この掲載元の問題を報告",
+  "Reason for report": "報告理由",
+  "Choose a reason": "理由を選択",
+  "Send report": "報告を送信",
+  "Sign in to report this source": "ログインしてこの掲載元を報告",
+  "Reports marked reviewed.": "報告を確認済みにしました。",
+  "This report batch has already changed.": "この報告の内容はすでに更新されています。",
+  "Unable to load or review job reports. Try again.":
+    "求人の報告を読み込むか確認できませんでした。もう一度お試しください。",
+  "Load pending job reports": "未確認の求人報告を読み込む",
+  "No pending job reports.": "未確認の求人報告はありません。",
+  "Latest report": "最新の報告",
+  "Source already closed": "掲載元は終了済み",
+  "Mark reports reviewed": "報告を確認済みにする",
+  "Job source reports": "求人掲載元への報告",
+  "You reached the daily job report limit. Try again later.":
+    "求人報告の1日の上限に達しました。時間をおいて再度お試しください。",
 };

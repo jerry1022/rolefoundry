@@ -9,6 +9,7 @@ import {
   catalogPageSchema,
   publishedJobSchema,
 } from "../model";
+import { sourceReportQueue, sourceReportReceipt, type SourceReportReason } from "../source-reports";
 import { careerPathIds } from "../specializations";
 import { employerCheckAdminSchema, type EmployerPosting } from "../employer-posting";
 import type { CatalogRepository, BookmarkRepository, CatalogAdminRepository } from "../ports";
@@ -233,5 +234,29 @@ export class SupabaseCatalogAdminRepository implements CatalogAdminRepository {
       p_locale: input.locale,
       p_reason: input.reason,
     });
+  }
+}
+
+export class SupabaseSourceReports {
+  constructor(private readonly client: SupabaseClient) {}
+  async report(jobId: string, sourceId: string, reason: SourceReportReason) {
+    return sourceReportReceipt.parse(
+      await rpc(this.client, "catalog_report_source", {
+        p_job: jobId,
+        p_source: sourceId,
+        p_reason: reason,
+      }),
+    );
+  }
+  async list() {
+    return sourceReportQueue.parse(await rpc(this.client, "catalog_source_report_queue"));
+  }
+  async review(sourceId: string, latestReportAt: string) {
+    return z.boolean().parse(
+      await rpc(this.client, "catalog_review_source_reports", {
+        p_source: sourceId,
+        p_latest: latestReportAt,
+      }),
+    );
   }
 }
