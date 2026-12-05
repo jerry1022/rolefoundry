@@ -550,7 +550,11 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await forum.close();
     const exerciseLink = lesson.getByRole("link", { name: /^Practice with this course/ });
     const coursePath = `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`;
-    await webExpect(exerciseLink).toHaveAttribute("href", `${coursePath}&lesson=agent-evaluation`);
+    const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
+    await webExpect(exerciseLink).toHaveAttribute(
+      "href",
+      `${coursePath}&lesson=agent-evaluation${returnFragment}`,
+    );
     const courseApi = new RegExp(`/api/v1/courses/${courseId}/?$`);
     const { id, versionId, title, url, language } = report.courses[0];
     const publicCourse = courseSchema.parse({
@@ -594,8 +598,16 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       predicate: (response) => courseApi.test(response.url()),
       timeout: 5000,
     });
+    const warmupRequest = context.waitForEvent("request", {
+      predicate: (request) =>
+        request.isNavigationRequest() && new URL(request.url()).pathname === "/warmup/",
+      timeout: 5000,
+    });
     await exerciseLink.click();
     const warmup = await popup;
+    expect((await warmupRequest).url()).toBe(
+      `${stack.origin}${coursePath}&lesson=agent-evaluation`,
+    );
     expect((await exerciseResponse).status()).toBe(200);
     await webExpect(warmup.getByRole("region", { name: "Reviewed course exercise" })).toContainText(
       "Adding structure to your evaluations",
@@ -609,7 +621,25 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     const exported = JSON.parse(await readFile(await (await reuse).path(), "utf8"));
     expect(exported.question).toContain("Evaluate two versions of one agent step");
     expect(exported.role).toBeNull();
+    expect(JSON.stringify(exported)).not.toContain(sessionId);
+    const back = warmup.getByRole("link", { name: "Back to interview practice task" });
+    await webExpect(back).toHaveAttribute(
+      "href",
+      `/interviews/?session=${sessionId}#interview-practice-1`,
+    );
+    warmup.once("dialog", (dialog) => void dialog.dismiss());
+    await back.click();
+    await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toHaveValue(
+      "Three of five cases passed.",
+    );
     warmup.on("dialog", (dialog) => void dialog.accept());
+    await back.click();
+    await webExpect(warmup).toHaveURL(
+      `${stack.origin}/interviews/?session=${sessionId}#interview-practice-1`,
+    );
+    await webExpect(
+      warmup.getByRole("article", { name: "Run a held-out evaluation." }),
+    ).toBeFocused();
     for (const invalid of [
       "lesson=model-graded-evals",
       "lesson=agent-evaluation&lesson=agent-evaluation",
@@ -626,12 +656,13 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       warmup.getByText("This course exercise is unavailable.", { exact: false }),
     ).toBeVisible();
     await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toBeEnabled();
+    await webExpect(back).toHaveCount(0);
     await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
     await warmup.close();
     const sampleLink = lesson.getByRole("link", { name: /^Build an interview work sample/ });
     await webExpect(sampleLink).toHaveAttribute(
       "href",
-      `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}&workSample=1`,
+      `${coursePath}&workSample=1${returnFragment}`,
     );
     await webExpect(sampleLink).toHaveAttribute("rel", "noopener noreferrer");
     const samplePopup = page.waitForEvent("popup");

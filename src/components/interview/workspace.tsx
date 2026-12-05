@@ -1114,6 +1114,7 @@ export function InterviewWorkspace() {
                   <InterviewPracticeTask
                     key={`${session.id}:${i}:${session.revision}`}
                     id={interviewPracticeTaskId(i)}
+                    practiceSource={{ sessionId: session.id, taskIndex: i }}
                     returnToDailyHref={
                       practiceTarget?.id === interviewPracticeTaskId(i)
                         ? practiceTarget.returnToDailyHref
