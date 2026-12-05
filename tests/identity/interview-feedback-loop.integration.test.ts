@@ -403,6 +403,20 @@ it("carries saved course practice into a private portfolio draft and starts a re
     );
     const page = await context.newPage();
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
+    const exerciseLink = page.getByRole("link", { name: /^Practice with this course/ });
+    await webExpect(exerciseLink).toHaveAttribute(
+      "href",
+      `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`,
+    );
+    const popup = page.waitForEvent("popup");
+    await exerciseLink.click();
+    const warmup = await popup;
+    await webExpect(
+      warmup.getByText("This course exercise is unavailable.", { exact: false }),
+    ).toBeVisible();
+    await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toBeEnabled();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
+    await warmup.close();
     await page.getByRole("link", { name: "Draft a portfolio reference" }).click();
     await webExpect(page).toHaveURL(/\/skills\/\?practiceSession=/);
     await webExpect(page.getByLabel("Evidence type")).toHaveValue("portfolio-reference");

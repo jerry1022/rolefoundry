@@ -25,7 +25,7 @@ export function coursePracticeHref(
   return `${path}?${params}`;
 }
 
-export function publicCoursePracticeHref(course: LearningCourse) {
+export function publicCoursePracticeHref(course: Pick<LearningCourse, "id" | "versionId">) {
   const params = new URLSearchParams({ course: course.id, courseVersion: course.versionId });
   return `/warmup/?${params}`;
 }

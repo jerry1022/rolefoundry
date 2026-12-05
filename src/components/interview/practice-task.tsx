@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useI18n } from "@/lib/i18n";
+import { publicCoursePracticeHref } from "@/modules/learning/course-links";
 import {
   practiceUpdateSchema,
   type InterviewReport,
@@ -75,8 +76,20 @@ export function InterviewPracticeTask({
           {t("Mark practice reviewed")}
         </button>
       </div>
-      {(portfolioHref || onRetake) && (
+      {(course || portfolioHref || onRetake) && (
         <div className="interview-actions">
+          {course && (
+            <Link
+              className="button secondary"
+              href={publicCoursePracticeHref(course)}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Practice with this course")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
           {portfolioHref && (
             <Link className="button secondary" href={portfolioHref}>
               {t("Draft a portfolio reference")}
