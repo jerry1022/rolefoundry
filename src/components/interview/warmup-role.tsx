@@ -7,6 +7,11 @@ import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { LearningCourse } from "@/modules/learning/model";
+import {
+  courseJobLocation,
+  courseJobLocationFromSearch,
+  courseJobLocationKey,
+} from "@/modules/learning/course-links";
 import { matchingCourseLesson, type CourseLessonId } from "@/modules/learning/course-lessons";
 import {
   courseMatchesRequirement,
@@ -97,7 +102,9 @@ export function useWarmupPublicCourse() {
     const query = new URLSearchParams(search);
     const controller = new AbortController();
     void (
-      query.size === 2 && query.has("course") && query.has("courseVersion")
+      query.size === 2 + Number(query.has(courseJobLocationKey)) &&
+      query.has("course") &&
+      query.has("courseVersion")
         ? publishedExercise(query, controller.signal)
         : Promise.resolve(undefined)
     ).then((course) => {
@@ -109,7 +116,11 @@ export function useWarmupPublicCourse() {
   if (!requested) return { status: "general" } as const;
   if (result?.search !== search) return { status: "loading" } as const;
   if (!result.course) return { status: "unavailable" } as const;
-  return { status: "ready", course: result.course } as const;
+  return {
+    status: "ready",
+    course: result.course,
+    jobLocation: courseJobLocationFromSearch(search),
+  } as const;
 }
 
 function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
@@ -324,7 +335,12 @@ export function WarmupRoleContext({
             <WarmupResources requirement={focused} />
           )}
           {focused && value.course && (
-            <WarmupCourseExercise course={value.course} lesson={value.lesson} />
+            <WarmupCourseExercise
+              course={value.course}
+              lesson={value.lesson}
+              requirement={focused}
+              jobLocation={courseJobLocation(value.job.location)}
+            />
           )}
           <p className="muted">
             {t(

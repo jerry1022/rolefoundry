@@ -282,7 +282,13 @@ function WarmupPractice() {
           )}
         </p>
       )}
-      {focusedCourse && <WarmupCourseExercise course={focusedCourse} standalone />}
+      {publicCourse.status === "ready" && (
+        <WarmupCourseExercise
+          course={publicCourse.course}
+          jobLocation={publicCourse.jobLocation}
+          standalone
+        />
+      )}
       <section className="panel" hidden={waitingForCourse}>
         {focusedCourse || lesson ? (
           <h2>{t("Record your course exercise")}</h2>

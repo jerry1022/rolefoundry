@@ -7,6 +7,7 @@ import {
 import {
   courseFiltersFromSearch,
   courseJobLocationFromSearch,
+  publicCoursePracticeHref,
   skillCoursesHref,
 } from "../../src/modules/learning/course-links";
 
@@ -25,6 +26,15 @@ it("prefills one published location for job links without passing it to the cour
     expect(skillCoursesHref("rag", location)).toBe("/courses/?skill=rag");
   expect(courseJobLocationFromSearch("?jobLocation=Tokyo&jobLocation=Taipei")).toBeUndefined();
   expect(courseJobLocationFromSearch("?jobLocation=Tokyo%01")).toBeUndefined();
+});
+it("carries only a single valid public location alongside the pinned course exercise", () => {
+  const course = { id: "course-id", versionId: "version-id" };
+  expect(publicCoursePracticeHref(course, " Tokyo ")).toBe(
+    "/warmup/?course=course-id&courseVersion=version-id&jobLocation=Tokyo",
+  );
+  expect(publicCoursePracticeHref(course, "Tokyo / Singapore")).toBe(
+    "/warmup/?course=course-id&courseVersion=version-id",
+  );
 });
 it("admits bounded public course filters without including a JD, resume, plan or tracking data", () => {
   expect(

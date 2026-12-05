@@ -46,6 +46,7 @@ export const warmup = {
     "この練習を終了しますか？このページの回答と録音は消去されます。残したい内容は先にダウンロードしてください。",
   "Opens in a new tab": "新しいタブで開きます",
   "Learn for this requirement": "この要件に向けて学ぶ",
+  "Job searches for this practice": "この練習のスキルを求める求人",
   "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":
     "これらのトピックは公開求人の要件に基づくもので、能力の評価ではありません。回答を開いたまま、新しいタブでレビュー済みの教材を探せます。",
   "Explore {skill} courses": "「{skill}」のコースを探す",
