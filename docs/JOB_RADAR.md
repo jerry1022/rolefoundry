@@ -4,6 +4,11 @@
 private set of explicit search preferences, bookmark a role, and continue into the existing
 evidence comparison. Saving a filter never applies to a job or enables email.
 
+From the job catalog, use the radar preview link to bring across the applied keyword, career
+track, workplace, location and level. Review the incoming fields before using them. The
+preview combines these fields with your existing salary, experience and unknown-field
+preferences. Save the preferences explicitly to use the setup again later.
+
 The radar scans up to ten catalog pages of 50 roles. It rejects changing catalog revisions and
 repeated cursors, excludes demonstration and expired listings, and explicitly discloses a
 truncated scan. Results prefer fewer unknown filter fields, then newer publication dates;
