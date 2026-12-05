@@ -3,6 +3,7 @@ import { z } from "zod";
 import { publicLearningContext, privateLearningContext } from "./server";
 import { ApplicationError } from "../platform/errors";
 import { errorResponse, privateHeaders, requireSameOrigin, readJsonBody } from "../platform/http";
+import { courseFilterKeys } from "./course-links";
 export async function learningHttp(
   request: Request,
   resource: "courses" | "plans" | "progress" | "admin",
@@ -19,7 +20,7 @@ export async function learningHttp(
           params.getAll(key).length !== 1 ||
           !(
             resource === "courses"
-              ? ["q", "skill", "difficulty", "cursor"]
+              ? [...courseFilterKeys, "cursor"]
               : resource === "admin" &&
                   action.join("/") === "link-checks" &&
                   request.method === "GET"

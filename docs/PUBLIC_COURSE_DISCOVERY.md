@@ -4,7 +4,13 @@
 
 The JD preparation preview links up to five distinct detected skill topics to `/courses/?skill=<public-skill-id>`. These are optional topic resources, not a skills assessment or a claim that the user lacks a skill. Links open a separate tab so the current private or anonymous draft remains in place. Only a public dictionary identifier goes into the URL; no JD, resume, contact, private record ID or application state is included. No AI request, task or progress mutation is triggered.
 
-The course catalog accepts bounded skill/difficulty URL filters. Duplicate or invalid supported parameters produce a visible recovery message and the unfiltered catalog. Unknown extra parameters are not forwarded to the API. Existing course prerequisites, editorial duration estimates, independent summaries, availability uncertainty, official provider links and practice prompts are preserved. Empty results stay empty; no resource is invented.
+The course catalog accepts shareable skill, difficulty and time filters. Time choices cover
+an independent exercise of up to 30 minutes or a full course of up to two or six hours.
+Full-course filters use the official duration or, when absent, the editorial estimate.
+Courses with unknown full durations can still appear when their exercise fits.
+Time, skill, difficulty and keywords are combined before pagination.
+Duplicate or invalid supported parameters show a recovery message and the unfiltered
+catalog. Unknown extra parameters are omitted from the API request.
 
 The public catalog and private learning workspace offer three career tracks with an
 independent project idea for each. Selecting a topic opens the matching reviewed

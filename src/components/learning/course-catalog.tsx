@@ -5,13 +5,22 @@ import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
 import { localizedSkillName, skillLabel } from "@/modules/skills/model";
-import { courseQuerySchema, localizedCourseText } from "@/modules/learning/model";
+import {
+  courseQuerySchema,
+  courseTimeOptions,
+  localizedCourseText,
+} from "@/modules/learning/model";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
-import { courseFiltersFromSearch } from "@/modules/learning/course-links";
+import { courseFilterKeys, courseFiltersFromSearch } from "@/modules/learning/course-links";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { CourseCareerTracks } from "./course-career-tracks";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
+const timeLabels = {
+  "practice-30": msg("Practice in 30 minutes"),
+  "course-120": msg("Full course in 2 hours"),
+  "course-360": msg("Full course in 6 hours"),
+};
 export function CourseCatalog({
   client,
   skills,
@@ -45,7 +54,7 @@ export function CourseCatalog({
     setQuery(next);
     setInvalidFilter(false);
     const url = new URL(window.location.href);
-    for (const key of ["q", "skill", "difficulty"] as const) {
+    for (const key of courseFilterKeys) {
       url.searchParams.delete(key);
       if (next[key]) url.searchParams.set(key, next[key]);
     }
@@ -207,6 +216,27 @@ export function CourseCatalog({
             {difficulties.map((value) => (
               <option key={value} value={value}>
                 {t(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Time available")}
+          <select
+            aria-label={t("Time available")}
+            className="text-input"
+            value={query.time || ""}
+            onChange={(event) =>
+              changeFilters({
+                ...query,
+                time: (event.target.value as CourseQuery["time"]) || undefined,
+              })
+            }
+          >
+            <option value="">{t("Any duration")}</option>
+            {courseTimeOptions.map((value) => (
+              <option key={value} value={value}>
+                {t(timeLabels[value])}
               </option>
             ))}
           </select>

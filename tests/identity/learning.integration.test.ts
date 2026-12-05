@@ -1381,6 +1381,61 @@ describe("complete public course keyword search", () => {
     const direct = await stack.privileged.rpc("learning_courses_search", { p_q: "x".repeat(201) });
     expect(direct.error?.message).toContain("RF_INVALID_INPUT");
   });
+  it("filters course and practice time across all pages and preserves the legacy course search", async () => {
+    const first = await search(tag, { time: "practice-30" });
+    if (!first.nextCursor) throw Error("Expected a second time-filtered page");
+    const second = await search(tag, { time: "practice-30", cursor: first.nextCursor });
+    expect(first.data).toHaveLength(20);
+    expect(second.data).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+    expect([...first.data, ...second.data].map((entry) => entry.id).sort()).toEqual(
+      records.map((entry) => entry.id).sort(),
+    );
+    for (const time of ["", "course-120", "bad", "course-120&time=practice-30"]) {
+      expect(
+        (
+          await stack.request(
+            `courses?q=${tag}&cursor=${encodeURIComponent(first.nextCursor)}${time ? `&time=${time}` : ""}`,
+          )
+        ).status,
+      ).toBe(400);
+    }
+    const marker = `duration-boundary-${crypto.randomUUID()}`;
+    const shortPractice = {
+      prompt: "Create a test case",
+      completionCriteria: "Save the result",
+      minutes: 30,
+    };
+    const create = (
+      name: string,
+      officialMinutes: number | null,
+      editorialMinutes: number | null,
+      minutes: number,
+    ) =>
+      course({
+        sourceId: policy,
+        title: `${marker} ${name}`,
+        officialMinutes,
+        editorialMinutes,
+        practice: { ...shortPractice, minutes },
+      });
+    const long = await create("official", 121, 100, 30);
+    const estimated = await create("estimated", null, 120, 31);
+    const unknown = await create("unknown", null, null, 15);
+    const short = await create("short", 120, null, 35);
+    expect(
+      (await search(marker, { time: "practice-30" })).data.map((entry) => entry.id).sort(),
+    ).toEqual([long.id, unknown.id].sort());
+    expect(
+      (await search(marker, { time: "course-120" })).data.map((entry) => entry.id).sort(),
+    ).toEqual([estimated.id, short.id].sort());
+    expect(
+      (await search(marker, { time: "course-360" })).data.map((entry) => entry.id).sort(),
+    ).toEqual([estimated.id, short.id, long.id].sort());
+    expect((await search(marker)).data).toHaveLength(4);
+    const invalid = await stack.privileged.rpc("learning_courses_search", { p_time: "arbitrary" });
+    expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+  });
   it("searches reviewed text and taught-skill aliases without draft, private review, retired or revoked leakage", async () => {
     const title = `review-${crypto.randomUUID()}`,
       record = await course({
@@ -1493,6 +1548,7 @@ describe("complete public course keyword search", () => {
         page = await context.newPage(),
         calls: string[] = [],
         writes: string[] = [];
+      page.setDefaultTimeout(6000);
       page.on("request", (r) => {
         const path = new URL(r.url()).pathname;
         if (path.startsWith("/api/v1/") && !/^\/api\/v1\/(courses|skills)(\/|$)/.test(path))
@@ -1514,8 +1570,13 @@ describe("complete public course keyword search", () => {
       expect(new URL(page.url()).searchParams.get("q")).toBe(tag);
       await page.getByLabel("Course difficulty filter", { exact: true }).selectOption("Beginner");
       await webExpect(page.locator(".learning-card")).toHaveCount(11);
+      await page.getByLabel("Time available", { exact: true }).selectOption("practice-30");
+      expect(new URL(page.url()).searchParams.get("time")).toBe("practice-30");
       await page.reload();
       await webExpect(page.locator(".learning-card")).toHaveCount(11);
+      await webExpect(page.getByLabel("Time available", { exact: true })).toHaveValue(
+        "practice-30",
+      );
       for (const [language, locale, label, trackHeading, themes] of [
         [
           "EN English",

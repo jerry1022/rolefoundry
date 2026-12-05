@@ -45,10 +45,12 @@ export class SupabaseCourseCatalog implements CourseCatalog {
     return courseSchema.parse(await rpc(this.client, "learning_course_find", { p_id: id }, signal));
   }
   async list(query: Parameters<CourseCatalog["list"]>[0], signal?: AbortSignal) {
+    const search = !!query.q || !!query.time;
     const filter = JSON.stringify({
       skill: query.skill || null,
       difficulty: query.difficulty || null,
       ...(query.q ? { q: query.q } : {}),
+      ...(query.time ? { time: query.time } : {}),
     });
     let after: string | null = null,
       revision: number | null = null,
@@ -67,7 +69,7 @@ export class SupabaseCourseCatalog implements CourseCatalog {
       if (
         !cursor.success ||
         cursor.data.filter !== filter ||
-        (query.q && cursor.data.searchRevision === undefined)
+        (search && cursor.data.searchRevision === undefined)
       )
         throw safeDatabaseError({ message: "RF_INVALID_INPUT" });
       after = cursor.data.id;
@@ -83,13 +85,14 @@ export class SupabaseCourseCatalog implements CourseCatalog {
         dictionaryVersion: z.number().int().positive(),
         searchRevision: z.number().int().nonnegative().optional(),
       })
-      .refine((value) => !query.q || value.searchRevision !== undefined)
+      .refine((value) => !search || value.searchRevision !== undefined)
       .parse(
         await rpc(
           this.client,
-          query.q ? "learning_courses_search" : "learning_courses_list",
+          search ? "learning_courses_search" : "learning_courses_list",
           {
-            ...(query.q ? { p_q: query.q, p_search_revision: searchRevision } : {}),
+            ...(search ? { p_q: query.q ?? "", p_search_revision: searchRevision } : {}),
+            ...(query.time ? { p_time: query.time } : {}),
             p_skill: query.skill || null,
             p_difficulty: query.difficulty || null,
             p_after: after,
@@ -107,7 +110,7 @@ export class SupabaseCourseCatalog implements CourseCatalog {
             revision: result.revision,
             dictionary: result.dictionaryVersion,
             filter,
-            ...(query.q ? { searchRevision: result.searchRevision } : {}),
+            ...(search ? { searchRevision: result.searchRevision } : {}),
           })
         : null,
     });
