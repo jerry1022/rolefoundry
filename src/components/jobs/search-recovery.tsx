@@ -8,6 +8,7 @@ import { localizedJobText, type JobQuery } from "@/modules/jobs/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import { suggestJobSearch, type JobSearchSuggestion } from "@/modules/jobs/search-recovery";
+import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 
 const catalogClient = createCatalogClient();
 const relaxedLabels = {
@@ -55,9 +56,24 @@ export function SearchRecovery({
     heading = msg("Search with one fewer keyword");
     action = msg("Search with this change");
   }
+  let alternativeSkill: string | undefined;
+  if (suggestion.kind === "other-required-skill") {
+    const requirement = jobs[0]?.requirements.find(
+      (row) => row.priority === "mandatory" && row.skills.includes(suggestion.skill),
+    );
+    alternativeSkill = skillLabel(
+      suggestion.skill,
+      labelsForLocale(locale, {
+        en: requirement?.skillLabels,
+        zhTw: requirement?.skillLabelsZhTw,
+      }),
+    );
+    heading = msg("Roles that require {skill}");
+    action = msg("Search for this required skill");
+  }
   return (
     <section className="section-block" aria-label={t("Other published roles")}>
-      <Heading>{t(heading)}</Heading>
+      <Heading>{t(heading, alternativeSkill ? { skill: alternativeSkill } : undefined)}</Heading>
       {suggestion.kind === "keyword" && (
         <p>
           {t("Try “{keywords}” without “{removed}”. Your other search filters stay in place.", {
@@ -72,6 +88,9 @@ export function SearchRecovery({
             "These employers list the selected skill as preferred. Your other search filters stay in place.",
           )}
         </p>
+      )}
+      {suggestion.kind === "other-required-skill" && (
+        <p>{t("These roles match your location and the rest of your search filters.")}</p>
       )}
       {suggestion.kind === "recent" && query && (
         <p>{t("These roles may differ from your original location, workplace or level.")}</p>

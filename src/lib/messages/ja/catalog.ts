@@ -17,6 +17,10 @@ export const catalog = {
     "選択したスキルに該当する、最近確認済みの求人",
   "Roles listing this skill as a plus": "このスキルを歓迎条件に挙げている求人",
   "Search roles with this preferred skill": "このスキルが歓迎条件の求人を検索",
+  "Roles that require {skill}": "{skill} が必須の求人",
+  "Search for this required skill": "このスキルが必須の求人を検索",
+  "These roles match your location and the rest of your search filters.":
+    "選択した勤務地とその他の検索条件に合う求人です。",
   "These employers list the selected skill as preferred. Your other search filters stay in place.":
     "これらの求人では、選択したスキルが歓迎条件です。ほかの絞り込み条件も引き継ぎます。",
   "This search link is invalid. Showing all published roles.":

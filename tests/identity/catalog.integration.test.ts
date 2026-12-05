@@ -247,6 +247,51 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 
+  it("offers a locally required skill when the chosen skill has no matches", async () => {
+    const title = `SkillProbe${crypto.randomUUID().replaceAll("-", "")}`;
+    const policy = await source(publicationFields, false);
+    const requirements = [
+      { text: "Build Python services", priority: "mandatory" as const, skills: ["python"] },
+      { text: "RAG experience helps", priority: "preferred" as const, skills: ["rag"] },
+    ];
+    const same = await published(
+      {
+        title,
+        location: "Tokyo",
+        requirements,
+        salary: { min: 70000, max: null, currency: "USD", interval: "year" },
+      },
+      policy,
+    );
+    const elsewhere = await published({ title, location: "Singapore", requirements }, policy);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.goto(
+        `${stack.origin}/jobs/?${new URLSearchParams({ q: title, requiredSkill: "evaluation", location: "Tokyo", workplace: "Remote", salaryDisclosure: "stated" })}`,
+      );
+      await webExpect(
+        page.getByRole("heading", { name: "No published roles match these filters" }),
+      ).toBeVisible();
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Roles that require Python" }),
+      ).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${same.id}/"]`)).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${elsewhere.id}/"]`)).toHaveCount(0);
+      await recovery.getByRole("link", { name: "Search for this required skill" }).click();
+      await webExpect(page.locator(`.catalog-job-card a[href="/roles/${same.id}/"]`)).toBeVisible();
+      const filters = new URL(page.url()).searchParams;
+      expect(filters.get("requiredSkill")).toBe("python");
+      expect(filters.get("q")).toBe(title);
+      expect(filters.get("location")).toBe("Tokyo");
+      expect(filters.get("workplace")).toBe("Remote");
+      expect(filters.get("salaryDisclosure")).toBe("stated");
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("opens relevant regional job boards without sharing the candidate's search", async () => {
     const browser = await chromium.launch();
     try {

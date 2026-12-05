@@ -19,6 +19,53 @@ const preview = (sourceFields = {}) =>
     sources: [{ isDemo: false, freshness: "current", lastValidatedAt: checkedAt, ...sourceFields }],
   }) as PublishedJob;
 
+it("suggests a different required skill backed by current roles under the same region and filters", async () => {
+  const query = querySchema.parse({
+    requiredSkill: "evaluation",
+    location: "Tokyo",
+    workplace: "Hybrid",
+    q: "engineer",
+    salaryDisclosure: "stated",
+    cursor: "old-page",
+  });
+  const role = (fields: object, requirements: PublishedJob["requirements"]) => ({
+    ...preview(fields),
+    requirements,
+  });
+  const needs = (skill: string, priority: "mandatory" | "preferred" = "mandatory") => ({
+    text: skill,
+    skills: [skill],
+    sourceSkills: [skill],
+    skillLabels: { [skill]: skill },
+    priority,
+  });
+  const first = role({}, [needs("python"), needs("python"), needs("rag", "preferred")]);
+  const second = role({}, [needs("python"), needs("rag")]);
+  const ignored = role({ isDemo: true }, [needs("a-demo-skill")]);
+  const closed = role({ employerCheck: { status: "not-listed" } }, [needs("an-older-skill")]);
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(page([first, second, ignored, closed]));
+  const suggestion = await suggestJobSearch({ list }, query, signal);
+  expect(list.mock.calls.map(([value]) => value)).toEqual([
+    {
+      ...query,
+      requiredSkill: undefined,
+      preferredSkill: "evaluation",
+      cursor: undefined,
+      limit: 6,
+    },
+    { ...query, requiredSkill: undefined, cursor: undefined, limit: 20 },
+  ]);
+  expect(suggestion).toEqual({
+    kind: "other-required-skill",
+    skill: "python",
+    query: { ...query, requiredSkill: "python", cursor: undefined, limit: 6 },
+    jobs: [first, second],
+  });
+});
+
 it("retains disclosure filters when wider search only finds verified roles", async () => {
   const query = querySchema.parse({
     q: "search",

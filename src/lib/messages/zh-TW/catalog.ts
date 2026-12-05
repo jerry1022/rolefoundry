@@ -16,6 +16,10 @@ export const catalog = {
   "Recently verified roles matching the selected skill": "近期已驗證且符合所選技能的職缺",
   "Roles listing this skill as a plus": "將這項技能列為加分條件的職缺",
   "Search roles with this preferred skill": "搜尋將這項技能列為加分的職缺",
+  "Roles that require {skill}": "需要 {skill} 的職缺",
+  "Search for this required skill": "搜尋需要這項技能的職缺",
+  "These roles match your location and the rest of your search filters.":
+    "這些職缺符合你選的地點及其他搜尋條件。",
   "These employers list the selected skill as preferred. Your other search filters stay in place.":
     "這些職缺將所選技能列為加分條件。搜尋會保留你設定的其他篩選條件。",
   "This search link is invalid. Showing all published roles.":
