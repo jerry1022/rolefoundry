@@ -111,6 +111,8 @@ export const evidenceSchema = z.object({
 });
 export type CapabilityEvidence = z.infer<typeof evidenceSchema>;
 export const evidencePageSchema = z.object({
+  // Connected HTTP responses identify their verified owner; local demo adapters have no actor.
+  ownerId: z.uuid().optional(),
   data: z.array(evidenceSchema),
   nextCursor: z.string().nullable(),
   revision: revisionSchema,

@@ -52,7 +52,7 @@ test("command center renders private actions, calendar and a keyboard-selectable
     if (path.includes("/interviews"))
       json = {
         data: {
-          ownerId: "00000000-0000-4000-8000-0000000000a1",
+          ownerId: id,
           sessions: [],
           reportEnabled: false,
           recipients: [],
@@ -60,6 +60,7 @@ test("command center renders private actions, calendar and a keyboard-selectable
       };
     if (path.includes("/evidence"))
       json = {
+        ownerId: id,
         data: [
           {
             id,
@@ -96,7 +97,7 @@ test("command center renders private actions, calendar and a keyboard-selectable
           history: [],
         },
       };
-    if (path.includes("/learning-plans")) json = { data: [], nextCursor: null };
+    if (path.includes("/learning-plans")) json = { ownerId: id, data: [], nextCursor: null };
     if (path.includes("/outcomes/daily"))
       json = {
         data: {

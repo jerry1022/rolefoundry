@@ -79,6 +79,7 @@ export function CareerCenter() {
     setPlans([]);
     setChanged(new Set());
     setDaily(null);
+    setNotification("");
     setErrors([]);
     setGuest(false);
     const failures: string[] = [];
@@ -92,7 +93,11 @@ export function CareerCenter() {
       history: typeof plans = [],
       updates = new Set<string>(),
       snapshot: DailySnapshot | null = null;
-    const ownerMatches = (id: string) => {
+    const ownerMatches = (id?: string) => {
+      if (!id) {
+        denied = true;
+        return;
+      }
       if (ownerId && ownerId !== id) denied = true;
       ownerId = id;
     };
@@ -148,9 +153,15 @@ export function CareerCenter() {
       })(),
       (async () => {
         try {
-          interviews = z
-            .object({ sessions: z.array(sessionSchema) })
-            .parse((await request("interviews")).data).sessions;
+          const listing = z
+            .object({ ownerId: z.uuid(), sessions: z.array(sessionSchema) })
+            .safeParse((await request("interviews")).data);
+          if (!listing.success) {
+            denied = true;
+            throw Error("Invalid private interview listing");
+          }
+          ownerMatches(listing.data.ownerId);
+          interviews = listing.data.sessions;
         } catch (e) {
           failed(e, msg("Interview activity could not be loaded."));
         }
@@ -161,6 +172,7 @@ export function CareerCenter() {
           const cursors = new Set<string>();
           do {
             const page = await profile.list({ limit: 100, ...(cursor ? { cursor } : {}) });
+            ownerMatches(page.ownerId);
             observations.push(...page.data);
             cursor = page.nextCursor ?? undefined;
             if (cursor && cursors.has(cursor)) throw Error("repeated cursor");
@@ -175,6 +187,7 @@ export function CareerCenter() {
       (async () => {
         try {
           const page = await learning.list();
+          ownerMatches(page.ownerId);
           history = page.data;
           if (page.nextCursor)
             failures.push(msg("More records are available in the full workspace."));
@@ -213,8 +226,16 @@ export function CareerCenter() {
   }, [connected]);
   useEffect(() => {
     void refresh();
+    const focus = () => void refresh();
+    const visible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", visible);
     return () => {
       generation.current++;
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", visible);
     };
   }, [refresh]);
   const agenda = applicationAgenda(applications, changed);
@@ -284,11 +305,13 @@ export function CareerCenter() {
     ).values(),
   ];
   const notify = async () => {
+    const stamp = generation.current;
     if (!("Notification" in window)) {
       setNotification(t("Browser notifications are unavailable."));
       return;
     }
     const permission = await Notification.requestPermission();
+    if (stamp !== generation.current) return;
     if (permission !== "granted") {
       setNotification(t("Browser notifications were not enabled."));
       return;

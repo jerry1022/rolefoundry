@@ -332,6 +332,8 @@ export const planSchema = z.object({
 });
 export type LearningPlan = z.infer<typeof planSchema>;
 export const planHistorySchema = z.object({
+  // Owner metadata is supplied at the authenticated HTTP boundary.
+  ownerId: z.uuid().optional(),
   data: z.array(
     z.object({
       id: z.uuid(),
