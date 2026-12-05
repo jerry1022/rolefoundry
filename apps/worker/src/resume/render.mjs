@@ -52,8 +52,19 @@ export async function renderResume(sections) {
       if (document.y > document.page.height - 130) document.addPage();
       document.fontSize(13).fillColor("#214f42").text(section.heading, { lineGap: 3 });
       document.moveDown(0.4);
-      for (const text of section.statements) {
-        document.fontSize(10).fillColor("#182b23").text(text, { lineGap: 3, paragraphGap: 7 });
+      const links = new Map(
+        (section.projectLinks ?? []).map(({ statement, url }) => [statement, url]),
+      );
+      for (const [index, text] of section.statements.entries()) {
+        const link = links.get(index);
+        document.fontSize(10).fillColor("#182b23");
+        if (link) {
+          const statement = text.slice(0, -link.length).replace(/(?:\r\n|\r|\n)$/, "");
+          document.text(statement, { lineGap: 3, paragraphGap: 7 });
+          document.fillColor("#214f42").text(link, { link, underline: true, lineGap: 3 });
+        } else {
+          document.text(text, { lineGap: 3, paragraphGap: 7 });
+        }
         document.moveDown(0.5);
       }
       document.moveDown(0.6);
