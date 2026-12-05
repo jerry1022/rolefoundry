@@ -357,6 +357,37 @@ describe("description parsing", () => {
     expect(headingKind("Benefits")).toBe("other");
   });
 
+  it("uses a role introduction before the first duty when no separate overview exists", () => {
+    const introduction =
+      "In this role you will use numerical simulation and machine learning to turn industrial research questions into tools that engineering teams can test.";
+    const result = sections(
+      htmlBlocks(`
+        <h2>About Example Labs</h2><p>A lab building AI tools for research teams.</p>
+        <h2>Meet us at our conference</h2><p>Come talk to our recruiters.</p>
+        <h2>What you will do</h2><p>${introduction}</p>
+        <p>Discovery and research</p><ul><li>Scope a testable customer project.</li></ul>
+        <h2>Qualifications</h2><ul><li>Experience with numerical simulation.</li></ul>
+      `),
+    );
+    expect(result.summary).toBe(introduction);
+    expect(result.responsibilities).toContain("Scope a testable customer project.");
+    expect(result.responsibilities).not.toContain(introduction);
+    expect(result.requirements).toEqual(["Experience with numerical simulation."]);
+  });
+
+  it("does not promote company background or duties after the introduction area", () => {
+    const paragraph =
+      "This long paragraph describes a portfolio of unrelated initiatives and has enough characters to be mistaken for an introduction.";
+    const result = sections(
+      htmlBlocks(`
+        <h2>About Example Labs</h2><p>${paragraph}</p>
+        <h2>What you will do</h2><ul><li>Test the system on real use cases.</li></ul>
+        <p>${paragraph}</p>
+      `),
+    );
+    expect(result.summary).toBeNull();
+  });
+
   it("splits a description into summary, responsibilities and requirements", () => {
     const result = sections(htmlBlocks(description));
     expect(result.summary).toBe(

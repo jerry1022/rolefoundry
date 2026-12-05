@@ -87,12 +87,22 @@ export function describe(blocks: readonly TextBlock[]): DescriptionSections {
     },
     summary: string[] = [];
   let section: SectionKind = "summary";
+  let beforeResponsibilityItems = false;
+  let responsibilityIntro: string | null = null;
   for (const block of groupChoiceContinuations(blocks)) {
     if (block.kind === "heading") {
       section = headingKind(block.text);
+      beforeResponsibilityItems =
+        section === "responsibilities" && result.responsibilities.length === 0;
       continue;
     }
     if (!usable(block.text)) continue;
+    // Some postings start the responsibilities section with the role introduction.
+    if (section === "responsibilities" && beforeResponsibilityItems) {
+      if (block.kind === "item") beforeResponsibilityItems = false;
+      if (block.kind === "text" && block.text.length >= 100 && !responsibilityIntro)
+        responsibilityIntro = block.text;
+    }
     const text = clip(block.text, crawlLimits.itemChars);
     if (section === "summary") {
       if (block.kind === "text") summary.push(block.text);
@@ -107,8 +117,13 @@ export function describe(blocks: readonly TextBlock[]): DescriptionSections {
     }
   }
   const joined = summary.join(" ").replace(/\s+/g, " ").trim();
-  result.summary = joined ? clip(joined, crawlLimits.summaryChars) : null;
-  result.responsibilities = unique(result.responsibilities).slice(0, crawlLimits.responsibilities);
+  const intro = joined || responsibilityIntro;
+  result.summary = intro ? clip(intro, crawlLimits.summaryChars) : null;
+  const promoted =
+    !joined && responsibilityIntro ? clip(responsibilityIntro, crawlLimits.itemChars) : null;
+  result.responsibilities = unique(
+    result.responsibilities.filter((item) => item !== promoted),
+  ).slice(0, crawlLimits.responsibilities);
   result.requirements = unique(result.requirements);
   result.preferred = unique(result.preferred);
   return result;
