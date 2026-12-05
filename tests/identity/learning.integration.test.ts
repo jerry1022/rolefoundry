@@ -1575,6 +1575,7 @@ it("prioritizes courses for skills shared by compared roles without a private se
     sourceId: realSource,
     title: "Authored course for shared retrieval skills",
     skills: ["rag"],
+    officialMinutes: 25,
     practice: {
       prompt: "Compare retrieved passages for a shared question.",
       completionCriteria: "Keep the best passage and the reason you chose it.",
@@ -1618,7 +1619,13 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await webExpect(
       topics.nth(0).getByText("Course suggestions could not be checked for this skill."),
     ).toBeVisible();
+    const retried = page.waitForResponse(
+      (response) => ragCourseRequest.test(response.url()) && response.ok(),
+    );
     await section.getByRole("button", { name: "Retry course suggestions" }).click();
+    expect(coursePageSchema.parse(await (await retried).json()).data).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: matching.id })]),
+    );
     await webExpect(
       section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
     ).toHaveAttribute("href", matching.draft.url);

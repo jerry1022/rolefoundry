@@ -56,7 +56,11 @@ export function ComparisonLearning({
             labelsForLocale(locale, { en: labels, zhTw: labelsZhTw }),
           );
           const result = results?.find((entry) => entry.skill === skill);
-          const course = result?.courses[0];
+          const course = result?.courses.toSorted(
+            (left, right) =>
+              (left.officialMinutes ?? left.editorialMinutes ?? Infinity) -
+              (right.officialMinutes ?? right.editorialMinutes ?? Infinity),
+          )[0];
           const minutes = course?.officialMinutes ?? course?.editorialMinutes;
           const prompt = course && localizedCourseText(course, locale);
           const [practiceRole] = roles;

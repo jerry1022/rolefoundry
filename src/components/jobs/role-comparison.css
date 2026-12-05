@@ -20,6 +20,11 @@
 .comparison-learning-topic h3 {
   margin-top: 0;
 }
+.comparison-learning-topic .text-link {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .comparison-learning-roles {
   padding-left: 1.25rem;
 }
