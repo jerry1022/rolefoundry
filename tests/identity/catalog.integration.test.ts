@@ -133,8 +133,18 @@ describe("module 03 published catalog and private bookmarks", () => {
       const context = await browser.newContext({
         viewport: { width: 390, height: 844 },
         reducedMotion: "reduce",
+        timezoneId: "Asia/Taipei",
       });
       const page = await context.newPage();
+      const renderErrors: string[] = [];
+      page.on("pageerror", (error) => renderErrors.push(error.message));
+      page.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          /hydrat|server rendered|didn't match/i.test(message.text())
+        )
+          renderErrors.push(message.text());
+      });
       // Search the unique fixture company; canonical keys are intentionally not public search text.
       await page.goto(stack.origin + "/jobs/?q=" + encodeURIComponent(prefix));
       const card = page.locator(".catalog-job-card").filter({
@@ -155,6 +165,11 @@ describe("module 03 published catalog and private bookmarks", () => {
           )
         ).status,
       ).toBe(200);
+      // Local-only fixture: cross midnight between UTC and the browser's time zone.
+      await stack.sql.query("update public.job_sources set last_validated_at=$1 where id=$2", [
+        "2026-12-04T23:30:00Z",
+        first.sources[0].id,
+      ]);
       const checked = (await (await find(job.id)).json()).data.sources[0].lastValidatedAt;
       expect(checked).not.toBeNull();
       await page.reload();
@@ -167,6 +182,7 @@ describe("module 03 published catalog and private bookmarks", () => {
         await page.getByRole("button", { name: language, exact: true }).click();
         await webExpect(page.locator("html")).toHaveAttribute("lang", locale);
         await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
+        await webExpect(card.locator("time")).toHaveText(/UTC/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
@@ -186,6 +202,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await page.getByRole("button", { name: "EN English", exact: true }).click();
       await webExpect(card.locator("time")).toHaveAttribute("datetime", checked);
       await webExpect(card.getByText("Freshness uncertain", { exact: true })).toBeVisible();
+      expect(renderErrors).toEqual([]);
     } finally {
       await browser.close();
     }

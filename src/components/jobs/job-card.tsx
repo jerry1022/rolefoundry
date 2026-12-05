@@ -36,6 +36,15 @@ export function JobCard({
   const text = localizedJobText(job, locale);
   const { salary } = job;
   const lastCheck = latestSourceCheck(job.sources);
+  // A named zone keeps the SSR date identical to the hydrated browser date.
+  const checkDate = lastCheck
+    ? new Intl.DateTimeFormat(locale, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }).format(Date.parse(lastCheck)) + " UTC"
+    : null;
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
@@ -87,7 +96,7 @@ export function JobCard({
         <p className="muted catalog-source-check">
           {lastCheck ? (
             <time dateTime={lastCheck}>
-              {t("Last successful validation: {date}.", { date: fmt.date(lastCheck) })}
+              {t("Last successful validation: {date}.", { date: checkDate! })}
             </time>
           ) : (
             t("Last successful validation: Not yet independently validated.")
