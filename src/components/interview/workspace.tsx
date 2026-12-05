@@ -935,6 +935,18 @@ export function InterviewWorkspace() {
                 );
               })}
               <h3>{t("Resources for your gaps")}</h3>
+              {report.courseCoverage === "limited" && (
+                <p className="muted">
+                  {t("Only part of the reviewed course catalog was available for this report.")}
+                </p>
+              )}
+              {report.courseCoverage === "unavailable" && (
+                <p className="muted">
+                  {t(
+                    "The course catalog could not be checked. Your practice tasks are still available.",
+                  )}
+                </p>
+              )}
               {report.courses.length ? (
                 report.courses.map((course) => (
                   <article className="interview-course" key={course.id}>
@@ -965,7 +977,8 @@ export function InterviewWorkspace() {
                     </small>
                   </article>
                 ))
-              ) : (
+              ) : report.courseCoverage !== "complete" &&
+                report.courseCoverage !== undefined ? null : (
                 <p>
                   {t(
                     "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",

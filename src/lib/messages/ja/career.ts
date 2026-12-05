@@ -13,8 +13,6 @@ export const career = {
   "Create a practice session and work through a question.":
     "練習セッションを作成し、質問に1つ答えてみましょう。",
 
-  "Too many course resources. Narrow the published catalog before generating a report.":
-    "教材が多すぎます。公開カタログの対象を絞ってからレポートを生成してください。",
   "LunaRoute receives selected interview questions, target-role context and submitted answers for coaching and feedback. Its hosted inference policy states that bodies are not retained; usage metadata is kept. Your reports remain private in RoleFoundry.":
     "LunaRoute に選択した面接の質問、対象求人の背景、提出した回答を送り、コーチングとフィードバックを生成します。ホスト型推論の方針では本文を保存せず、利用メタデータを保持するとされています。レポートは RoleFoundry に非公開で保存します。",
   "Read LunaRoute data policy": "LunaRoute のデータ方針を読む",

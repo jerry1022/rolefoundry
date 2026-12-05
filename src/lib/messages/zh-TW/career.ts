@@ -12,8 +12,6 @@ export const career = {
   "Start a practice interview": "開始一次面試練習",
   "Create a practice session and work through a question.": "建立練習紀錄，試著回答一道問題。",
 
-  "Too many course resources. Narrow the published catalog before generating a report.":
-    "課程資源過多，請先縮小已發布目錄範圍，再產生報告。",
   "LunaRoute receives selected interview questions, target-role context and submitted answers for coaching and feedback. Its hosted inference policy states that bodies are not retained; usage metadata is kept. Your reports remain private in RoleFoundry.":
     "LunaRoute 會收到選取的面試題目、目標職缺背景與已提交回答，用於教練與回饋。其代管推論政策表示不保留內容，但保留用量資料；報告會私人儲存於 RoleFoundry。",
   "Read LunaRoute data policy": "閱讀 LunaRoute 資料政策",

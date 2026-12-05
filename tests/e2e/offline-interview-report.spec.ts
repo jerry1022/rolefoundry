@@ -126,6 +126,35 @@ test("shows a saved study allocation and exports it with its reviewed course lin
   expect(text).not.toContain(session.practice["0"].evidenceUrl);
 });
 
+test("shows and exports practice when the course lookup is unavailable", async ({ page }) => {
+  const session = offlineReportFixture();
+  session.report!.courseCoverage = "unavailable";
+  session.report!.courses = [];
+  await page.route("**/api/v1/interviews**", (route) => {
+    const detail = new URL(route.request().url()).pathname.includes(session.id);
+    return route.fulfill({
+      json: {
+        data: detail
+          ? session
+          : { ownerId: ownerA, sessions: [session], reportEnabled: false, recipients: [] },
+      },
+    });
+  });
+  await page.goto("/interviews/?session=" + session.id);
+  const unavailable =
+    "The course catalog could not be checked. Your practice tasks are still available.";
+  await expect(page.getByText(unavailable, { exact: true })).toBeVisible();
+  await expect(page.locator(".interview-plan")).toContainText(
+    "Practice with one concrete failure case.",
+  );
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download practice report (TXT)", exact: true }).click();
+  const text = await readFile((await (await waiting).path())!, "utf8");
+  expect(text).toContain(unavailable);
+  expect(text).toContain("Practice with one concrete failure case.");
+  expect(text).not.toContain("No matching published DeepLearning.AI resource");
+});
+
 for (const status of [401, 404])
   test(`does not download cached report after the source read returns ${status}`, async ({
     page,

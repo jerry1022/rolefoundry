@@ -7,6 +7,7 @@ import {
   type Feedback,
   type InterviewSession,
   type InterviewReport,
+  type CourseCoverage,
 } from "./model";
 import { sessionQuestions } from "./questions";
 import type { LearningCourse } from "../learning/model";
@@ -122,6 +123,24 @@ function chooseCourse(
     })[0];
 }
 
+function practicePriorities(session: InterviewSession, feedback: Feedback) {
+  const skills = new Map(
+    sessionQuestions(session).map((question) => [String(question.id), question.skill]),
+  );
+  return feedback.reviews
+    .filter((review) => review.improvement && review.practice)
+    .slice(0, 3)
+    .map((review) => ({ review, skill: skills.get(review.answerRef.replace(/-followup$/, "")) }));
+}
+
+export function interviewCourseSkills(session: InterviewSession, feedback: Feedback) {
+  return [
+    ...new Set(
+      practicePriorities(session, feedback).flatMap(({ skill }) => (skill ? [skill] : [])),
+    ),
+  ];
+}
+
 export function buildReport(
   session: InterviewSession,
   feedback: Feedback,
@@ -129,13 +148,9 @@ export function buildReport(
   provider: string,
   model: string,
   now: string,
+  courseCoverage?: CourseCoverage,
 ): InterviewReport {
-  const priorities = feedback.reviews
-    .filter((review) => review.improvement && review.practice)
-    .slice(0, 3);
-  const skills = new Map(
-    sessionQuestions(session).map((question) => [String(question.id), question.skill]),
-  );
+  const priorities = practicePriorities(session, feedback);
   const eligibleCourses = courses.filter(isEligible);
   const selected = new Map<string, InterviewReport["courses"][number]>();
   const studyAssigned = new Map<string, number>();
@@ -143,8 +158,7 @@ export function buildReport(
   const weekly = Math.floor(session.weekly_hours * 60);
   const perTask = Math.floor(weekly / Math.max(1, priorities.length));
   const studyPerTask = Math.floor(perTask / 2);
-  const choices = priorities.map((review) => {
-    const skill = skills.get(review.answerRef.replace(/-followup$/, ""));
+  const choices = priorities.map(({ review, skill }) => {
     return {
       review,
       skill,
@@ -198,6 +212,7 @@ export function buildReport(
   return {
     feedback,
     courses: [...selected.values()],
+    ...(courseCoverage ? { courseCoverage } : {}),
     plan,
     provider,
     model,

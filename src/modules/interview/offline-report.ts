@@ -64,6 +64,13 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
     lines.push(item.practice, "");
   }
   lines.push(t("Resources for your gaps"));
+  if (report.courseCoverage === "limited")
+    lines.push(t("Only part of the reviewed course catalog was available for this report."));
+  if (report.courseCoverage === "unavailable")
+    lines.push(
+      t("The course catalog could not be checked. Your practice tasks are still available."),
+    );
+
   for (const course of report.courses)
     lines.push(
       course.title,
@@ -71,7 +78,10 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
       `${course.skill} · ${course.language ?? t("Language unknown")}`,
       "",
     );
-  if (!report.courses.length)
+  if (
+    !report.courses.length &&
+    (report.courseCoverage === "complete" || report.courseCoverage === undefined)
+  )
     lines.push(
       t(
         "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",

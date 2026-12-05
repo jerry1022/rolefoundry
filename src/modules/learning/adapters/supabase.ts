@@ -19,8 +19,14 @@ import type {
   LearningAdministration,
   LearningExecutionStore,
 } from "../ports";
-async function rpc(client: SupabaseClient, name: string, input: Record<string, unknown> = {}) {
-  const { data, error } = await client.rpc(name, input);
+async function rpc(
+  client: SupabaseClient,
+  name: string,
+  input: Record<string, unknown> = {},
+  signal?: AbortSignal,
+) {
+  const request = client.rpc(name, input);
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw safeDatabaseError(error);
   return data;
 }
@@ -38,7 +44,7 @@ export class SupabaseCourseCatalog implements CourseCatalog {
   async find(id: string) {
     return courseSchema.parse(await rpc(this.client, "learning_course_find", { p_id: id }));
   }
-  async list(query: Parameters<CourseCatalog["list"]>[0]) {
+  async list(query: Parameters<CourseCatalog["list"]>[0], signal?: AbortSignal) {
     const filter = JSON.stringify({
       skill: query.skill || null,
       difficulty: query.difficulty || null,
@@ -79,14 +85,19 @@ export class SupabaseCourseCatalog implements CourseCatalog {
       })
       .refine((value) => !query.q || value.searchRevision !== undefined)
       .parse(
-        await rpc(this.client, query.q ? "learning_courses_search" : "learning_courses_list", {
-          ...(query.q ? { p_q: query.q, p_search_revision: searchRevision } : {}),
-          p_skill: query.skill || null,
-          p_difficulty: query.difficulty || null,
-          p_after: after,
-          p_revision: revision,
-          p_dictionary: dictionary,
-        }),
+        await rpc(
+          this.client,
+          query.q ? "learning_courses_search" : "learning_courses_list",
+          {
+            ...(query.q ? { p_q: query.q, p_search_revision: searchRevision } : {}),
+            p_skill: query.skill || null,
+            p_difficulty: query.difficulty || null,
+            p_after: after,
+            p_revision: revision,
+            p_dictionary: dictionary,
+          },
+          signal,
+        ),
       );
     return coursePageSchema.parse({
       ...result,

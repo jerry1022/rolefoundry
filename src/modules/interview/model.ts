@@ -59,9 +59,12 @@ export const recommendationSchema = z.object({
     })
     .optional(),
 });
+export const courseCoverageSchema = z.enum(["complete", "limited", "unavailable"]);
+export type CourseCoverage = z.infer<typeof courseCoverageSchema>;
 export const reportSchema = z.object({
   feedback: feedbackSchema,
   courses: z.array(recommendationSchema).max(3),
+  courseCoverage: courseCoverageSchema.optional(),
   plan: z
     .array(
       z

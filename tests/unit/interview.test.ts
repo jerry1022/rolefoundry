@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { interviewSpec, reportRequest, buildReport } from "../../src/modules/interview/report";
+import { InterviewService } from "../../src/modules/interview/service";
+import type { InterviewRepository } from "../../src/modules/interview/ports";
 import { nextPracticeActions } from "../../src/modules/interview/next-actions";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import { reportSchema, sessionSchema } from "../../src/modules/interview/model";
@@ -210,6 +212,44 @@ describe("interview evidence and plan boundaries", () => {
     );
     expect(limited.courses[0]).toMatchObject({ minutes: null, fit: { durationBasis: "unknown" } });
     expect(limited.plan.map((item) => item.studyMinutes ?? 0)).toEqual([30, 0]);
+  });
+
+  it("settles valid feedback without retrying when optional scoped course lookup fails", async () => {
+    const id = session.id;
+    const taskId = "00000000-0000-4000-8000-000000000003";
+    const token = "00000000-0000-4000-8000-000000000004";
+    const owner = "00000000-0000-4000-8000-000000000005";
+    const claim = vi.fn().mockResolvedValue({ session, taskId, token });
+    const settle = vi.fn().mockResolvedValue(true);
+    const find = vi.fn().mockResolvedValue(session);
+    const store = { claim, settle, find } as unknown as InterviewRepository;
+    const analyze = vi.fn().mockResolvedValue({
+      feedback: { reviews: [review] },
+      provider: "lunaroute",
+      model: "fixture",
+      metadata: {},
+      code: null,
+    });
+    const list = vi.fn().mockRejectedValue(new Error("course catalog lookup failed"));
+    const service = new InterviewService(store, { enabled: () => true, analyze }, { list });
+    const signal = new AbortController().signal;
+
+    await expect(service.report(id, owner, signal)).resolves.toBe(session);
+    expect(list).toHaveBeenCalledExactlyOnceWith(["product"], signal);
+    expect(settle).toHaveBeenCalledExactlyOnceWith(
+      id,
+      owner,
+      token,
+      expect.objectContaining({
+        courseCoverage: "unavailable",
+        courses: [],
+        plan: expect.arrayContaining([
+          expect.objectContaining({ answerRef: "project", courseId: null }),
+        ]),
+      }),
+      {},
+      null,
+    );
   });
 
   it("keeps practice within each week's budget without inventing courses", () => {
