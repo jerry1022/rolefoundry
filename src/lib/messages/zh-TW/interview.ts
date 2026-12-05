@@ -80,6 +80,18 @@ export const interview = {
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "目前沒有符合的已發布 DeepLearning.AI 資源。請先進行上方的原創練習任務。",
   "Retake reflection": "重測反思",
+  "Review both reports separately when the same prompt has no reviewed answer in both attempts.":
+    "如果兩次練習沒有同一題的回饋，可以分別查看兩份報告。",
+  "Use the same checklist for both answers": "用同一份檢查清單看兩次答覆",
+  "Describe a concrete baseline and what changed.": "說明具體的比較基準，以及做了什麼改動。",
+  "Compare relevance and latency on the same queries.": "用同一組查詢比較相關性和延遲。",
+  "Compare pass rates on the same cases and explain which failure blocks release.":
+    "用同一組案例比較通過率，並解釋哪種失敗足以阻止上線。",
+  "Name the evidence that supports your conclusion.": "指出哪些證據支持你的結論。",
+  "Explain one tradeoff or failure and your next step.": "說明一個取捨或失敗案例，以及下一步。",
+  "First answer": "第一次答覆",
+  "Retake answer": "複測答覆",
+  "Read full answer": "查看完整答覆",
   "Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.":
     "比較兩次回答紀錄與建議。涵蓋範圍的差異不代表能力的量化進步。",
   "Previous answers: {before}. Current answers: {after}.":

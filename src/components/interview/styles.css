@@ -396,6 +396,29 @@
   margin-block: 0.35rem;
   line-height: 1.6;
 }
+.interview-retake-question {
+  margin-block: 0.75rem;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.75rem;
+}
+.interview-retake summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.interview-retake-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+.interview-retake-answers > article {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.interview-retake-transcript {
+  white-space: pre-wrap;
+}
 .interview-course a {
   font-weight: 650;
   line-height: 1.7;
