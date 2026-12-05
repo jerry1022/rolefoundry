@@ -31,7 +31,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [jobCursor, setJobCursor] = useState<string | null>(null),
     [jobId, setJobId] = useState(""),
     [removeConfirm, setRemoveConfirm] = useState(false),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [catalogNotice, setCatalogNotice] = useState("");
   const activeId = useRef<string | null>(null),
     currentOwner = useRef<string | null>(null),
     deleted = useRef(new Set<string>()),
@@ -183,29 +184,30 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     if (!catalogEnabled) return;
     let active = true;
-    const query = new URLSearchParams(location.search),
-      id = uuid.safeParse(query.get("job"));
-    Promise.all([
+    const requested = new URLSearchParams(location.search).getAll("job");
+    const id = uuid.safeParse(requested.length === 1 ? requested[0] : null);
+    void Promise.allSettled([
       catalog.list({ q: "", limit: 20 }),
       id.success ? catalog.find(id.data) : Promise.resolve(null),
-    ])
-      .then(([page, target]) => {
-        if (active) {
-          setJobs([
-            ...new Map(
-              [...(target ? [target] : []), ...page.data].map((item) => [item.id, item]),
-            ).values(),
-          ]);
-          setJobCursor(page.nextCursor);
-          setJobId(target?.id ?? page.data[0]?.id ?? "");
-        }
-      })
-      .catch(() => {
-        if (active)
-          setNotice(
-            msg("Published roles could not be loaded. Existing tracker records remain available."),
-          );
-      });
+    ]).then(([catalogResult, targetResult]) => {
+      if (!active) return;
+      const page = catalogResult.status === "fulfilled" ? catalogResult.value : null;
+      const found = targetResult.status === "fulfilled" ? targetResult.value : null;
+      const target = id.success && found?.id === id.data ? found : null;
+      const available = page?.data ?? [];
+      setJobs(target ? [target, ...available.filter((job) => job.id !== target.id)] : available);
+      setJobCursor(page?.nextCursor ?? null);
+      setJobId(target?.id ?? (requested.length ? "" : (available[0]?.id ?? "")));
+      setCatalogNotice(
+        requested.length && !target
+          ? msg(
+              "This linked role is unavailable. Choose another role or add an external application.",
+            )
+          : !page
+            ? msg("Published roles could not be loaded. Existing tracker records remain available.")
+            : "",
+      );
+    });
     return () => {
       active = false;
     };
@@ -380,6 +382,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 "This records preparation as Saved. A closed cycle stays closed until you explicitly create a new one.",
               )}
             </p>
+            {catalogNotice && (
+              <p className="notice" role="status">
+                {t(catalogNotice)}
+              </p>
+            )}
             <label>
               {t("Published role")}
               <select
@@ -388,7 +395,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 value={jobId}
                 onChange={(event) => setJobId(event.target.value)}
               >
-                {!jobs.length && <option value="">{t("No published roles available")}</option>}
+                {!jobId && (
+                  <option value="">
+                    {jobs.length ? t("Choose a published role") : t("No published roles available")}
+                  </option>
+                )}
                 {jobs.map((job) => (
                   <option key={job.id} value={job.id}>
                     {job.title} · {job.company}
