@@ -45,6 +45,8 @@ export async function applicationHttp(request: Request, action: string[]) {
       return send(await service.trackShortlist(actor, await body(), key()));
     if (!action.length && request.method === "POST")
       return send(await service.track(actor, await body(), key()), 201);
+    if (action.length === 2 && action[0] === "by-role" && request.method === "GET")
+      return send(await service.findByRole(actor, action[1]));
     if (action.length === 1) {
       if (request.method === "GET") return send(await service.find(actor, action[0]));
       if (request.method === "PATCH")

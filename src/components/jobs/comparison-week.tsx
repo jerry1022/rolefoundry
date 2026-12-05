@@ -17,11 +17,13 @@ export function WeeklyStudyPlan({
   topics,
   loading,
   interviewHref,
+  trackerHref,
   anchorId,
 }: {
   topics: ComparisonStudyTopic[];
   loading: boolean;
   interviewHref?: string;
+  trackerHref?: string;
   anchorId?: string;
 }) {
   const { t, locale } = useI18n();
@@ -220,6 +222,11 @@ export function WeeklyStudyPlan({
         {interviewHref && (
           <Link className="text-link" href={interviewHref} prefetch={false}>
             {t("Mock interview for this role")}
+          </Link>
+        )}
+        {trackerHref && (
+          <Link className="text-link" href={trackerHref} prefetch={false}>
+            {t("Open in application tracker")}
           </Link>
         )}
       </div>

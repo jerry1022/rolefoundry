@@ -48,6 +48,12 @@ export function createApplicationClient(fetcher: typeof fetch = fetch): Applicat
       applicationSchema.parse(
         (await request(path(id), { signal: AbortSignal.timeout(15000) })).data,
       ),
+    findByRole: async (jobId) =>
+      applicationSchema.nullable().parse(
+        (await request(`applications/by-role/${encodeURIComponent(jobId)}`, {
+          signal: AbortSignal.timeout(15000),
+        })).data,
+      ),
     events: async (id, cursor) =>
       eventPageSchema.parse(
         await request(`${path(id)}/events${query(cursor)}`, { signal: AbortSignal.timeout(15000) }),

@@ -59,6 +59,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     }),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
+    linkedRole = useRef<string | null>(null),
     appliedSearch = useRef<ApplicationSearch>({}),
     currentOwner = useRef<string | null>(null),
     deleted = useRef(new Set<string>()),
@@ -219,6 +220,13 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           } else throw problem;
         }
       }
+      if (!activeId.current && linkedRole.current) {
+        const job = linkedRole.current;
+        const value = await client.findByRole(job);
+        if (!live.current || generation !== epoch.current || activeId.current) return;
+        linkedRole.current = null;
+        if (value?.jobId === job) accept(value, true);
+      }
       const references = await client.resumeChoices();
       if (generation === epoch.current && live.current) setChoices(references);
     } catch (problem) {
@@ -232,7 +240,12 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     const query = new URLSearchParams(location.search);
     setExternalEntry(externalTrackerContext(location.search));
     const selection = uuid.safeParse(query.get("application"));
+    const job = uuid.safeParse(query.get("job"));
     const target = uuid.safeParse(query.get("followup"));
+    linkedRole.current =
+      !query.has("application") && query.getAll("job").length === 1 && job.success
+        ? job.data.toLowerCase()
+        : null;
     if (selection.success) {
       activeId.current = selection.data;
       if (

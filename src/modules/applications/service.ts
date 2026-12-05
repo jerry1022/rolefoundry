@@ -53,6 +53,10 @@ export class ApplicationService {
     await this.allow(actor);
     return this.repository.find(parse(uuid, id));
   }
+  async findByRole(actor: Actor, jobId: unknown) {
+    await this.allow(actor);
+    return this.repository.findByRole(parse(uuid, jobId));
+  }
   async events(actor: Actor, id: unknown, value?: unknown) {
     await this.allow(actor);
     return this.repository.events(

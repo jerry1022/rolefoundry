@@ -15,6 +15,7 @@ export interface ApplicationRepository {
   resumeChoices(cursor?: string): Promise<ResumeChoicePage>;
   list(cursor?: string, search?: ApplicationSearch): Promise<ApplicationPage>;
   find(id: string): Promise<Application>;
+  findByRole(jobId: string): Promise<Application | null>;
   events(id: string, cursor?: string): Promise<EventPage>;
   track(input: TrackInput, key: string): Promise<Application>;
   trackExternal(input: ExternalTrackInput, key: string): Promise<Application>;

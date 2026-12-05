@@ -63,6 +63,11 @@ export class SupabaseApplicationRepository implements ApplicationRepository {
   async find(id: string) {
     return applicationSchema.parse(await this.rpc("application_find", { p_id: id }));
   }
+  async findByRole(jobId: string) {
+    return applicationSchema.nullable().parse(
+      await this.rpc("application_find_by_role", { p_job: jobId }),
+    );
+  }
   async resumeChoices(cursor?: string) {
     let before: string | null = null;
     if (cursor) {

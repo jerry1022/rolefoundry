@@ -1801,7 +1801,13 @@ it("opens and focuses a tracked role’s study plan without carrying private app
   const fallbackRole = await createJob("study-fallback", studySource, [
     { text: "Explain how you communicate with teammates.", priority: "mandatory", skills: [] },
   ]);
-  const app = await track(role);
+  const app = await fresh(role);
+  const lookup = `applications/by-role/${role}`;
+  expect((await stack.request(lookup)).status).toBe(401);
+  const otherLookup = await stack.request(lookup, other);
+  expect(otherLookup.status).toBe(200);
+  expect((await otherLookup.json()).data).toBeNull();
+  expect((await (await stack.request(lookup, owner)).json()).data.id).toBe(app.id);
   const browser = await chromium.launch();
   try {
     const context = await browserContext(browser, owner);
@@ -1826,6 +1832,26 @@ it("opens and focuses a tracked role’s study plan without carrying private app
       /requirement=0/,
     );
     expect((await find(app.id)).note).toBe("");
+    await webExpect(
+      plan.getByRole("link", { name: "Open in application tracker" }),
+    ).toHaveAttribute("href", `/applications/?job=${role}`);
+    await plan.getByRole("link", { name: "Practice this requirement" }).click();
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    const returnToTracker = page.getByRole("link", { name: "Open in application tracker" });
+    await webExpect(returnToTracker).toHaveAttribute("href", `/applications/?job=${role}`);
+    await page.locator("#warmup-context").fill("Private exercise stays in this page");
+    const stayInPractice = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayInPractice, returnToTracker.click()]);
+    await webExpect(page.locator("#warmup-context")).toHaveValue(
+      "Private exercise stays in this page",
+    );
+    const leavePractice = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leavePractice, returnToTracker.click()]);
+    await webExpect(page).toHaveURL(new RegExp(`application=${app.id}`));
+    await webExpect(
+      page.getByRole("article", { name: "Selected application record" }),
+    ).toBeVisible();
+    expect((await find(app.id)).revision).toBe(app.revision);
     await page.goto(`${stack.origin}/roles/${fallbackRole}/#role-weekly-study`);
     const fallback = page.getByRole("region", { name: "This week’s study plan" });
     await webExpect(fallback).toBeFocused();

@@ -154,6 +154,11 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
             ? `/interviews/?job=${job.id}`
             : undefined
         }
+        trackerHref={
+          process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true"
+            ? `/applications/?job=${job.id}`
+            : undefined
+        }
       />
       {namedCourses.map(({ key, requirementIndex, course }) => {
         const practice = localizedCourseText(course, locale);

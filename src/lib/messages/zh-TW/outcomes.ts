@@ -95,6 +95,7 @@ export const outcomes = {
   "Replace your radar draft with this saved search?": "要用這組已儲存的搜尋取代目前的雷達草稿嗎？",
   "Replace the search fields in your radar draft?": "要替換雷達草稿中的搜尋欄位嗎？",
   "Back to tracked application": "返回這筆投遞紀錄",
+  "Open in application tracker": "在申請追蹤器開啟",
   "Prepare from a tracked external role": "從已追蹤的站外職缺開始準備",
   "Use the title and company to replace your current draft. Then paste the job description.":
     "帶入職稱和公司會取代目前的草稿。接著貼上職務說明。",

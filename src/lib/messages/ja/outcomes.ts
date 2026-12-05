@@ -101,6 +101,7 @@ export const outcomes = {
     "現在の設定の下書きをこの保存済み検索で置き換えますか？",
   "Replace the search fields in your radar draft?": "レーダーの下書きの検索条件を置き換えますか？",
   "Back to tracked application": "この応募記録に戻る",
+  "Open in application tracker": "応募トラッカーで開く",
   "Prepare from a tracked external role": "記録した外部求人から応募準備を始める",
   "Use the title and company to replace your current draft. Then paste the job description.":
     "職種名と会社名で現在の下書きを置き換えます。その後、仕事内容を貼り付けてください。",

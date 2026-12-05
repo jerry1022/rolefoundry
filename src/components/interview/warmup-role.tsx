@@ -13,6 +13,7 @@ import {
   isReviewedDeepLearningCourse,
 } from "@/modules/learning/role-resources";
 import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
+import { GuardedLink } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
 const courseCatalog = createCourseClient();
@@ -265,14 +266,25 @@ export function WarmupRoleContext({
             )}
           </p>
           <p>{t("RoleFoundry version: {version}", { version: value.job.version })}</p>
-          <a
-            className="text-link"
-            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${value.job.id}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("View published role details")}
-          </a>
+          <div className="button-row">
+            <a
+              className="text-link"
+              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${value.job.id}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("View published role details")}
+            </a>
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <GuardedLink
+                className="text-link"
+                href={`/applications/?job=${value.job.id}`}
+                prefetch={false}
+              >
+                {t("Open in application tracker")}
+              </GuardedLink>
+            )}
+          </div>
           <label htmlFor={selectId}>{t("Focus on one published requirement")}</label>
           <select
             id={selectId}
