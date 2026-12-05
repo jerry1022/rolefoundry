@@ -316,12 +316,16 @@ export function ProfileScreen({
             className="button secondary"
             disabled={busy}
             onClick={() => {
+              if (!discard()) return;
               setBusy(true);
               setError("");
               void read()
                 .then((success) => {
-                  setEditor(null);
-                  if (success) setPreferencesReset((value) => value + 1);
+                  if (success) {
+                    drafts.current.clear();
+                    setEditor(null);
+                    setPreferencesReset((value) => value + 1);
+                  }
                 })
                 .catch(reportError)
                 .finally(() => setBusy(false));

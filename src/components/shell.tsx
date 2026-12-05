@@ -177,11 +177,16 @@ function ShellContent({ children }: { children: ReactNode }) {
                   .includes(commandQuery.toLocaleLowerCase()),
               )
               .map((item) => (
-                <a key={item.href} href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${item.href}`}>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  onClick={() => setCommand(false)}
+                >
                   <item.icon size={18} aria-hidden="true" />
                   <span>{t(item.label)}</span>
                   <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
-                </a>
+                </Link>
               ))}
           </nav>
         </div>

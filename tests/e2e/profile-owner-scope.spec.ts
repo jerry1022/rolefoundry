@@ -285,12 +285,15 @@ test("same-owner background changes keep the draft's original revision until exp
   await expect(page.locator('.notice[role="alert"]')).toBeVisible();
   expect(state.revisions).toEqual([1]);
   expect(state.name).toBe("Changed elsewhere");
+  let discardSeen = false;
   page.once("dialog", async (dialog) => {
+    discardSeen = true;
     expect(dialog.message()).toBe("Discard unsaved changes in My skill profile?");
     await dialog.accept();
   });
   await page.getByRole("button", { name: "Reload profile", exact: true }).click();
   await expect(name(page)).toHaveValue("Changed elsewhere");
+  expect(discardSeen).toBe(true);
   await name(page).fill("Explicitly rebased edit");
   await page.getByRole("button", { name: "Save preferences", exact: true }).click();
   await expect.poll(() => state.revisions).toEqual([1, 2]);

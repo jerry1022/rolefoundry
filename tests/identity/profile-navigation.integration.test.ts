@@ -65,6 +65,72 @@ it.each(["preferences", "evidence"] as const)(
       await page.locator('.sidebar a[href="/jobs/"]').click();
       await webExpect(page).toHaveURL(/\/jobs\/?$/);
       expect(prompts).toHaveLength(2);
+      expect((await (await stack.request("profile", member)).json()).data.name).toBe("");
+      expect((await (await stack.request("evidence?limit=20", member)).json()).data).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+it.each(["preferences", "evidence"] as const)(
+  "clears only explicitly saved %s before genuine owner navigation",
+  async (kind) => {
+    const member = await stack.member(),
+      browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ reducedMotion: "reduce" });
+      await context.addCookies(
+        member.cookie.split("; ").map((p) => {
+          const at = p.indexOf("=");
+          return {
+            name: p.slice(0, at),
+            value: p.slice(at + 1),
+            url: stack.origin,
+            httpOnly: true,
+            sameSite: "Lax" as const,
+          };
+        }),
+      );
+      const page = await context.newPage(),
+        prompts: string[] = [];
+      page.on("dialog", async (d) => {
+        prompts.push(d.message());
+        await d.dismiss();
+      });
+      await page.goto(stack.origin + "/skills/");
+      const text = "Explicitly saved local navigation work";
+      if (kind === "evidence") {
+        await page.getByRole("button", { name: "Add claim or reference", exact: true }).click();
+        await page.getByRole("textbox", { name: "Evidence label", exact: true }).fill(text);
+        await page.getByRole("checkbox", { name: "Python", exact: true }).check();
+      } else await page.getByRole("textbox", { name: "Display name", exact: true }).fill(text);
+      const saving = page.waitForResponse(
+        (r) =>
+          r.request().method() === (kind === "preferences" ? "PATCH" : "POST") &&
+          new URL(r.url()).pathname.replace(/\/$/, "") ===
+            `/api/v1/${kind === "preferences" ? "profile" : "evidence"}` &&
+          r.status() !== 308,
+      );
+      await page
+        .getByRole("button", {
+          name: kind === "preferences" ? "Save preferences" : "Add evidence",
+          exact: true,
+        })
+        .click();
+      expect((await saving).status()).toBe(kind === "preferences" ? 200 : 201);
+      await webExpect(
+        page.getByRole("button", { name: "Save preferences", exact: true }),
+      ).toBeEnabled();
+      await page.locator('.sidebar a[href="/jobs/"]').click();
+      await webExpect(page).toHaveURL(/\/jobs\/?$/);
+      expect(prompts).toEqual([]);
+      if (kind === "preferences")
+        expect((await (await stack.request("profile", member)).json()).data.name).toBe(text);
+      else
+        expect((await (await stack.request("evidence?limit=20", member)).json()).data).toEqual([
+          expect.objectContaining({ label: text, source: "self-report" }),
+        ]);
     } finally {
       await browser.close();
     }

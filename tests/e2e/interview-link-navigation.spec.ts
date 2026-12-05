@@ -91,6 +91,10 @@ test("cancelling translated navigation keeps the answer, which can then autosave
     ["日本語 日本語", "最新の回答はまだ保存されていません。このページを離れますか？"],
   ]) {
     await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "lang",
+      language.startsWith("EN") ? "en" : language.startsWith("中文") ? "zh-TW" : "ja",
+    );
     await nav(page, "/jobs/").click();
     await expect(page).toHaveURL(/\/interviews\//);
     await expect(page.locator("#interview-answer")).toHaveValue(draft);
