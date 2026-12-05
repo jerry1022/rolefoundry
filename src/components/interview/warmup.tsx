@@ -5,7 +5,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { WarmupTrackedRole } from "./warmup-tracked-role";
-import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
+import { serializeWarmupDraft, workSamplePortfolioHref } from "@/modules/outcomes/portable-warmup";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { courseLessons } from "@/modules/learning/course-lessons";
@@ -419,6 +419,18 @@ function WarmupPractice() {
               rel="noopener noreferrer"
             >
               {t("Open private practice notes ↗")}
+            </Link>
+          )}
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && sample && (
+            <Link
+              className="button secondary"
+              href={workSamplePortfolioHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              prefetch={false}
+            >
+              {t("Prepare portfolio draft")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
             </Link>
           )}
           <button

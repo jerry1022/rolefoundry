@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const profileWorkspace = {
+  "Shorten the context to {limit} characters before saving.":
+    "保存する前に、背景説明を {limit} 文字以内に短くしてください。",
   "This warm-up draft could not be exported. Keep the text download or review your entries.":
     "このウォームアップの下書きを書き出せませんでした。テキストを保存するか、入力内容を確認してください。",
   "Download reusable draft (JSON)": "再利用できる下書きをダウンロード（JSON）",
