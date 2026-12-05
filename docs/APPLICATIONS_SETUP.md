@@ -18,6 +18,18 @@ Choose a published role and **Track selected role**. This creates or returns a p
 
 A selected record has a bookmarkable `?application=<UUID>` URL and survives reload. A newer revision preserves unsaved editor/task drafts; the owner must reload saved fields or explicitly review the draft against the new revision. A conflict never silently overwrites another tab. Closed cycles remain closed. Starting a new cycle is an explicit action and requires the job to be available again. Notes, selected resume and follow-ups are not silently copied to the new cycle.
 
+Unsaved record-editor fields (stage, note, reference and resume selection) require an explicit
+discard confirmation before selecting a different record, tracking another target, starting
+a new cycle or following a guarded workspace/resume link. Cancelling preserves the draft and
+sends no replacement request. A pending record selection disables editing so another keystroke
+cannot race the replacement. Successful saves and the explicit **Load latest saved fields**
+action clear protection; failed saves retain it. Native page unloads use the browser's own
+warning. Owner loss, owner changes and record removal clear the private editor immediately.
+The guard retains only record/owner identifiers and a dirty flag in memory; it adds no storage,
+API or automatic save. Browser-history SPA navigation is outside the guarded-link boundary.
+Separate follow-up, external-target and recruiter-message input drafts retain their existing
+local behavior.
+
 ## API
 
 Paths are under `/api/v1`. Every endpoint requires a verified active session. Mutations require the configured same origin. The server derives ownership; request bodies cannot choose a user or actor. Raw tables and internal helpers are not granted to members.

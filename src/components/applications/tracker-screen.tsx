@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { PageHeading } from "../ui/page-heading";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
@@ -39,11 +39,35 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     live = useRef(true),
     mutationBusy = useRef(false),
     keys = useRef(new Map<string, string>());
+  const edited = useRef<{ id: string; ownerId: string; dirty: boolean } | null>(null);
+  const reportDirty = useCallback((id: string, ownerId: string, dirty: boolean) => {
+    if (id === activeId.current && ownerId === currentOwner.current)
+      edited.current = { id, ownerId, dirty };
+  }, []);
+  const hasUnsaved = () =>
+    !!edited.current?.dirty &&
+    edited.current.id === activeId.current &&
+    edited.current.ownerId === currentOwner.current;
+  function confirmLeave() {
+    return (
+      !hasUnsaved() ||
+      window.confirm(t("Your application changes have not been saved. Leave this draft?"))
+    );
+  }
+  useNavigationCheck(confirmLeave);
+  useEffect(() => {
+    const leave = (event: BeforeUnloadEvent) => {
+      if (hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, []);
   const failed = useCallback((problem: unknown) => {
     if (!live.current) return;
     if (problem instanceof ApplicationError && [401, 403].includes(problem.status)) {
       epoch.current++;
       activeId.current = null;
+      edited.current = null;
       setRecord(null);
       setRecords([]);
       setChoices({ data: [], nextCursor: null });
@@ -70,6 +94,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       }
       setRecords((current) => mergeApplications(current, [value], deleted.current));
       if (select) {
+        if (activeId.current !== value.id) edited.current = null;
         activeId.current = value.id;
         const url = new URL(location.href);
         url.searchParams.set("application", value.id);
@@ -89,6 +114,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       if (!live.current || generation !== epoch.current) return;
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
         activeId.current = null;
+        edited.current = null;
         setRecord(null);
         setRecords([]);
         setChoices({ data: [], nextCursor: null });
@@ -119,6 +145,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           ) {
             deleted.current.add(id);
             activeId.current = null;
+            edited.current = null;
             setRecord(null);
             setRecords((current) => current.filter((item) => item.id !== id));
           } else throw problem;
@@ -175,8 +202,13 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       active = false;
     };
   }, [catalog, catalogEnabled]);
-  async function mutate(work: () => Promise<Application>, operation?: string) {
+  async function mutate(
+    work: () => Promise<Application>,
+    operation?: string,
+    replaceSelection = false,
+  ) {
     if (mutationBusy.current) return false;
+    if (replaceSelection && !confirmLeave()) return false;
     mutationBusy.current = true;
     const generation = ++epoch.current;
     setBusy(true);
@@ -201,7 +233,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     return keys.current.get(operation)!;
   }
   async function select(id: string) {
-    if (busy) return;
+    if (busy || mutationBusy.current) return;
+    if (id !== activeId.current && !confirmLeave()) return;
+    // This read disables editing while preserving focus-based owner revalidation.
+    setBusy(true);
     const generation = ++epoch.current;
     setError("");
     setRemoveConfirm(false);
@@ -210,6 +245,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       if (generation === epoch.current) accept(value, true);
     } catch (problem) {
       failed(problem);
+    } finally {
+      if (live.current) setBusy(false);
     }
   }
   async function moreRecords() {
@@ -280,6 +317,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       setRecords((current) => current.filter((item) => item.id !== record.id));
       setRecord(null);
       activeId.current = null;
+      edited.current = null;
       const url = new URL(location.href);
       url.searchParams.delete("application");
       history.replaceState(null, "", url);
@@ -359,7 +397,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
               disabled={busy || !jobId}
               onClick={() => {
                 const op = `track:${jobId}`;
-                void mutate(() => client.track({ jobId }, requestKey(op)), op);
+                void mutate(
+                  () => client.track({ jobId }, requestKey(op)),
+                  op,
+                  record?.jobId !== jobId,
+                );
               }}
             >
               {t("Track selected role")}
@@ -370,7 +412,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
             busy={busy}
             onCreate={(input) => {
               const op = `external:${JSON.stringify(input)}`;
-              return mutate(() => client.trackExternal(input, requestKey(op)), op);
+              return mutate(() => client.trackExternal(input, requestKey(op)), op, true);
             }}
           />
           {record && (
@@ -461,6 +503,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       void mutate(
                         () => client.newCycle(record.id, record.revision, requestKey(op)),
                         op,
+                        true,
                       );
                     }}
                   >
@@ -474,6 +517,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 busy={busy}
                 onMoreResumes={() => void moreResumes()}
                 onSave={(input) => mutate(() => client.edit(record.id, input))}
+                onDirtyChange={reportDirty}
               />
               <RecruiterMessageDraft record={record} busy={busy} />
               <FollowUps
