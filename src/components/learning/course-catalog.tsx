@@ -405,7 +405,7 @@ export function CourseCatalog({
                 {reviewed && (
                   <Link
                     className="button primary"
-                    href={publicCoursePracticeHref(course)}
+                    href={publicCoursePracticeHref(course, jobLocation)}
                     prefetch={false}
                   >
                     {t("Practice with this course")}

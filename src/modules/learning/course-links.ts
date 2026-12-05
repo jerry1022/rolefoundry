@@ -4,7 +4,7 @@ import type { CourseLessonId } from "./course-lessons";
 export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
 export const courseJobLocationKey = "jobLocation";
 
-function singlePostedLocation(value?: string | null) {
+export function courseJobLocation(value?: string | null) {
   const location = jobSearchLocation(value);
   return location &&
     !/[;|/；｜／]|\bor\b/i.test(location) &&
@@ -15,14 +15,14 @@ function singlePostedLocation(value?: string | null) {
 
 export function skillCoursesHref(skill: string, postedLocation?: string | null) {
   const params = new URLSearchParams({ skill });
-  const location = singlePostedLocation(postedLocation);
+  const location = courseJobLocation(postedLocation);
   if (location) params.set(courseJobLocationKey, location);
   return `/courses/?${params}`;
 }
 
 export function courseJobLocationFromSearch(search: string) {
   const values = new URLSearchParams(search).getAll(courseJobLocationKey);
-  return values.length === 1 ? singlePostedLocation(values[0]) : undefined;
+  return values.length === 1 ? courseJobLocation(values[0]) : undefined;
 }
 export function courseFiltersFromSearch(search: string): CourseQuery | null {
   const params = new URLSearchParams(search);
@@ -51,7 +51,12 @@ export function coursePracticeHref(
   return `${path}?${params}`;
 }
 
-export function publicCoursePracticeHref(course: Pick<LearningCourse, "id" | "versionId">) {
+export function publicCoursePracticeHref(
+  course: Pick<LearningCourse, "id" | "versionId">,
+  jobLocation?: string,
+) {
   const params = new URLSearchParams({ course: course.id, courseVersion: course.versionId });
+  const location = courseJobLocation(jobLocation);
+  if (location) params.set(courseJobLocationKey, location);
   return `/warmup/?${params}`;
 }

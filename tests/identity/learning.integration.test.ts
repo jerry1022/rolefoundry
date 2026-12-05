@@ -1901,6 +1901,7 @@ it("takes a signed-out learner from a course topic to roles requiring the skill 
 });
 
 it("opens a reviewed course exercise directly from the public course catalog", async () => {
+  const relevantRole = await job(["content"], false, undefined, "mandatory", "Tokyo");
   const reviewed = await course({
     sourceId: await source(false),
     title: `Public course exercise ${crypto.randomUUID()}`,
@@ -1925,12 +1926,16 @@ it("opens a reviewed course exercise directly from the public course catalog", a
     const link = card.getByRole("link", { name: /^Practice with this course/ });
     const path = `/warmup/?course=${reviewed.id}&courseVersion=${versionId}`;
     await webExpect(link).toHaveAttribute("href", path);
+    await page.getByLabel("Location for job links", { exact: true }).fill("Tokyo");
+    await webExpect(link).toHaveAttribute("href", `${path}&jobLocation=Tokyo`);
     await link.click();
-    await webExpect(page).toHaveURL(stack.origin + path);
+    await webExpect(page).toHaveURL(`${stack.origin}${path}&jobLocation=Tokyo`);
     const exercise = page.locator(".warmup-course-exercise");
     await webExpect(exercise).toContainText("Compare retrieval results for two queries.");
     await webExpect(exercise).toContainText("Record a relevant passage and one retrieval failure.");
-    await webExpect(exercise.getByRole("link")).toHaveAttribute("href", reviewed.draft.url);
+    await webExpect(
+      exercise.getByRole("link", { name: new RegExp(reviewed.draft.title) }),
+    ).toHaveAttribute("href", reviewed.draft.url);
     await webExpect(exercise).toContainText("Hands-on practice · 20 min");
     await webExpect(
       page.getByRole("heading", { name: "Record your course exercise" }),
@@ -1939,6 +1944,19 @@ it("opens a reviewed course exercise directly from the public course catalog", a
 
     const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
     await evidence.fill("The query with the product name returned a relevant passage.");
+    const roles = exercise.getByRole("link", { name: /^Find roles requiring Content design/ });
+    await webExpect(roles).toHaveAttribute("href", "/jobs/?requiredSkill=content&location=Tokyo");
+    await webExpect(roles).toHaveAttribute("rel", "noopener noreferrer");
+    const openRoles = page.waitForEvent("popup");
+    await roles.click();
+    const jobSearch = await openRoles;
+    await webExpect(
+      jobSearch.locator(`.catalog-job-card a[href="/roles/${relevantRole}/"]`),
+    ).toBeVisible();
+    await webExpect(evidence).toHaveValue(
+      "The query with the product name returned a relevant passage.",
+    );
+    await jobSearch.close();
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download this practice", exact: true }).click();
     const exported = await readFile(await (await download).path(), "utf8");
@@ -1954,6 +1972,7 @@ it("opens a reviewed course exercise directly from the public course catalog", a
     page.on("dialog", (dialog) => void dialog.accept());
     for (const invalid of [
       `${path}&course=${reviewed.id}`,
+      `${path}&jobLocation=Tokyo&jobLocation=Taipei`,
       `/warmup/?course=${reviewed.id}&courseVersion=${crypto.randomUUID()}`,
     ]) {
       await page.goto(stack.origin + invalid);

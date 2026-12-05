@@ -3,6 +3,7 @@ import { useI18n } from "@/lib/i18n";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
@@ -74,10 +75,14 @@ export function WarmupResources({ requirement }: { requirement: Requirement }) {
 export function WarmupCourseExercise({
   course,
   lesson,
+  requirement,
+  jobLocation,
   standalone = false,
 }: {
   course: LearningCourse;
   lesson?: CourseLessonId;
+  requirement?: Requirement;
+  jobLocation?: string;
   standalone?: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -89,6 +94,13 @@ export function WarmupCourseExercise({
       }
     : localizedCourseText(course, locale);
   const Heading = standalone ? "h2" : "h3";
+  const searchSkills = course.skills.filter((skill) =>
+    lesson ? courseLessons[lesson].skill === skill : requirement?.skills.includes(skill),
+  );
+  const labels = labelsForLocale(locale, {
+    en: requirement?.skillLabels,
+    zhTw: requirement?.skillLabelsZhTw,
+  });
   return (
     <section
       className="warmup-resources warmup-course-exercise"
@@ -122,6 +134,21 @@ export function WarmupCourseExercise({
         {t("Describe what you tested, what you observed and one limitation in your answer below.")}
       </p>
       <CourseDiscussionLink courseUrl={course.url} />
+      <ul aria-label={t("Job searches for this practice")}>
+        {(searchSkills.length ? searchSkills : course.skills).map((skill) => (
+          <li key={skill}>
+            <a
+              className="text-link"
+              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${requiredSkillJobsHref(skill, jobLocation)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Find roles requiring {skill}", { skill: skillLabel(skill, labels) })}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
