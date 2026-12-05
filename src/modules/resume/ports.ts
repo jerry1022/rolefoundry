@@ -117,7 +117,7 @@ export interface ResumeClient extends Pick<
   | "remove"
 > {
   upload(id: string, token: string, file: File): Promise<ResumeDocument>;
-  portfolio(id: string, evidenceId: string): Promise<ResumePortfolio>;
+  portfolio(id: string, evidenceId: string, includeProjectLink?: boolean): Promise<ResumePortfolio>;
   /** Requests an order proposal, optionally with AI wording suggestions. */
   revise(
     id: string,

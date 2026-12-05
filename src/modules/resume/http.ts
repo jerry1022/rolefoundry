@@ -3,7 +3,7 @@ import { z } from "zod";
 import { resumeContext } from "./server";
 import { ApplicationError } from "../platform/errors";
 import { errorResponse, privateHeaders, requireSameOrigin, readJsonBody } from "../platform/http";
-import { resumeDocxMedia, resumeLimits } from "./model";
+import { resumeDocxMedia, resumeLimits, resumePortfolioSchema } from "./model";
 import { renderResumeDocx } from "./adapters/docx";
 async function readBytes(request: Request, signal: AbortSignal) {
   const length = request.headers.get("content-length");
@@ -52,13 +52,18 @@ export async function resumeHttp(
       Response.json({ data }, { status, headers: privateHeaders(requestId) });
   try {
     const query = new URL(request.url).searchParams;
+    const portfolioRequest =
+      request.method === "GET" &&
+      resource === "documents" &&
+      action.length === 3 &&
+      action[1] === "portfolio";
     if (
       [...query.keys()].some(
         (key) =>
-          key !== "cursor" ||
-          resource !== "documents" ||
-          action.length ||
-          query.getAll(key).length !== 1,
+          query.getAll(key).length !== 1 ||
+          (portfolioRequest
+            ? key !== "includeProjectLink" || query.get(key) !== "true"
+            : key !== "cursor" || resource !== "documents" || action.length),
       )
     )
       throw new ApplicationError("RF_INVALID_INPUT", 400, "The query is invalid.");
@@ -78,7 +83,7 @@ export async function resumeHttp(
         return send(await service.paste(actor, await body(), key()), 202);
       if (action.length === 1 && request.method === "GET")
         return send(await service.find(actor, action[0]));
-      if (action.length === 3 && action[1] === "portfolio" && request.method === "GET") {
+      if (portfolioRequest) {
         await service.find(actor, action[0]);
         const [reference] = await portfolioEvidence(action[2]);
         if (reference?.source !== "portfolio-reference")
@@ -87,7 +92,14 @@ export async function resumeHttp(
             404,
             "The portfolio reference is unavailable.",
           );
-        return send({ label: reference.label, context: reference.context });
+        const url = resumePortfolioSchema.shape.url.safeParse(reference.url);
+        return send({
+          label: reference.label,
+          context: reference.context,
+          ...(query.get("includeProjectLink") === "true" && url.success && url.data
+            ? { url: url.data }
+            : {}),
+        });
       }
       if (action.length === 1 && request.method === "DELETE")
         return send(await service.remove(actor, action[0], await body()));

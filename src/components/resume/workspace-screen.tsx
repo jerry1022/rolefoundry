@@ -605,7 +605,12 @@ export function ResumeWorkspaceScreen({
               dictionary={dictionary}
               onConfirm={confirm}
               incoming={incoming}
-              loadPortfolio={portfolio ? () => client.portfolio(active.id, portfolio) : undefined}
+              loadPortfolio={
+                portfolio
+                  ? (includeProjectLink) =>
+                      client.portfolio(active.id, portfolio, includeProjectLink)
+                  : undefined
+              }
             />
           )}
           {active.currentVersion && (
