@@ -6,7 +6,6 @@ test("desktop navigation keeps common tasks visible and expands the current sect
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/jobs/");
   const sidebar = page.getByRole("navigation", { name: "Main navigation" });
-  const search = sidebar.getByRole("button", { name: "Job search tools" });
   const skills = sidebar.getByRole("button", { name: "Skills & learning" });
   const portfolio = sidebar.getByRole("button", { name: "Resume & portfolio" });
   const tools = sidebar.getByRole("button", { name: "Site & tools" });
@@ -17,16 +16,13 @@ test("desktop navigation keeps common tasks visible and expands the current sect
   );
   await expect(sidebar.getByRole("link", { name: "Applications", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Mock interview", exact: true })).toBeVisible();
-  await expect(search).toHaveAttribute("aria-expanded", "false");
   await expect(skills).toHaveAttribute("aria-expanded", "false");
   await expect(tools).toHaveAttribute("aria-expanded", "false");
-
-  await search.focus();
-  await page.keyboard.press("Enter");
-  await expect(search).toHaveAttribute("aria-expanded", "true");
   await expect(sidebar.getByRole("link", { name: "Personal job radar" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Application preparation" })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Interview warm-up" })).toHaveCount(0);
+
   await portfolio.click();
-  await expect(search).toHaveAttribute("aria-expanded", "false");
   await expect(sidebar.getByRole("link", { name: "Personal job radar" })).toHaveCount(0);
   await sidebar.getByRole("link", { name: "Resume studio" }).click();
   await expect(portfolio).toHaveAttribute("aria-expanded", "true");
@@ -35,6 +31,19 @@ test("desktop navigation keeps common tasks visible and expands the current sect
     "page",
   );
   await expect(page).toHaveURL(/\/resume\/$/);
+
+  await sidebar.getByRole("link", { name: "Applications", exact: true }).click();
+  await expect(sidebar.getByRole("link", { name: "Application preparation" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Interview warm-up" })).toHaveCount(0);
+  await sidebar.getByRole("link", { name: "Mock interview", exact: true }).click();
+  const warmup = sidebar.getByRole("link", { name: "Interview warm-up" });
+  await expect(warmup).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Application preparation" })).toHaveCount(0);
+  await warmup.click();
+  await expect(warmup).toHaveAttribute("aria-current", "page");
+  await expect(
+    sidebar.getByRole("link", { name: "Mock interview", exact: true }),
+  ).not.toHaveAttribute("aria-current", "page");
 
   await page.keyboard.press("Control+k");
   const palette = page.getByRole("dialog", { name: "Quick navigation" });

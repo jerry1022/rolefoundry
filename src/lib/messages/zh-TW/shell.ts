@@ -2,7 +2,6 @@ import type { Messages } from "./types";
 
 /** Navigation, top bar, sidebar and footer. */
 export const shell = {
-  "Job search tools": "求職工具",
   "Skills & learning": "技能與學習",
   "Resume & portfolio": "履歷與作品集",
   "Site & tools": "網站與工具",

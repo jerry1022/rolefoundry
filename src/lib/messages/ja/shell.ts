@@ -1,7 +1,6 @@
 import type { Messages } from "../zh-TW/types";
 
 export const shell = {
-  "Job search tools": "求職ツール",
   "Skills & learning": "スキルと学習",
   "Resume & portfolio": "履歴書とポートフォリオ",
   "Site & tools": "サイトとツール",

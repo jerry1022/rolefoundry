@@ -148,7 +148,8 @@
   font-family: inherit;
   cursor: pointer;
 }
-:root .app-shell.ai-shell .sidebar .sidebar-group-trigger.current-group {
+:root .app-shell.ai-shell .sidebar .sidebar-group-trigger.current-group,
+:root .app-shell.ai-shell .sidebar .nav-item.current-branch {
   color: var(--shell-accent);
 }
 :root .app-shell.ai-shell .sidebar-group-trigger[aria-expanded="true"] .sidebar-group-chevron {

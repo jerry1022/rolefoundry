@@ -33,22 +33,33 @@ import { PointerGlow } from "./ui/pointer-glow";
 
 const primaryNavigation = [
   { href: "/workspace/", label: msg("Career command center"), icon: CircuitBoard },
-  { href: "/jobs/", label: msg("Discover roles"), icon: Compass },
-  { href: "/applications/", label: msg("Applications"), icon: BriefcaseBusiness },
-  { href: "/interviews/", label: msg("Mock interview"), icon: Sparkles },
-];
-const navigationGroups = [
   {
-    id: "search",
-    label: msg("Job search tools"),
-    icon: Target,
+    href: "/jobs/",
+    label: msg("Discover roles"),
+    icon: Compass,
+    links: [{ href: "/radar/", label: msg("Personal job radar"), icon: Target }],
+  },
+  {
+    href: "/applications/",
+    label: msg("Applications"),
+    icon: BriefcaseBusiness,
     links: [
-      { href: "/radar/", label: msg("Personal job radar"), icon: Target },
       { href: "/prepare/", label: msg("Application preparation"), icon: FileText },
       { href: "/outcomes/", label: msg("Application outcomes"), icon: BriefcaseBusiness },
-      { href: "/feedback/", label: msg("Interview feedback loop"), icon: Sparkles },
     ],
   },
+  {
+    href: "/interviews/",
+    label: msg("Mock interview"),
+    icon: Sparkles,
+    links: [
+      { href: "/warmup/", label: msg("Interview warm-up"), icon: Sparkles },
+      { href: "/feedback/", label: msg("Interview feedback loop"), icon: Sparkles },
+      { href: "/review/", label: msg("Review a practice answer"), icon: FileText },
+    ],
+  },
+];
+const navigationGroups = [
   {
     id: "skills",
     label: msg("Skills & learning"),
@@ -89,7 +100,7 @@ const siteGroup = {
 };
 const navigation = [
   homeLink,
-  ...primaryNavigation,
+  ...primaryNavigation.flatMap((item) => [item, ...(item.links ?? [])]),
   ...navigationGroups.flatMap((group) => group.links),
   accountLink,
   ...siteGroup.links,
@@ -175,14 +186,9 @@ function ShellContent({ children }: { children: ReactNode }) {
   );
   const expandedGroup = groupChoice?.path === path ? groupChoice.id : activeGroup?.id;
   const current = t(
-    navigation.find((item) => active(item.href))?.label ||
-      (/^\/warmup\/?$/.test(path)
-        ? msg("Interview warm-up")
-        : /^\/review\/?$/.test(path)
-          ? msg("Review a practice answer")
-          : msg("System architecture")),
+    navigation.find((item) => active(item.href))?.label || msg("System architecture"),
   );
-  function sidebarLink(item: NavigationLink) {
+  function sidebarLink(item: NavigationLink, activeChild = false) {
     const selected = active(item.href);
     return (
       <Link
@@ -190,7 +196,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         key={item.href}
         href={item.href}
         onClick={() => setMenu(false)}
-        className={`nav-item ${selected ? "active" : ""}`}
+        className={`nav-item ${selected ? "active" : activeChild ? "current-branch" : ""}`}
         aria-current={selected ? "page" : undefined}
       >
         <item.icon size={18} aria-hidden="true" />
@@ -220,7 +226,7 @@ function ShellContent({ children }: { children: ReactNode }) {
           />
         </button>
         <div className="sidebar-group-links" id={panelId} hidden={!expanded}>
-          {group.links.map(sidebarLink)}
+          {group.links.map((item) => sidebarLink(item))}
         </div>
       </div>
     );
@@ -304,7 +310,22 @@ function ShellContent({ children }: { children: ReactNode }) {
           </kbd>
         </button>
         <nav className="sidebar-navigation" aria-label={t("Main navigation")}>
-          <div className="sidebar-primary">{primaryNavigation.map(sidebarLink)}</div>
+          <div className="sidebar-primary">
+            {primaryNavigation.map((item) => {
+              const activeChild = item.links?.some((link) => active(link.href));
+              const showLinks = !expandedGroup && (activeChild || active(item.href));
+              return (
+                <div key={item.href}>
+                  {sidebarLink(item, activeChild)}
+                  {showLinks && item.links && (
+                    <div className="sidebar-group-links">
+                      {item.links.map((link) => sidebarLink(link))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           {navigationGroups.map(sidebarGroup)}
           <div className="sidebar-bottom">
             {sidebarLink(accountLink)}
