@@ -9,6 +9,9 @@ import {
 
 const claimSchema = z.object({ id: z.uuid(), token: z.uuid(), posting: employerPostingSchema });
 type Observation = "listed" | "not-listed" | "unavailable";
+// Ashby returns the full board, including job descriptions, for a single posting check.
+const ashbyBoardBytes = 24 * 1024 * 1024;
+const directPostingBytes = 1024 * 1024;
 
 function apiUrl({ provider, board, postingId }: EmployerPosting) {
   switch (provider) {
@@ -67,7 +70,7 @@ export async function probeEmployerPosting(
     }
     const data = await jsonWithin(
       response,
-      posting.provider === "ashby" ? 8 * 1024 * 1024 : 1024 * 1024,
+      posting.provider === "ashby" ? ashbyBoardBytes : directPostingBytes,
     );
     if (posting.provider !== "ashby") {
       return String(directPosting.parse(data).id) === posting.postingId ? "listed" : "unavailable";

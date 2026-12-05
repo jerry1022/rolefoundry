@@ -44,6 +44,8 @@ location before saving the link. RoleFoundry shows the employer check separately
 the syndicated source and keeps the original application link. A missing employer posting
 raises a warning without closing the job. A linked source only qualifies for the recent
 filter when both the source check and the employer's listed observation are recent.
+Ashby checks read the official public board with a 24 MiB response limit. A response
+over that limit produces an unavailable result.
 Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.
 
 A job retains its company/title/version, requirements with mandatory/preferred priority, canonical skills, explicit conditions and source freshness. Missing location, workplace, level, salary, experience or authorization remain null/unknown. Salary stores positive bounds, currency and hour/month/year separately; undisclosed is null. This catalog does not imply market completeness, employer eligibility or hiring probability.

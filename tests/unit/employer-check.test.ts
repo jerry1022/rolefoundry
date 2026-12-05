@@ -70,4 +70,35 @@ describe("employer posting checks", () => {
     await expect(probeEmployerPosting(posting, signal, fetcher)).resolves.toBe("not-listed");
     await expect(probeEmployerPosting(posting, signal, fetcher)).resolves.toBe("unavailable");
   });
+
+  it("checks large Ashby boards and cancels boards that exceed the byte limit", async () => {
+    const posting = { provider: "ashby", board: "example", postingId: uuid } as const;
+    const largeBoard = Response.json({
+      jobs: [
+        {
+          jobUrl: `https://jobs.ashbyhq.com/example/${uuid}`,
+          isListed: true,
+          descriptionHtml: "x".repeat(18 * 1024 * 1024),
+        },
+      ],
+    });
+    const cancel = vi.fn();
+    const block = new Uint8Array(1024 * 1024);
+    const oversizedBoard = new Response(
+      new ReadableStream({
+        pull(controller) {
+          controller.enqueue(block);
+        },
+        cancel,
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(largeBoard)
+      .mockResolvedValueOnce(oversizedBoard);
+    await expect(probeEmployerPosting(posting, signal, fetcher)).resolves.toBe("listed");
+    await expect(probeEmployerPosting(posting, signal, fetcher)).resolves.toBe("unavailable");
+    expect(cancel).toHaveBeenCalledOnce();
+  });
 });
