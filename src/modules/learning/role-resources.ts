@@ -77,6 +77,21 @@ const requirementCourseTopics = [
     path: "/courses/agent-memory-building-memory-aware-agents",
   },
   {
+    key: "agent-evaluation",
+    pattern:
+      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?)\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
+    query: "Evaluating AI Agents",
+    path: "/courses/evaluating-ai-agents",
+    lessonSkill: "evaluation",
+  },
+  {
+    key: "production-ml-monitoring",
+    pattern:
+      /\b(?:(?:data|concept|model|feature|prediction) drift|(?:ml|machine learning) (?:models? )?monitoring|monitor(?:s|ed|ing)? (?:deployed |production )?(?:ml|machine learning) models?)\b|(?:資料|数据|概念|模型)(?:漂移|偏移)|(?:データ|概念|モデル)ドリフト/i,
+    query: "Machine Learning in Production",
+    path: "/courses/machine-learning-in-production",
+  },
+  {
     key: "advanced-retrieval",
     pattern:
       /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|semantic search|hybrid search|dense retrieval|vector search)\b/i,
