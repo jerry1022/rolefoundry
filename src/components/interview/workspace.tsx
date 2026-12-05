@@ -22,6 +22,7 @@ import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-sc
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
 import { applicationStudyId } from "@/modules/applications/record-state";
+import { careerDailyHref, dailyMinutesFromSearch } from "@/modules/outcomes/daily-time";
 import {
   interviewPracticeTaskId,
   interviewReflectionId,
@@ -68,7 +69,10 @@ export function InterviewWorkspace() {
   const changeSetup = (changes: Partial<typeof setup>) =>
     setSetup((current) => ({ ...current, ...changes }));
   const [index, setIndex] = useState(0);
-  const [practiceTarget, setPracticeTarget] = useState<string | null>(null);
+  const [practiceTarget, setPracticeTarget] = useState<{
+    id: string;
+    returnToDailyHref?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -177,10 +181,15 @@ export function InterviewWorkspace() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [connected, refresh, failed]);
-  const open = (value: InterviewSession, focus?: QuestionId, reportTarget?: string) => {
+  const open = (
+    value: InterviewSession,
+    focus?: QuestionId,
+    reportTarget?: string,
+    returnToDailyHref?: string,
+  ) => {
     if (!isCurrent()) return;
     setSession(value);
-    setPracticeTarget(reportTarget ?? null);
+    setPracticeTarget(reportTarget ? { id: reportTarget, returnToDailyHref } : null);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
     const startQuestion = focus ?? value.feedback_question_id;
@@ -197,9 +206,9 @@ export function InterviewWorkspace() {
   useEffect(() => {
     if (deepLinkOpened.current || !sessions.length) return;
     const search = new URLSearchParams(window.location.search);
-    const id = search.get("session");
+    const ids = search.getAll("session");
     const focus = questionIds.find((question) => question === search.get("focus"));
-    const value = sessions.find((item) => item.id === id);
+    const value = ids.length === 1 ? sessions.find((item) => item.id === ids[0]) : undefined;
     deepLinkOpened.current = true;
     if (value) {
       const taskIndex = value.report?.plan.findIndex(
@@ -211,12 +220,21 @@ export function InterviewWorkspace() {
           : taskIndex !== undefined && taskIndex >= 0
             ? interviewPracticeTaskId(taskIndex)
             : undefined;
-      open(value, focus, target);
+      const returnMinutes =
+        value.state === "completed" && taskIndex !== undefined && taskIndex >= 0
+          ? dailyMinutesFromSearch(search, "returnDailyMinutes")
+          : undefined;
+      open(
+        value,
+        focus,
+        target,
+        returnMinutes === undefined ? undefined : careerDailyHref(returnMinutes),
+      );
     }
   }, [sessions]);
   useEffect(() => {
     if (!practiceTarget) return;
-    const task = document.getElementById(practiceTarget);
+    const task = document.getElementById(practiceTarget.id);
     task?.focus({ preventScroll: true });
     task?.scrollIntoView({ block: "start" });
   }, [practiceTarget]);
@@ -1071,6 +1089,11 @@ export function InterviewWorkspace() {
                   <InterviewPracticeTask
                     key={`${session.id}:${i}:${session.revision}`}
                     id={interviewPracticeTaskId(i)}
+                    returnToDailyHref={
+                      practiceTarget?.id === interviewPracticeTaskId(i)
+                        ? practiceTarget.returnToDailyHref
+                        : undefined
+                    }
                     item={item}
                     course={course}
                     portfolioHref={

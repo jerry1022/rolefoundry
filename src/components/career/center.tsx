@@ -19,6 +19,13 @@ import { dueInterviewActions } from "@/modules/interview/next-actions";
 import { interviewPracticeHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { skillLabels, type Skill } from "@/modules/skills/catalog";
+import {
+  dailyActionsId,
+  dailyMinutesFromSearch,
+  dailyTimeOptions,
+  parseDailyMinutes,
+  type DailyMinutes,
+} from "@/modules/outcomes/daily-time";
 import { InterviewGrowth } from "../interview/growth";
 import type { LearningPlan } from "@/modules/learning/model";
 import { NotificationSettings } from "../notifications/settings";
@@ -86,7 +93,17 @@ export function CareerCenter() {
   const [notification, setNotification] = useState("");
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const [daily, setDaily] = useState<DailySnapshot | null>(null),
-    [dailyMinutes, setDailyMinutes] = useState(30);
+    [dailyMinutes, setDailyMinutes] = useState<DailyMinutes>(30);
+  const dailySection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const sync = () => {
+      setDailyMinutes(dailyMinutesFromSearch(new URLSearchParams(location.search)) ?? 30);
+      if (location.hash === `#${dailyActionsId}`) dailySection.current?.focus();
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
   const generation = useRef(0),
     hadPrivateActivity = useRef(false);
   const [guest, setGuest] = useState(false);
@@ -335,7 +352,7 @@ export function CareerCenter() {
         detail: item?.practice ?? fmt.date(session.created_at),
         href:
           kind === "practice"
-            ? interviewPracticeHref(session.id, action.index)
+            ? interviewPracticeHref(session.id, action.index, dailyMinutes)
             : `/interviews/?session=${session.id}`,
         minutes: item?.minutes ?? (kind === "report" ? 5 : 20),
         priority: 40,
@@ -485,7 +502,13 @@ export function CareerCenter() {
           </article>
         ))}
       </section>
-      <section id="daily-actions" className="panel" aria-labelledby="daily-actions-heading">
+      <section
+        id={dailyActionsId}
+        ref={dailySection}
+        tabIndex={-1}
+        className="panel"
+        aria-labelledby="daily-actions-heading"
+      >
         <h2 id="daily-actions-heading">{t("Today's three actions")}</h2>
         <p>
           {t(
@@ -498,9 +521,16 @@ export function CareerCenter() {
             className="text-input"
             aria-label={t("Available time today")}
             value={dailyMinutes}
-            onChange={(event) => setDailyMinutes(Number(event.target.value))}
+            onChange={(event) => {
+              const minutes = parseDailyMinutes(event.target.value);
+              if (minutes === undefined) return;
+              const url = new URL(location.href);
+              url.searchParams.set("dailyMinutes", String(minutes));
+              history.replaceState(null, "", url);
+              setDailyMinutes(minutes);
+            }}
           >
-            {[15, 30, 60].map((minutes) => (
+            {dailyTimeOptions.map((minutes) => (
               <option value={minutes} key={minutes}>
                 {t("{minutes} minutes", { minutes })}
               </option>

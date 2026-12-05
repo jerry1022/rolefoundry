@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DailyMinutes } from "../outcomes/daily-time";
 import { portfolioUrlSchema } from "../profile/model";
 import { skillIdSchema } from "../skills/model";
 import type { InterviewSession } from "./model";
@@ -33,8 +34,15 @@ export function interviewPracticeTaskId(taskIndex: number) {
   return `interview-practice-${taskIndex}`;
 }
 
-export function interviewPracticeHref(sessionId: string, taskIndex: number) {
-  return `/interviews/?${new URLSearchParams({ session: sessionId })}#${interviewPracticeTaskId(taskIndex)}`;
+export function interviewPracticeHref(
+  sessionId: string,
+  taskIndex: number,
+  returnDailyMinutes?: DailyMinutes,
+) {
+  const params = new URLSearchParams({ session: sessionId });
+  if (returnDailyMinutes !== undefined)
+    params.set("returnDailyMinutes", String(returnDailyMinutes));
+  return `/interviews/?${params}#${interviewPracticeTaskId(taskIndex)}`;
 }
 
 export function interviewReflectionHref(sessionId: string) {
