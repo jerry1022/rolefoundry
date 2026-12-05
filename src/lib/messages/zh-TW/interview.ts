@@ -152,4 +152,23 @@ export const interview = {
     "下載已儲存的回饋、引用片段、練習計畫與課程連結，原始內容保留原語言。分享前請檢查個人資訊；已下載的副本無法撤回。",
   "This saved report could not be downloaded. Reload and try again.":
     "無法下載這份已儲存報告，請重新載入後再試。",
+  "Study and hands-on practice both count toward your weekly budget.":
+    "課程學習與實作練習都計入每週時數。",
+  "Supports your {skill} practice": "用於補強 {skill}",
+  "Full course duration unknown": "完整課程時長未公布",
+  "Full course: {minutes} minutes": "完整課程：{minutes} 分鐘",
+  "Estimated full course: {minutes} minutes": "完整課程預估：{minutes} 分鐘",
+  "Study {study} min \u00b7 Practice {practice} min": "學習 {study} 分鐘 · 實作 {practice} 分鐘",
+  "The saved interview practice reference is unavailable.": "目前無法載入已儲存的面試練習成果。",
+  "Review this private practice reference before adding it to your profile.":
+    "加入技能檔案前，請先確認這筆私人練習成果。",
+  "Back to interview report": "返回面試報告",
+  "Interview practice work sample": "面試練習作品",
+  "Practice resource: {course}": "練習參考課程：{course}",
+  "Draft a portfolio reference": "建立作品連結草稿",
+  "Retake starting with this skill": "從這項技能開始重練",
+  "Only part of the reviewed course catalog was available for this report.":
+    "這份報告只能參考部分已審閱的課程。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "暫時無法查詢課程目錄，你仍可使用練習任務。",
 };

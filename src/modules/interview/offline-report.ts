@@ -41,15 +41,36 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
   lines.push(
     "",
     t("Your next two weeks"),
-    t("Practice time includes resource exploration, not a promise to complete an entire course."),
+    report.plan.some((item) => item.studyMinutes)
+      ? t("Study and hands-on practice both count toward your weekly budget.")
+      : t(
+          "Practice time includes resource exploration, not a promise to complete an entire course.",
+        ),
   );
-  for (const item of report.plan)
+  for (const item of report.plan) {
     lines.push(
       `${t("Week {number}", { number: item.week })} · ${t("{minutes} minutes", { minutes: item.minutes })}`,
-      item.practice,
-      "",
     );
+    const course = report.courses.find((course) => course.id === item.courseId);
+    if (item.studyMinutes && course) {
+      lines.push(
+        t("Study {study} min · Practice {practice} min", {
+          study: item.studyMinutes,
+          practice: item.minutes - item.studyMinutes,
+        }),
+        `${course.title} · ${course.url}`,
+      );
+    }
+    lines.push(item.practice, "");
+  }
   lines.push(t("Resources for your gaps"));
+  if (report.courseCoverage === "limited")
+    lines.push(t("Only part of the reviewed course catalog was available for this report."));
+  if (report.courseCoverage === "unavailable")
+    lines.push(
+      t("The course catalog could not be checked. Your practice tasks are still available."),
+    );
+
   for (const course of report.courses)
     lines.push(
       course.title,
@@ -57,7 +78,10 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
       `${course.skill} · ${course.language ?? t("Language unknown")}`,
       "",
     );
-  if (!report.courses.length)
+  if (
+    !report.courses.length &&
+    (report.courseCoverage === "complete" || report.courseCoverage === undefined)
+  )
     lines.push(
       t(
         "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",

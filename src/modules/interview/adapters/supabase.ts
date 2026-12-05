@@ -2,7 +2,6 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeDatabaseError } from "../../platform/database-errors";
-import { ApplicationError } from "../../platform/errors";
 import { databaseError } from "../../identity/core";
 import { sessionSchema } from "../model";
 import type { InterviewRepository, InterviewCourses, InterviewAnalyzer } from "../ports";
@@ -88,22 +87,43 @@ export class SupabaseInterviewRepository implements InterviewRepository {
 }
 export class PublishedInterviewCourses implements InterviewCourses {
   constructor(private readonly client: SupabaseClient) {}
-  async list() {
+  async list(skills: readonly string[], signal: AbortSignal): ReturnType<InterviewCourses["list"]> {
     const catalog = new SupabaseCourseCatalog(this.client);
-    const records: Awaited<ReturnType<typeof catalog.list>>["data"] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await catalog.list(cursor ? { cursor } : {});
-      records.push(...page.data);
-      cursor = page.nextCursor ?? undefined;
-      if (records.length > 200)
-        throw new ApplicationError(
-          "RF_LEARNING_LIMIT",
-          409,
-          "Too many course resources. Narrow the published catalog before generating a report.",
-        );
-    } while (cursor);
-    return records;
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(4_000)]);
+    const uniqueSkills = [...new Set(skills)];
+    const results = await Promise.allSettled(
+      uniqueSkills.map(async (skill) => {
+        const courses: Awaited<ReturnType<SupabaseCourseCatalog["list"]>>["data"] = [];
+        let cursor: string | undefined;
+        for (let index = 0; index < 5; index++) {
+          deadline.throwIfAborted();
+          const page = await catalog.list({ skill, ...(cursor ? { cursor } : {}) }, deadline);
+          courses.push(...page.data);
+          if (!page.nextCursor) return { courses, complete: true };
+          cursor = page.nextCursor;
+        }
+        return { courses, complete: false };
+      }),
+    );
+    signal.throwIfAborted();
+
+    const responses = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    );
+    const courses = new Map<string, (typeof responses)[number]["courses"][number]>();
+    for (const response of responses) {
+      for (const candidate of response.courses) {
+        const previous = courses.get(candidate.id);
+        if (!previous || candidate.version > previous.version) courses.set(candidate.id, candidate);
+      }
+    }
+    const coverage =
+      responses.length === results.length && responses.every((answer) => answer.complete)
+        ? "complete"
+        : responses.length === 0
+          ? "unavailable"
+          : "limited";
+    return { courses: [...courses.values()], coverage };
   }
 }
 export class GatewayInterviewAnalyzer implements InterviewAnalyzer {

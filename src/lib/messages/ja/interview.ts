@@ -158,4 +158,24 @@ export const interview = {
     "保存済みのフィードバック、引用、練習計画、コースへのリンクをダウンロードします。本文の言語は変わりません。共有前に個人情報を確認してください。ダウンロードしたコピーは取り消せません。",
   "This saved report could not be downloaded. Reload and try again.":
     "保存済みレポートをダウンロードできませんでした。再読み込みしてお試しください。",
+  "Study and hands-on practice both count toward your weekly budget.":
+    "学習と実践の両方を毎週の時間枠に含めます。",
+  "Supports your {skill} practice": "{skill} の練習を補強",
+  "Full course duration unknown": "コース全体の所要時間は不明",
+  "Full course: {minutes} minutes": "全コース：{minutes}分",
+  "Estimated full course: {minutes} minutes": "全コースの目安：{minutes}分",
+  "Study {study} min \u00b7 Practice {practice} min": "学習 {study} 分 · 実践 {practice} 分",
+  "The saved interview practice reference is unavailable.":
+    "保存済みの面接練習の参照を読み込めません。",
+  "Review this private practice reference before adding it to your profile.":
+    "プロフィールに追加する前に、この非公開の練習記録を確認してください。",
+  "Back to interview report": "面接レポートに戻る",
+  "Interview practice work sample": "面接練習の成果物",
+  "Practice resource: {course}": "練習の参考コース：{course}",
+  "Draft a portfolio reference": "ポートフォリオ参照の下書き",
+  "Retake starting with this skill": "このスキルから再練習",
+  "Only part of the reviewed course catalog was available for this report.":
+    "このレポートでは、確認済みのコースの一部を参照しました。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
 };

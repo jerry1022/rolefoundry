@@ -16,11 +16,14 @@ import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
+import { practicePortfolioHref } from "@/modules/interview/practice-portfolio";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
   interviewRoleContextLimit,
   sessionSchema,
+  questionIds,
+  type QuestionId,
   type InterviewSession,
   type InterviewLocale,
 } from "@/modules/interview/model";
@@ -162,18 +165,17 @@ export function InterviewWorkspace() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [connected, refresh, failed]);
-  const open = (value: InterviewSession) => {
+  const open = (value: InterviewSession, focus?: QuestionId) => {
     if (!isCurrent()) return;
     setSession(value);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
+    const startQuestion = focus ?? value.feedback_question_id;
     setIndex(
-      value.feedback_question_id
-        ? Math.max(
-            0,
-            sessionQuestions(value).findIndex((q) => q.id === value.feedback_question_id),
-          )
-        : 0,
+      Math.max(
+        0,
+        sessionQuestions(value).findIndex((question) => question.id === startQuestion),
+      ),
     );
     setDeleteConfirm(false);
     setSaveBlocked(false);
@@ -181,10 +183,12 @@ export function InterviewWorkspace() {
   };
   useEffect(() => {
     if (deepLinkOpened.current || !sessions.length) return;
-    const id = new URLSearchParams(window.location.search).get("session");
+    const search = new URLSearchParams(window.location.search);
+    const id = search.get("session");
+    const focus = questionIds.find((question) => question === search.get("focus"));
     const value = sessions.find((item) => item.id === id);
     deepLinkOpened.current = true;
-    if (value) open(value);
+    if (value) open(value, focus);
   }, [sessions]);
   const flush = useCallback(async () => {
     if (!isCurrent()) return;
@@ -260,6 +264,7 @@ export function InterviewWorkspace() {
   const start = async (
     retake?: InterviewSession,
     retakeMode: "same" | "alternate" = "alternate",
+    focus?: QuestionId,
   ) => {
     const body = {
       locale: retake?.locale ?? language,
@@ -277,7 +282,13 @@ export function InterviewWorkspace() {
     );
     if (!isCurrent()) return;
     if (!retake) savedSetup.current = setup;
-    open(created);
+    open(created, focus);
+    if (focus) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("session", created.id);
+      url.searchParams.set("focus", focus);
+      window.history.replaceState(null, "", url);
+    }
     if (requestScope) retakeKeys.current.delete(requestScope);
     setCreateKey(crypto.randomUUID());
     await refresh();
@@ -971,25 +982,55 @@ export function InterviewWorkspace() {
               </ul>
               <h3>{t("Your next two weeks")}</h3>
               <p>
-                {t(
-                  "Practice time includes resource exploration, not a promise to complete an entire course.",
-                )}
+                {report.plan.some((item) => item.studyMinutes)
+                  ? t("Study and hands-on practice both count toward your weekly budget.")
+                  : t(
+                      "Practice time includes resource exploration, not a promise to complete an entire course.",
+                    )}
               </p>
               <p className="muted">
                 {t(
                   "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.",
                 )}
               </p>
-              {report.plan.map((item, i) => (
-                <InterviewPracticeTask
-                  key={`${session.id}:${i}:${session.revision}`}
-                  item={item}
-                  progress={session.practice[String(i)]}
-                  busy={busy}
-                  onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
-                />
-              ))}
+              {report.plan.map((item, i) => {
+                const course = report.courses.find((entry) => entry.id === item.courseId);
+                const progress = session.practice[String(i)];
+                const focus = questionIds.find(
+                  (id) => id === item.answerRef.replace(/-followup$/, ""),
+                );
+                return (
+                  <InterviewPracticeTask
+                    key={`${session.id}:${i}:${session.revision}`}
+                    item={item}
+                    course={course}
+                    portfolioHref={
+                      course && progress?.evidenceUrl
+                        ? practicePortfolioHref(session.id, i)
+                        : undefined
+                    }
+                    onRetake={
+                      focus ? () => void work(() => start(session, "alternate", focus)) : undefined
+                    }
+                    progress={progress}
+                    busy={busy}
+                    onSave={(url, reviewed) => void work(() => savePractice(i, url, reviewed))}
+                  />
+                );
+              })}
               <h3>{t("Resources for your gaps")}</h3>
+              {report.courseCoverage === "limited" && (
+                <p className="muted">
+                  {t("Only part of the reviewed course catalog was available for this report.")}
+                </p>
+              )}
+              {report.courseCoverage === "unavailable" && (
+                <p className="muted">
+                  {t(
+                    "The course catalog could not be checked. Your practice tasks are still available.",
+                  )}
+                </p>
+              )}
               {report.courses.length ? (
                 report.courses.map((course) => (
                   <article className="interview-course" key={course.id}>
@@ -997,8 +1038,22 @@ export function InterviewWorkspace() {
                       {course.title}
                     </a>
                     <p>
-                      {course.skill} · {course.language ?? t("Language unknown")}
+                      {t("Supports your {skill} practice", { skill: course.skill })} ·{" "}
+                      {course.language ?? t("Language unknown")}
+                      {course.fit && <> · {t(course.fit.difficulty)}</>}
                     </p>
+                    {course.fit && (
+                      <p className="muted">
+                        {course.minutes === null
+                          ? t("Full course duration unknown")
+                          : t(
+                              course.fit.durationBasis === "official"
+                                ? msg("Full course: {minutes} minutes")
+                                : msg("Estimated full course: {minutes} minutes"),
+                              { minutes: course.minutes },
+                            )}
+                      </p>
+                    )}
                     <small>
                       {t(
                         "Course availability, teaching language and pricing are controlled by the provider.",
@@ -1006,7 +1061,8 @@ export function InterviewWorkspace() {
                     </small>
                   </article>
                 ))
-              ) : (
+              ) : report.courseCoverage !== "complete" &&
+                report.courseCoverage !== undefined ? null : (
                 <p>
                   {t(
                     "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",
