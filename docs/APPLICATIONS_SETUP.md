@@ -27,8 +27,9 @@ action clear protection; failed saves retain it. Native page unloads use the bro
 warning. Owner loss, owner changes and record removal clear the private editor immediately.
 The guard retains only record/owner identifiers and a dirty flag in memory; it adds no storage,
 API or automatic save. Browser-history SPA navigation is outside the guarded-link boundary.
-Separate follow-up, external-target and recruiter-message input drafts retain their existing
-local behavior.
+New and edited follow-up drafts participate in the same confirmation. Switching or cancelling
+a follow-up editor checks its draft independently of the new task form. Saving one form does
+not discard the other. External-target and recruiter-message input drafts remain local.
 
 ## API
 
