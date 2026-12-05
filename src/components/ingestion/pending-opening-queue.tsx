@@ -30,10 +30,13 @@ export function PendingOpeningQueue({
   const [page, setPage] = useState<PendingOpeningsPage | null>(null);
   const [applied, setApplied] = useState<PendingOpeningsQuery>({ location: "" });
   const [review, setReview] = useState<ImportReview | null>(null);
+  const [nextPosition, setNextPosition] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const reviewRegion = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
+  const searchEpoch = useRef(0);
+  const currentSearch = searchEpoch.current;
 
   useEffect(() => {
     if (review) reviewRegion.current?.focus();
@@ -57,6 +60,26 @@ export function PendingOpeningQueue({
     }
   }
 
+  async function openReview(id: string) {
+    setReview(await client.review(id));
+    setNextPosition(null);
+  }
+
+  async function openNext() {
+    if (!page || nextPosition === null) return;
+    const next = page.data[nextPosition];
+    if (next) {
+      await openReview(next.id);
+      return;
+    }
+    if (!page.nextCursor) return;
+    const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
+    const seen = new Set(page.data.map((item) => item.id));
+    const remaining = loaded.data.filter((item) => !seen.has(item.id));
+    setPage({ ...loaded, data: [...page.data, ...remaining] });
+    if (remaining[0]) await openReview(remaining[0].id);
+  }
+
   return (
     <section className="panel section-block" aria-label={t("Pending new openings")}>
       <h3>{t("Pending new openings")}</h3>
@@ -64,6 +87,8 @@ export function PendingOpeningQueue({
         onSubmit={(event) => {
           event.preventDefault();
           void perform(async () => {
+            searchEpoch.current++;
+            setNextPosition(null);
             const query: PendingOpeningsQuery = {
               source: source || undefined,
               location: location.trim(),
@@ -137,7 +162,7 @@ export function PendingOpeningQueue({
               <button
                 className="button secondary"
                 disabled={busy}
-                onClick={() => void perform(async () => setReview(await client.review(item.id)))}
+                onClick={() => void perform(() => openReview(item.id))}
               >
                 {t("Review opening")}
               </button>
@@ -165,12 +190,22 @@ export function PendingOpeningQueue({
             key={review.id}
             initial={review}
             client={client}
+            onNext={
+              nextPosition !== null && (page?.data[nextPosition] || page?.nextCursor)
+                ? () => void perform(openNext)
+                : undefined
+            }
+            nextBusy={busy}
             onChanged={async () => {
-              setPage((current) =>
-                current
-                  ? { ...current, data: current.data.filter((item) => item.id !== review.id) }
-                  : current,
-              );
+              if (searchEpoch.current === currentSearch) {
+                const position = page?.data.findIndex((item) => item.id === review.id) ?? -1;
+                setNextPosition(position >= 0 ? position : null);
+                setPage((current) =>
+                  current
+                    ? { ...current, data: current.data.filter((item) => item.id !== review.id) }
+                    : current,
+                );
+              }
               await onChanged();
             }}
             onDenied={onDenied}
