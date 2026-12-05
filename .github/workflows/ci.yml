@@ -47,6 +47,24 @@ jobs:
           pactl load-module module-null-sink sink_name=rolefoundry_test
           pactl set-default-sink rolefoundry_test
           pactl info
+      - name: Diagnose native audio before ALSA routing
+        run: node scripts/probe-browser-audio.mjs
+      - name: Route ALSA clients to the virtual PulseAudio sink
+        run: |
+          # PulseAudio's ALSA plugin routes clients away from nonexistent sound cards.
+          # This is an ephemeral CI runner configuration, never a user-machine edit.
+          sudo apt-get install -y libasound2-plugins
+          cat > "$HOME/.asoundrc" <<'ALSA'
+          pcm.!default {
+              type pulse
+          }
+          ctl.!default {
+              type pulse
+          }
+          ALSA
+          pactl list short sinks
+      - name: Diagnose native audio after ALSA routing
+        run: node scripts/probe-browser-audio.mjs
       - name: Verify built app across Chromium, Firefox and WebKit
         run: E2E_USE_BUILD=true npm run test:e2e
       - run: NEXT_PUBLIC_BASE_PATH=/rolefoundry npm run build:pages
