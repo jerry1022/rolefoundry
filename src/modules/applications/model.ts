@@ -122,6 +122,21 @@ export const followUpRecordSchema = z.object({
   completed: z.boolean(),
   createdAt: timestamp,
 });
+const studyBudgetSchema = z.union([z.literal(30), z.literal(60), z.literal(90)]);
+const studyExerciseKeySchema = z
+  .string()
+  .regex(/^[0-9a-f-]{36}:[0-9]{1,3}:(?:[0-9a-f-]{36}|practice):[a-z0-9-]{1,40}$/);
+const applicationStudySchema = z.object({
+  budgetMinutes: studyBudgetSchema,
+  completedExercises: z.array(studyExerciseKeySchema).max(50),
+});
+export type ApplicationStudy = z.infer<typeof applicationStudySchema>;
+export const applicationStudyUpdateSchema = z.union([
+  z.object({ budgetMinutes: studyBudgetSchema }).strict(),
+  z.object({ exerciseKey: studyExerciseKeySchema, completed: z.boolean() }).strict(),
+]);
+export type ApplicationStudyUpdate = z.infer<typeof applicationStudyUpdateSchema>;
+
 const applicationInterviewLinksSchema = z.object({
   inProgressId: uuid.nullable(),
   reportId: uuid.nullable(),
@@ -146,6 +161,7 @@ export const applicationSchema = z
     confirmationReference: z.string().nullable(),
     workSampleUrl: externalUrlSchema.nullable().default(null),
     interviewLinks: applicationInterviewLinksSchema.optional(),
+    studyProgress: applicationStudySchema.optional(),
     resume: resumeReferenceSchema.nullable(),
     followUps: z.array(followUpRecordSchema).max(50),
     createdAt: timestamp,

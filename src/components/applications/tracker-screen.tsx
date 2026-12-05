@@ -776,6 +776,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   jobId={record.jobId}
                   workSampleUrl={record.workSampleUrl}
                   interviewLinks={record.interviewLinks}
+                  progress={{
+                    value: record.studyProgress,
+                    busy,
+                    update: (input) => void mutate(() => client.updateStudy(record.id, input)),
+                  }}
                 />
               )}
               <ApplicationEditor

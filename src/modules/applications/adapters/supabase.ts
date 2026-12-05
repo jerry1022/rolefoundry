@@ -97,6 +97,11 @@ export class SupabaseApplicationRepository implements ApplicationRepository {
   async edit(id: string, input: Parameters<ApplicationRepository["edit"]>[1]) {
     return applicationSchema.parse(await this.rpc("application_edit", { p_id: id, p_data: input }));
   }
+  async updateStudy(id: string, input: Parameters<ApplicationRepository["updateStudy"]>[1]) {
+    return applicationSchema.parse(
+      await this.rpc("application_study_update", { p_id: id, p_data: input }),
+    );
+  }
   async newCycle(id: string, expectedRevision: number, key: string) {
     return applicationSchema.parse(
       await this.rpc("application_new_cycle", {

@@ -3,6 +3,7 @@ import type {
   Application,
   ApplicationPage,
   ApplicationSearch,
+  ApplicationStudyUpdate,
   EventPage,
   TrackInput,
   ExternalTrackInput,
@@ -20,6 +21,7 @@ export interface ApplicationRepository {
   track(input: TrackInput, key: string): Promise<Application>;
   trackExternal(input: ExternalTrackInput, key: string): Promise<Application>;
   edit(id: string, input: EditInput): Promise<Application>;
+  updateStudy(id: string, input: ApplicationStudyUpdate): Promise<Application>;
   newCycle(id: string, expectedRevision: number, key: string): Promise<Application>;
   addFollowUp(id: string, input: FollowUpInput, key: string): Promise<Application>;
   editFollowUp(id: string, followUpId: string, input: FollowUpEdit): Promise<Application>;

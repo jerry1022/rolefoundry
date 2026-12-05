@@ -19,14 +19,22 @@ import {
   studyCoursePreviewLimit,
 } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
-import { WeeklyStudyPlan } from "./comparison-week";
+import { WeeklyStudyPlan, type TrackedStudyProgress } from "./comparison-week";
 
 const catalog = createCourseClient();
 type Resources = {
   bySkill: Awaited<ReturnType<typeof loadRoleCourses>>;
   byRequirement: Awaited<ReturnType<typeof loadRequirementCourses>>;
 };
-export function RoleLearning({ job, planOnly = false }: { job: PublishedJob; planOnly?: boolean }) {
+export function RoleLearning({
+  job,
+  planOnly = false,
+  progress,
+}: {
+  job: PublishedJob;
+  planOnly?: boolean;
+  progress?: TrackedStudyProgress;
+}) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [linked, setLinked] = useState(false);
@@ -136,7 +144,12 @@ export function RoleLearning({ job, planOnly = false }: { job: PublishedJob; pla
   if (planOnly) {
     return (
       <>
-        <WeeklyStudyPlan topics={studyTopics} loading={!results} onToggle={setOpen} />
+        <WeeklyStudyPlan
+          topics={studyTopics}
+          loading={!results}
+          onToggle={setOpen}
+          progress={progress}
+        />
         {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
         {!!results?.bySkill.some((result) => result.failed) && (
           <button className="button secondary" type="button" onClick={() => setResults(null)}>

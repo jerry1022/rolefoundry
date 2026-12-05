@@ -61,6 +61,7 @@ export function createApplicationClient(fetcher: typeof fetch = fetch): Applicat
     track: (input, key) => send("applications", "POST", input, key),
     trackExternal: (input, key) => send("applications/external", "POST", input, key),
     edit: (id, input) => send(path(id), "PATCH", input),
+    updateStudy: (id, input) => send(`${path(id)}/study`, "PATCH", input),
     newCycle: (id, expectedRevision, key) =>
       send(`${path(id)}/new-cycle`, "POST", { expectedRevision }, key),
     addFollowUp: (id, input, key) => send(`${path(id)}/follow-ups`, "POST", input, key),

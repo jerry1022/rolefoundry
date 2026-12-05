@@ -1859,7 +1859,39 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     });
     const inlinePlan = trackedStudy.locator("details.comparison-week");
     await inlinePlan.locator("summary").click();
-    await inlinePlan.getByLabel("Time you have this week").selectOption("30");
+    const studyBudget = inlinePlan.getByLabel("Time you have this week");
+    const completed = inlinePlan.getByRole("checkbox", { name: /^Exercise complete/ });
+    await studyBudget.selectOption("30");
+    await webExpect(studyBudget).toHaveValue("30");
+    await completed.click();
+    await webExpect(completed).toBeChecked();
+    const checkpoint = (await find(app.id)).studyProgress!;
+    expect(checkpoint.budgetMinutes).toBe(30);
+    expect(checkpoint.completedExercises).toHaveLength(1);
+    expect(
+      (await stack.request(`applications/${app.id}/study`, other, "PATCH", { budgetMinutes: 90 }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await stack.request(`applications/${app.id}/study`, owner, "PATCH", {
+          exerciseKey: "invalid",
+          completed: true,
+        })
+      ).status,
+    ).toBe(400);
+    const repeated = await stack.request(`applications/${app.id}/study`, owner, "PATCH", {
+      exerciseKey: checkpoint.completedExercises[0],
+      completed: true,
+    });
+    expect((await repeated.json()).data.studyProgress).toEqual(checkpoint);
+    const exported = await stack.sql.query("select public.account_export_snapshot($1) as payload", [
+      owner.id,
+    ]);
+    expect(exported.rows[0].payload.data.applicationStudyProgress).toContainEqual({
+      applicationId: app.id,
+      ...checkpoint,
+    });
     await webExpect(
       inlinePlan.getByRole("link", { name: "Practice this requirement" }),
     ).toHaveAttribute("href", /requirement=0/);
@@ -1871,6 +1903,11 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     const note = page.getByLabel("Application note", { exact: true });
     await note.fill("Private draft that stays in the tracker");
     await inlinePlan.locator("summary").click();
+    await webExpect(studyBudget).toHaveValue("30");
+    await webExpect(completed).toBeChecked();
+    await studyBudget.selectOption("90");
+    await webExpect(studyBudget).toHaveValue("90");
+    await webExpect(note).toHaveValue("Private draft that stays in the tracker");
     const stayInline = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
     await Promise.all([
       stayInline,
@@ -1888,7 +1925,8 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(page).toHaveURL(`${stack.origin}/roles/${role}/#role-weekly-study`);
     const plan = page.locator("#role-weekly-study");
     await webExpect(plan.locator("summary")).toBeFocused();
-    await webExpect(plan.getByLabel("Time you have this week")).toBeVisible();
+    await webExpect(plan.getByLabel("Time you have this week")).toHaveValue("60");
+    await webExpect(plan.getByRole("checkbox", { name: /^Exercise complete/ })).toHaveCount(0);
     await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
       "href",
       /requirement=0/,
@@ -1914,6 +1952,15 @@ it("opens and focuses a tracked role’s study plan without carrying private app
       page.getByRole("article", { name: "Selected application record" }),
     ).toBeVisible();
     expect((await find(app.id)).revision).toBe(app.revision);
+    await inlinePlan.locator("summary").click();
+    await webExpect(studyBudget).toHaveValue("90");
+    await webExpect(completed).toBeChecked();
+    await completed.click();
+    await webExpect(completed).not.toBeChecked();
+    expect((await find(app.id)).studyProgress).toEqual({
+      budgetMinutes: 90,
+      completedExercises: [],
+    });
     const sample = "https://work.example.test/python-file-handling";
     await page.getByLabel("Private work sample link (optional)", { exact: true }).fill(sample);
     await page.getByRole("button", { name: "Save application record", exact: true }).click();

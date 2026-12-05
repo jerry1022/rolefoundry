@@ -33,3 +33,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.comparison-week .comparison-week-completion {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
