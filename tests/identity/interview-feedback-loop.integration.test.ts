@@ -298,6 +298,84 @@ it("deletes source notes and every linked practice/report, including retakes, wi
   ).toBe(404);
 });
 
+it("opens an older report with an over-budget study chapter in the owner’s report and history", async () => {
+  const started = await stack.request(
+    "interviews",
+    owner,
+    "POST",
+    { locale: "en", level: "mid", weeklyHours: 1 },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(started.status).toBe(201);
+  const { id } = sessionSchema.parse((await started.json()).data);
+  const courseId = crypto.randomUUID();
+  const practice = "Compare the citations on the same questions.";
+  const evidenceUrl = "https://portfolio.test.invalid/rag-legacy-study";
+  const report = {
+    feedback: {
+      reviews: [
+        {
+          answerRef: "retrieval",
+          quote: "I compare cited passages.",
+          strength: null,
+          improvement: "Use a fixed set of questions.",
+          practice,
+        },
+      ],
+    },
+    provider: "authored-local-fixture",
+    model: "no-external-call",
+    templateVersion: "interview-report-v1",
+    generatedAt: new Date().toISOString(),
+    courses: [
+      {
+        id: courseId,
+        versionId: crypto.randomUUID(),
+        title: "Authored retrieval course fixture",
+        url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag/",
+        skill: "rag",
+        language: "English",
+        minutes: 60,
+      },
+    ],
+    plan: [
+      {
+        week: 1,
+        answerRef: "retrieval",
+        practice,
+        minutes: 20,
+        courseId,
+        studyMinutes: 15,
+        lesson: "advanced-rag-pipeline",
+      },
+    ],
+  };
+  const progress = {
+    "0": { evidenceUrl, reviews: 0, reviewedAt: null, nextDue: null },
+  };
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2,answers=$3,practice=$4 where id=$1",
+    [id, report, { retrieval: "I compare cited passages." }, progress],
+  );
+  const read = await stack.request(`interviews/${id}`, owner);
+  expect(read.status).toBe(200);
+  const restored = sessionSchema.parse((await read.json()).data);
+  expect(restored.report?.feedback).toEqual(report.feedback);
+  expect(restored.report?.plan[0]).toEqual({
+    week: 1,
+    answerRef: "retrieval",
+    practice,
+    minutes: 20,
+    courseId,
+    studyMinutes: 10,
+  });
+  expect(restored.practice).toEqual(progress);
+  const history = await stack.request("interviews", owner);
+  expect(history.status).toBe(200);
+  expect((await history.json()).data).toContainEqual(restored);
+  expect((await stack.request(`interviews/${id}`, other)).status).toBe(404);
+});
+
 it("carries lesson practice into a private portfolio draft and repeats its original question", async () => {
   const courseId = crypto.randomUUID();
   const gradedCourseId = crypto.randomUUID();

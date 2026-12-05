@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeDatabaseError } from "../../platform/database-errors";
 import { databaseError } from "../../identity/core";
-import { sessionSchema } from "../model";
+import { reportSchema, sessionSchema } from "../model";
 import type { InterviewRepository, InterviewCourses, InterviewAnalyzer } from "../ports";
 import type { GatewayRuntime } from "../../gateway/adapters/runtime";
 import { interviewSpec, reportRequest } from "../report";
@@ -78,7 +78,7 @@ export class SupabaseInterviewRepository implements InterviewRepository {
         p_id: id,
         p_owner: owner,
         p_token: token,
-        p_report: report,
+        p_report: report ? reportSchema.parse(report) : null,
         p_metadata: metadata,
         p_code: code,
       }),
