@@ -189,6 +189,11 @@ export const interview = {
   "Review this private practice reference before adding it to your profile.":
     "プロフィールに追加する前に、この非公開の練習記録を確認してください。",
   "Back to interview practice task": "面接の練習課題に戻る",
+  "Back to retake reflection": "再練習の振り返りに戻る",
+  "Draft a portfolio reference from this practice": "この練習からポートフォリオの下書きを作成",
+  "Add a work sample to the original practice task": "元の練習課題に成果物のリンクを追加",
+  "In the context field, describe what you tried, what changed, and which result you can show an interviewer.":
+    "背景欄に、何を試し、何が変わり、面接官にどの結果を示せるかを記入してください。",
   "Interview practice work sample": "面接練習の成果物",
   "Practice resource: {course}": "練習の参考コース：{course}",
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",

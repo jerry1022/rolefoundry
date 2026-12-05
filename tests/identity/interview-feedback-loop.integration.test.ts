@@ -504,6 +504,38 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     expect(await reflection.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
       true,
     );
+    const draftFromRetake = reflection.getByRole("link", {
+      name: "Draft a portfolio reference from this practice",
+    });
+    await webExpect(draftFromRetake).toBeVisible();
+    await draftFromRetake.click({ timeout: 5000 });
+    await webExpect(page).toHaveURL(/\/skills\/\?.*practiceRetake=/);
+    await webExpect(page.getByLabel("Portfolio URL")).toHaveValue(evidenceUrl);
+    await webExpect(page.getByLabel("Context", { exact: true })).toHaveValue(
+      "Practice resource: Authored evaluation course fixture",
+    );
+    await webExpect(page.getByText(retakeAnswer)).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to retake reflection" }).click({ timeout: 5000 });
+    await webExpect(page).toHaveURL(/#interview-retake-reflection$/);
+    await webExpect(reflection).toBeFocused();
+
+    const latestOriginal = sessionSchema.parse(
+      (await (await stack.request(`interviews/${sessionId}`, owner)).json()).data,
+    );
+    const cleared = await stack.request(`interviews/${sessionId}/practice`, owner, "PATCH", {
+      index: 1,
+      expectedRevision: latestOriginal.revision,
+      evidenceUrl: "",
+      reviewed: false,
+    });
+    expect(cleared.status).toBe(200);
+    await page.reload();
+    await reflection
+      .getByRole("link", { name: "Add a work sample to the original practice task" })
+      .click({ timeout: 5000 });
+    await webExpect(page).toHaveURL(new RegExp(`session=${sessionId}#interview-practice-1$`));
+    await webExpect(task).toBeFocused();
+    await webExpect(task.getByLabel("Private evidence link (optional)")).toHaveValue("");
   } finally {
     await browser.close();
   }

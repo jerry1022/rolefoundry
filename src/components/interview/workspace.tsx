@@ -19,6 +19,7 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
 import {
   interviewPracticeTaskId,
+  interviewReflectionId,
   practicePortfolioHref,
 } from "@/modules/interview/practice-portfolio";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
@@ -171,14 +172,10 @@ export function InterviewWorkspace() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [connected, refresh, failed]);
-  const open = (value: InterviewSession, focus?: QuestionId, taskIndex?: number) => {
+  const open = (value: InterviewSession, focus?: QuestionId, reportTarget?: string) => {
     if (!isCurrent()) return;
     setSession(value);
-    setPracticeTarget(
-      taskIndex !== undefined && value.report?.plan[taskIndex]
-        ? interviewPracticeTaskId(taskIndex)
-        : null,
-    );
+    setPracticeTarget(reportTarget ?? null);
     setAnswers(value.answers);
     saved.current = JSON.stringify(value.answers);
     const startQuestion = focus ?? value.feedback_question_id;
@@ -203,7 +200,13 @@ export function InterviewWorkspace() {
       const taskIndex = value.report?.plan.findIndex(
         (_, index) => window.location.hash === `#${interviewPracticeTaskId(index)}`,
       );
-      open(value, focus, taskIndex);
+      const target =
+        window.location.hash === `#${interviewReflectionId}` && value.retake_mode === "same"
+          ? interviewReflectionId
+          : taskIndex !== undefined && taskIndex >= 0
+            ? interviewPracticeTaskId(taskIndex)
+            : undefined;
+      open(value, focus, target);
     }
   }, [sessions]);
   useEffect(() => {
@@ -454,7 +457,13 @@ export function InterviewWorkspace() {
             <button
               className="interview-history-item"
               key={`${action.session.id}:${action.index ?? action.kind}`}
-              onClick={() => open(action.session, undefined, action.index)}
+              onClick={() =>
+                open(
+                  action.session,
+                  undefined,
+                  action.index === undefined ? undefined : interviewPracticeTaskId(action.index),
+                )
+              }
             >
               <strong>
                 {action.kind === "continue"
