@@ -5,6 +5,7 @@ import { InterviewPracticeTask } from "./practice-task";
 import { nextPracticeActions } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
+import { InterviewRoleOffer } from "./role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
 import {
+  interviewRoleContextLimit,
   sessionSchema,
   type InterviewSession,
   type InterviewLocale,
@@ -34,10 +36,22 @@ export function InterviewWorkspace() {
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [session, setSession] = useState<InterviewSession | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [language, setLanguage] = useState<InterviewLocale>(locale);
-  const [level, setLevel] = useState<"junior" | "mid" | "senior">("mid");
-  const [hours, setHours] = useState(3);
-  const [roleContext, setRoleContext] = useState("");
+  const [setup, setSetup] = useState<{
+    language: InterviewLocale;
+    level: InterviewSession["level"];
+    hours: number;
+    roleContext: string;
+  }>({ language: locale, level: "mid", hours: 3, roleContext: "" });
+  const { language, level, hours, roleContext } = setup;
+  const initialSetup = useRef(setup);
+  const savedSetup = useRef(setup);
+  const setupDirty =
+    language !== savedSetup.current.language ||
+    level !== savedSetup.current.level ||
+    hours !== savedSetup.current.hours ||
+    roleContext !== savedSetup.current.roleContext;
+  const changeSetup = (changes: Partial<typeof setup>) =>
+    setSetup((current) => ({ ...current, ...changes }));
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -51,8 +65,8 @@ export function InterviewWorkspace() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [createKey, setCreateKey] = useState(() => crypto.randomUUID());
   const retakeKeys = useRef(new Map<string, string>());
-  const latest = useRef({ session, answers });
-  latest.current = { session, answers };
+  const latest = useRef({ session, answers, setupDirty });
+  latest.current = { session, answers, setupDirty };
   const saved = useRef("{}");
   const inFlight = useRef<Promise<void> | null>(null);
   const deepLinkOpened = useRef(false),
@@ -61,7 +75,7 @@ export function InterviewWorkspace() {
   const clearPrivateState = useCallback(() => {
     loadGeneration.current++;
     accessReady.current = false;
-    latest.current = { session: null, answers: {} };
+    latest.current = { session: null, answers: {}, setupDirty: false };
     saved.current = "{}";
     inFlight.current = null;
     retakeKeys.current.clear();
@@ -69,7 +83,8 @@ export function InterviewWorkspace() {
     setSessions([]);
     setSession(null);
     setAnswers({});
-    setRoleContext("");
+    savedSetup.current = initialSetup.current;
+    setSetup(initialSetup.current);
     setIndex(0);
     setReady(false);
     setEnabled(false);
@@ -206,8 +221,9 @@ export function InterviewWorkspace() {
   useEffect(() => {
     const leave = (e: BeforeUnloadEvent) => {
       if (
-        latest.current.session?.state === "active" &&
-        JSON.stringify(latest.current.answers) !== saved.current
+        latest.current.setupDirty ||
+        (latest.current.session?.state === "active" &&
+          JSON.stringify(latest.current.answers) !== saved.current)
       ) {
         e.preventDefault();
       }
@@ -246,6 +262,7 @@ export function InterviewWorkspace() {
       (await request("interviews", { method: "POST", body, idempotencyKey: key })).data,
     );
     if (!isCurrent()) return;
+    if (!retake) savedSetup.current = setup;
     open(created);
     if (requestScope) retakeKeys.current.delete(requestScope);
     setCreateKey(crypto.randomUUID());
@@ -321,13 +338,20 @@ export function InterviewWorkspace() {
   const previous = sessions.find((s) => s.id === session?.retake_of);
   const dirty = JSON.stringify(answers) !== saved.current;
   useNavigationCheck(() => {
+    if (!isCurrent()) return true;
     if (
-      !isCurrent() ||
-      latest.current.session?.state !== "active" ||
-      JSON.stringify(latest.current.answers) === saved.current
-    )
-      return true;
-    return window.confirm(t("Your latest answers are not saved yet. Leave this page?"));
+      latest.current.session?.state === "active" &&
+      JSON.stringify(latest.current.answers) !== saved.current
+    ) {
+      const warning = latest.current.setupDirty
+        ? t("Interview setup and latest answers are unsaved. Leave this page?")
+        : t("Your latest answers are not saved yet. Leave this page?");
+      return window.confirm(warning);
+    }
+    return (
+      !latest.current.setupDirty ||
+      window.confirm(t("Your interview setup is unsaved. Leave this page?"))
+    );
   });
   return (
     <Fragment key={scopeKey}>
@@ -414,7 +438,8 @@ export function InterviewWorkspace() {
               {t("Interview language")}
               <select
                 value={language}
-                onChange={(e) => setLanguage(e.target.value as InterviewLocale)}
+                disabled={busy}
+                onChange={(e) => changeSetup({ language: e.target.value as InterviewLocale })}
               >
                 <option value="en">English</option>
                 <option value="zh-TW">繁體中文</option>
@@ -423,7 +448,11 @@ export function InterviewWorkspace() {
             </label>
             <label>
               {t("Experience level")}
-              <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>
+              <select
+                disabled={busy}
+                value={level}
+                onChange={(e) => changeSetup({ level: e.target.value as typeof level })}
+              >
                 <option value="junior">{t("Junior")}</option>
                 <option value="mid">{t("Mid-level")}</option>
                 <option value="senior">{t("Senior")}</option>
@@ -437,17 +466,37 @@ export function InterviewWorkspace() {
                 max="10"
                 step="0.5"
                 value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
+                disabled={busy}
+                onChange={(e) => changeSetup({ hours: Number(e.target.value) })}
               />
             </label>
           </div>
+          {connected && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+            <InterviewRoleOffer
+              disabled={busy || !ready}
+              onApply={(context) => {
+                if (
+                  roleContext &&
+                  roleContext !== context &&
+                  !window.confirm(
+                    t("Replace the current interview context with these requirements?"),
+                  )
+                )
+                  return false;
+                changeSetup({ roleContext: context });
+                return true;
+              }}
+            />
+          )}
           <label>
             {t("Target role or job description (optional)")}
             <textarea
+              aria-label={t("Target role or job description (optional)")}
               rows={4}
-              maxLength={4000}
+              maxLength={interviewRoleContextLimit}
               value={roleContext}
-              onChange={(event) => setRoleContext(event.target.value)}
+              disabled={busy}
+              onChange={(event) => changeSetup({ roleContext: event.target.value })}
             />
           </label>
           <p className="muted">

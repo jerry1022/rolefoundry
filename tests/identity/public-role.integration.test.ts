@@ -12,7 +12,7 @@ let stack: LocalFixtures,
   expired: string;
 const prefix = `rf-public-${crypto.randomUUID()}`,
   ids: string[] = [];
-async function create(isDemo = false, publish = true) {
+async function create(isDemo = false, publish = true, extraRequirement?: string) {
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-${crypto.randomUUID()}`,
     publisher: "Authored publisher",
@@ -44,6 +44,9 @@ async function create(isDemo = false, publish = true) {
           priority: "mandatory",
           skills: ["python"],
         },
+        ...(extraRequirement
+          ? [{ text: extraRequirement, priority: "preferred", skills: [] }]
+          : []),
       ],
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
@@ -847,7 +850,8 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     const note = page.getByLabel("Application note", { exact: true });
     const prepare = page.getByRole("link", { name: "Prepare for this role", exact: true });
     const practice = page.getByRole("link", { name: "Practice for this role", exact: true });
-    await webExpect(prepare).toHaveAttribute("href", `/prepare/?job=${role}`);
+    const preparation = `/prepare/?job=${role}&fromApplication=${record.id}`;
+    await webExpect(prepare).toHaveAttribute("href", preparation);
     await webExpect(practice).toHaveAttribute("href", `/warmup/?job=${role}`);
     await note.fill("A private draft to keep");
     const dialog = page.waitForEvent("dialog").then(async (prompt) => {
@@ -859,12 +863,26 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     await webExpect(note).toHaveValue("A private draft to keep");
     const discard = page.waitForEvent("dialog").then((prompt) => prompt.accept());
     await Promise.all([discard, prepare.click()]);
-    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${role}`);
+    await webExpect(page).toHaveURL(`${stack.origin}${preparation}`);
     await webExpect(page.getByRole("button", { name: "Use this role", exact: true })).toBeVisible();
     await webExpect(
       page.getByRole("heading", { name: "Authored AI engineer <review>" }),
     ).toBeVisible();
-    await page.goto(tracker);
+    const back = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    await page.getByRole("button", { name: "Use this role", exact: true }).click();
+    const keep = page.waitForEvent("dialog").then(async (prompt) => {
+      expect(prompt.message()).toContain("You have unsaved application preparation");
+      await prompt.dismiss();
+    });
+    await Promise.all([keep, back.click()]);
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Authored AI engineer <review>",
+    );
+    const resumeTracking = page.waitForEvent("dialog").then((prompt) => prompt.accept());
+    await Promise.all([resumeTracking, back.click()]);
+    await webExpect(page).toHaveURL(tracker);
+    await webExpect(note).toHaveValue("");
     await practice.click();
     await webExpect(page).toHaveURL(`${stack.origin}/warmup/?job=${role}`);
     await webExpect(page.locator(".warmup-role-offer")).toContainText(
@@ -877,5 +895,113 @@ it("opens preparation and rehearsal for the tracked role without writing or losi
     await stack.request(`applications/${record.id}`, member, "DELETE", {
       expectedRevision: record.revision,
     });
+  }
+});
+
+it("copies only selected requirements into mock interview setup and starts only on request", async () => {
+  const extraRequirement = "Optional authored monitoring requirement for the fixture";
+  const job = await create(false, true, extraRequirement);
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    const writes: string[] = [];
+    const jobReads: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+      if (path.startsWith("/api/v1/jobs/")) jobReads.push(path);
+    });
+    await page.goto(`${stack.origin}/roles/${job}/`);
+    const interview = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(interview).toHaveAttribute("href", `/interviews/?job=${job}`);
+    await interview.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?job=${job}`);
+    const contextField = page.getByLabel("Target role or job description (optional)", {
+      exact: true,
+    });
+    const choose = page.getByRole("button", { name: "Use selected requirements", exact: true });
+    await webExpect(choose).toBeDisabled();
+    await webExpect(contextField).toHaveValue("");
+    const level = page.getByRole("combobox", { name: "Experience level", exact: true });
+    await level.selectOption("senior");
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    const leaveSetup = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.message()).toBe("Your interview setup is unsaved. Leave this page?");
+      await dialog.dismiss();
+    });
+    await Promise.all([leaveSetup, page.locator('.sidebar a[href="/jobs/"]').click()]);
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?job=${job}`);
+    await webExpect(level).toHaveValue("senior");
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(false);
+    await level.selectOption("mid");
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(true);
+    const requirement = "Authored Python requirement with failure analysis";
+    await page.getByRole("checkbox", { name: new RegExp(requirement) }).check();
+    await webExpect(
+      page.getByRole("checkbox", { name: new RegExp(extraRequirement) }),
+    ).not.toBeChecked();
+    await contextField.fill("Existing custom practice context");
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, choose.click()]);
+    await webExpect(contextField).toHaveValue("Existing custom practice context");
+    const replace = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([replace, choose.click()]);
+    const applied = await contextField.inputValue();
+    expect(applied).toContain(requirement);
+    expect(applied).not.toContain(extraRequirement);
+    expect(writes).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const response = page.waitForResponse(
+      (item) =>
+        new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+        item.request().method() === "POST" &&
+        item.ok(),
+    );
+    await page.getByRole("button", { name: "Start practice", exact: true }).click();
+    expect((await (await response).json()).data.role_context).toBe(applied);
+    await webExpect(
+      page.getByRole("heading", { name: "Your conversation", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+      ),
+    ).toBe(true);
+    expect(writes.every((path) => path.replace(/\/$/, "") === "/api/v1/interviews")).toBe(true);
+
+    jobReads.length = 0;
+    await page.goto(`${stack.origin}/interviews/?job=${job}&job=${job}`);
+    await webExpect(
+      page.getByText("This job could not be loaded. You can enter interview context yourself."),
+    ).toBeVisible();
+    await webExpect(contextField).toHaveValue("");
+    expect(jobReads).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
   }
 });

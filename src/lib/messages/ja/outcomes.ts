@@ -73,6 +73,8 @@ export const outcomes = {
   "Delete preparation": "準備資料を削除",
   "Delete this private packet and its edited letter?":
     "この個人用資料と編集した応募文を削除しますか？",
+  "Resume selected in tracker": "応募記録で選択した履歴書",
+  "Back to tracked application": "この応募記録に戻る",
   "Prepare from a tracked external role": "記録した外部求人から応募準備を始める",
   "Use the title and company to replace your current draft. Then paste the job description.":
     "職種名と会社名で現在の下書きを置き換えます。その後、仕事内容を貼り付けてください。",

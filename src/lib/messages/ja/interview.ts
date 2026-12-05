@@ -1,4 +1,8 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?":
+    "模擬面接の設定が保存されていません。このページを離れますか？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面接の設定と最新の回答が保存されていません。このページを離れますか？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新の回答はまだ保存されていません。このページを離れますか？",
   "Quick navigation": "クイックナビゲーション",
@@ -115,6 +119,17 @@ export const interview = {
   "A focused queue from your saved interviews and due practice reviews.":
     "保存済みの面接と期限を迎えた復習から、次の行動を選びます。",
   "Review a practice task": "練習課題を振り返る",
+  "Mock interview for this role": "この求人の模擬面接",
+  "This job could not be loaded. You can enter interview context yourself.":
+    "この求人を読み込めません。面接の背景情報を手入力できます。",
+  "Practice for a published role": "公開求人に合わせて練習",
+  "Choose the requirements to include in your interview setup.":
+    "面接設定に含める求人要件を選んでください。",
+  "Select fewer requirements to fit the interview context.":
+    "面接の背景情報の文字数上限に合わせて、選択する要件を減らしてください。",
+  "Use selected requirements": "選択した要件を使う",
+  "Replace the current interview context with these requirements?":
+    "現在の面接の背景情報を、選択した要件で置き換えますか？",
   "Target role or job description (optional)": "志望職種または求人内容（任意）",
   "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
     "公開されている求人要件を貼り付けると、フィードバックに反映されます。個人情報や機密情報は除いてください。",

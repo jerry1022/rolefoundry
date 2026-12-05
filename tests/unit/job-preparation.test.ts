@@ -4,6 +4,7 @@ import {
   preparationApplicationId,
   preparationFromJob,
   preparationJobId,
+  preparationTrackerTarget,
 } from "../../src/modules/outcomes/job-draft";
 const job = {
   id: "d33989ee-65e0-4da3-b1d3-0b016008d6af",
@@ -45,6 +46,19 @@ it("admits a single external application UUID and rejects other target modes", (
     `?application=${job.id}&other=${"x".repeat(4096)}`,
   ])
     expect(preparationApplicationId(search)).toBeNull();
+});
+it("links a catalog application only when both IDs identify a single target", () => {
+  const query = `?job=${job.id}&fromApplication=${job.id.toUpperCase()}`;
+  expect(preparationTrackerTarget(query)).toEqual({ id: job.id, jobId: job.id });
+  expect(preparationJobId(query)).toBe(job.id);
+  for (const search of [
+    `?fromApplication=${job.id}`,
+    `?job=${job.id}&fromApplication=invalid`,
+    `${query}&fromApplication=${job.id}`,
+    `${query}&application=${job.id}`,
+    `${query}&record=${job.id}`,
+  ])
+    expect(preparationTrackerTarget(search)).toBeNull();
 });
 it("preserves public source facts and priorities without carrying resume or prior packet state", () => {
   const result = preparationFromJob(job, "ja")!;

@@ -69,6 +69,8 @@ export const outcomes = {
   "Download preparation": "下載準備包",
   "Delete preparation": "刪除準備包",
   "Delete this private packet and its edited letter?": "要刪除這份私人準備包與已編輯的信件嗎？",
+  "Resume selected in tracker": "追蹤紀錄中選用的履歷",
+  "Back to tracked application": "返回這筆投遞紀錄",
   "Prepare from a tracked external role": "從已追蹤的站外職缺開始準備",
   "Use the title and company to replace your current draft. Then paste the job description.":
     "帶入職稱和公司會取代目前的草稿。接著貼上職務說明。",
