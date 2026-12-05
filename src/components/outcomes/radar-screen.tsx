@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Radar, ArrowUpRight } from "lucide-react";
 import { PageHeading } from "../ui/page-heading";
 import { JobCard, levelLabels } from "../jobs/job-card";
 import { JobDetails } from "../jobs/job-details";
+import { RadarSearchOffer } from "./radar-search-offer";
+import type { RadarCatalogSearch } from "@/modules/jobs/search-link";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
 import { tracks } from "@/modules/skills/catalog";
@@ -43,6 +45,7 @@ export function RadarScreen({
   const { t, fmt } = useI18n();
   const [draft, setDraft] = useState<RadarPreferences>(emptyRadarPreferences),
     [applied, setApplied] = useState(emptyRadarPreferences);
+  const [accessResolved, setAccessResolved] = useState(false);
   const [state, setState] = useState<RadarState | null>(null),
     [jobs, setJobs] = useState<PublishedJob[]>([]);
   const [loading, setLoading] = useState(true),
@@ -97,6 +100,7 @@ export function RadarScreen({
         if (cancelled || epoch !== privateEpoch.current) return;
         const switched = owner.current !== null && owner.current !== value.ownerId;
         owner.current = value.ownerId;
+        setAccessResolved(true);
         setState(value);
         if (switched || (!dirty.current && value.preferences)) {
           setDraft(value.preferences || emptyRadarPreferences);
@@ -105,7 +109,10 @@ export function RadarScreen({
         }
       })
       .catch((e) => {
-        if (!cancelled && epoch === privateEpoch.current) failed(e);
+        if (!cancelled && epoch === privateEpoch.current) {
+          setAccessResolved(true);
+          failed(e);
+        }
       });
     void bookmarks
       .list({ limit: 50 })
@@ -139,6 +146,30 @@ export function RadarScreen({
       });
     return () => controller.abort();
   }, [catalog, scan]);
+  function useCatalogSearch(search: RadarCatalogSearch) {
+    if (!accessResolved || busy) return false;
+    const next = radarPreferencesSchema.safeParse({
+      ...draft,
+      query: search.q,
+      track: search.track ?? "",
+      workplaces: search.workplace ? [search.workplace] : [],
+      location: search.location ?? "",
+      levels: search.level ? [search.level] : [],
+    });
+    if (!next.success) {
+      setError(msg("Check the radar fields and try again."));
+      return false;
+    }
+    if (dirty.current && !window.confirm(t("Replace the search fields in your radar draft?")))
+      return false;
+    dirty.current = true;
+    setDraft(next.data);
+    setApplied(next.data);
+    setLimit(10);
+    setError("");
+    setNotice("");
+    return true;
+  }
   async function change(operation: "save" | "clear" | "review") {
     if (!state || busy) return;
     const expectedOwnerId = state.ownerId;
@@ -249,6 +280,9 @@ export function RadarScreen({
           <Link href="/account/">{t("Account & privacy")}</Link>
         </p>
       )}
+      <Suspense fallback={null}>
+        <RadarSearchOffer disabled={!accessResolved || busy} onApply={useCatalogSearch} />
+      </Suspense>
       <form
         className="panel section-block"
         onSubmit={(e) => {

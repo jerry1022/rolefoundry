@@ -190,3 +190,107 @@ it("preserves an anonymous draft when an initial unauthorized response arrives l
     await browser.close();
   }
 });
+
+it("previews applied catalog filters in radar and persists them only with an explicit save", async () => {
+  const member = await stack.member();
+  const baseline = {
+    ...emptyRadarPreferences,
+    query: "previous query",
+    location: "Japan",
+    experienceYears: 4,
+    minimumSalary: 60000,
+  };
+  expect(
+    (
+      await stack.request("outcomes/radar", member, "PATCH", {
+        operation: "save",
+        expectedRevision: 0,
+        preferences: baseline,
+      })
+    ).status,
+  ).toBe(200);
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    const params = new URLSearchParams({
+      q: "Python AI",
+      track: "Engineering & data",
+      location: "Taipei",
+      workplace: "Hybrid",
+      level: "Entry",
+      specialization: "ai-llm-applications",
+    });
+    let writes = 0;
+    page.on("request", (r) => {
+      if (r.url().includes("/outcomes/radar") && r.method() === "PATCH") writes++;
+    });
+    await page.goto(`${stack.origin}/jobs/?${params}`);
+    const handoff = page.getByRole("link", {
+      name: "Preview keyword, track, workplace, location and level in radar",
+    });
+    const href = await handoff.getAttribute("href");
+    expect(href).not.toContain("specialization");
+    expect(href).not.toMatch(/salary|experience|Japan/);
+    await handoff.click();
+    await webExpect(page).toHaveURL(`${stack.origin}${href}`);
+    const offer = page.getByRole("region", { name: "Filters from your job search", exact: true });
+    const apply = offer.getByRole("button", { name: "Use these filters", exact: true });
+    await webExpect(apply).toBeEnabled();
+    const search = page.getByLabel("Search jobs", { exact: true });
+    await webExpect(search).toHaveValue("previous query");
+    await search.fill("my unsaved draft");
+    const dismiss = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([dismiss, apply.click()]);
+    await webExpect(search).toHaveValue("my unsaved draft");
+    const accept = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([accept, apply.click()]);
+    await webExpect(offer).toHaveCount(0);
+    await webExpect(search).toHaveValue("python ai");
+    await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue(
+      "Taipei",
+    );
+    await webExpect(page.getByRole("checkbox", { name: "Hybrid", exact: true })).toBeChecked();
+    await webExpect(page.getByRole("checkbox", { name: "Entry", exact: true })).toBeChecked();
+    await webExpect(
+      page.getByLabel("My relevant years of experience", { exact: true }),
+    ).toHaveValue("4");
+    await webExpect(page.getByLabel("Minimum advertised salary", { exact: true })).toHaveValue(
+      "60000",
+    );
+    expect(writes).toBe(0);
+    const unchanged = await (await stack.request("outcomes/radar", member)).json();
+    expect(unchanged.data.preferences).toEqual(baseline);
+
+    const saved = page.waitForResponse(
+      (r) => r.url().includes("/outcomes/radar") && r.request().method() === "PATCH" && r.ok(),
+    );
+    await page.getByRole("button", { name: "Save radar preferences", exact: true }).click();
+    expect((await (await saved).json()).data.preferences).toMatchObject({
+      query: "python ai",
+      location: "Taipei",
+      workplaces: ["Hybrid"],
+      levels: ["Entry"],
+      experienceYears: 4,
+      minimumSalary: 60000,
+    });
+    await page.goto(`${stack.origin}/radar/`);
+    await webExpect(search).toHaveValue("python ai");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

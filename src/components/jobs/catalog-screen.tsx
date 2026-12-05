@@ -17,7 +17,7 @@ import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
-import { jobSearchQuery, jobSearchHref } from "@/modules/jobs/search-link";
+import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { BookmarksPanel } from "./bookmarks-panel";
@@ -174,6 +174,7 @@ export function CatalogScreen({
   const counts = Object.fromEntries(
     careerPathIds.map((id) => [id, page?.counts[id] || 0]),
   ) as Record<CareerPathId, number>;
+  const radarHref = radarSearchHref(query);
   return (
     <>
       <PageHeading
@@ -335,6 +336,11 @@ export function CatalogScreen({
                 "Your search link contains public filters, not saved roles or private matching results.",
               )}
             </p>
+            {radarHref && (
+              <Link className="text-link" prefetch={false} href={radarHref}>
+                {t("Preview keyword, track, workplace, location and level in radar")}
+              </Link>
+            )}
             <noscript>
               <a className="text-link" href="/jobs/">
                 {t("Browse roles")}

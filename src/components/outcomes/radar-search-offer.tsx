@@ -1,0 +1,60 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useI18n } from "@/lib/i18n";
+import { radarCatalogSearch, type RadarCatalogSearch } from "@/modules/jobs/search-link";
+import { levelLabels } from "../jobs/job-card";
+
+export function RadarSearchOffer({
+  disabled,
+  onApply,
+}: {
+  disabled: boolean;
+  onApply: (search: RadarCatalogSearch) => boolean;
+}) {
+  const { t } = useI18n();
+  const search = useSearchParams().toString();
+  const [handled, setHandled] = useState<string | null>(null);
+  const fields = radarCatalogSearch(search);
+  if (!fields || search === handled) return null;
+
+  const values = [
+    fields.q,
+    fields.track ? t(fields.track) : null,
+    fields.workplace ? t(fields.workplace) : null,
+    fields.location,
+    fields.level ? t(levelLabels[fields.level]) : null,
+  ].filter(Boolean);
+  return (
+    <section className="panel section-block" aria-label={t("Filters from your job search")}>
+      <h2>{t("Filters from your job search")}</h2>
+      <div className="tags">
+        {values.map((value, index) => (
+          <span className="skill-tag" key={index}>
+            {value}
+          </span>
+        ))}
+      </div>
+      <p>
+        {t(
+          "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.",
+        )}
+      </p>
+      <div className="button-row">
+        <button
+          className="button secondary"
+          disabled={disabled}
+          onClick={() => {
+            if (onApply(fields)) setHandled(search);
+          }}
+        >
+          {t("Use these filters")}
+        </button>
+        <button className="button secondary" onClick={() => setHandled(search)}>
+          {t("Cancel")}
+        </button>
+      </div>
+    </section>
+  );
+}
