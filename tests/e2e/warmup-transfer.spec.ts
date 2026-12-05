@@ -108,6 +108,47 @@ test("guest warm-up exports the selected question and text without a write", asy
   if (process.env.ROLEFOUNDRY_IDENTITY_ENABLED === "true")
     await expect(link).toHaveAttribute("target", "_blank");
   else await expect(link).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [language, locale, label, themes] of [
+    ["EN English", "en", "Download reusable draft (JSON)", ["Light theme", "Dark theme"]],
+    ["中文 繁體中文", "zh-TW", "下載可匯入草稿（JSON）", ["淺色主題", "深色主題"]],
+    [
+      "日本語 日本語",
+      "ja",
+      "再利用できる下書きをダウンロード（JSON）",
+      ["ライトテーマ", "ダークテーマ"],
+    ],
+  ] as const) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.getByRole("button", { name: label, exact: true })).toBeEnabled();
+    for (const theme of themes) {
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      await page.evaluate(async () => {
+        await Promise.allSettled(
+          document
+            .getAnimations()
+            .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+            .map((a) => a.finished),
+        );
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    }
+  }
+  const localizedWaiting = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "再利用できる下書きをダウンロード（JSON）", exact: true })
+    .click();
+  const localized = parseWarmupDraft(await readFile((await (await localizedWaiting).path())!));
+  expect(localized.locale).toBe("ja");
+  expect(localized.question).toBe(
+    await page.locator("main").getByRole("heading", { level: 2 }).first().innerText(),
+  );
+  expect(localized.fields.context).toBe(draft.fields.context);
+  expect(writes).toEqual([]);
 });
 test.describe("signed-in warm-up transfer", () => {
   test.skip(
