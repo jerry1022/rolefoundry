@@ -1,6 +1,8 @@
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { readFile } from "node:fs/promises";
 import { LocalFixtures } from "../support/local-fixtures";
+import { offlineLessonReportFixture } from "../support/offline-report";
+import { sessionSchema } from "../../src/modules/interview/model";
 import { chromium, expect as webExpect } from "@playwright/test";
 let stack: LocalFixtures;
 beforeAll(async () => {
@@ -86,6 +88,87 @@ it("opens the reminded application beyond the first tracker page without changin
     await browser.close();
   }
 });
+it("publishes a fitting due lesson in the daily schedule and opens the exact private task", async () => {
+  const owner = await stack.member();
+  const started = await stack.request(
+    "interviews",
+    owner,
+    "POST",
+    { locale: "en", level: "mid", weeklyHours: 2 },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(started.status).toBe(201);
+  const { id } = sessionSchema.parse((await started.json()).data);
+  const fixture = offlineLessonReportFixture();
+  const report = fixture.report!;
+  const shortPrompt = "Compare the model on five fixed cases.";
+  const short = { ...report.plan[0], minutes: 14, practice: shortPrompt };
+  const now = Date.now();
+  report.generatedAt = new Date(now - 2 * 86400000).toISOString();
+  report.plan = [
+    ...Array.from({ length: 3 }, (_, index) => ({
+      week: 1,
+      answerRef: "project",
+      practice: `Longer task ${index + 1}`,
+      minutes: 30,
+      courseId: null,
+    })),
+    short,
+  ];
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2,answers=$3,practice=$4 where id=$1",
+    [
+      id,
+      report,
+      fixture.answers,
+      {
+        "3": {
+          evidenceUrl: "",
+          reviews: 1,
+          reviewedAt: report.generatedAt,
+          nextDue: new Date(now - 86400000).toISOString(),
+        },
+      },
+    ],
+  );
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const split = part.indexOf("=");
+        return { name: part.slice(0, split), value: part.slice(split + 1), url: stack.origin };
+      }),
+    );
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/") && request.method() !== "GET") writes.push(url.pathname);
+    });
+    await page.goto(`${stack.origin}/workspace/`);
+    const daily = page.getByRole("region", { name: "Today's three actions" });
+    await webExpect(daily.getByText("Longer task 1", { exact: true })).toBeVisible();
+    const lesson = daily.getByRole("link", { name: "Review Adding structure to your evaluations" });
+    await webExpect(lesson).toHaveCount(0);
+    await daily.getByRole("combobox", { name: "Available time today" }).selectOption("15");
+    await webExpect(lesson).toBeVisible();
+    await webExpect(lesson).toHaveAccessibleDescription(`${shortPrompt} About 14 minutes`);
+    await webExpect(daily.getByText("Longer task 1", { exact: true })).toHaveCount(0);
+    const href = `/interviews/?session=${id}#interview-practice-3`;
+    await webExpect(lesson).toHaveAttribute("href", href);
+    await lesson.click();
+    await webExpect(page).toHaveURL(stack.origin + href);
+    const task = page.getByRole("article", { name: shortPrompt, exact: true });
+    await webExpect(task).toBeFocused();
+    await webExpect(task.getByText("Adding structure to your evaluations")).toBeVisible();
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 afterAll(async () => {
   if (stack) await stack.close();
 });

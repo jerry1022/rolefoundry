@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { interviewSpec, reportRequest, buildReport } from "../../src/modules/interview/report";
 import { InterviewService } from "../../src/modules/interview/service";
 import type { InterviewRepository } from "../../src/modules/interview/ports";
-import { nextPracticeActions } from "../../src/modules/interview/next-actions";
+import { dueInterviewActions, nextPracticeActions } from "../../src/modules/interview/next-actions";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import { reportSchema, sessionSchema } from "../../src/modules/interview/model";
 import { sameQuestionReflections } from "../../src/modules/interview/retake-reflection";
@@ -167,6 +167,10 @@ describe("interview evidence and plan boundaries", () => {
       state: "active" as const,
     }));
     expect(nextPracticeActions(active, Date.now())).toHaveLength(3);
+    expect(dueInterviewActions(active, Date.now())).toHaveLength(5);
+    expect(dueInterviewActions([completed], Date.parse("2026-12-03"))).toMatchObject([
+      { kind: "practice", index: 0, item: { minutes: 60 }, due: Date.parse("2026-12-02") },
+    ]);
   });
   it("picks a reviewed course that fits the question, depth and time independent of catalog order", () => {
     const short = reviewedCourse();

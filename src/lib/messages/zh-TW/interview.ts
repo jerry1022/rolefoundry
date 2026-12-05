@@ -141,6 +141,7 @@ export const interview = {
   "Your next three practice actions": "接下來的三項練習",
   "A focused queue from your saved interviews and due practice reviews.":
     "根據已儲存的面試與到期的複習，安排下一步。",
+  "Review {lesson}": "複習「{lesson}」",
   "Review a practice task": "回顧一項練習任務",
   "Mock interview for this role": "模擬這份職缺的面試",
   "This job could not be loaded. You can enter interview context yourself.":
