@@ -2,6 +2,7 @@ import type { Actor } from "../identity/core";
 import type {
   Application,
   ApplicationPage,
+  ApplicationSearch,
   EventPage,
   TrackInput,
   ExternalTrackInput,
@@ -12,7 +13,7 @@ import type {
 } from "./model";
 export interface ApplicationRepository {
   resumeChoices(cursor?: string): Promise<ResumeChoicePage>;
-  list(cursor?: string): Promise<ApplicationPage>;
+  list(cursor?: string, search?: ApplicationSearch): Promise<ApplicationPage>;
   find(id: string): Promise<Application>;
   events(id: string, cursor?: string): Promise<EventPage>;
   track(input: TrackInput, key: string): Promise<Application>;

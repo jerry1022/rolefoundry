@@ -555,7 +555,7 @@ it("shows verified and missing employer postings on each landing version without
       const response = await page.goto(stack.origin + path);
       expect(response?.status()).toBe(200);
       const card = page
-        .locator("article.landing-role")
+        .locator("article.landing-role:visible")
         .filter({ has: page.locator(`a[href="/roles/${role}/"]`) });
       await webExpect(card.getByText(verified, { exact: true })).toBeVisible();
       await webExpect(card.getByText(listed, { exact: false })).toBeVisible();
@@ -578,7 +578,7 @@ it("shows verified and missing employer postings on each landing version without
     const page = await browser.newPage();
     await page.goto(stack.origin + "/");
     const card = page
-      .locator("article.landing-role")
+      .locator("article.landing-role:visible")
       .filter({ has: page.locator(`a[href="/roles/${role}/"]`) });
     await webExpect(
       card.getByText("Posting was not found at the employer", { exact: false }),

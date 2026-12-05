@@ -9,13 +9,18 @@ export async function applicationHttp(request: Request, action: string[]) {
     send = (data: unknown, status = 200) => Response.json({ data }, { status, headers });
   try {
     const query = new URL(request.url).searchParams,
+      applications = request.method === "GET" && !action.length,
       list =
         request.method === "GET" &&
         (!action.length ||
           action.join("/") === "resume-choices" ||
           (action.length === 2 && action[1] === "events"));
     if (
-      [...query.keys()].some((key) => !list || key !== "cursor" || query.getAll(key).length !== 1)
+      [...query.keys()].some(
+        (key) =>
+          query.getAll(key).length !== 1 ||
+          (!(list && key === "cursor") && !(applications && (key === "q" || key === "stage"))),
+      )
     )
       throw new ApplicationError("RF_INVALID_INPUT", 400, "The query is invalid.");
     const { actor, config, service } = await applicationContext();
@@ -26,10 +31,14 @@ export async function applicationHttp(request: Request, action: string[]) {
       return Response.json(await service.resumeChoices(actor, query.get("cursor") ?? undefined), {
         headers,
       });
-    if (!action.length && request.method === "GET")
-      return Response.json(await service.list(actor, query.get("cursor") ?? undefined), {
-        headers,
-      });
+    if (applications)
+      return Response.json(
+        await service.list(actor, query.get("cursor") ?? undefined, {
+          q: query.get("q") ?? undefined,
+          stage: query.get("stage") ?? undefined,
+        }),
+        { headers },
+      );
     if (action.join("/") === "external" && request.method === "POST")
       return send(await service.trackExternal(actor, await body(), key()), 201);
     if (!action.length && request.method === "POST")
