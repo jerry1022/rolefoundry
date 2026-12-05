@@ -23,6 +23,7 @@ import "./role-comparison.css";
 import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
+import { LocationShortcuts } from "./location-shortcuts";
 import { SearchRecovery } from "./search-recovery";
 import { RegionalJobBoards } from "./regional-job-boards";
 import { BookmarksPanel } from "./bookmarks-panel";
@@ -190,9 +191,12 @@ export function CatalogScreen({
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  function apply(specialization: CareerPathId | "all" = query.specialization || "all") {
+  function apply(
+    specialization: CareerPathId | "all" = query.specialization || "all",
+    nextFilters = filters,
+  ) {
     const input = {
-      ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== "")),
+      ...Object.fromEntries(Object.entries(nextFilters).filter(([, value]) => value !== "")),
       ...(specialization === "all" ? {} : { specialization }),
     };
     const value = querySchema.safeParse(input);
@@ -408,6 +412,14 @@ export function CatalogScreen({
                 </select>
               </label>
             </div>
+            <LocationShortcuts
+              active={query.location}
+              onChoose={(location) => {
+                const nextFilters = { ...filters, location };
+                setFilters(nextFilters);
+                apply(undefined, nextFilters);
+              }}
+            />
             <label>
               {t("Sort results")}
               <select

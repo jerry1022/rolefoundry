@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Quick location filters": "勤務地のクイック絞り込み",
+  Taipei: "台北",
+  Tokyo: "東京",
+  Japan: "日本",
+  Singapore: "シンガポール",
   "Required skill": "必須スキル",
   "Any required skill": "必須スキルの指定なし",
   "Find roles requiring {skill}": "{skill} が必須の求人を見る",

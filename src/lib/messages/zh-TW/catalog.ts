@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Quick location filters": "地點快捷篩選",
+  Taipei: "台北",
+  Tokyo: "東京",
+  Japan: "日本",
+  Singapore: "新加坡",
   "Required skill": "必備技能",
   "Any required skill": "不限必備技能",
   "Find roles requiring {skill}": "查看需要 {skill} 的職缺",

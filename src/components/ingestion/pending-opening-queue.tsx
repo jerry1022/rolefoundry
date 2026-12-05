@@ -12,6 +12,7 @@ import type {
   PendingOpeningsQuery,
 } from "@/modules/ingestion/model";
 import { ImportReviewPanel } from "./review-panel";
+import { LocationShortcuts } from "../jobs/location-shortcuts";
 
 export function PendingOpeningQueue({
   client,
@@ -76,6 +77,15 @@ export function PendingOpeningQueue({
     });
   }
 
+  function searchLocation(value: string) {
+    void findOpenings({
+      source: source || undefined,
+      location: value.trim(),
+      clearOnly: clearOnly ? "true" : undefined,
+      skill: applied.skill,
+    });
+  }
+
   async function openNext() {
     if (!page || nextPosition === null) return;
     const next = page.data[nextPosition];
@@ -97,12 +107,7 @@ export function PendingOpeningQueue({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void findOpenings({
-            source: source || undefined,
-            location: location.trim(),
-            clearOnly: clearOnly ? "true" : undefined,
-            skill: applied.skill,
-          });
+          searchLocation(location);
         }}
       >
         <fieldset className="profile-form-fields" disabled={busy}>
@@ -135,6 +140,13 @@ export function PendingOpeningQueue({
               onChange={(event) => setLocation(event.target.value)}
             />
           </label>
+          <LocationShortcuts
+            active={applied.location}
+            onChoose={(region) => {
+              setLocation(region);
+              searchLocation(region);
+            }}
+          />
           <label>
             <input
               type="checkbox"

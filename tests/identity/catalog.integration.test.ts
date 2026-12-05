@@ -263,7 +263,7 @@ describe("module 03 published catalog and private bookmarks", () => {
         });
       });
       const search = (location: string) =>
-        `${stack.origin}/jobs/?${new URLSearchParams({ q: keyword, location })}`;
+        `${stack.origin}/jobs/?${new URLSearchParams({ q: keyword, location, workplace: "Hybrid", salaryDisclosure: "stated" })}`;
       const taiwan = page.getByRole("region", { name: "Job boards covering Taiwan", exact: true });
       const japan = page.getByRole("region", { name: "Job boards covering Japan", exact: true });
       await page.goto(search("臺北市"));
@@ -297,6 +297,17 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(
         page.getByRole("region", { name: "日本の求人サイト", exact: true }),
       ).toBeVisible();
+      const shortcuts = page.getByRole("group", { name: "勤務地のクイック絞り込み" });
+      const singapore = shortcuts.getByRole("button", { name: "シンガポール", exact: true });
+      await singapore.click();
+      await webExpect(singapore).toHaveAttribute("aria-pressed", "true");
+      const applied = new URL(page.url()).searchParams;
+      expect(applied.get("location")).toBe("Singapore");
+      expect(applied.get("q")).toBe(keyword);
+      expect(applied.get("workplace")).toBe("Hybrid");
+      expect(applied.get("salaryDisclosure")).toBe("stated");
+      await page.goBack();
+      await webExpect(page.getByRole("region", { name: "日本の求人サイト" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

@@ -3081,6 +3081,13 @@ tr:last-child td {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.location-shortcuts {
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+.location-shortcuts .button {
+  min-height: 44px;
+}
 .catalog-filter-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
