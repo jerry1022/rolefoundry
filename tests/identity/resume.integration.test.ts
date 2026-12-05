@@ -4,8 +4,13 @@ import { writeFile, readFile } from "node:fs/promises";
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { spawn } from "node:child_process";
 import PDFDocument from "pdfkit";
+import mammoth from "mammoth";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { resumeDocumentSchema, proposalSchema } from "../../src/modules/resume/model";
+import {
+  resumeDocumentSchema,
+  proposalSchema,
+  resumeDocxMedia,
+} from "../../src/modules/resume/model";
 import type { ResumeDocument, ConfirmedResume, ResumeMedia } from "../../src/modules/resume/model";
 import { extractedText } from "../../src/modules/resume/rules";
 import { publicationFields } from "../../src/modules/jobs/model";
@@ -502,6 +507,18 @@ describe("private resume services", () => {
     const edited = structuredClone(version.content);
     edited.facts[0].text = "Later confirmed content is separate.";
     const newer = await confirm(document, edited);
+    const wordPath = `resume-versions/${version.id}/docx`;
+    const word = await stack.request(wordPath, owner);
+    expect(word.status).toBe(200);
+    expect(word.headers.get("content-type")).toBe(resumeDocxMedia);
+    expect(word.headers.get("cache-control")).toBe("no-store");
+    expect(word.headers.get("content-disposition")).toBe('attachment; filename="resume-v1.docx"');
+    const historical = await mammoth.extractRawText({
+      buffer: Buffer.from(await word.arrayBuffer()),
+    });
+    expect(historical.value).toContain(version.content.facts[0].text);
+    expect(historical.value).not.toContain(edited.facts[0].text);
+    expect((await stack.request(wordPath, other)).status).toBe(404);
     await worker();
     const intent = await stack.request(
       `resume-exports/${exported.id}/download-intents`,
@@ -529,6 +546,7 @@ describe("private resume services", () => {
       expectedRevision: newer.revision,
     });
     expect(removed.status).toBe(200);
+    expect((await stack.request(wordPath, owner)).status).toBe(404);
     expect((await stack.request(`resume-downloads/${permit.id}`, owner)).status).toBe(404);
     expect((await stack.request(`resumes/${document.id}`, owner)).status).toBe(404);
     await worker();
@@ -961,6 +979,80 @@ async function twoPagePdf() {
   document.end();
   return done;
 }
+it("carries an owner-authored portfolio project through an editable private resume draft", async () => {
+  const learner = await stack.member();
+  const label = "Document search evaluation project";
+  const context = "Traced 12 of 15 responses to a source. Tables remained a limitation.";
+  const reference = await stack.request("evidence", learner, "POST", {
+    expectedRevision: 0,
+    evidence: {
+      source: "portfolio-reference",
+      label,
+      context,
+      url: "https://example.org/private-project",
+      skills: ["rag"],
+      observedAt: new Date().toISOString(),
+    },
+  });
+  expect(reference.status).toBe(201);
+  const evidence = (await reference.json()).data.evidence;
+  const resume = await paste("Authored first statement.", learner);
+  const foreignResume = await paste("An independent resume source.", other);
+  await worker();
+  const resource = `resumes/${resume.documentId}/portfolio/${evidence.id}`;
+  expect((await stack.request(resource)).status).toBe(401);
+  expect((await stack.request(resource, other)).status).toBe(404);
+  expect(
+    (await stack.request(`resumes/${foreignResume.documentId}/portfolio/${evidence.id}`, other))
+      .status,
+  ).toBe(404);
+  const browser = await chromium.launch();
+  try {
+    const session = await browserContext(browser, learner);
+    const page = await session.newPage();
+    await page.goto(`${stack.origin}/skills/`);
+    const link = page.getByRole("link", { name: "Use in a resume draft", exact: true });
+    await webExpect(link).toHaveAttribute("href", `/resume/?portfolio=${evidence.id}`);
+    await link.click();
+    await webExpect(page.getByText(/Open a private resume from your history/)).toBeVisible();
+    await page.getByRole("button", { name: "Open private source", exact: true }).click();
+    const action = page.getByRole("button", {
+      name: "Add portfolio project to draft",
+      exact: true,
+    });
+    await action.click();
+    await webExpect(action).toBeDisabled();
+    const statement = page.getByLabel("Statement 2", { exact: true });
+    await webExpect(statement).toHaveValue(`${label}\n${context}`);
+    await webExpect(page.getByLabel("Statement type 2", { exact: true })).toHaveValue("project");
+    await webExpect(page.getByLabel("Completion state 2", { exact: true })).toHaveValue(
+      "unspecified",
+    );
+    expect((await get(resume.documentId, learner)).currentVersion).toBeNull();
+    const revised = label + "\n" + context + " Used a reproducible test set.";
+    await statement.fill(revised);
+    await page
+      .getByRole("button", { name: "Confirm facts and linked claims", exact: true })
+      .click();
+    await webExpect(
+      page.getByRole("heading", { name: "Targeted review and fixed exports" }),
+    ).toBeVisible();
+    const saved = await get(resume.documentId, learner);
+    expect(saved.currentVersion?.content.facts[1]).toMatchObject({
+      text: revised,
+      kind: "project",
+      skillIds: [],
+      sourceBlockId: null,
+    });
+    expect(saved.confirmedClaimCount).toBe(0);
+    expect((await (await stack.request(resource, learner)).json()).data).toEqual({
+      label,
+      context,
+    });
+  } finally {
+    await browser.close();
+  }
+});
 it("runs the actual mobile upload, confirmation, partial acceptance, fixed download and source-link journey", async () => {
   const browser = await chromium.launch({ headless: true }),
     context = await browserContext(browser, owner),
@@ -1016,6 +1108,16 @@ it("runs the actual mobile upload, confirmation, partial acceptance, fixed downl
     await webExpect(
       page.getByRole("heading", { name: "Confirmed version 2", exact: true }),
     ).toBeVisible();
+    const wordDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this version as Word", exact: true }).click();
+    const editable = await wordDownload;
+    expect(editable.suggestedFilename()).toBe("resume-v2.docx");
+    await editable.saveAs(".local/resume-browser-mobile.docx");
+    const editableText = await mammoth.extractRawText({
+      path: ".local/resume-browser-mobile.docx",
+    });
+    expect(editableText.value).toContain("Projects / 專案");
+    expect(editableText.value).toContain("[In progress]");
     await page.getByRole("button", { name: "Create a fixed PDF export", exact: true }).click();
     await worker();
     await webExpect(

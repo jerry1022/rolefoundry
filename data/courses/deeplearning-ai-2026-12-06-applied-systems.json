@@ -1,0 +1,116 @@
+{
+  "reviewedAt": "2026-12-05T16:42:31.383Z",
+  "reviewMethod": "Checked canonical official course pages for published title, difficulty, displayed duration and topics. RoleFoundry authored skill mappings and portfolio exercises for voice agents, agent memory and search relevance.",
+  "source": {
+    "id": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+    "name": "DeepLearning.AI public course references",
+    "publisher": "DeepLearning.AI",
+    "authorizationBasis": "Independent factual references to public official catalog pages, checked 2026-12-03. Store names, URLs, displayed level/duration and original RoleFoundry editorial guidance. No contractual permission, partnership or license for course materials is asserted. No lessons or syllabus bodies are mirrored.",
+    "rightsSummary": "Official names identify linked resources. Learning notes, skill mappings and exercises are RoleFoundry editorial guidance. Course materials belong to their owners; no endorsement or affiliation is implied."
+  },
+  "courses": [
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/building-live-voice-agents-with-googles-adk",
+        "status": 200,
+        "observedAt": "2026-12-05T16:42:31.357Z",
+        "pageSha256": "45f867f8bd7808cf5cf3eaf48571497d0da88cfea9e347540a3cea196d62c5b1"
+      },
+      "course": {
+        "key": "dl-google-adk-live-voice",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Building Live Voice Agents with Google’s ADK",
+        "url": "https://www.deeplearning.ai/courses/building-live-voice-agents-with-googles-adk",
+        "summary": "Learn to build a live voice agent and handle audio and tool results within the same conversation.",
+        "skills": [
+          "agents"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 85,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Create a small voice assistant that uses a read-only schedule tool. Try a normal request, an interruption, and a tool timeout with mock calendar data.",
+          "completionCriteria": "Keep a simple demo or recording, the synthetic test inputs, and observed response delays. Explain how the agent recovers when the user interrupts or the tool times out.",
+          "minutes": 35
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/agent-memory-building-memory-aware-agents",
+        "status": 200,
+        "observedAt": "2026-12-05T16:42:31.323Z",
+        "pageSha256": "a02e93ded586fdd69f68f8972ef7821932e6341ec39b857a55d13158dfd8d034"
+      },
+      "course": {
+        "key": "dl-memory-aware-agents",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Agent Memory: Building Memory-Aware Agents",
+        "url": "https://www.deeplearning.ai/courses/agent-memory-building-memory-aware-agents",
+        "summary": "Study how agents can keep relevant context across sessions and decide what to write, retrieve, or discard.",
+        "skills": [
+          "agents"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 122,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Run two sessions with a toy assistant and synthetic user preferences. Compare no memory with selective memory when a user changes an earlier preference.",
+          "completionCriteria": "Record what was stored, which responses improved, and how an updated preference replaced an earlier one. Add one test where the agent should ignore stale context.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+        "status": 200,
+        "observedAt": "2026-12-05T16:42:31.383Z",
+        "pageSha256": "a3bab71cc20aab4992994bb5f4123116b109e074e74d8802910057e37fe52fb6"
+      },
+      "course": {
+        "key": "dl-chroma-advanced-retrieval",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Advanced Retrieval for AI with Chroma",
+        "url": "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+        "summary": "Explore retrieval improvements such as rewriting queries, reranking results, and choosing better representations of documents.",
+        "skills": [
+          "rag",
+          "evaluation"
+        ],
+        "prerequisiteSkills": [
+          "python"
+        ],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 62,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review, when available. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Set up a small search corpus from openly licensed documents. Compare baseline vector retrieval with one reranking or query-expansion step on the same ten questions.",
+          "completionCriteria": "Keep the query set, a ranking metric, and two changed results. Explain whether the improvement justified the added retrieval time.",
+          "minutes": 35
+        }
+      }
+    }
+  ]
+}

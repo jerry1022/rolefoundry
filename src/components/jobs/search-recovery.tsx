@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { msg, useI18n } from "@/lib/i18n";
+import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
+import { localizedJobText, type JobQuery } from "@/modules/jobs/model";
+import type { CatalogClient } from "@/modules/jobs/ports";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { suggestJobSearch, type JobSearchSuggestion } from "@/modules/jobs/search-recovery";
+import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+
+const catalogClient = createCatalogClient();
+const relaxedLabels = {
+  level: msg("Remove the experience level filter"),
+  q: msg("Remove the keyword filter"),
+  specialization: msg("Remove the career path filter"),
+  track: msg("Remove the track filter"),
+  location: msg("Remove the location filter"),
+  workplace: msg("Remove the workplace filter"),
+};
+export function SearchRecovery({
+  catalog = catalogClient,
+  query,
+  onApply,
+}: {
+  catalog?: CatalogClient;
+  query?: JobQuery;
+  onApply?: (query: JobQuery) => void;
+}) {
+  const { t, locale } = useI18n();
+  const [suggestion, setSuggestion] = useState<JobSearchSuggestion | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void suggestJobSearch(catalog, query, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setSuggestion(result);
+    });
+    return () => controller.abort();
+  }, [catalog, query]);
+  if (!suggestion) return null;
+  const { jobs } = suggestion;
+  const Heading = query ? "h3" : "h2";
+  let heading = msg("Recently verified roles across the catalog");
+  let action = msg("Browse verified roles");
+  if (query?.requiredSkill || query?.preferredSkill)
+    heading = msg("Recently verified roles matching the selected skill");
+  if (suggestion.kind === "relaxed") {
+    heading = relaxedLabels[suggestion.filter];
+    action = msg("Search with this change");
+  }
+  if (suggestion.kind === "preferred-skill") {
+    heading = msg("Roles listing this skill as a plus");
+    action = msg("Search roles with this preferred skill");
+  }
+  if (suggestion.kind === "keyword") {
+    heading = msg("Search with one fewer keyword");
+    action = msg("Search with this change");
+  }
+  let alternativeSkill: string | undefined;
+  if (suggestion.kind === "other-required-skill") {
+    const requirement = jobs[0]?.requirements.find(
+      (row) => row.priority === "mandatory" && row.skills.includes(suggestion.skill),
+    );
+    alternativeSkill = skillLabel(
+      suggestion.skill,
+      labelsForLocale(locale, {
+        en: requirement?.skillLabels,
+        zhTw: requirement?.skillLabelsZhTw,
+      }),
+    );
+    heading = msg("Roles that require {skill}");
+    action = msg("Search for this required skill");
+  }
+  return (
+    <section className="section-block" aria-label={t("Other published roles")}>
+      <Heading>{t(heading, alternativeSkill ? { skill: alternativeSkill } : undefined)}</Heading>
+      {suggestion.kind === "keyword" && (
+        <p>
+          {t("Try “{keywords}” without “{removed}”. Your other search filters stay in place.", {
+            keywords: suggestion.query.q,
+            removed: suggestion.removed,
+          })}
+        </p>
+      )}
+      {suggestion.kind === "preferred-skill" && (
+        <p>
+          {t(
+            "These employers list the selected skill as preferred. Your other search filters stay in place.",
+          )}
+        </p>
+      )}
+      {suggestion.kind === "other-required-skill" && (
+        <p>{t("These roles match your location and the rest of your search filters.")}</p>
+      )}
+      {suggestion.kind === "recent" && query && (
+        <p>{t("These roles may differ from your original location, workplace or level.")}</p>
+      )}
+      <ul className="detail-list">
+        {jobs.map((job) => {
+          const text = localizedJobText(job, locale);
+          return (
+            <li key={job.id}>
+              <Link
+                className="text-link"
+                href={`/roles/${job.id}/`}
+                prefetch={false}
+                lang={text.lang}
+              >
+                {text.title}
+              </Link>
+              <div className="muted">
+                {job.company} · {job.location || t("Location not specified")} ·{" "}
+                {job.workplace ? t(job.workplace) : t("Workplace not specified")}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Link
+        className="button secondary"
+        href={jobSearchHref(suggestion.query)}
+        prefetch={false}
+        onNavigate={(event) => {
+          if (!onApply) return;
+          event.preventDefault();
+          onApply(suggestion.query);
+        }}
+      >
+        {t(action)}
+      </Link>
+    </section>
+  );
+}

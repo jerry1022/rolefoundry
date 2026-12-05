@@ -1,6 +1,14 @@
 import type { Messages } from "../zh-TW/types";
 
 export const resume = {
+  "Use in a resume draft": "履歴書の下書きに使う",
+  "Open a private resume from your history or add a source to use the portfolio project.":
+    "履歴から非公開の履歴書を開くか、新しい原稿を追加して作品を取り込んでください。",
+  "Add the portfolio project title and your notes as an editable resume statement.":
+    "作品名と自分で書いたメモを、編集できる履歴書の記述として追加します。",
+  "Add portfolio project to draft": "作品を履歴書の下書きに追加",
+  "The portfolio project is in your draft.": "作品を履歴書の下書きに追加しました。",
+  "The portfolio reference is unavailable.": "このポートフォリオの参照を取得できません。",
   "YOUR EXPERIENCE, BETTER EXPRESSED": "経験を、もっと伝わる言葉に",
   "Give your story some shape.": "あなたの歩みに、輪郭を。",
   "Connect real experience to the role you want. Keep the facts yours.":

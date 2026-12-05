@@ -49,15 +49,15 @@ export async function outcomesHttp(request: Request, action: string[]) {
       return send(dailySnapshotSchema.parse(await rpc("career_daily_snapshot")));
     if (action.join("/") === "radar") {
       if (request.method === "GET")
-        return send(radarStateSchema.parse(await rpc("job_radar_read")));
+        return send(radarStateSchema.parse(await rpc("job_radar_read_v2")));
       if (request.method === "PATCH") {
         const ownerField = { expectedOwnerId: z.uuid().optional() };
+        const [first, ...remaining] = radarChangeSchema.options;
         const { expectedOwnerId, ...input } = await readJsonBody(
           request,
           z.discriminatedUnion("operation", [
-            radarChangeSchema.options[0].extend(ownerField),
-            radarChangeSchema.options[1].extend(ownerField),
-            radarChangeSchema.options[2].extend(ownerField),
+            first.extend(ownerField),
+            ...remaining.map((option) => option.extend(ownerField)),
           ]),
           8192,
         );
@@ -67,7 +67,7 @@ export async function outcomesHttp(request: Request, action: string[]) {
             401,
             "Your account changed. Refresh the private tracker.",
           );
-        return send(radarStateSchema.parse(await rpc("job_radar_change", { p_data: input })));
+        return send(radarStateSchema.parse(await rpc("job_radar_change_v2", { p_data: input })));
       }
     }
     if (action.join("/") === "feedback") {

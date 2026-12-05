@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jobDraftSchema, type JobDraft } from "../jobs/model";
 import { courseDraftSchema, type CourseDraft } from "../learning/model";
-import { dictionarySchema, type SkillDictionary } from "../skills/model";
+import { dictionarySchema, skillIdSchema, type SkillDictionary } from "../skills/model";
 export const ingestionLimits = {
   bytes: 2 * 1024 * 1024,
   rows: 100,
@@ -253,6 +253,58 @@ export const importBatchSummarySchema = importBatchSchema
   .omit({ items: true, rejected: true })
   .extend({ rejectedCount: z.number().int().nonnegative() });
 export type ImportBatchSummary = z.infer<typeof importBatchSummarySchema>;
+export const pendingOpeningsQuery = z
+  .object({
+    source: z.uuid().optional(),
+    location: z.string().trim().max(120).default(""),
+    clearOnly: z.literal("true").optional(),
+    skill: skillIdSchema.optional(),
+    cursor: z
+      .string()
+      .regex(/^[1-9]\d{0,18}:[1-9]\d{0,2}$/)
+      .optional(),
+  })
+  .strict();
+export type PendingOpeningsQuery = z.output<typeof pendingOpeningsQuery>;
+const openingFacetCount = z.number().int().nonnegative();
+export const pendingOpeningsPage = z.object({
+  data: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        sourceId: z.uuid(),
+        sourceName: z.string(),
+        observedAt: z.iso.datetime({ offset: true }),
+        externalId: z.string(),
+        title: z.string().nullable(),
+        location: z.string().nullable(),
+        blocking: z.boolean(),
+        duplicate: z.boolean(),
+      }),
+    )
+    .max(20),
+  nextCursor: z.string().nullable(),
+  facets: z
+    .object({
+      total: openingFacetCount,
+      clear: openingFacetCount,
+      locations: z
+        .array(z.object({ location: z.string().min(1).max(120), count: openingFacetCount }))
+        .max(6),
+      skills: z
+        .array(
+          z.object({
+            id: skillIdSchema,
+            nameEn: z.string(),
+            nameZhTw: z.string(),
+            count: openingFacetCount,
+          }),
+        )
+        .max(6),
+    })
+    .nullish(),
+});
+export type PendingOpeningsPage = z.infer<typeof pendingOpeningsPage>;
 export const importReviewSchema = z.object({
   id: z.uuid(),
   revision: z.number().int().positive(),
@@ -266,6 +318,7 @@ export const importReviewSchema = z.object({
   dictionaryCurrent: z.boolean(),
   sourceLatest: z.boolean(),
   targetCurrent: z.boolean(),
+  linkedPublishedJobId: z.uuid().nullish(),
   publication: z
     .object({
       id: z.uuid(),

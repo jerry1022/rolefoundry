@@ -3,6 +3,7 @@ import { z } from "zod";
 import { publicLearningContext, privateLearningContext } from "./server";
 import { ApplicationError } from "../platform/errors";
 import { errorResponse, privateHeaders, requireSameOrigin, readJsonBody } from "../platform/http";
+import { courseFilterKeys } from "./course-links";
 export async function learningHttp(
   request: Request,
   resource: "courses" | "plans" | "progress" | "admin",
@@ -19,7 +20,7 @@ export async function learningHttp(
           params.getAll(key).length !== 1 ||
           !(
             resource === "courses"
-              ? ["q", "skill", "difficulty", "cursor"]
+              ? [...courseFilterKeys, "cursor"]
               : resource === "admin" &&
                   action.join("/") === "link-checks" &&
                   request.method === "GET"
@@ -60,6 +61,15 @@ export async function learningHttp(
         );
       if (action.length === 1 && request.method === "GET")
         return send(await service.find(actor, action[0]));
+      if (
+        action.length === 4 &&
+        action[1] === "practice" &&
+        action[3] === "portfolio" &&
+        request.method === "GET"
+      )
+        return send(
+          await service.practicePortfolio(actor, { planId: action[0], referenceId: action[2] }),
+        );
       if (action.length === 3 && action[1] === "steps" && request.method === "PATCH")
         return send(await service.stepProgress(actor, action[0], action[2], await body()));
       if (

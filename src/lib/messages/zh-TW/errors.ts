@@ -113,6 +113,7 @@ export const errors = {
   "This service is not configured for this deployment.": "此部署未設定這項服務。",
   "The public catalog is not configured.": "未設定公開目錄。",
   "The verified PDF is unavailable.": "無法取得已驗證的 PDF。",
+  "The editable Word export is unavailable.": "無法取得可編輯的 Word 檔。",
   "The export exceeds its download limit.": "匯出超過下載上限。",
   "The resume history cursor is invalid.": "履歷歷史分頁游標無效。",
   "The private object reference is invalid.": "私人物件參考無效。",

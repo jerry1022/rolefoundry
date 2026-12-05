@@ -15,6 +15,8 @@ import {
   importReviewPreparationSchema,
   importReceiptSchema,
   sanitizedImportSchema,
+  pendingOpeningsPage,
+  type PendingOpeningsQuery,
 } from "../model";
 import type {
   ImportSubmissionStore,
@@ -104,6 +106,17 @@ export class SupabaseImportRepository
   }
   async review(id: string) {
     return importReviewSchema.parse(await rpc(this.client, "ingestion_review_find", { p_id: id }));
+  }
+  async pendingOpenings(query: PendingOpeningsQuery) {
+    return pendingOpeningsPage.parse(
+      await rpc(this.client, "ingestion_pending_openings", {
+        p_source: query.source ?? null,
+        p_location: query.location,
+        p_clear_only: query.clearOnly === "true",
+        p_cursor: query.cursor ?? null,
+        p_skill: query.skill ?? null,
+      }),
+    );
   }
   async prepareReview(id: string, expectedRevision: number, targetId: string | null) {
     return importReviewPreparationSchema.parse(

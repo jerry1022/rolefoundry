@@ -11,6 +11,8 @@ import type {
   ImportSetting,
   ImportBatch,
   ImportBatchSummary,
+  PendingOpeningsQuery,
+  PendingOpeningsPage,
 } from "./model";
 export interface ApprovedFeed {
   readonly id: string;
@@ -65,6 +67,7 @@ export interface ImportAdministrationStore {
   ): Promise<ImportSource>;
   find(id: string): Promise<ImportBatch>;
   list(cursor?: string): Promise<{ data: ImportBatchSummary[]; nextCursor: string | null }>;
+  pendingOpenings(query: PendingOpeningsQuery): Promise<PendingOpeningsPage>;
 }
 
 export interface ImportDigest {
@@ -109,6 +112,7 @@ export interface ImportAdminClient {
     key: string,
   ): Promise<import("./model").ImportTaskReply>;
   list(cursor?: string): Promise<{ data: ImportBatchSummary[]; nextCursor: string | null }>;
+  pendingOpenings(query: PendingOpeningsQuery): Promise<PendingOpeningsPage>;
   find(id: string): Promise<ImportBatch>;
   review(id: string): Promise<import("./model").ImportReview>;
   rebase(

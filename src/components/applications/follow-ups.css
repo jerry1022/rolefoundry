@@ -1,5 +1,6 @@
 .application-follow-up-section[tabindex="-1"],
-.application-follow-ups > li[tabindex="-1"] {
+.application-follow-ups > li[tabindex="-1"],
+.application-follow-up-form #application-follow-up-new {
   scroll-margin-block-start: 7rem;
 }
 .application-follow-up-section[tabindex="-1"]:focus,

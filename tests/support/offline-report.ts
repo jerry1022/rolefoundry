@@ -75,3 +75,16 @@ export const offlineReportFixture = () =>
       generatedAt: "2026-12-05T00:00:00Z",
     },
   });
+
+export function offlineLessonReportFixture() {
+  const session = offlineReportFixture();
+  const report = session.report!;
+  const course = report.courses[0];
+  course.url = "https://www.deeplearning.ai/courses/evaluating-ai-agents/";
+  Object.assign(report.plan[0], {
+    courseId: course.id,
+    studyMinutes: 7,
+    lesson: "agent-evaluation",
+  });
+  return sessionSchema.parse(session);
+}

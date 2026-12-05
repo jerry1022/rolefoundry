@@ -3,7 +3,11 @@ import type { Actor } from "../identity/core";
 import { ApplicationError } from "../platform/errors";
 import {
   uuid,
+  applicationSearchSchema,
+  applicationStudyUpdateSchema,
   trackSchema,
+  trackShortlistSchema,
+  type TrackedShortlist,
   externalTrackSchema,
   editSchema,
   followUpSchema,
@@ -35,9 +39,12 @@ export class ApplicationService {
       actor.userId,
     );
   }
-  async list(actor: Actor, value?: unknown) {
+  async list(actor: Actor, value?: unknown, search?: unknown) {
     await this.allow(actor);
-    return this.repository.list(value === undefined ? undefined : parse(cursor, value));
+    return this.repository.list(
+      value === undefined ? undefined : parse(cursor, value),
+      search === undefined ? undefined : parse(applicationSearchSchema, search),
+    );
   }
   async resumeChoices(actor: Actor, value?: unknown) {
     await this.allow(actor);
@@ -46,6 +53,10 @@ export class ApplicationService {
   async find(actor: Actor, id: unknown) {
     await this.allow(actor);
     return this.repository.find(parse(uuid, id));
+  }
+  async findByRole(actor: Actor, jobId: unknown) {
+    await this.allow(actor);
+    return this.repository.findByRole(parse(uuid, jobId));
   }
   async events(actor: Actor, id: unknown, value?: unknown) {
     await this.allow(actor);
@@ -58,6 +69,27 @@ export class ApplicationService {
     await this.allow(actor, true);
     return this.repository.track(parse(trackSchema, input), parse(key, requestKey));
   }
+  async trackShortlist(actor: Actor, input: unknown, requestKey: unknown) {
+    await this.allow(actor, true);
+    const { jobIds } = parse(trackShortlistSchema, input);
+    const batchKey = parse(z.string().min(8).max(120), requestKey);
+    const results: TrackedShortlist = [];
+    for (const jobId of jobIds) {
+      try {
+        const record = await this.repository.track({ jobId }, `shortlist:${batchKey}:${jobId}`);
+        results.push({ jobId, state: "tracked", applicationId: record.id, stage: record.stage });
+      } catch (error) {
+        if (error instanceof ApplicationError && [401, 403].includes(error.status)) throw error;
+        let state: "unavailable" | "limit" | "retry" = "retry";
+        if (error instanceof ApplicationError) {
+          if (error.status === 404) state = "unavailable";
+          else if (error.code === "RF_APPLICATION_LIMIT") state = "limit";
+        }
+        results.push({ jobId, state });
+      }
+    }
+    return results;
+  }
   async trackExternal(actor: Actor, input: unknown, requestKey: unknown) {
     await this.allow(actor, true);
     return this.repository.trackExternal(parse(externalTrackSchema, input), parse(key, requestKey));
@@ -65,6 +97,10 @@ export class ApplicationService {
   async edit(actor: Actor, id: unknown, input: unknown) {
     await this.allow(actor, true);
     return this.repository.edit(parse(uuid, id), parse(editSchema, input));
+  }
+  async updateStudy(actor: Actor, id: unknown, input: unknown) {
+    await this.allow(actor, true);
+    return this.repository.updateStudy(parse(uuid, id), parse(applicationStudyUpdateSchema, input));
   }
   async newCycle(actor: Actor, id: unknown, input: unknown, requestKey: unknown) {
     await this.allow(actor, true);

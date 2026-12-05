@@ -1,0 +1,157 @@
+import { querySchema, type JobQuery, type PublishedJob } from "./model";
+import type { CatalogClient } from "./ports";
+import { hasRecentSourceValidation } from "./source-checks";
+
+const relaxedFilters = ["level", "q", "specialization", "track", "location", "workplace"] as const;
+type RelaxedFilter = (typeof relaxedFilters)[number];
+
+export function widerJobSearch(query?: JobQuery) {
+  return querySchema.parse({
+    sort: "newest",
+    freshness: "recent-validation",
+    requiredSkill: query?.requiredSkill,
+    preferredSkill: query?.preferredSkill,
+    salaryDisclosure: query?.salaryDisclosure,
+    workAuthorizationDisclosure: query?.workAuthorizationDisclosure,
+    limit: 6,
+  });
+}
+
+export type JobSearchSuggestion =
+  | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "keyword"; removed: string; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "other-required-skill"; skill: string; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "recent"; query: JobQuery; jobs: PublishedJob[] };
+
+export async function suggestJobSearch(
+  catalog: Pick<CatalogClient, "list">,
+  query: JobQuery | undefined,
+  signal: AbortSignal,
+): Promise<JobSearchSuggestion | null> {
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
+  const preview = async (candidate: JobQuery, maximum = 3) => {
+    try {
+      const page = await catalog.list(candidate, deadline);
+      const now = Date.now();
+      return page.data
+        .filter(
+          (job) =>
+            (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
+            (candidate.freshness
+              ? hasRecentSourceValidation(job.sources, now)
+              : job.sources.some(
+                  (source) =>
+                    !source.isDemo &&
+                    source.freshness === "current" &&
+                    source.employerCheck?.status !== "not-listed",
+                )),
+        )
+        .slice(0, maximum);
+    } catch {
+      return [];
+    }
+  };
+
+  const terms = [...new Set(query?.q.split(" ").filter(Boolean))];
+  if (query && terms.length > 1) {
+    // Favor retaining the beginning of the search and bound work for long queries.
+    const candidates =
+      terms.length <= 6
+        ? terms.map((_, index) => index).reverse()
+        : [terms.length - 1, terms.length - 2, terms.length - 3, 2, 1, 0];
+    for (let start = 0; start < candidates.length && !deadline.aborted; start += 3) {
+      const suggestions = await Promise.all(
+        candidates.slice(start, start + 3).map(async (index) => {
+          const adjusted = querySchema.parse({
+            ...query,
+            q: terms.filter((_, position) => index !== position).join(" "),
+            cursor: undefined,
+            limit: 6,
+          });
+          return {
+            kind: "keyword" as const,
+            removed: terms[index],
+            query: adjusted,
+            jobs: await preview(adjusted),
+          };
+        }),
+      );
+      const useful = suggestions.find((candidate) => candidate.jobs.length > 0);
+      if (useful && !signal.aborted) return useful;
+    }
+  }
+  if (deadline.aborted) return null;
+  if (query?.requiredSkill) {
+    const alternate = querySchema.parse({
+      ...query,
+      requiredSkill: undefined,
+      preferredSkill: query.requiredSkill,
+      cursor: undefined,
+      limit: 6,
+    });
+    const jobs = await preview(alternate);
+    if (signal.aborted) return null;
+    if (jobs.length) return { kind: "preferred-skill", query: alternate, jobs };
+  }
+  if (query?.requiredSkill && query.location && !deadline.aborted) {
+    const sameLocation = querySchema.parse({
+      ...query,
+      requiredSkill: undefined,
+      cursor: undefined,
+      limit: 20,
+    });
+    const matches = new Map<string, PublishedJob[]>();
+    for (const job of await preview(sameLocation, 20)) {
+      const required = new Set(
+        job.requirements.filter((row) => row.priority === "mandatory").flatMap((row) => row.skills),
+      );
+      // A wider page can contain a matching skill farther down than the original results.
+      if (required.has(query.requiredSkill)) continue;
+      for (const skill of required) {
+        const jobs = matches.get(skill);
+        if (jobs) jobs.push(job);
+        else matches.set(skill, [job]);
+      }
+    }
+    const best = [...matches].sort(
+      ([a, first], [b, second]) => second.length - first.length || a.localeCompare(b),
+    )[0];
+    if (best && !signal.aborted) {
+      const [skill, jobs] = best;
+      return {
+        kind: "other-required-skill",
+        skill,
+        query: querySchema.parse({ ...query, requiredSkill: skill, cursor: undefined, limit: 6 }),
+        jobs: jobs.slice(0, 3),
+      };
+    }
+  }
+  if (query) {
+    const filters = relaxedFilters.filter((field) => Boolean(query[field]));
+    for (let start = 0; start < filters.length && !deadline.aborted; start += 3) {
+      const suggestions = await Promise.all(
+        filters.slice(start, start + 3).map(async (filter) => {
+          const adjusted = querySchema.parse({
+            ...query,
+            [filter]: undefined,
+            cursor: undefined,
+            limit: 6,
+          });
+          return {
+            kind: "relaxed" as const,
+            filter,
+            query: adjusted,
+            jobs: await preview(adjusted),
+          };
+        }),
+      );
+      const useful = suggestions.find((candidate) => candidate.jobs.length > 0);
+      if (useful && !signal.aborted) return useful;
+    }
+  }
+  if (deadline.aborted) return null;
+  const adjusted = widerJobSearch(query);
+  const jobs = await preview(adjusted);
+  return jobs.length && !signal.aborted ? { kind: "recent", query: adjusted, jobs } : null;
+}

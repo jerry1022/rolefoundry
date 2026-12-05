@@ -15,6 +15,12 @@ Duplicate, conflicting and malformed identifiers are ignored. Return links use f
 destinations and are hidden when the catalog is disabled. URL changes update the link without
 retaining an old role.
 
+**Mock interview for this role** opens private interview setup. Choose the published requirements
+to bring into the editable role-context field. Opening the role and selecting requirements
+creates no interview. **Start practice** creates the session, and AI feedback uses the existing
+approval flow. Before the session is created, changing the setup requires confirmation when
+leaving the page. Cancelling preserves the settings and role context.
+
 The page uses the ordinary anonymous catalog producer, never a privileged database client or
 owner profile. Draft, removed, missing and expired roles return 404/noindex. The unavailable
 view offers a recovery link in the actual browser. Next's non-streaming error response can

@@ -5,16 +5,139 @@ import { z } from "zod";
 import { msg, useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import { WarmupResources } from "./warmup-resources";
+import { createCourseClient } from "@/modules/learning/adapters/http-client";
+import type { LearningCourse } from "@/modules/learning/model";
+import {
+  courseJobLocation,
+  courseJobLocationFromSearch,
+  courseJobLocationKey,
+  courseWorkSampleKey,
+} from "@/modules/learning/course-links";
+import { courseWorkSample, type CourseWorkSample } from "@/modules/learning/course-work-samples";
+import { matchingCourseLesson, type CourseLessonId } from "@/modules/learning/course-lessons";
+import {
+  courseMatchesRequirement,
+  isReviewedDeepLearningCourse,
+  requirementCourseTeachingSkill,
+} from "@/modules/learning/role-resources";
+import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
+import { WarmupStudyReturn } from "./warmup-study-return";
 
 const catalog = createCatalogClient();
+const courseCatalog = createCourseClient();
 type Offer =
   | null
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; job: PublishedJob; focus: number | null; focusUnavailable: boolean };
-export type WarmupRole = { job: PublishedJob; focus: number | null };
+  | ({ status: "ready"; focusUnavailable: boolean; courseUnavailable: boolean } & WarmupRole);
+export type WarmupRole = {
+  job: PublishedJob;
+  focus: number | null;
+  course?: LearningCourse;
+  lesson?: CourseLessonId;
+  workSample?: CourseWorkSample;
+};
 const priorities = { mandatory: msg("Mandatory"), preferred: msg("Preferred") };
+const courseKeys = ["course", "courseVersion", "skill", "topic", courseWorkSampleKey] as const;
+
+async function publishedExercise(params: URLSearchParams, signal: AbortSignal) {
+  const id = z.uuid().safeParse(params.get("course"));
+  const version = z.uuid().safeParse(params.get("courseVersion"));
+  if (!id.success || !version.success || courseKeys.some((key) => params.getAll(key).length > 1))
+    return;
+  try {
+    const response = await courseCatalog.find(
+      id.data,
+      AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    );
+    if (
+      response.id === id.data &&
+      response.versionId === version.data &&
+      isReviewedDeepLearningCourse(response)
+    )
+      return response;
+  } catch {
+    return;
+  }
+}
+
+async function linkedCourse(
+  params: URLSearchParams,
+  requirement: PublishedJob["requirements"][number],
+  signal: AbortSignal,
+) {
+  const skill = params.get("skill");
+  const topic = params.get("topic");
+  if (
+    params.has("skill") === params.has("topic") ||
+    (!topic && (!skill || !requirement.skills.includes(skill)))
+  )
+    return;
+  const course = await publishedExercise(params, signal);
+  if (
+    !course ||
+    !(topic
+      ? courseMatchesRequirement(course, requirement, topic)
+      : !!skill && course.skills.includes(skill))
+  )
+    return;
+  const teachingSkill = topic ? requirementCourseTeachingSkill(topic) : skill;
+  const lesson = teachingSkill ? matchingCourseLesson(course.url, teachingSkill) : undefined;
+  const workSample = params.get(courseWorkSampleKey) === "1" ? courseWorkSample(course) : undefined;
+  if (params.has(courseWorkSampleKey) && !workSample) return;
+  return {
+    course,
+    workSample,
+    lesson:
+      lesson && params.getAll("lesson").length === 1 && params.get("lesson") === lesson
+        ? lesson
+        : undefined,
+  };
+}
+
+export function useWarmupPublicCourse() {
+  const search = useSearchParams().toString();
+  const params = new URLSearchParams(search);
+  const requested =
+    (params.has("course") || params.has("courseVersion") || params.has(courseWorkSampleKey)) &&
+    !params.has("job") &&
+    !params.has("application");
+  const [result, setResult] = useState<{
+    search: string;
+    course?: LearningCourse;
+    workSample?: CourseWorkSample;
+  }>();
+  useEffect(() => {
+    if (!requested) return;
+    const query = new URLSearchParams(search);
+    const controller = new AbortController();
+    void (
+      query.size ===
+        2 + Number(query.has(courseJobLocationKey)) + Number(query.has(courseWorkSampleKey)) &&
+      query.has("course") &&
+      query.has("courseVersion")
+        ? publishedExercise(query, controller.signal)
+        : Promise.resolve(undefined)
+    ).then((course) => {
+      if (controller.signal.aborted) return;
+      const workSample =
+        course && query.get(courseWorkSampleKey) === "1" ? courseWorkSample(course) : undefined;
+      setResult(
+        query.has(courseWorkSampleKey) && !workSample ? { search } : { search, course, workSample },
+      );
+    });
+    return () => controller.abort();
+  }, [search, requested]);
+  if (!requested) return { status: "general" } as const;
+  if (result?.search !== search) return { status: "loading" } as const;
+  if (!result.course) return { status: "unavailable" } as const;
+  return {
+    status: "ready",
+    course: result.course,
+    workSample: result.workSample,
+    jobLocation: courseJobLocationFromSearch(search),
+  } as const;
+}
 
 function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
   const search = useSearchParams().toString();
@@ -27,6 +150,7 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
     const id = z.uuid().safeParse(params.get("job"));
     if (
       params.getAll("job").length !== 1 ||
+      params.has("application") ||
       !id.success ||
       process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true"
     ) {
@@ -43,12 +167,13 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
       /^(?:0|[1-9][0-9]{0,2})$/.test(requirement)
         ? Number(requirement)
         : null;
-    let cancelled = false;
+    const courseRequested = courseKeys.some((key) => params.has(key));
+    const controller = new AbortController();
     onChange({ status: "loading" });
     void catalog
       .find(id.data)
-      .then((job) => {
-        if (cancelled) return;
+      .then(async (job) => {
+        if (controller.signal.aborted) return;
         if (
           job.id.toLowerCase() !== id.data.toLowerCase() ||
           !job.sources.some((source) => !source.isDemo)
@@ -60,19 +185,24 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
           version === job.versionId && index !== null && index < job.requirements.length
             ? index
             : null;
+        const exercise =
+          courseRequested && focus !== null
+            ? await linkedCourse(params, job.requirements[focus], controller.signal)
+            : undefined;
+        if (controller.signal.aborted) return;
         onChange({
           status: "ready",
           job,
           focus,
+          ...exercise,
+          courseUnavailable: courseRequested && !exercise,
           focusUnavailable: focusRequested && focus === null,
         });
       })
       .catch(() => {
-        if (!cancelled) onChange({ status: "error" });
+        if (!controller.signal.aborted) onChange({ status: "error" });
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [search, onChange]);
   return null;
 }
@@ -124,11 +254,24 @@ export function WarmupRoleContext({
               )}
             </p>
           )}
+          {offer.courseUnavailable && (
+            <p className="notice">
+              {t(
+                "This course exercise is unavailable. You can still practice the role requirement.",
+              )}
+            </p>
+          )}
           <div className="button-row">
             <button
               className="button secondary"
               onClick={() => {
-                onChange({ job: offer.job, focus: offer.focus });
+                onChange({
+                  job: offer.job,
+                  focus: offer.focus,
+                  course: offer.course,
+                  lesson: offer.lesson,
+                  workSample: offer.workSample,
+                });
                 setOffer(null);
               }}
             >
@@ -152,14 +295,19 @@ export function WarmupRoleContext({
             )}
           </p>
           <p>{t("RoleFoundry version: {version}", { version: value.job.version })}</p>
-          <a
-            className="text-link"
-            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${value.job.id}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("View published role details")}
-          </a>
+          <div className="button-row">
+            <a
+              className="text-link"
+              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${value.job.id}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("View published role details")}
+            </a>
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <WarmupStudyReturn jobId={value.job.id} />
+            )}
+          </div>
           <label htmlFor={selectId}>{t("Focus on one published requirement")}</label>
           <select
             id={selectId}
@@ -169,6 +317,9 @@ export function WarmupRoleContext({
               const next = event.target.value === "" ? null : Number(event.target.value);
               onChange({
                 ...value,
+                course: undefined,
+                lesson: undefined,
+                workSample: undefined,
                 focus:
                   next !== null &&
                   Number.isInteger(next) &&
@@ -200,6 +351,15 @@ export function WarmupRoleContext({
           )}
           {focused && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
             <WarmupResources requirement={focused} />
+          )}
+          {focused && value.course && (
+            <WarmupCourseExercise
+              course={value.course}
+              lesson={value.lesson}
+              workSample={value.workSample}
+              requirement={focused}
+              jobLocation={courseJobLocation(value.job.location)}
+            />
           )}
           <p className="muted">
             {t(

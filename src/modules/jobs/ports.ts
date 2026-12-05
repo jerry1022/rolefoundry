@@ -8,6 +8,7 @@ import type {
   JobTranslationInput,
   JobTranslationRemoval,
 } from "./model";
+import type { employerCheckAdminSchema, EmployerPosting } from "./employer-posting";
 import type { z } from "zod";
 import type { sourcePolicySchema, sourceLinkSchema } from "./model";
 export interface CatalogRepository {
@@ -45,8 +46,24 @@ export interface CatalogAdminRepository {
     id: string,
     event: "confirmed_active" | "confirmed_closed" | "network_failure",
   ): Promise<void>;
+  readEmployerPosting(
+    sourceLinkId: string,
+  ): Promise<z.infer<typeof employerCheckAdminSchema> | null>;
+  setEmployerPosting(
+    sourceLinkId: string,
+    jobId: string,
+    posting: EmployerPosting | null,
+  ): Promise<z.infer<typeof employerCheckAdminSchema> | null>;
   translate(id: string, input: JobTranslationInput): Promise<void>;
   removeTranslation(id: string, input: JobTranslationRemoval): Promise<void>;
+}
+export interface EmployerPostingClient {
+  read(sourceLinkId: string): Promise<z.infer<typeof employerCheckAdminSchema> | null>;
+  save(
+    sourceLinkId: string,
+    jobId: string,
+    url: string | null,
+  ): Promise<z.infer<typeof employerCheckAdminSchema> | null>;
 }
 export interface CatalogTranslationClient {
   translate(id: string, input: JobTranslationInput): Promise<void>;

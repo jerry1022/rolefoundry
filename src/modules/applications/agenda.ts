@@ -6,7 +6,7 @@ export type AgendaItem = {
   detail: string;
   due: string | null;
   href: string;
-  kind: "followup" | "source" | "change";
+  kind: "followup" | "source" | "change" | "employer";
 };
 /** Derive reminders from stored facts. No inferred application deadlines. */
 export function applicationAgenda(
@@ -35,6 +35,21 @@ export function applicationAgenda(
               due: null,
               href: `/applications/?application=${a.id}`,
               kind: "source" as const,
+            },
+          ]
+        : []),
+      ...(a.targetKind === "catalog" &&
+      a.available &&
+      a.stage !== "Closed" &&
+      a.sources.some((source) => source.employerCheck?.status === "not-listed")
+        ? [
+            {
+              id: `employer:${a.id}:${a.jobVersionId}`,
+              title: a.title,
+              detail: a.company,
+              due: null,
+              href: `/applications/?application=${a.id}`,
+              kind: "employer" as const,
             },
           ]
         : []),

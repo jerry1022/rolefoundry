@@ -136,6 +136,31 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 5px var(--accent-soft);
 }
+.interview-role-offer {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.interview-role-offer fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+.interview-role-offer ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin-block: 0.75rem;
+  list-style: none;
+}
+.interview-role-offer label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.interview-role-offer input {
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
 .interview-preview {
   margin-top: 1.8rem;
   display: grid;
@@ -353,6 +378,54 @@
 }
 .interview-plan > p {
   line-height: 1.7;
+}
+.interview-plan,
+.interview-retake {
+  scroll-margin-block-start: 5rem;
+}
+.interview-plan:focus-visible,
+.interview-retake:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+.interview-lesson {
+  border-inline-start: 2px solid var(--accent-strong);
+  padding-inline-start: 0.9rem;
+  margin-block: 0.85rem;
+}
+.interview-lesson h4,
+.interview-lesson p {
+  margin-block: 0.35rem;
+  line-height: 1.6;
+}
+.interview-retake-question {
+  margin-block: 0.75rem;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.75rem;
+}
+.interview-retake summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.interview-retake-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+.interview-retake-answers > article {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.interview-retake-transcript {
+  white-space: pre-wrap;
+}
+.interview-retake .interview-actions > .button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 .interview-course a {
   font-weight: 650;

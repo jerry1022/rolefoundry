@@ -21,9 +21,12 @@ inferred from a visitor's browser language. On private editing pages the existin
 language switch stays in place, preserving unsaved drafts. Locale links also work as ordinary
 links without JavaScript.
 
-All public landings share the same anonymous, bounded catalog-preview loader: one twelve-row
-read, at most six non-demo/unexpired records, source attribution and no owner data or AI task.
-The roles stream independently from the hero. The static demo excludes the `.ts` language
+All public landings share a bounded anonymous catalog read with up to six public, non-demo
+openings. Each card pairs its original source link with the source's last successful
+validation and any employer observation. The 7-day badge requires current validation on
+that source and a recent employer listing when employer checking is configured. The
+verified-roles link applies the same filter in the catalog. The roles stream independently
+from the hero. The static demo excludes the `.ts` language
 pages, their sitemap and all live API/role routes; its language controls keep the existing
 local-state behavior.
 

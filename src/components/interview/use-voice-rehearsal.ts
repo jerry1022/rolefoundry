@@ -10,7 +10,7 @@ export type VoiceClip = {
   mime: string;
   seconds: number;
   bytes: number;
-  questionId: number;
+  questionId: number | string;
   question: string;
 };
 type Capture = {
@@ -20,7 +20,7 @@ type Capture = {
   chunks: Blob[];
   bytes: number;
   startedAt: number;
-  questionId: number;
+  questionId: VoiceClip["questionId"];
   question: string;
   tick: ReturnType<typeof setInterval> | null;
   deadline: ReturnType<typeof setTimeout> | null;
@@ -43,7 +43,10 @@ function detach(capture: Capture) {
   stopTracks(capture.stream);
 }
 /** Local recording only: no transport, persistence, transcription or model call. */
-export function useVoiceRehearsal(questionId: number, onDirtyChange: (dirty: boolean) => void) {
+export function useVoiceRehearsal(
+  questionId: VoiceClip["questionId"],
+  onDirtyChange: (dirty: boolean) => void,
+) {
   const [available, setAvailable] = useState<boolean | null>(null),
     [phase, setPhase] = useState<Phase>("idle"),
     [clip, setClip] = useState<VoiceClip | null>(null),
@@ -56,7 +59,7 @@ export function useVoiceRehearsal(questionId: number, onDirtyChange: (dirty: boo
     state = useRef<Phase>("idle"),
     report = useRef(onDirtyChange),
     activeQuestion = useRef(questionId),
-    requestedQuestion = useRef<number | null>(null);
+    requestedQuestion = useRef<VoiceClip["questionId"] | null>(null);
   report.current = onDirtyChange;
   activeQuestion.current = questionId;
   function publish(next: Phase) {

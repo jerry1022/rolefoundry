@@ -85,7 +85,9 @@ jobs:
           retention-days: 7
   identity:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Installation and the identity suite can use most of twenty minutes.
+    # Reserve time for monitoring and recovery rehearsals and service cleanup.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

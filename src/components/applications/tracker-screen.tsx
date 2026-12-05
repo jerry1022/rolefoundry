@@ -4,26 +4,49 @@ import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard"
 import { PageHeading } from "../ui/page-heading";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
-import { uuid } from "@/modules/applications/model";
-import type { Application, ResumeChoicePage } from "@/modules/applications/model";
+import { applicationSearchSchema, applicationStages, uuid } from "@/modules/applications/model";
+import type {
+  Application,
+  ApplicationSearch,
+  ResumeChoicePage,
+} from "@/modules/applications/model";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
-import { mergeApplication, mergeApplications } from "@/modules/applications/record-state";
+import {
+  applicationStudyId,
+  applicationWorkSampleId,
+  followUpAnchor,
+  hasTrackedRoleStudy,
+  mergeApplication,
+  mergeApplications,
+  nextOpenFollowUp,
+} from "@/modules/applications/record-state";
+import {
+  externalRoleDraftFromHash,
+  externalTrackerSignIn,
+  externalTrackerContext,
+} from "@/modules/applications/external-entry";
 import { ExternalApplicationForm } from "./external-form";
+import { ApplicationInterviewActions } from "./interview-actions";
 import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { widerJobSearch } from "@/modules/jobs/search-recovery";
+import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
+import { TrackedRoleStudy } from "./tracked-role-study";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
 export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // Error and notice state hold English keys (or server messages), translated when rendered.
   const [records, setRecords] = useState<Application[]>([]),
     [record, setRecord] = useState<Application | null>(null),
     [linkedTask, setLinkedTask] = useState<{ application: string; task: string } | null>(null),
     [cursor, setCursor] = useState<string | null>(null),
+    [searchDraft, setSearchDraft] = useState({ q: "", stage: "" }),
     [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null }),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
@@ -35,8 +58,15 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [removeConfirm, setRemoveConfirm] = useState(false),
     [notice, setNotice] = useState(""),
     [catalogNotice, setCatalogNotice] = useState(""),
+    [externalEntry, setExternalEntry] = useState<ReturnType<typeof externalTrackerContext>>({
+      adding: false,
+      catalogQuery: null,
+      prefill: null,
+    }),
     [signInHref, setSignInHref] = useState("/account/");
   const activeId = useRef<string | null>(null),
+    linkedRole = useRef<string | null>(null),
+    appliedSearch = useRef<ApplicationSearch>({}),
     currentOwner = useRef<string | null>(null),
     deleted = useRef(new Set<string>()),
     epoch = useRef(0),
@@ -82,6 +112,9 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       edited.current = null;
       setRecord(null);
       setRecords([]);
+      setCursor(null);
+      appliedSearch.current = {};
+      setSearchDraft({ q: "", stage: "" });
       setChoices({ data: [], nextCursor: null });
       setPrivateReady(false);
     }
@@ -104,7 +137,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         );
         return;
       }
-      setRecords((current) => mergeApplications(current, [value], deleted.current));
+      const search = appliedSearch.current;
+      setRecords((current) => {
+        if (search.stage && value.stage !== search.stage)
+          return current.filter((item) => item.id !== value.id);
+        if ((search.q || search.stage) && !current.some((item) => item.id === value.id))
+          return current;
+        return mergeApplications(current, [value], deleted.current);
+      });
       if (select) {
         const url = new URL(location.href);
         if (activeId.current !== value.id) {
@@ -113,8 +153,16 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           recruiterDraft.current = null;
           setLinkedTask(null);
           url.searchParams.delete("followup");
+          if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
+          if (
+            [`#${applicationStudyId}`, `#${applicationWorkSampleId}`].includes(url.hash) &&
+            url.searchParams.get("application") !== value.id
+          )
+            url.hash = "";
         }
         activeId.current = value.id;
+        if (url.searchParams.has("add") && externalRoleDraftFromHash(url.hash)) url.hash = "";
+        url.searchParams.delete("add");
         url.searchParams.set("application", value.id);
         history.replaceState(null, "", url);
         setRemoveConfirm(false);
@@ -128,7 +176,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     if (mutationBusy.current) return;
     const generation = ++epoch.current;
     try {
-      const page = await client.list();
+      let search = appliedSearch.current;
+      let page = await client.list(undefined, search);
       if (!live.current || generation !== epoch.current) return;
       if (currentOwner.current && currentOwner.current !== page.ownerId) {
         externalDraft.current = false;
@@ -139,15 +188,23 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         edited.current = null;
         setRecord(null);
         setRecords([]);
+        setCursor(null);
+        setSearchDraft({ q: "", stage: "" });
+        appliedSearch.current = {};
         setChoices({ data: [], nextCursor: null });
         keys.current.clear();
         deleted.current.clear();
+        if (search.q || search.stage) {
+          search = {};
+          page = await client.list();
+          if (!live.current || generation !== epoch.current) return;
+        }
       }
       currentOwner.current = page.ownerId;
       setRecords((current) =>
         mergeApplications(
           page.data,
-          current.filter((item) => item.id === activeId.current),
+          search.q || search.stage ? [] : current.filter((item) => item.id === activeId.current),
           deleted.current,
         ),
       );
@@ -175,6 +232,13 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           } else throw problem;
         }
       }
+      if (!activeId.current && linkedRole.current) {
+        const job = linkedRole.current;
+        const value = await client.findByRole(job);
+        if (!live.current || generation !== epoch.current || activeId.current) return;
+        linkedRole.current = null;
+        if (value?.jobId === job) accept(value, true);
+      }
       const references = await client.resumeChoices();
       if (generation === epoch.current && live.current) setChoices(references);
     } catch (problem) {
@@ -186,8 +250,19 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   useEffect(() => {
     live.current = true;
     const query = new URLSearchParams(location.search);
+    const syncExternalEntry = () => {
+      if (!externalDraft.current)
+        setExternalEntry(externalTrackerContext(location.search, location.hash));
+    };
+    syncExternalEntry();
+    window.addEventListener("hashchange", syncExternalEntry);
     const selection = uuid.safeParse(query.get("application"));
+    const job = uuid.safeParse(query.get("job"));
     const target = uuid.safeParse(query.get("followup"));
+    linkedRole.current =
+      !query.has("application") && query.getAll("job").length === 1 && job.success
+        ? job.data.toLowerCase()
+        : null;
     if (selection.success) {
       activeId.current = selection.data;
       if (
@@ -204,6 +279,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       live.current = false;
       epoch.current++;
       window.removeEventListener("focus", focus);
+      window.removeEventListener("hashchange", syncExternalEntry);
     };
   }, [load]);
   useEffect(() => {
@@ -250,10 +326,12 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     setBusy(true);
     setError("");
     setNotice("");
+    let refreshMatches = false;
     try {
       const value = await work();
       if (!live.current || generation !== epoch.current) return false;
       accept(value, true);
+      refreshMatches = Boolean(appliedSearch.current.q || appliedSearch.current.stage);
       if (operation) keys.current.delete(operation);
       return true;
     } catch (problem) {
@@ -262,6 +340,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     } finally {
       mutationBusy.current = false;
       if (live.current) setBusy(false);
+      if (refreshMatches && live.current) void load();
     }
   }
   function requestKey(operation: string) {
@@ -290,7 +369,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     const generation = epoch.current;
     setBusy(true);
     try {
-      const page = await client.list(cursor);
+      const page = await client.list(cursor, appliedSearch.current);
       if (!live.current || generation !== epoch.current) return;
       if (page.ownerId !== currentOwner.current) {
         failed(
@@ -308,6 +387,18 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       failed(problem);
     } finally {
       setBusy(false);
+    }
+  }
+  async function searchRecords(search: ApplicationSearch) {
+    if (busy || mutationBusy.current) return;
+    appliedSearch.current = search;
+    setBusy(true);
+    setRecords([]);
+    setCursor(null);
+    try {
+      await load();
+    } finally {
+      if (live.current) setBusy(false);
     }
   }
   async function moreResumes() {
@@ -359,6 +450,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       const url = new URL(location.href);
       url.searchParams.delete("application");
       url.searchParams.delete("followup");
+      if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
       setLinkedTask(null);
       history.replaceState(null, "", url);
       setRemoveConfirm(false);
@@ -370,6 +462,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       setBusy(false);
     }
   }
+  const nextFollowUp = record && nextOpenFollowUp(record.followUps);
+  const showStudy = catalogEnabled && record && hasTrackedRoleStudy(record);
   return (
     <>
       <PageHeading
@@ -378,6 +472,18 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         description={t(
           "Track preparation, your reported applications and the next action. Visiting a source never changes a stage.",
         )}
+        action={
+          catalogEnabled &&
+          externalEntry.catalogQuery && (
+            <Link
+              className="button secondary"
+              prefetch={false}
+              href={jobSearchHref(externalEntry.catalogQuery)}
+            >
+              {t("Back to this job search")}
+            </Link>
+          )
+        }
       />
       {error && (
         <div role="alert" className="notice">
@@ -397,7 +503,14 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         <section className="panel">
           <h2>{t("Sign in for your private tracker")}</h2>
           <p>{t("Your browser-local demo is not uploaded automatically.")}</p>
-          <Link className="button primary" href={signInHref}>
+          <Link
+            className="button primary"
+            href={
+              externalEntry.adding
+                ? externalTrackerSignIn(externalEntry.catalogQuery, externalEntry.prefill)
+                : signInHref
+            }
+          >
             {t("Account and sign in")}
           </Link>
         </section>
@@ -457,14 +570,22 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
             </button>
           </section>
           <ExternalApplicationForm
-            key={currentOwner.current ?? "private"}
+            key={JSON.stringify([currentOwner.current, externalEntry.prefill])}
+            initiallyOpen={externalEntry.adding}
+            prefill={externalEntry.prefill}
             busy={busy}
             onDirtyChange={(dirty) => {
               externalDraft.current = dirty;
             }}
-            onCreate={(input) => {
+            onCreate={async (input) => {
               const op = `external:${JSON.stringify(input)}`;
-              return mutate(() => client.trackExternal(input, requestKey(op)), op, true);
+              const saved = await mutate(
+                () => client.trackExternal(input, requestKey(op)),
+                op,
+                true,
+              );
+              if (saved) setExternalEntry((current) => ({ ...current, prefill: null }));
+              return saved;
             }}
           />
           {record && (
@@ -502,26 +623,106 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     </>
                   )}
                 </p>
-                {record.targetKind === "external" && record.externalUrl && (
-                  <p>
-                    <a
-                      className="text-link"
-                      href={record.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                <section
+                  className="application-essentials"
+                  aria-label={t("Application essentials")}
+                >
+                  <div className="button-row">
+                    {!showStudy && <ApplicationInterviewActions links={record.interviewLinks} />}
+                    {catalogEnabled &&
+                      record.targetKind === "catalog" &&
+                      record.available &&
+                      record.jobId && (
+                        <Link
+                          className="text-link"
+                          prefetch={false}
+                          href={`/roles/${record.jobId}/`}
+                        >
+                          {t("Full role details and sources")}
+                        </Link>
+                      )}
+                    {record.targetKind === "external" && record.externalUrl && (
+                      <a
+                        className="text-link"
+                        href={record.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("Open your provided link ↗")}
+                      </a>
+                    )}
+                    {record.resume && (
+                      <Link
+                        className="text-link"
+                        prefetch={false}
+                        href={`/resume/?version=${record.resume.id}`}
+                      >
+                        {t("View selected fixed resume version ↗")}
+                      </Link>
+                    )}
+                  </div>
+                  {nextFollowUp ? (
+                    <p>
+                      <strong>{t("Next open follow-up")}</strong>{" "}
+                      <a className="text-link" href={`#${followUpAnchor(nextFollowUp.id)}`}>
+                        {nextFollowUp.title}
+                      </a>{" "}
+                      ·{" "}
+                      <time dateTime={nextFollowUp.dueAt}>
+                        {new Date(nextFollowUp.dueAt).toLocaleString(locale, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </time>
+                      {Date.parse(nextFollowUp.dueAt) < Date.now() ? ` · ${t("Overdue")}` : ""}
+                    </p>
+                  ) : (
+                    record.followUps.length < 50 && (
+                      <a className="text-link" href={`#${followUpAnchor("new")}`}>
+                        {t("Add a next action")}
+                      </a>
+                    )
+                  )}
+                </section>
+                {catalogEnabled &&
+                  record.targetKind === "catalog" &&
+                  record.jobId &&
+                  (!record.available ||
+                    record.sources.some(
+                      (source) => source.employerCheck?.status === "not-listed",
+                    )) && (
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={jobSearchHref(widerJobSearch())}
                     >
-                      {t("Open your provided link ↗")}
-                    </a>
-                  </p>
-                )}
+                      {t("Browse verified roles")}
+                    </Link>
+                  )}
                 {record.targetKind === "external" && record.stage !== "Closed" && (
-                  <Link
-                    className="button secondary"
-                    prefetch={false}
-                    href={`/prepare/?application=${record.id}`}
-                  >
-                    {t("Prepare for this role")}
-                  </Link>
+                  <div className="button-row">
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={`/prepare/?application=${record.id}`}
+                    >
+                      {t("Prepare for this role")}
+                    </Link>
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={`/warmup/?application=${record.id}`}
+                    >
+                      {t("Practice for this role")}
+                    </Link>
+                    <Link
+                      className="button secondary"
+                      prefetch={false}
+                      href={`/interviews/?application=${record.id}`}
+                    >
+                      {t("Mock interview for this role")}
+                    </Link>
+                  </div>
                 )}
                 {record.sources.map((source) => (
                   <div key={source.id}>
@@ -541,6 +742,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     ) : (
                       <p className="muted">{t("Historical source · current link unavailable")}</p>
                     )}
+                    {source.employerCheck && <EmployerCheckStatus check={source.employerCheck} />}
                     {source.freshness === "uncertain" && (
                       <p className="muted">
                         {t(
@@ -563,19 +765,10 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                       <Link
                         className="button secondary"
                         prefetch={false}
-                        href={`/prepare/?job=${record.jobId}`}
+                        href={`/prepare/?job=${record.jobId}&fromApplication=${record.id}`}
                       >
                         {t("Prepare for this role")}
                       </Link>
-                      {record.sources.some((source) => !source.isDemo && source.available) && (
-                        <Link
-                          className="button secondary"
-                          prefetch={false}
-                          href={`/warmup/?job=${record.jobId}`}
-                        >
-                          {t("Practice for this role")}
-                        </Link>
-                      )}
                     </div>
                   )}
                 {record.stage === "Closed" && (
@@ -595,6 +788,21 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   </button>
                 )}
               </section>
+              {showStudy && record.jobId && (
+                <TrackedRoleStudy
+                  catalog={catalog}
+                  applicationId={record.id}
+                  jobId={record.jobId}
+                  workSampleUrl={record.workSampleUrl}
+                  interviewLinks={record.interviewLinks}
+                  progress={{
+                    applicationId: record.id,
+                    value: record.studyProgress,
+                    busy,
+                    update: (input) => void mutate(() => client.updateStudy(record.id, input)),
+                  }}
+                />
+              )}
               <ApplicationEditor
                 record={record}
                 choices={choices}
@@ -664,13 +872,76 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           )}
           <section className="panel" aria-label={t("Tracked roles")}>
             <h2>{t("Your tracked roles")}</h2>
+            <form
+              className="application-track-search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const parsed = applicationSearchSchema.safeParse({
+                  q: searchDraft.q,
+                  stage: searchDraft.stage || undefined,
+                });
+                if (parsed.success) void searchRecords(parsed.data);
+                else setError(msg("Use a shorter company or role search."));
+              }}
+            >
+              <label>
+                {t("Company or role")}
+                <input
+                  type="search"
+                  autoComplete="off"
+                  maxLength={200}
+                  value={searchDraft.q}
+                  onChange={(event) => setSearchDraft({ ...searchDraft, q: event.target.value })}
+                />
+              </label>
+              <label>
+                {t("Tracked role stage")}
+                <select
+                  value={searchDraft.stage}
+                  onChange={(event) =>
+                    setSearchDraft({ ...searchDraft, stage: event.target.value })
+                  }
+                >
+                  <option value="">{t("All stages")}</option>
+                  {applicationStages.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {t(stage)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="button-row">
+                <button className="button secondary" disabled={busy}>
+                  {t("Search tracked roles")}
+                </button>
+                {(appliedSearch.current.q || appliedSearch.current.stage) && (
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={busy}
+                    onClick={() => {
+                      setSearchDraft({ q: "", stage: "" });
+                      void searchRecords({});
+                    }}
+                  >
+                    {t("Clear tracked role filters")}
+                  </button>
+                )}
+              </div>
+            </form>
             <p>
               {records.length === 1
                 ? t("{count} loaded record", { count: records.length })
                 : t("{count} loaded records", { count: records.length })}
               {cursor ? ` · ${t("more history available")}` : ""}
             </p>
-            {!records.length && <p>{t("Choose a role to begin a private record.")}</p>}
+            {!busy && !records.length && (
+              <p>
+                {appliedSearch.current.q || appliedSearch.current.stage
+                  ? t("No tracked roles match these filters.")
+                  : t("Choose a role to begin a private record.")}
+              </p>
+            )}
             <div className="application-record-list">
               {records.map((item) => (
                 <button

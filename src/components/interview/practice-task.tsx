@@ -1,18 +1,34 @@
 "use client";
 import { useState } from "react";
+import { GuardedLink as Link } from "../ui/navigation-guard";
+import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { useI18n } from "@/lib/i18n";
+import { lessonPractice } from "@/lib/course-lesson-practice";
+import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learning/course-links";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
+import { matchingCourseWorkSample } from "@/modules/learning/course-work-samples";
 import {
   practiceUpdateSchema,
   type InterviewReport,
   type InterviewSession,
 } from "@/modules/interview/model";
 export function InterviewPracticeTask({
+  id,
   item,
+  course,
+  portfolioHref,
+  returnToDailyHref,
+  onRetake,
   progress,
   busy,
   onSave,
 }: {
+  id: string;
   item: InterviewReport["plan"][number];
+  course?: InterviewReport["courses"][number];
+  portfolioHref?: string;
+  returnToDailyHref?: string;
+  onRetake?: () => void;
   progress: InterviewSession["practice"][string] | undefined;
   busy: boolean;
   onSave: (evidenceUrl: string, reviewed: boolean) => void;
@@ -21,13 +37,46 @@ export function InterviewPracticeTask({
   const [url, setUrl] = useState(progress?.evidenceUrl ?? "");
   const valid = practiceUpdateSchema.shape.evidenceUrl.safeParse(url).success;
   const due = !progress?.nextDue || Date.parse(progress.nextDue) <= Date.now();
+  const lessonId =
+    course &&
+    item.lesson &&
+    item.lesson === matchingCourseLesson(course.url, courseLessons[item.lesson].skill)
+      ? item.lesson
+      : undefined;
+  const lesson = lessonId ? courseLessons[lessonId] : undefined;
+  const workSample =
+    course &&
+    matchingCourseWorkSample(course.url, [course.skill, ...(lesson ? [lesson.skill] : [])]);
   return (
-    <article className="interview-plan">
+    <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
         {t("Week {number}", { number: item.week })} ·{" "}
         {t("{minutes} minutes", { minutes: item.minutes })}
       </span>
-      <p>{item.practice}</p>
+      {lessonId && lesson && course ? (
+        <div className="interview-lesson">
+          <h4>{t("Recommended lesson")}</h4>
+          <p>
+            <a href={course.url} target="_blank" rel="noreferrer">
+              {t("Open official course outline")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </a>{" "}
+            · {lesson.title} · {t("{minutes} minutes", { minutes: lesson.minutes })}
+          </p>
+          <p>{t(lessonPractice[lessonId])}</p>
+        </div>
+      ) : item.studyMinutes && course ? (
+        <p className="muted">
+          {t("Study {study} min · Practice {practice} min", {
+            study: item.studyMinutes,
+            practice: item.minutes - item.studyMinutes,
+          })}{" "}
+          <a href={course.url} target="_blank" rel="noreferrer">
+            {course.title}
+          </a>
+        </p>
+      ) : null}
+      <p id={`${id}-description`}>{item.practice}</p>
       <label>
         {t("Private evidence link (optional)")}
         <input
@@ -55,6 +104,52 @@ export function InterviewPracticeTask({
           {t("Mark practice reviewed")}
         </button>
       </div>
+      {(course || portfolioHref || onRetake) && (
+        <div className="interview-actions">
+          {course && (
+            <Link
+              className="button secondary"
+              href={publicCoursePracticeHref(course)}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Practice with this course")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
+          {course && workSample && (
+            <Link
+              className="button secondary"
+              href={courseWorkSampleHref(publicCoursePracticeHref(course))}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Build an interview work sample")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
+          {portfolioHref && (
+            <Link className="button secondary" href={portfolioHref}>
+              {t("Draft a portfolio reference")}
+            </Link>
+          )}
+          {onRetake && (
+            <button type="button" className="button secondary" disabled={busy} onClick={onRetake}>
+              {t("Repeat the original core question")}
+            </button>
+          )}
+        </div>
+      )}
+      {returnToDailyHref && !busy && (
+        <p>
+          <Link className="text-link" href={returnToDailyHref} prefetch={false}>
+            {t("Back to today's actions")}
+          </Link>
+        </p>
+      )}
+      {course && <CourseDiscussionLink courseUrl={course.url} />}
       {progress?.reviews ? (
         <p className="muted">
           {t("Practice reviews: {count}", { count: progress.reviews })} ·{" "}

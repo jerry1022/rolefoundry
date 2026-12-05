@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Actor } from "../identity/core";
+import { learningPracticeSourceSchema } from "./practice-portfolio";
 import { ApplicationError } from "../platform/errors";
 import {
   courseQuerySchema,
@@ -51,6 +52,27 @@ export class LearningService {
   async find(actor: Actor, id: unknown) {
     await this.allow(actor);
     return this.repository.find(parse(z.uuid(), id));
+  }
+  async practicePortfolio(actor: Actor, input: unknown) {
+    const { planId, referenceId } = parse(learningPracticeSourceSchema, input);
+    const plan = await this.find(actor, planId);
+    const reference = plan.practiceSubmissions.find((item) => item.id === referenceId);
+    if (!reference)
+      throw new ApplicationError(
+        "RF_NOT_FOUND",
+        404,
+        "The saved learning practice reference is unavailable.",
+      );
+    const step = plan.steps.find((item) => item.id === reference.stepId);
+    return {
+      ownerId: actor.userId,
+      planId: plan.id,
+      referenceId: reference.id,
+      url: reference.url,
+      summary: reference.summary,
+      createdAt: reference.createdAt,
+      skills: step?.skills ?? [],
+    };
   }
   async list(actor: Actor, cursor?: unknown) {
     await this.allow(actor);

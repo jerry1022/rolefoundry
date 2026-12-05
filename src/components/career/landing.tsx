@@ -93,7 +93,7 @@ export function CareerLanding({ children }: { children?: ReactNode }) {
           </ol>
         </aside>
       </section>
-      {children ?? <CareerOpenings />}
+      <div id="openings">{children ?? <CareerOpenings />}</div>
       <section className="panel landing-next">
         <div>
           <h2>{t("Have a job description already?")}</h2>
