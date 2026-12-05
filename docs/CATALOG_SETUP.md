@@ -38,6 +38,14 @@ and to the career-path counts. Apply `20261205130000_catalog_recent_validation.s
 deploying this filter. Source checks describe the last observation. Verify the original listing
 before applying.
 
+For a syndicated listing, an administrator can link the matching employer's Greenhouse,
+Lever, or Ashby posting in **Employer posting checks**. Confirm the employer, role, and
+location before saving the link. RoleFoundry shows the employer check separately from
+the syndicated source and keeps the original application link. A missing employer posting
+raises a warning without closing the job. A linked source only qualifies for the recent
+filter when both the source check and the employer's listed observation are recent.
+Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.
+
 A job retains its company/title/version, requirements with mandatory/preferred priority, canonical skills, explicit conditions and source freshness. Missing location, workplace, level, salary, experience or authorization remain null/unknown. Salary stores positive bounds, currency and hour/month/year separately; undisclosed is null. This catalog does not imply market completeness, employer eligibility or hiring probability.
 
 Catalog searches can require a posted salary bound or stated work authorization terms. These
@@ -70,6 +78,8 @@ Use a verified administrator session and JSON. All routes below are under `/api/
 | POST `/jobs/{id}/translations` | `{versionId, locale: "zh-TW", title, summary, responsibilities, reviewNote}` → reviewed translation of the current version |
 | POST `/jobs/{id}/translations/remove` | `{versionId, locale, reason}` → remove that translation |
 | POST `/observations/{jobSourceId}/record` | `{event: "confirmed_active" | "confirmed_closed" | "network_failure"}` |
+| GET `/employer-checks/{jobSourceId}` | Current employer target and status, or null |
+| PATCH `/employer-checks/{jobSourceId}` | `{jobId, url}` links a supported employer posting. `url: null` clears the association. |
 
 The job draft schema is defined in `src/modules/jobs/model.ts`. It contains a stable `canonicalKey`, company/title, assessment track, specialization, nullable location/workplace/level/salary, summary, responsibilities, structured requirements/conditions and optional expiry. Canonical keys prevent duplicate openings. Source/external IDs cannot be attached to two different canonical jobs. Multiple permitted sources produce one job result while retaining their own provenance.
 

@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { createBrowserTransport } from "../../platform/browser-http";
 import { catalogPageSchema, publishedJobSchema, bookmarkPageSchema } from "../model";
-import type { CatalogClient, BookmarkClient, CatalogTranslationClient } from "../ports";
+import type {
+  CatalogClient,
+  BookmarkClient,
+  CatalogTranslationClient,
+  EmployerPostingClient,
+} from "../ports";
+import { employerCheckAdminSchema } from "../employer-posting";
 function params(input: Record<string, unknown>) {
   return new URLSearchParams(
     Object.entries(input)
@@ -46,5 +52,15 @@ export function createCatalogTranslationClient(
     async removeTranslation(id, input) {
       await request(`${path(id)}/remove`, { method: "POST", body: input });
     },
+  };
+}
+export function createEmployerPostingClient(fetcher: typeof fetch = fetch): EmployerPostingClient {
+  const request = createBrowserTransport(fetcher);
+  const path = (id: string) => `admin/catalog/employer-checks/${encodeURIComponent(id)}`;
+  const result = employerCheckAdminSchema.nullable();
+  return {
+    read: async (id) => result.parse((await request(path(id))).data),
+    save: async (id, jobId, url) =>
+      result.parse((await request(path(id), { method: "PATCH", body: { jobId, url } })).data),
   };
 }

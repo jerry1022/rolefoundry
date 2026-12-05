@@ -6,4 +6,4 @@ async function handle(request: Request, context: { params: Promise<{ action: str
     return catalogHttp(request, "admin", (await context.params).action);
   });
 }
-export { handle as POST, handle as PATCH };
+export { handle as GET, handle as POST, handle as PATCH };

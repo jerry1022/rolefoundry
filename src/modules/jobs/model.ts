@@ -2,6 +2,7 @@ import { z } from "zod";
 import { tracks } from "../skills/catalog";
 import { skillIdSchema as skillSchema } from "../skills/model";
 import { careerPathIds } from "./specializations";
+import { publicEmployerCheckSchema } from "./employer-posting";
 export const catalogText = (max: number) =>
   z
     .string()
@@ -132,6 +133,7 @@ export const jobSourceSchema = z.object({
   firstSeenAt: z.string(),
   lastSeenAt: z.string(),
   lastValidatedAt: z.string().nullable(),
+  employerCheck: publicEmployerCheckSchema.optional(),
 });
 export const publishedJobSchema = jobDraftSchema.omit({ canonicalKey: true }).extend({
   id: z.uuid(),

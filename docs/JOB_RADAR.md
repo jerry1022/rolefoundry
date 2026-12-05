@@ -30,7 +30,9 @@ matching any location phrase. Phrase boundaries prevent US matching Australia or
 Language and work authorization remain source requirements for the applicant to verify.
 
 Select **Source verified in the past 7 days** to require at least one permitted real source
-marked current with a successful check in the trailing 168 hours. The setting carries over
+marked current with a successful check in the trailing 168 hours. A source linked to an
+employer posting also needs a listed observation from the employer within that window.
+The catalog, Radar, and email preflight enforce the same freshness requirement. The setting carries over
 from the catalog and can be saved with active or named preferences. Apply
 `20261205160000_radar_recent_source_filter.sql` before saving it in a hosted environment.
 

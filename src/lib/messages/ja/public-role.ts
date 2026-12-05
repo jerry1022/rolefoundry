@@ -32,4 +32,23 @@ export const publicRole = {
   "Work authorization details stated": "就労資格の記載あり",
   "Review the employer’s work authorization terms before applying.":
     "応募前に、雇用主が示す就労資格の条件を確認してください。",
+  "Employer posting check pending": "雇用主の求人掲載を確認待ち",
+  "Posting found at the employer": "雇用主の掲載を確認済み",
+  "Posting was not found at the employer": "雇用主の求人掲載が見つかりませんでした",
+  "Employer posting could not be checked": "雇用主の求人掲載を確認できませんでした",
+  "Employer posting checks": "雇用主の求人掲載確認",
+  "Link a verified employer posting to a published source. Its availability is checked separately from the source listing.":
+    "確認した雇用主の求人を公開済みのソースに紐づけます。雇用主側の掲載状況を個別に確認します。",
+  "The employer posting check could not be loaded or saved.":
+    "雇用主の求人掲載確認を読み込むか保存できませんでした。",
+  "Employer posting check saved.": "雇用主の求人掲載確認を保存しました。",
+  "Employer posting check removed.": "雇用主の求人掲載確認を削除しました。",
+  "Find jobs for employer checks": "掲載状況を確認する求人を検索",
+  "Manage employer check for {source}": "{source} の求人掲載確認を管理",
+  "Employer posting URL": "雇用主の求人URL",
+  "Save employer posting": "雇用主の求人URLを保存",
+  "Refresh employer check": "確認結果を再読み込み",
+  "Remove employer check": "雇用主の求人掲載確認を削除",
+  "Enter a public Greenhouse, Lever, or Ashby job link.":
+    "Greenhouse、Lever、Ashby の公開求人URLを入力してください。",
 };

@@ -1,4 +1,5 @@
 "use client";
+import { EmployerCheckStatus } from "./employer-check-status";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { Copy, Compass } from "lucide-react";
@@ -145,6 +146,9 @@ export function PublicRolePage({
           {saved ? t("Saved") : t("Save role")}
         </button>
       </div>
+      {primarySource.employerCheck?.status === "not-listed" && (
+        <EmployerCheckStatus check={primarySource.employerCheck} />
+      )}
       {login && (
         <p className="notice">
           <Link href={roleSignInHref(job.id)}>{t("Sign in to save roles")}</Link>
@@ -244,6 +248,7 @@ export function PublicRolePage({
                   {source.publisher} · {source.name}
                 </h3>
                 <p>{source.rightsSummary}</p>
+                {source.employerCheck && <EmployerCheckStatus check={source.employerCheck} />}
                 <p className="muted">
                   {source.freshness === "uncertain"
                     ? t("The latest check failed; availability is uncertain.")
