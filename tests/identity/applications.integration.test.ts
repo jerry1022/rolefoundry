@@ -870,6 +870,43 @@ it("opens a saved role for tracking and safely recovers when one catalog request
     await browser.close();
   }
 });
+it("resumes tracking the same public role after sign-in without creating a record", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browser.newContext(),
+    signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/applications")) writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?job=${jobId}`);
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute("href", `/account/?returnTrackingRole=${jobId}`);
+    await signIn.click();
+    const resume = page.getByRole("link", { name: "Continue tracking this role", exact: true });
+    await webExpect(
+      page.getByText("After signing in, you can continue tracking the opening you selected.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(resume).toHaveCount(0);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    await webExpect(resume).toHaveAttribute("href", `/applications/?job=${jobId}`);
+    await resume.click();
+    await webExpect(page.getByLabel("Role to track", { exact: true })).toHaveValue(jobId);
+    await webExpect(
+      page.getByRole("button", { name: "Track selected role", exact: true }),
+    ).toBeEnabled();
+    expect(writes).toEqual([]);
+  } finally {
+    await visitor.close();
+    await signed.close();
+    await browser.close();
+  }
+});
 it("keeps edited recruiter messages local across refresh/language changes and clears them on record or owner changes", async () => {
   const firstJob = await createJob("message-first-" + id()),
     secondJob = await createJob("message-second-" + id());

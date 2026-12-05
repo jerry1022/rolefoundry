@@ -1,15 +1,23 @@
 import { z } from "zod";
 
 /** Carry a public role identifier, never a caller-provided redirect URL. */
-export function roleSignInHref(roleId: string) {
+export function roleSignInHref(roleId: string, destination: "role" | "tracking" = "role") {
   const parsed = z.uuid().safeParse(roleId);
-  return parsed.success ? `/account/?returnRole=${parsed.data.toLowerCase()}` : "/account/";
+  if (!parsed.success) return "/account/";
+  const param = destination === "tracking" ? "returnTrackingRole" : "returnRole";
+  return `/account/?${param}=${parsed.data.toLowerCase()}`;
 }
 
-export function roleReturnHref(search: string): string | null {
+export function roleReturnTarget(search: string) {
   if (search.length > 4096) return null;
-  const values = new URLSearchParams(search).getAll("returnRole");
-  if (values.length !== 1) return null;
-  const parsed = z.uuid().safeParse(values[0]);
-  return parsed.success ? `/roles/${parsed.data.toLowerCase()}/` : null;
+  const params = new URLSearchParams(search);
+  const role = params.getAll("returnRole"),
+    tracking = params.getAll("returnTrackingRole");
+  if (role.length + tracking.length !== 1) return null;
+  const parsed = z.uuid().safeParse(role[0] ?? tracking[0]);
+  if (!parsed.success) return null;
+  const id = parsed.data.toLowerCase();
+  return tracking.length
+    ? { kind: "tracking" as const, href: `/applications/?job=${id}` }
+    : { kind: "role" as const, href: `/roles/${id}/` };
 }
