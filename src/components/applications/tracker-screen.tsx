@@ -27,6 +27,7 @@ import {
   externalTrackerContext,
 } from "@/modules/applications/external-entry";
 import { ExternalApplicationForm } from "./external-form";
+import { ApplicationInterviewActions } from "./interview-actions";
 import { ApplicationEditor } from "./application-editor";
 import { RecruiterMessageDraft } from "./message-draft";
 import { FollowUps } from "./follow-ups";
@@ -452,6 +453,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     }
   }
   const nextFollowUp = record && nextOpenFollowUp(record.followUps);
+  const showStudy = catalogEnabled && record && hasTrackedRoleStudy(record);
   return (
     <>
       <PageHeading
@@ -607,6 +609,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   aria-label={t("Application essentials")}
                 >
                   <div className="button-row">
+                    {!showStudy && <ApplicationInterviewActions links={record.interviewLinks} />}
                     {catalogEnabled &&
                       record.targetKind === "catalog" &&
                       record.available &&
@@ -766,12 +769,13 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   </button>
                 )}
               </section>
-              {catalogEnabled && record.jobId && hasTrackedRoleStudy(record) && (
+              {showStudy && record.jobId && (
                 <TrackedRoleStudy
                   catalog={catalog}
                   applicationId={record.id}
                   jobId={record.jobId}
                   workSampleUrl={record.workSampleUrl}
+                  interviewLinks={record.interviewLinks}
                 />
               )}
               <ApplicationEditor
