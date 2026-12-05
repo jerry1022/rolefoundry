@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Radar, ArrowUpRight } from "lucide-react";
 import { PageHeading } from "../ui/page-heading";
 import { JobCard, levelLabels } from "../jobs/job-card";
@@ -33,6 +33,14 @@ const fieldLabels: Record<RadarField, string> = {
   experience: msg("Experience"),
   salary: msg("Salary"),
 };
+function preferenceKey({ workplaces, levels, ...fields }: RadarPreferences) {
+  return JSON.stringify({
+    ...fields,
+    workplaces: [...workplaces].sort(),
+    levels: [...levels].sort(),
+  });
+}
+
 export function RadarScreen({
   catalog,
   bookmarks,
@@ -58,23 +66,33 @@ export function RadarScreen({
   const [saved, setSaved] = useState<Set<string>>(new Set()),
     [scan, setScan] = useState(0),
     [checkedAt, setCheckedAt] = useState<string | null>(null);
-  const dirty = useRef(false),
+  const currentDraft = useRef(emptyRadarPreferences),
+    savedPreferences = useRef(emptyRadarPreferences),
     owner = useRef<string | null>(null),
     alive = useRef(true),
     privateEpoch = useRef(0);
-  function edit(value: Partial<RadarPreferences>) {
-    dirty.current = true;
-    setDraft((d) => ({ ...d, ...value }));
+  function replaceDraft(value: RadarPreferences) {
+    currentDraft.current = value;
+    setDraft(value);
   }
+  const hasUnsaved = () =>
+    preferenceKey(currentDraft.current) !== preferenceKey(savedPreferences.current);
+  function edit(value: Partial<RadarPreferences>) {
+    replaceDraft({ ...currentDraft.current, ...value });
+  }
+  useNavigationCheck(
+    () =>
+      !hasUnsaved() || window.confirm(t("Your radar preferences are unsaved. Leave this page?")),
+  );
   function failed(e: unknown) {
     if (!alive.current) return;
     if (e instanceof ApplicationError && (e.status === 401 || e.status === 403)) {
       privateEpoch.current++;
       if (owner.current) {
-        setDraft(emptyRadarPreferences);
+        savedPreferences.current = emptyRadarPreferences;
+        replaceDraft(emptyRadarPreferences);
         setApplied(emptyRadarPreferences);
         setSaved(new Set());
-        dirty.current = false;
       }
       owner.current = null;
       setState(null);
@@ -87,8 +105,13 @@ export function RadarScreen({
   }
   useEffect(() => {
     alive.current = true;
+    const leave = (event: BeforeUnloadEvent) => {
+      if (hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", leave);
     return () => {
       alive.current = false;
+      window.removeEventListener("beforeunload", leave);
     };
   }, []);
   useEffect(() => {
@@ -102,10 +125,12 @@ export function RadarScreen({
         owner.current = value.ownerId;
         setAccessResolved(true);
         setState(value);
-        if (switched || (!dirty.current && value.preferences)) {
-          setDraft(value.preferences || emptyRadarPreferences);
-          setApplied(value.preferences || emptyRadarPreferences);
-          dirty.current = false;
+        const incoming = value.preferences ?? emptyRadarPreferences;
+        const replace = switched || !hasUnsaved();
+        savedPreferences.current = incoming;
+        if (replace) {
+          replaceDraft(incoming);
+          setApplied(incoming);
         }
       })
       .catch((e) => {
@@ -149,7 +174,7 @@ export function RadarScreen({
   function useCatalogSearch(search: RadarCatalogSearch) {
     if (!accessResolved || busy) return false;
     const next = radarPreferencesSchema.safeParse({
-      ...draft,
+      ...currentDraft.current,
       query: search.q,
       track: search.track ?? "",
       workplaces: search.workplace ? [search.workplace] : [],
@@ -160,10 +185,9 @@ export function RadarScreen({
       setError(msg("Check the radar fields and try again."));
       return false;
     }
-    if (dirty.current && !window.confirm(t("Replace the search fields in your radar draft?")))
+    if (hasUnsaved() && !window.confirm(t("Replace the search fields in your radar draft?")))
       return false;
-    dirty.current = true;
-    setDraft(next.data);
+    replaceDraft(next.data);
     setApplied(next.data);
     setLimit(10);
     setError("");
@@ -174,6 +198,13 @@ export function RadarScreen({
     if (!state || busy) return;
     const expectedOwnerId = state.ownerId;
     if (owner.current !== expectedOwnerId) return;
+    if (
+      operation === "clear" &&
+      hasUnsaved() &&
+      !window.confirm(t("Clear saved preferences and discard your radar draft?"))
+    )
+      return;
+    const submitted = currentDraft.current;
     const epoch = ++privateEpoch.current;
     setBusy(true);
     setError("");
@@ -184,7 +215,7 @@ export function RadarScreen({
           ? {
               operation,
               expectedRevision: state.revision,
-              preferences: radarPreferencesSchema.parse(draft),
+              preferences: radarPreferencesSchema.parse(submitted),
             }
           : { operation, expectedRevision: state.revision },
         expectedOwnerId,
@@ -198,14 +229,12 @@ export function RadarScreen({
         );
       owner.current = value.ownerId;
       setState(value);
-      if (operation === "save") {
-        setApplied(value.preferences!);
-        dirty.current = false;
-      }
-      if (operation === "clear") {
-        setDraft(emptyRadarPreferences);
-        setApplied(emptyRadarPreferences);
-        dirty.current = false;
+      if (operation !== "review") {
+        const confirmed = value.preferences ?? emptyRadarPreferences;
+        savedPreferences.current = confirmed;
+        if (preferenceKey(currentDraft.current) === preferenceKey(submitted))
+          replaceDraft(confirmed);
+        setApplied(confirmed);
       }
       setNotice(
         operation === "clear"

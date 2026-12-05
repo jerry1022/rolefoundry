@@ -79,6 +79,10 @@ export const outcomes = {
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "レーダーの設定と組み合わせて条件を確認できます。今後も使う場合は、レーダーの設定を保存してください。",
   "Use these filters": "これらの条件を使う",
+  "Your radar preferences are unsaved. Leave this page?":
+    "レーダーの設定が保存されていません。このページを離れますか？",
+  "Clear saved preferences and discard your radar draft?":
+    "保存済みの設定を消去し、レーダーの下書きも破棄しますか？",
   "Replace the search fields in your radar draft?": "レーダーの下書きの検索条件を置き換えますか？",
   "Back to tracked application": "この応募記録に戻る",
   "Prepare from a tracked external role": "記録した外部求人から応募準備を始める",
