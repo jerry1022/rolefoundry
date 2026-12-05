@@ -499,6 +499,102 @@ it("gives a new visitor public value before sign-in, without private workspace r
     await browser.close();
   }
 });
+it("shows verified and missing employer postings on each landing version without private reads", async () => {
+  const roleResult = await stack.request(`jobs/${role}`);
+  const source = (await roleResult.json()).data.sources[0];
+  const checkedAt = new Date(Date.now() - 60_000).toISOString();
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=$2,freshness='current' where id=$1",
+    [source.id, checkedAt],
+  );
+  const validatedAt = (await (await stack.request(`jobs/${role}`)).json()).data.sources[0]
+    .lastValidatedAt;
+  const configure = (url: string | null) =>
+    stack.request(`admin/catalog/employer-checks/${source.id}`, admin, "PATCH", {
+      jobId: role,
+      url,
+    });
+  expect((await configure("https://job-boards.greenhouse.io/authored/jobs/1234")).status).toBe(200);
+  async function observe(status: string) {
+    await stack.sql.query(
+      "update public.job_employer_checks set next_check_at=now() where source_link_id=$1",
+      [source.id],
+    );
+    const claim = await stack.privileged.rpc("catalog_employer_claim");
+    expect(claim.error).toBeNull();
+    expect(claim.data.id).toBe(source.id);
+    const settled = await stack.privileged.rpc("catalog_employer_settle", {
+      p_id: source.id,
+      p_token: claim.data.token,
+      p_status: status,
+    });
+    expect(settled.error).toBeNull();
+    expect(settled.data).toBe(true);
+  }
+  const browser = await chromium.launch();
+  try {
+    await observe("listed");
+    const pages = [
+      [
+        "/",
+        "Browse verified roles",
+        "Source verified in the past 7 days",
+        "Posting found at the employer",
+      ],
+      ["/zh-tw/", "瀏覽已驗證職缺", "來源在過去 7 天內通過驗證", "在雇主端找到這筆職缺"],
+      ["/ja/", "確認済み求人を見る", "過去7日以内に確認された掲載元", "雇用主の掲載を確認済み"],
+    ] as const;
+    for (const [path, cta, verified, listed] of pages) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      const api: string[] = [];
+      page.on("request", (request) => {
+        const requestPath = new URL(request.url()).pathname;
+        if (requestPath.startsWith("/api/v1/")) api.push(requestPath);
+      });
+      const response = await page.goto(stack.origin + path);
+      expect(response?.status()).toBe(200);
+      const card = page
+        .locator("article.landing-role")
+        .filter({ has: page.locator(`a[href="/roles/${role}/"]`) });
+      await webExpect(card.getByText(verified, { exact: true })).toBeVisible();
+      await webExpect(card.getByText(listed, { exact: false })).toBeVisible();
+      await webExpect(card.locator(".landing-source-date time")).toHaveAttribute(
+        "datetime",
+        validatedAt,
+      );
+      await webExpect(page.getByRole("link", { name: cta, exact: true })).toHaveAttribute(
+        "href",
+        "/jobs/?sort=newest&freshness=recent-validation",
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      expect(api).toEqual([]);
+      expect(await response!.text()).not.toContain("/authored/jobs/1234");
+      await context.close();
+    }
+    await observe("not-listed");
+    const page = await browser.newPage();
+    await page.goto(stack.origin + "/");
+    const card = page
+      .locator("article.landing-role")
+      .filter({ has: page.locator(`a[href="/roles/${role}/"]`) });
+    await webExpect(
+      card.getByText("Posting was not found at the employer", { exact: false }),
+    ).toBeVisible();
+    await webExpect(
+      card.getByText("Source verified in the past 7 days", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await browser.close();
+    expect((await configure(null)).status).toBe(200);
+    await stack.sql.query("update public.job_sources set last_validated_at=null where id=$1", [
+      source.id,
+    ]);
+  }
+});
+
 it("serves localized landing content and reciprocal metadata before JavaScript runs", async () => {
   const browser = await chromium.launch();
   try {
