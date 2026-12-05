@@ -76,6 +76,7 @@ test("guest warm-up preserves separate drafts, exports self-review and keeps ans
     ),
   ).not.toContain("Second question draft.");
   expect(page.url()).not.toContain("draft");
+  page.once("dialog", (dialog) => dialog.accept());
   await page.reload();
   await expect(page.locator("#warmup-context")).toBeEmpty();
   await page.getByLabel("Choose a practice question", { exact: true }).selectOption("1");
