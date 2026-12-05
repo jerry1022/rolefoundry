@@ -4,6 +4,12 @@
 private set of explicit search preferences, bookmark a role, and continue into the existing
 evidence comparison. Saving a filter never applies to a job or enables email.
 
+Keep up to eight named searches for different job targets. Save the current draft with a
+name, or choose an existing search and update it. Opening a named search previews its
+filters without replacing the saved active radar preferences. Each search is private and
+included in the owner's account archive. Deploy the schema in
+`20261205140000_named_radar_searches.sql` to enable named searches.
+
 From the job catalog, use the radar preview link to bring across the applied keyword, career
 track, workplace, location and level. Review the incoming fields before using them. The
 preview combines these fields with your existing salary, experience and unknown-field
