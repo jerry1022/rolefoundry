@@ -20,7 +20,11 @@ import {
 } from "@/modules/outcomes/portable-draft";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
-import { preparationJobId, preparationFromJob } from "@/modules/outcomes/job-draft";
+import {
+  preparationApplicationId,
+  preparationJobId,
+  preparationFromJob,
+} from "@/modules/outcomes/job-draft";
 import { letterPlaceholderCount } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -30,6 +34,10 @@ import type { ResumeClient } from "@/modules/resume/ports";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
+import {
+  ExternalPreparationRequest,
+  type LinkedExternalRole,
+} from "./external-preparation-request";
 import "./preparation.css";
 
 const checkLabels = {
@@ -84,6 +92,7 @@ type Props = {
 export function PreparationScreen({ catalog, packets, skills, resumes, applications }: Props) {
   const { t, locale } = useI18n();
   const [linkedRole, setLinkedRole] = useState<LinkedRole | null>(null),
+    [linkedExternal, setLinkedExternal] = useState<LinkedExternalRole | null>(null),
     [roleNotice, setRoleNotice] = useState("");
   const [letterNotice, setLetterNotice] = useState("");
   const [portable, setPortable] = useState<PortableDraft | null>(null),
@@ -159,6 +168,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     savedInput.current = null;
     previewBaseline.current = { letter: "", checked: [] };
     transferEpoch.current++;
+    setLinkedExternal(null);
     setRoleNotice("");
     setPortable(null);
     setTransferError("");
@@ -257,6 +267,33 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       );
       return;
     }
+    resetForTarget(next);
+    setLinkedRole(null);
+    setRoleNotice(
+      msg(
+        "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
+      ),
+    );
+  }
+  function useExternalRole() {
+    if (
+      linkedExternal?.status !== "ready" ||
+      locked.current ||
+      linkedExternal.ownerId !== owner.current ||
+      preparationApplicationId(location.search) !== linkedExternal.id
+    )
+      return;
+    resetForTarget({
+      title: linkedExternal.title,
+      company: linkedExternal.company,
+      description: "",
+      resumeVersionId: null,
+      locale,
+    });
+    setLinkedExternal(null);
+    setRoleNotice(msg("Title and company copied. Paste the job description to continue."));
+  }
+  function resetForTarget(next: PacketInput) {
     transferEpoch.current++;
     autoOpened.current = true;
     selected.current = null;
@@ -274,12 +311,6 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setChecked([]);
     setConfirmDelete(false);
     setError("");
-    setLinkedRole(null);
-    setRoleNotice(
-      msg(
-        "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
-      ),
-    );
   }
   async function run(task: () => Promise<void>) {
     if (locked.current) return;
@@ -345,8 +376,9 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   useEffect(() => {
     if (autoOpened.current || !ready || !dictionary) return;
     autoOpened.current = true;
-    if (new URLSearchParams(location.search).has("job")) return;
-    const id = new URLSearchParams(location.search).get("record");
+    const params = new URLSearchParams(location.search);
+    if (params.has("job") || params.has("application")) return;
+    const id = params.get("record");
     const saved = records.find((item) => item.id === id);
     if (saved && !selected.current && !hasUnsavedNow.current()) select(saved);
   }, [ready, dictionary, records]);
@@ -526,6 +558,48 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 </button>
               </div>
             </>
+          )}
+        </section>
+      )}
+      <Suspense fallback={null}>
+        <ExternalPreparationRequest
+          applications={applications}
+          ownerId={ready ? owner.current : null}
+          unavailable={!ready && (guest || Boolean(error))}
+          onChange={setLinkedExternal}
+        />
+      </Suspense>
+      {linkedExternal && (
+        <section className="panel">
+          <h2>{t("Prepare from a tracked external role")}</h2>
+          {linkedExternal.status === "ready" ? (
+            <>
+              <h3>{linkedExternal.title}</h3>
+              <p>{linkedExternal.company}</p>
+              <p>
+                {t(
+                  "Use the title and company to replace your current draft. Then paste the job description.",
+                )}
+              </p>
+              <div className="button-row">
+                <button className="button secondary" disabled={busy} onClick={useExternalRole}>
+                  {t("Use this role")}
+                </button>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => setLinkedExternal(null)}
+                >
+                  {t("Cancel")}
+                </button>
+              </div>
+            </>
+          ) : linkedExternal.status === "loading" ? (
+            <p role="status">{t("Looking up your tracked role…")}</p>
+          ) : (
+            <p role="alert">
+              {t("This tracked role is unavailable. You can enter a role manually.")}
+            </p>
           )}
         </section>
       )}

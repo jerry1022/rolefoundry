@@ -18,6 +18,11 @@ Open tracking from a public or saved role to preselect that opening. If the link
 
 Choose **Track selected role** to create or return a private preparation record. Choose a confirmed resume version, add a note or reference and explicitly save a reported stage. The tracker stores a reference to the immutable resume version. Open the same available catalog role in application preparation or, for a non-demo source, interview warm-up. Opening either tool preserves the recorded stage and asks before discarding an unsaved tracker edit.
 
+An open external record can also start preparation. The preparation link carries the tracking ID
+and reads the record through the owner-scoped tracker API. Confirm the title and company before
+applying them to a draft, then paste the job description. The handoff uses only title and company.
+The tracking record and stage stay the same.
+
 Follow-ups use device-local dates and times and are stored as UTC instants. Open tasks past their due time appear as overdue. Choosing a follow-up reminder in the career workspace focuses that saved task in its application. If the task was removed, the tracker opens the application’s current task list. The link carries only identifiers and uses the existing owner-scoped record read.
 
 A selected record has a bookmarkable `?application=<UUID>` URL and survives reload. A newer revision preserves unsaved editor/task drafts; the owner must reload saved fields or explicitly review the draft against the new revision. A conflict never silently overwrites another tab. Closed cycles remain closed. Starting a new cycle is an explicit action and requires the job to be available again. Notes, selected resume and follow-ups are not silently copied to the new cycle.

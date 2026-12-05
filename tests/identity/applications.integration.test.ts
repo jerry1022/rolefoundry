@@ -1252,3 +1252,72 @@ it("protects an external role draft on navigation and retains it when changing t
     await browser.close();
   }
 });
+
+it("offers private external-role details for explicit preparation only to the record owner", async () => {
+  const response = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "Private external preparation title",
+      company: "Private external preparation company",
+      externalUrl: "https://jobs.test.invalid/unshared",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(response.status).toBe(201);
+  const initial = applicationSchema.parse((await response.json()).data);
+  const record = await edit(initial, { note: "Private tracker note excluded from preparation" });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/v1/") && request.method() !== "GET")
+        writes.push(url.pathname);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const prepare = page.getByRole("link", { name: "Prepare for this role", exact: true });
+    await webExpect(prepare).toHaveAttribute("href", `/prepare/?application=${record.id}`);
+    await prepare.click();
+    const url = `${stack.origin}/prepare/?application=${record.id}`;
+    await webExpect(page).toHaveURL(url);
+    const useRole = page.getByRole("button", { name: "Use this role", exact: true });
+    await webExpect(useRole).toBeVisible();
+    const roleTitle = page.getByLabel("Role title", { exact: true });
+    const company = page.getByLabel("Company", { exact: true });
+    const description = page.getByLabel("Job description", { exact: true });
+    await webExpect(roleTitle).toHaveValue("");
+    await description.fill("A prior unsaved job description");
+    await webExpect(description).toHaveValue("A prior unsaved job description");
+    await useRole.click();
+    await webExpect(roleTitle).toHaveValue(record.title);
+    await webExpect(company).toHaveValue(record.company);
+    await webExpect(description).toHaveValue("");
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    await webExpect(page.locator('a[href="https://jobs.test.invalid/unshared"]')).toHaveCount(0);
+    expect(writes).toEqual([]);
+    expect((await find(record.id)).revision).toBe(record.revision);
+
+    const unauthorized = await stranger.newPage();
+    await unauthorized.goto(url);
+    await webExpect(
+      unauthorized.getByText("This tracked role is unavailable. You can enter a role manually."),
+    ).toBeVisible();
+    await webExpect(unauthorized.getByText(record.title, { exact: true })).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("button", { name: "Use this role", exact: true }),
+    ).toHaveCount(0);
+    await context.clearCookies();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(roleTitle).toHaveValue("");
+    await webExpect(company).toHaveValue("");
+  } finally {
+    await stranger.close();
+    await context.close();
+    await browser.close();
+  }
+});

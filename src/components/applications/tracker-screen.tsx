@@ -514,6 +514,15 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     </a>
                   </p>
                 )}
+                {record.targetKind === "external" && record.stage !== "Closed" && (
+                  <Link
+                    className="button secondary"
+                    prefetch={false}
+                    href={`/prepare/?application=${record.id}`}
+                  >
+                    {t("Prepare for this role")}
+                  </Link>
+                )}
                 {record.sources.map((source) => (
                   <div key={source.id}>
                     <strong>
