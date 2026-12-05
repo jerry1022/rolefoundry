@@ -112,6 +112,12 @@ const aiTerms =
   /\b(llms?|large language models?|machine learning|generative ai|neural networks?|transformers?|fine-tun\w*|embeddings?|retrieval|prompt\w*|inference|model training|deep learning|ai models?|agents?)\b/gi;
 /** Distinct AI terms the role sections need before a generic title counts as AI work. */
 const aiContextThreshold = 3;
+const deploymentStrategist = /\bai[- ]deployment[- ]strategist\b/i;
+const fieldTechnologyOfficer = /\bfield (?:cto|chief technology officer)\b/i;
+const enterpriseAiWork =
+  /\b(?:enterprise ai|ai (?:adoption|expertise|roadmaps?|strateg(?:y|ies)|solutions?))\b/i;
+const technicalDelivery =
+  /\b(?:model (?:selection|evaluation|deployment)|(?:deployment|solutions?) architecture|evaluation plans?)\b/i;
 
 const trackOf: Record<CareerPathId, (typeof tracks)[number]> = {
   "ai-llm-applications": "Engineering & data",
@@ -147,6 +153,12 @@ export function classify(title: string, descriptionText: string): Classification
     }
     return { specialization: rule.specialization, track: trackOf[rule.specialization] };
   }
+  if (
+    (deploymentStrategist.test(title) ||
+      (fieldTechnologyOfficer.test(title) && enterpriseAiWork.test(descriptionText))) &&
+    technicalDelivery.test(descriptionText)
+  )
+    return { specialization: "ai-product-consulting", track: trackOf["ai-product-consulting"] };
   return null;
 }
 
