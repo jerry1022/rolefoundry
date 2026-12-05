@@ -66,3 +66,39 @@ it("plans a verified chapter inside the time budget and keeps the named requirem
     practiceHref: "/rag?course=shared&courseVersion=shared-published&topic=advanced-retrieval",
   });
 });
+
+it("leaves time to practice Python and SQL after the verified lessons", () => {
+  const plan = planComparisonWeek(
+    [
+      {
+        ...topics[1],
+        course: {
+          ...longCourse,
+          url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+          officialMinutes: 690,
+        },
+      },
+      {
+        ...topics[2],
+        course: {
+          ...shortCourse,
+          url: "https://www.deeplearning.ai/courses/building-your-own-database-agent",
+          officialMinutes: 68,
+        },
+      },
+    ],
+    60,
+  );
+  expect(plan).toMatchObject([
+    {
+      lesson: { title: "Using files in Python", minutes: 5 },
+      studyMinutes: 5,
+      practiceMinutes: 25,
+    },
+    {
+      lesson: { title: "Connecting to a SQL Database", minutes: 10 },
+      studyMinutes: 10,
+      practiceMinutes: 20,
+    },
+  ]);
+});

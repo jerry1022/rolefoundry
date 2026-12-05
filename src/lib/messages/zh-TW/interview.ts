@@ -195,6 +195,12 @@ export const interview = {
     "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",
   "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
     "用五個固定案例評估同一步驟的兩個版本。記錄通過率，並說明一個足以阻止上線的失敗案例。",
+  "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":
+    "寫一支 Python 程式，摘要文字檔內容。測試一般檔案、空檔案和找不到檔案三種情況，並記錄結果。",
+  "Connect to a local sample database, compare an inner join with a left join, and explain why the row counts differ.":
+    "連線到本機範例資料庫，比較 INNER JOIN 與 LEFT JOIN，並說明為什麼查詢回傳的筆數不同。",
+  "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.":
+    "在範例文件工作流程中加入人工核准步驟，展示核准、拒絕與無人回應時各會發生什麼事。",
   "Only part of the reviewed course catalog was available for this report.":
     "這份報告只能參考部分已審閱的課程。",
   "The course catalog could not be checked. Your practice tasks are still available.":

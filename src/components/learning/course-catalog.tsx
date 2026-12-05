@@ -20,6 +20,7 @@ import {
   publicCoursePracticeHref,
 } from "@/modules/learning/course-links";
 import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { quickJobLocations } from "../jobs/location-shortcuts";
 import { CourseCareerTracks } from "./course-career-tracks";
@@ -317,6 +318,13 @@ export function CourseCatalog({
           const completed =
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
+          const reviewed = isReviewedDeepLearningCourse(course);
+          const lessonId = reviewed
+            ? course.skills
+                .map((skill) => matchingCourseLesson(course.url, skill))
+                .find((lesson) => lesson !== undefined)
+            : undefined;
+          const lesson = lessonId ? courseLessons[lessonId] : undefined;
           return (
             <article className="panel learning-card" key={course.id}>
               <p className="mini-label">
@@ -348,6 +356,12 @@ export function CourseCatalog({
                 })}{" "}
                 {course.durationNote}
               </p>
+              {lesson && (
+                <p>
+                  {t("Recommended lesson")} · <span lang="en">{lesson.title}</span> ·{" "}
+                  {t("{minutes} minutes", { minutes: lesson.minutes })}
+                </p>
+              )}
               <div className="tags">
                 {course.skills.map((skill) => {
                   const label = skillLabel(skill, labels);
@@ -388,7 +402,7 @@ export function CourseCatalog({
                 )}
               </details>
               <div className="learning-actions">
-                {isReviewedDeepLearningCourse(course) && (
+                {reviewed && (
                   <Link
                     className="button primary"
                     href={publicCoursePracticeHref(course)}

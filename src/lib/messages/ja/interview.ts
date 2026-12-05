@@ -205,6 +205,12 @@ export const interview = {
     "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
   "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
     "エージェントの同じ処理の 2 バージョンを、固定の 5 ケースで評価します。合格率を記録し、リリースを見送るべき失敗例を説明してください。",
+  "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":
+    "テキストファイルの内容を要約する Python スクリプトを書いてください。通常のファイル、空のファイル、ファイルが見つからない場合をテストし、結果を記録します。",
+  "Connect to a local sample database, compare an inner join with a left join, and explain why the row counts differ.":
+    "ローカルのサンプルデータベースに接続して INNER JOIN と LEFT JOIN を比較し、行数が異なる理由を説明してください。",
+  "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.":
+    "サンプルの文書ワークフローに人の承認ステップを追加し、承認、却下、応答なしのそれぞれで何が起こるかを示してください。",
   "Only part of the reviewed course catalog was available for this report.":
     "このレポートでは、確認済みのコースの一部を参照しました。",
   "The course catalog could not be checked. Your practice tasks are still available.":

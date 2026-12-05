@@ -277,6 +277,28 @@ describe("interview evidence and plan boundaries", () => {
     expect(create([generic, wrongHost]).plan.some((item) => item.lesson)).toBe(false);
   });
 
+  it("recommends human approval practice after agent safety feedback", () => {
+    const course = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/event-driven-agentic-document-workflows",
+      skills: ["agents"],
+      officialMinutes: 90,
+    });
+    const report = buildReport(
+      session,
+      { reviews: [{ ...review, answerRef: "safety" }] },
+      [course],
+      "lunaroute",
+      "test",
+      "2026-12-01",
+    );
+    expect(reportSchema.parse(JSON.parse(JSON.stringify(report)))).toEqual(report);
+    expect(report.plan).toMatchObject([
+      { week: 1, courseId: course.id, lesson: "agent-human-review", studyMinutes: 8 },
+      { week: 2, courseId: null },
+    ]);
+    expect(report.plan[1].lesson).toBeUndefined();
+  });
+
   it("settles valid feedback without retrying when optional scoped course lookup fails", async () => {
     const id = session.id;
     const taskId = "00000000-0000-4000-8000-000000000003";

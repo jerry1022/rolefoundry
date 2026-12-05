@@ -11,6 +11,24 @@ export const courseLessons = {
     title: "Adding structure to your evaluations",
     minutes: 7,
   },
+  "python-file-handling": {
+    path: "/courses/ai-python-for-beginners",
+    skill: "python",
+    title: "Using files in Python",
+    minutes: 5,
+  },
+  "sql-database-connection": {
+    path: "/courses/building-your-own-database-agent",
+    skill: "sql",
+    title: "Connecting to a SQL Database",
+    minutes: 10,
+  },
+  "agent-human-review": {
+    path: "/courses/event-driven-agentic-document-workflows",
+    skill: "agents",
+    title: "Human in the Loop",
+    minutes: 8,
+  },
 } as const;
 
 export type CourseLessonId = keyof typeof courseLessons;

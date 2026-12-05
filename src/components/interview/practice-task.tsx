@@ -32,19 +32,37 @@ export function InterviewPracticeTask({
   const [url, setUrl] = useState(progress?.evidenceUrl ?? "");
   const valid = practiceUpdateSchema.shape.evidenceUrl.safeParse(url).success;
   const due = !progress?.nextDue || Date.parse(progress.nextDue) <= Date.now();
-  const lesson =
+  const lessonId =
     course &&
     item.lesson &&
     item.lesson === matchingCourseLesson(course.url, courseLessons[item.lesson].skill)
-      ? courseLessons[item.lesson]
+      ? item.lesson
       : undefined;
+  const lesson = lessonId ? courseLessons[lessonId] : undefined;
+  const lessonPractice = {
+    reranking: t(
+      "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.",
+    ),
+    "agent-evaluation": t(
+      "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.",
+    ),
+    "python-file-handling": t(
+      "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.",
+    ),
+    "sql-database-connection": t(
+      "Connect to a local sample database, compare an inner join with a left join, and explain why the row counts differ.",
+    ),
+    "agent-human-review": t(
+      "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.",
+    ),
+  } satisfies Record<keyof typeof courseLessons, string>;
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
         {t("Week {number}", { number: item.week })} ·{" "}
         {t("{minutes} minutes", { minutes: item.minutes })}
       </span>
-      {lesson && course ? (
+      {lessonId && lesson && course ? (
         <div className="interview-lesson">
           <h4>{t("Recommended lesson")}</h4>
           <p>
@@ -54,15 +72,7 @@ export function InterviewPracticeTask({
             </a>{" "}
             · {lesson.title} · {t("{minutes} minutes", { minutes: lesson.minutes })}
           </p>
-          <p>
-            {item.lesson === "reranking"
-              ? t(
-                  "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.",
-                )
-              : t(
-                  "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.",
-                )}
-          </p>
+          <p>{lessonPractice[lessonId]}</p>
         </div>
       ) : item.studyMinutes && course ? (
         <p className="muted">
