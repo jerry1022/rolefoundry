@@ -175,3 +175,23 @@ describe("profile domain through replaceable ports", () => {
     );
   });
 });
+
+describe("connected profile ownership metadata", () => {
+  it.each(["profile", "evidence"] as const)(
+    "classifies missing or malformed %s ownership as a private-access failure",
+    async (resource) => {
+      for (const ownerId of [undefined, "malformed"]) {
+        const value =
+          resource === "profile"
+            ? { data: { ...profile, ownerId } }
+            : { ownerId, data: [], nextCursor: null, revision: 0, dictionaryVersion: 1 };
+        const client = createHttpProfileClient(
+          vi.fn().mockResolvedValue(new Response(JSON.stringify(value))),
+        );
+        await expect(
+          resource === "profile" ? client.read() : client.list({ limit: 20 }),
+        ).rejects.toMatchObject({ code: "RF_FORBIDDEN", status: 403 });
+      }
+    },
+  );
+});

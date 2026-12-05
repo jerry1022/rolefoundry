@@ -29,21 +29,25 @@ export function createHttpProfileClient(fetcher: typeof fetch = fetch): ProfileC
       );
     return json;
   }
+  function parseOwned<T>(schema: z.ZodType<T>, value: unknown): T {
+    if (!z.object({ ownerId: z.uuid() }).safeParse(value).success)
+      throw new ApplicationError(
+        "RF_FORBIDDEN",
+        403,
+        "Your account changed. Refresh the private tracker.",
+      );
+    return schema.parse(value);
+  }
   const mutation = z.object({ evidence: evidenceSchema, revision: revisionSchema });
   return {
-    read: async () =>
-      profileSchema.extend({ ownerId: z.uuid() }).parse((await request("profile")).data),
+    read: async () => parseOwned(profileSchema, (await request("profile")).data),
     update: async (input, expectedOwnerId) =>
-      profileSchema
-        .extend({ ownerId: z.uuid() })
-        .parse((await request("profile", "PATCH", input, expectedOwnerId)).data),
+      parseOwned(profileSchema, (await request("profile", "PATCH", input, expectedOwnerId)).data),
     list: async (query) => {
       const params = new URLSearchParams({ limit: String(query.limit) });
       if (query.skill) params.set("skill", query.skill);
       if (query.cursor) params.set("cursor", query.cursor);
-      return evidencePageSchema
-        .extend({ ownerId: z.uuid() })
-        .parse(await request(`evidence?${params}`));
+      return parseOwned(evidencePageSchema, await request(`evidence?${params}`));
     },
     history: async (id) =>
       z.array(evidenceSchema).parse((await request(`evidence/${encodeURIComponent(id)}`)).data),
@@ -61,8 +65,9 @@ export function createHttpProfileClient(fetcher: typeof fetch = fetch): ProfileC
             .data,
         ),
     importDemo: async (input, expectedOwnerId) =>
-      profileSchema
-        .extend({ ownerId: z.uuid() })
-        .parse((await request("profile/import", "POST", input, expectedOwnerId)).data),
+      parseOwned(
+        profileSchema,
+        (await request("profile/import", "POST", input, expectedOwnerId)).data,
+      ),
   };
 }
