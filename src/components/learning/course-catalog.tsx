@@ -9,6 +9,7 @@ import { courseQuerySchema, localizedCourseText } from "@/modules/learning/model
 import { ApplicationError } from "@/modules/platform/errors";
 import { msg, useI18n } from "@/lib/i18n";
 import { courseFiltersFromSearch } from "@/modules/learning/course-links";
+import { CourseCareerTracks } from "./course-career-tracks";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
 export function CourseCatalog({
   client,
@@ -29,6 +30,7 @@ export function CourseCatalog({
 }) {
   const { t, locale } = useI18n();
   const epoch = useRef(0);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const [filterReady, setFilterReady] = useState(false),
     [invalidFilter, setInvalidFilter] = useState(false);
   const [search, setSearch] = useState("");
@@ -103,7 +105,17 @@ export function CourseCatalog({
   }, [skills, page?.dictionaryVersion, locale]);
   return (
     <section className="section-block">
-      <h2>{t("Reviewed course resources")}</h2>
+      <CourseCareerTracks
+        ready={filterReady}
+        onChoose={(skill) => {
+          setSearch("");
+          changeFilters({ skill });
+          resultsHeading.current?.focus();
+        }}
+      />
+      <h2 ref={resultsHeading} tabIndex={-1}>
+        {t("Reviewed course resources")}
+      </h2>
       <p className="muted">
         {t(
           "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.",

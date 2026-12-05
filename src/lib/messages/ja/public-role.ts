@@ -31,6 +31,7 @@ export const publicRole = {
     "閲覧可能な求人 {total} 件のうち {count} 件で必須",
   "Retry course suggestions": "コースを再検索",
   "Practice this requirement": "この要件に沿って練習する",
+  "Practice with this course": "このコースの課題で練習する",
   "Unable to save this role. Try again.": "この求人を保存できませんでした。再試行してください。",
   "View original opening": "元の求人を見る",
   "Full role details and sources": "求人の詳細と情報源",

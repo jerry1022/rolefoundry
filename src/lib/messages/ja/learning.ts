@@ -1,6 +1,24 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "DeepLearning.AI career tracks": "DeepLearning.AI キャリア別学習コース",
+  "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
+    "スキルを選んでレビュー済みのコースを探し、面接で説明できる実例を作りましょう。",
+  "LLM application engineering": "LLM アプリケーション開発",
+  "Build a document Q&A demo with citations and document where it fails.":
+    "出典付きの文書 Q&A デモを作り、正しく回答できないケースを記録しましょう。",
+  "Retrieval and RAG": "情報検索と RAG",
+  "Data and workflow automation": "データと業務の自動化",
+  "Automate a recurring report with sample data and document a manual fallback.":
+    "サンプルデータで定期レポートを自動化し、失敗した場合の手動手順をまとめましょう。",
+  "Python practice": "Python の実践",
+  "SQL practice": "SQL の実践",
+  "Workflow automation": "ワークフローの自動化",
+  "AI product and content": "AI プロダクトとコンテンツ",
+  "Prototype a content workflow and compare two outputs against your quality criteria.":
+    "コンテンツ作成フローを試作し、自分で決めた品質基準で 2 つの成果物を比較しましょう。",
+  "AI product decisions": "AI プロダクトの意思決定",
+  "Content workflows": "コンテンツ作成フロー",
   "Explore resources for your next role.": "次の仕事に向けて学習リソースを探しましょう。",
   "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.":
     "アカウントなしでレビュー済みリソースを閲覧できます。求人票からテーマを選び、作成した実例を残しましょう。",

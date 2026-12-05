@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
+import { coursePracticeHref } from "@/modules/learning/course-links";
 import { localizedCourseText } from "@/modules/learning/model";
 import { loadRoleCourses, roleSkillTopics } from "@/modules/learning/role-resources";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
@@ -50,6 +51,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
         const result = results?.find((entry) => entry.skill === skill);
         const featured = result?.courses[0];
         const practice = featured && localizedCourseText(featured, locale);
+        const practiceHref = `/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`;
         return (
           <section className="role-learning-topic" key={skill}>
             <h3>{label}</h3>
@@ -90,6 +92,16 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
                           </>
                         )}
                       </p>
+                      <div className="role-learning-actions">
+                        <Link
+                          className="text-link"
+                          prefetch={false}
+                          href={coursePracticeHref(practiceHref, course, skill)}
+                        >
+                          {t("Practice with this course")}
+                          <span className="sr-only"> · {course.title}</span>
+                        </Link>
+                      </div>
                     </li>
                   );
                 })}
@@ -109,11 +121,7 @@ export function RoleLearning({ job }: { job: PublishedJob }) {
               >
                 {t("Explore {skill} courses", { skill: label })}
               </Link>
-              <Link
-                className="text-link"
-                prefetch={false}
-                href={`/warmup/?job=${job.id}&version=${job.versionId}&requirement=${requirementIndex}`}
-              >
+              <Link className="text-link" prefetch={false} href={practiceHref}>
                 {t("Practice this requirement")}
               </Link>
             </div>

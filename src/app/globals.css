@@ -3376,11 +3376,30 @@ tr:last-child td {
   gap: 20px;
   margin: 20px 0;
 }
-.learning-card {
+.learning-career-tracks {
+  margin-bottom: 32px;
+}
+.learning-track-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.learning-track-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.learning-card,
+.learning-career-track {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.learning-card h3 {
+.learning-card h3,
+.learning-career-track h3 {
   margin-bottom: 12px;
 }
 .learning-card details {
