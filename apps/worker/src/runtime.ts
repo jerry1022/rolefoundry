@@ -20,7 +20,7 @@ import { SupabaseAccountArchiveStorage } from "../../../src/modules/account-data
 import { ZipAccountArchive } from "../../../src/modules/account-data/adapters/archive";
 import { InvalidationDispatcher } from "../../../src/modules/invalidation/dispatcher";
 import { SupabaseInvalidationStore } from "../../../src/modules/invalidation/adapters/supabase";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { WorkerPresence } from "../../../src/modules/tasks/presence";
 import { SupabaseWorkerPresenceStore } from "../../../src/modules/tasks/adapters/presence";
@@ -78,12 +78,80 @@ export interface WorkerRunOptions {
   signal?: AbortSignal;
   once?: boolean;
   drain?: boolean;
+  catalogOnly?: boolean;
   runMilliseconds?: number;
   workerId?: string;
   documentRoot?: string;
   /** Trusted composition/test port; HTTP callers cannot supply a probe or policy. */
   courseLinkProbe?: CourseLinkProbe;
 }
+function fullWorkerServices(client: SupabaseClient, documentRoot?: string) {
+  const resumeProcessor = new IsolatedResumeProcessor(undefined, documentRoot),
+    resumeStorage = new SupabaseResumeStorage(client),
+    resumeDigest = new Sha256ResumeDigest();
+  const resumeJanitor = new ResumeStorageJanitor(
+    new SupabaseResumeCleanupRepository(client),
+    resumeStorage,
+  );
+  const accountStorage = new SupabaseAccountArchiveStorage(client),
+    accountJanitor = new AccountExportJanitor(
+      new SupabaseAccountExportCleanup(client),
+      accountStorage,
+    );
+  const deletionJanitor = new LateDeletionJanitor(
+    new SupabaseLateDeletionStore(client),
+    new SupabaseDeletionFiles(client),
+  );
+  const matchingStore = new SupabaseMatchingExecutionStore(client);
+  const revisionStore = new SupabaseResumeRevisionStore(client);
+  // One gateway for every purpose so per-adapter concurrency is shared; invalid policy fails startup.
+  const gatewayRuntime = gatewayRuntimeFromEnvironment(client);
+  const handlers = {
+    "account.delete": new AccountDeletionHandler(
+      new SupabaseDeletionExecution(client),
+      new SupabaseDeletionDirectory(client),
+      new SupabaseDeletionFiles(client),
+    ),
+    "account.export": new AccountExportHandler(
+      new SupabaseAccountExportExecution(client),
+      accountStorage,
+      new ZipAccountArchive(),
+    ),
+    "resume.parse": new ResumeParseHandler(
+      new SupabaseResumeParseStore(client, resumeStorage, resumeDigest),
+      resumeProcessor,
+    ),
+    "resume.revise": new ResumeRevisionHandler(
+      revisionStore,
+      new ConfirmedFactOrderReviser(),
+      wordingStage(client, revisionStore, gatewayRuntime),
+    ),
+    "resume.export": new ResumeExportHandler(
+      new SupabaseResumeExportStore(client, resumeStorage, resumeDigest),
+      resumeProcessor,
+      resumeProcessor,
+    ),
+    "assessment.grade": new SupabaseAssessmentGrader(client),
+    "matches.refresh": new MatchingHandler(
+      matchingStore,
+      semanticStage(client, matchingStore, gatewayRuntime),
+    ),
+    "learning.plan": new LearningHandler(
+      new SupabaseLearningExecutionStore(client),
+      new RuleLearningGapAnalyzer(),
+    ),
+  } satisfies Partial<Record<TaskKind, TaskHandler>>;
+  return {
+    handlers,
+    resumeJanitor,
+    accountJanitor,
+    deletionJanitor,
+    notifications: notificationDelivery(client),
+    accessInvitations: accessInvitationDelivery(client),
+    invalidationDispatcher: new InvalidationDispatcher(new SupabaseInvalidationStore(client)),
+  };
+}
+
 /** Shared composition root; callers own process signals and exit status. */
 export async function runWorker(options: WorkerRunOptions = {}) {
   const config = z
@@ -130,7 +198,9 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   });
   let courseLinks: CourseLinkChecker | undefined;
   try {
-    const policies = readCourseLinkPolicies(process.env.ROLEFOUNDRY_COURSE_LINK_SOURCES);
+    const policies = options.catalogOnly
+      ? []
+      : readCourseLinkPolicies(process.env.ROLEFOUNDRY_COURSE_LINK_SOURCES);
     if (policies.length)
       courseLinks = new CourseLinkChecker(
         new SupabaseCourseLinkStore(client),
@@ -144,30 +214,8 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   }
   let nextCourseLinkAt = 0,
     courseChecks = 0;
-  const resumeProcessor = new IsolatedResumeProcessor(undefined, options.documentRoot),
-    resumeStorage = new SupabaseResumeStorage(client),
-    resumeDigest = new Sha256ResumeDigest();
-  const resumeJanitor = new ResumeStorageJanitor(
-    new SupabaseResumeCleanupRepository(client),
-    resumeStorage,
-  );
-  const accountStorage = new SupabaseAccountArchiveStorage(client),
-    accountJanitor = new AccountExportJanitor(
-      new SupabaseAccountExportCleanup(client),
-      accountStorage,
-    );
-  const deletionJanitor = new LateDeletionJanitor(
-    new SupabaseLateDeletionStore(client),
-    new SupabaseDeletionFiles(client),
-  );
-  const matchingStore = new SupabaseMatchingExecutionStore(client);
-  const revisionStore = new SupabaseResumeRevisionStore(client);
-  // One gateway for every purpose so per-adapter concurrency is shared; invalid policy fails startup.
-  const gatewayRuntime = gatewayRuntimeFromEnvironment(client);
   const controller = new AbortController();
-  const notifications = notificationDelivery(client);
-  const accessInvitations = accessInvitationDelivery(client);
-  const invalidationDispatcher = new InvalidationDispatcher(new SupabaseInvalidationStore(client));
+  const full = options.catalogOnly ? null : fullWorkerServices(client, options.documentRoot);
 
   const feedRegistry = deploymentFeedRegistry(),
     feedStore = new SupabaseFeedExecutionStore(client),
@@ -177,16 +225,6 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   let nextNotificationAt = 0;
   let nextAccessInvitationAt = 0;
   const handlers = {
-    "account.delete": new AccountDeletionHandler(
-      new SupabaseDeletionExecution(client),
-      new SupabaseDeletionDirectory(client),
-      new SupabaseDeletionFiles(client),
-    ),
-    "account.export": new AccountExportHandler(
-      new SupabaseAccountExportExecution(client),
-      accountStorage,
-      new ZipAccountArchive(),
-    ),
     "catalog.fetch": new FeedImportHandler(
       feedStore,
       feedRegistry,
@@ -197,32 +235,10 @@ export async function runWorker(options: WorkerRunOptions = {}) {
       new SupabaseImportExecutionStore(client),
       new Sha256ImportKey(),
     ),
-    "resume.parse": new ResumeParseHandler(
-      new SupabaseResumeParseStore(client, resumeStorage, resumeDigest),
-      resumeProcessor,
-    ),
-    "resume.revise": new ResumeRevisionHandler(
-      revisionStore,
-      new ConfirmedFactOrderReviser(),
-      wordingStage(client, revisionStore, gatewayRuntime),
-    ),
-    "resume.export": new ResumeExportHandler(
-      new SupabaseResumeExportStore(client, resumeStorage, resumeDigest),
-      resumeProcessor,
-      resumeProcessor,
-    ),
-    "assessment.grade": new SupabaseAssessmentGrader(client),
-    "matches.refresh": new MatchingHandler(
-      matchingStore,
-      semanticStage(client, matchingStore, gatewayRuntime),
-    ),
-    "learning.plan": new LearningHandler(
-      new SupabaseLearningExecutionStore(client),
-      new RuleLearningGapAnalyzer(),
-    ),
+    ...full?.handlers,
   } satisfies Partial<Record<TaskKind, TaskHandler>>;
   const resourceLimits = {
-    documents: config.data.documents,
+    documents: options.catalogOnly ? 0 : config.data.documents,
     fetch: config.data.fetches,
     general: config.data.general,
   };
@@ -251,8 +267,9 @@ export async function runWorker(options: WorkerRunOptions = {}) {
   console.log(
     JSON.stringify({
       event: "worker.resources",
+      scope: options.catalogOnly ? "catalog" : "all",
       total: config.data.concurrency,
-      documents: config.data.documents,
+      documents: resourceLimits.documents,
       fetch: config.data.fetches,
       general: config.data.general,
     }),
@@ -283,95 +300,104 @@ export async function runWorker(options: WorkerRunOptions = {}) {
     while (!controller.signal.aborted) {
       let accessMailProcessed = 0;
       try {
-        if (Date.now() >= nextAccessInvitationAt) {
-          nextAccessInvitationAt = Date.now() + 60000;
+        if (full) {
+          if (Date.now() >= nextAccessInvitationAt) {
+            nextAccessInvitationAt = Date.now() + 60000;
+            try {
+              const processed = await full.accessInvitations.tick(controller.signal);
+              accessMailProcessed = processed;
+              if (processed) nextAccessInvitationAt = Date.now() + (drain ? 0 : 1000);
+              if (processed)
+                console.log(JSON.stringify({ event: "access_invitation.processed", processed }));
+            } catch {
+              if (!controller.signal.aborted)
+                console.error(
+                  JSON.stringify({
+                    event: "access_invitation.unavailable",
+                    code: "RF_UNAVAILABLE",
+                  }),
+                );
+            }
+          }
+          if (full.notifications && Date.now() >= nextNotificationAt) {
+            nextNotificationAt = Date.now() + 60000;
+            try {
+              const processed = await full.notifications.tick(controller.signal);
+              if (processed) nextNotificationAt = Date.now() + 1000;
+              if (processed)
+                console.log(JSON.stringify({ event: "notification.processed", processed }));
+            } catch {
+              console.error(
+                JSON.stringify({ event: "notification.unavailable", code: "RF_UNAVAILABLE" }),
+              );
+            }
+          }
           try {
-            const processed = await accessInvitations.tick(controller.signal);
-            accessMailProcessed = processed;
-            if (processed) nextAccessInvitationAt = Date.now() + (drain ? 0 : 1000);
-            if (processed)
-              console.log(JSON.stringify({ event: "access_invitation.processed", processed }));
+            const result = await full.invalidationDispatcher.tick(controller.signal);
+            if (result.completed || result.canceled)
+              console.log(JSON.stringify({ event: "invalidation.dispatched", ...result }));
           } catch {
             if (!controller.signal.aborted)
               console.error(
-                JSON.stringify({ event: "access_invitation.unavailable", code: "RF_UNAVAILABLE" }),
+                JSON.stringify({ event: "invalidation.unavailable", code: "RF_UNAVAILABLE" }),
               );
           }
-        }
-        if (notifications && Date.now() >= nextNotificationAt) {
-          nextNotificationAt = Date.now() + 60000;
-          try {
-            const processed = await notifications.tick(controller.signal);
-            if (processed) nextNotificationAt = Date.now() + 1000;
-            if (processed)
-              console.log(JSON.stringify({ event: "notification.processed", processed }));
-          } catch {
-            console.error(
-              JSON.stringify({ event: "notification.unavailable", code: "RF_UNAVAILABLE" }),
-            );
-          }
-        }
-        try {
-          const result = await invalidationDispatcher.tick(controller.signal);
-          if (result.completed || result.canceled)
-            console.log(JSON.stringify({ event: "invalidation.dispatched", ...result }));
-        } catch {
-          if (!controller.signal.aborted)
-            console.error(
-              JSON.stringify({ event: "invalidation.unavailable", code: "RF_UNAVAILABLE" }),
-            );
         }
         if (Date.now() >= nextFeedScheduleAt) {
           nextFeedScheduleAt = Date.now() + 60000;
           try {
             const queued = await feedScheduler.tick(controller.signal);
             if (queued) console.log(JSON.stringify({ event: "feed.scheduled", queued }));
-          } catch {
-            if (!controller.signal.aborted)
+          } catch (error) {
+            if (!controller.signal.aborted) {
               console.error(
                 JSON.stringify({ event: "feed.schedule_unavailable", code: "RF_UNAVAILABLE" }),
               );
+              if (options.catalogOnly) throw error;
+            }
           }
         }
-        if (Date.now() >= nextAnalysisSweepAt) {
-          nextAnalysisSweepAt = Date.now() + 300000;
+        if (full) {
+          if (Date.now() >= nextAnalysisSweepAt) {
+            nextAnalysisSweepAt = Date.now() + 300000;
+            try {
+              const reclaimed = await sweepAnalyses(client, controller.signal);
+              if (reclaimed) console.log(JSON.stringify({ event: "analysis.swept", reclaimed }));
+            } catch {
+              if (!controller.signal.aborted)
+                console.error(
+                  JSON.stringify({ event: "analysis.sweep_unavailable", code: "RF_UNAVAILABLE" }),
+                );
+            }
+          }
           try {
-            const reclaimed = await sweepAnalyses(client, controller.signal);
-            if (reclaimed) console.log(JSON.stringify({ event: "analysis.swept", reclaimed }));
+            const removed = await full.resumeJanitor.tick(controller.signal);
+            if (removed) console.log(JSON.stringify({ event: "resume.cleanup", removed }));
           } catch {
             if (!controller.signal.aborted)
               console.error(
-                JSON.stringify({ event: "analysis.sweep_unavailable", code: "RF_UNAVAILABLE" }),
+                JSON.stringify({ event: "resume.cleanup_unavailable", code: "RF_UNAVAILABLE" }),
               );
           }
-        }
-        try {
-          const removed = await resumeJanitor.tick(controller.signal);
-          if (removed) console.log(JSON.stringify({ event: "resume.cleanup", removed }));
-        } catch {
-          if (!controller.signal.aborted)
-            console.error(
-              JSON.stringify({ event: "resume.cleanup_unavailable", code: "RF_UNAVAILABLE" }),
-            );
-        }
-        try {
-          await accountJanitor.tick(controller.signal);
-        } catch {
-          if (!controller.signal.aborted)
-            console.error(
-              JSON.stringify({ event: "account.cleanup_unavailable", code: "RF_UNAVAILABLE" }),
-            );
-        }
-        try {
-          await deletionJanitor.tick(controller.signal);
-        } catch {
-          if (!controller.signal.aborted)
-            console.error(
-              JSON.stringify({
-                event: "account.erasure_cleanup_unavailable",
-                code: "RF_UNAVAILABLE",
-              }),
-            );
+          try {
+            await full.accountJanitor.tick(controller.signal);
+          } catch {
+            if (!controller.signal.aborted)
+              console.error(
+                JSON.stringify({ event: "account.cleanup_unavailable", code: "RF_UNAVAILABLE" }),
+              );
+          }
+          try {
+            await full.deletionJanitor.tick(controller.signal);
+          } catch {
+            if (!controller.signal.aborted)
+              console.error(
+                JSON.stringify({
+                  event: "account.erasure_cleanup_unavailable",
+                  code: "RF_UNAVAILABLE",
+                }),
+              );
+          }
         }
         const count = await worker.tick(controller.signal);
         batches++;
