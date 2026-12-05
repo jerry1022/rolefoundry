@@ -22,6 +22,7 @@ import type {
 import type { FeedExecutionStore } from "../../src/modules/ingestion/ports";
 import { TaskFailure } from "../../src/modules/tasks/model";
 import { publicationFields } from "../../src/modules/jobs/model";
+import { locationMatches } from "../../src/modules/jobs/location";
 
 const dictionary: SkillDictionary = {
   version: 1,
@@ -114,7 +115,7 @@ const leverListing = [
     id: "lever-1",
     text: "Machine Learning Engineer",
     hostedUrl: "https://jobs.lever.co/example/lever-1",
-    categories: { location: "Remote, Taiwan" },
+    categories: { location: "Remote, Taiwan", allLocations: ["Remote, Taiwan", "Tokyo", " "] },
     workplaceType: "remote",
     descriptionPlain: "Join the ranking team.\nWe train recommendation models.",
     lists: [
@@ -132,6 +133,7 @@ const ashbyListing = {
       title: "Research Engineer, Post-Training",
       jobUrl: "https://jobs.ashbyhq.com/example/ashby-1",
       location: "San Francisco",
+      secondaryLocations: [{ location: " Singapore " }, { location: "san francisco" }],
       workplaceType: "OnSite",
       isListed: true,
       descriptionHtml: description,
@@ -211,23 +213,63 @@ describe("provider adapters", () => {
     expect(listing.complete).toBe(false);
   });
 
-  it("parses Lever lists and structured salary ranges", () => {
+  it("parses Lever lists, listed locations and structured salary ranges", () => {
     const [posting] = crawlAdapters.lever.parse(JSON.stringify(leverListing)).postings;
     expect(posting).toMatchObject({
       company: null,
+      location: "Remote, Taiwan; Tokyo",
       workplace: "Remote",
       salary: { min: 1200000, max: 1800000, currency: "TWD", interval: "year" },
     });
     expect(posting.descriptionHtml).toContain("<h3>Requirements</h3>");
   });
 
-  it("excludes unlisted Ashby postings and keeps salary components only", () => {
+  it("excludes unlisted Ashby postings and keeps listed locations and salary", () => {
     const listing = crawlAdapters.ashby.parse(JSON.stringify(ashbyListing));
     expect(listing.postings.map((posting) => posting.externalId)).toEqual(["ashby-1"]);
     expect(listing.postings[0]).toMatchObject({
+      location: "San Francisco; Singapore",
       workplace: "On-site",
       salary: { min: 250000, max: 300000, currency: "USD", interval: "year" },
     });
+  });
+
+  it("skips malformed or oversized optional locations without dropping a posting", () => {
+    const [primary] = ashbyListing.jobs;
+    const listing = crawlAdapters.ashby.parse(
+      JSON.stringify({
+        jobs: [
+          {
+            ...primary,
+            secondaryLocations: [
+              null,
+              { location: 42 },
+              { location: "bad\u0000" },
+              { location: "a".repeat(210) },
+              { location: "東京" },
+            ],
+          },
+          {
+            ...primary,
+            id: "secondary-only",
+            location: null,
+            secondaryLocations: [{ location: "Taipei" }],
+          },
+        ],
+      }),
+    );
+    expect(listing.complete).toBe(true);
+    expect(listing.postings.map((posting) => posting.location)).toEqual([
+      "San Francisco; 東京",
+      "Taipei",
+    ]);
+    expect(
+      crawlAdapters.lever.parse(
+        JSON.stringify([
+          { ...leverListing[0], categories: { location: "Taipei", allLocations: {} } },
+        ]),
+      ).postings[0].location,
+    ).toBe("Taipei");
   });
 
   it("rejects malformed provider replies and marks skipped postings as partial", () => {
@@ -532,7 +574,13 @@ describe("crawl envelope", () => {
       new Sha256ImportKey(),
     );
     expect(plan.rows[0].issues.filter((issue) => issue.blocking)).toEqual([]);
-    expect(plan.rows[0].candidate).toMatchObject({ company: "Example Labs", level: null });
+    expect(plan.rows[0].candidate).toMatchObject({
+      company: "Example Labs",
+      level: null,
+      location: "San Francisco; Singapore",
+    });
+    expect(locationMatches(String(plan.rows[0].candidate?.location), "新加坡")).toBe(true);
+    expect(locationMatches(String(plan.rows[0].candidate?.location), "東京")).toBe(false);
   });
 });
 
