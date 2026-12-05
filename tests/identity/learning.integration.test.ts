@@ -805,6 +805,15 @@ describe("module 07 reviewed courses and private learning plans", () => {
     expect(invalidated.output).toBeNull();
     expect(invalidated.steps).toEqual([]);
     expect(invalidated.practiceSubmissions).toHaveLength(1);
+    const referenceId = invalidated.practiceSubmissions[0].id;
+    const portfolio = `learning-plans/${plan.id}/practice/${referenceId}/portfolio`;
+    const editable = await stack.request(portfolio, owner);
+    expect(editable.status).toBe(200);
+    expect((await editable.json()).data).toMatchObject({
+      referenceId,
+      summary: "My own independent practice reference",
+      skills: [],
+    });
     expect((await publish(claimed, compute(input))).error?.message).toBe("RF_STALE_INPUT");
     expect(
       (
@@ -821,6 +830,7 @@ describe("module 07 reviewed courses and private learning plans", () => {
     );
     expect(removed.status).toBe(200);
     expect((await removed.json()).data.practiceSubmissions).toEqual([]);
+    expect((await stack.request(portfolio, owner)).status).toBe(404);
   });
   it("rejects a lease expiring during publication and recovers redelivery without duplicate steps", async () => {
     const owner = await stack.member(),
@@ -1014,6 +1024,39 @@ describe("module 07 reviewed courses and private learning plans", () => {
       await page.setViewportSize({ width: 1440, height: 1100 });
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: ".local/learning-desktop.png", animations: "disabled" });
+      await page.setViewportSize({ width: 390, height: 844 });
+      const current = await find(owner, new URL(page.url()).searchParams.get("plan")!);
+      const [reference] = current.practiceSubmissions;
+      const portfolio = `learning-plans/${current.id}/practice/${reference.id}/portfolio`;
+      expect((await stack.request(portfolio)).status).toBe(401);
+      expect((await stack.request(portfolio, admin)).status).toBe(404);
+      const draftLink = page.getByRole("link", { name: "Prepare portfolio draft", exact: true });
+      const draftPath = new URL((await draftLink.getAttribute("href"))!, stack.origin);
+      expect([...draftPath.searchParams.keys()]).toEqual(["learningPlan", "learningReference"]);
+      await draftLink.click();
+      await webExpect(page.getByLabel("Portfolio URL", { exact: true })).toHaveValue(reference.url);
+      await webExpect(page.getByLabel("Context", { exact: true })).toHaveValue(reference.summary);
+      await webExpect(page.getByLabel("Evidence type", { exact: true })).toHaveValue(
+        "portfolio-reference",
+      );
+      await webExpect(
+        page.getByRole("group", { name: "Related skills" }).locator(":checked"),
+      ).not.toHaveCount(0);
+      expect((await (await stack.request("evidence", owner)).json()).data).toEqual([]);
+      await page.getByLabel("Evidence label", { exact: true }).fill("My measured course project");
+      await page.getByRole("button", { name: "Add evidence", exact: true }).click();
+      await webExpect(
+        page.getByRole("heading", { name: "My measured course project" }),
+      ).toBeVisible();
+      const evidence = (await (await stack.request("evidence", owner)).json()).data;
+      expect(evidence).toHaveLength(1);
+      expect(evidence[0]).toMatchObject({
+        source: "portfolio-reference",
+        url: reference.url,
+        context: reference.summary,
+        claimedLevel: null,
+      });
+      expect((await find(owner, current.id)).practiceSubmissions[0].id).toBe(reference.id);
     } finally {
       await browser.close();
     }

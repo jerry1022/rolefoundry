@@ -1,6 +1,13 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Prepare portfolio draft": "ポートフォリオの下書きを作成",
+  "Describe what you made, how you measured the result, and a limitation you found.":
+    "何を作ったか、成果をどう測ったか、見つかった制約を一つ記録しましょう。",
+  "Learning practice work sample": "学習課題の作品",
+  "Back to learning plan": "学習計画に戻る",
+  "The saved learning practice reference is unavailable.":
+    "保存済みの学習課題の参照を取得できません。",
   "The learning workspace is temporarily unavailable.":
     "学習ワークスペースを一時的に利用できません。",
   "REVIEWED RESOURCES · PRIVATE PROGRESS": "レビュー済みのリソース・非公開の進捗",

@@ -20,26 +20,36 @@ import {
   type PracticePortfolio,
   type PracticeSource,
 } from "@/modules/interview/practice-portfolio";
+import {
+  learningPracticeSourceFromSearch,
+  type LearningPracticePortfolio,
+  type LearningPracticeSource,
+} from "@/modules/learning/practice-portfolio";
 import { EvidenceCard } from "./evidence-card";
 import { DemoImport } from "./demo-import";
 
 type DraftKind = "preferences" | "evidence";
-type EvidenceEditor = CapabilityEvidence | { portfolio: PracticePortfolio } | "new" | null;
+type EvidenceEditor =
+  CapabilityEvidence | { portfolio: PracticePortfolio | LearningPracticePortfolio } | "new" | null;
 function editorKey(editor: EvidenceEditor) {
   if (!editor || editor === "new") return editor;
-  return "portfolio" in editor
-    ? `${editor.portfolio.sessionId}:${editor.portfolio.taskIndex}`
-    : editor.versionId;
+  if (!("portfolio" in editor)) return editor.versionId;
+  const { portfolio } = editor;
+  return "planId" in portfolio
+    ? `${portfolio.planId}:${portfolio.referenceId}`
+    : `${portfolio.sessionId}:${portfolio.taskIndex}`;
 }
 /** Screen orchestration depends only on an injected client port. Child forms own draft state. */
 export function ProfileScreen({
   client,
   dictionary,
   practicePortfolio,
+  learningPortfolio,
 }: {
   client: ProfileClient;
   dictionary: SkillClient;
   practicePortfolio?: (source: PracticeSource) => Promise<PracticePortfolio>;
+  learningPortfolio?: (source: LearningPracticeSource) => Promise<LearningPracticePortfolio>;
 }) {
   const { t } = useI18n();
   const [skills, setSkills] = useState<SkillDictionary | null>(null);
@@ -63,6 +73,8 @@ export function ProfileScreen({
   const editorSource = editorKey(editor);
   const practiceDraft =
     editor && editor !== "new" && "portfolio" in editor ? editor.portfolio : null;
+  const learningDraft = practiceDraft && "planId" in practiceDraft ? practiceDraft : null;
+  const interviewDraft = practiceDraft && "sessionId" in practiceDraft ? practiceDraft : null;
   const activeSources = useRef<{ preferences: string; evidence: string | null }>({
     preferences: "0",
     evidence: null,
@@ -218,29 +230,45 @@ export function ProfileScreen({
   }, [read]);
   const profileOwner = profile?.ownerId;
   useEffect(() => {
-    if (!profileOwner || !practicePortfolio || practiceAttempted.current) return;
-    const source = practiceSourceFromSearch(window.location.search);
-    if (!source) return;
+    if (!profileOwner || practiceAttempted.current) return;
+    const search = window.location.search;
+    const interview = practiceSourceFromSearch(search);
+    const learning = learningPracticeSourceFromSearch(search);
+    if (interview && learning) return;
+    const request =
+      learning && learningPortfolio
+        ? learningPortfolio(learning).then((draft) =>
+            draft.planId === learning.planId && draft.referenceId === learning.referenceId
+              ? draft
+              : null,
+          )
+        : interview && practicePortfolio
+          ? practicePortfolio(interview).then((draft) =>
+              draft.sessionId === interview.sessionId && draft.taskIndex === interview.taskIndex
+                ? draft
+                : null,
+            )
+          : null;
+    if (!request) return;
     practiceAttempted.current = true;
     const token = mutationEpoch.current;
-    void practicePortfolio(source)
+    void request
       .then((draft) => {
         if (!live.current || owner.current !== profileOwner || mutationEpoch.current !== token)
           return;
-        if (
-          draft.ownerId !== profileOwner ||
-          draft.sessionId !== source.sessionId ||
-          draft.taskIndex !== source.taskIndex
-        )
-          return;
+        if (!draft || draft.ownerId !== profileOwner) return;
         setEditor((current) => current ?? { portfolio: draft });
       })
       .catch(() => {
         if (live.current && owner.current === profileOwner && mutationEpoch.current === token)
-          setNotice(msg("The saved interview practice reference is unavailable."));
+          setNotice(
+            learning
+              ? msg("The saved learning practice reference is unavailable.")
+              : msg("The saved interview practice reference is unavailable."),
+          );
       });
-  }, [profileOwner, practicePortfolio]);
-  const practiceTarget = practiceDraft?.sessionId;
+  }, [profileOwner, practicePortfolio, learningPortfolio]);
+  const practiceTarget = learningDraft?.referenceId ?? interviewDraft?.sessionId;
   useEffect(() => {
     if (!practiceTarget) return;
     const section = document.getElementById("capability-evidence");
@@ -461,9 +489,15 @@ export function ProfileScreen({
             {practiceDraft && (
               <p>
                 {t("Review this private practice reference before adding it to your profile.")}{" "}
-                <Link href={`/interviews/?session=${practiceDraft.sessionId}`}>
-                  {t("Back to interview report")}
-                </Link>
+                {learningDraft ? (
+                  <Link href={`/learning/?plan=${learningDraft.planId}`}>
+                    {t("Back to learning plan")}
+                  </Link>
+                ) : interviewDraft ? (
+                  <Link href={`/interviews/?session=${interviewDraft.sessionId}`}>
+                    {t("Back to interview report")}
+                  </Link>
+                ) : null}
               </p>
             )}
             {editor && (
@@ -471,22 +505,38 @@ export function ProfileScreen({
                 key={editorSource}
                 initial={editor === "new" || "portfolio" in editor ? undefined : editor}
                 draft={
-                  practiceDraft
+                  learningDraft
                     ? {
                         source: "portfolio-reference",
-                        label: t("Interview practice work sample"),
-                        context: t("Practice resource: {course}", {
-                          course: practiceDraft.courseTitle,
-                        }),
-                        observedAt: new Date().toISOString(),
-                        skills: skills.skills.some(
-                          (skill) => skill.id === practiceDraft.skill && skill.status === "active",
-                        )
-                          ? [practiceDraft.skill]
-                          : [],
-                        url: practiceDraft.url,
+                        label: t("Learning practice work sample"),
+                        context: learningDraft.summary,
+                        observedAt: learningDraft.createdAt,
+                        skills: learningDraft.skills
+                          .filter((id) =>
+                            skills.skills.some(
+                              (skill) => skill.id === id && skill.status === "active",
+                            ),
+                          )
+                          .slice(0, 9),
+                        url: learningDraft.url,
                       }
-                    : undefined
+                    : interviewDraft
+                      ? {
+                          source: "portfolio-reference",
+                          label: t("Interview practice work sample"),
+                          context: t("Practice resource: {course}", {
+                            course: interviewDraft.courseTitle,
+                          }),
+                          observedAt: new Date().toISOString(),
+                          skills: skills.skills.some(
+                            (skill) =>
+                              skill.id === interviewDraft.skill && skill.status === "active",
+                          )
+                            ? [interviewDraft.skill]
+                            : [],
+                          url: interviewDraft.url,
+                        }
+                      : undefined
                 }
                 skillOptions={skills.skills}
                 busy={busy}

@@ -5,6 +5,12 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "Prepare portfolio draft": "準備作品集草稿",
+  "Describe what you made, how you measured the result, and a limitation you found.":
+    "說明做了什麼、如何衡量成果，以及發現的一項限制。",
+  "Learning practice work sample": "學習實作作品",
+  "Back to learning plan": "返回學習計畫",
+  "The saved learning practice reference is unavailable.": "無法取得已儲存的學習實作參考。",
   // Workspace
   "The learning workspace is temporarily unavailable.": "學習工作區暫時無法使用。",
   "REVIEWED RESOURCES · PRIVATE PROGRESS": "審核過的資源 · 私人進度",
