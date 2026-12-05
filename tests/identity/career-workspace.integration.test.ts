@@ -140,8 +140,45 @@ it("identifies the verified owner of empty and populated private summary pages",
   const other = await (await stack.request("evidence?limit=1", second)).json();
   expect(other.ownerId).toBe(second.id);
   expect(other.data).toEqual([]);
+  expect((await stack.request("evidence?limit=50", first)).status).toBe(200);
+  expect((await stack.request("evidence?limit=100", first)).status).toBe(400);
   for (const path of ["evidence", "learning-plans"]) {
     expect((await stack.request(path)).status).toBe(401);
     expect((await stack.request(`${path}?ownerId=${second.id}`, first)).status).toBe(400);
+  }
+  const browser = await chromium.launch();
+  const context = await browser.newContext();
+  const writes: string[] = [];
+  try {
+    await context.addCookies(
+      first.cookie.split("; ").map((part) => {
+        const at = part.indexOf("=");
+        return {
+          name: part.slice(0, at),
+          value: part.slice(at + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    page.on("request", (r) => {
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+        writes.push(new URL(r.url()).pathname);
+    });
+    await page.goto(stack.origin + "/workspace/");
+    await webExpect(
+      page.getByRole("button", { name: "Refresh activity", exact: true }),
+    ).toBeEnabled();
+    await webExpect(page.locator(".career-stats strong")).toHaveText(["0", "0", "1"]);
+    await webExpect(
+      page.getByText("Skill evidence could not be loaded.", { exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: /^Python/ }).click();
+    await webExpect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
   }
 });
