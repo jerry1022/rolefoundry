@@ -1,7 +1,7 @@
 "use client";
 
 import "./study-week.css";
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
@@ -19,12 +19,14 @@ export function WeeklyStudyPlan({
   interviewHref,
   trackerHref,
   anchorId,
+  onToggle,
 }: {
   topics: ComparisonStudyTopic[];
   loading: boolean;
   interviewHref?: string;
   trackerHref?: string;
   anchorId?: string;
+  onToggle?: (open: boolean) => void;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
@@ -126,7 +128,11 @@ export function WeeklyStudyPlan({
   }
 
   return (
-    <details className="comparison-week" id={anchorId}>
+    <details
+      className="comparison-week"
+      id={anchorId}
+      onToggle={(event) => onToggle?.(event.currentTarget.open)}
+    >
       <summary>{t("This week’s study plan")}</summary>
       <div className="comparison-week-controls">
         <label htmlFor={id}>{t("Time you have this week")}</label>

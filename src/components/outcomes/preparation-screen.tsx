@@ -31,6 +31,7 @@ import type { SkillClient } from "@/modules/skills/ports";
 import { localizedSkillName } from "@/modules/skills/model";
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { ResumeClient } from "@/modules/resume/ports";
+import { applicationStudyId } from "@/modules/applications/record-state";
 import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
@@ -587,6 +588,17 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           onChange={setTrackedRole}
         />
       </Suspense>
+      {ownedTrackedRole?.kind === "catalog" && ownedTrackedRole.canStudy && (
+        <p>
+          <Link
+            className="text-link"
+            prefetch={false}
+            href={`/applications/?application=${ownedTrackedRole.id}#${applicationStudyId}`}
+          >
+            {t("Continue this role’s study plan")}
+          </Link>
+        </p>
+      )}
       {linkedExternal && (
         <section className="panel">
           <h2>{t("Prepare from a tracked external role")}</h2>

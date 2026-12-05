@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { applicationWorkSampleId } from "@/modules/applications/record-state";
 import { applicationStages } from "@/modules/applications/model";
 import type { Application, EditInput, ResumeChoicePage } from "@/modules/applications/model";
 type Props = {
@@ -132,6 +133,7 @@ export function ApplicationEditor({
             {t("Private work sample link (optional)")}
             <input
               type="url"
+              id={applicationWorkSampleId}
               maxLength={2048}
               value={
                 (draft.workSampleUrl === undefined ? record.workSampleUrl : draft.workSampleUrl) ??

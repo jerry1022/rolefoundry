@@ -3694,6 +3694,11 @@ tr:last-child td {
   margin-top: 24px;
 }
 
+#application-study,
+#application-work-sample {
+  scroll-margin-top: 90px;
+}
+
 /* Import previews scroll within their panel; source identifiers never widen the page. */
 #publication-review {
   scroll-margin-top: 90px;
