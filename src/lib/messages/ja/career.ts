@@ -74,6 +74,7 @@ export const career = {
   "Loading…": "読み込み中…",
   "Refresh activity": "活動を更新",
   "Career activity": "キャリア活動",
+  "Open application for {role}": "{role} の応募記録を開く",
   "Today's three actions": "今日の三つの行動",
   "No actions are due. Save a role, start an interview or create a learning plan.":
     "期限の来た行動はありません。求人の保存、面接練習、学習プランの作成から始めましょう。",
