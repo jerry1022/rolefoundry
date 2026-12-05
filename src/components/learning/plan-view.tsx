@@ -2,7 +2,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import type { LearningPlan } from "@/modules/learning/model";
+import { courseTranslationLanguage, type LearningPlan } from "@/modules/learning/model";
 import { learningPracticePortfolioHref } from "@/modules/learning/practice-portfolio";
 import { plannerText } from "./planner-text";
 
@@ -36,13 +36,18 @@ export function LearningPlanView({
     step.kind === "practice" ? text(step.title) : step.title;
   /** Reviewed translation of the planned course version; criteria only for full-resource steps. */
   const stepText = (step: LearningPlan["steps"][number]) => {
-    const translation = locale === "zh-TW" ? step.translations?.["zh-TW"] : undefined;
+    const reviewedLocale = locale === "zh-TW" || locale === "ja" ? locale : undefined;
+    const translation = reviewedLocale && step.translations?.[reviewedLocale];
+    const translatedLanguage =
+      translation && reviewedLocale ? courseTranslationLanguage[reviewedLocale] : "en";
     return {
       practicePrompt: translation?.practicePrompt ?? text(step.practicePrompt),
+      promptLang: step.kind === "course" ? translatedLanguage : undefined,
       completionCriteria:
         translation && step.scope === "full-resource"
           ? translation.completionCriteria
           : text(step.completionCriteria),
+      criteriaLang: step.scope === "full-resource" ? translatedLanguage : undefined,
     };
   };
   const [stepId, setStep] = useState(""),
@@ -159,9 +164,12 @@ export function LearningPlanView({
                     )}
                   </p>
                 )}
-                <p>{stepText(step).practicePrompt}</p>
+                <p lang={stepText(step).promptLang}>{stepText(step).practicePrompt}</p>
                 <p>
-                  <strong>{t("Completion criteria:")}</strong> {stepText(step).completionCriteria}
+                  <strong>{t("Completion criteria:")}</strong>{" "}
+                  <span lang={stepText(step).criteriaLang}>
+                    {stepText(step).completionCriteria}
+                  </span>
                 </p>
                 <details>
                   <summary>{t("Limits and assumptions")}</summary>

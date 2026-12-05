@@ -615,18 +615,36 @@ describe("module 07 reviewed courses and private learning plans", () => {
     );
     expect(translate.status).toBe(200);
     try {
+      const japanese = await stack.request(
+        `admin/courses/${foundation.id}/translations`,
+        admin,
+        "POST",
+        {
+          versionId: step.courseVersionId,
+          locale: "ja",
+          summary: "基礎を説明するコースです。",
+          practicePrompt: "小さな例を作って動作を確認する。",
+          completionCriteria: "例とテスト結果を残す。",
+          reviewNote: "Synthetic Japanese plan display fixture",
+        },
+      );
+      expect(japanese.status).toBe(200);
       const translated = await find(owner, task.planId);
       expect(translated.stale).toBe(plan.stale);
       expect(translated.steps[0].translations?.["zh-TW"]?.practicePrompt).toBe(
         "做一個小範例並測試",
       );
+      expect(translated.steps[0].translations?.ja?.practicePrompt).toBe(
+        "小さな例を作って動作を確認する。",
+      );
       expect(translated.steps[1].translations).toEqual({});
     } finally {
-      await stack.request(`admin/courses/${foundation.id}/translations/remove`, admin, "POST", {
-        versionId: step.courseVersionId,
-        locale: "zh-TW",
-        reason: "Fixture cleanup",
-      });
+      for (const locale of ["zh-TW", "ja"])
+        await stack.request(`admin/courses/${foundation.id}/translations/remove`, admin, "POST", {
+          versionId: step.courseVersionId,
+          locale,
+          reason: "Fixture cleanup",
+        });
     }
   });
   it("isolates owner plans/progress and denies privileged worker RPCs", async () => {
@@ -1571,6 +1589,83 @@ describe("complete public course keyword search", () => {
   });
 });
 
+it("publishes Japanese editorial course text and retains independent language drafts", async () => {
+  const fixture = await course({ title: `Japanese editorial ${crypto.randomUUID()}` });
+  const details = (await (await stack.request(`courses/${fixture.id}`)).json()).data;
+  const summary = "検索の結果を比較する実践講座です。";
+  const prompt = "引用のある検索結果を説明する。";
+  const criteria = "結果と一つの制約を記録する。";
+  const payload = {
+    versionId: details.versionId,
+    locale: "ja",
+    summary,
+    practicePrompt: prompt,
+    completionCriteria: criteria,
+    reviewNote: "Synthetic private Japanese editorial review",
+  };
+  const endpoint = `admin/courses/${fixture.id}/translations`;
+  const member = await stack.member();
+  expect((await stack.request(endpoint, member, "POST", payload)).status).toBe(403);
+  expect(
+    (await stack.request(endpoint, admin, "POST", { ...payload, versionId: crypto.randomUUID() }))
+      .status,
+  ).toBe(409);
+  const browser = await chromium.launch();
+  try {
+    const session = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await session.addCookies(
+      admin.cookie.split("; ").map((cookie) => {
+        const split = cookie.indexOf("=");
+        return { name: cookie.slice(0, split), value: cookie.slice(split + 1), url: stack.origin };
+      }),
+    );
+    const page = await session.newPage();
+    page.setDefaultTimeout(7_000);
+    // Select this fixture through the real catalog API while keeping the administrator list deterministic.
+    await page.route(/\/api\/v1\/courses\/?$/, (route) =>
+      route.continue({
+        url: `${stack.origin}/api/v1/courses/?${new URLSearchParams({ q: fixture.draft.title })}`,
+      }),
+    );
+    await page.goto(`${stack.origin}/admin/`);
+    const panel = page.locator('details[aria-label="Course translations"]');
+    await panel.locator("summary").click();
+    await panel.getByRole("button", { name: new RegExp(fixture.draft.title) }).click();
+    const locale = panel.getByLabel("Translation language", { exact: true });
+    const traditional = panel.getByLabel("Summary (Traditional Chinese)", { exact: true });
+    await traditional.fill("尚未儲存的繁體中文草稿");
+    await locale.selectOption("ja");
+    await panel.getByLabel("Summary (Japanese)", { exact: true }).fill(summary);
+    await panel.getByLabel("Practice prompt (Japanese)", { exact: true }).fill(prompt);
+    await panel.getByLabel("Completion criteria (Japanese)", { exact: true }).fill(criteria);
+    await panel.getByLabel("Review note", { exact: true }).fill(payload.reviewNote);
+    await panel.getByRole("button", { name: "Save reviewed translation", exact: true }).click();
+    await webExpect(panel.getByText("Translation saved.", { exact: true })).toBeVisible();
+    await webExpect(locale).toBeEnabled();
+    await locale.selectOption("zh-TW");
+    await webExpect(locale).toHaveValue("zh-TW");
+    await webExpect(traditional).toHaveValue("尚未儲存的繁體中文草稿");
+    const visitor = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await visitor.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: summary })}`);
+    await visitor.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(visitor.getByText(summary, { exact: true })).toHaveAttribute("lang", "ja");
+    await webExpect(
+      visitor.getByRole("heading", { name: fixture.draft.title, exact: true }),
+    ).toBeVisible();
+    await webExpect(visitor.getByText(payload.reviewNote, { exact: true })).toHaveCount(0);
+    const json = (await (await stack.request(`courses/${fixture.id}`)).json()).data;
+    expect(json.translations.ja).toMatchObject({
+      summary,
+      practicePrompt: prompt,
+      completionCriteria: criteria,
+    });
+    expect(json.translations["zh-TW"]).toBeUndefined();
+    expect(JSON.stringify(json)).not.toContain(payload.reviewNote);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
   const realSource = await source(false);
   const role = await job(["rag"], false);
@@ -1584,6 +1679,21 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
       minutes: 15,
     },
   });
+  const courseVersion = (await (await stack.request(`courses/${matching.id}`)).json()).data
+    .versionId;
+  const japanesePrompt = "文書検索の結果を三つ評価する。";
+  expect(
+    (
+      await stack.request(`admin/courses/${matching.id}/translations`, admin, "POST", {
+        versionId: courseVersion,
+        locale: "ja",
+        summary: "文書検索を評価する実践講座です。",
+        practicePrompt: japanesePrompt,
+        completionCriteria: "各結果を裏付ける箇所を記録する。",
+        reviewNote: "Synthetic Japanese warm-up fixture",
+      })
+    ).status,
+  ).toBe(200);
   const unrelated = await course({
     sourceId: realSource,
     title: "Authored unrelated learning fixture",
@@ -1652,6 +1762,11 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     const exercise = page.locator(".warmup-course-exercise");
     await webExpect(exercise).toContainText("Evaluate three document-search results.");
     await webExpect(exercise).toContainText("Record which passage supports each result.");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(exercise.getByText(japanesePrompt, { exact: true })).toHaveAttribute(
+      "lang",
+      "ja",
+    );
   } finally {
     await browser.close();
   }

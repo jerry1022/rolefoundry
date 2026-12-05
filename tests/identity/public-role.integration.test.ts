@@ -680,7 +680,9 @@ it("keeps public language URLs, preferences and original job text consistent", a
     await page.getByRole("button", { name: /繁體中文/ }).click();
     await webExpect(page).toHaveURL(stack.origin + "/zh-tw/");
     await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-    await webExpect(page.locator("#openings")).toHaveAttribute("aria-busy", "false");
+    const openings = page.locator("#openings");
+    await webExpect(openings).toHaveCount(1);
+    await webExpect(openings.getByRole("region")).toHaveAttribute("aria-busy", "false");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole("link", { name: "English", exact: true }).click();
     await webExpect(page).toHaveURL(stack.origin + "/");

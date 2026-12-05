@@ -16,7 +16,6 @@ export function CareerOpenings({
   return (
     <section
       aria-busy={loading}
-      id="openings"
       className="section-block"
       aria-label={t("Recently added to RoleFoundry")}
     >
