@@ -132,6 +132,10 @@ export const interview = {
     "この応募先を読み込めませんでした。面接の背景情報は自分で入力できます。",
   "Loading your tracked role…": "応募先を読み込み中…",
   "Practice for a tracked role": "応募先に合わせて練習",
+  "This tracked role is unavailable. You can still practice with the questions below.":
+    "この応募記録は現在利用できません。下の質問で練習を続けられます。",
+  "Choose a requirement from the original listing. Use an example below that shows how you have met it.":
+    "元の求人票から要件を一つ選び、どのように満たしたかを下の回答欄で具体例とともに説明してください。",
   "Use tracked role in interview setup": "この応募先を面接設定に使う",
   "Replace the current interview context with this role?":
     "現在の面接の背景情報をこの応募先で上書きしますか？",

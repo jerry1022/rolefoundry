@@ -127,6 +127,10 @@ export const interview = {
     "無法載入這筆追蹤職缺。你可以自行輸入面試背景。",
   "Loading your tracked role…": "正在載入你追蹤的職缺…",
   "Practice for a tracked role": "為追蹤中的職缺練習",
+  "This tracked role is unavailable. You can still practice with the questions below.":
+    "目前無法取得這筆追蹤職缺，你仍可使用下方題目練習。",
+  "Choose a requirement from the original listing. Use an example below that shows how you have met it.":
+    "從原始職缺選一項要求，在下方用自己的實例說明你如何符合這項要求。",
   "Use tracked role in interview setup": "將追蹤職缺帶入面試設定",
   "Replace the current interview context with this role?": "要用這筆職缺取代目前的面試背景嗎？",
   "Replace the current interview context with these requirements?":
