@@ -152,7 +152,12 @@ it("returns to the chosen daily budget and offers the next task after a lesson r
     const writes: string[] = [];
     page.on("request", (request) => {
       const url = new URL(request.url());
-      if (url.pathname.startsWith("/api/") && request.method() !== "GET") writes.push(url.pathname);
+      if (
+        url.pathname.startsWith("/api/") &&
+        request.method() !== "GET" &&
+        !request.redirectedFrom()
+      )
+        writes.push(url.pathname);
     });
     await page.goto(`${stack.origin}/workspace/`);
     const daily = page.getByRole("region", { name: "Today's three actions" });
