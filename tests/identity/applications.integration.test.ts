@@ -1606,6 +1606,9 @@ it("opens a local warm-up for an external application without carrying its priva
     ).toHaveCount(0);
     const answer = page.getByLabel("Outcome and supporting evidence", { exact: true });
     await answer.fill("My own browser-local worked example");
+    await webExpect(
+      offer.getByRole("link", { name: /^Add a work sample to this application/ }),
+    ).toHaveAttribute("href", `/applications/?application=${record.id}#application-work-sample`);
     const back = offer.getByRole("link", { name: "Back to tracked application", exact: true });
     await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
     const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
@@ -2198,6 +2201,91 @@ it("returns from reopened interviews and retakes to the owner’s original track
     await webExpect(returnLink).toHaveCount(0);
     const reloaded = await stack.request(`interviews/${linked.id}`, owner);
     expect(sessionSchema.parse((await reloaded.json()).data).application_id).toBeNull();
+  } finally {
+    await browser.close();
+  }
+});
+
+it("brings warm-up work back to the original application with the private sample field focused", async () => {
+  const role = await createJob("practice-sample-return", await authoredStudySource());
+  const app = await track(role);
+  const otherApp = await track(role, other);
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const warmup = await context.newPage();
+    await warmup.goto(`${stack.origin}/applications/?application=${app.id}`);
+    const plan = warmup.locator("details.comparison-week");
+    await plan.locator("summary").click();
+    const exercise = plan.getByRole("link", { name: "Practice this requirement" });
+    await webExpect(exercise).toHaveAttribute("href", new RegExp(`fromApplication=${app.id}$`));
+    const downloadPlan = warmup.waitForEvent("download");
+    await plan.getByRole("button", { name: "Download this week’s plan" }).click();
+    const planFile = await readFile(await (await downloadPlan).path(), "utf8");
+    expect(planFile).not.toContain("fromApplication");
+    expect(planFile).not.toContain(app.id);
+    await exercise.click();
+    await warmup.getByRole("button", { name: "Use this role for practice" }).click();
+    const warmupUrl = warmup.url();
+    const answer = warmup.locator("#warmup-context");
+    await answer.fill("Synthetic exercise result stays in this tab.");
+    const downloadPractice = warmup.waitForEvent("download");
+    await warmup.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const practiceFile = await readFile(await (await downloadPractice).path(), "utf8");
+    expect(practiceFile).toContain("Synthetic exercise result stays in this tab.");
+    expect(practiceFile).not.toContain(app.id);
+
+    const foreign = await browserContext(browser, other);
+    const foreignWarmup = await foreign.newPage();
+    await foreignWarmup.goto(warmupUrl);
+    await foreignWarmup.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(
+      foreignWarmup.getByText(
+        "This tracked application is unavailable. You can keep practicing here.",
+      ),
+    ).toBeVisible();
+    await webExpect(
+      foreignWarmup.getByRole("link", { name: /^Add a work sample to this application/ }),
+    ).toHaveCount(0);
+    await foreign.close();
+
+    const closed = await edit(app, { stage: "Closed" });
+    const newCycle = await stack.request(
+      `applications/${closed.id}/new-cycle`,
+      owner,
+      "POST",
+      { expectedRevision: closed.revision },
+      { "Idempotency-Key": id() },
+    );
+    expect(newCycle.status).toBe(201);
+    const successor = applicationSchema.parse((await newCycle.json()).data);
+
+    await warmup.bringToFront();
+    const addSample = warmup.getByRole("link", { name: /^Add a work sample to this application/ });
+    const popupReady = context.waitForEvent("page");
+    await addSample.click();
+    const popup = await popupReady;
+    await webExpect(popup).toHaveURL(
+      `${stack.origin}/applications/?application=${app.id}#application-work-sample`,
+    );
+    const field = popup.getByLabel("Private work sample link (optional)", { exact: true });
+    await webExpect(field).toBeFocused();
+    const url = "https://work.example.test/exercise-result";
+    await field.fill(url);
+    await popup.getByRole("button", { name: "Save application record", exact: true }).click();
+    await webExpect(
+      popup.getByRole("link", { name: "Open saved work sample", exact: true }),
+    ).toHaveAttribute("href", url);
+    expect((await find(app.id)).workSampleUrl).toBe(url);
+    expect((await find(successor.id)).workSampleUrl).toBeNull();
+    expect((await find(otherApp.id, other)).workSampleUrl).toBeNull();
+
+    await warmup.bringToFront();
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+    const back = warmup.getByRole("link", { name: "Back to tracked application", exact: true });
+    const stay = warmup.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(warmup).toHaveURL(warmupUrl);
   } finally {
     await browser.close();
   }

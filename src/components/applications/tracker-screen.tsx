@@ -16,6 +16,7 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import {
   applicationStudyId,
+  applicationWorkSampleId,
   followUpAnchor,
   hasTrackedRoleStudy,
   mergeApplication,
@@ -152,7 +153,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           url.searchParams.delete("followup");
           if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
           if (
-            url.hash === `#${applicationStudyId}` &&
+            [`#${applicationStudyId}`, `#${applicationWorkSampleId}`].includes(url.hash) &&
             url.searchParams.get("application") !== value.id
           )
             url.hash = "";
@@ -777,6 +778,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   workSampleUrl={record.workSampleUrl}
                   interviewLinks={record.interviewLinks}
                   progress={{
+                    applicationId: record.id,
                     value: record.studyProgress,
                     busy,
                     update: (input) => void mutate(() => client.updateStudy(record.id, input)),

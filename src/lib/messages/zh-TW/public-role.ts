@@ -52,6 +52,9 @@ export const publicRole = {
   "Add a work sample link": "新增作品連結",
   "Continue this role’s study plan": "繼續此職缺的學習計畫",
   "Exercise complete": "練習已完成",
+  "This tracked application is unavailable. You can keep practicing here.":
+    "無法開啟這份追蹤中的應徵。你可以繼續在此練習。",
+  "Add a work sample to this application": "將作品加到這份應徵",
   "This week’s study plan": "本週學習計畫",
   "Open this role’s study plan": "開啟此職缺的學習計畫",
   "This role has no mapped study topics yet. You can still warm up for this interview.":

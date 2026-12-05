@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { applicationWorkSampleId } from "@/modules/applications/record-state";
 import { applicationStages } from "@/modules/applications/model";
@@ -21,6 +21,19 @@ export function ApplicationEditor({
   onDirtyChange,
 }: Props) {
   const { t } = useI18n();
+  const workSample = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const url = new URL(location.href);
+    const target = url.searchParams.getAll("application");
+    if (
+      url.hash === `#${applicationWorkSampleId}` &&
+      target.length === 1 &&
+      target[0] === record.id
+    ) {
+      workSample.current?.focus({ preventScroll: true });
+      workSample.current?.scrollIntoView({ block: "start" });
+    }
+  }, [record.id]);
   const initial = () => ({
     expectedRevision: record.revision,
     stage: record.stage,
@@ -134,6 +147,7 @@ export function ApplicationEditor({
             <input
               type="url"
               id={applicationWorkSampleId}
+              ref={workSample}
               maxLength={2048}
               value={
                 (draft.workSampleUrl === undefined ? record.workSampleUrl : draft.workSampleUrl) ??

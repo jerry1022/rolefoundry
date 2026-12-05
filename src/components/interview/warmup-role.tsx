@@ -14,7 +14,7 @@ import {
   requirementCourseTeachingSkill,
 } from "@/modules/learning/role-resources";
 import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
-import { GuardedLink } from "../ui/navigation-guard";
+import { WarmupStudyReturn } from "./warmup-study-return";
 
 const catalog = createCatalogClient();
 const courseCatalog = createCourseClient();
@@ -277,13 +277,7 @@ export function WarmupRoleContext({
               {t("View published role details")}
             </a>
             {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
-              <GuardedLink
-                className="text-link"
-                href={`/applications/?job=${value.job.id}`}
-                prefetch={false}
-              >
-                {t("Open in application tracker")}
-              </GuardedLink>
+              <WarmupStudyReturn jobId={value.job.id} />
             )}
           </div>
           <label htmlFor={selectId}>{t("Focus on one published requirement")}</label>

@@ -2174,13 +2174,17 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     await webExpect(plan).toContainText("Hands-on practice · 25 min");
     await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
       "href",
-      /&lesson=python-file-handling$/,
+      new RegExp(`&lesson=python-file-handling&fromApplication=${applicationId}$`),
     );
     await plan.getByRole("link", { name: "Practice this requirement" }).click();
     await trackedPlan.getByRole("button", { name: "Use this role for practice" }).click();
     await webExpect(trackedPlan.locator(".warmup-course-exercise")).toContainText(prompt);
-    await trackedPlan.getByRole("link", { name: "Open in application tracker" }).click();
-    await webExpect(trackedPlan).toHaveURL(new RegExp(`application=${applicationId}`));
+    await trackedPlan
+      .getByRole("link", { name: "Back to tracked application", exact: true })
+      .click();
+    await webExpect(trackedPlan).toHaveURL(
+      `${stack.origin}/applications/?application=${applicationId}#application-study`,
+    );
     await webExpect(panel).toBeVisible();
   } finally {
     await browser.close();
