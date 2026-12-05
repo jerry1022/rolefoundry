@@ -9,6 +9,7 @@ export const daily = {
   "Reflect on your recorded interview feedback": "回顧已記錄的面試回饋",
   "Draft a stronger answer to your recorded question": "為已記錄的問題準備更好的回答",
   "Choose constraints for your job radar": "設定職缺雷達的求職條件",
+  "Reopen your saved radar searches": "開啟已儲存的雷達搜尋",
   "Review your job radar for new openings": "查看職缺雷達的新機會",
   "Saved preparation, project and feedback actions could not be loaded.":
     "無法載入已儲存的申請準備、作品集與回饋行動。",
