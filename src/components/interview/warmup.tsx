@@ -3,10 +3,10 @@ import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard"
 import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
-import { WarmupRoleContext, type WarmupRole } from "./warmup-role";
+import { WarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
-import { localizedCourseText } from "@/modules/learning/model";
+import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 
@@ -63,6 +63,7 @@ export function InterviewWarmup() {
     [drafts, setDrafts] = useState<Draft[]>(() => questions.map(empty)),
     [confirmReset, setConfirmReset] = useState(false);
   const [roleContext, setRoleContext] = useState<WarmupRole | null>(null);
+  const [publicCourse, setPublicCourse] = useState<LearningCourse | null>(null);
   const voiceControl = useRef<VoiceRehearsalHandle | null>(null);
   const draftSource = useRef(drafts),
     voiceDirty = useRef(false);
@@ -139,7 +140,7 @@ export function InterviewWarmup() {
       requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
         ? warmupResources(requirement, locale)
         : [];
-    const course = roleContext?.course;
+    const course = roleContext ? roleContext.course : publicCourse;
     const exercise = course && localizedCourseText(course, locale);
     const text = [
       t("Interview warm-up"),
@@ -228,6 +229,7 @@ export function InterviewWarmup() {
       </p>
       <WarmupRoleContext value={roleContext} onChange={setRoleContext} />
       <Suspense fallback={null}>
+        <WarmupPublicCourse onChange={setPublicCourse} />
         <WarmupTrackedRole />
       </Suspense>
       <section className="panel">

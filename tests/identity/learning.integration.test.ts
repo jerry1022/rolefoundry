@@ -1823,6 +1823,70 @@ it("takes a signed-out learner from a course topic to roles that require the ski
   }
 });
 
+it("opens a reviewed course exercise directly from the public course catalog", async () => {
+  const reviewed = await course({
+    sourceId: await source(false),
+    title: `Public course exercise ${crypto.randomUUID()}`,
+    practice: {
+      prompt: "Compare retrieval results for two queries.",
+      completionCriteria: "Record a relevant passage and one retrieval failure.",
+      minutes: 20,
+    },
+  });
+  const versionId = courseSchema.parse(
+    (await (await stack.request(`courses/${reviewed.id}`)).json()).data,
+  ).versionId;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const requests: { method: string; path: string }[] = [];
+    page.on("request", (request) => {
+      requests.push({ method: request.method(), path: new URL(request.url()).pathname });
+    });
+    await page.goto(`${stack.origin}/courses/?${new URLSearchParams({ q: reviewed.draft.title })}`);
+    const card = page.locator(".learning-card").filter({ hasText: reviewed.draft.title });
+    const link = card.getByRole("link", { name: /^Practice with this course/ });
+    const path = `/warmup/?course=${reviewed.id}&courseVersion=${versionId}`;
+    await webExpect(link).toHaveAttribute("href", path);
+    await link.click();
+    await webExpect(page).toHaveURL(stack.origin + path);
+    const exercise = page.locator(".warmup-course-exercise");
+    await webExpect(exercise).toContainText("Compare retrieval results for two queries.");
+    await webExpect(exercise).toContainText("Record a relevant passage and one retrieval failure.");
+    await webExpect(exercise.getByRole("link")).toHaveAttribute("href", reviewed.draft.url);
+
+    const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await evidence.fill("The query with the product name returned a relevant passage.");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const exported = await readFile(await (await download).path(), "utf8");
+    expect(exported).toContain(reviewed.draft.title);
+    expect(exported).toContain("Record a relevant passage and one retrieval failure.");
+    expect(exported).toContain("The query with the product name returned a relevant passage.");
+
+    page.on("dialog", (dialog) => void dialog.accept());
+    for (const invalid of [
+      `${path}&course=${reviewed.id}`,
+      `/warmup/?course=${reviewed.id}&courseVersion=${crypto.randomUUID()}`,
+    ]) {
+      await page.goto(stack.origin + invalid);
+      await webExpect(
+        page.getByText("This course exercise is unavailable.", { exact: false }),
+      ).toBeVisible();
+      await webExpect(exercise).toHaveCount(0);
+      await webExpect(evidence).toBeEnabled();
+    }
+    expect(requests.every(({ method }) => method === "GET")).toBe(true);
+    expect(
+      requests.some(({ path }) =>
+        /\/api\/v1\/(learning-progress|learning-plans|interviews)(\/|$)/.test(path),
+      ),
+    ).toBe(false);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens a role's reviewed skill courses and original exercise as a signed-out visitor", async () => {
   const realSource = await source(false);
   const role = await job(["rag"], false);
