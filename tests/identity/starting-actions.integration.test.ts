@@ -41,8 +41,23 @@ it("gives a newly verified member useful next steps without creating activity", 
       "Add one work example",
       "Start a practice interview",
     ]);
+    // Exercise the served destinations: a matching href assertion cannot catch a 404.
+    for (const href of await actions
+      .locator("ol a")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")!))) {
+      const destination = await context.request.get(stack.origin + href);
+      expect(destination.status()).toBe(200);
+    }
     await actions.getByLabel("Available time today", { exact: true }).selectOption("15");
     await webExpect(actions.locator("ol li")).toHaveCount(2);
+    await actions.getByRole("link", { name: "Add one work example", exact: true }).click();
+    await webExpect(page).toHaveURL(stack.origin + "/skills/");
+    await webExpect(
+      page.getByRole("heading", { name: "Claims, context and evidence.", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      page.getByRole("button", { name: "Add claim or reference", exact: true }),
+    ).toBeEnabled();
     for (const path of ["applications", "evidence", "learning-plans"]) {
       const r = await stack.request(path, member);
       expect(r.status).toBe(200);

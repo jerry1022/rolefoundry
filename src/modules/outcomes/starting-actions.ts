@@ -44,7 +44,7 @@ export function startingSuggestions(activity: StartingActivity) {
     {
       kind: "work-example" as const,
       present: activity.workExample,
-      href: "/profile/",
+      href: "/skills/",
       minutes: 10,
       priority: 46,
       category: "evidence",

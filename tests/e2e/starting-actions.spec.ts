@@ -184,7 +184,7 @@ test.describe("connected first-use actions", () => {
     for (let i = 0; i < labels.length; i++)
       await expect(
         actions(page).getByRole("link", { name: labels[i], exact: true }),
-      ).toHaveAttribute("href", ["/jobs/", "/profile/", "/interviews/"][i]);
+      ).toHaveAttribute("href", ["/jobs/", "/skills/", "/interviews/"][i]);
     await actions(page).getByLabel("Available time today", { exact: true }).selectOption("15");
     await expect(actions(page).locator("ol li")).toHaveCount(2);
     await expect(actions(page).getByRole("link", { name: labels[2], exact: true })).toHaveCount(0);
