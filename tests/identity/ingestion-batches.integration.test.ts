@@ -1127,6 +1127,18 @@ it("finds the latest new openings across batches and publishes through the exist
     await queue
       .getByRole("checkbox", { name: "Exclude blocking issues and possible duplicates" })
       .check();
+    const shortcuts = queue.getByRole("group", { name: "Quick location filters" });
+    const singapore = shortcuts.getByRole("button", { name: "Singapore", exact: true });
+    await singapore.click();
+    await webExpect(singapore).toHaveAttribute("aria-pressed", "true");
+    await webExpect(queue.getByLabel("Authorized source", { exact: true })).toHaveValue(sourceId);
+    await webExpect(
+      queue.getByRole("listitem").filter({ hasText: "Second Tokyo observation" }),
+    ).toBeVisible();
+    await webExpect(
+      queue.getByRole("listitem").filter({ hasText: "Current Tokyo observation" }),
+    ).toHaveCount(0);
+    await queue.getByLabel("Posted location", { exact: true }).fill("");
     await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
     await queue.getByText("Narrow by posted location or required skill", { exact: true }).click();
     await queue.getByRole("button", { name: "Tokyo · 2", exact: true }).click();
