@@ -74,8 +74,7 @@ export const outcomes = {
   "Delete this private packet and its edited letter?":
     "この個人用資料と編集した応募文を削除しますか？",
   "Resume selected in tracker": "応募記録で選択した履歴書",
-  "Preview keyword, track, workplace, location and level in radar":
-    "キーワード、職種分野、勤務形態、勤務地、職位をレーダーで確認",
+  "Preview in job radar": "求人レーダーでプレビュー",
   "Filters from your job search": "求人検索の絞り込み条件",
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "レーダーの設定と組み合わせて条件を確認できます。今後も使う場合は、レーダーの設定を保存してください。",

@@ -240,7 +240,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
     });
     await page.goto(`${stack.origin}/jobs/?${params}`);
     const handoff = page.getByRole("link", {
-      name: "Preview keyword, track, workplace, location and level in radar",
+      name: "Preview in job radar",
     });
     const href = await handoff.getAttribute("href");
     expect(href).not.toContain("specialization");
