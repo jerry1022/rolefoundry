@@ -318,6 +318,7 @@ export const importReviewSchema = z.object({
   dictionaryCurrent: z.boolean(),
   sourceLatest: z.boolean(),
   targetCurrent: z.boolean(),
+  linkedPublishedJobId: z.uuid().nullish(),
   publication: z
     .object({
       id: z.uuid(),

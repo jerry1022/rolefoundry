@@ -801,6 +801,60 @@ async function browserPage(browser: Browser, user?: LocalMember, mobile = true) 
     );
   return context.newPage();
 }
+it("links the public role when a separate publication follows a new-opening preview", async () => {
+  const externalId = "published-after-preview";
+  const title = `${prefix} role published after preview`;
+  const incoming = data(externalId, { title });
+  const batch = await submit([incoming]);
+  await worker();
+  const item = await review((await find(batch.id)).items[0].id);
+  expect(item.normalized.targetId).toBeNull();
+  expect(item.linkedPublishedJobId).toBeNull();
+
+  const created = await stack.request("admin/catalog/jobs", admin, "POST", {
+    job: {
+      ...item.normalized.candidate,
+      canonicalKey: `${prefix}-published-after-preview`,
+    },
+    source: { sourceId: jobSource, externalId, url: incoming.url },
+  });
+  expect(created.status).toBe(201);
+  const record = (await created.json()).data;
+  const current = await review(item.id);
+  expect(current).toMatchObject({ linkedPublishedJobId: null, targetCurrent: false });
+
+  let revision = record.revision;
+  for (const status of ["review", "published"]) {
+    const changed = await stack.request(`admin/catalog/jobs/${record.id}/status`, admin, "POST", {
+      expectedRevision: revision,
+      status,
+    });
+    expect(changed.status).toBe(200);
+    revision = (await changed.json()).data.revision;
+  }
+  const live = await review(item.id);
+  expect(live).toMatchObject({
+    linkedPublishedJobId: record.id,
+    targetCurrent: false,
+    previewId: item.previewId,
+    normalized: { targetId: null },
+  });
+  expect((await decide(live)).status).toBe(409);
+  const browser = await chromium.launch();
+  try {
+    const page = await browserPage(browser, admin);
+    await page.goto(`${stack.origin}/admin/?review=${item.id}#publication-review`);
+    const panel = page.getByRole("region", { name: "Import record review" });
+    await webExpect(panel).toContainText("This source record is linked to a published role.");
+    await webExpect(panel.getByRole("link", { name: "View published role details" })).toHaveAttribute(
+      "href",
+      `/roles/${record.id}/`,
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
 it("uploads, corrects, rebases and publishes a real job batch in the mobile administrator browser", async () => {
   const browser = await chromium.launch();
   try {

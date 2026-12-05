@@ -144,6 +144,19 @@ export function ImportReviewPanel({
           {t("Open direct review link")}
         </a>
       </p>
+      {review.linkedPublishedJobId && (
+        <p className="notice">
+          {t("This source record is linked to a published role.")}{" "}
+          <a
+            className="text-link"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${review.linkedPublishedJobId}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("View published role details")}
+          </a>
+        </p>
+      )}
       {editable && !current && (
         <div className="notice" role="status">
           {t(

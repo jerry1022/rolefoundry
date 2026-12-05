@@ -132,6 +132,7 @@ export const ingestionAdmin = {
   "Preview {version}": "プレビュー {version}",
   "Source ID: {id}.": "ソースID：{id}。",
   "Open original source": "元の出典を開く",
+  "This source record is linked to a published role.": "この掲載元の記録は公開済みの求人に紐付いています。",
   "This preview needs attention: {reasons}. Rebuild a current preview before publishing. Superseded rows can only be rejected.":
     "このプレビューには確認が必要です：{reasons}。公開前に最新プレビューを作り直してください。置換済みの行は拒否のみ可能です。",
   "source permissions or settings changed": "ソースの許諾または設定が変更済み",
