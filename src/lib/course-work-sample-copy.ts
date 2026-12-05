@@ -8,6 +8,7 @@ type WorkSampleCopy = {
   question: string;
   module?: string;
   source?: { label: string; url: string };
+  starter?: { path: string; label: string; instructions: string };
 };
 
 export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
@@ -41,6 +42,13 @@ export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
     source: {
       label: msg("NYC Taxi and Limousine Commission trip records and zone lookup"),
       url: "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+    },
+    starter: {
+      path: "/resources/rolefoundry-taxi-starter.sql",
+      label: msg("Download SQL starter"),
+      instructions: msg(
+        "Save the January 2026 yellow taxi Parquet file and the taxi zone CSV in the same folder. Run the starter with DuckDB to check the join and export chart data.",
+      ),
     },
     prompt: msg(
       "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.",

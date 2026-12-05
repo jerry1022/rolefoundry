@@ -20,6 +20,9 @@ export const learning = {
   "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
     "どの失敗を最初に修正しましたか。変更が有効で、以前できていた処理も引き続き成功することを示す根拠は何ですか。",
   "Build a Data Analyst SQL report": "データアナリスト向けの SQL レポートを作る",
+  "Download SQL starter": "SQL テンプレートをダウンロード",
+  "Save the January 2026 yellow taxi Parquet file and the taxi zone CSV in the same folder. Run the starter with DuckDB to check the join and export chart data.":
+    "2026年1月のイエローキャブの Parquet ファイルとゾーン対応表の CSV を同じフォルダーに保存します。DuckDB でテンプレートを実行すると、結合の検証結果とグラフ用データを出力できます。",
   "Course 4, Module 4 · Preprocessing, validation, and joins with SQL":
     "第4コース、第4章 · SQL による前処理、検証、結合",
   "NYC Taxi and Limousine Commission trip records and zone lookup":

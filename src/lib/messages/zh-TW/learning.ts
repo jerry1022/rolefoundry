@@ -21,6 +21,9 @@ export const learning = {
   "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
     "你優先修正了哪個失敗案例？哪些證據顯示修正有效，而且原本正常的功能依然正常？",
   "Build a Data Analyst SQL report": "製作資料分析師的 SQL 作品",
+  "Download SQL starter": "下載 SQL 起手範本",
+  "Save the January 2026 yellow taxi Parquet file and the taxi zone CSV in the same folder. Run the starter with DuckDB to check the join and export chart data.":
+    "把 2026 年 1 月的黃色計程車 Parquet 檔和區域對照 CSV 放在同一個資料夾。用 DuckDB 執行範本，驗證 JOIN 並匯出圖表用的資料。",
   "Course 4, Module 4 · Preprocessing, validation, and joins with SQL":
     "第 4 門課，第 4 單元 · SQL 前處理、驗證與資料表連接",
   "NYC Taxi and Limousine Commission trip records and zone lookup":
