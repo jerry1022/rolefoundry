@@ -192,6 +192,14 @@ export const interview = {
   "Retake starting with this skill": "從這項技能開始重練",
   "Recommended lesson": "推薦章節",
   "Open official course outline": "查看官方課程大綱",
+  "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.":
+    "用同一批範例文件和六個問題比較兩種檢索設定，記錄引用的段落是否支持每個答案。",
+  "Grade five synthetic answers against a fixed rubric. Compare the grades with your manual labels and save one disagreement as a regression test.":
+    "用固定評分規則評估五個模擬答案，與人工標註對照，並把一個評分不一致的案例留作回歸測試。",
+  "Run the same five search queries with keyword search and embedding search. Save the top three results for each and explain one mismatch.":
+    "用相同的五個查詢比較關鍵字搜尋與向量搜尋，記下各自的前三筆結果，並解釋一個結果不一致的案例。",
+  "Run a voice agent on three synthetic requests. Include one interruption and record whether it stops speaking and follows the new request.":
+    "用三個模擬請求測試語音代理，包含一次打斷，記錄它能否停下發話並處理新的請求。",
   "Keep the example and the observed result for each case in a short README.":
     "用一份簡短的 README 保留範例，以及每個案例的實際結果。",
   "Repeat the original core question": "重答原本的核心題目",

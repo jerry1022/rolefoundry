@@ -11,6 +11,7 @@ import { matchingCourseLesson, type CourseLessonId } from "@/modules/learning/co
 import {
   courseMatchesRequirement,
   isReviewedDeepLearningCourse,
+  requirementCourseTeachingSkill,
 } from "@/modules/learning/role-resources";
 import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
 import { GuardedLink } from "../ui/navigation-guard";
@@ -72,7 +73,7 @@ async function linkedCourse(
       : !!skill && course.skills.includes(skill))
   )
     return;
-  const teachingSkill = topic === "advanced-retrieval" ? "rag" : skill;
+  const teachingSkill = topic ? requirementCourseTeachingSkill(topic) : skill;
   const lesson = teachingSkill ? matchingCourseLesson(course.url, teachingSkill) : undefined;
   return {
     course,

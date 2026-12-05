@@ -2231,6 +2231,77 @@ it("opens the reviewed course exercise for a named, untagged requirement", async
   }
 });
 
+it.each([
+  {
+    requirement: "Build LLM regression tests for versioned prompts.",
+    topic: "llm-regression-testing",
+    title: "Automated Testing for LLMOps",
+    path: "automated-testing-llmops",
+    lesson: "model-graded-evals",
+    lessonName: "Automating Model-Graded Evals",
+    skill: "evaluation",
+    prompt: "Grade five synthetic answers against a fixed rubric.",
+    practiceMinutes: 23,
+  },
+  {
+    requirement: "維護向量嵌入並檢查搜尋結果。",
+    topic: "embedding-models",
+    title: "Embedding Models: from Architecture to Implementation",
+    path: "embedding-models-from-architecture-to-implementation",
+    lesson: "rag-embeddings",
+    lessonName: "Using embeddings in RAG",
+    skill: "rag",
+    prompt: "Run the same five search queries with keyword search and embedding search.",
+    practiceMinutes: 25,
+  },
+  {
+    requirement: "Own RAG evaluation on a fixed benchmark.",
+    topic: "rag-evaluation",
+    title: "Building and Evaluating Advanced RAG",
+    path: "building-evaluating-advanced-rag",
+    lesson: "advanced-rag-pipeline",
+    lessonName: "Advanced RAG Pipeline",
+    skill: "rag",
+    prompt: "Run six questions against two retrieval settings on the same toy document collection.",
+    practiceMinutes: 15,
+  },
+])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
+  const role = await job([], false, entry.requirement);
+  const resource = await course({
+    sourceId: await source(false),
+    title: entry.title,
+    url: `https://www.deeplearning.ai/courses/${entry.path}`,
+    skills: [entry.skill],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+    const plan = page.locator("#role-weekly-study");
+    await plan.getByLabel("Time you have this week").selectOption("30");
+    await webExpect(plan).toContainText(entry.lessonName);
+    await webExpect(plan).toContainText(entry.prompt);
+    await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    await plan.getByRole("link", { name: "Practice this requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\//);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("course")).toBe(resource.id);
+    expect(url.searchParams.get("topic")).toBe(entry.topic);
+    expect(url.searchParams.get("lesson")).toBe(entry.lesson);
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(entry.prompt);
+    url.searchParams.set("lesson", "python-file-handling");
+    await page.goto(url.href);
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      resource.draft.practice.prompt,
+    );
+    await webExpect(page.locator(".warmup-course-exercise")).not.toContainText(entry.prompt);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("labels a preferred voice requirement and opens its exact course exercise", async () => {
   const requirement = "Experience building voice agents with speech recognition";
   const role = await job([], false, requirement, "preferred");
@@ -2258,9 +2329,10 @@ it("labels a preferred voice requirement and opens its exact course exercise", a
     const url = new URL(page.url());
     expect(url.searchParams.get("course")).toBe(matching.id);
     expect(url.searchParams.get("topic")).toBe("voice-agents");
+    expect(url.searchParams.get("lesson")).toBe("first-voice-agent");
     await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
     await webExpect(page.locator(".warmup-course-exercise")).toContainText(
-      "Test a voice assistant during a tool timeout.",
+      "Run a voice agent on three synthetic requests.",
     );
   } finally {
     await browser.close();
@@ -2300,6 +2372,13 @@ it("prioritizes courses for skills shared by compared roles without a private se
       }
     });
     const ragCourseRequest = /\/api\/v1\/courses\/?\?skill=rag$/;
+    await page.route(ragCourseRequest, async (route) => {
+      const response = await route.fetch();
+      const result = coursePageSchema.parse(await response.json());
+      const fixture = result.data.find(({ id }) => id === matching.id);
+      expect(fixture).toBeDefined();
+      await route.fulfill({ response, json: { ...result, data: [fixture], nextCursor: null } });
+    });
     await page.route(
       ragCourseRequest,
       (route) =>
