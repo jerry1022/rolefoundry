@@ -67,4 +67,16 @@ export const publicRole = {
   "Mark reports reviewed": "標記回報為已審閱",
   "Job source reports": "職缺來源回報",
   "You reached the daily job report limit. Try again later.": "已達每日職缺回報上限，請稍後再試。",
+  "Remove the experience level filter": "移除職等篩選",
+  "Remove the keyword filter": "移除關鍵字篩選",
+  "Remove the career path filter": "移除職涯方向篩選",
+  "Remove the track filter": "移除職務類別篩選",
+  "Remove the location filter": "移除地點篩選",
+  "Remove the workplace filter": "移除工作型態篩選",
+  "Other published roles": "其他已刊登職缺",
+  "Recently verified roles across the catalog": "全站近期已驗證的職缺",
+  "These roles may differ from your original location, workplace or level.":
+    "這些職缺的地點、工作型態或職等可能與原搜尋不同。",
+  "Search with this change": "套用此變更並搜尋",
+  "Browse verified roles": "瀏覽已驗證職缺",
 };
