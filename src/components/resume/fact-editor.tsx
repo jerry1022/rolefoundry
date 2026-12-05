@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { msg, useI18n } from "@/lib/i18n";
-import { confirmedResumeSchema, resumeLimits } from "@/modules/resume/model";
+import { confirmedResumeSchema, resumeFactSchema, resumeLimits } from "@/modules/resume/model";
 import type {
   ResumeDocument,
   ConfirmedResume,
@@ -53,7 +53,7 @@ export function ResumeFactEditor({
   onConfirm: (content: ConfirmedResume, revision: number) => Promise<ResumeDocument>;
   /** A reviewed wording suggestion to place into the draft (nonce makes repeats apply). */
   incoming?: { factId: string; text: string; nonce: number } | null;
-  loadPortfolio?: () => Promise<ResumePortfolio>;
+  loadPortfolio?: (includeProjectLink: boolean) => Promise<ResumePortfolio>;
 }) {
   const { t, fmt, locale } = useI18n();
   const [draft, setDraft] = useState(() => initial(document)),
@@ -61,7 +61,8 @@ export function ResumeFactEditor({
     [saving, setSaving] = useState(false),
     [dirty, setDirty] = useState(false);
   const [loadingPortfolio, setLoadingPortfolio] = useState(false);
-  const [portfolioError, setPortfolioError] = useState(false);
+  const [portfolioError, setPortfolioError] = useState("");
+  const [includeProjectLink, setIncludeProjectLink] = useState(false);
   const [portfolioFact, setPortfolioFact] = useState<string | null>(null);
   const projectAdded = draft.facts.some((fact) => fact.id === portfolioFact);
   const clean = {
@@ -122,15 +123,29 @@ export function ResumeFactEditor({
   }
   async function addPortfolio() {
     if (!loadPortfolio || loadingPortfolio || projectAdded) return;
-    setPortfolioError(false);
+    setPortfolioError("");
     setLoadingPortfolio(true);
     try {
-      const { label, context } = await loadPortfolio();
-      const text = [label, context].filter(Boolean).join("\n");
+      const { label, context, url } = await loadPortfolio(includeProjectLink);
+      if (includeProjectLink && !url) {
+        setPortfolioError(msg("This portfolio reference has no available project URL."));
+        return;
+      }
+      const text = [label, context, includeProjectLink ? url : undefined]
+        .filter(Boolean)
+        .join("\n");
+      if (!resumeFactSchema.shape.text.safeParse(text).success) {
+        setPortfolioError(
+          msg(
+            "The notes and link exceed one statement. Add the project first, then put the link in a separate statement.",
+          ),
+        );
+        return;
+      }
       const existing = draft.facts.find((fact) => fact.kind === "project" && fact.text === text);
       setPortfolioFact(existing?.id ?? add(text) ?? null);
     } catch {
-      setPortfolioError(true);
+      setPortfolioError(msg("The portfolio reference is unavailable."));
     } finally {
       setLoadingPortfolio(false);
     }
@@ -260,6 +275,23 @@ export function ResumeFactEditor({
                   "Add the portfolio project title and your notes as an editable resume statement.",
                 )}
               </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={includeProjectLink}
+                  disabled={projectAdded}
+                  onChange={(event) => {
+                    setIncludeProjectLink(event.target.checked);
+                    setPortfolioError("");
+                  }}
+                />
+                {t("Include the project URL")}
+              </label>
+              {includeProjectLink && (
+                <p className="fine-print">
+                  {t("The URL can appear in exported resumes. Check that it is safe to share.")}
+                </p>
+              )}
               <button
                 type="button"
                 className="button secondary"
@@ -269,7 +301,7 @@ export function ResumeFactEditor({
                 {t("Add portfolio project to draft")}
               </button>
               {projectAdded && <p role="status">{t("The portfolio project is in your draft.")}</p>}
-              {portfolioError && <p role="alert">{t("The portfolio reference is unavailable.")}</p>}
+              {portfolioError && <p role="alert">{t(portfolioError)}</p>}
             </div>
           )}
           {draft.sections.map((section) => (

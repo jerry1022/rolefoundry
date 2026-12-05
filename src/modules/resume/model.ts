@@ -1,6 +1,7 @@
 import { z } from "zod";
 import limits from "./limits.json";
 import { skillIdSchema } from "../skills/model";
+import { portfolioUrlSchema } from "../profile/model";
 export const resumeLimits = limits;
 const uuid = z.uuid().transform((value) => value.toLowerCase());
 export const resumeDocxMedia =
@@ -100,6 +101,7 @@ export type ResumeFact = z.infer<typeof resumeFactSchema>;
 export const resumePortfolioSchema = z.object({
   label: plainText(160),
   context: z.string().max(2000),
+  url: portfolioUrlSchema.optional(),
 });
 export type ResumePortfolio = z.infer<typeof resumePortfolioSchema>;
 export const resumeSectionSchema = z

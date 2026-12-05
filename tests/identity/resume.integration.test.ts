@@ -983,13 +983,14 @@ it("carries an owner-authored portfolio project through an editable private resu
   const learner = await stack.member();
   const label = "Document search evaluation project";
   const context = "Traced 12 of 15 responses to a source. Tables remained a limitation.";
+  const projectUrl = "https://example.org/private-project";
   const reference = await stack.request("evidence", learner, "POST", {
     expectedRevision: 0,
     evidence: {
       source: "portfolio-reference",
       label,
       context,
-      url: "https://example.org/private-project",
+      url: projectUrl,
       skills: ["rag"],
       observedAt: new Date().toISOString(),
     },
@@ -1000,8 +1001,18 @@ it("carries an owner-authored portfolio project through an editable private resu
   const foreignResume = await paste("An independent resume source.", other);
   await worker();
   const resource = `resumes/${resume.documentId}/portfolio/${evidence.id}`;
+  const withProjectLink = `${resource}?includeProjectLink=true`;
   expect((await stack.request(resource)).status).toBe(401);
   expect((await stack.request(resource, other)).status).toBe(404);
+  expect((await stack.request(withProjectLink, other)).status).toBe(404);
+  expect((await stack.request(`${withProjectLink}&includeProjectLink=true`, learner)).status).toBe(
+    400,
+  );
+  expect((await (await stack.request(withProjectLink, learner)).json()).data).toEqual({
+    label,
+    context,
+    url: projectUrl,
+  });
   expect(
     (await stack.request(`resumes/${foreignResume.documentId}/portfolio/${evidence.id}`, other))
       .status,
@@ -1020,16 +1031,22 @@ it("carries an owner-authored portfolio project through an editable private resu
       name: "Add portfolio project to draft",
       exact: true,
     });
+    const include = page.getByRole("checkbox", { name: "Include the project URL", exact: true });
+    await webExpect(include).not.toBeChecked();
+    await include.check();
+    await webExpect(
+      page.getByText("The URL can appear in exported resumes. Check that it is safe to share."),
+    ).toBeVisible();
     await action.click();
     await webExpect(action).toBeDisabled();
     const statement = page.getByLabel("Statement 2", { exact: true });
-    await webExpect(statement).toHaveValue(`${label}\n${context}`);
+    await webExpect(statement).toHaveValue(`${label}\n${context}\n${projectUrl}`);
     await webExpect(page.getByLabel("Statement type 2", { exact: true })).toHaveValue("project");
     await webExpect(page.getByLabel("Completion state 2", { exact: true })).toHaveValue(
       "unspecified",
     );
     expect((await get(resume.documentId, learner)).currentVersion).toBeNull();
-    const revised = label + "\n" + context + " Used a reproducible test set.";
+    const revised = `${label}\n${context} Used a reproducible test set.\n${projectUrl}`;
     await statement.fill(revised);
     await page
       .getByRole("button", { name: "Confirm facts and linked claims", exact: true })
@@ -1045,6 +1062,12 @@ it("carries an owner-authored portfolio project through an editable private resu
       sourceBlockId: null,
     });
     expect(saved.confirmedClaimCount).toBe(0);
+    const word = await stack.request(`resume-versions/${saved.currentVersion!.id}/docx`, learner);
+    expect(word.status).toBe(200);
+    const exported = await mammoth.extractRawText({
+      buffer: Buffer.from(await word.arrayBuffer()),
+    });
+    expect(exported.value).toContain(projectUrl);
     expect((await (await stack.request(resource, learner)).json()).data).toEqual({
       label,
       context,

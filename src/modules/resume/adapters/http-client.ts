@@ -58,9 +58,10 @@ export function createResumeClient(fetcher: typeof fetch = fetch): ResumeClient 
     async find(id) {
       return resumeDocumentSchema.parse((await request(`resumes/${id}`)).data);
     },
-    async portfolio(id, evidenceId) {
+    async portfolio(id, evidenceId, includeProjectLink) {
+      const query = includeProjectLink ? "?includeProjectLink=true" : "";
       return resumePortfolioSchema.parse(
-        (await request(`resumes/${id}/portfolio/${evidenceId}`)).data,
+        (await request(`resumes/${id}/portfolio/${evidenceId}${query}`)).data,
       );
     },
     async version(id) {

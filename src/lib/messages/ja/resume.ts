@@ -7,6 +7,13 @@ export const resume = {
   "Add the portfolio project title and your notes as an editable resume statement.":
     "作品名と自分で書いたメモを、編集できる履歴書の記述として追加します。",
   "Add portfolio project to draft": "作品を履歴書の下書きに追加",
+  "Include the project URL": "作品の URL も追加する",
+  "The URL can appear in exported resumes. Check that it is safe to share.":
+    "書き出した履歴書に URL が含まれる場合があります。共有できるリンクか確認してください。",
+  "This portfolio reference has no available project URL.":
+    "このポートフォリオの参照に利用できる作品の URL がありません。",
+  "The notes and link exceed one statement. Add the project first, then put the link in a separate statement.":
+    "メモとリンクが1項目の長さの上限を超えています。作品を先に追加し、リンクは別の項目に入れてください。",
   "The portfolio project is in your draft.": "作品を履歴書の下書きに追加しました。",
   "The portfolio reference is unavailable.": "このポートフォリオの参照を取得できません。",
   "YOUR EXPERIENCE, BETTER EXPRESSED": "経験を、もっと伝わる言葉に",
