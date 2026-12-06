@@ -2463,6 +2463,51 @@ it("brings warm-up work back to the original application with the private sample
     expect((await find(app.id)).studyProgress?.completedExercises).toEqual([exactKey]);
     expect((await find(otherApp.id, other)).studyProgress?.completedExercises).toEqual([]);
     await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+
+    const mockLink = warmup.getByRole("link", { name: "Mock interview for this requirement" });
+    const focus = new URL(warmupUrl).searchParams;
+    const interviewPath = `/interviews/?${new URLSearchParams({
+      job: role,
+      version: focus.get("version")!,
+      requirement: focus.get("requirement")!,
+      fromApplication: app.id,
+    })}`;
+    await webExpect(mockLink).toHaveAttribute("href", interviewPath);
+    const stayInWarmup = warmup.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayInWarmup, mockLink.click()]);
+    await webExpect(warmup).toHaveURL(warmupUrl);
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+
+    const mock = await context.newPage();
+    const stale = new URL(interviewPath, stack.origin);
+    stale.searchParams.set("version", id());
+    const useFocus = mock.getByRole("button", { name: "Use selected requirements" });
+    await mock.goto(stale.href);
+    await webExpect(mock.getByText(/^This requirement link could not be matched/)).toBeVisible();
+    await webExpect(useFocus).toBeDisabled();
+
+    await mock.goto(`${stack.origin}${interviewPath}`);
+    const selected = mock.getByRole("checkbox", { checked: true });
+    await webExpect(selected).toHaveCount(1);
+    const selectedLabel = await selected.locator("..").innerText();
+    const interviewContext = mock.getByLabel("Target role or job description (optional)");
+    await webExpect(interviewContext).toHaveValue("");
+    await useFocus.click();
+    expect(await interviewContext.inputValue()).toContain(selectedLabel.split(" · ").at(-1)!);
+    const startResponse = mock.waitForResponse(
+      (response) =>
+        /\/api\/v1\/interviews\/?$/.test(response.url()) &&
+        response.request().method() === "POST" &&
+        response.status() === 201,
+      { timeout: 8000 },
+    );
+    await mock.getByRole("button", { name: "Start practice", exact: true }).click();
+    const created = await startResponse;
+    const interview = sessionSchema.parse((await created.json()).data);
+    expect(interview.application_id).toBe(app.id);
+    expect(interview.role_context).not.toContain("Synthetic exercise result");
+    await mock.close();
+
     const invalid = await context.newPage();
     const invalidUrl = new URL(warmupUrl);
     invalidUrl.searchParams.append("studyExercise", exactKey!);
@@ -2494,6 +2539,9 @@ it("brings warm-up work back to the original application with the private sample
     ).toHaveCount(0);
     await webExpect(
       foreignWarmup.getByRole("button", { name: "Mark exercise complete" }),
+    ).toHaveCount(0);
+    await webExpect(
+      foreignWarmup.getByRole("link", { name: "Mock interview for this requirement" }),
     ).toHaveCount(0);
     await foreign.close();
 

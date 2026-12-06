@@ -145,6 +145,7 @@ export const interview = {
   "Back to today's actions": "返回今日待辦",
   "Review a practice task": "回顧一項練習任務",
   "Mock interview for this role": "模擬這份職缺的面試",
+  "Mock interview for this requirement": "針對這項要求做模擬面試",
   "This job could not be loaded. You can enter interview context yourself.":
     "無法載入這份職缺。你可以手動輸入面試背景。",
   "Practice for a published role": "依公開職缺練習",
