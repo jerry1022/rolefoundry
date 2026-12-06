@@ -12,6 +12,7 @@ import { createBrowserTransport } from "@/modules/platform/browser-http";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createLearningClient } from "@/modules/learning/adapters/http-client";
 import { applicationAgenda, agendaCalendar } from "@/modules/applications/agenda";
+import { applicationStudyId, hasTrackedRoleStudy } from "@/modules/applications/record-state";
 import type { Application } from "@/modules/applications/model";
 import type { CapabilityEvidence } from "@/modules/profile/model";
 import { sessionSchema, type InterviewSession } from "@/modules/interview/model";
@@ -49,6 +50,7 @@ type CareerAction = Omit<DailySuggestion, "kind"> & {
   label: string;
   category: string;
   application?: Pick<Application, "id" | "title" | "company">;
+  studyHref?: string;
 };
 
 const startingLabels: Record<StartingKind, { label: string; detail: string }> = {
@@ -323,16 +325,26 @@ export function CareerCenter() {
       : []),
     ...agenda
       .filter((a) => a.due && Date.parse(a.due) <= Date.now() + 86400000)
-      .map((a) => ({
-        key: a.id,
-        label: a.title,
-        detail: a.detail,
-        href: a.href,
-        minutes: 10,
-        priority: 0,
-        order: Date.parse(a.due!),
-        category: "followup",
-      })),
+      .map((a) => {
+        const application = applicationsById.get(a.applicationId);
+        const studyHref =
+          process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+          application &&
+          hasTrackedRoleStudy(application)
+            ? `/applications/?application=${application.id}#${applicationStudyId}`
+            : undefined;
+        return {
+          key: a.id,
+          label: a.title,
+          detail: a.detail,
+          href: a.href,
+          minutes: 10,
+          priority: 0,
+          order: Date.parse(a.due!),
+          category: "followup",
+          studyHref,
+        };
+      }),
     ...(daily
       ? dailySuggestions(daily, Date.now()).map((a) => ({
           ...a,
@@ -597,6 +609,18 @@ export function CareerCenter() {
                   <small id={`daily-estimate-${index}`}>
                     {t("About {minutes} minutes", { minutes: a.minutes })}
                   </small>
+                  {a.studyHref && (
+                    <p>
+                      <Link
+                        className="text-link"
+                        href={a.studyHref}
+                        prefetch={false}
+                        aria-describedby={`daily-description-${index}`}
+                      >
+                        {t("DeepLearning.AI practice for this role")}
+                      </Link>
+                    </p>
+                  )}
                 </li>
               );
             })}
