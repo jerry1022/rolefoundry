@@ -25,7 +25,11 @@ export function RadarSearchOffer({
     fields.workplace ? t(fields.workplace) : null,
     fields.location,
     fields.level ? t(levelLabels[fields.level]) : null,
-    fields.freshness ? t("Source verified in the past 7 days") : null,
+    fields.freshness
+      ? fields.freshness === "employer-confirmed"
+        ? t("Employer posting found in the past 7 days")
+        : t("Source verified in the past 7 days")
+      : null,
     fields.salaryDisclosure ? t("Salary disclosed") : null,
     fields.workAuthorizationDisclosure ? t("Work authorization details stated") : null,
   ].filter(Boolean);

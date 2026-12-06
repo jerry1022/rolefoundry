@@ -37,6 +37,7 @@ const fieldLabels: Record<RadarField, string> = {
   experience: msg("Experience"),
   salary: msg("Salary"),
   source: msg("Source verified in the past 7 days"),
+  employer: msg("Employer posting found in the past 7 days"),
   "salary-disclosure": msg("Salary disclosed"),
   "work-authorization": msg("Work authorization details stated"),
 };
@@ -219,6 +220,7 @@ export function RadarScreen({
       location: search.location ?? "",
       levels: search.level ? [search.level] : [],
       recentValidation: search.freshness === "recent-validation" ? true : undefined,
+      employerConfirmed: search.freshness === "employer-confirmed" ? true : undefined,
       salaryDisclosed: search.salaryDisclosure === "stated" ? true : undefined,
       workAuthorizationStated: search.workAuthorizationDisclosure === "stated" ? true : undefined,
     });
@@ -550,14 +552,30 @@ export function RadarScreen({
             ))}
           </div>
         </fieldset>
-        <label className="preparation-check">
-          <input
-            type="checkbox"
-            checked={!!draft.recentValidation}
-            onChange={(e) => edit({ recentValidation: e.target.checked ? true : undefined })}
-          />
-          {t("Source verified in the past 7 days")}
-        </label>
+        {(
+          [
+            ["recentValidation", fieldLabels.source],
+            ["employerConfirmed", fieldLabels.employer],
+          ] as const
+        ).map(([field, label]) => (
+          <label className="preparation-check" key={field}>
+            <input
+              type="checkbox"
+              checked={
+                !!draft[field] && (field === "employerConfirmed" || !draft.employerConfirmed)
+              }
+              onChange={(event) =>
+                edit({
+                  recentValidation:
+                    field === "recentValidation" && event.target.checked ? true : undefined,
+                  employerConfirmed:
+                    field === "employerConfirmed" && event.target.checked ? true : undefined,
+                })
+              }
+            />
+            {t(label)}
+          </label>
+        ))}
         {(
           [
             ["salaryDisclosed", fieldLabels["salary-disclosure"]],

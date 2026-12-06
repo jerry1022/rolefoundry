@@ -13,8 +13,10 @@ it("keeps employer confirmation in public search links without weakening it in r
   expect(query.freshness).toBe("employer-confirmed");
   expect(widerJobSearch(query).freshness).toBe("employer-confirmed");
   expect(jobSearchHref(query)).toBe("/jobs/?sort=newest&freshness=employer-confirmed");
-  expect(radarSearchHref(query)).toBeNull();
-  expect(radarCatalogSearch("?from=job-search&freshness=employer-confirmed")).toBeNull();
+  expect(radarSearchHref(query)).toBe("/radar/?from=job-search&freshness=employer-confirmed");
+  expect(radarCatalogSearch("?from=job-search&freshness=employer-confirmed")?.freshness).toBe(
+    "employer-confirmed",
+  );
   expect(
     jobSearchQuery(new URLSearchParams("freshness=recent-validation&freshness=employer-confirmed")),
   ).toBeNull();

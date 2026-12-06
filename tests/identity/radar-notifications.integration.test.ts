@@ -92,6 +92,32 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
       );
     return value.id as string;
   };
+  async function confirmEmployer(jobId: string) {
+    const link = await stack.sql.query("select id from public.job_sources where job_id=$1", [
+      jobId,
+    ]);
+    const sourceLink = link.rows[0].id;
+    const configured = await stack.request(
+      `admin/catalog/employer-checks/${sourceLink}`,
+      admin,
+      "PATCH",
+      {
+        jobId,
+        url: "https://job-boards.greenhouse.io/radar-fixture/jobs/1234",
+      },
+    );
+    expect(configured.status).toBe(200);
+    const claim = await stack.privileged.rpc("catalog_employer_claim");
+    expect(claim.error).toBeNull();
+    expect(claim.data.id).toBe(sourceLink);
+    const settled = await stack.privileged.rpc("catalog_employer_settle", {
+      p_id: sourceLink,
+      p_token: claim.data.token,
+      p_status: "listed",
+    });
+    expect(settled.error).toBeNull();
+    expect(settled.data).toBe(true);
+  }
   const writeSearch = async (
     revision: number,
     name: string,
@@ -110,7 +136,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
         workplaces: ["Remote"],
         includeUnknown: false,
         minimumSalary: 70000,
-        recentValidation: true,
+        employerConfirmed: true,
         salaryDisclosed: true,
         workAuthorizationStated: true,
       },
@@ -185,7 +211,12 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   const otherLocation = await publish("location-conflict", "United States");
   const missingValidation = await publish("unvalidated", "Taipei, Taiwan", false);
   const missingDisclosure = await publish("undisclosed", "Taipei, Taiwan", true, false);
+  const sourceOnly = await publish("source-only");
   const matched = await publish("matching");
+  await confirmEmployer(otherLocation);
+  await confirmEmployer(missingValidation);
+  await confirmEmployer(missingDisclosure);
+  await confirmEmployer(matched);
   const rpc = async (fn: string, args = {}) => {
     const { data, error } = await stack.privileged.rpc(fn, args);
     expect(error).toBeNull();
@@ -213,7 +244,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   const matches = await scan();
   expect(matches.map(({ jobId }) => jobId)).toEqual([matched]);
   expect(matches[0].searches.map(({ id }) => id).sort()).toEqual([first.id, duplicate.id].sort());
-  expect([earlier, otherLocation, missingValidation, missingDisclosure]).not.toContain(
+  expect([earlier, otherLocation, missingValidation, missingDisclosure, sourceOnly]).not.toContain(
     matches[0].jobId,
   );
   expect(await rpc("notification_prepare")).toBeGreaterThanOrEqual(1);
@@ -221,7 +252,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   const claim = await rpc("notification_claim_supported", { p_radar: true });
   expect(claim).not.toBeNull();
   await stack.sql.query(
-    "update public.job_sources set last_validated_at=clock_timestamp()-interval '169 hours' where job_id=$1",
+    "update public.job_employer_checks set checked_at=clock_timestamp()-interval '169 hours' where source_link_id in (select id from public.job_sources where job_id=$1)",
     [matched],
   );
   expect(await rpc("notification_begin", { p_id: claim.id, p_token: claim.token })).toBeNull();
@@ -229,7 +260,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   // Once the last current proof is edited, a previously queued notification is no longer admissible.
   const restoreAndQueue = async () => {
     await stack.sql.query(
-      "update public.job_sources set last_validated_at=clock_timestamp() where job_id=$1",
+      "update public.job_employer_checks set checked_at=clock_timestamp() where source_link_id in (select id from public.job_sources where job_id=$1)",
       [matched],
     );
     await stack.sql.query(
@@ -258,6 +289,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
     200,
   );
   const newlyPublished = await publish("after-resubscribing");
+  await confirmEmployer(newlyPublished);
   await stack.sql.query(
     "update public.notification_preferences set next_digest_at=clock_timestamp() where user_id=$1",
     [owner.id],
