@@ -2,6 +2,18 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Video, lab and credential access": "影片、實驗與證書的使用條件",
+  "Watch available course videos with a free DeepLearning.AI account.":
+    "可用 DeepLearning.AI 免費帳號觀看開放的課程影片。",
+  "Hosted labs and graded assignments require Pro where offered.":
+    "若課程提供平台內的實驗或計分作業，須使用 Pro。",
+  "Short courses offer a Pro Accomplishment after completion.":
+    "Pro 會員完成短課程後可獲得學習成就紀錄（Accomplishment）。",
+  "Certificates require Pro and completion where offered.":
+    "有提供證書的課程，須使用 Pro 並完成課程才能領取。",
+  "Check the official course page for its current terms. Partner platforms may differ.":
+    "最新使用條件請見官方課程頁。合作平台的條件可能不同。",
+  "DeepLearning.AI membership details": "DeepLearning.AI 會員方案說明",
   "DeepLearning.AI career tracks": "DeepLearning.AI 求職學習路線",
   "Guided work samples": "求職作品實作指南",
   "Build an interview work sample": "製作面試作品",

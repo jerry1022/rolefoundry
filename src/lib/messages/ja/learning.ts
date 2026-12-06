@@ -1,6 +1,18 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Video, lab and credential access": "動画・実習・修了証の利用条件",
+  "Watch available course videos with a free DeepLearning.AI account.":
+    "公開されている講座動画は、DeepLearning.AIの無料アカウントで視聴できます。",
+  "Hosted labs and graded assignments require Pro where offered.":
+    "提供されているオンライン実習や採点付き課題の利用にはProが必要です。",
+  "Short courses offer a Pro Accomplishment after completion.":
+    "Pro会員が短期講座を修了すると、修了実績（Accomplishment）が付与されます。",
+  "Certificates require Pro and completion where offered.":
+    "修了証を発行する講座では、Proへの加入と講座の修了が必要です。",
+  "Check the official course page for its current terms. Partner platforms may differ.":
+    "最新の利用条件は公式講座ページで確認できます。提携先では条件が異なる場合があります。",
+  "DeepLearning.AI membership details": "DeepLearning.AIの会員プラン詳細",
   "DeepLearning.AI career tracks": "DeepLearning.AI キャリア別学習コース",
   "Guided work samples": "ポートフォリオ制作ガイド",
   "Build an interview work sample": "面接で紹介する制作物を作る",
