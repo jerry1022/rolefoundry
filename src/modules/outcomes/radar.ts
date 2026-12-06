@@ -30,6 +30,7 @@ export const radarPreferencesSchema = z
     interval: z.enum(["hour", "month", "year"]),
     includeUnknown: z.boolean(),
     recentValidation: z.literal(true).optional(),
+    employerConfirmed: z.literal(true).optional(),
     salaryDisclosed: z.literal(true).optional(),
     workAuthorizationStated: z.literal(true).optional(),
   })
@@ -112,6 +113,7 @@ export type RadarField =
   | "experience"
   | "salary"
   | "source"
+  | "employer"
   | "salary-disclosure"
   | "work-authorization";
 export type RadarCheck = { field: RadarField; status: "match" | "conflict" | "unknown" };
@@ -157,7 +159,8 @@ export function radarChecks(
             : null,
     );
   }
-  if (p.recentValidation) add("source", hasRecentSourceValidation(job.sources, now));
+  if (p.employerConfirmed) add("employer", hasRecentSourceValidation(job.sources, now, true));
+  else if (p.recentValidation) add("source", hasRecentSourceValidation(job.sources, now));
   if (p.salaryDisclosed) add("salary-disclosure", job.salary !== null);
   if (p.workAuthorizationStated)
     add("work-authorization", !!job.conditions.workAuthorization?.trim());

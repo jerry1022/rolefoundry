@@ -34,6 +34,28 @@ it("keeps the previous radar response readable after saving new filters", async 
   const response = await stack.request("outcomes/radar", member);
   expect(response.status).toBe(200);
   expect((await response.json()).data.preferences).toEqual(withFilters);
+  const strict = { ...prefs, employerConfirmed: true };
+  const strictSave = await stack.request("outcomes/radar", member, "PATCH", {
+    operation: "save",
+    expectedRevision: 2,
+    preferences: strict,
+  });
+  expect(strictSave.status).toBe(200);
+  const named = await stack.request("outcomes/radar", member, "PATCH", {
+    operation: "save-search",
+    expectedRevision: 3,
+    searchId: null,
+    name: "Confirmed employer preference",
+    preferences: strict,
+  });
+  expect(named.status).toBe(200);
+  expect((await named.json()).data).toMatchObject({
+    preferences: strict,
+    savedSearches: [{ preferences: strict }],
+  });
+  const previous = await member.client.rpc("job_radar_read_v2");
+  expect(previous.error).toBeNull();
+  expect(previous.data).toMatchObject({ revision: 4, preferences: null, savedSearches: [] });
 });
 it("requires genuine identity, isolates owners and rejects stale or foreign-owner writes", async () => {
   expect((await stack.request("outcomes/radar")).status).toBe(401);
@@ -258,7 +280,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       workplace: "Hybrid",
       level: "Entry",
       specialization: "ai-llm-applications",
-      freshness: "recent-validation",
+      freshness: "employer-confirmed",
     });
     let writes = 0;
     page.on("request", (r) => {
@@ -270,7 +292,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
     });
     const href = await handoff.getAttribute("href");
     expect(href).not.toContain("specialization");
-    expect(href).toContain("freshness=recent-validation");
+    expect(href).toContain("freshness=employer-confirmed");
     expect(href).not.toMatch(/salary|experience|Japan/);
     await handoff.click();
     await webExpect(page).toHaveURL(`${stack.origin}${href}`);
@@ -299,7 +321,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       "60000",
     );
     await webExpect(
-      page.getByRole("checkbox", { name: "Source verified in the past 7 days" }),
+      page.getByRole("checkbox", { name: "Employer posting found in the past 7 days" }),
     ).toBeChecked();
     expect(writes).toBe(0);
     const unchanged = await (await stack.request("outcomes/radar", member)).json();
@@ -338,7 +360,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       levels: ["Entry"],
       experienceYears: 4,
       minimumSalary: 60000,
-      recentValidation: true,
+      employerConfirmed: true,
     });
     await webExpect(
       page.getByText("Radar preferences saved privately.", { exact: true }),

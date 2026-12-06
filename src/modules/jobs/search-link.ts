@@ -60,8 +60,7 @@ export type RadarCatalogSearch = Pick<JobQuery, (typeof radarSearchFields)[numbe
 
 export function radarSearchHref(query: JobQuery) {
   const parsed = querySchema.parse(query);
-  if (parsed.requiredSkill || parsed.preferredSkill || parsed.freshness === "employer-confirmed")
-    return null;
+  if (parsed.requiredSkill || parsed.preferredSkill) return null;
   const params = new URLSearchParams({ from: "job-search" });
   for (const field of radarSearchFields) {
     if (parsed[field]) params.set(field, parsed[field]);
@@ -81,7 +80,7 @@ export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
   }
   if (!allowed.size) return null;
   const query = jobSearchQuery(allowed);
-  if (!query || query.freshness === "employer-confirmed") return null;
+  if (!query) return null;
   const {
     q,
     track,
