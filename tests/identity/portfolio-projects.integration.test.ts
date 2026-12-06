@@ -220,7 +220,33 @@ it("supports mobile project creation, progress reload and README download", asyn
     await webExpect(
       exercise.getByRole("region", { name: "Reviewed course exercise" }),
     ).toContainText("Write a Python script that summarizes a text file.");
-    expect(new URL(exercise.url()).searchParams.get("lesson")).toBe("python-file-handling");
+    const exerciseUrl = new URL(exercise.url());
+    expect(exerciseUrl.searchParams.get("lesson")).toBe("python-file-handling");
+    expect(exerciseUrl.searchParams.has("portfolioProject")).toBe(false);
+    const projects = projectPageSchema.parse(
+      (await (await stack.request("outcomes/projects", owner)).json()).data,
+    );
+    const savedProject = projects.data.find(
+      (project) => project.note === "Actual observation placeholder; synthetic fixture.",
+    );
+    if (!savedProject) throw Error("Expected the project saved by this test");
+    const original = exercise.getByRole("link", { name: "Back to this portfolio project" });
+    const originalPath = `/projects/?record=${savedProject.id}`;
+    await webExpect(original).toHaveAttribute("href", originalPath);
+    const result = exercise.getByLabel("Outcome and supporting evidence");
+    await result.fill("Three local cases tested.");
+    exercise.once("dialog", (dialog) => void dialog.dismiss());
+    await original.click();
+    await webExpect(result).toHaveValue("Three local cases tested.");
+    exercise.once("dialog", (dialog) => void dialog.accept());
+    await original.click();
+    await webExpect(exercise).toHaveURL(stack.origin + originalPath);
+    await webExpect(
+      exercise.getByRole("heading", { name: "One reproducible demonstration" }),
+    ).toBeFocused();
+    await webExpect(exercise.getByLabel("Project observations", { exact: true })).toHaveValue(
+      "Actual observation placeholder; synthetic fixture.",
+    );
     await webExpect(note).toHaveValue("Keep this unsaved while I practice.");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
