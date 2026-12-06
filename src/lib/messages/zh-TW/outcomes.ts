@@ -72,7 +72,8 @@ export const outcomes = {
   "Resume selected in tracker": "追蹤紀錄中選用的履歷",
   "Preview in job radar": "在職缺雷達預覽",
   "Filters from your job search": "來自職缺搜尋的條件",
-  "Remove skill filter": "移除技能篩選",
+  "Skill to match": "篩選技能",
+  "Skill priority": "技能要求類型",
   "Practice {skill} for this role": "練習這份職缺的 {skill}",
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "搭配你的雷達偏好預覽這些條件。若要日後繼續使用，請儲存雷達偏好。",

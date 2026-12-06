@@ -191,6 +191,22 @@ it("supports private mobile save/reload and clears loaded preferences after sess
       page.getByRole("button", { name: "Save radar preferences", exact: true }),
     ).toBeEnabled();
     await page.getByLabel("Preferred location phrase", { exact: true }).fill("Singapore");
+    const skill = page.getByLabel("Skill to match", { exact: true });
+    const priority = page.getByLabel("Skill priority", { exact: true });
+    await webExpect(priority).toBeDisabled();
+    await skill.selectOption("rag");
+    await webExpect(priority).toHaveValue("mandatory");
+    await priority.selectOption("preferred");
+    const preview = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        /\/api\/v1\/jobs\/?$/.test(url.pathname) &&
+        url.searchParams.get("preferredSkill") === "rag" &&
+        response.ok()
+      );
+    });
+    await page.getByRole("button", { name: "Find my shortlist", exact: true }).click();
+    expect(new URL((await preview).url()).searchParams.has("requiredSkill")).toBe(false);
     const saved = page.waitForResponse(
       (r) =>
         r.url().includes("/outcomes/radar") &&
@@ -198,11 +214,17 @@ it("supports private mobile save/reload and clears loaded preferences after sess
         r.status() !== 308,
     );
     await page.getByRole("button", { name: "Save radar preferences", exact: true }).click();
-    expect((await saved).status()).toBe(200);
+    const result = await saved;
+    expect(result.status()).toBe(200);
+    const preferences = (await result.json()).data.preferences;
+    expect(preferences.preferredSkill).toBe("rag");
+    expect(preferences).not.toHaveProperty("requiredSkill");
     await page.reload();
     await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue(
       "Singapore",
     );
+    await webExpect(skill).toHaveValue("rag");
+    await webExpect(priority).toHaveValue("preferred");
     await page.getByRole("button", { name: /繁體中文/ }).click();
     await page.getByLabel("職涯方向", { exact: true }).selectOption("Engineering & data");
     const localizedSave = page.waitForResponse(
@@ -225,6 +247,8 @@ it("supports private mobile save/reload and clears loaded preferences after sess
     await context.clearCookies();
     await page.getByRole("button", { name: "Refresh radar", exact: true }).click();
     await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue("");
+    await webExpect(skill).toHaveValue("");
+    await webExpect(priority).toBeDisabled();
     await webExpect(
       page.getByRole("button", { name: "Save radar preferences", exact: true }),
     ).toBeDisabled();
