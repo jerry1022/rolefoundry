@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { interviewSpec, reportRequest, buildReport } from "../../src/modules/interview/report";
 import { InterviewService } from "../../src/modules/interview/service";
 import type { InterviewRepository } from "../../src/modules/interview/ports";
-import { dueInterviewActions, nextPracticeActions } from "../../src/modules/interview/next-actions";
+import {
+  dueInterviewActions,
+  nextPracticeActions,
+  reportPracticeSchedule,
+} from "../../src/modules/interview/next-actions";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import { reportSchema, sessionSchema } from "../../src/modules/interview/model";
 import { sameQuestionReflections } from "../../src/modules/interview/retake-reflection";
@@ -160,6 +164,10 @@ describe("interview evidence and plan boundaries", () => {
       },
     };
     expect(nextPracticeActions([completed], Date.parse("2026-12-01T12:00:00Z"))).toEqual([]);
+    expect(reportPracticeSchedule(completed)[0]).toMatchObject({
+      index: 0,
+      due: Date.parse("2026-12-02"),
+    });
     expect(nextPracticeActions([completed], Date.parse("2026-12-03"))).toHaveLength(1);
     const active = Array.from({ length: 5 }, (_, index) => ({
       ...session,
