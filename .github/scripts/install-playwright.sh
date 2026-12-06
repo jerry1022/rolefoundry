@@ -11,9 +11,9 @@ APT
 
 mirrors=/etc/apt/apt-mirrors.txt
 if [ -f "$mirrors" ]; then
-  sudo sed -i 's|^http://azure.archive.ubuntu.com/ubuntu|https://azure.archive.ubuntu.com/ubuntu|' "$mirrors"
+  sudo sed -E -i 's|^https?://azure\.archive\.ubuntu\.com/ubuntu/?[[:space:]]*$|https://azure.archive.ubuntu.com/ubuntu/\tpriority:1|' "$mirrors"
   if ! grep -q '^https://archive.ubuntu.com/ubuntu\([[:space:]/]\|$\)' "$mirrors"; then
-    printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee -a "$mirrors" >/dev/null
+    printf 'https://archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee -a "$mirrors" >/dev/null
   fi
 fi
 
