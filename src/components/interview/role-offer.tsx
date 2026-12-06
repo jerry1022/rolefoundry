@@ -5,11 +5,21 @@ import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
+import { publishedRequirementIndex } from "@/modules/jobs/requirement-focus";
 import { interviewRoleContextLimit } from "@/modules/interview/model";
 import { useI18n } from "@/lib/i18n";
 
 const catalog = createCatalogClient();
-type Offer = { status: "loading" } | { status: "error" } | { status: "ready"; job: PublishedJob };
+type Offer =
+  | { status: "loading" }
+  | { status: "error" }
+  | {
+      status: "ready";
+      job: PublishedJob;
+      search: string;
+      focus: number | null;
+      focusUnavailable: boolean;
+    };
 
 function interviewRoleId(search: string) {
   const params = new URLSearchParams(search);
@@ -28,7 +38,8 @@ function interviewRoleId(search: string) {
 function RoleRequest({ onChange }: { onChange: (offer: Offer | null) => void }) {
   const search = useSearchParams().toString();
   useEffect(() => {
-    if (!new URLSearchParams(search).has("job")) {
+    const params = new URLSearchParams(search);
+    if (!params.has("job")) {
       onChange(null);
       return;
     }
@@ -43,11 +54,18 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer | null) => void }) 
       .find(id)
       .then((job) => {
         if (cancelled) return;
-        onChange(
-          job.id === id && job.sources.some((source) => !source.isDemo)
-            ? { status: "ready", job }
-            : { status: "error" },
-        );
+        if (job.id !== id || !job.sources.some((source) => !source.isDemo)) {
+          onChange({ status: "error" });
+          return;
+        }
+        const focus = publishedRequirementIndex(params, job);
+        onChange({
+          status: "ready",
+          job,
+          search,
+          focus,
+          focusUnavailable: focus === null && (params.has("version") || params.has("requirement")),
+        });
       })
       .catch(() => {
         if (!cancelled) onChange({ status: "error" });
@@ -81,12 +99,17 @@ export function InterviewRoleOffer({
       )}
       {offer?.status === "ready" && (
         <RequirementOffer
-          key={offer.job.versionId}
+          key={`${offer.job.versionId}:${offer.search}`}
           job={offer.job}
           title={localizedJobText(offer.job, locale)}
+          initialRequirement={offer.focus}
+          focusUnavailable={offer.focusUnavailable}
           disabled={disabled}
           onApply={(context) => {
-            if (interviewRoleId(location.search) === offer.job.id && onApply(context))
+            if (
+              new URLSearchParams(location.search).toString() === offer.search &&
+              onApply(context)
+            )
               setOffer(null);
           }}
         />
@@ -98,16 +121,22 @@ export function InterviewRoleOffer({
 function RequirementOffer({
   job,
   title,
+  initialRequirement,
+  focusUnavailable,
   disabled,
   onApply,
 }: {
   job: PublishedJob;
   title: Pick<ReturnType<typeof localizedJobText>, "lang" | "title">;
+  initialRequirement: number | null;
+  focusUnavailable: boolean;
   disabled: boolean;
   onApply: (context: string) => void;
 }) {
   const { t } = useI18n();
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number[]>(
+    initialRequirement === null ? [] : [initialRequirement],
+  );
   const priorities = { mandatory: t("Mandatory"), preferred: t("Preferred") };
   const context = [
     `${title.title} · ${job.company}`,
@@ -121,6 +150,13 @@ function RequirementOffer({
       <p lang={title.lang}>
         {title.title} · {job.company}
       </p>
+      {focusUnavailable && (
+        <p className="notice" role="status">
+          {t(
+            "This requirement link could not be matched. Use the current role and choose a requirement to practice.",
+          )}
+        </p>
+      )}
       <fieldset disabled={disabled}>
         <legend>{t("Choose the requirements to include in your interview setup.")}</legend>
         <ul>

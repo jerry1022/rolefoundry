@@ -14,7 +14,15 @@ import { GuardedLink } from "../ui/navigation-guard";
 const request = createBrowserTransport();
 const applications = createApplicationClient();
 
-export function WarmupStudyReturn({ jobId, exerciseKey }: { jobId: string; exerciseKey?: string }) {
+export function WarmupStudyReturn({
+  jobId,
+  exerciseKey,
+  requirement,
+}: {
+  jobId: string;
+  exerciseKey?: string;
+  requirement?: { versionId: string; index: number };
+}) {
   const { t } = useI18n();
   const params = useSearchParams();
   const requested = params.has("fromApplication");
@@ -68,11 +76,29 @@ export function WarmupStudyReturn({ jobId, exerciseKey }: { jobId: string; exerc
     };
   }, [applicationId, jobId]);
 
+  function mockInterview(trackedApplicationId?: string) {
+    if (!requirement) return null;
+    const search = new URLSearchParams({
+      job: jobId,
+      version: requirement.versionId,
+      requirement: String(requirement.index),
+    });
+    if (trackedApplicationId) search.set("fromApplication", trackedApplicationId);
+    return (
+      <GuardedLink className="text-link" href={`/interviews/?${search}`} prefetch={false}>
+        {t("Mock interview for this requirement")}
+      </GuardedLink>
+    );
+  }
+
   if (!requested)
     return (
-      <GuardedLink className="text-link" href={`/applications/?job=${jobId}`} prefetch={false}>
-        {t("Open in application tracker")}
-      </GuardedLink>
+      <>
+        {mockInterview()}
+        <GuardedLink className="text-link" href={`/applications/?job=${jobId}`} prefetch={false}>
+          {t("Open in application tracker")}
+        </GuardedLink>
+      </>
     );
 
   const current = lookup?.applicationId === applicationId && lookup.jobId === jobId ? lookup : null;
@@ -88,6 +114,7 @@ export function WarmupStudyReturn({ jobId, exerciseKey }: { jobId: string; exerc
   const requestedExercises = params.getAll(studyExerciseParam);
   return (
     <>
+      {application.available && application.stage !== "Closed" && mockInterview(applicationId)}
       {exerciseKey &&
         requestedExercises.length === 1 &&
         requestedExercises[0] === exerciseKey &&
