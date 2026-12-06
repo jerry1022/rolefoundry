@@ -890,18 +890,37 @@ describe("module 03 published catalog and private bookmarks", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
+      await stack.sql.query(
+        "update public.job_employer_checks set next_check_at=now() where source_link_id=$1",
+        [sourceLink],
+      );
+      const recheck = await stack.privileged.rpc("catalog_employer_claim");
+      expect(recheck.error).toBeNull();
+      expect((await settle(recheck.data, "listed")).data).toBe(true);
+      expect(await recent()).toContain(job.id);
+      const listed = ((await (await find(job.id)).json()).data as PublishedJob).sources[0]
+        .employerCheck!;
+      const filters = new URLSearchParams({ q: `${prefix} ${title}` });
+      await page.goto(`${stack.origin}/jobs/?${filters}`);
+      const card = page.locator(".catalog-job-card").filter({
+        has: page.locator(`a[href="/roles/${job.id}/"]`),
+      });
+      const cardCheck = card.getByText("Posting found at the employer", { exact: false });
+      await webExpect(cardCheck).toBeVisible();
+      await webExpect(cardCheck.locator("time")).toHaveAttribute("datetime", listed.checkedAt!);
+      await card.locator(`a[href="/roles/${job.id}/"]`).click();
+      const headline = page
+        .locator(".public-role > p")
+        .filter({ hasText: "Posting found at the employer" });
+      await webExpect(headline.locator("time")).toHaveAttribute("datetime", listed.checkedAt!);
+      await webExpect(page.getByRole("link", { name: "View original opening" })).toHaveAttribute(
+        "href",
+        sourceUrl,
+      );
+      await webExpect(page.locator('a[href*="greenhouse.io/example/jobs/1235"]')).toHaveCount(0);
     } finally {
       await browser.close();
     }
-
-    await stack.sql.query(
-      "update public.job_employer_checks set next_check_at=now() where source_link_id=$1",
-      [sourceLink],
-    );
-    const recheck = await stack.privileged.rpc("catalog_employer_claim");
-    expect(recheck.error).toBeNull();
-    expect((await settle(recheck.data, "listed")).data).toBe(true);
-    expect(await recent()).toContain(job.id);
     expect((await configure(null)).status).toBe(200);
     expect(
       ((await (await find(job.id)).json()).data as PublishedJob).sources[0].employerCheck,

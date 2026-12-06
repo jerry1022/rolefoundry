@@ -1,5 +1,29 @@
 import type { PublishedJob } from "./model";
 
+/** Surface an employer warning before a positive historical observation from another source. */
+export function headlineEmployerCheck(
+  sources: readonly Pick<
+    PublishedJob["sources"][number],
+    "isDemo" | "freshness" | "employerCheck"
+  >[],
+) {
+  const publicSources = sources.filter((source) => !source.isDemo);
+  const warning = publicSources.find((source) => source.employerCheck?.status === "not-listed");
+  if (warning) return warning.employerCheck;
+
+  let latest: PublishedJob["sources"][number]["employerCheck"];
+  let latestTime = -Infinity;
+  for (const { employerCheck, freshness } of publicSources) {
+    if (freshness !== "current" || employerCheck?.status !== "listed" || !employerCheck.checkedAt)
+      continue;
+    const time = Date.parse(employerCheck.checkedAt);
+    if (!Number.isFinite(time) || time <= latestTime) continue;
+    latest = employerCheck;
+    latestTime = time;
+  }
+  return latest;
+}
+
 /** A past successful observation, not a guarantee that the opening is still available. */
 export function latestSourceCheck(
   sources: readonly Pick<PublishedJob["sources"][number], "isDemo" | "lastValidatedAt">[],
