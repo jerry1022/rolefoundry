@@ -3107,6 +3107,14 @@ tr:last-child td {
   align-items: start;
   gap: 20px;
 }
+.catalog-job-card {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.catalog-card-heading > div {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .catalog-title {
   padding: 0;
   border: 0;
@@ -3114,13 +3122,19 @@ tr:last-child td {
   text-align: left;
   font-weight: 650;
   font-size: 20px;
+  max-inline-size: 100%;
+  white-space: normal;
 }
 .catalog-title:hover {
   text-decoration: underline;
 }
 .catalog-job-card > p {
   margin: 16px 0;
-  overflow-wrap: anywhere;
+}
+.catalog-job-card .tags .skill-tag {
+  display: inline-block;
+  max-inline-size: 100%;
+  white-space: normal;
 }
 .catalog-dialog {
   width: min(760px, calc(100% - 32px));
