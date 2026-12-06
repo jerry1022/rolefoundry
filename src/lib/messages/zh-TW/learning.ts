@@ -2,6 +2,15 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Andrew Ng’s guide to building an AI career": "Andrew Ng 的 AI 職涯指南",
+  "Prepare a question for the community": "準備一個想請教社群的問題",
+  "Fill in the template before posting. Use examples you can share publicly.":
+    "發文前先填好範本，請使用可以公開分享的範例。",
+  "Community question template": "社群提問範本",
+  "Copy question template": "複製提問範本",
+  "Select and copy the template text manually.": "請選取範本文字並手動複製。",
+  "What I built and why [one sentence]\nHow I tested it [baseline, input and cases]\nWhat I observed [result and one failure]\nWhat I would like feedback on [one decision or tradeoff]":
+    "我做了什麼、為什麼做［一句話］\n我是怎麼測的［比較基準、輸入與測試案例］\n我觀察到什麼［實測結果和一個失敗案例］\n我想請教什麼［一項決策或取捨］",
   "Video, lab and credential access": "影片、實驗與證書的使用條件",
   "Watch available course videos with a free DeepLearning.AI account.":
     "可用 DeepLearning.AI 免費帳號觀看開放的課程影片。",
