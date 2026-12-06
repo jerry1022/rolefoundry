@@ -90,6 +90,17 @@ export function CourseCareerTracks({
           </li>
         ))}
       </ul>
+      <p>
+        <a
+          className="text-link"
+          href="https://info.deeplearning.ai/how-to-build-a-career-in-ai-book"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Andrew Ng’s guide to building an AI career")}
+          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+        </a>
+      </p>
     </section>
   );
 }
