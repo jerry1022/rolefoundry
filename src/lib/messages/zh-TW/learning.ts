@@ -2,6 +2,55 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "DeepLearning.AI career tracks": "DeepLearning.AI 求職學習路線",
+  "Guided work samples": "求職作品實作指南",
+  "Build an interview work sample": "製作面試作品",
+  "Rehearse your work sample": "練習向面試官介紹你的作品",
+  "Build a RAG evaluation report": "製作 RAG 評估報告",
+  "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
+    "使用公開文件，針對相同的十道題目比較關鍵字檢索和另一種方法。其中兩題應無法從文件找到答案。",
+  "Save a short report with the test questions, supporting citations, results for both methods, one failure case and a reproducible setup.":
+    "保留一份簡短報告，包含測試題目、支持答案的引用、兩種方法的結果、一個失敗案例，以及重現測試的方式。",
+  "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?":
+    "調整檢索方法在哪些情況改善或降低了表現？你如何確認引用資料確實支持答案？",
+  "Build an agent evaluation report": "製作 AI Agent 評估報告",
+  "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.":
+    "用模擬工具測試一個小型 AI Agent，設定十項固定任務，包含工具逾時和回傳無效資料兩種情況。用相同的任務比較兩個版本。",
+  "Save a short report with task success, latency, tool failures, one before-and-after trace and a reproducible setup.":
+    "保留一份簡短報告，記錄任務成功情況、延遲、工具失敗、一組修改前後的執行紀錄，以及重現測試的方式。",
+  "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
+    "你優先修正了哪個失敗案例？哪些證據顯示修正有效，而且原本正常的功能依然正常？",
+  "Build a Data Analyst SQL report": "製作資料分析師的 SQL 作品",
+  "Download SQL starter": "下載 SQL 起手範本",
+  "Save the January 2026 yellow taxi Parquet file and the taxi zone CSV in the same folder. Run the starter with DuckDB to check the join and export chart data.":
+    "把 2026 年 1 月的黃色計程車 Parquet 檔和區域對照 CSV 放在同一個資料夾。用 DuckDB 執行範本，驗證 JOIN 並匯出圖表用的資料。",
+  "Course 4, Module 4 · Preprocessing, validation, and joins with SQL":
+    "第 4 門課，第 4 單元 · SQL 前處理、驗證與資料表連接",
+  "NYC Taxi and Limousine Commission trip records and zone lookup":
+    "紐約市計程車暨禮車委員會的行程資料與區域對照表",
+  "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.":
+    "選用一個月的公開黃色計程車行程。用上車區域 ID 連接區域對照表，依行政區和小時比較行程數，並檢查無法對應的 ID 與標示為未知的區域。",
+  "Save the SQL query and one chart. In a one-page brief, name the source month, document the join check, recommend one shift to investigate and explain one limitation.":
+    "保留 SQL 查詢和一張圖表。用一頁摘要標明資料月份、記錄連接驗證、建議一個值得進一步研究的班次，並說明一項限制。",
+  "How did you check that the join did not inflate trip counts, and what would you verify before acting on your recommendation?":
+    "你如何確認資料表連接沒有高估行程數？採納你的建議之前，還需要驗證什麼？",
+  "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
+    "選擇一項技能，瀏覽已審閱的課程，做出一個面試時可以分享的作品。",
+  "LLM application engineering": "LLM 應用工程",
+  "Build a document Q&A demo with citations and document where it fails.":
+    "做一個附引用來源的文件問答範例，並記錄哪些問題會答錯。",
+  "Retrieval and RAG": "檢索與 RAG",
+  "Data and workflow automation": "資料與流程自動化",
+  "Automate a recurring report with sample data and document a manual fallback.":
+    "用範例資料自動產生定期報表，並記下自動流程失敗時的手動處理方式。",
+  "Python practice": "Python 實作",
+  "SQL practice": "SQL 實作",
+  "Workflow automation": "流程自動化",
+  "AI product and content": "AI 產品與內容",
+  "Prototype a content workflow and compare two outputs against your quality criteria.":
+    "做一個內容工作流程原型，並用自訂的品質標準比較兩份產出。",
+  "AI product decisions": "AI 產品決策",
+  "Content workflows": "內容工作流程",
   "Explore resources for your next role.": "為下一份工作探索學習資源。",
   "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.":
     "免登入瀏覽已審閱資源。從職缺描述選擇主題，再保留自己完成的實作範例。",

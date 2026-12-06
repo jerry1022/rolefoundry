@@ -6,6 +6,9 @@
 .interview-warmup .panel {
   min-width: 0;
 }
+.interview-warmup > .panel[hidden] {
+  display: none;
+}
 .interview-warmup .button {
   white-space: normal;
   max-width: 100%;
@@ -40,7 +43,7 @@
   border-radius: 12px;
   background: var(--surface);
 }
-.warmup-resources h3 {
+.warmup-resources :is(h2, h3) {
   margin-top: 0;
 }
 .warmup-resources ul {
@@ -53,6 +56,9 @@
   display: inline-block;
   padding-block: 0.5rem;
   overflow-wrap: anywhere;
+}
+.warmup-course-exercise .text-link {
+  white-space: normal;
 }
 .interview-warmup label,
 .interview-warmup legend {

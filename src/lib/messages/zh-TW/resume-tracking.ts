@@ -2,6 +2,9 @@ import type { Messages } from "./types";
 
 /** Connected-mode resume workspace and application tracker (private, signed-in screens). */
 export const resumeTracking = {
+  "Application essentials": "申請重點",
+  "Next open follow-up": "下一項待辦",
+  "Add a next action": "新增下一步",
   // Resume workspace
   "PRIVATE SOURCES · CONFIRMED FACTS": "私人來源 · 已確認事實",
   "Express your experience with facts you can stand behind.": "用你站得住腳的事實呈現經歷。",
@@ -28,6 +31,8 @@ export const resumeTracking = {
   "Load more resume target roles": "載入更多目標職缺",
   "Suggest a fact-preserving order": "建議保留事實的排序",
   "Create a fixed PDF export": "建立固定版本的 PDF 匯出",
+  "Download editable Word file": "下載可編輯的 Word 檔",
+  "Download this version as Word": "下載此版本的 Word 檔",
   "Review linked claims in your skill profile": "在技能檔案中檢視已連結的主張",
   "Confirmed version history": "已確認版本紀錄",
   "View version {version}": "檢視版本 {version}",
@@ -222,6 +227,13 @@ export const resumeTracking = {
   "Delete this record": "刪除這筆紀錄",
   "Tracked roles": "追蹤中的職缺",
   "Your tracked roles": "你追蹤的職缺",
+  "Company or role": "公司或職稱",
+  "Tracked role stage": "追蹤職缺進度",
+  "All stages": "所有進度",
+  "Search tracked roles": "搜尋追蹤中的職缺",
+  "Clear tracked role filters": "清除追蹤篩選",
+  "No tracked roles match these filters.": "沒有追蹤紀錄符合這些條件。",
+  "Use a shorter company or role search.": "請縮短公司或職稱關鍵字。",
   "{count} loaded record": "已載入 {count} 筆紀錄",
   "{count} loaded records": "已載入 {count} 筆紀錄",
   "more history available": "還有更多紀錄",
@@ -243,6 +255,12 @@ export const resumeTracking = {
   Stage: "階段",
   "Application stage": "應徵階段",
   "Private note": "私人備註",
+  "Private work sample link (optional)": "私人作品連結（選填）",
+  "Save the HTTPS link to a project or practice result you want to revisit for this application.":
+    "儲存這次投遞想再查看的專案或練習成果 HTTPS 連結。",
+  "Continue mock interview": "繼續模擬面試",
+  "Open latest practice report": "開啟最新面試練習報告",
+  "Open saved work sample": "開啟已儲存的作品",
   "Application note": "應徵備註",
   "Submission reference (optional)": "送出參考編號（選填）",
   "Submission reference": "送出參考編號",

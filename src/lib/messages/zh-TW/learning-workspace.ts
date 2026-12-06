@@ -5,6 +5,12 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "Prepare portfolio draft": "準備作品集草稿",
+  "Describe what you made, how you measured the result, and a limitation you found.":
+    "說明做了什麼、如何衡量成果，以及發現的一項限制。",
+  "Learning practice work sample": "學習實作作品",
+  "Back to learning plan": "返回學習計畫",
+  "The saved learning practice reference is unavailable.": "無法取得已儲存的學習實作參考。",
   // Workspace
   "The learning workspace is temporarily unavailable.": "學習工作區暫時無法使用。",
   "REVIEWED RESOURCES · PRIVATE PROGRESS": "審核過的資源 · 私人進度",
@@ -45,8 +51,15 @@ export const learningWorkspace = {
   "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.":
     "DeepLearning.AI 是首個精選提供者。課程摘要、技能對應與練習題目皆為獨立的編輯資料；開放狀態與價格由提供者決定，請以官方頁面為準。",
   "Course skill filter": "課程技能篩選",
+  "Location for job links": "職缺搜尋地點",
+  "City or region": "城市或地區",
   "All skills": "所有技能",
   "Course difficulty filter": "課程難度篩選",
+  "Time available": "可用時間",
+  "Any duration": "不限時長",
+  "Practice in 30 minutes": "30 分鐘內的實作",
+  "Full course in 2 hours": "2 小時內的完整課程",
+  "Full course in 6 hours": "6 小時內的完整課程",
   "All levels": "所有程度",
   "Reload course catalog": "重新載入課程目錄",
   "Loading course resources…": "正在載入課程資源…",
@@ -123,6 +136,12 @@ export const learningWorkspace = {
   "HTTPS reference": "HTTPS 連結",
   "Learning practice URL": "學習練習網址",
   "What you practiced": "你練習了什麼",
+  "Import written notes from warm-up": "匯入暖身練習筆記",
+  "Choose a warm-up JSON file to add its written notes to your practice summary.":
+    "選擇暖身練習的 JSON 檔，把裡面的文字筆記加到練習摘要。",
+  "This warm-up file has no written notes to import.": "這份暖身練習檔沒有可匯入的文字筆記。",
+  "Shorten the practice summary to 1,000 characters before saving.":
+    "儲存前請將練習摘要縮短到 1,000 個字元以內。",
   "Learning practice summary": "學習練習摘要",
   "Save private practice reference": "保存私人練習紀錄",
   "Your independent practice references": "你的練習紀錄",

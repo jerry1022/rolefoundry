@@ -2,6 +2,7 @@ import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { dailySnapshotSchema, dailySuggestions } from "../../src/modules/outcomes/daily";
+import { emptyRadarPreferences } from "../../src/modules/outcomes/radar";
 let stack: LocalFixtures,
   owner: LocalMember,
   other: LocalMember,
@@ -226,6 +227,76 @@ it("welcomes a first-time anonymous workspace visitor without claiming an accoun
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("links named-search owners to their radar while keeping saved search text out of daily data", async () => {
+  const member = await stack.member();
+  const savedName = "Private named search fixture";
+  const preferences = { ...emptyRadarPreferences, query: "private owned query" };
+  const saved = await stack.request("outcomes/radar", member, "PATCH", {
+    operation: "save-search",
+    expectedRevision: 0,
+    searchId: null,
+    name: savedName,
+    preferences,
+  });
+  expect(saved.status).toBe(200);
+  const searchId = (await saved.json()).data.savedSearches[0].id;
+  const response = await stack.request("outcomes/daily", member);
+  const payload = (await response.json()).data;
+  expect(payload.radar).toEqual({
+    hasPreferences: false,
+    hasSavedSearches: true,
+    lastReviewedAt: null,
+  });
+  expect(JSON.stringify(payload)).not.toContain(savedName);
+  expect(JSON.stringify(payload)).not.toContain(preferences.query);
+  expect(
+    (await (await stack.request("outcomes/daily", other)).json()).data.radar.hasSavedSearches,
+  ).toBe(false);
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/workspace/`);
+    const link = page.getByRole("link", { name: "Reopen your saved radar searches", exact: true });
+    await webExpect(link).toHaveAttribute("href", "/radar/#saved-radar-searches");
+    await webExpect(
+      page.locator("#daily-actions").getByText(savedName, { exact: true }),
+    ).toHaveCount(0);
+    await webExpect(
+      page
+        .getByRole("group", { name: "Match my saved job searches", exact: true })
+        .getByRole("checkbox", { name: savedName, exact: true }),
+    ).toHaveCount(1);
+    await link.click();
+    await webExpect(page).toHaveURL(`${stack.origin}/radar/#saved-radar-searches`);
+    const section = page.locator("#saved-radar-searches");
+    await webExpect(
+      section.getByRole("heading", { name: "Saved radar searches", exact: true }),
+    ).toBeInViewport();
+    await section.getByLabel("Choose a radar search", { exact: true }).selectOption(searchId);
+    await section.getByRole("button", { name: "Open saved search", exact: true }).click();
+    await webExpect(page.getByLabel("Search jobs", { exact: true })).toHaveValue(preferences.query);
+    const after = (await (await stack.request("outcomes/radar", member)).json()).data;
+    expect(after).toMatchObject({ revision: 1, preferences: null, lastReviewedAt: null });
   } finally {
     await context.close();
     await browser.close();

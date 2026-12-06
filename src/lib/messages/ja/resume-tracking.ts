@@ -1,6 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 
 export const resumeTracking = {
+  "Application essentials": "応募の要点",
+  "Next open follow-up": "次の未完了フォローアップ",
+  "Add a next action": "次のアクションを追加",
   "PRIVATE SOURCES · CONFIRMED FACTS": "非公開の元資料・確認済みの事実",
   "Express your experience with facts you can stand behind.":
     "裏付けられる事実で、経験を伝えよう。",
@@ -28,6 +31,8 @@ export const resumeTracking = {
   "Load more resume target roles": "目標求人をさらに読み込む",
   "Suggest a fact-preserving order": "事実を保つ並び順を提案",
   "Create a fixed PDF export": "固定版PDFを作成",
+  "Download editable Word file": "編集可能なWordファイルをダウンロード",
+  "Download this version as Word": "このバージョンをWordでダウンロード",
   "Review linked claims in your skill profile": "スキルプロフィールで関連申告を確認",
   "Confirmed version history": "確定版の履歴",
   "View version {version}": "バージョン {version}を見る",
@@ -213,6 +218,13 @@ export const resumeTracking = {
   "Delete this record": "この記録を削除",
   "Tracked roles": "追跡中の求人",
   "Your tracked roles": "あなたの追跡中の求人",
+  "Company or role": "企業名または職種",
+  "Tracked role stage": "追跡中求人の進捗",
+  "All stages": "すべての応募状況",
+  "Search tracked roles": "追跡中の求人を検索",
+  "Clear tracked role filters": "絞り込みを解除",
+  "No tracked roles match these filters.": "条件に一致する追跡中の求人はありません。",
+  "Use a shorter company or role search.": "企業名や職種を短いキーワードで検索してください。",
   "{count} loaded record": "{count}件を読み込み済み",
   "{count} loaded records": "{count}件を読み込み済み",
   "more history available": "さらに履歴があります",
@@ -232,6 +244,12 @@ export const resumeTracking = {
   Stage: "段階",
   "Application stage": "応募の段階",
   "Private note": "非公開メモ",
+  "Private work sample link (optional)": "非公開の成果物リンク（任意）",
+  "Save the HTTPS link to a project or practice result you want to revisit for this application.":
+    "この応募の準備で見返したいプロジェクトや練習成果の HTTPS リンクを保存できます。",
+  "Continue mock interview": "模擬面接を再開する",
+  "Open latest practice report": "最新の面接練習レポートを開く",
+  "Open saved work sample": "保存した成果物を開く",
   "Application note": "応募メモ",
   "Submission reference (optional)": "提出の参照（任意）",
   "Submission reference": "提出の参照",

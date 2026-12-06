@@ -39,9 +39,10 @@ export const portfolioUrlSchema = z
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password;
   }, "Use an HTTPS reference without embedded credentials.");
+export const evidenceContextLimit = 2000;
 const commonEvidence = {
   label: text(160).refine((v) => v.length > 0),
-  context: text(2000),
+  context: text(evidenceContextLimit),
   observedAt: z.iso.datetime({ offset: true }),
   skills: z
     .array(skillSchema)

@@ -1,4 +1,5 @@
 "use client";
+import { EmployerCheckStatus } from "./employer-check-status";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
@@ -99,6 +100,7 @@ export function JobDetails({ job, onClose }: { job: PublishedJob; onClose: () =>
           </strong>
           {source.isDemo && <p className="pill">{t("Demonstration listing; fictional data")}</p>}
           <p>{source.rightsSummary}</p>
+          {source.employerCheck && <EmployerCheckStatus check={source.employerCheck} />}
           <p className="muted">
             {source.freshness === "uncertain"
               ? t("The latest check failed; availability is uncertain.")

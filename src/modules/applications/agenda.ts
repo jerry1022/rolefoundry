@@ -2,11 +2,12 @@ import { reminderCalendar } from "./calendar";
 import type { Application } from "./model";
 export type AgendaItem = {
   id: string;
+  applicationId: string;
   title: string;
   detail: string;
   due: string | null;
   href: string;
-  kind: "followup" | "source" | "change";
+  kind: "followup" | "source" | "change" | "employer";
 };
 /** Derive reminders from stored facts. No inferred application deadlines. */
 export function applicationAgenda(
@@ -19,6 +20,7 @@ export function applicationAgenda(
         .filter((f) => !f.completed)
         .map((f) => ({
           id: `followup:${f.id}:${f.dueAt}`,
+          applicationId: a.id,
           title: f.title,
           detail: `${a.company} · ${a.title}`,
           due: f.dueAt,
@@ -30,6 +32,7 @@ export function applicationAgenda(
         ? [
             {
               id: `source:${a.id}:${a.jobVersionId}`,
+              applicationId: a.id,
               title: a.title,
               detail: a.company,
               due: null,
@@ -38,10 +41,27 @@ export function applicationAgenda(
             },
           ]
         : []),
+      ...(a.targetKind === "catalog" &&
+      a.available &&
+      a.stage !== "Closed" &&
+      a.sources.some((source) => source.employerCheck?.status === "not-listed")
+        ? [
+            {
+              id: `employer:${a.id}:${a.jobVersionId}`,
+              applicationId: a.id,
+              title: a.title,
+              detail: a.company,
+              due: null,
+              href: `/applications/?application=${a.id}`,
+              kind: "employer" as const,
+            },
+          ]
+        : []),
       ...(a.jobId && changed.has(a.jobId)
         ? [
             {
               id: `change:${a.id}:${a.jobVersionId}`,
+              applicationId: a.id,
               title: a.title,
               detail: a.company,
               due: null,

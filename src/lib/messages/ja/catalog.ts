@@ -1,6 +1,28 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Quick location filters": "勤務地のクイック絞り込み",
+  Taipei: "台北",
+  Tokyo: "東京",
+  Japan: "日本",
+  Singapore: "シンガポール",
+  "Required skill": "必須スキル",
+  "Any required skill": "必須スキルの指定なし",
+  "Find roles requiring {skill}": "{skill} が必須の求人を見る",
+  "Preferred skill": "歓迎スキル",
+  "Any preferred skill": "歓迎スキルの指定なし",
+  "Skill requirement search is temporarily unavailable.":
+    "スキル条件による検索は一時的に利用できません。",
+  "Recently verified roles matching the selected skill":
+    "選択したスキルに該当する、最近確認済みの求人",
+  "Roles listing this skill as a plus": "このスキルを歓迎条件に挙げている求人",
+  "Search roles with this preferred skill": "このスキルが歓迎条件の求人を検索",
+  "Roles that require {skill}": "{skill} が必須の求人",
+  "Search for this required skill": "このスキルが必須の求人を検索",
+  "These roles match your location and the rest of your search filters.":
+    "選択した勤務地とその他の検索条件に合う求人です。",
+  "These employers list the selected skill as preferred. Your other search filters stay in place.":
+    "これらの求人では、選択したスキルが歓迎条件です。ほかの絞り込み条件も引き継ぎます。",
   "This search link is invalid. Showing all published roles.":
     "検索リンクが無効なため、公開済みの求人をすべて表示しています。",
   "Your search link contains public filters, not saved roles or private matching results.":
@@ -11,11 +33,12 @@ export const catalog = {
   "Not stated by the source": "情報源に記載なし",
   "Role comparison selection": "求人比較の選択",
   "Choose two or three published roles": "公開済みの求人を2〜3件選択",
-  "Compare source facts before choosing where to spend your preparation time.":
-    "情報源の条件を比較して、どの応募に準備時間を使うか決めましょう。",
+  "Select two or three roles to find skills they share and courses to practice them.":
+    "求人を2〜3件選ぶと、共通するスキルと、その練習に役立つコースが見つかります。",
   "{n} of 3 roles selected": "3件中 {n} 件を選択中",
   "Remove {title} from comparison": "{title} を比較から削除",
   "Compare selected roles": "選択した求人を比較",
+  "Find courses for selected roles": "選択した求人に合うコースを探す",
   "Compare {title}": "{title} を比較",
   "Add to comparison": "比較に追加",
   "Compare before you apply.": "応募する前に比較しましょう。",

@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { useDraftFields } from "../ui/use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
 import type { Application, FollowUpInput, FollowUpEdit } from "@/modules/applications/model";
-import { localDateInput, localInputToUtc } from "@/modules/applications/record-state";
+import {
+  followUpAnchor,
+  localDateInput,
+  localInputToUtc,
+} from "@/modules/applications/record-state";
 import { followUpCalendar } from "@/modules/applications/calendar";
 import "./follow-ups.css";
 type FollowUp = Application["followUps"][number];
@@ -81,6 +85,7 @@ function TaskForm({
         <label>
           {t("Next step")}
           <input
+            id={item ? undefined : followUpAnchor("new")}
             aria-label={item ? t("Edit next step") : t("Next step")}
             required
             maxLength={200}
@@ -200,8 +205,9 @@ export function FollowUps({
         {record.followUps.map((item) => (
           <li
             key={item.id}
+            id={followUpAnchor(item.id)}
             ref={item.id === targetId ? selectedTask : undefined}
-            tabIndex={item.id === targetId ? -1 : undefined}
+            tabIndex={-1}
           >
             {editing === item.id ? (
               <TaskForm

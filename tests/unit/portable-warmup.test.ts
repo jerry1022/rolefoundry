@@ -2,6 +2,7 @@ import { it, expect } from "vitest";
 import {
   parseWarmupDraft,
   serializeWarmupDraft,
+  warmupCourseReference,
   warmupFeedbackDraft,
   warmupDraftMaxBytes,
   type PortableWarmup,
@@ -22,6 +23,22 @@ const sample = (): PortableWarmup => ({
   checked: [0, 2],
 });
 const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+it("roundtrips course context in version two while keeping version one readable", () => {
+  const old = sample();
+  expect(warmupCourseReference(parseWarmupDraft(bytes(old)))).toBeUndefined();
+  const newer = {
+    ...old,
+    version: 2 as const,
+    course: { title: "An authored example course", lesson: "An authored unit" },
+  };
+  const file = serializeWarmupDraft(newer);
+  const restored = parseWarmupDraft(new TextEncoder().encode(file));
+  expect(restored).toEqual(newer);
+  expect(warmupCourseReference(restored)).toBe("An authored example course · An authored unit");
+  expect(() =>
+    parseWarmupDraft(bytes({ ...newer, course: { ...newer.course, sourceId: "forged" } })),
+  ).toThrow("Invalid warm-up file");
+});
 it("roundtrips multilingual practice content without authority identifiers", () => {
   const v = sample(),
     file = serializeWarmupDraft(v);

@@ -21,7 +21,15 @@ Choose **Track selected role** to create or return a private preparation record.
 An open external record can also start preparation. The preparation link carries the tracking ID
 and reads the record through the owner-scoped tracker API. Confirm the title and company before
 applying them to a draft, then paste the job description. The handoff uses only title and company.
-The tracking record and stage stay the same.
+The tracking record and stage stay the same. When preparation is opened from an owned
+record, **Back to tracked application** reopens that exact tracker record. The usual preparation
+draft protection applies when returning. A confirmed resume already selected in that record
+appears in the preparation picker. Choose it to load the exact version into the draft.
+
+An open external record can also start a mock interview. Review its title and company and
+choose whether to use them in the interview setup. You can add requirements in the setup
+before starting. Private tracker notes, resumes, and source links stay in the tracker. The
+interview setup links back to the same application.
 
 Follow-ups use device-local dates and times and are stored as UTC instants. Open tasks past their due time appear as overdue. Choosing a follow-up reminder in the career workspace focuses that saved task in its application. If the task was removed, the tracker opens the application’s current task list. The link carries only identifiers and uses the existing owner-scoped record read.
 
@@ -102,3 +110,11 @@ editing, copying and downloading do not change a reported stage or send a messag
 
 Owners may also [track private external targets](PRIVATE_EXTERNAL_APPLICATIONS.md) without
 adding a shared catalog entry. Their availability is unchecked and public job IDs stay null.
+
+
+Source panels can display the latest employer observation for an original source that is
+still permitted and publicly visible. RoleFoundry shows a reminder for an open application
+when the employer posting was not found. The application stage, history and personal notes
+keep their original values. Observations are not attached to privately entered external
+targets. Apply `20261205220000_tracked_employer_posting_status.sql` for the live observations
+in bookmarks and applications.

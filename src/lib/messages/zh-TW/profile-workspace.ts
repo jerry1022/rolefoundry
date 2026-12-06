@@ -5,6 +5,8 @@ import type { Messages } from "./types";
  * dictionary and its administration, and the published job catalog with saved roles.
  */
 export const profileWorkspace = {
+  "Shorten the context to {limit} characters before saving.":
+    "儲存前，請將背景說明縮短至 {limit} 字元以內。",
   "This warm-up draft could not be exported. Keep the text download or review your entries.":
     "無法匯出這份暖身草稿。請先保留文字下載檔，或檢查輸入內容。",
   "Download reusable draft (JSON)": "下載可匯入草稿（JSON）",

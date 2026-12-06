@@ -1,0 +1,378 @@
+"use client";
+
+import "./study-week.css";
+import { GuardedLink as Link } from "../ui/navigation-guard";
+import { useId, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
+import {
+  comparisonWeekBudgets,
+  planComparisonWeek,
+  type ComparisonStudyTopic,
+  type ComparisonWeekBudget,
+} from "@/modules/learning/comparison-week";
+import type {
+  Application,
+  ApplicationStudy,
+  ApplicationStudyUpdate,
+} from "@/modules/applications/model";
+import { studyExerciseKey, trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
+import { localizedCourseText } from "@/modules/learning/model";
+
+export type TrackedStudyProgress = {
+  applicationId: string;
+  value?: ApplicationStudy;
+  followUps: Application["followUps"];
+  initialDeadlineId?: string;
+  busy: boolean;
+  update: (input: ApplicationStudyUpdate) => void;
+};
+
+function exerciseKey(step: ReturnType<typeof planComparisonWeek>[number]) {
+  const [, query] = step.practiceHref.split("?", 2);
+  const params = new URLSearchParams(query);
+  const version = params.get("version");
+  const requirement = params.get("requirement");
+  if (!version || requirement === null) return null;
+  return studyExerciseKey(version, requirement, step.course?.versionId, step.lessonId);
+}
+
+export function WeeklyStudyPlan({
+  topics,
+  loading,
+  interviewHref,
+  trackerHref,
+  anchorId,
+  open,
+  onToggle,
+  progress,
+}: {
+  topics: ComparisonStudyTopic[];
+  loading: boolean;
+  interviewHref?: string;
+  trackerHref?: string;
+  anchorId?: string;
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
+  progress?: TrackedStudyProgress;
+}) {
+  const { t, locale } = useI18n();
+  const id = useId();
+  const [localBudget, setLocalBudget] = useState<ComparisonWeekBudget>(60);
+  const [deadlineId, setDeadlineId] = useState(progress?.initialDeadlineId ?? "");
+  const budget = progress?.value?.budgetMinutes ?? localBudget;
+  const now = Date.now();
+  const deadlines = progress?.followUps
+    .filter((item) => !item.completed && Date.parse(item.dueAt) > now)
+    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+  const deadline = deadlines?.find((item) => item.id === deadlineId);
+  const hoursUntilDeadline = deadline ? (Date.parse(deadline.dueAt) - now) / 3_600_000 : null;
+  const suggestedBudget =
+    hoursUntilDeadline === null
+      ? null
+      : hoursUntilDeadline <= 24
+        ? 30
+        : hoursUntilDeadline <= 72
+          ? 60
+          : 90;
+  const takeaway = t(
+    "Save one example, its test result and a trade-off you can explain in an interview.",
+  );
+  const timeLabel = (minutes: number) => t("{minutes} minutes", { minutes });
+  const studyLabel = (partial: boolean, minutes: number) =>
+    partial
+      ? t("Study a section · {minutes} min", { minutes })
+      : t("Study the course · {minutes} min", { minutes });
+  const practiceLabel = (minutes: number) => t("Hands-on practice · {minutes} min", { minutes });
+  const coverageLabel = (coverage: NonNullable<ComparisonStudyTopic["coverage"]>) =>
+    t("Required by {count} of {total} available roles", {
+      count: coverage.required,
+      total: coverage.total,
+    });
+  const rehearsalQuestion = (skill: string) =>
+    t("How did you use {skill}, what did you measure, and what would you change next?", {
+      skill,
+    });
+  const plan = planComparisonWeek(topics, budget).map((step) => {
+    const key = progress && !loading ? exerciseKey(step) : null;
+    return {
+      ...step,
+      exerciseKey: key,
+      completed: key !== null && (progress?.value?.completedExercises.includes(key) ?? false),
+      exercise: step.lessonId
+        ? {
+            lang: locale,
+            practicePrompt: t(lessonPractice[step.lessonId]),
+            completionCriteria: t(lessonPracticeCriteria),
+          }
+        : step.course
+          ? localizedCourseText(step.course, locale)
+          : null,
+      question: step.coverage ? rehearsalQuestion(step.label) : null,
+    };
+  });
+  const tracked = plan.filter((step) => step.exerciseKey !== null);
+  const remaining = tracked.filter((step) => !step.completed);
+  const next = remaining[0];
+
+  function download() {
+    const lines = [
+      "RoleFoundry",
+      t("This week’s study plan"),
+      timeLabel(budget),
+      "",
+      ...plan.flatMap(
+        ({
+          label,
+          course,
+          lesson,
+          studyMinutes,
+          partialCourse,
+          practiceMinutes,
+          practiceHref,
+          coverage,
+          exercise,
+          question,
+        }) => [
+          label,
+          ...(coverage ? [coverageLabel(coverage)] : []),
+          ...(course && exercise
+            ? [
+                lesson
+                  ? `${timeLabel(studyMinutes)} · ${lesson.title}`
+                  : studyLabel(partialCourse, studyMinutes),
+                course.title,
+                course.url,
+                exercise.practicePrompt,
+                ...(coverage || lesson
+                  ? [t("Completion criteria"), exercise.completionCriteria]
+                  : []),
+              ]
+            : []),
+          practiceLabel(practiceMinutes),
+          new URL(
+            `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${practiceHref}`,
+            window.location.origin,
+          ).href,
+          takeaway,
+          ...(question ? [t("Interview rehearsal question"), question] : []),
+          "",
+        ],
+      ),
+      ...(interviewHref
+        ? [
+            t("Mock interview for this role"),
+            new URL(
+              `${process.env.NEXT_PUBLIC_BASE_PATH || ""}${interviewHref}`,
+              window.location.origin,
+            ).href,
+          ]
+        : []),
+    ];
+    const url = URL.createObjectURL(
+      new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "rolefoundry-weekly-study.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return (
+    <details
+      className="comparison-week"
+      id={anchorId}
+      open={open}
+      onToggle={(event) => onToggle?.(event.currentTarget.open)}
+    >
+      <summary>{t("This week’s study plan")}</summary>
+      <div className="comparison-week-controls">
+        <label htmlFor={id}>{t("Time you have this week")}</label>
+        <select
+          id={id}
+          value={budget}
+          disabled={progress?.busy}
+          onChange={(event) => {
+            const next = comparisonWeekBudgets.find(
+              (minutes) => String(minutes) === event.target.value,
+            );
+            if (!next) return;
+            if (progress) progress.update({ budgetMinutes: next });
+            else setLocalBudget(next);
+          }}
+        >
+          {comparisonWeekBudgets.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {timeLabel(minutes)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {progress && !!deadlines?.length && (
+        <div className="comparison-week-controls">
+          <label htmlFor={`${id}-deadline`}>{t("Plan around a scheduled follow-up")}</label>
+          <select
+            id={`${id}-deadline`}
+            value={deadline?.id ?? ""}
+            onChange={(event) => setDeadlineId(event.target.value)}
+          >
+            <option value="">{t("Choose a preparation deadline")}</option>
+            {deadlines.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title} ·{" "}
+                {new Date(item.dueAt).toLocaleString(locale, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </option>
+            ))}
+          </select>
+          {suggestedBudget !== null && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={progress.busy || suggestedBudget === budget}
+              onClick={() => progress.update({ budgetMinutes: suggestedBudget })}
+            >
+              {t("Use the suggested {minutes}-minute plan", { minutes: suggestedBudget })}
+            </button>
+          )}
+        </div>
+      )}
+      {progress && tracked.length > 0 && (
+        <div className="comparison-week-controls">
+          <span role="status">
+            {t("{completed} of {total} exercises complete", {
+              completed: tracked.length - remaining.length,
+              total: tracked.length,
+            })}
+          </span>
+          {next && (
+            <Link
+              className="button secondary"
+              href={trackedStudyPracticeHref(
+                next.practiceHref,
+                progress.applicationId,
+                next.exerciseKey,
+              )}
+              prefetch={false}
+            >
+              {t("Open the next exercise")} · {next.label}
+            </Link>
+          )}
+        </div>
+      )}
+      <ol className="comparison-week-steps" aria-busy={loading}>
+        {plan.map(
+          ({
+            skill,
+            label,
+            course,
+            lesson,
+            studyMinutes,
+            partialCourse,
+            practiceMinutes,
+            practiceHref,
+            coverage,
+            exercise,
+            question,
+            exerciseKey,
+            completed,
+          }) => (
+            <li key={`${skill}:${practiceHref}`}>
+              <h2>{label}</h2>
+              {coverage && <p className="muted">{coverageLabel(coverage)}</p>}
+              {course && (
+                <p>
+                  {lesson ? (
+                    <>
+                      <span lang="en">{lesson.title}</span> · {timeLabel(studyMinutes)}
+                    </>
+                  ) : (
+                    studyLabel(partialCourse, studyMinutes)
+                  )}
+                  {" · "}
+                  <a
+                    className="text-link"
+                    href={course.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span lang="en">{course.title}</span>
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </a>
+                </p>
+              )}
+              <p>
+                {practiceLabel(practiceMinutes)}
+                {" · "}
+                <Link
+                  className="text-link"
+                  href={
+                    progress
+                      ? trackedStudyPracticeHref(practiceHref, progress.applicationId, exerciseKey)
+                      : practiceHref
+                  }
+                  prefetch={false}
+                >
+                  {t("Practice this requirement")}
+                </Link>
+              </p>
+              {(coverage || lesson) && exercise && (
+                <>
+                  <p>
+                    <strong>{t("Practice prompt")}</strong>{" "}
+                    <span lang={exercise.lang}>{exercise.practicePrompt}</span>
+                  </p>
+                  <p>
+                    <strong>{t("Completion criteria")}</strong>{" "}
+                    <span lang={exercise.lang}>{exercise.completionCriteria}</span>
+                  </p>
+                </>
+              )}
+              {question && (
+                <p>
+                  <strong>{t("Interview rehearsal question")}</strong> {question}
+                </p>
+              )}
+              {progress && exerciseKey && (
+                <label className="comparison-week-completion">
+                  <input
+                    type="checkbox"
+                    checked={completed}
+                    disabled={progress.busy}
+                    onChange={(event) =>
+                      progress.update({
+                        exerciseKey,
+                        completed: event.currentTarget.checked,
+                      })
+                    }
+                  />
+                  {t("Exercise complete")}
+                  <span className="sr-only"> · {label}</span>
+                </label>
+              )}
+            </li>
+          ),
+        )}
+      </ol>
+      <p className="muted">{takeaway}</p>
+      <div className="comparison-week-controls">
+        <button className="button secondary" type="button" disabled={loading} onClick={download}>
+          {t("Download this week’s plan")}
+        </button>
+        {interviewHref && (
+          <Link className="text-link" href={interviewHref} prefetch={false}>
+            {t("Mock interview for this role")}
+          </Link>
+        )}
+        {trackerHref && (
+          <Link className="text-link" href={trackerHref} prefetch={false}>
+            {t("Open in application tracker")}
+          </Link>
+        )}
+      </div>
+    </details>
+  );
+}

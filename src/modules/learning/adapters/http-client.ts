@@ -13,14 +13,15 @@ import type { CourseClient, LearningClient, LearningAdminClient } from "../ports
 export function createCourseClient(fetcher: typeof fetch = fetch): CourseClient {
   const request = createBrowserTransport(fetcher);
   return {
-    list: async (query) =>
+    list: async (query, signal) =>
       coursePageSchema.parse(
         await request(
           `courses${Object.keys(query).length ? `?${new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined) as [string, string][])}` : ""}`,
+          { signal },
         ),
       ),
-    find: async (id) =>
-      courseSchema.parse((await request(`courses/${encodeURIComponent(id)}`)).data),
+    find: async (id, signal) =>
+      courseSchema.parse((await request(`courses/${encodeURIComponent(id)}`, { signal })).data),
   };
 }
 export function createLearningClient(fetcher: typeof fetch = fetch): LearningClient {

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
@@ -8,6 +9,7 @@ import {
 } from "../../src/modules/outcomes/feedback";
 import { sessionSchema, type InterviewSession } from "../../src/modules/interview/model";
 import { sessionQuestions } from "../../src/modules/interview/questions";
+import { courseSchema } from "../../src/modules/learning/model";
 let stack: LocalFixtures,
   owner: LocalMember,
   other: LocalMember,
@@ -296,4 +298,557 @@ it("deletes source notes and every linked practice/report, including retakes, wi
     (await stack.request("outcomes/feedback", owner, "POST", source, { "Idempotency-Key": key }))
       .status,
   ).toBe(404);
+});
+
+it("opens an older report with an over-budget study chapter in the owner’s report and history", async () => {
+  const started = await stack.request(
+    "interviews",
+    owner,
+    "POST",
+    { locale: "en", level: "mid", weeklyHours: 1 },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(started.status).toBe(201);
+  const { id } = sessionSchema.parse((await started.json()).data);
+  const courseId = crypto.randomUUID();
+  const practice = "Compare the citations on the same questions.";
+  const evidenceUrl = "https://portfolio.test.invalid/rag-legacy-study";
+  const report = {
+    feedback: {
+      reviews: [
+        {
+          answerRef: "retrieval",
+          quote: "I compare cited passages.",
+          strength: null,
+          improvement: "Use a fixed set of questions.",
+          practice,
+        },
+      ],
+    },
+    provider: "authored-local-fixture",
+    model: "no-external-call",
+    templateVersion: "interview-report-v1",
+    generatedAt: new Date().toISOString(),
+    courses: [
+      {
+        id: courseId,
+        versionId: crypto.randomUUID(),
+        title: "Authored retrieval course fixture",
+        url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag/",
+        skill: "rag",
+        language: "English",
+        minutes: 60,
+      },
+    ],
+    plan: [
+      {
+        week: 1,
+        answerRef: "retrieval",
+        practice,
+        minutes: 20,
+        courseId,
+        studyMinutes: 15,
+        lesson: "advanced-rag-pipeline",
+      },
+    ],
+  };
+  const progress = {
+    "0": { evidenceUrl, reviews: 0, reviewedAt: null, nextDue: null },
+  };
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2,answers=$3,practice=$4 where id=$1",
+    [id, report, { retrieval: "I compare cited passages." }, progress],
+  );
+  const read = await stack.request(`interviews/${id}`, owner);
+  expect(read.status).toBe(200);
+  const restored = sessionSchema.parse((await read.json()).data);
+  expect(restored.report?.feedback).toEqual(report.feedback);
+  expect(restored.report?.plan[0]).toEqual({
+    week: 1,
+    answerRef: "retrieval",
+    practice,
+    minutes: 20,
+    courseId,
+    studyMinutes: 10,
+  });
+  expect(restored.practice).toEqual(progress);
+  const history = await stack.request("interviews", owner);
+  expect(history.status).toBe(200);
+  expect((await history.json()).data.sessions).toContainEqual(restored);
+  expect((await stack.request(`interviews/${id}`, other)).status).toBe(404);
+});
+
+it("carries lesson practice into a private portfolio draft and repeats its original question", async () => {
+  const courseId = crypto.randomUUID();
+  const gradedCourseId = crypto.randomUUID();
+  const evidenceUrl = "https://portfolio.test.invalid/evaluation-work";
+  const started = await stack.request(
+    "interviews",
+    owner,
+    "POST",
+    { locale: "en", level: "mid", weeklyHours: 1 },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(started.status).toBe(201);
+  const saved = sessionSchema.parse((await started.json()).data);
+  const sessionId = saved.id;
+  const report = {
+    feedback: {
+      reviews: [
+        {
+          answerRef: "evaluation",
+          quote: "I use held-out examples.",
+          strength: null,
+          improvement: "Describe error cases.",
+          practice: "Run a held-out evaluation.",
+        },
+        {
+          answerRef: "evaluation-followup",
+          quote: "I compare human labels.",
+          strength: null,
+          improvement: "Explain one disagreement.",
+          practice: "Record a disagreement as a regression case.",
+        },
+      ],
+    },
+    provider: "authored-local-fixture",
+    model: "no-external-call",
+    templateVersion: "interview-report-v1",
+    generatedAt: new Date().toISOString(),
+    courses: [
+      {
+        id: courseId,
+        versionId: crypto.randomUUID(),
+        title: "Authored evaluation course fixture",
+        url: "https://www.deeplearning.ai/courses/evaluating-ai-agents/",
+        skill: "evaluation",
+        language: "English",
+        minutes: 60,
+      },
+      {
+        id: gradedCourseId,
+        versionId: crypto.randomUUID(),
+        title: "Authored model grader fixture",
+        url: "https://www.deeplearning.ai/courses/automated-testing-llmops/",
+        skill: "evaluation",
+        language: "English",
+        minutes: 60,
+      },
+    ],
+    plan: [
+      {
+        week: 1,
+        answerRef: "project",
+        practice: "Summarize the project goals.",
+        minutes: 15,
+        courseId: null,
+      },
+      {
+        week: 1,
+        answerRef: "evaluation",
+        practice: "Run a held-out evaluation.",
+        minutes: 30,
+        studyMinutes: 7,
+        lesson: "agent-evaluation",
+        courseId,
+      },
+      {
+        week: 1,
+        answerRef: "evaluation-followup",
+        practice: "Record a disagreement as a regression case.",
+        minutes: 30,
+        studyMinutes: 7,
+        lesson: "model-graded-evals",
+        courseId: gradedCourseId,
+      },
+    ],
+  };
+  // Isolated authored report; no external provider call or completion claim.
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+    [
+      sessionId,
+      report,
+      { evaluation: "I use held-out examples.", "evaluation-followup": "I compare human labels." },
+    ],
+  );
+  const path = `interviews/${sessionId}/practice/1/portfolio`;
+  expect((await stack.request(path, owner)).status).toBe(404);
+  const updated = await stack.request(`interviews/${sessionId}/practice`, owner, "PATCH", {
+    index: 1,
+    expectedRevision: saved.revision,
+    evidenceUrl,
+    reviewed: false,
+  });
+  expect(updated.status).toBe(200);
+  expect((await stack.request(path, other)).status).toBe(404);
+  expect((await stack.request(path)).status).toBe(401);
+  const draft = await stack.request(path, owner);
+  expect(draft.status).toBe(200);
+  expect((await draft.json()).data).toEqual({
+    ownerId: owner.id,
+    sessionId,
+    taskIndex: 1,
+    url: evidenceUrl,
+    skill: "evaluation",
+    courseTitle: report.courses[0].title,
+  });
+  const before = (await (await stack.request("evidence", owner)).json()).data as {
+    label: string;
+  }[];
+  expect(before.some((evidence) => evidence.label === "Interview practice work sample")).toBe(
+    false,
+  );
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addCookies(
+      owner.cookie
+        .split("; ")
+        .filter(Boolean)
+        .map((part) => {
+          const i = part.indexOf("=");
+          return { name: part.slice(0, i), value: part.slice(i + 1), url: stack.origin };
+        }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
+    const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
+    const openNext = nextPractice.getByRole("button", { name: "Open next practice", exact: true });
+    const intro = page.getByRole("article", { name: "Summarize the project goals." });
+    const lesson = page.getByRole("article", { name: "Run a held-out evaluation." });
+    await webExpect(nextPractice).toContainText("Summarize the project goals.");
+    await webExpect(nextPractice).toContainText("15 minutes");
+    await openNext.click();
+    await webExpect(intro).toBeFocused();
+    await intro.getByRole("button", { name: "Mark practice reviewed" }).click();
+    await webExpect(nextPractice).toContainText("Run a held-out evaluation.");
+    await openNext.click();
+    await webExpect(lesson).toBeFocused();
+    const originalEvaluationFollowup = sessionQuestions(saved).find(
+      (question) => question.id === "evaluation",
+    )!.followup;
+    const followupReview = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: originalEvaluationFollowup, exact: true }),
+    });
+    await followupReview.getByRole("button", { name: "Open the practice for this answer" }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Record a disagreement as a regression case." }),
+    ).toBeFocused();
+    await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
+    await webExpect(
+      lesson.getByText("Adding structure to your evaluations", { exact: false }),
+    ).toBeVisible();
+    await webExpect(
+      lesson.getByRole("link", { name: /^Open official course outline/ }),
+    ).toHaveAttribute("href", report.courses[0].url);
+    const discussionUrl =
+      "https://community.deeplearning.ai/c/short-course-q-a/evaluating-ai-agents/504";
+    const discussionLink = lesson.getByRole("link", { name: /^DeepLearning.AI course Q&A/ });
+    await webExpect(discussionLink).toHaveAttribute("href", discussionUrl);
+    await webExpect(discussionLink).toHaveAttribute("rel", "noopener noreferrer");
+    await context.route(discussionUrl, (route) =>
+      route.fulfill({ body: "Official forum fixture" }),
+    );
+    const openedForum = page.waitForEvent("popup");
+    const outbound = context.waitForEvent("request", (request) => request.url() === discussionUrl);
+    await discussionLink.click();
+    const forum = await openedForum;
+    await webExpect(forum).toHaveURL(discussionUrl);
+    expect((await (await outbound).allHeaders()).referer).toBeUndefined();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
+    await forum.close();
+    const exerciseLink = lesson.getByRole("link", { name: /^Practice with this course/ });
+    const coursePath = `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`;
+    const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
+    await webExpect(exerciseLink).toHaveAttribute(
+      "href",
+      `${coursePath}&lesson=agent-evaluation${returnFragment}`,
+    );
+    const courseApi = new RegExp(`/api/v1/courses/${courseId}/?$`);
+    const { id, versionId, title, url, language } = report.courses[0];
+    const publicCourse = courseSchema.parse({
+      id,
+      versionId,
+      title,
+      url,
+      language,
+      providerId: "deeplearning-ai",
+      providerName: "DeepLearning.AI",
+      summary: "Authored review of agent evaluation.",
+      skills: ["evaluation"],
+      prerequisiteSkills: [],
+      prerequisiteCourseIds: [],
+      difficulty: "Beginner",
+      format: "Short course",
+      officialMinutes: 60,
+      editorialMinutes: null,
+      durationNote: "Authored test fixture",
+      practice: {
+        prompt: "Write a general course exercise.",
+        completionCriteria: "Describe a baseline.",
+        minutes: 20,
+      },
+      version: 1,
+      revision: 1,
+      availability: "available",
+      lastReviewedAt: null,
+      dictionaryVersion: 1,
+      source: {
+        id: crypto.randomUUID(),
+        name: "Official course link",
+        publisher: "DeepLearning.AI",
+        rightsSummary: "Public link and original editorial material",
+        isDemo: false,
+      },
+    });
+    await context.route(courseApi, (route) => route.fulfill({ json: { data: publicCourse } }));
+    const popup = page.waitForEvent("popup");
+    const exerciseResponse = context.waitForEvent("response", {
+      predicate: (response) => courseApi.test(response.url()),
+      timeout: 5000,
+    });
+    const warmupRequest = context.waitForEvent("request", {
+      predicate: (request) =>
+        request.isNavigationRequest() && new URL(request.url()).pathname === "/warmup/",
+      timeout: 5000,
+    });
+    await exerciseLink.click();
+    const warmup = await popup;
+    expect((await warmupRequest).url()).toBe(
+      `${stack.origin}${coursePath}&lesson=agent-evaluation`,
+    );
+    expect((await exerciseResponse).status()).toBe(200);
+    await webExpect(warmup.getByRole("region", { name: "Reviewed course exercise" })).toContainText(
+      "Adding structure to your evaluations",
+    );
+    await webExpect(
+      warmup.getByText("Write a general course exercise.", { exact: true }),
+    ).toHaveCount(0);
+    await warmup.getByLabel("Outcome and supporting evidence").fill("Three of five cases passed.");
+    const reuse = warmup.waitForEvent("download");
+    await warmup.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+    const exported = JSON.parse(await readFile(await (await reuse).path(), "utf8"));
+    expect(exported.question).toContain("Evaluate two versions of one agent step");
+    expect(exported.role).toBeNull();
+    expect(JSON.stringify(exported)).not.toContain(sessionId);
+    const back = warmup.getByRole("link", { name: "Back to interview practice task" });
+    await webExpect(back).toHaveAttribute(
+      "href",
+      `/interviews/?session=${sessionId}#interview-practice-1`,
+    );
+    warmup.once("dialog", (dialog) => void dialog.dismiss());
+    await back.click();
+    await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toHaveValue(
+      "Three of five cases passed.",
+    );
+    warmup.on("dialog", (dialog) => void dialog.accept());
+    await back.click();
+    await webExpect(warmup).toHaveURL(
+      `${stack.origin}/interviews/?session=${sessionId}#interview-practice-1`,
+    );
+    await webExpect(
+      warmup.getByRole("article", { name: "Run a held-out evaluation." }),
+    ).toBeFocused();
+    for (const invalid of [
+      "lesson=model-graded-evals",
+      "lesson=agent-evaluation&lesson=agent-evaluation",
+      "lesson=agent-evaluation&workSample=1",
+    ]) {
+      await warmup.goto(`${stack.origin}${coursePath}&${invalid}`);
+      await webExpect(
+        warmup.getByText("This course exercise is unavailable.", { exact: false }),
+      ).toBeVisible();
+    }
+    await context.unroute(courseApi);
+    await warmup.goto(`${stack.origin}${coursePath}&lesson=agent-evaluation`);
+    await webExpect(
+      warmup.getByText("This course exercise is unavailable.", { exact: false }),
+    ).toBeVisible();
+    await webExpect(warmup.getByLabel("Outcome and supporting evidence")).toBeEnabled();
+    await webExpect(back).toHaveCount(0);
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
+    await warmup.close();
+    const sampleLink = lesson.getByRole("link", { name: /^Build an interview work sample/ });
+    await webExpect(sampleLink).toHaveAttribute(
+      "href",
+      `${coursePath}&workSample=1${returnFragment}`,
+    );
+    await webExpect(sampleLink).toHaveAttribute("rel", "noopener noreferrer");
+    const samplePopup = page.waitForEvent("popup");
+    await sampleLink.click();
+    const sample = await samplePopup;
+    await webExpect(
+      sample.getByText("This course exercise is unavailable.", { exact: false }),
+    ).toBeVisible();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
+    await sample.close();
+    await page
+      .getByRole("article", { name: "Summarize the project goals." })
+      .getByRole("button", { name: "Repeat the original core question" })
+      .click();
+    await webExpect(page).toHaveURL(/focus=project/);
+    const practiceOnlyRetakeId = new URL(page.url()).searchParams.get("session");
+    expect(practiceOnlyRetakeId).not.toBe(sessionId);
+    const practiceOnlyRetake = sessionSchema.parse(
+      (await (await stack.request(`interviews/${practiceOnlyRetakeId}`, owner)).json()).data,
+    );
+    expect(practiceOnlyRetake.retake_mode).toBe("same");
+    expect(sessionQuestions(practiceOnlyRetake)).toEqual(sessionQuestions(saved));
+    await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
+    await page.getByRole("link", { name: "Draft a portfolio reference" }).click();
+    await webExpect(page).toHaveURL(/\/skills\/\?practiceSession=/);
+    await webExpect(page.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
+    await webExpect(page.getByLabel("Portfolio URL")).toHaveValue(evidenceUrl);
+    await webExpect(page.getByLabel("Context", { exact: true })).toHaveValue(
+      "Practice resource: Authored evaluation course fixture",
+    );
+    await page.getByLabel("Evidence label").fill("Evaluation work sample");
+    await page.getByRole("button", { name: "Add evidence", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "Evaluation work sample", exact: true }),
+    ).toBeVisible();
+    const otherEvidence = (await (await stack.request("evidence", other)).json()).data as {
+      label: string;
+    }[];
+    expect(otherEvidence.some((item) => item.label === "Evaluation work sample")).toBe(false);
+
+    await page.getByRole("link", { name: "Back to interview practice task" }).click();
+    await webExpect(page).toHaveURL(/#interview-practice-1$/);
+    const task = page.getByRole("article", { name: "Run a held-out evaluation." });
+    await webExpect(task).toBeFocused();
+    await task.getByRole("button", { name: "Repeat the original core question" }).click();
+    await webExpect(page).toHaveURL(/focus=evaluation/);
+    expect(new URL(page.url()).hash).toBe("");
+    const retakeId = new URL(page.url()).searchParams.get("session");
+    expect(retakeId).not.toBe(sessionId);
+    const retake = sessionSchema.parse(
+      (await (await stack.request(`interviews/${retakeId}`, owner)).json()).data,
+    );
+    expect(retake.retake_mode).toBe("same");
+    expect(sessionQuestions(retake)).toEqual(sessionQuestions(saved));
+    expect(retake.answers).toEqual({});
+    const prompt = sessionQuestions(retake).find(
+      (question) => question.id === "evaluation",
+    )!.prompt;
+    await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
+    await page.reload();
+    await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
+    const retakeAnswer =
+      "I compare 4 of 5 passing cases against the previous 3 of 5. One severe routing failure blocks release.";
+    const retakeReport = {
+      ...report,
+      courses: [],
+      plan: [],
+      feedback: {
+        reviews: [
+          {
+            ...report.feedback.reviews[0],
+            quote: "4 of 5 passing cases",
+            strength: "You gave a measured baseline.",
+          },
+          {
+            ...report.feedback.reviews[1],
+            quote: "one disputed human label",
+            strength: "You identified a case to retest.",
+          },
+        ],
+      },
+    };
+    await stack.sql.query(
+      "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+      [
+        retakeId,
+        retakeReport,
+        {
+          evaluation: retakeAnswer,
+          "evaluation-followup": "I recorded one disputed human label and reran that case.",
+        },
+      ],
+    );
+    expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
+    await page.reload();
+    const reflection = page.getByRole("region", { name: "Retake reflection" });
+    await webExpect(
+      reflection.getByRole("heading", { name: "First answer" }).first(),
+    ).toBeVisible();
+    await webExpect(
+      reflection.getByRole("heading", { name: "Retake answer" }).first(),
+    ).toBeVisible();
+    await webExpect(
+      reflection.locator("blockquote").filter({ hasText: "I use held-out examples." }),
+    ).toBeVisible();
+    await webExpect(reflection.getByText("4 of 5 passing cases", { exact: true })).toBeVisible();
+    await webExpect(
+      reflection.getByText(
+        "Compare pass rates on the same cases and explain which failure blocks release.",
+      ),
+    ).toBeVisible();
+    const followupPrompt = sessionQuestions(retake).find(
+      (question) => question.id === "evaluation",
+    )!.followup;
+    await reflection.getByText(followupPrompt, { exact: true }).click();
+    const followup = reflection.locator("details.interview-retake-question").filter({
+      has: page.locator("summary").filter({ hasText: followupPrompt }),
+    });
+    await webExpect(
+      followup.getByText("Automating Model-Graded Evals", { exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      followup.getByText(
+        "Compare model grades with the same human labels and identify a disagreement to retest.",
+      ),
+    ).toBeVisible();
+    await webExpect(
+      followup.getByRole("link", { name: "Add a work sample to the original practice task" }),
+    ).toHaveAttribute("href", new RegExp(`session=${sessionId}#interview-practice-2$`));
+    await reflection.getByText(followupPrompt, { exact: true }).click();
+    await webExpect(reflection.getByText(retakeAnswer)).toBeHidden();
+    await reflection
+      .locator("details.interview-retake-question")
+      .first()
+      .getByText("Read full answer", { exact: true })
+      .last()
+      .click();
+    await webExpect(reflection.getByText(retakeAnswer)).toBeVisible();
+    expect(await reflection.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true,
+    );
+    const draftFromRetake = reflection.getByRole("link", {
+      name: "Draft a portfolio reference from this practice",
+    });
+    await webExpect(draftFromRetake).toBeVisible();
+    await draftFromRetake.click({ timeout: 5000 });
+    await webExpect(page).toHaveURL(/\/skills\/\?.*practiceRetake=/);
+    await webExpect(page.getByLabel("Portfolio URL")).toHaveValue(evidenceUrl);
+    await webExpect(page.getByLabel("Context", { exact: true })).toHaveValue(
+      "Practice resource: Authored evaluation course fixture",
+    );
+    await webExpect(page.getByText(retakeAnswer)).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to retake reflection" }).click({ timeout: 5000 });
+    await webExpect(page).toHaveURL(/#interview-retake-reflection$/);
+    await webExpect(reflection).toBeFocused();
+
+    const latestOriginal = sessionSchema.parse(
+      (await (await stack.request(`interviews/${sessionId}`, owner)).json()).data,
+    );
+    const cleared = await stack.request(`interviews/${sessionId}/practice`, owner, "PATCH", {
+      index: 1,
+      expectedRevision: latestOriginal.revision,
+      evidenceUrl: "",
+      reviewed: false,
+    });
+    expect(cleared.status).toBe(200);
+    await page.reload();
+    await reflection
+      .getByRole("link", { name: "Add a work sample to the original practice task" })
+      .first()
+      .click({ timeout: 5000 });
+    await webExpect(page).toHaveURL(new RegExp(`session=${sessionId}#interview-practice-1$`));
+    await webExpect(task).toBeFocused();
+    await webExpect(task.getByLabel("Private evidence link (optional)")).toHaveValue("");
+  } finally {
+    await browser.close();
+  }
 });

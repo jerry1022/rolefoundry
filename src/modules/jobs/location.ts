@@ -25,3 +25,17 @@ export function locationMatches(location: string, preference: string) {
     normalize(location),
   );
 }
+
+const reviewRegions = [
+  { city: "Taipei", country: "Taiwan" },
+  { city: "Tokyo", country: "Japan" },
+] as const;
+
+/** Editorial checks for country search coverage in the regions we review. */
+export function missingReviewCountries(location: string) {
+  return reviewRegions
+    .filter(
+      ({ city, country }) => locationMatches(location, city) && !locationMatches(location, country),
+    )
+    .map(({ country }) => country);
+}

@@ -1,0 +1,73 @@
+{
+  "reviewedAt": "2026-12-05T20:33:34.710Z",
+  "reviewMethod": "Checked canonical official pages for the title, level, displayed duration and named lesson. RoleFoundry authored the skill mappings, assessment criteria and original exercises.",
+  "source": {
+    "id": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+    "name": "DeepLearning.AI public course references",
+    "publisher": "DeepLearning.AI",
+    "authorizationBasis": "Independent factual references to public official catalog pages, checked 2026-12-03. Store names, URLs, displayed level/duration and original RoleFoundry editorial guidance. No contractual permission, partnership or license for course materials is asserted. No lessons or syllabus bodies are mirrored.",
+    "rightsSummary": "Official names identify linked resources. Learning notes, skill mappings and exercises are RoleFoundry editorial guidance. Course materials belong to their owners; no endorsement or affiliation is implied."
+  },
+  "courses": [
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/automated-testing-llmops",
+        "status": 200,
+        "observedAt": "2026-12-05T20:33:34.710Z",
+        "pageSha256": "d8f633ab22c2c2c5dfc59ec5dc16e3b716234cbb5cae436a07398d237cc27e77"
+      },
+      "course": {
+        "key": "dl-automated-testing-llmops",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Automated Testing for LLMOps",
+        "url": "https://www.deeplearning.ai/courses/automated-testing-llmops",
+        "summary": "Build rules-based and model-graded checks for LLM applications and run them when code changes.",
+        "skills": ["evaluation"],
+        "prerequisiteSkills": ["python"],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 72,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Create five synthetic answer fixtures and run the same grading rubric before and after one prompt change.",
+          "completionCriteria": "Save the comparison, including a case where the grader disagrees with a human review. Show how the test would flag the regression.",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/embedding-models-from-architecture-to-implementation",
+        "status": 200,
+        "observedAt": "2026-12-05T20:33:34.682Z",
+        "pageSha256": "529ce28c58e540b49fd70d3d9fad91d293b85f82bad2a6b6dcc261ef2310d3d3"
+      },
+      "course": {
+        "key": "dl-embedding-models",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Embedding Models: from Architecture to Implementation",
+        "url": "https://www.deeplearning.ai/courses/embedding-models-from-architecture-to-implementation",
+        "summary": "Compare token and sentence embeddings and see how embedding choices affect retrieval.",
+        "skills": ["rag"],
+        "prerequisiteSkills": ["python"],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 60,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review. Enrollment, pricing and access can change; check the provider. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Index a small synthetic document set, then compare keyword and embedding search for five queries with known expected results.",
+          "completionCriteria": "Keep the top three results and expected matches for each query. Explain one result that changed and why it matters.",
+          "minutes": 25
+        }
+      }
+    }
+  ]
+}

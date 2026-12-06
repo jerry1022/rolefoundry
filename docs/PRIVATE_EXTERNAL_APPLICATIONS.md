@@ -34,6 +34,9 @@ request receipts.
 
 ## Consumers
 
+The empty catalog and Radar results can open the private external-role form directly.
+Visitors who sign in can return to the open form. The link carries a form selection only.
+
 The command center skips external records when checking public catalog version changes.
 The agenda keeps their owner-created reminders and skips inferred catalog-source alerts.
 Outcome reporting uses the existing manually reported event history. Catalog-change email

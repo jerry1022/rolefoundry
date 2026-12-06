@@ -12,6 +12,35 @@ const safeCodes = new Set([
   "unsupported-glyph",
   "invalid-output",
 ]);
+function validProjectLinks(section) {
+  if (section.projectLinks === undefined) return true;
+  if (
+    !Array.isArray(section.projectLinks) ||
+    section.projectLinks.length > section.statements.length
+  )
+    return false;
+  const seen = new Set();
+  return section.projectLinks.every((link) => {
+    if (
+      !link ||
+      !Number.isInteger(link.statement) ||
+      link.statement < 0 ||
+      link.statement >= section.statements.length ||
+      seen.has(link.statement) ||
+      typeof link.url !== "string" ||
+      link.url.length > 2048 ||
+      !link.url.startsWith("https://") ||
+      /[\\\s]/u.test(link.url)
+    )
+      return false;
+    const lines = section.statements[link.statement].split(/\r\n|\r|\n/);
+    if (lines.length < 2 || lines.at(-1) !== link.url) return false;
+    const parsed = URL.parse(link.url);
+    if (parsed?.protocol !== "https:" || parsed.username || parsed.password) return false;
+    seen.add(link.statement);
+    return true;
+  });
+}
 let input = "";
 try {
   for await (const chunk of process.stdin) {
@@ -38,7 +67,8 @@ try {
           section.heading.length > 120 ||
           !Array.isArray(section.statements) ||
           section.statements.length > limits.facts ||
-          section.statements.some((text) => typeof text !== "string" || text.length > 4100),
+          section.statements.some((text) => typeof text !== "string" || text.length > 4100) ||
+          !validProjectLinks(section),
       )
     )
       throw Error("invalid");

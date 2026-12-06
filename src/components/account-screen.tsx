@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   DeletionRequestEntry,
@@ -13,7 +13,7 @@ import { IdentityAdministration } from "./identity/administration";
 import { createIdentityAdminClient } from "@/modules/identity/adapters/admin-client";
 import { createAccessRequestClient } from "@/modules/identity/adapters/access-requests-client";
 import { z } from "zod";
-import { roleReturnTarget } from "@/modules/jobs/role-signin";
+import { accountReturnTarget } from "@/lib/account-return";
 import { msg, useI18n } from "@/lib/i18n";
 import { CheckCircle2, LogOut, Mail, ShieldCheck } from "lucide-react";
 import {
@@ -73,11 +73,58 @@ type Policy = z.infer<typeof policySchema>;
 type Consent = z.infer<typeof consentSchema>;
 type Usage = z.infer<typeof usageSchema>;
 
-function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
+function AccountReturnNotice({ signedIn }: { signedIn: boolean }) {
   const search = useSearchParams();
-  const target = roleReturnTarget(search.toString());
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => setHash(location.hash);
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [search]);
+  const target = accountReturnTarget(search.toString(), hash);
   const { t } = useI18n();
   if (!target) return null;
+  if (target.kind === "work-sample") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Return to your portfolio draft")}
+          </Link>
+        ) : (
+          t("After signing in, you can continue to your portfolio draft.")
+        )}
+      </div>
+    );
+  }
+  if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return null;
+  if (target.kind === "comparison") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Return to your shortlist")}
+          </Link>
+        ) : (
+          t("Sign in to track the roles in your shortlist.")
+        )}
+      </div>
+    );
+  }
+  if (target.kind === "external") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Track a role from elsewhere")}
+          </Link>
+        ) : (
+          t("Sign in to continue adding an external role to your private tracker.")
+        )}
+      </div>
+    );
+  }
   const tracking = target.kind === "tracking";
   return (
     <div className="notice">
@@ -99,6 +146,7 @@ function RoleReturnNotice({ signedIn }: { signedIn: boolean }) {
 
 export function AccountScreen() {
   const { t } = useI18n();
+  const router = useRouter();
   const [actor, setActor] = useState<Actor | null>(null);
   const [deletionReceipt, setDeletionReceipt] = useState<DeletionReceipt | null>(null);
   const [policies, setPolicies] = useState<Policy[]>([]);
@@ -124,11 +172,13 @@ export function AccountScreen() {
       setActor(currentActor);
       setConsents(z.array(consentSchema).parse(currentConsents));
       setUsage(z.array(usageSchema).parse(currentUsage));
+      return currentActor;
     } catch (failure) {
       setActor(null);
       setConsents([]);
       setUsage([]);
       if (!(failure instanceof AccountRequestError && failure.status === 401)) throw failure;
+      return null;
     }
   }
   useEffect(() => {
@@ -220,9 +270,9 @@ export function AccountScreen() {
               {message}
             </div>
           )}
-          {!loading && !deletionReceipt && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+          {!loading && !deletionReceipt && (
             <Suspense fallback={null}>
-              <RoleReturnNotice signedIn={actor !== null} />
+              <AccountReturnNotice signedIn={actor !== null} />
             </Suspense>
           )}
           {loading ? (
@@ -280,7 +330,12 @@ export function AccountScreen() {
                     submit(event, async () => {
                       await request("verify", "POST", { email, code });
                       setCode("");
-                      await refresh();
+                      const verified = await refresh();
+                      const target = accountReturnTarget(location.search, location.hash);
+                      if (verified && target?.kind === "work-sample") {
+                        router.replace(target.href);
+                        return;
+                      }
                       setMessage(t("You are signed in."));
                     })
                   }
@@ -452,7 +507,9 @@ export function AccountScreen() {
                 <IdentityAdministration
                   client={identityAdminClient}
                   accessRequests={accessRequestClient}
-                  onChanged={refresh}
+                  onChanged={async () => {
+                    await refresh();
+                  }}
                   onUnavailable={() => void refresh().catch(() => setActor(null))}
                 />
               )}

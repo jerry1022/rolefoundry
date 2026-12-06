@@ -1,8 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
 import { msg, useI18n } from "@/lib/i18n";
-import { confirmedResumeSchema, resumeLimits } from "@/modules/resume/model";
-import type { ResumeDocument, ConfirmedResume, ResumeFact } from "@/modules/resume/model";
+import { confirmedResumeSchema, resumeFactSchema, resumeLimits } from "@/modules/resume/model";
+import type {
+  ResumeDocument,
+  ConfirmedResume,
+  ResumeFact,
+  ResumePortfolio,
+} from "@/modules/resume/model";
 import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model";
 const kindLabels: Record<ResumeFact["kind"], string> = {
   experience: msg("experience"),
@@ -40,6 +45,7 @@ export function ResumeFactEditor({
   dictionary,
   onConfirm,
   incoming,
+  loadPortfolio,
 }: {
   document: ResumeDocument;
   busy: boolean;
@@ -47,12 +53,18 @@ export function ResumeFactEditor({
   onConfirm: (content: ConfirmedResume, revision: number) => Promise<ResumeDocument>;
   /** A reviewed wording suggestion to place into the draft (nonce makes repeats apply). */
   incoming?: { factId: string; text: string; nonce: number } | null;
+  loadPortfolio?: (includeProjectLink: boolean) => Promise<ResumePortfolio>;
 }) {
   const { t, fmt, locale } = useI18n();
   const [draft, setDraft] = useState(() => initial(document)),
     [base, setBase] = useState(document.revision),
     [saving, setSaving] = useState(false),
     [dirty, setDirty] = useState(false);
+  const [loadingPortfolio, setLoadingPortfolio] = useState(false);
+  const [portfolioError, setPortfolioError] = useState("");
+  const [includeProjectLink, setIncludeProjectLink] = useState(false);
+  const [portfolioFact, setPortfolioFact] = useState<string | null>(null);
+  const projectAdded = draft.facts.some((fact) => fact.id === portfolioFact);
   const clean = {
       facts: draft.facts,
       sections: draft.sections.filter((section) => section.factIds.length),
@@ -84,26 +96,59 @@ export function ResumeFactEditor({
       facts: draft.facts.map((fact) => (fact.id === id ? { ...fact, ...patch } : fact)),
     });
   }
-  function add() {
+  function add(projectText?: string) {
     if (draft.facts.length >= resumeLimits.facts) return;
     const fact: ResumeFact = {
       id: crypto.randomUUID(),
-      text: "",
-      kind: "other",
+      text: projectText ?? "",
+      kind: projectText ? "project" : "other",
       state: "unspecified",
       skillIds: [],
       sourceBlockId: null,
     };
-    const sections = draft.sections.length
-      ? draft.sections
-      : [{ id: crypto.randomUUID(), heading: "Profile and experience", factIds: [] }];
-    change({
-      ...draft,
-      facts: [...draft.facts, fact],
-      sections: sections.map((section, index) =>
-        index === 0 ? { ...section, factIds: [...section.factIds, fact.id] } : section,
-      ),
+    const fallback = { id: crypto.randomUUID(), heading: "Profile and experience", factIds: [] };
+    setDraft((current) => {
+      if (current.facts.length >= resumeLimits.facts) return current;
+      const sections = current.sections.length ? current.sections : [fallback];
+      return {
+        ...current,
+        facts: [...current.facts, fact],
+        sections: sections.map((section, index) =>
+          index === 0 ? { ...section, factIds: [...section.factIds, fact.id] } : section,
+        ),
+      };
     });
+    setDirty(true);
+    return fact.id;
+  }
+  async function addPortfolio() {
+    if (!loadPortfolio || loadingPortfolio || projectAdded) return;
+    setPortfolioError("");
+    setLoadingPortfolio(true);
+    try {
+      const { label, context, url } = await loadPortfolio(includeProjectLink);
+      if (includeProjectLink && !url) {
+        setPortfolioError(msg("This portfolio reference has no available project URL."));
+        return;
+      }
+      const text = [label, context, includeProjectLink ? url : undefined]
+        .filter(Boolean)
+        .join("\n");
+      if (!resumeFactSchema.shape.text.safeParse(text).success) {
+        setPortfolioError(
+          msg(
+            "The notes and link exceed one statement. Add the project first, then put the link in a separate statement.",
+          ),
+        );
+        return;
+      }
+      const existing = draft.facts.find((fact) => fact.kind === "project" && fact.text === text);
+      setPortfolioFact(existing?.id ?? add(text) ?? null);
+    } catch {
+      setPortfolioError(msg("The portfolio reference is unavailable."));
+    } finally {
+      setLoadingPortfolio(false);
+    }
   }
   function remove(id: string) {
     change({
@@ -222,7 +267,43 @@ export function ResumeFactEditor({
           void submit();
         }}
       >
-        <fieldset disabled={busy || saving} className="resume-editor-fields">
+        <fieldset disabled={busy || saving || loadingPortfolio} className="resume-editor-fields">
+          {loadPortfolio && (
+            <div className="resume-edit-section">
+              <p>
+                {t(
+                  "Add the portfolio project title and your notes as an editable resume statement.",
+                )}
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={includeProjectLink}
+                  disabled={projectAdded}
+                  onChange={(event) => {
+                    setIncludeProjectLink(event.target.checked);
+                    setPortfolioError("");
+                  }}
+                />
+                {t("Include the project URL")}
+              </label>
+              {includeProjectLink && (
+                <p className="fine-print">
+                  {t("The URL can appear in exported resumes. Check that it is safe to share.")}
+                </p>
+              )}
+              <button
+                type="button"
+                className="button secondary"
+                disabled={projectAdded || draft.facts.length >= resumeLimits.facts}
+                onClick={() => void addPortfolio()}
+              >
+                {t("Add portfolio project to draft")}
+              </button>
+              {projectAdded && <p role="status">{t("The portfolio project is in your draft.")}</p>}
+              {portfolioError && <p role="alert">{t(portfolioError)}</p>}
+            </div>
+          )}
           {draft.sections.map((section) => (
             <section className="resume-edit-section" key={section.id}>
               <label>
@@ -393,7 +474,7 @@ export function ResumeFactEditor({
               type="button"
               className="button secondary"
               disabled={draft.facts.length >= resumeLimits.facts}
-              onClick={add}
+              onClick={() => add()}
             >
               {t("Add a statement")}
             </button>

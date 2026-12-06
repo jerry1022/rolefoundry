@@ -530,6 +530,54 @@ describe("module 02 through real session APIs and owner transactions", () => {
       await webExpect(
         page.getByRole("heading", { name: "No evidence recorded yet", exact: true }),
       ).toBeVisible();
+      await page.goto(`${origin}/skills/?draft=work-sample#capability-evidence`);
+      await webExpect(page.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
+      await webExpect(page.getByLabel("Portfolio URL")).toHaveValue("");
+      const contextField = page.getByLabel("Context", { exact: true });
+      await contextField.fill("Existing portfolio introduction");
+      const writes: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/")) {
+          writes.push(request.url());
+        }
+      });
+      await page.getByText("Review a saved warm-up draft", { exact: true }).click();
+      await page.getByLabel("Warm-up draft file").setInputFiles({
+        name: "rolefoundry-warmup.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            format: "rolefoundry-interview-warmup",
+            version: 1,
+            locale: "en",
+            question: "How did you validate the join?",
+            role: { title: "Target role only", company: "Target employer only" },
+            fields: {
+              context: "",
+              action: "Compared both join counts.",
+              evidence: "Checked the unknown boroughs.",
+              next: "",
+            },
+            checked: [0],
+          }),
+        ),
+      });
+      await page.getByRole("button", { name: "Use this warm-up draft", exact: true }).click();
+      await webExpect(contextField).toHaveValue(
+        "Existing portfolio introduction\n\nYour own actions and reasoning\nCompared both join counts.\n\nOutcome and supporting evidence\nChecked the unknown boroughs.",
+      );
+      await webExpect(page.getByLabel("Evidence label")).toHaveValue("");
+      await webExpect(page.getByLabel("Portfolio URL")).toHaveValue("");
+      expect(writes).toEqual([]);
+      await page.getByLabel("Evidence label").fill("My SQL work sample");
+      await page.getByLabel("Portfolio URL").fill("https://example.com/my-sql-project");
+      await page.getByRole("checkbox", { name: "SQL", exact: true }).check();
+      await page.getByRole("button", { name: "Add evidence", exact: true }).click();
+      await webExpect(page.getByRole("heading", { name: "My SQL work sample" })).toBeVisible();
+      await webExpect(page.getByRole("link", { name: "Use in a resume draft" })).toHaveAttribute(
+        "href",
+        /^\/resume\/\?portfolio=/,
+      );
       expect(errors).toEqual([]);
     } finally {
       await browser.close();

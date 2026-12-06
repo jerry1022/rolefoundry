@@ -391,8 +391,12 @@ test("mobile navigation is keyboard operable and hidden from Tab while closed", 
   const toggle = page.getByRole("button", { name: "Close navigation" }).last();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#workspace-navigation")).not.toHaveAttribute("inert", "");
-  // Focus moves into the panel, and Escape returns it to the menu button.
-  await expect(page.locator("#workspace-navigation a").first()).toBeFocused();
+  const current = page.locator("#workspace-navigation").getByRole("link", {
+    name: "Discover roles",
+    exact: true,
+  });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(current).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Open navigation" })).toBeFocused();
   await expect(page.locator("#workspace-navigation")).toHaveAttribute("inert", "");

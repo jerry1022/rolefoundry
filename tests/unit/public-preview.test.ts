@@ -39,3 +39,41 @@ it("keeps landing payloads small and uses only reviewed current-version translat
   job.translations!["zh-TW"]!.responsibilities = [];
   expect(publicRolePreview(job).zhTw).toBeNull();
 });
+
+it("bases the verification badge on the displayed source and hides the employer target", () => {
+  const now = Date.parse("2026-12-05T12:00:00Z");
+  const checkedAt = "2026-12-05T10:00:00Z";
+  const missing = {
+    publisher: "Syndicated",
+    url: "https://example.com/syndicated",
+    freshness: "current",
+    isDemo: false,
+    lastValidatedAt: checkedAt,
+    employerCheck: {
+      status: "not-listed",
+      checkedAt,
+      posting: "https://example.com/private-target",
+    },
+  };
+  const verified = {
+    ...missing,
+    publisher: "Verified alternative",
+    employerCheck: { status: "listed", checkedAt },
+  };
+  const job = {
+    id: crypto.randomUUID(),
+    title: "Preview role",
+    summary: "Fixture",
+    sources: [missing, verified],
+  } as unknown as PublishedJob;
+  const preview = publicRolePreview(job, now);
+  expect(preview.source).toMatchObject({
+    publisher: "Verified alternative",
+    recentlyVerified: true,
+    lastValidatedAt: checkedAt,
+  });
+  const fallback = publicRolePreview({ ...job, sources: [job.sources[0]] }, now);
+  expect(fallback.source.recentlyVerified).toBe(false);
+  expect(fallback.source.employerCheck).toEqual({ status: "not-listed", checkedAt });
+  expect(JSON.stringify(fallback)).not.toContain("private-target");
+});

@@ -2,7 +2,7 @@
 import { Mic, Square, Download, Trash2 } from "lucide-react";
 import { useImperativeHandle, type Ref } from "react";
 import { useI18n } from "@/lib/i18n";
-import { useVoiceRehearsal } from "./use-voice-rehearsal";
+import { useVoiceRehearsal, type VoiceClip } from "./use-voice-rehearsal";
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)
     .toString()
@@ -16,7 +16,7 @@ export function VoiceRehearsal({
   onDirtyChange,
 }: {
   ref?: Ref<VoiceRehearsalHandle>;
-  questionId: number;
+  questionId: VoiceClip["questionId"];
   question: string;
   onDirtyChange: (dirty: boolean) => void;
 }) {
