@@ -122,6 +122,11 @@
 .landing-source-info > p {
   margin-block: 0;
 }
+.career-landing .landing-source {
+  display: block;
+  max-inline-size: 100%;
+  white-space: normal;
+}
 .landing-next {
   display: flex;
   align-items: center;
@@ -165,4 +170,7 @@
 /* Location/workplace chips remain readable on the softly tinted landing cards. */
 .career-landing .landing-role .skill-tag {
   color: var(--ink);
+  display: inline-block;
+  max-inline-size: 100%;
+  white-space: normal;
 }

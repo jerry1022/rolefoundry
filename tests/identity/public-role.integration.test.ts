@@ -12,10 +12,15 @@ let stack: LocalFixtures,
   expired: string;
 const prefix = `rf-public-${crypto.randomUUID()}`,
   ids: string[] = [];
-async function create(isDemo = false, publish = true, extraRequirement?: string) {
+async function create(
+  isDemo = false,
+  publish = true,
+  extraRequirement?: string,
+  details: { publisher?: string; title?: string; location?: string } = {},
+) {
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-${crypto.randomUUID()}`,
-    publisher: "Authored publisher",
+    publisher: details.publisher ?? "Authored publisher",
     authorizationBasis:
       "Authored isolated fixture exercising public-source behavior, not a real opening.",
     rightsSummary: "Authored local fixture only",
@@ -29,10 +34,10 @@ async function create(isDemo = false, publish = true, extraRequirement?: string)
     job: {
       canonicalKey: `${prefix}-${crypto.randomUUID()}`,
       company: prefix,
-      title: "Authored AI engineer <review>",
+      title: details.title ?? "Authored AI engineer <review>",
       track: "Engineering & data",
       specialization: "ai-llm-applications",
-      location: "Singapore",
+      location: details.location ?? "Singapore",
       workplace: "Remote",
       level: "Mid",
       salary: null,
@@ -1118,6 +1123,49 @@ it("copies only selected requirements into mock interview setup and starts only 
     expect(jobReads).toEqual([]);
   } finally {
     await context.close();
+    await browser.close();
+  }
+});
+
+it("keeps long published role metadata inside mobile landing and catalog cards", async () => {
+  const details = {
+    publisher: "SourcePublisherIdentifier".repeat(6),
+    title: "RoleTitle".repeat(13),
+    location: "LocationIdentifier".repeat(7),
+  };
+  const id = await create(false, true, undefined, details);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    for (const path of ["/", "/zh-tw/", "/ja/"]) {
+      await page.goto(stack.origin + path);
+      const card = page.locator("article.landing-role:visible").filter({
+        has: page.locator(`a[href="/roles/${id}/"]`),
+      });
+      await webExpect(card).toBeVisible();
+      await webExpect(card.getByRole("link", { name: details.title, exact: true })).toBeVisible();
+      await webExpect(card.locator(".landing-source")).toContainText(details.publisher);
+      await webExpect(card.locator(".tags")).toContainText(details.location);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+      );
+      expect(await card.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        await card.evaluate((element) => element.clientWidth),
+      );
+    }
+    await page.goto(`${stack.origin}/jobs/?${new URLSearchParams({ q: details.title })}`);
+    const catalogCard = page.locator("article.catalog-job-card").filter({ hasText: details.title });
+    await webExpect(
+      catalogCard.getByRole("button", { name: details.title, exact: true }),
+    ).toBeVisible();
+    await webExpect(catalogCard.locator(".tags")).toContainText(details.location);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    expect(await catalogCard.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+      await catalogCard.evaluate((element) => element.clientWidth),
+    );
+  } finally {
     await browser.close();
   }
 });
