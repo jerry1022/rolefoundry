@@ -77,6 +77,7 @@ export const outcomes = {
   "Preview in job radar": "求人レーダーでプレビュー",
   "Filters from your job search": "求人検索の絞り込み条件",
   "Remove skill filter": "スキルの絞り込みを解除",
+  "Practice {skill} for this role": "この求人向けに{skill}を練習する",
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "レーダーの設定と組み合わせて条件を確認できます。今後も使う場合は、レーダーの設定を保存してください。",
   "Use these filters": "これらの条件を使う",

@@ -130,6 +130,67 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("opens the exact published requirement for a Radar skill in a fresh practice tab", async () => {
+    const title = `Radar practice ${crypto.randomUUID()}`;
+    const requirements = [
+      { text: "Optimize a SQL query", priority: "mandatory", skills: ["sql"] },
+      { text: "Optional RAG experiments", priority: "preferred", skills: ["rag"] },
+      { text: "Validate retrieval and citation accuracy", priority: "mandatory", skills: ["rag"] },
+      { text: "Build an evaluation dashboard", priority: "preferred", skills: ["evaluation"] },
+    ] satisfies JobDraft["requirements"];
+    const fixture = await published(
+      { title, requirements },
+      await source(publicationFields, false),
+    );
+    const role = (await (await find(fixture.id)).json()).data as PublishedJob;
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      for (const [key, skill, index, label] of [
+        ["requiredSkill", "rag", 2, "RAG & retrieval"],
+        ["preferredSkill", "evaluation", 3, "AI evaluation"],
+      ] as const) {
+        const page = await context.newPage();
+        const search = new URLSearchParams({ q: title, [key]: skill });
+        await page.goto(`${stack.origin}/jobs/?${search}`);
+        await page.getByRole("link", { name: "Preview in job radar", exact: true }).click();
+        await page.getByRole("button", { name: "Use these filters", exact: true }).click();
+        const shortlist = page.getByRole("region", { name: "Radar shortlist" });
+        await webExpect(shortlist.locator(".catalog-job-card")).toHaveCount(1);
+        const practice = shortlist.getByRole("link", {
+          name: `Practice ${label} for this role · Opens in a new tab`,
+        });
+        const href = `/warmup/?job=${role.id}&version=${role.versionId}&requirement=${index}`;
+        await webExpect(practice).toHaveAttribute("href", href);
+        await webExpect(practice).toHaveAttribute("rel", "noopener noreferrer");
+        const radarUrl = page.url();
+        const opened = page.waitForEvent("popup");
+        await practice.click();
+        const warmup = await opened;
+        await webExpect(warmup).toHaveURL(stack.origin + href);
+        await warmup
+          .getByRole("button", { name: "Use this role for practice", exact: true })
+          .click();
+        await webExpect(warmup.getByLabel("Focus on one published requirement")).toHaveValue(
+          String(index),
+        );
+        await webExpect(warmup.locator("p.warmup-role-requirement")).toHaveText(
+          requirements[index].text,
+        );
+        await webExpect(
+          warmup
+            .getByRole("region", { name: "Learn for this requirement" })
+            .locator(`a[href="/courses/?skill=${skill}"]`),
+        ).toBeVisible();
+        await webExpect(page).toHaveURL(radarUrl);
+        await warmup.close();
+        await page.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("filters by canonical skills on mandatory published requirements before paging", async () => {
     const title = `Required skill focus ${crypto.randomUUID()}`;
     const fixture = { title, company: "Required skill fixture" };

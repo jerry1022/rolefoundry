@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { locationMatches } from "../jobs/location";
 import { hasRecentSourceValidation } from "../jobs/source-checks";
+import { publishedSkillRequirementIndex } from "../jobs/requirement-focus";
 export { locationMatches } from "../jobs/location";
 import { jobLevels, workplaces, type PublishedJob } from "../jobs/model";
 import type { CatalogClient } from "../jobs/ports";
@@ -140,18 +141,14 @@ export function radarChecks(
     add(
       "required-skill",
       skillAlreadyFiltered ||
-        job.requirements.some(
-          (r) => r.priority === "mandatory" && r.skills.includes(requiredSkill),
-        ),
+        publishedSkillRequirementIndex(job, requiredSkill, "mandatory") !== null,
     );
-  if (preferredSkill) {
-    const mentions = job.requirements.filter((r) => r.skills.includes(preferredSkill));
+  if (preferredSkill)
     add(
       "preferred-skill",
       skillAlreadyFiltered ||
-        (mentions.length > 0 && mentions.every((r) => r.priority === "preferred")),
+        publishedSkillRequirementIndex(job, preferredSkill, "preferred") !== null,
     );
-  }
   if (p.workplaces.length)
     add("workplace", job.workplace ? p.workplaces.includes(job.workplace) : null);
   if (p.levels.length) add("level", job.level ? p.levels.includes(job.level) : null);

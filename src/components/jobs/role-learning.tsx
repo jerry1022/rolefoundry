@@ -4,6 +4,7 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { requirementPracticeHref } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { matchingCourseLesson } from "@/modules/learning/course-lessons";
@@ -111,8 +112,7 @@ export function RoleLearning({
       course ? [{ key, requirementIndex, course }] : [],
     ) ?? [];
   const namedCourseIds = new Set(namedCourses.map(({ course }) => course.id));
-  const practiceHrefFor = (index: number) =>
-    `/warmup/?${new URLSearchParams({ job: job.id, version: job.versionId, requirement: String(index) })}`;
+  const practiceHrefFor = (index: number) => requirementPracticeHref(job, index);
   const skillLabelFor = (skill: string, index: number) => {
     const { skillLabels, skillLabelsZhTw } = job.requirements[index];
     return skillLabel(skill, labelsForLocale(locale, { en: skillLabels, zhTw: skillLabelsZhTw }));
