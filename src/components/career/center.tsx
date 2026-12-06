@@ -315,6 +315,7 @@ export function CareerCenter() {
       .map((application) => [application.id, application]),
   );
   const activePlan = plans.find((p) => p.status === "succeeded");
+  const now = Date.now();
   const candidates: CareerAction[] = [
     ...(activityOwner && !busy
       ? startingSuggestions(starting).map((item) => ({
@@ -324,14 +325,14 @@ export function CareerCenter() {
         }))
       : []),
     ...agenda
-      .filter((a) => a.due && Date.parse(a.due) <= Date.now() + 86400000)
+      .filter((a) => a.kind === "followup" && a.due && Date.parse(a.due) <= now + 86400000)
       .map((a) => {
         const application = applicationsById.get(a.applicationId);
         const studyHref =
           process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
           application &&
           hasTrackedRoleStudy(application)
-            ? `/applications/?application=${application.id}#${applicationStudyId}`
+            ? `${a.href}#${applicationStudyId}`
             : undefined;
         return {
           key: a.id,

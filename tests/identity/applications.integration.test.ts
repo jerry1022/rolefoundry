@@ -1922,26 +1922,32 @@ async function authoredStudySource() {
   return studySource as string;
 }
 
-it("opens the exact owned study plan from a due workspace follow-up", async () => {
+it("preselects the exact owned deadline in the study plan from a workspace follow-up", async () => {
   const member = await stack.member();
   const role = await createJob("daily-study", await authoredStudySource(), [
     { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
   ]);
-  const application = await track(role, member);
   const title = "Review technical examples for tomorrow";
-  const response = await stack.request(
-    `applications/${application.id}/follow-ups`,
-    member,
-    "POST",
-    {
-      expectedRevision: application.revision,
-      title,
-      dueAt: new Date(Date.now() + 3_600_000).toISOString(),
-    },
-    { "Idempotency-Key": id() },
-  );
-  expect(response.status).toBe(201);
-  const app = applicationSchema.parse((await response.json()).data);
+  let app = await track(role, member);
+  for (const [taskTitle, hours] of [
+    ["Prepare examples for next week", 120],
+    [title, 1],
+  ] as const) {
+    const response = await stack.request(
+      `applications/${app.id}/follow-ups`,
+      member,
+      "POST",
+      {
+        expectedRevision: app.revision,
+        title: taskTitle,
+        dueAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+      },
+      { "Idempotency-Key": id() },
+    );
+    expect(response.status).toBe(201);
+    app = applicationSchema.parse((await response.json()).data);
+  }
+  const task = app.followUps.find((item) => item.title === title)!;
   const browser = await chromium.launch();
   try {
     const context = await browserContext(browser, member);
@@ -1950,19 +1956,26 @@ it("opens the exact owned study plan from a due workspace follow-up", async () =
     await page.goto(workspace);
     const daily = page.locator("#daily-actions");
     const reminder = daily.getByRole("link", { name: title, exact: true });
-    await webExpect(reminder).toHaveAttribute(
-      "href",
-      `/applications/?application=${app.id}&followup=${app.followUps[0].id}`,
-    );
+    const reminderPath = `/applications/?application=${app.id}&followup=${task.id}`;
+    await webExpect(reminder).toHaveAttribute("href", reminderPath);
     const study = daily.getByRole("link", { name: "DeepLearning.AI practice for this role" });
-    const target = `/applications/?application=${app.id}#application-study`;
+    const target = `${reminderPath}#application-study`;
     await webExpect(study).toHaveAttribute("href", target);
     await study.click();
     await webExpect(page).toHaveURL(`${stack.origin}${target}`);
     const section = page.locator("#application-study");
     await webExpect(section).toBeFocused();
-    await webExpect(section.locator("details.comparison-week summary")).toBeVisible();
+    const deadline = section.getByLabel("Plan around a scheduled follow-up");
+    const budget = section.getByLabel("Time you have this week");
+    const suggested = section.getByRole("button", { name: "Use the suggested 30-minute plan" });
+    await webExpect(deadline).toBeVisible();
+    await webExpect(deadline).toHaveValue(task.id);
+    await webExpect(budget).toHaveValue("60");
+    await webExpect(suggested).toBeEnabled();
     expect((await find(app.id, member)).revision).toBe(app.revision);
+    await suggested.click();
+    await webExpect(suggested).toBeDisabled();
+    await webExpect(budget).toHaveValue("30");
 
     const otherContext = await browserContext(browser, other);
     const otherPage = await otherContext.newPage();
@@ -1972,6 +1985,26 @@ it("opens the exact owned study plan from a due workspace follow-up", async () =
     await webExpect(otherDaily.getByRole("link", { name: title, exact: true })).toHaveCount(0);
     await webExpect(otherDaily.locator(`a[href="${target}"]`)).toHaveCount(0);
     await otherContext.close();
+
+    app = await find(app.id, member);
+    expect(app.studyProgress?.budgetMinutes).toBe(30);
+    const rescheduled = await stack.request(
+      `applications/${app.id}/follow-ups/${task.id}`,
+      member,
+      "PATCH",
+      {
+        expectedRevision: app.revision,
+        title,
+        dueAt: new Date(Date.now() - 3_600_000).toISOString(),
+        completed: false,
+      },
+    );
+    expect(rescheduled.status).toBe(200);
+    app = applicationSchema.parse((await rescheduled.json()).data);
+    await page.reload();
+    await webExpect(deadline).toHaveValue("");
+    await webExpect(suggested).toHaveCount(0);
+    await webExpect(budget).toHaveValue("30");
 
     await edit(app, { stage: "Closed" }, member);
     await page.goto(workspace);
