@@ -57,6 +57,24 @@ function job(patch: Partial<PublishedJob> = {}): PublishedJob {
     ...patch,
   });
 }
+it("requires the saved skill priority even when other unknowns are allowed", () => {
+  const required = job();
+  const preferred = job({ requirements: [{ ...required.requirements[0], priority: "preferred" }] });
+  const both = job({ requirements: [...required.requirements, ...preferred.requirements] });
+  const jobs = [required, preferred, both];
+  expect(
+    shortlistJobs(jobs, { ...base, requiredSkill: "python" })
+      .map(({ job }) => job.id)
+      .sort(),
+  ).toEqual([required.id, both.id].sort());
+  expect(
+    shortlistJobs(jobs, { ...base, preferredSkill: "python" }).map(({ job }) => job.id),
+  ).toEqual([preferred.id]);
+  expect(
+    radarPreferencesSchema.safeParse({ ...base, requiredSkill: "python", preferredSkill: "rag" })
+      .success,
+  ).toBe(false);
+});
 it("does not treat remote as location eligibility or US as a substring of Russia/Australia", () => {
   expect(locationMatches("Australia", "US")).toBe(false);
   expect(locationMatches("Russia", "US")).toBe(false);
@@ -205,7 +223,10 @@ it("uses separate employer-confirmed pages before enforcing the scan limit", asy
     });
   const catalog = { list };
   const signal = new AbortController().signal;
-  expect((await loadRadarCatalog(catalog, signal, true)).jobs).toEqual([first, second]);
+  expect((await loadRadarCatalog(catalog, signal, { employerConfirmed: true })).jobs).toEqual([
+    first,
+    second,
+  ]);
   expect(list.mock.calls.map(([request]) => request)).toEqual([
     { q: "", limit: 50, freshness: "employer-confirmed", sort: "newest" },
     {
@@ -216,7 +237,7 @@ it("uses separate employer-confirmed pages before enforcing the scan limit", asy
       sort: "newest",
     },
   ]);
-  await expect(loadRadarCatalog(catalog, signal, true)).rejects.toThrow(
+  await expect(loadRadarCatalog(catalog, signal, { employerConfirmed: true })).rejects.toThrow(
     "requested employer filter",
   );
 });

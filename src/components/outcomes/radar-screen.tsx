@@ -11,17 +11,20 @@ import type { RadarCatalogSearch } from "@/modules/jobs/search-link";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
 import { tracks } from "@/modules/skills/catalog";
+import { skillLabel } from "@/modules/skills/model";
 import {
   countRadarMatches,
   emptyRadarPreferences,
   radarPreferencesSchema,
   loadRadarCatalog,
+  radarScanKey,
   shortlistJobs,
   type RadarClient,
   type RadarPreferences,
   type RadarState,
   type RadarField,
   type RadarSavedSearch,
+  type RadarScanFilters,
 } from "@/modules/outcomes/radar";
 import { ApplicationError } from "@/modules/platform/errors";
 import { externalTrackerHref } from "@/modules/applications/external-entry";
@@ -31,6 +34,8 @@ import "./radar.css";
 
 const fieldLabels: Record<RadarField, string> = {
   track: msg("Career track"),
+  "required-skill": msg("Required skill"),
+  "preferred-skill": msg("Preferred skill"),
   workplace: msg("Workplace"),
   level: msg("Level"),
   location: msg("Location"),
@@ -56,36 +61,46 @@ type NamedSearchAction =
 type CompletedScan =
   { result: Awaited<ReturnType<typeof loadRadarCatalog>>; checkedAt: string } | { error: unknown };
 
-function useRadarScan(
-  catalog: CatalogClient,
-  generation: number,
-  employerOnly: boolean,
-  enabled: boolean,
-) {
+function useRadarScans(catalog: CatalogClient, generation: number, filters: RadarScanFilters[]) {
+  const requests = new Map<string, RadarScanFilters>();
+  for (const { employerConfirmed, requiredSkill, preferredSkill } of filters) {
+    const scan = { employerConfirmed, requiredSkill, preferredSkill };
+    requests.set(radarScanKey(scan), scan);
+  }
+  const signature = JSON.stringify([...requests.values()]);
   const [snapshot, setSnapshot] = useState<{
     catalog: CatalogClient;
     generation: number;
-    scan: CompletedScan;
+    signature: string;
+    scans: Map<string, CompletedScan>;
   }>();
   useEffect(() => {
-    if (!enabled) return;
     const controller = new AbortController();
-    void loadRadarCatalog(catalog, controller.signal, employerOnly)
-      .then((result) => {
-        if (!controller.signal.aborted)
-          setSnapshot({
-            catalog,
-            generation,
-            scan: { result, checkedAt: new Date().toISOString() },
-          });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setSnapshot({ catalog, generation, scan: { error } });
-      });
+    const queue: RadarScanFilters[] = JSON.parse(signature);
+    const scans = new Map<string, CompletedScan>();
+    async function scanQueue() {
+      while (queue.length && !controller.signal.aborted) {
+        const filters = queue.shift()!;
+        let scan: CompletedScan;
+        try {
+          const result = await loadRadarCatalog(catalog, controller.signal, filters);
+          scan = { result, checkedAt: new Date().toISOString() };
+        } catch (error) {
+          scan = { error };
+        }
+        if (controller.signal.aborted) return;
+        scans.set(radarScanKey(filters), scan);
+        setSnapshot({ catalog, generation, signature, scans: new Map(scans) });
+      }
+    }
+    void scanQueue();
+    void scanQueue();
     return () => controller.abort();
-  }, [catalog, generation, employerOnly, enabled]);
-  return enabled && snapshot?.catalog === catalog && snapshot.generation === generation
-    ? snapshot.scan
+  }, [catalog, generation, signature]);
+  return snapshot?.catalog === catalog &&
+    snapshot.generation === generation &&
+    snapshot.signature === signature
+    ? snapshot.scans
     : undefined;
 }
 
@@ -110,15 +125,11 @@ export function RadarScreen({
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set()),
     [scan, setScan] = useState(0);
-  const needsEmployerScan =
-    applied.employerConfirmed === true ||
-    (state?.savedSearches?.some((search) => search.preferences.employerConfirmed) ?? false);
-  const needsGeneralScan =
-    !applied.employerConfirmed ||
-    (state?.savedSearches?.some((search) => !search.preferences.employerConfirmed) ?? false);
-  const generalScan = useRadarScan(catalog, scan, false, needsGeneralScan);
-  const employerScan = useRadarScan(catalog, scan, true, needsEmployerScan);
-  const activeScan = applied.employerConfirmed ? employerScan : generalScan;
+  const scans = useRadarScans(catalog, scan, [
+    applied,
+    ...(state?.savedSearches ?? []).map((s) => s.preferences),
+  ]);
+  const activeScan = scans?.get(radarScanKey(applied));
   const activeSuccess = activeScan && "result" in activeScan ? activeScan : null;
   const checkedAt = activeSuccess?.checkedAt;
   const loading = !activeScan;
@@ -246,6 +257,8 @@ export function RadarScreen({
       ...currentDraft.current,
       query: search.q,
       track: search.track ?? "",
+      requiredSkill: search.requiredSkill,
+      preferredSkill: search.preferredSkill,
       workplaces: search.workplace ? [search.workplace] : [],
       location: search.location ?? "",
       levels: search.level ? [search.level] : [],
@@ -354,16 +367,23 @@ export function RadarScreen({
   const savedMatchCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const search of state?.savedSearches ?? []) {
-      const snapshot = search.preferences.employerConfirmed ? employerScan : generalScan;
+      const snapshot = scans?.get(radarScanKey(search.preferences));
       if (!snapshot || !("result" in snapshot)) continue;
       counts.set(
         search.id,
-        countRadarMatches(snapshot.result.jobs, search.preferences, Date.parse(snapshot.checkedAt)),
+        countRadarMatches(
+          snapshot.result.jobs,
+          search.preferences,
+          Date.parse(snapshot.checkedAt),
+          true,
+        ),
       );
     }
     return counts;
-  }, [generalScan, employerScan, state?.savedSearches]);
-  const results = activeSuccess ? shortlistJobs(activeSuccess.result.jobs, applied) : [];
+  }, [scans, state?.savedSearches]);
+  const results = activeSuccess
+    ? shortlistJobs(activeSuccess.result.jobs, applied, Date.parse(activeSuccess.checkedAt), true)
+    : [];
   const reviewingActive =
     !!state?.preferences && preferenceKey(applied) === preferenceKey(state.preferences);
   const lastReviewedAt = reviewingActive ? state?.lastReviewedAt : null;
@@ -588,6 +608,21 @@ export function RadarScreen({
             ))}
           </div>
         </fieldset>
+        {(draft.requiredSkill || draft.preferredSkill) && (
+          <p>
+            {t(
+              draft.requiredSkill ? fieldLabels["required-skill"] : fieldLabels["preferred-skill"],
+            )}{" "}
+            · {t(skillLabel(draft.requiredSkill ?? draft.preferredSkill!))}{" "}
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => edit({ requiredSkill: undefined, preferredSkill: undefined })}
+            >
+              {t("Remove skill filter")}
+            </button>
+          </p>
+        )}
         {(
           [
             ["recentValidation", fieldLabels.source],

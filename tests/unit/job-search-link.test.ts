@@ -40,18 +40,25 @@ it("normalizes public filters and omits cursors, private state and unknown param
   expect(jobSearchQuery(new URL(href, "https://example.com").searchParams)).toEqual(query);
 });
 
-it("shares the exact required skill with job discovery and rejects broadened radar links", () => {
+it("keeps required and preferred skills distinct in job discovery and radar links", () => {
   const href = requiredSkillJobsHref("rag");
   expect(href).toBe("/jobs/?requiredSkill=rag");
   const query = jobSearchQuery(new URL(href, "https://example.com").searchParams)!;
   expect(query.requiredSkill).toBe("rag");
-  expect(radarSearchHref({ ...query, q: "engineer" })).toBeNull();
+  expect(radarSearchHref({ ...query, q: "engineer" })).toBe(
+    "/radar/?from=job-search&q=engineer&requiredSkill=rag",
+  );
   expect(jobSearchQuery(new URLSearchParams("requiredSkill=rag&requiredSkill=python"))).toBeNull();
   expect(jobSearchQuery({ requiredSkill: "Retrieval skills" })).toBeNull();
   expect(jobSearchQuery({ requiredSkill: "rag", preferredSkill: "rag" })).toBeNull();
   const preferred = jobSearchQuery({ preferredSkill: "rag", location: "Tokyo" })!;
   expect(jobSearchHref(preferred)).toBe("/jobs/?preferredSkill=rag&location=Tokyo");
-  expect(radarSearchHref(preferred)).toBeNull();
+  const radar = radarSearchHref(preferred)!;
+  expect(radarCatalogSearch(new URL(radar, "https://example.com").search)).toMatchObject({
+    preferredSkill: "rag",
+    location: "Tokyo",
+  });
+  expect(radarCatalogSearch("?from=job-search&requiredSkill=rag&preferredSkill=rag")).toBeNull();
 });
 it("rejects duplicate, malformed and oversized filters while accepting empty native-form fields", () => {
   expect(jobSearchHref(jobSearchQuery({ q: "", track: "", level: "" })!)).toBe("/jobs/");

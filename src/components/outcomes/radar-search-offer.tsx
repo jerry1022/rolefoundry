@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { radarCatalogSearch, type RadarCatalogSearch } from "@/modules/jobs/search-link";
+import { skillLabel } from "@/modules/skills/model";
 import { levelLabels } from "../jobs/job-card";
 
 export function RadarSearchOffer({
@@ -22,6 +23,10 @@ export function RadarSearchOffer({
   const values = [
     fields.q,
     fields.track ? t(fields.track) : null,
+    fields.requiredSkill ? `${t("Required skill")} · ${t(skillLabel(fields.requiredSkill))}` : null,
+    fields.preferredSkill
+      ? `${t("Preferred skill")} · ${t(skillLabel(fields.preferredSkill))}`
+      : null,
     fields.workplace ? t(fields.workplace) : null,
     fields.location,
     fields.level ? t(levelLabels[fields.level]) : null,

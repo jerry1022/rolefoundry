@@ -5,6 +5,7 @@ export { locationMatches } from "../jobs/location";
 import { jobLevels, workplaces, type PublishedJob } from "../jobs/model";
 import type { CatalogClient } from "../jobs/ports";
 import { tracks } from "../skills/catalog";
+import { skillIdSchema } from "../skills/model";
 
 const text = z
   .string()
@@ -15,6 +16,8 @@ export const radarPreferencesSchema = z
   .object({
     query: text,
     track: z.union([z.literal(""), z.enum(tracks)]),
+    requiredSkill: skillIdSchema.optional(),
+    preferredSkill: skillIdSchema.optional(),
     workplaces: z
       .array(z.enum(workplaces))
       .max(3)
@@ -34,7 +37,8 @@ export const radarPreferencesSchema = z
     salaryDisclosed: z.literal(true).optional(),
     workAuthorizationStated: z.literal(true).optional(),
   })
-  .strict();
+  .strict()
+  .refine((p) => !p.requiredSkill || !p.preferredSkill);
 export type RadarPreferences = z.infer<typeof radarPreferencesSchema>;
 export const emptyRadarPreferences: RadarPreferences = {
   query: "",
@@ -107,6 +111,8 @@ export interface RadarClient {
 }
 export type RadarField =
   | "track"
+  | "required-skill"
+  | "preferred-skill"
   | "workplace"
   | "level"
   | "location"
@@ -123,11 +129,29 @@ export function radarChecks(
   job: PublishedJob,
   p: RadarPreferences,
   now = Date.now(),
+  skillAlreadyFiltered = false,
 ): RadarCheck[] {
   const checks: RadarCheck[] = [];
   const add = (field: RadarField, result: boolean | null) =>
     checks.push({ field, status: result === null ? "unknown" : result ? "match" : "conflict" });
   if (p.track) add("track", job.track === p.track);
+  const { requiredSkill, preferredSkill } = p;
+  if (requiredSkill)
+    add(
+      "required-skill",
+      skillAlreadyFiltered ||
+        job.requirements.some(
+          (r) => r.priority === "mandatory" && r.skills.includes(requiredSkill),
+        ),
+    );
+  if (preferredSkill) {
+    const mentions = job.requirements.filter((r) => r.skills.includes(preferredSkill));
+    add(
+      "preferred-skill",
+      skillAlreadyFiltered ||
+        (mentions.length > 0 && mentions.every((r) => r.priority === "preferred")),
+    );
+  }
   if (p.workplaces.length)
     add("workplace", job.workplace ? p.workplaces.includes(job.workplace) : null);
   if (p.levels.length) add("level", job.level ? p.levels.includes(job.level) : null);
@@ -166,14 +190,19 @@ export function radarChecks(
     add("work-authorization", !!job.conditions.workAuthorization?.trim());
   return checks;
 }
-function matchingRadarJobs(jobs: readonly PublishedJob[], p: RadarPreferences, now: number) {
+function matchingRadarJobs(
+  jobs: readonly PublishedJob[],
+  p: RadarPreferences,
+  now: number,
+  skillAlreadyFiltered = false,
+) {
   const terms = normalize(p.query).split(" ").filter(Boolean);
   return jobs
     .filter(
       (job) =>
         job.sources.some((s) => !s.isDemo) && (!job.expiresAt || Date.parse(job.expiresAt) > now),
     )
-    .map((job) => ({ job, checks: radarChecks(job, p, now) }))
+    .map((job) => ({ job, checks: radarChecks(job, p, now, skillAlreadyFiltered) }))
     .filter(({ job, checks }) => {
       const haystack = normalize(
         [
@@ -198,16 +227,18 @@ export function countRadarMatches(
   jobs: readonly PublishedJob[],
   preferences: RadarPreferences,
   now: number,
+  skillAlreadyFiltered = false,
 ) {
-  return matchingRadarJobs(jobs, preferences, now).length;
+  return matchingRadarJobs(jobs, preferences, now, skillAlreadyFiltered).length;
 }
 
 export function shortlistJobs(
   jobs: readonly PublishedJob[],
   preferences: RadarPreferences,
   now = Date.now(),
+  skillAlreadyFiltered = false,
 ) {
-  return matchingRadarJobs(jobs, preferences, now).sort(
+  return matchingRadarJobs(jobs, preferences, now, skillAlreadyFiltered).sort(
     (a, b) =>
       a.checks.filter((c) => c.status === "unknown").length -
         b.checks.filter((c) => c.status === "unknown").length ||
@@ -215,11 +246,24 @@ export function shortlistJobs(
       a.job.id.localeCompare(b.job.id),
   );
 }
-/** Bounded, revision-consistent catalog scan. Never describe a truncated scan as the full market. */
+export type RadarScanFilters = Pick<
+  RadarPreferences,
+  "employerConfirmed" | "requiredSkill" | "preferredSkill"
+>;
+
+export function radarScanKey({
+  employerConfirmed,
+  requiredSkill,
+  preferredSkill,
+}: RadarScanFilters) {
+  return JSON.stringify([employerConfirmed ?? false, requiredSkill ?? "", preferredSkill ?? ""]);
+}
+
+/** Bounded, revision-consistent catalog scan. Apply selective criteria before the scan cap. */
 export async function loadRadarCatalog(
   catalog: Pick<CatalogClient, "list">,
   signal: AbortSignal,
-  employerOnly = false,
+  { employerConfirmed, requiredSkill, preferredSkill }: RadarScanFilters = {},
 ) {
   const jobs = new Map<string, PublishedJob>(),
     cursors = new Set<string>();
@@ -230,13 +274,20 @@ export async function loadRadarCatalog(
         q: "",
         limit: 50,
         ...(cursor ? { cursor } : {}),
-        ...(employerOnly ? { freshness: "employer-confirmed", sort: "newest" } : {}),
+        ...(employerConfirmed ? { freshness: "employer-confirmed", sort: "newest" } : {}),
+        ...(requiredSkill ? { requiredSkill } : {}),
+        ...(preferredSkill ? { preferredSkill } : {}),
       },
       signal,
     );
     if (signal.aborted) throw new Error("aborted");
-    if (employerOnly && result.appliedFilters.freshness !== "employer-confirmed")
+    if (employerConfirmed && result.appliedFilters.freshness !== "employer-confirmed")
       throw new Error("The catalog did not apply the requested employer filter.");
+    if (
+      requiredSkill !== result.appliedFilters.requiredSkill ||
+      preferredSkill !== result.appliedFilters.preferredSkill
+    )
+      throw new Error("The catalog did not apply the requested skill filter.");
     if (revision !== undefined && result.revision !== revision) throw new Error("catalog changed");
     revision = result.revision;
     for (const job of result.data) jobs.set(job.id, job);
