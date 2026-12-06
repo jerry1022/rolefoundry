@@ -1924,7 +1924,10 @@ async function authoredStudySource() {
 
 it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
   const studySource = await authoredStudySource();
-  const role = await createJob("study-plan", studySource);
+  const role = await createJob("study-plan", studySource, [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+    { text: "Authored SQL requirement", priority: "mandatory", skills: ["sql"] },
+  ]);
   const fallbackRole = await createJob("study-fallback", studySource, [
     { text: "Explain how you communicate with teammates.", priority: "mandatory", skills: [] },
   ]);
@@ -1969,7 +1972,8 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     const inlinePlan = trackedStudy.locator("details.comparison-week");
     await inlinePlan.locator("summary").click();
     const studyBudget = inlinePlan.getByLabel("Time you have this week");
-    const completed = inlinePlan.getByRole("checkbox", { name: /^Exercise complete/ });
+    const completed = inlinePlan.getByRole("checkbox", { name: /^Exercise complete/ }).first();
+    const nextExercise = inlinePlan.getByRole("link", { name: /^Open the next exercise/ });
     const deadline = inlinePlan.getByLabel("Plan around a scheduled follow-up");
     await webExpect(deadline.getByRole("option", { name: /^Previous recruiter call/ })).toHaveCount(
       0,
@@ -1983,8 +1987,11 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await deadline.selectOption(followUpIds["Tomorrow's technical interview"]);
     await inlinePlan.getByRole("button", { name: "Use the suggested 30-minute plan" }).click();
     await webExpect(studyBudget).toHaveValue("30");
+    await webExpect(nextExercise).toHaveAttribute("href", /requirement=0/);
     await completed.click();
     await webExpect(completed).toBeChecked();
+    await webExpect(inlinePlan.getByRole("status")).toContainText("1 of 1 exercises complete");
+    await webExpect(nextExercise).toHaveCount(0);
     const afterStudy = await find(app.id);
     expect(afterStudy.followUps).toEqual(app.followUps);
     const checkpoint = afterStudy.studyProgress!;
@@ -2029,12 +2036,14 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(completed).toBeChecked();
     await studyBudget.selectOption("90");
     await webExpect(studyBudget).toHaveValue("90");
+    await webExpect(inlinePlan.getByRole("status")).toContainText("1 of 2 exercises complete");
+    const nextHref = await nextExercise.getAttribute("href");
+    const nextParams = new URL(nextHref!, stack.origin).searchParams;
+    expect(nextParams.get("requirement")).toBe("1");
+    expect(nextParams.get("fromApplication")).toBe(app.id);
     await webExpect(note).toHaveValue("Private draft that stays in the tracker");
     const stayInline = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
-    await Promise.all([
-      stayInline,
-      inlinePlan.getByRole("link", { name: "Practice this requirement" }).click(),
-    ]);
+    await Promise.all([stayInline, nextExercise.click()]);
     await webExpect(page).toHaveURL(privatePage);
     await webExpect(note).toHaveValue("Private draft that stays in the tracker");
     const study = page.getByRole("link", { name: "Open this role’s study plan" });
@@ -2049,15 +2058,14 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(plan.locator("summary")).toBeFocused();
     await webExpect(plan.getByLabel("Time you have this week")).toHaveValue("60");
     await webExpect(plan.getByRole("checkbox", { name: /^Exercise complete/ })).toHaveCount(0);
-    await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
-      "href",
-      /requirement=0/,
-    );
+    const publicPractice = plan.getByRole("link", { name: "Practice this requirement" }).first();
+    await webExpect(publicPractice).toHaveAttribute("href", /requirement=0/);
+    await webExpect(plan.getByRole("link", { name: /^Open the next exercise/ })).toHaveCount(0);
     expect((await find(app.id)).note).toBe("");
     await webExpect(
       plan.getByRole("link", { name: "Open in application tracker" }),
     ).toHaveAttribute("href", `/applications/?job=${role}`);
-    await plan.getByRole("link", { name: "Practice this requirement" }).click();
+    await publicPractice.click();
     await page.getByRole("button", { name: "Use this role for practice" }).click();
     const returnToTracker = page.getByRole("link", { name: "Open in application tracker" });
     await webExpect(returnToTracker).toHaveAttribute("href", `/applications/?job=${role}`);
@@ -2079,6 +2087,8 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(completed).toBeChecked();
     await completed.click();
     await webExpect(completed).not.toBeChecked();
+    await webExpect(inlinePlan.getByRole("status")).toContainText("0 of 2 exercises complete");
+    await webExpect(nextExercise).toHaveAttribute("href", /requirement=0/);
     expect((await find(app.id)).studyProgress).toEqual({
       budgetMinutes: 90,
       completedExercises: [],

@@ -63,6 +63,8 @@ export const publicRole = {
   "Plan around a scheduled follow-up": "依已安排的待辦規劃",
   "Choose a preparation deadline": "選擇準備期限",
   "Use the suggested {minutes}-minute plan": "採用建議的 {minutes} 分鐘計畫",
+  "{completed} of {total} exercises complete": "已完成 {completed}／{total} 項練習",
+  "Open the next exercise": "開啟下一個練習",
   "Study a section · {minutes} min": "選讀部分課程 · {minutes} 分鐘",
   "Study the course · {minutes} min": "學完這門課 · {minutes} 分鐘",
   "Hands-on practice · {minutes} min": "動手練習 · {minutes} 分鐘",
