@@ -60,6 +60,9 @@ export const publicRole = {
   "This role has no mapped study topics yet. You can still warm up for this interview.":
     "這個職缺目前還沒有對應的學習主題。你仍可先做面試暖身。",
   "Time you have this week": "本週可投入時間",
+  "Plan around a scheduled follow-up": "依已安排的待辦規劃",
+  "Choose a preparation deadline": "選擇準備期限",
+  "Use the suggested {minutes}-minute plan": "採用建議的 {minutes} 分鐘計畫",
   "Study a section · {minutes} min": "選讀部分課程 · {minutes} 分鐘",
   "Study the course · {minutes} min": "學完這門課 · {minutes} 分鐘",
   "Hands-on practice · {minutes} min": "動手練習 · {minutes} 分鐘",
