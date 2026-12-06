@@ -133,8 +133,10 @@ function ShellContent({ children }: { children: ReactNode }) {
   const [command, setCommand] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandDialog = useRef<HTMLDialogElement>(null);
-  // Also close when a route changes through another workspace control.
-  useEffect(() => setCommand(false), [path]);
+  useEffect(() => {
+    setCommand(false);
+    setMenu(false);
+  }, [path]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -163,7 +165,10 @@ function ShellContent({ children }: { children: ReactNode }) {
   // open panel, Escape closes it and focus returns to the menu button.
   useEffect(() => {
     if (!menu || !offCanvas) return;
-    sidebar.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const panel = sidebar.current;
+    const currentLink = panel?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (currentLink && !currentLink.closest("[hidden]")) currentLink.focus();
+    else panel?.querySelector<HTMLElement>("a, button")?.focus();
     const close = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setMenu(false);
@@ -184,7 +189,14 @@ function ShellContent({ children }: { children: ReactNode }) {
   const activeGroup = [...navigationGroups, siteGroup].find((group) =>
     group.links.some((item) => active(item.href)),
   );
-  const expandedGroup = groupChoice?.path === path ? groupChoice.id : activeGroup?.id;
+  const activePrimary = primaryNavigation.find(
+    (item) => item.links && (active(item.href) || item.links.some((link) => active(link.href))),
+  );
+  const expandedGroup =
+    groupChoice?.path === path ? groupChoice.id : (activeGroup?.id ?? activePrimary?.href);
+  function toggleGroup(id: string) {
+    setGroupChoice({ path, id: expandedGroup === id ? null : id });
+  }
   const current = t(
     navigation.find((item) => active(item.href))?.label || msg("System architecture"),
   );
@@ -195,13 +207,15 @@ function ShellContent({ children }: { children: ReactNode }) {
         prefetch={false}
         key={item.href}
         href={item.href}
-        onClick={() => setMenu(false)}
+        onNavigate={() => setMenu(false)}
         className={`nav-item ${selected ? "active" : activeChild ? "current-branch" : ""}`}
         aria-current={selected ? "page" : undefined}
       >
         <item.icon size={18} aria-hidden="true" />
         <span>{t(item.label)}</span>
-        {selected && <ChevronRight className="nav-trailing" size={13} aria-hidden="true" />}
+        {selected && !("links" in item) && (
+          <ChevronRight className="nav-trailing" size={13} aria-hidden="true" />
+        )}
       </Link>
     );
   }
@@ -215,7 +229,7 @@ function ShellContent({ children }: { children: ReactNode }) {
           type="button"
           aria-expanded={expanded}
           aria-controls={panelId}
-          onClick={() => setGroupChoice({ path, id: expanded ? null : group.id })}
+          onClick={() => toggleGroup(group.id)}
         >
           <group.icon size={18} aria-hidden="true" />
           <span>{t(group.label)}</span>
@@ -283,7 +297,10 @@ function ShellContent({ children }: { children: ReactNode }) {
       {menu && (
         <button
           className="mobile-scrim"
-          onClick={() => setMenu(false)}
+          onClick={() => {
+            setMenu(false);
+            menuButton.current?.focus();
+          }}
           aria-label={t("Close navigation")}
         />
       )}
@@ -294,7 +311,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         // A closed off-canvas panel must not be reachable by Tab or screen readers.
         inert={offCanvas && !menu}
       >
-        <Link prefetch={false} href="/" className="brand" onClick={() => setMenu(false)}>
+        <Link prefetch={false} href="/" className="brand" onNavigate={() => setMenu(false)}>
           <span className="brand-mark">
             <CircuitBoard size={23} strokeWidth={1.7} aria-hidden="true" />
           </span>
@@ -313,12 +330,27 @@ function ShellContent({ children }: { children: ReactNode }) {
           <div className="sidebar-primary">
             {primaryNavigation.map((item) => {
               const activeChild = item.links?.some((link) => active(link.href));
-              const showLinks = !expandedGroup && (activeChild || active(item.href));
+              const expanded = expandedGroup === item.href;
+              const panelId = `navigation-${item.href.slice(1, -1)}`;
               return (
                 <div key={item.href}>
-                  {sidebarLink(item, activeChild)}
-                  {showLinks && item.links && (
-                    <div className="sidebar-group-links">
+                  <div className="sidebar-primary-row">
+                    {sidebarLink(item, activeChild)}
+                    {item.links && (
+                      <button
+                        className="nav-item sidebar-branch-trigger"
+                        type="button"
+                        aria-label={t("Pages for {section}", { section: t(item.label) })}
+                        aria-controls={panelId}
+                        aria-expanded={expanded}
+                        onClick={() => toggleGroup(item.href)}
+                      >
+                        <ChevronDown size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  {item.links && (
+                    <div className="sidebar-group-links" id={panelId} hidden={!expanded}>
                       {item.links.map((link) => sidebarLink(link))}
                     </div>
                   )}

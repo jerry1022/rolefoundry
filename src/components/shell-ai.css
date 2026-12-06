@@ -142,6 +142,22 @@
   border-bottom: 1px solid #27384e;
   margin-bottom: 9px;
 }
+:root .app-shell.ai-shell .sidebar-primary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px;
+}
+:root .app-shell.ai-shell .sidebar .sidebar-branch-trigger {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  width: 42px;
+  padding: 0;
+  cursor: pointer;
+}
+:root .app-shell.ai-shell .sidebar-branch-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
 :root .app-shell.ai-shell .sidebar .sidebar-group-trigger {
   width: 100%;
   text-align: start;
