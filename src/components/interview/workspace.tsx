@@ -22,6 +22,7 @@ import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-sc
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
 import { applicationStudyId } from "@/modules/applications/record-state";
+import { skillIdSchema } from "@/modules/skills/model";
 import { careerDailyHref, dailyMinutesFromSearch } from "@/modules/outcomes/daily-time";
 import {
   interviewPracticeTaskId,
@@ -1149,7 +1150,7 @@ export function InterviewWorkspace() {
                     item={item}
                     skill={
                       process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-                        ? question?.skill
+                        ? skillIdSchema.safeParse(question?.skill).data
                         : undefined
                     }
                     course={course}

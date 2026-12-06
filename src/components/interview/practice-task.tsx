@@ -4,6 +4,7 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { msg, useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
+import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import {
   courseWorkSampleHref,
   publicCoursePracticeHref,
@@ -183,10 +184,26 @@ export function InterviewPracticeTask({
       )}
       {course && <CourseDiscussionLink courseUrl={course.url} />}
       {progress?.reviews ? (
-        <p className="muted">
-          {t("Practice reviews: {count}", { count: progress.reviews })} ·{" "}
-          {t("Next review: {date}", { date: fmt.date(progress.nextDue!) })}
-        </p>
+        <>
+          <p className="muted">
+            {t("Practice reviews: {count}", { count: progress.reviews })}
+            {progress.nextDue && (
+              <> · {t("Next review: {date}", { date: fmt.date(progress.nextDue) })}</>
+            )}
+          </p>
+          {skill && (
+            <Link
+              className="text-link"
+              href={requiredSkillJobsHref(skill)}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Find roles requiring {skill}", { skill: t(skillLabel(skill)) })}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
+        </>
       ) : null}
     </article>
   );
