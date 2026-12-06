@@ -1922,6 +1922,100 @@ async function authoredStudySource() {
   return studySource as string;
 }
 
+it("preselects the exact owned deadline in the study plan from a workspace follow-up", async () => {
+  const member = await stack.member();
+  const role = await createJob("daily-study", await authoredStudySource(), [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+  ]);
+  const title = "Review technical examples for tomorrow";
+  let app = await track(role, member);
+  for (const [taskTitle, hours] of [
+    ["Prepare examples for next week", 120],
+    [title, 1],
+  ] as const) {
+    const response = await stack.request(
+      `applications/${app.id}/follow-ups`,
+      member,
+      "POST",
+      {
+        expectedRevision: app.revision,
+        title: taskTitle,
+        dueAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+      },
+      { "Idempotency-Key": id() },
+    );
+    expect(response.status).toBe(201);
+    app = applicationSchema.parse((await response.json()).data);
+  }
+  const task = app.followUps.find((item) => item.title === title)!;
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, member);
+    const page = await context.newPage();
+    const workspace = `${stack.origin}/workspace/`;
+    await page.goto(workspace);
+    const daily = page.locator("#daily-actions");
+    const reminder = daily.getByRole("link", { name: title, exact: true });
+    const reminderPath = `/applications/?application=${app.id}&followup=${task.id}`;
+    await webExpect(reminder).toHaveAttribute("href", reminderPath);
+    const study = daily.getByRole("link", { name: "DeepLearning.AI practice for this role" });
+    const target = `${reminderPath}#application-study`;
+    await webExpect(study).toHaveAttribute("href", target);
+    await study.click();
+    await webExpect(page).toHaveURL(`${stack.origin}${target}`);
+    const section = page.locator("#application-study");
+    await webExpect(section).toBeFocused();
+    const deadline = section.getByLabel("Plan around a scheduled follow-up");
+    const budget = section.getByLabel("Time you have this week");
+    const suggested = section.getByRole("button", { name: "Use the suggested 30-minute plan" });
+    await webExpect(deadline).toBeVisible();
+    await webExpect(deadline).toHaveValue(task.id);
+    await webExpect(budget).toHaveValue("60");
+    await webExpect(suggested).toBeEnabled();
+    expect((await find(app.id, member)).revision).toBe(app.revision);
+    await suggested.click();
+    await webExpect(suggested).toBeDisabled();
+    await webExpect(budget).toHaveValue("30");
+
+    const otherContext = await browserContext(browser, other);
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto(workspace);
+    const otherDaily = otherPage.locator("#daily-actions");
+    await webExpect(otherPage.getByRole("button", { name: "Refresh activity" })).toBeEnabled();
+    await webExpect(otherDaily.getByRole("link", { name: title, exact: true })).toHaveCount(0);
+    await webExpect(otherDaily.locator(`a[href="${target}"]`)).toHaveCount(0);
+    await otherContext.close();
+
+    app = await find(app.id, member);
+    expect(app.studyProgress?.budgetMinutes).toBe(30);
+    const rescheduled = await stack.request(
+      `applications/${app.id}/follow-ups/${task.id}`,
+      member,
+      "PATCH",
+      {
+        expectedRevision: app.revision,
+        title,
+        dueAt: new Date(Date.now() - 3_600_000).toISOString(),
+        completed: false,
+      },
+    );
+    expect(rescheduled.status).toBe(200);
+    app = applicationSchema.parse((await rescheduled.json()).data);
+    await page.reload();
+    await webExpect(deadline).toHaveValue("");
+    await webExpect(suggested).toHaveCount(0);
+    await webExpect(budget).toHaveValue("30");
+
+    await edit(app, { stage: "Closed" }, member);
+    await page.goto(workspace);
+    await webExpect(reminder).toBeVisible();
+    await webExpect(study).toHaveCount(0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
   const studySource = await authoredStudySource();
   const role = await createJob("study-plan", studySource, [
@@ -2369,6 +2463,51 @@ it("brings warm-up work back to the original application with the private sample
     expect((await find(app.id)).studyProgress?.completedExercises).toEqual([exactKey]);
     expect((await find(otherApp.id, other)).studyProgress?.completedExercises).toEqual([]);
     await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+
+    const mockLink = warmup.getByRole("link", { name: "Mock interview for this requirement" });
+    const focus = new URL(warmupUrl).searchParams;
+    const interviewPath = `/interviews/?${new URLSearchParams({
+      job: role,
+      version: focus.get("version")!,
+      requirement: focus.get("requirement")!,
+      fromApplication: app.id,
+    })}`;
+    await webExpect(mockLink).toHaveAttribute("href", interviewPath);
+    const stayInWarmup = warmup.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayInWarmup, mockLink.click()]);
+    await webExpect(warmup).toHaveURL(warmupUrl);
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+
+    const mock = await context.newPage();
+    const stale = new URL(interviewPath, stack.origin);
+    stale.searchParams.set("version", id());
+    const useFocus = mock.getByRole("button", { name: "Use selected requirements" });
+    await mock.goto(stale.href);
+    await webExpect(mock.getByText(/^This requirement link could not be matched/)).toBeVisible();
+    await webExpect(useFocus).toBeDisabled();
+
+    await mock.goto(`${stack.origin}${interviewPath}`);
+    const selected = mock.getByRole("checkbox", { checked: true });
+    await webExpect(selected).toHaveCount(1);
+    const selectedLabel = await selected.locator("..").innerText();
+    const interviewContext = mock.getByLabel("Target role or job description (optional)");
+    await webExpect(interviewContext).toHaveValue("");
+    await useFocus.click();
+    expect(await interviewContext.inputValue()).toContain(selectedLabel.split(" · ").at(-1)!);
+    const startResponse = mock.waitForResponse(
+      (response) =>
+        /\/api\/v1\/interviews\/?$/.test(response.url()) &&
+        response.request().method() === "POST" &&
+        response.status() === 201,
+      { timeout: 8000 },
+    );
+    await mock.getByRole("button", { name: "Start practice", exact: true }).click();
+    const created = await startResponse;
+    const interview = sessionSchema.parse((await created.json()).data);
+    expect(interview.application_id).toBe(app.id);
+    expect(interview.role_context).not.toContain("Synthetic exercise result");
+    await mock.close();
+
     const invalid = await context.newPage();
     const invalidUrl = new URL(warmupUrl);
     invalidUrl.searchParams.append("studyExercise", exactKey!);
@@ -2400,6 +2539,9 @@ it("brings warm-up work back to the original application with the private sample
     ).toHaveCount(0);
     await webExpect(
       foreignWarmup.getByRole("button", { name: "Mark exercise complete" }),
+    ).toHaveCount(0);
+    await webExpect(
+      foreignWarmup.getByRole("link", { name: "Mock interview for this requirement" }),
     ).toHaveCount(0);
     await foreign.close();
 

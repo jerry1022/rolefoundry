@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { msg, useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
+import { publishedRequirementIndex } from "@/modules/jobs/requirement-focus";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { LearningCourse } from "@/modules/learning/model";
@@ -173,16 +174,7 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
       onChange({ status: "error" });
       return;
     }
-    const version = params.get("version");
-    const requirement = params.get("requirement");
     const focusRequested = params.has("version") || params.has("requirement");
-    const index =
-      params.getAll("version").length === 1 &&
-      params.getAll("requirement").length === 1 &&
-      requirement !== null &&
-      /^(?:0|[1-9][0-9]{0,2})$/.test(requirement)
-        ? Number(requirement)
-        : null;
     const courseRequested = courseKeys.some((key) => params.has(key));
     const controller = new AbortController();
     onChange({ status: "loading" });
@@ -197,10 +189,7 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
           onChange({ status: "error" });
           return;
         }
-        const focus =
-          version === job.versionId && index !== null && index < job.requirements.length
-            ? index
-            : null;
+        const focus = publishedRequirementIndex(params, job);
         const exercise =
           courseRequested && focus !== null
             ? await linkedCourse(params, job.requirements[focus], controller.signal)
@@ -323,6 +312,11 @@ export function WarmupRoleContext({
             {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
               <WarmupStudyReturn
                 jobId={value.job.id}
+                requirement={
+                  focused && value.focus !== null
+                    ? { versionId: value.job.versionId, index: value.focus }
+                    : undefined
+                }
                 exerciseKey={
                   value.focus === null || value.workSample
                     ? undefined

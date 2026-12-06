@@ -71,6 +71,8 @@ export const interview = {
   "Try this next": "次に試すこと",
   "Coverage and limits": "対象範囲と限界",
   "Your next two weeks": "これからの2週間",
+  "Next practice": "次の練習",
+  "Open next practice": "次の練習を開く",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間には教材の確認を含みます。コース全体の修了を保証するものではありません。",
   "Week {number}": "第 {number} 週",
@@ -152,6 +154,7 @@ export const interview = {
   "Back to today's actions": "今日のアクションに戻る",
   "Review a practice task": "練習課題を振り返る",
   "Mock interview for this role": "この求人の模擬面接",
+  "Mock interview for this requirement": "この要件で模擬面接をする",
   "This job could not be loaded. You can enter interview context yourself.":
     "この求人を読み込めません。面接の背景情報を手入力できます。",
   "Practice for a published role": "公開求人に合わせて練習",

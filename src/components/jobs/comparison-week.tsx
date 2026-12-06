@@ -23,6 +23,7 @@ export type TrackedStudyProgress = {
   applicationId: string;
   value?: ApplicationStudy;
   followUps: Application["followUps"];
+  initialDeadlineId?: string;
   busy: boolean;
   update: (input: ApplicationStudyUpdate) => void;
 };
@@ -42,6 +43,7 @@ export function WeeklyStudyPlan({
   interviewHref,
   trackerHref,
   anchorId,
+  open,
   onToggle,
   progress,
 }: {
@@ -50,13 +52,14 @@ export function WeeklyStudyPlan({
   interviewHref?: string;
   trackerHref?: string;
   anchorId?: string;
+  open?: boolean;
   onToggle?: (open: boolean) => void;
   progress?: TrackedStudyProgress;
 }) {
   const { t, locale } = useI18n();
   const id = useId();
   const [localBudget, setLocalBudget] = useState<ComparisonWeekBudget>(60);
-  const [deadlineId, setDeadlineId] = useState("");
+  const [deadlineId, setDeadlineId] = useState(progress?.initialDeadlineId ?? "");
   const budget = progress?.value?.budgetMinutes ?? localBudget;
   const now = Date.now();
   const deadlines = progress?.followUps
@@ -180,6 +183,7 @@ export function WeeklyStudyPlan({
     <details
       className="comparison-week"
       id={anchorId}
+      open={open}
       onToggle={(event) => onToggle?.(event.currentTarget.open)}
     >
       <summary>{t("This week’s study plan")}</summary>

@@ -2,6 +2,7 @@ import { reminderCalendar } from "./calendar";
 import type { Application } from "./model";
 export type AgendaItem = {
   id: string;
+  applicationId: string;
   title: string;
   detail: string;
   due: string | null;
@@ -19,6 +20,7 @@ export function applicationAgenda(
         .filter((f) => !f.completed)
         .map((f) => ({
           id: `followup:${f.id}:${f.dueAt}`,
+          applicationId: a.id,
           title: f.title,
           detail: `${a.company} · ${a.title}`,
           due: f.dueAt,
@@ -30,6 +32,7 @@ export function applicationAgenda(
         ? [
             {
               id: `source:${a.id}:${a.jobVersionId}`,
+              applicationId: a.id,
               title: a.title,
               detail: a.company,
               due: null,
@@ -45,6 +48,7 @@ export function applicationAgenda(
         ? [
             {
               id: `employer:${a.id}:${a.jobVersionId}`,
+              applicationId: a.id,
               title: a.title,
               detail: a.company,
               due: null,
@@ -57,6 +61,7 @@ export function applicationAgenda(
         ? [
             {
               id: `change:${a.id}:${a.jobVersionId}`,
+              applicationId: a.id,
               title: a.title,
               detail: a.company,
               due: null,

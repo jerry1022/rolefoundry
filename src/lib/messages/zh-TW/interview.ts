@@ -69,6 +69,8 @@ export const interview = {
   "Try this next": "下一步練習",
   "Coverage and limits": "涵蓋範圍與限制",
   "Your next two weeks": "接下來兩週",
+  "Next practice": "下一個練習",
+  "Open next practice": "開啟下一個練習",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間包含探索資源，不代表能完成整門課程。",
   "Week {number}": "第 {number} 週",
@@ -145,6 +147,7 @@ export const interview = {
   "Back to today's actions": "返回今日待辦",
   "Review a practice task": "回顧一項練習任務",
   "Mock interview for this role": "模擬這份職缺的面試",
+  "Mock interview for this requirement": "針對這項要求做模擬面試",
   "This job could not be loaded. You can enter interview context yourself.":
     "無法載入這份職缺。你可以手動輸入面試背景。",
   "Practice for a published role": "依公開職缺練習",

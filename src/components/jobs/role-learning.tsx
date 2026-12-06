@@ -41,7 +41,7 @@ export function RoleLearning({
   progress?: TrackedStudyProgress;
 }) {
   const { t, locale } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(progress?.initialDeadlineId));
   const [linked, setLinked] = useState(false);
   const [results, setResults] = useState<Resources | null>(null);
   const details = useRef<HTMLDetailsElement>(null);
@@ -152,6 +152,7 @@ export function RoleLearning({
         <WeeklyStudyPlan
           topics={studyTopics}
           loading={!results}
+          open={open}
           onToggle={setOpen}
           progress={progress}
         />

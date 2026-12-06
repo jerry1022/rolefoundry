@@ -53,6 +53,42 @@ type NamedSearchAction =
   | { operation: "save-search"; searchId: string | null; name: string }
   | { operation: "delete-search"; searchId: string };
 
+type CompletedScan =
+  { result: Awaited<ReturnType<typeof loadRadarCatalog>>; checkedAt: string } | { error: unknown };
+
+function useRadarScan(
+  catalog: CatalogClient,
+  generation: number,
+  employerOnly: boolean,
+  enabled: boolean,
+) {
+  const [snapshot, setSnapshot] = useState<{
+    catalog: CatalogClient;
+    generation: number;
+    scan: CompletedScan;
+  }>();
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    void loadRadarCatalog(catalog, controller.signal, employerOnly)
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setSnapshot({
+            catalog,
+            generation,
+            scan: { result, checkedAt: new Date().toISOString() },
+          });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setSnapshot({ catalog, generation, scan: { error } });
+      });
+    return () => controller.abort();
+  }, [catalog, generation, employerOnly, enabled]);
+  return enabled && snapshot?.catalog === catalog && snapshot.generation === generation
+    ? snapshot.scan
+    : undefined;
+}
+
 export function RadarScreen({
   catalog,
   bookmarks,
@@ -66,18 +102,33 @@ export function RadarScreen({
   const [draft, setDraft] = useState<RadarPreferences>(emptyRadarPreferences),
     [applied, setApplied] = useState(emptyRadarPreferences);
   const [accessResolved, setAccessResolved] = useState(false);
-  const [state, setState] = useState<RadarState | null>(null),
-    [jobs, setJobs] = useState<PublishedJob[]>([]);
-  const [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false),
-    [truncated, setTruncated] = useState(false),
+  const [state, setState] = useState<RadarState | null>(null);
+  const [busy, setBusy] = useState(false),
     [limit, setLimit] = useState(10);
   const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set()),
-    [scan, setScan] = useState(0),
-    [checkedAt, setCheckedAt] = useState<string | null>(null);
+    [scan, setScan] = useState(0);
+  const needsEmployerScan =
+    applied.employerConfirmed === true ||
+    (state?.savedSearches?.some((search) => search.preferences.employerConfirmed) ?? false);
+  const needsGeneralScan =
+    !applied.employerConfirmed ||
+    (state?.savedSearches?.some((search) => !search.preferences.employerConfirmed) ?? false);
+  const generalScan = useRadarScan(catalog, scan, false, needsGeneralScan);
+  const employerScan = useRadarScan(catalog, scan, true, needsEmployerScan);
+  const activeScan = applied.employerConfirmed ? employerScan : generalScan;
+  const activeSuccess = activeScan && "result" in activeScan ? activeScan : null;
+  const checkedAt = activeSuccess?.checkedAt;
+  const loading = !activeScan;
+  const truncated = activeSuccess?.result.truncated;
+  const scanError =
+    activeScan && "error" in activeScan
+      ? activeScan.error instanceof ApplicationError
+        ? activeScan.error.message
+        : msg("The radar could not refresh. Retry before relying on these results.")
+      : "";
   const currentDraft = useRef(emptyRadarPreferences),
     savedPreferences = useRef(emptyRadarPreferences),
     savedSearches = useRef<RadarSavedSearch[]>([]),
@@ -189,27 +240,6 @@ export function RadarScreen({
       cancelled = true;
     };
   }, [radar, bookmarks, scan]);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setJobs([]);
-    setCheckedAt(null);
-    void loadRadarCatalog(catalog, controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setJobs(result.jobs);
-        setTruncated(result.truncated);
-        setCheckedAt(new Date().toISOString());
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) failed(e);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [catalog, scan]);
   function useCatalogSearch(search: RadarCatalogSearch) {
     if (!accessResolved || busy) return false;
     const next = radarPreferencesSchema.safeParse({
@@ -322,16 +352,18 @@ export function RadarScreen({
     }
   }
   const savedMatchCounts = useMemo(() => {
-    if (!checkedAt || loading || !state?.savedSearches) return undefined;
-    const now = Date.parse(checkedAt);
-    return new Map(
-      state.savedSearches.map((search) => [
+    const counts = new Map<string, number>();
+    for (const search of state?.savedSearches ?? []) {
+      const snapshot = search.preferences.employerConfirmed ? employerScan : generalScan;
+      if (!snapshot || !("result" in snapshot)) continue;
+      counts.set(
         search.id,
-        countRadarMatches(jobs, search.preferences, now),
-      ]),
-    );
-  }, [checkedAt, jobs, loading, state?.savedSearches]);
-  const results = shortlistJobs(jobs, applied);
+        countRadarMatches(snapshot.result.jobs, search.preferences, Date.parse(snapshot.checkedAt)),
+      );
+    }
+    return counts;
+  }, [generalScan, employerScan, state?.savedSearches]);
+  const results = activeSuccess ? shortlistJobs(activeSuccess.result.jobs, applied) : [];
   const reviewingActive =
     !!state?.preferences && preferenceKey(applied) === preferenceKey(state.preferences);
   const lastReviewedAt = reviewingActive ? state?.lastReviewedAt : null;
@@ -350,7 +382,11 @@ export function RadarScreen({
       <div className="radar-summary panel">
         <Radar size={32} aria-hidden="true" />
         <div>
-          <strong>{t("{count} roles match the current filters", { count: results.length })}</strong>
+          {activeSuccess && (
+            <strong>
+              {t("{count} roles match the current filters", { count: results.length })}
+            </strong>
+          )}
           <p>
             {t(
               "Ordered by fewer unknown filter fields, then newest publication. This is not a hiring probability.",
@@ -359,9 +395,9 @@ export function RadarScreen({
           {checkedAt && <small>{t("Catalog loaded {date}", { date: fmt.date(checkedAt) })}</small>}
         </div>
       </div>
-      {error && (
+      {(error || scanError) && (
         <p className="notice" role="alert">
-          {t(error)}
+          {t(error || scanError)}
         </p>
       )}
       {notice && (
@@ -633,7 +669,10 @@ export function RadarScreen({
             className="button secondary"
             type="button"
             disabled={busy || loading}
-            onClick={() => setScan((v) => v + 1)}
+            onClick={() => {
+              setError("");
+              setScan((v) => v + 1);
+            }}
           >
             {t("Refresh radar")}
           </button>
@@ -643,11 +682,11 @@ export function RadarScreen({
         <h2>{t("Radar shortlist")}</h2>
         {loading ? (
           <p role="status">{t("Checking published roles…")}</p>
-        ) : (
+        ) : activeSuccess ? (
           <p role="status">
             {t("{count} roles match the current filters", { count: results.length })}
           </p>
-        )}
+        ) : null}
         {truncated && (
           <p className="notice">
             {t(

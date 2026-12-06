@@ -5,6 +5,22 @@ export type PracticeAction = { session: InterviewSession; due: number } & (
   | { kind: "practice"; index: number; item: InterviewReport["plan"][number] }
 );
 
+export function reportPracticeSchedule(session: InterviewSession) {
+  const { report } = session;
+  if (!report) return [];
+
+  return report.plan
+    .map((item, index) => {
+      const nextDue = session.practice[String(index)]?.nextDue;
+      const due = nextDue
+        ? Date.parse(nextDue)
+        : Date.parse(report.generatedAt) + (item.week - 1) * 7 * 86400000;
+      return { session, kind: "practice" as const, index, item, due };
+    })
+    .filter((action) => Number.isFinite(action.due))
+    .sort((a, b) => a.due - b.due || a.index - b.index);
+}
+
 export function dueInterviewActions(
   sessions: readonly InterviewSession[],
   now: number,
@@ -16,14 +32,7 @@ export function dueInterviewActions(
       actions.push({ session, kind: "continue", due: Date.parse(session.created_at) });
     else if (!report && session.attempts < 3)
       actions.push({ session, kind: "report", due: Date.parse(session.created_at) });
-    else if (report)
-      report.plan.forEach((item, index) => {
-        const nextDue = session.practice[String(index)]?.nextDue;
-        const due = nextDue
-          ? Date.parse(nextDue)
-          : Date.parse(report.generatedAt) + (item.week - 1) * 7 * 86400000;
-        if (due <= now) actions.push({ session, kind: "practice", index, item, due });
-      });
+    else if (report) actions.push(...reportPracticeSchedule(session).filter((a) => a.due <= now));
   }
   return actions.sort(
     (a, b) =>

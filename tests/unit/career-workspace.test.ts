@@ -77,6 +77,7 @@ describe("career workspace", () => {
       [
         {
           id: "test",
+          applicationId: uuid,
           title: "面試".repeat(60) + "\r\nBEGIN:VALARM",
           detail: "a,b;c\\d",
           due: "2026-12-05T01:00:00Z",

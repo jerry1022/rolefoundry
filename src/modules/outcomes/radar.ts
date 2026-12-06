@@ -216,13 +216,27 @@ export function shortlistJobs(
   );
 }
 /** Bounded, revision-consistent catalog scan. Never describe a truncated scan as the full market. */
-export async function loadRadarCatalog(catalog: CatalogClient, signal: AbortSignal) {
+export async function loadRadarCatalog(
+  catalog: Pick<CatalogClient, "list">,
+  signal: AbortSignal,
+  employerOnly = false,
+) {
   const jobs = new Map<string, PublishedJob>(),
     cursors = new Set<string>();
   let cursor: string | undefined, revision: number | undefined;
   for (let page = 0; page < 10; page++) {
-    const result = await catalog.list({ q: "", limit: 50, ...(cursor ? { cursor } : {}) }, signal);
+    const result = await catalog.list(
+      {
+        q: "",
+        limit: 50,
+        ...(cursor ? { cursor } : {}),
+        ...(employerOnly ? { freshness: "employer-confirmed", sort: "newest" } : {}),
+      },
+      signal,
+    );
     if (signal.aborted) throw new Error("aborted");
+    if (employerOnly && result.appliedFilters.freshness !== "employer-confirmed")
+      throw new Error("The catalog did not apply the requested employer filter.");
     if (revision !== undefined && result.revision !== revision) throw new Error("catalog changed");
     revision = result.revision;
     for (const job of result.data) jobs.set(job.id, job);
