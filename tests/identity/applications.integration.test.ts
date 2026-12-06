@@ -2347,17 +2347,39 @@ it("brings warm-up work back to the original application with the private sample
     const plan = warmup.locator("details.comparison-week");
     await plan.locator("summary").click();
     const exercise = plan.getByRole("link", { name: "Practice this requirement" });
-    await webExpect(exercise).toHaveAttribute("href", new RegExp(`fromApplication=${app.id}$`));
+    await webExpect(exercise).toHaveAttribute(
+      "href",
+      new RegExp(`fromApplication=${app.id}&studyExercise=`),
+    );
     const downloadPlan = warmup.waitForEvent("download");
     await plan.getByRole("button", { name: "Download this week’s plan" }).click();
     const planFile = await readFile(await (await downloadPlan).path(), "utf8");
     expect(planFile).not.toContain("fromApplication");
+    expect(planFile).not.toContain("studyExercise");
     expect(planFile).not.toContain(app.id);
     await exercise.click();
     await warmup.getByRole("button", { name: "Use this role for practice" }).click();
     const warmupUrl = warmup.url();
     const answer = warmup.locator("#warmup-context");
     await answer.fill("Synthetic exercise result stays in this tab.");
+    const completion = warmup.getByRole("button", { name: "Mark exercise complete", exact: true });
+    await completion.click();
+    await webExpect(warmup.getByText("Exercise complete", { exact: true })).toBeVisible();
+    const exactKey = new URL(warmupUrl).searchParams.get("studyExercise");
+    expect((await find(app.id)).studyProgress?.completedExercises).toEqual([exactKey]);
+    expect((await find(otherApp.id, other)).studyProgress?.completedExercises).toEqual([]);
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+    const invalid = await context.newPage();
+    const invalidUrl = new URL(warmupUrl);
+    invalidUrl.searchParams.append("studyExercise", exactKey!);
+    await invalid.goto(invalidUrl.href);
+    await invalid.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(
+      invalid.getByRole("link", { name: "Back to tracked application" }),
+    ).toBeVisible();
+    await webExpect(invalid.getByRole("button", { name: "Mark exercise complete" })).toHaveCount(0);
+    await invalid.close();
+    await warmup.bringToFront();
     const downloadPractice = warmup.waitForEvent("download");
     await warmup.getByRole("button", { name: "Download this practice", exact: true }).click();
     const practiceFile = await readFile(await (await downloadPractice).path(), "utf8");
@@ -2375,6 +2397,9 @@ it("brings warm-up work back to the original application with the private sample
     ).toBeVisible();
     await webExpect(
       foreignWarmup.getByRole("link", { name: /^Add a work sample to this application/ }),
+    ).toHaveCount(0);
+    await webExpect(
+      foreignWarmup.getByRole("button", { name: "Mark exercise complete" }),
     ).toHaveCount(0);
     await foreign.close();
 

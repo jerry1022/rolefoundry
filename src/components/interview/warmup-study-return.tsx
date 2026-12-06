@@ -3,21 +3,28 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
-import { applicationSchema } from "@/modules/applications/model";
+import { applicationSchema, type Application } from "@/modules/applications/model";
+import { createApplicationClient } from "@/modules/applications/adapters/http-client";
 import { applicationStudyId, applicationWorkSampleId } from "@/modules/applications/record-state";
+import { studyExerciseParam } from "@/modules/learning/role-study-link";
 import { preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 import { createBrowserTransport } from "@/modules/platform/browser-http";
 import { GuardedLink } from "../ui/navigation-guard";
 
 const request = createBrowserTransport();
+const applications = createApplicationClient();
 
-export function WarmupStudyReturn({ jobId }: { jobId: string }) {
+export function WarmupStudyReturn({ jobId, exerciseKey }: { jobId: string; exerciseKey?: string }) {
   const { t } = useI18n();
   const params = useSearchParams();
   const requested = params.has("fromApplication");
   const target = preparationTrackerTarget(params.toString());
   const applicationId = target?.jobId === jobId ? target.id : null;
-  const [lookup, setLookup] = useState<{ applicationId: string; jobId: string; valid: boolean }>();
+  const [lookup, setLookup] = useState<{
+    applicationId: string;
+    jobId: string;
+    application: Application | null;
+  }>();
 
   useEffect(() => {
     if (!applicationId) return;
@@ -38,14 +45,17 @@ export function WarmupStudyReturn({ jobId }: { jobId: string }) {
           setLookup({
             applicationId: id,
             jobId,
-            valid:
+            application:
               application.id === id &&
               application.targetKind === "catalog" &&
-              application.jobId === jobId,
+              application.jobId === jobId
+                ? application
+                : null,
           });
         })
         .catch(() => {
-          if (!controller.signal.aborted) setLookup({ applicationId: id, jobId, valid: false });
+          if (!controller.signal.aborted)
+            setLookup({ applicationId: id, jobId, application: null });
         });
     }
     check();
@@ -66,7 +76,7 @@ export function WarmupStudyReturn({ jobId }: { jobId: string }) {
     );
 
   const current = lookup?.applicationId === applicationId && lookup.jobId === jobId ? lookup : null;
-  if (!applicationId || current?.valid === false)
+  if (!applicationId || current?.application === null)
     return (
       <span className="muted" role="status">
         {t("This tracked application is unavailable. You can keep practicing here.")}
@@ -74,7 +84,69 @@ export function WarmupStudyReturn({ jobId }: { jobId: string }) {
     );
   if (!current) return <span role="status">{t("Loading your tracked role…")}</span>;
 
-  return <WarmupApplicationActions applicationId={applicationId} returnToStudy />;
+  const application = current.application;
+  const requestedExercises = params.getAll(studyExerciseParam);
+  return (
+    <>
+      {exerciseKey &&
+        requestedExercises.length === 1 &&
+        requestedExercises[0] === exerciseKey &&
+        application.available &&
+        application.stage !== "Closed" &&
+        application.studyProgress && (
+          <WarmupStudyCompletion
+            key={`${application.ownerId}:${applicationId}:${exerciseKey}`}
+            application={application}
+            exerciseKey={exerciseKey}
+          />
+        )}
+      <WarmupApplicationActions applicationId={applicationId} returnToStudy />
+    </>
+  );
+}
+
+function WarmupStudyCompletion({
+  application,
+  exerciseKey,
+}: {
+  application: Application;
+  exerciseKey: string;
+}) {
+  const { t } = useI18n();
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  if (state === "saved" || application.studyProgress?.completedExercises.includes(exerciseKey))
+    return <span role="status">{t("Exercise complete")}</span>;
+  async function save() {
+    setState("saving");
+    try {
+      const result = await applications.updateStudy(application.id, {
+        exerciseKey,
+        completed: true,
+      });
+      setState(
+        result.id === application.id &&
+          result.ownerId === application.ownerId &&
+          result.studyProgress?.completedExercises.includes(exerciseKey)
+          ? "saved"
+          : "error",
+      );
+    } catch {
+      setState("error");
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="button secondary"
+        disabled={state === "saving"}
+        onClick={() => void save()}
+      >
+        {t("Mark exercise complete")}
+      </button>
+      {state === "error" && <span role="alert">{t("The study progress could not be saved.")}</span>}
+    </>
+  );
 }
 
 export function WarmupApplicationActions({

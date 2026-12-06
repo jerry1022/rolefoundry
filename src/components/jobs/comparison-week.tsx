@@ -16,7 +16,7 @@ import type {
   ApplicationStudy,
   ApplicationStudyUpdate,
 } from "@/modules/applications/model";
-import { trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
+import { studyExerciseKey, trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 
 export type TrackedStudyProgress = {
@@ -33,12 +33,7 @@ function exerciseKey(step: ReturnType<typeof planComparisonWeek>[number]) {
   const version = params.get("version");
   const requirement = params.get("requirement");
   if (!version || requirement === null) return null;
-  return [
-    version,
-    requirement,
-    step.course?.versionId ?? "practice",
-    step.lessonId ?? "general",
-  ].join(":");
+  return studyExerciseKey(version, requirement, step.course?.versionId, step.lessonId);
 }
 
 export function WeeklyStudyPlan({
@@ -252,7 +247,11 @@ export function WeeklyStudyPlan({
           {next && (
             <Link
               className="button secondary"
-              href={trackedStudyPracticeHref(next.practiceHref, progress.applicationId)}
+              href={trackedStudyPracticeHref(
+                next.practiceHref,
+                progress.applicationId,
+                next.exerciseKey,
+              )}
               prefetch={false}
             >
               {t("Open the next exercise")} · {next.label}
@@ -308,7 +307,7 @@ export function WeeklyStudyPlan({
                   className="text-link"
                   href={
                     progress
-                      ? trackedStudyPracticeHref(practiceHref, progress.applicationId)
+                      ? trackedStudyPracticeHref(practiceHref, progress.applicationId, exerciseKey)
                       : practiceHref
                   }
                   prefetch={false}

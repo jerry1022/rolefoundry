@@ -22,6 +22,7 @@ import {
 } from "@/modules/learning/role-resources";
 import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
 import { WarmupStudyReturn } from "./warmup-study-return";
+import { studyExerciseKey } from "@/modules/learning/role-study-link";
 
 const catalog = createCatalogClient();
 const courseCatalog = createCourseClient();
@@ -320,7 +321,19 @@ export function WarmupRoleContext({
               {t("View published role details")}
             </a>
             {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
-              <WarmupStudyReturn jobId={value.job.id} />
+              <WarmupStudyReturn
+                jobId={value.job.id}
+                exerciseKey={
+                  value.focus === null || value.workSample
+                    ? undefined
+                    : studyExerciseKey(
+                        value.job.versionId,
+                        value.focus,
+                        value.course?.versionId,
+                        value.lesson,
+                      )
+                }
+              />
             )}
           </div>
           <label htmlFor={selectId}>{t("Focus on one published requirement")}</label>
