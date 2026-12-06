@@ -522,10 +522,23 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(nextPractice).toContainText("15 minutes");
     await openNext.click();
     await webExpect(intro).toBeFocused();
+    const browse = intro.getByRole("link", { name: /^Explore Product thinking courses/ });
+    await webExpect(browse).toHaveAttribute("href", "/courses/?skill=product");
+    await webExpect(browse).toHaveAttribute("rel", "noopener noreferrer");
+    const openedCatalog = page.waitForEvent("popup");
+    await browse.click();
+    const catalog = await openedCatalog;
+    await webExpect(catalog).toHaveURL(`${stack.origin}/courses/?skill=product`);
+    await webExpect(catalog.getByLabel("Course skill filter")).toHaveValue("product");
+    await catalog.close();
+    await webExpect(page).toHaveURL(`${stack.origin}/interviews/?session=${sessionId}`);
     await intro.getByRole("button", { name: "Mark practice reviewed" }).click();
     await webExpect(nextPractice).toContainText("Run a held-out evaluation.");
     await openNext.click();
     await webExpect(lesson).toBeFocused();
+    await webExpect(
+      lesson.getByRole("link", { name: /^Explore AI evaluation courses/ }),
+    ).toHaveAttribute("href", "/courses/?skill=evaluation");
     const originalEvaluationFollowup = sessionQuestions(saved).find(
       (question) => question.id === "evaluation",
     )!.followup;

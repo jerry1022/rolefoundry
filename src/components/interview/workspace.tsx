@@ -1133,8 +1133,8 @@ export function InterviewWorkspace() {
               {report.plan.map((item, i) => {
                 const course = report.courses.find((entry) => entry.id === item.courseId);
                 const progress = session.practice[String(i)];
-                const focus = questionIds.find(
-                  (id) => id === item.answerRef.replace(/-followup$/, ""),
+                const question = qs.find(
+                  (question) => question.id === item.answerRef.replace(/-followup$/, ""),
                 );
                 return (
                   <InterviewPracticeTask
@@ -1147,6 +1147,11 @@ export function InterviewWorkspace() {
                         : undefined
                     }
                     item={item}
+                    skill={
+                      process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+                        ? question?.skill
+                        : undefined
+                    }
                     course={course}
                     portfolioHref={
                       course && progress?.evidenceUrl
@@ -1154,7 +1159,9 @@ export function InterviewWorkspace() {
                         : undefined
                     }
                     onRetake={
-                      focus ? () => void work(() => start(session, "same", focus)) : undefined
+                      question
+                        ? () => void work(() => start(session, "same", question.id))
+                        : undefined
                     }
                     progress={progress}
                     busy={busy}
