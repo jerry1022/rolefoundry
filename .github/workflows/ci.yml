@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Cold browser/dependency installation can take five minutes; the full
     # three-engine suite takes another eight. Preserve room for both builds.
     timeout-minutes: 25
@@ -29,15 +29,8 @@ jobs:
       - run: npm run worker:demo
       - run: npm run build
       - name: Install browser dependencies
-        timeout-minutes: 5
-        run: |
-          # The Azure archive mirror stalled a production-branch run for 20 minutes.
-          # Preserve the runner's package sources and signature checks, but use
-          # Ubuntu's canonical HTTPS archive for this mirror-list entry.
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
-          fi
-          npx playwright install --with-deps chromium firefox webkit
+        timeout-minutes: 6
+        run: bash .github/scripts/install-playwright.sh chromium firefox webkit
       - name: Start virtual audio for native browser media tests
         run: |
           # Headless Firefox needs an audio server for realtime AudioContext.
@@ -84,8 +77,10 @@ jobs:
           path: test-results/
           retention-days: 7
   identity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    # Installation and the identity suite can use most of twenty minutes.
+    # Reserve time for monitoring and recovery rehearsals and service cleanup.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -94,12 +89,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install identity browser dependencies
-        timeout-minutes: 5
-        run: |
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
-          fi
-          npx playwright install --with-deps chromium
+        timeout-minutes: 6
+        run: bash .github/scripts/install-playwright.sh chromium
       - run: npm run identity:start
       - run: npm run identity:test
       - name: Verify public hero streams before a delayed catalog

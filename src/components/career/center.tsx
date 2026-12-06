@@ -12,11 +12,21 @@ import { createBrowserTransport } from "@/modules/platform/browser-http";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createLearningClient } from "@/modules/learning/adapters/http-client";
 import { applicationAgenda, agendaCalendar } from "@/modules/applications/agenda";
+import { applicationStudyId, hasTrackedRoleStudy } from "@/modules/applications/record-state";
 import type { Application } from "@/modules/applications/model";
 import type { CapabilityEvidence } from "@/modules/profile/model";
 import { sessionSchema, type InterviewSession } from "@/modules/interview/model";
-import { nextPracticeActions } from "@/modules/interview/next-actions";
+import { dueInterviewActions } from "@/modules/interview/next-actions";
+import { interviewPracticeHref } from "@/modules/interview/practice-portfolio";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { skillLabels, type Skill } from "@/modules/skills/catalog";
+import {
+  dailyActionsId,
+  dailyMinutesFromSearch,
+  dailyTimeOptions,
+  parseDailyMinutes,
+  type DailyMinutes,
+} from "@/modules/outcomes/daily-time";
 import { InterviewGrowth } from "../interview/growth";
 import type { LearningPlan } from "@/modules/learning/model";
 import { NotificationSettings } from "../notifications/settings";
@@ -25,7 +35,9 @@ import {
   dailySnapshotSchema,
   dailySuggestions,
   selectDailyActions,
+  savedRadarSearchHref,
   type DailySnapshot,
+  type DailySuggestion,
   type DailyKind,
 } from "@/modules/outcomes/daily";
 import {
@@ -34,6 +46,13 @@ import {
   startingSuggestions,
   type StartingKind,
 } from "@/modules/outcomes/starting-actions";
+type CareerAction = Omit<DailySuggestion, "kind"> & {
+  label: string;
+  category: string;
+  application?: Pick<Application, "id" | "title" | "company">;
+  studyHref?: string;
+};
+
 const startingLabels: Record<StartingKind, { label: string; detail: string }> = {
   target: {
     label: msg("Choose one target role"),
@@ -60,6 +79,7 @@ const dailyLabels: Record<DailyKind, string> = {
   "feedback-draft": msg("Draft a stronger answer to your recorded question"),
   "radar-setup": msg("Choose constraints for your job radar"),
   "radar-review": msg("Review your job radar for new openings"),
+  "radar-saved-searches": msg("Reopen your saved radar searches"),
 };
 
 const apps = createApplicationClient(),
@@ -82,7 +102,17 @@ export function CareerCenter() {
   const [notification, setNotification] = useState("");
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const [daily, setDaily] = useState<DailySnapshot | null>(null),
-    [dailyMinutes, setDailyMinutes] = useState(30);
+    [dailyMinutes, setDailyMinutes] = useState<DailyMinutes>(30);
+  const dailySection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const sync = () => {
+      setDailyMinutes(dailyMinutesFromSearch(new URLSearchParams(location.search)) ?? 30);
+      if (location.hash === `#${dailyActionsId}`) dailySection.current?.focus();
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
   const generation = useRef(0),
     hadPrivateActivity = useRef(false);
   const [guest, setGuest] = useState(false);
@@ -278,9 +308,15 @@ export function CareerCenter() {
     };
   }, [refresh]);
   const agenda = applicationAgenda(applications, changed);
-  const practice = nextPracticeActions(sessions, Date.now());
+  const practice = dueInterviewActions(sessions, Date.now());
+  const applicationsById = new Map(
+    applications
+      .filter((application) => application.ownerId === activityOwner)
+      .map((application) => [application.id, application]),
+  );
   const activePlan = plans.find((p) => p.status === "succeeded");
-  const candidates = [
+  const now = Date.now();
+  const candidates: CareerAction[] = [
     ...(activityOwner && !busy
       ? startingSuggestions(starting).map((item) => ({
           ...item,
@@ -289,17 +325,27 @@ export function CareerCenter() {
         }))
       : []),
     ...agenda
-      .filter((a) => a.due && Date.parse(a.due) <= Date.now() + 86400000)
-      .map((a) => ({
-        key: a.id,
-        label: a.title,
-        detail: a.detail,
-        href: a.href,
-        minutes: 10,
-        priority: 0,
-        order: Date.parse(a.due!),
-        category: "followup",
-      })),
+      .filter((a) => a.kind === "followup" && a.due && Date.parse(a.due) <= now + 86400000)
+      .map((a) => {
+        const application = applicationsById.get(a.applicationId);
+        const studyHref =
+          process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+          application &&
+          hasTrackedRoleStudy(application)
+            ? `${a.href}#${applicationStudyId}`
+            : undefined;
+        return {
+          key: a.id,
+          label: a.title,
+          detail: a.detail,
+          href: a.href,
+          minutes: 10,
+          priority: 0,
+          order: Date.parse(a.due!),
+          category: "followup",
+          studyHref,
+        };
+      }),
     ...(daily
       ? dailySuggestions(daily, Date.now()).map((a) => ({
           ...a,
@@ -307,22 +353,41 @@ export function CareerCenter() {
           category: a.kind.split("-")[0],
         }))
       : []),
-    ...practice.map((a) => ({
-      key: a.session.id + ":" + a.kind + ":" + (a.index ?? 0),
-      label: t(
-        a.kind === "continue"
-          ? "Continue practice"
-          : a.kind === "report"
-            ? "Generate feedback"
-            : "Try this next",
-      ),
-      detail: fmt.date(a.session.created_at),
-      href: `/interviews/?session=${a.session.id}`,
-      minutes: a.kind === "report" ? 5 : 20,
-      priority: 40,
-      order: Date.parse(a.session.created_at),
-      category: "practice",
-    })),
+    ...practice.map((action) => {
+      const { session, kind } = action;
+      const item = kind === "practice" ? action.item : null;
+      const course = item && session.report?.courses.find((entry) => entry.id === item.courseId);
+      const lesson =
+        item?.lesson &&
+        course &&
+        matchingCourseLesson(course.url, courseLessons[item.lesson].skill) === item.lesson
+          ? courseLessons[item.lesson].title
+          : null;
+      return {
+        key: `${session.id}:${kind}:${action.index ?? 0}`,
+        label: lesson
+          ? t("Review {lesson}", { lesson })
+          : t(
+              kind === "continue"
+                ? "Continue practice"
+                : kind === "report"
+                  ? "Generate feedback"
+                  : "Review a practice task",
+            ),
+        detail: item?.practice ?? fmt.date(session.created_at),
+        application: session.application_id
+          ? applicationsById.get(session.application_id)
+          : undefined,
+        href:
+          kind === "practice"
+            ? interviewPracticeHref(session.id, action.index, dailyMinutes)
+            : `/interviews/?session=${session.id}`,
+        minutes: item?.minutes ?? (kind === "report" ? 5 : 20),
+        priority: 40,
+        order: action.due,
+        category: "practice",
+      };
+    }),
     ...(activePlan && daily?.weeklyHours !== 0
       ? [
           {
@@ -465,7 +530,13 @@ export function CareerCenter() {
           </article>
         ))}
       </section>
-      <section id="daily-actions" className="panel" aria-labelledby="daily-actions-heading">
+      <section
+        id={dailyActionsId}
+        ref={dailySection}
+        tabIndex={-1}
+        className="panel"
+        aria-labelledby="daily-actions-heading"
+      >
         <h2 id="daily-actions-heading">{t("Today's three actions")}</h2>
         <p>
           {t(
@@ -478,9 +549,16 @@ export function CareerCenter() {
             className="text-input"
             aria-label={t("Available time today")}
             value={dailyMinutes}
-            onChange={(event) => setDailyMinutes(Number(event.target.value))}
+            onChange={(event) => {
+              const minutes = parseDailyMinutes(event.target.value);
+              if (minutes === undefined) return;
+              const url = new URL(location.href);
+              url.searchParams.set("dailyMinutes", String(minutes));
+              history.replaceState(null, "", url);
+              setDailyMinutes(minutes);
+            }}
           >
-            {[15, 30, 60].map((minutes) => (
+            {dailyTimeOptions.map((minutes) => (
               <option value={minutes} key={minutes}>
                 {t("{minutes} minutes", { minutes })}
               </option>
@@ -497,22 +575,56 @@ export function CareerCenter() {
         )}
         {actions.length ? (
           <ol className="career-actions">
-            {actions.map((a, index) => (
-              <li key={a.key}>
-                <Link
-                  prefetch={false}
-                  href={a.href}
-                  aria-describedby={`daily-description-${index} daily-estimate-${index}`}
-                >
-                  <span>{a.label}</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <p id={`daily-description-${index}`}>{a.detail}</p>
-                <small id={`daily-estimate-${index}`}>
-                  {t("About {minutes} minutes", { minutes: a.minutes })}
-                </small>
-              </li>
-            ))}
+            {actions.map((a, index) => {
+              const { application } = a;
+              const role = application ? `${application.title} · ${application.company}` : null;
+              return (
+                <li key={a.key}>
+                  <Link
+                    prefetch={false}
+                    href={a.href}
+                    aria-describedby={[
+                      role ? `daily-role-${index}` : null,
+                      `daily-description-${index}`,
+                      `daily-estimate-${index}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    <span>{a.label}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                  {application && role && (
+                    <p id={`daily-role-${index}`}>
+                      <Link
+                        className="text-link"
+                        href={`/applications/?application=${application.id}`}
+                        prefetch={false}
+                        aria-label={t("Open application for {role}", { role })}
+                      >
+                        {role}
+                      </Link>
+                    </p>
+                  )}
+                  <p id={`daily-description-${index}`}>{a.detail}</p>
+                  <small id={`daily-estimate-${index}`}>
+                    {t("About {minutes} minutes", { minutes: a.minutes })}
+                  </small>
+                  {a.studyHref && (
+                    <p>
+                      <Link
+                        className="text-link"
+                        href={a.studyHref}
+                        prefetch={false}
+                        aria-describedby={`daily-description-${index}`}
+                      >
+                        {t("DeepLearning.AI practice for this role")}
+                      </Link>
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         ) : (
           <p>
@@ -528,6 +640,13 @@ export function CareerCenter() {
           </p>
         )}
         <div className="career-links">
+          {!busy &&
+            daily?.radar.hasSavedSearches &&
+            !actions.some((a) => a.href === savedRadarSearchHref) && (
+              <Link prefetch={false} className="button secondary" href={savedRadarSearchHref}>
+                {t(dailyLabels["radar-saved-searches"])}
+              </Link>
+            )}
           <Link prefetch={false} className="button secondary" href="/radar/">
             {t("Personal job radar")}
           </Link>
@@ -577,9 +696,11 @@ export function CareerCenter() {
                 {t(
                   a.kind === "source"
                     ? msg("Source unavailable")
-                    : a.kind === "change"
-                      ? msg("Job details changed")
-                      : msg("Follow-up"),
+                    : a.kind === "employer"
+                      ? msg("Posting was not found at the employer")
+                      : a.kind === "change"
+                        ? msg("Job details changed")
+                        : msg("Follow-up"),
                 )}
               </span>{" "}
               <Link prefetch={false} href={a.href}>

@@ -25,6 +25,8 @@ import { CourseLinkChecks } from "../learning/link-checks";
 import { AiRecipientAdministration } from "./ai-recipients";
 import { AiUsageReport } from "./ai-usage";
 import { JobTranslationAdministration } from "../jobs/translation-admin";
+import { SourceReportAdministration } from "../jobs/source-report-admin";
+import { EmployerCheckAdministration } from "../jobs/employer-check-admin";
 import { CourseTranslationAdministration } from "../learning/course-translation-admin";
 import {
   createCourseClient,
@@ -33,6 +35,8 @@ import {
 import {
   createCatalogClient,
   createCatalogTranslationClient,
+  createEmployerPostingClient,
+  createSourceReportAdminClient,
 } from "@/modules/jobs/adapters/http-client";
 import { createRecipientClient, createUsageClient } from "@/modules/gateway/adapters/http-client";
 import { createCourseLinkClient } from "@/modules/course-links/adapters/http-client";
@@ -60,6 +64,8 @@ function PrivateAdminWorkspace() {
     aiUsage,
     catalog,
     jobTranslations,
+    employerPosting,
+    sourceReports,
     courses,
     learningAdmin,
   } = useMemo(
@@ -79,6 +85,8 @@ function PrivateAdminWorkspace() {
       aiUsage: createUsageClient(fetcher),
       catalog: createCatalogClient(fetcher),
       jobTranslations: createCatalogTranslationClient(fetcher),
+      employerPosting: createEmployerPostingClient(fetcher),
+      sourceReports: createSourceReportAdminClient(fetcher),
       courses: createCourseClient(fetcher),
       learningAdmin: createLearningAdminClient(fetcher),
     }),
@@ -122,6 +130,12 @@ function PrivateAdminWorkspace() {
           </AdminSection>
           <AdminSection title={t("Job translations")}>
             <JobTranslationAdministration catalog={catalog} translations={jobTranslations} />
+          </AdminSection>
+          <AdminSection title={t("Employer posting checks")}>
+            <EmployerCheckAdministration catalog={catalog} client={employerPosting} />
+          </AdminSection>
+          <AdminSection title={t("Job source reports")}>
+            <SourceReportAdministration client={sourceReports} />
           </AdminSection>
           <AdminSection title={t("Course translations")}>
             <CourseTranslationAdministration courses={courses} admin={learningAdmin} />

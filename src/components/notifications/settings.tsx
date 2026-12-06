@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useI18n, msg } from "@/lib/i18n";
 import { createBrowserTransport } from "@/modules/platform/browser-http";
 import { notificationView, type NotificationView } from "@/modules/notifications/model";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 const request = createBrowserTransport();
 export function NotificationSettings({ ownerId }: { ownerId: string }) {
   const { t, locale, fmt } = useI18n();
@@ -57,7 +58,13 @@ export function NotificationSettings({ ownerId }: { ownerId: string }) {
     setBusy(true);
     setStatus("");
     try {
-      const { revision, ownerId: _owner, history: _history, ...input } = state;
+      const {
+        revision,
+        ownerId: _owner,
+        history: _history,
+        radarSearchOptions: _options,
+        ...input
+      } = state;
       const result = await request("notifications/", {
         method: "PATCH",
         signal: controller.signal,
@@ -108,19 +115,62 @@ export function NotificationSettings({ ownerId }: { ownerId: string }) {
                   <input
                     type="checkbox"
                     checked={state[key]}
-                    onChange={(e) => setState({ ...state, [key]: e.target.checked })}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setState({
+                        ...state,
+                        [key]: checked,
+                        ...(key === "newJobs" && checked && state.radarSearchIds
+                          ? { radarSearchIds: [] }
+                          : {}),
+                      });
+                    }}
                   />{" "}
                   {t(label)}
                 </label>
               </p>
             ))}
           </fieldset>
+          {state.radarSearchOptions && (
+            <fieldset disabled={busy}>
+              <legend>{t("Match my saved job searches")}</legend>
+              <p>
+                {t(
+                  "Subscribe to saved searches for new matching roles. Choosing a search switches off the all-roles option.",
+                )}
+              </p>
+              {state.radarSearchOptions.map(({ id, name }) => (
+                <p key={id}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={state.radarSearchIds?.includes(id) ?? false}
+                      onChange={(e) => {
+                        const ids = state.radarSearchIds ?? [];
+                        setState({
+                          ...state,
+                          newJobs: false,
+                          radarSearchIds: e.target.checked
+                            ? [...ids, id]
+                            : ids.filter((item) => item !== id),
+                        });
+                      }}
+                    />{" "}
+                    {name}
+                  </label>
+                </p>
+              ))}
+              {!state.radarSearchOptions.length && (
+                <Link href="/radar/#saved-radar-searches">{t("Save a search in job radar")}</Link>
+              )}
+            </fieldset>
+          )}
           <button className="button secondary" disabled={busy} onClick={() => void save()}>
             {busy ? t("Loading…") : t("Save email preferences")}
           </button>
           <p>
             {t(
-              "Dates use your saved follow-ups. Job expiry dates are not treated as application deadlines. New roles cover the published catalog, without personalized matching.",
+              "Dates use your saved follow-ups. The all-roles option covers the published catalog. Saved-search alerts reuse your radar filters.",
             )}
           </p>
           {!!state.history.length && (

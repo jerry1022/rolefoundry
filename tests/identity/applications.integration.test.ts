@@ -4,11 +4,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { publicationFields } from "../../src/modules/jobs/model";
+import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
+import { externalTrackerDraftHref } from "../../src/modules/applications/external-entry";
+import { sessionSchema } from "../../src/modules/interview/model";
 import {
   applicationSchema,
   applicationPageSchema,
   eventPageSchema,
+  trackedShortlistSchema,
   type Application,
 } from "../../src/modules/applications/model";
 const id = () => crypto.randomUUID(),
@@ -21,10 +24,17 @@ let stack: LocalFixtures,
   jobId: string,
   alternateId: string;
 const jobs: string[] = [];
+const studySources: string[] = [];
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
-async function createJob(suffix: string) {
+async function createJob(
+  suffix: string,
+  source = sourceId,
+  requirements: JobDraft["requirements"] = [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+  ],
+) {
   const response = await stack.request("admin/catalog/jobs", admin, "POST", {
     job: {
       canonicalKey: `${prefix}-${suffix}`,
@@ -38,13 +48,15 @@ async function createJob(suffix: string) {
       salary: null,
       summary: "Synthetic opening for tracker tests",
       responsibilities: [],
-      requirements: [
-        { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
-      ],
+      requirements,
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
-    source: { sourceId, externalId: suffix, url: `https://jobs.test.invalid/${prefix}/${suffix}` },
+    source: {
+      sourceId: source,
+      externalId: suffix,
+      url: `https://jobs.test.invalid/${prefix}/${suffix}`,
+    },
   });
   expect(response.status).toBe(201);
   let job = (await response.json()).data;
@@ -244,7 +256,9 @@ afterAll(async () => {
   await stack.sql.query("delete from public.job_sources where job_id=any($1::uuid[])", [jobs]);
   await stack.sql.query("delete from public.job_versions where job_id=any($1::uuid[])", [jobs]);
   await stack.sql.query("delete from public.jobs where id=any($1::uuid[])", [jobs]);
-  await stack.sql.query("delete from public.sources where id=$1", [sourceId]);
+  await stack.sql.query("delete from public.sources where id=any($1::uuid[])", [
+    [sourceId, ...studySources],
+  ]);
   await stack.sql.query("delete from public.companies where name=$1", [prefix]);
   await stack.close();
 });
@@ -672,6 +686,139 @@ it("paginates event history and application cycles without leaking another owner
   );
   expect(foreign.data).toHaveLength(0);
   expect((await stack.request("applications?cursor=malformed", owner)).status).toBe(400);
+
+  const filters = new URLSearchParams({ q: `${prefix} ＡＬＴＥＲＮＡＴＥ`, stage: "Closed" });
+  const filtered = applicationPageSchema.parse(
+    await (await stack.request(`applications?${filters}`, owner)).json(),
+  );
+  expect(filtered.data).toHaveLength(20);
+  expect(filtered.data.every((item) => item.jobId === alternateId && item.stage === "Closed")).toBe(
+    true,
+  );
+  expect(filtered.nextCursor).not.toBeNull();
+  const laterFilters = new URLSearchParams(filters);
+  laterFilters.set("cursor", filtered.nextCursor!);
+  const filteredLater = applicationPageSchema.parse(
+    await (await stack.request(`applications?${laterFilters}`, owner)).json(),
+  );
+  expect(filteredLater.data.length).toBeGreaterThan(0);
+  expect(
+    filteredLater.data.every((item) => item.jobId === alternateId && item.stage === "Closed"),
+  ).toBe(true);
+  const filteredForeign = applicationPageSchema.parse(
+    await (await stack.request(`applications?${laterFilters}`, other)).json(),
+  );
+  expect(filteredForeign.data).toHaveLength(0);
+  laterFilters.set("stage", "Saved");
+  expect((await stack.request(`applications?${laterFilters}`, owner)).status).toBe(400);
+  expect((await stack.request("applications?q=one&q=two", owner)).status).toBe(400);
+  expect((await stack.request("applications?stage=unknown", owner)).status).toBe(400);
+  expect((await stack.request("applications?q=alternate")).status).toBe(401);
+});
+
+it("finds tracked roles by company, title and stage without replacing the active draft", async () => {
+  const selected = await track(await createJob("search-active"));
+  const match = await edit(await track(await createJob("search-match")), { stage: "Applied" });
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/applications/?application=${selected.id}`);
+    const notes = page.getByLabel("Application note", { exact: true });
+    await notes.fill("Keep this private draft while searching");
+    const region = page.getByRole("region", { name: "Tracked roles", exact: true });
+    await region.getByLabel("Company or role").fill(`${prefix} SEARCH-MATCH`);
+    await region.getByLabel("Tracked role stage").selectOption("Applied");
+    await region.getByRole("button", { name: "Search tracked roles" }).click();
+    await webExpect(region.getByRole("button", { name: new RegExp(match.title) })).toBeVisible();
+    await webExpect(region.getByRole("button", { name: new RegExp(selected.title) })).toHaveCount(
+      0,
+    );
+    await webExpect(notes).toHaveValue("Keep this private draft while searching");
+    expect(new URL(page.url()).searchParams.get("q")).toBeNull();
+    await region.getByLabel("Tracked role stage").selectOption("Offer");
+    await region.getByRole("button", { name: "Search tracked roles" }).click();
+    await webExpect(region.getByText("No tracked roles match these filters.")).toBeVisible();
+    await region.getByRole("button", { name: "Clear tracked role filters" }).click();
+    await webExpect(region.getByRole("button", { name: new RegExp(selected.title) })).toBeVisible();
+    await webExpect(notes).toHaveValue("Keep this private draft while searching");
+  } finally {
+    await browser.close();
+  }
+});
+
+it("tracks a shortlist idempotently and reports unavailable roles without losing successful records", async () => {
+  const first = await createJob("shortlist-first");
+  const second = await createJob("shortlist-second");
+  const missing = id();
+  const path = "applications/shortlist";
+  const input = { jobIds: [first, missing, second] };
+  const key = { "Idempotency-Key": id() };
+  expect((await stack.request(path, undefined, "POST", input, key)).status).toBe(401);
+  expect((await stack.request(path, owner, "POST", { jobIds: [first, first] }, key)).status).toBe(
+    400,
+  );
+  const tracked = async (requestKey: Record<string, string>) => {
+    const response = await stack.request(path, owner, "POST", input, requestKey);
+    expect(response.status).toBe(200);
+    return trackedShortlistSchema.parse((await response.json()).data);
+  };
+  const results = await tracked(key);
+  expect(results.map(({ jobId, state }) => ({ jobId, state }))).toEqual([
+    { jobId: first, state: "tracked" },
+    { jobId: missing, state: "unavailable" },
+    { jobId: second, state: "tracked" },
+  ]);
+  expect(await tracked(key)).toEqual(results);
+  const firstResult = results[0];
+  if (firstResult.state !== "tracked") throw Error("First fixture should be tracked.");
+  const applicationId = firstResult.applicationId;
+  await edit(await find(applicationId), { stage: "Closed" });
+  const before = await tracked({ "Idempotency-Key": id() });
+  expect(before[0]).toEqual({ ...firstResult, stage: "Closed" });
+  expect((await stack.request(`applications/${firstResult.applicationId}`, other)).status).toBe(
+    404,
+  );
+  await webCheckShortlist();
+
+  async function webCheckShortlist() {
+    const browser = await chromium.launch();
+    try {
+      const guest = await browserContext(browser);
+      const page = await guest.newPage();
+      // Compare only genuine listings, as in the normal public catalog.
+      await stack.sql.query("update public.sources set is_demo=false where id=$1", [sourceId]);
+      await page.goto(`${stack.origin}/compare/?jobs=${first},${second}`);
+      await page.getByRole("button", { name: "Track shortlisted roles" }).click();
+      const signIn = page.getByRole("link", { name: "Sign in to track the shortlist" });
+      await webExpect(signIn).toHaveAttribute(
+        "href",
+        `/account/?returnComparison=${first},${second}`,
+      );
+      await signIn.click();
+      await webExpect(
+        page.getByText("Sign in to track the roles in your shortlist.", { exact: true }),
+      ).toBeVisible();
+      await guest.close();
+      const signedIn = await browserContext(browser, owner);
+      const tracker = await signedIn.newPage();
+      await tracker.goto(`${stack.origin}/compare/?jobs=${first},${second}`);
+      await tracker.getByRole("button", { name: "Track shortlisted roles" }).click();
+      const outcome = tracker.getByRole("list", { name: "Shortlist tracking results" });
+      const link = outcome.getByRole("link", { name: /shortlist-first/ });
+      await webExpect(link).toHaveAttribute("href", `/applications/?application=${applicationId}`);
+      await webExpect(
+        outcome.getByRole("listitem").filter({ hasText: "shortlist-first" }),
+      ).toContainText("· Closed");
+      await link.click();
+      await webExpect(tracker).toHaveURL(
+        `${stack.origin}/applications/?application=${applicationId}`,
+      );
+    } finally {
+      await stack.sql.query("update public.sources set is_demo=true where id=$1", [sourceId]);
+      await browser.close();
+    }
+  }
 });
 it("deletes owned events and follow-ups, prevents request-key resurrection and rejects inactive sessions", async () => {
   const key = id();
@@ -749,10 +896,31 @@ it("runs the actual mobile track, report, follow-up, resume selection, reload, c
     await webExpect(page.getByLabel("Selected application record")).toContainText(
       "Applied (user-reported)",
     );
+    const essentials = page.getByRole("region", { name: "Application essentials", exact: true });
+    await webExpect(
+      essentials.getByRole("link", { name: "Full role details and sources", exact: true }),
+    ).toHaveAttribute("href", `/roles/${jobId}/`);
+    await webExpect(
+      essentials.getByRole("link", { name: "View selected fixed resume version ↗", exact: true }),
+    ).toHaveAttribute("href", `/resume/?version=${choices[0].id}`);
+    await essentials.getByRole("link", { name: "Add a next action", exact: true }).click();
+    await webExpect(page.getByLabel("Next step", { exact: true })).toBeFocused();
     await page.getByLabel("Next step", { exact: true }).fill("Prepare mobile walkthrough");
     await page.getByLabel("Due date and time", { exact: true }).fill("2026-12-02T09:00");
     await page.getByRole("button", { name: "Add follow-up", exact: true }).click();
     await webExpect(page.getByLabel("Follow-up tasks")).toContainText("Prepare mobile walkthrough");
+    await webExpect(essentials.locator("time")).toHaveAttribute("datetime", /T01:00:00/);
+    const note = page.getByLabel("Application note", { exact: true });
+    await note.fill("Keep this note while opening a follow-up");
+    await essentials.getByRole("link", { name: "Prepare mobile walkthrough" }).click();
+    await webExpect(
+      page
+        .getByLabel("Follow-up tasks")
+        .getByRole("listitem")
+        .filter({ hasText: "Prepare mobile walkthrough" }),
+    ).toBeFocused();
+    await webExpect(note).toHaveValue("Keep this note while opening a follow-up");
+    await note.fill("Mobile authored note");
     const downloaded = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download calendar reminder", exact: true }).click();
     const file = await downloaded;
@@ -1246,7 +1414,9 @@ it("protects an external role draft on navigation and retains it when changing t
     await page.getByRole("button", { name: /Authored role external-draft-first/ }).click();
     await webExpect(page).toHaveURL(`${stack.origin}/applications/?application=${first.id}`);
     await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
-    await webExpect(page).toHaveURL(`${stack.origin}/prepare/?job=${first.jobId}`);
+    await webExpect(page).toHaveURL(
+      `${stack.origin}/prepare/?job=${first.jobId}&fromApplication=${first.id}`,
+    );
   } finally {
     await context.close();
     await browser.close();
@@ -1267,7 +1437,13 @@ it("offers private external-role details for explicit preparation only to the re
   );
   expect(response.status).toBe(201);
   const initial = applicationSchema.parse((await response.json()).data);
-  const record = await edit(initial, { note: "Private tracker note excluded from preparation" });
+  const document = await resume();
+  const versionId = document.currentVersion.id;
+  const record = await edit(initial, {
+    note: "Private tracker note excluded from preparation",
+    resumeVersionId: versionId,
+    workSampleUrl: "https://work.example.test/external-preparation",
+  });
   const browser = await chromium.launch();
   const context = await browserContext(browser, owner);
   const stranger = await browserContext(browser, other);
@@ -1297,6 +1473,26 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(roleTitle).toHaveValue(record.title);
     await webExpect(company).toHaveValue(record.company);
     await webExpect(description).toHaveValue("");
+    const versions = page.getByLabel("Confirmed resume version", { exact: true });
+    await webExpect(versions).toHaveValue("");
+    await webExpect(
+      versions.locator('optgroup[label="Resume selected in tracker"]').locator("option"),
+    ).toHaveAttribute("value", versionId);
+    await webExpect(versions.locator(`option[value="${versionId}"]`)).toHaveCount(1);
+    const sample = page.getByRole("link", { name: /^Open saved work sample/ });
+    await webExpect(sample).toHaveAttribute("href", record.workSampleUrl!);
+    await webExpect(sample).toHaveAttribute("rel", "noopener noreferrer");
+    const loadedVersion = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.replace(/\/$/, "") ===
+          `/api/v1/resume-versions/${versionId}` && response.ok(),
+    );
+    await versions.selectOption(versionId);
+    await loadedVersion;
+    await webExpect(versions).toHaveValue(versionId);
+    await webExpect(roleTitle).toHaveValue(record.title);
+    const back = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
     await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
     await webExpect(page.locator('a[href="https://jobs.test.invalid/unshared"]')).toHaveCount(0);
     expect(writes).toEqual([]);
@@ -1311,13 +1507,1082 @@ it("offers private external-role details for explicit preparation only to the re
     await webExpect(
       unauthorized.getByRole("button", { name: "Use this role", exact: true }),
     ).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    await webExpect(
+      unauthorized.locator('optgroup[label="Resume selected in tracker"]'),
+    ).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: /^Open saved work sample/ }),
+    ).toHaveCount(0);
+    const mismatch = await context.newPage();
+    const lookup = mismatch.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.replace(/\/$/, "") ===
+          `/api/v1/applications/${record.id}` &&
+        response.request().method() === "GET" &&
+        response.ok(),
+    );
+    await mismatch.goto(`${stack.origin}/prepare/?job=${jobId}&fromApplication=${record.id}`);
+    await lookup;
+    await webExpect(
+      mismatch.getByRole("button", { name: "Use this role", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      mismatch.getByRole("main").getByRole("link", { name: "Applications", exact: true }),
+    ).toBeVisible();
+    await webExpect(
+      mismatch.getByRole("link", { name: "Back to tracked application", exact: true }),
+    ).toHaveCount(0);
+    await webExpect(mismatch.getByRole("link", { name: /^Open saved work sample/ })).toHaveCount(0);
+    await mismatch.close();
+    const updated = await edit(record, { workSampleUrl: "https://work.example.test/updated" });
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(sample).toHaveAttribute("href", updated.workSampleUrl!);
+    await webExpect(useRole).toHaveCount(0);
+    await webExpect(description).toHaveValue("");
+    await description.fill("Prepare a technical demo and explain how you validated the result.");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download preparation", exact: true }).click();
+    const exported = await readFile(await (await downloading).path(), "utf8");
+    expect(exported).not.toContain(updated.workSampleUrl);
     await context.clearCookies();
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await webExpect(roleTitle).toHaveValue("");
     await webExpect(company).toHaveValue("");
+    await webExpect(versions).toHaveValue("");
+    await webExpect(versions.locator('optgroup[label="Resume selected in tracker"]')).toHaveCount(
+      0,
+    );
+    await webExpect(sample).toHaveCount(0);
   } finally {
     await stranger.close();
     await context.close();
+    await browser.close();
+  }
+});
+
+it("opens a local warm-up for an external application without carrying its private notes", async () => {
+  const created = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "Authored external warm-up role",
+      company: "Authored private employer",
+      externalUrl: "https://jobs.test.invalid/unshared-warmup",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(created.status).toBe(201);
+  const record = await edit(applicationSchema.parse((await created.json()).data), {
+    note: "Tracker note excluded from this warm-up.",
+  });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  const offerName = "Practice for a tracked role";
+  const unavailable =
+    "This tracked role is unavailable. You can still practice with the questions below.";
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && /\/api\/v1\/(applications|interviews)/.test(path))
+        writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const practice = page.getByRole("link", { name: "Practice for this role", exact: true });
+    await webExpect(practice).toHaveAttribute("href", `/warmup/?application=${record.id}`);
+    await practice.click();
+    const offer = page.getByRole("region", { name: offerName, exact: true });
+    await webExpect(offer).toContainText(`${record.title} · ${record.company}`);
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    await webExpect(
+      page.locator('a[href="https://jobs.test.invalid/unshared-warmup"]'),
+    ).toHaveCount(0);
+    const answer = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await answer.fill("My own browser-local worked example");
+    await webExpect(
+      offer.getByRole("link", { name: /^Add a work sample to this application/ }),
+    ).toHaveAttribute("href", `/applications/?application=${record.id}#application-work-sample`);
+    const back = offer.getByRole("link", { name: "Back to tracked application", exact: true });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(answer).toHaveValue("My own browser-local worked example");
+    expect(writes).toEqual([]);
+
+    const foreign = await stranger.newPage();
+    await foreign.goto(page.url());
+    await webExpect(foreign.getByText(unavailable, { exact: true })).toBeVisible();
+    await webExpect(foreign.getByText(record.title, { exact: false })).toHaveCount(0);
+    await webExpect(foreign.getByRole("link", { name: "Back to tracked application" })).toHaveCount(
+      0,
+    );
+    await context.clearCookies();
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(page.getByText(unavailable, { exact: true })).toBeVisible();
+    await webExpect(offer).toHaveCount(0);
+    await webExpect(answer).toHaveValue("My own browser-local worked example");
+  } finally {
+    await stranger.close();
+    await context.close();
+    await browser.close();
+  }
+});
+
+it("offers external interview context explicitly and only to the tracker owner", async () => {
+  const response = await stack.request(
+    "applications/external",
+    owner,
+    "POST",
+    {
+      title: "External Site Reliability Engineer",
+      company: "Private Interview Fixture",
+      externalUrl: "https://jobs.test.invalid/private-interview",
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(response.status).toBe(201);
+  const initial = applicationSchema.parse((await response.json()).data);
+  const record = await edit(initial, {
+    note: "Tracker note stays in the tracker",
+    workSampleUrl: "https://work.example.test/private-interview-sample",
+  });
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const stranger = await browserContext(browser, other);
+  const url = `${stack.origin}/interviews/?application=${record.id}`;
+  const manual = "This tracked role is unavailable. You can enter interview context yourself.";
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${record.id}`);
+    const mock = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(mock).toHaveAttribute("href", `/interviews/?application=${record.id}`);
+    await mock.click();
+    await webExpect(page).toHaveURL(url);
+    const choose = page.getByRole("button", { name: "Use tracked role in interview setup" });
+    const field = page.getByRole("textbox", { name: "Target role or job description (optional)" });
+    const role = `${record.title} · ${record.company}`;
+    await webExpect(choose).toBeEnabled();
+    const sample = page.getByRole("link", { name: /^Open saved work sample/ });
+    await webExpect(sample).toHaveAttribute("href", record.workSampleUrl!);
+    await webExpect(sample).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(field).toHaveValue("");
+    await field.fill("Existing draft context");
+    const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([keep, choose.click()]);
+    await webExpect(field).toHaveValue("Existing draft context");
+    const replace = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([replace, choose.click()]);
+    await webExpect(field).toHaveValue(role);
+    await webExpect(page.getByText(record.note, { exact: true })).toHaveCount(0);
+    const back = page.getByRole("link", { name: "Back to tracked application" });
+    await webExpect(back).toHaveAttribute("href", `/applications/?application=${record.id}`);
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(page).toHaveURL(url);
+    expect(writes).toEqual([]);
+    const started = page.waitForResponse(
+      (item) =>
+        new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+        item.request().method() === "POST" &&
+        item.ok(),
+    );
+    await page.getByRole("button", { name: "Start practice", exact: true }).click();
+    const created = await started;
+    expect(created.request().postData()).not.toContain(record.workSampleUrl);
+    const interview = sessionSchema.parse((await created.json()).data);
+    expect(interview.role_context).toEqual(role);
+    expect(interview.application_id).toBe(record.id);
+    expect((await find(record.id)).revision).toBe(record.revision);
+
+    const unauthorized = await stranger.newPage();
+    await unauthorized.goto(url);
+    await webExpect(unauthorized.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(unauthorized.getByText(role, { exact: true })).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: /^Open saved work sample/ }),
+    ).toHaveCount(0);
+    await webExpect(
+      unauthorized.getByRole("link", { name: "Back to tracked application" }),
+    ).toHaveCount(0);
+
+    const ambiguous = await context.newPage();
+    await ambiguous.goto(`${url}&job=${jobId}`);
+    await webExpect(ambiguous.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(ambiguous.getByText(role, { exact: true })).toHaveCount(0);
+
+    await edit(record, { stage: "Closed" });
+    await ambiguous.goto(url);
+    await webExpect(ambiguous.getByText(manual, { exact: true })).toBeVisible();
+    await webExpect(ambiguous.getByText(role, { exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+    await stranger.close();
+    await browser.close();
+  }
+});
+
+it("opens the private external tracker from empty searches and preserves that destination across sign-in", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        request.method() !== "GET" &&
+        !request.redirectedFrom() &&
+        path.startsWith("/api/v1/applications")
+      )
+        writes.push(path);
+    });
+    const noMatch = `authored-no-matching-jobs-${id()}`;
+    const searchUrl = `${stack.origin}/jobs/?${new URLSearchParams({ q: noMatch, location: "東京" })}`;
+    await page.goto(searchUrl);
+    await webExpect(
+      page.getByRole("heading", { name: "No published roles match these filters" }),
+    ).toBeVisible();
+    const addExternal = page.getByRole("link", {
+      name: "Track a role from elsewhere",
+      exact: true,
+    });
+    const trackerHref = `/applications/?${new URLSearchParams({ add: "external", from: "job-search", q: noMatch, location: "東京" })}`;
+    const signInHref = `/account/?${new URLSearchParams({ returnExternalRole: "1", from: "job-search", q: noMatch, location: "東京" })}`;
+    await webExpect(addExternal).toHaveAttribute("href", trackerHref);
+    await addExternal.click();
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute("href", signInHref);
+    await signIn.click();
+    await webExpect(
+      page.getByText("Sign in to continue adding an external role to your private tracker.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await webExpect(addExternal).toHaveCount(0);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    await addExternal.click();
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await webExpect(title).toBeFocused();
+    await webExpect(title).toHaveValue("");
+    await webExpect(
+      page.getByRole("textbox", { name: "External company", exact: true }),
+    ).toHaveValue("");
+    await webExpect(page).toHaveURL(stack.origin + trackerHref);
+    expect(writes).toEqual([]);
+    const back = page.getByRole("link", { name: "Back to this job search", exact: true });
+    await webExpect(back).toHaveAttribute(
+      "href",
+      new URL(searchUrl).pathname + new URL(searchUrl).search,
+    );
+    await title.fill("Authored regional board role");
+    await page
+      .getByRole("textbox", { name: "External company", exact: true })
+      .fill("Authored employer");
+    const stayed = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayed, back.click()]);
+    await webExpect(title).toHaveValue("Authored regional board role");
+    await page.getByRole("button", { name: "Save private external role", exact: true }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Selected application record" }),
+    ).toContainText("Authored regional board role");
+    await webExpect(title).toHaveValue("");
+    await page.reload();
+    await webExpect(back).toBeVisible();
+    await back.click();
+    await webExpect(page).toHaveURL(searchUrl);
+    await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("東京");
+
+    await page.goto(`${stack.origin}/radar/`);
+    await page.getByRole("textbox", { name: "Search jobs", exact: true }).fill(noMatch);
+    await page.getByRole("button", { name: "Find my shortlist", exact: true }).click();
+    await webExpect(page.getByRole("heading", { name: "No shortlist yet" })).toBeVisible();
+    const leave = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leave, addExternal.click()]);
+    await webExpect(title).toBeFocused();
+    expect(writes).toHaveLength(1);
+  } finally {
+    await visitor.close();
+    await signed.close();
+    await browser.close();
+  }
+});
+
+it("takes a shared external role through sign-in and saves only the reviewed draft", async () => {
+  const browser = await chromium.launch();
+  const visitor = await browserContext(browser);
+  const signed = await browserContext(browser, owner);
+  try {
+    const page = await visitor.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname.replace(/\/$/, "");
+      if (
+        request.method() === "POST" &&
+        !request.redirectedFrom() &&
+        path.startsWith("/api/v1/applications")
+      )
+        writes.push(path);
+    });
+    const draft = {
+      title: "東京 ML Engineer",
+      company: "Reviewed employer",
+      externalUrl: `https://jobs.test.invalid/prefill/${id()}?team=ml&locale=ja`,
+    };
+    const tracker = new URL(externalTrackerDraftHref(draft), stack.origin);
+    await page.goto(tracker.href);
+    const signIn = page.getByRole("link", { name: "Account and sign in", exact: true });
+    await webExpect(signIn).toHaveAttribute(
+      "href",
+      "/account/?returnExternalRole=1" + tracker.hash,
+    );
+    await signIn.click();
+    await webExpect(page).toHaveURL(stack.origin + "/account/?returnExternalRole=1" + tracker.hash);
+    await visitor.addCookies(await signed.cookies());
+    await page.reload();
+    const back = page.getByRole("link", { name: "Track a role from elsewhere", exact: true });
+    await webExpect(back).toHaveAttribute("href", tracker.pathname + tracker.search + tracker.hash);
+    await back.click();
+
+    const title = page.getByRole("textbox", { name: "External role title", exact: true });
+    await webExpect(title).toHaveValue(draft.title);
+    await webExpect(
+      page.getByRole("textbox", { name: "External company", exact: true }),
+    ).toHaveValue(draft.company);
+    await webExpect(
+      page.getByRole("textbox", { name: "External role link (optional)", exact: true }),
+    ).toHaveValue(draft.externalUrl);
+    await webExpect(
+      page.getByText("Review the role details from this link before saving."),
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+
+    const reviewedTitle = "Reviewed ML Engineer";
+    await title.fill(reviewedTitle);
+    await page.evaluate(
+      (hash) => {
+        location.hash = hash;
+      },
+      new URL(externalTrackerDraftHref({ ...draft, title: "Different role" }), stack.origin).hash,
+    );
+    await webExpect(title).toHaveValue(reviewedTitle);
+    await page.getByRole("button", { name: "Save private external role", exact: true }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Selected application record" }),
+    ).toContainText(reviewedTitle);
+    const savedUrl = new URL(page.url());
+    expect(savedUrl.hash).toBe("");
+    expect(savedUrl.searchParams.has("add")).toBe(false);
+    expect(writes).toEqual(["/api/v1/applications/external"]);
+    const path = `applications/${savedUrl.searchParams.get("application")}`;
+    const response = await stack.request(path, owner);
+    expect(response.status).toBe(200);
+    const record = applicationSchema.parse((await response.json()).data);
+    expect(record).toMatchObject({
+      title: reviewedTitle,
+      company: draft.company,
+      externalUrl: draft.externalUrl,
+    });
+    expect((await stack.request(path, other)).status).toBe(404);
+  } finally {
+    await visitor.close();
+    await signed.close();
+    await browser.close();
+  }
+});
+
+async function authoredStudySource() {
+  const source = await stack.request("admin/catalog/sources", admin, "POST", {
+    name: `${prefix}-study-${id()}`,
+    publisher: "Authored study fixture",
+    authorizationBasis: "Synthetic test metadata",
+    rightsSummary: "Fictional test source",
+    allowedHosts: ["jobs.test.invalid"],
+    permittedFields: publicationFields,
+    isDemo: false,
+  });
+  expect(source.status).toBe(201);
+  const studySource = (await source.json()).data.id;
+  studySources.push(studySource);
+  return studySource as string;
+}
+
+it("preselects the exact owned deadline in the study plan from a workspace follow-up", async () => {
+  const member = await stack.member();
+  const role = await createJob("daily-study", await authoredStudySource(), [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+  ]);
+  const title = "Review technical examples for tomorrow";
+  let app = await track(role, member);
+  for (const [taskTitle, hours] of [
+    ["Prepare examples for next week", 120],
+    [title, 1],
+  ] as const) {
+    const response = await stack.request(
+      `applications/${app.id}/follow-ups`,
+      member,
+      "POST",
+      {
+        expectedRevision: app.revision,
+        title: taskTitle,
+        dueAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+      },
+      { "Idempotency-Key": id() },
+    );
+    expect(response.status).toBe(201);
+    app = applicationSchema.parse((await response.json()).data);
+  }
+  const task = app.followUps.find((item) => item.title === title)!;
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, member);
+    const page = await context.newPage();
+    const workspace = `${stack.origin}/workspace/`;
+    await page.goto(workspace);
+    const daily = page.locator("#daily-actions");
+    const reminder = daily.getByRole("link", { name: title, exact: true });
+    const reminderPath = `/applications/?application=${app.id}&followup=${task.id}`;
+    await webExpect(reminder).toHaveAttribute("href", reminderPath);
+    const study = daily.getByRole("link", { name: "DeepLearning.AI practice for this role" });
+    const target = `${reminderPath}#application-study`;
+    await webExpect(study).toHaveAttribute("href", target);
+    await study.click();
+    await webExpect(page).toHaveURL(`${stack.origin}${target}`);
+    const section = page.locator("#application-study");
+    await webExpect(section).toBeFocused();
+    const deadline = section.getByLabel("Plan around a scheduled follow-up");
+    const budget = section.getByLabel("Time you have this week");
+    const suggested = section.getByRole("button", { name: "Use the suggested 30-minute plan" });
+    await webExpect(deadline).toBeVisible();
+    await webExpect(deadline).toHaveValue(task.id);
+    await webExpect(budget).toHaveValue("60");
+    await webExpect(suggested).toBeEnabled();
+    expect((await find(app.id, member)).revision).toBe(app.revision);
+    await suggested.click();
+    await webExpect(suggested).toBeDisabled();
+    await webExpect(budget).toHaveValue("30");
+
+    const otherContext = await browserContext(browser, other);
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto(workspace);
+    const otherDaily = otherPage.locator("#daily-actions");
+    await webExpect(otherPage.getByRole("button", { name: "Refresh activity" })).toBeEnabled();
+    await webExpect(otherDaily.getByRole("link", { name: title, exact: true })).toHaveCount(0);
+    await webExpect(otherDaily.locator(`a[href="${target}"]`)).toHaveCount(0);
+    await otherContext.close();
+
+    app = await find(app.id, member);
+    expect(app.studyProgress?.budgetMinutes).toBe(30);
+    const rescheduled = await stack.request(
+      `applications/${app.id}/follow-ups/${task.id}`,
+      member,
+      "PATCH",
+      {
+        expectedRevision: app.revision,
+        title,
+        dueAt: new Date(Date.now() - 3_600_000).toISOString(),
+        completed: false,
+      },
+    );
+    expect(rescheduled.status).toBe(200);
+    app = applicationSchema.parse((await rescheduled.json()).data);
+    await page.reload();
+    await webExpect(deadline).toHaveValue("");
+    await webExpect(suggested).toHaveCount(0);
+    await webExpect(budget).toHaveValue("30");
+
+    await edit(app, { stage: "Closed" }, member);
+    await page.goto(workspace);
+    await webExpect(reminder).toBeVisible();
+    await webExpect(study).toHaveCount(0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
+  const studySource = await authoredStudySource();
+  const role = await createJob("study-plan", studySource, [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+    { text: "Authored SQL requirement", priority: "mandatory", skills: ["sql"] },
+  ]);
+  const fallbackRole = await createJob("study-fallback", studySource, [
+    { text: "Explain how you communicate with teammates.", priority: "mandatory", skills: [] },
+  ]);
+  let app = await fresh(role);
+  const lookup = `applications/by-role/${role}`;
+  expect((await stack.request(lookup)).status).toBe(401);
+  const otherLookup = await stack.request(lookup, other);
+  expect(otherLookup.status).toBe(200);
+  expect((await otherLookup.json()).data).toBeNull();
+  expect((await (await stack.request(lookup, owner)).json()).data.id).toBe(app.id);
+  const now = Date.now();
+  const followUpIds: Record<string, string> = {};
+  for (const [title, hours] of [
+    ["Tomorrow's technical interview", 12],
+    ["Next week's panel interview", 120],
+    ["Previous recruiter call", -12],
+  ] as const) {
+    const response = await stack.request(
+      `applications/${app.id}/follow-ups`,
+      owner,
+      "POST",
+      {
+        expectedRevision: app.revision,
+        title,
+        dueAt: new Date(now + hours * 3_600_000).toISOString(),
+      },
+      { "Idempotency-Key": id() },
+    );
+    expect(response.status).toBe(201);
+    app = applicationSchema.parse((await response.json()).data);
+    followUpIds[title] = app.followUps.find((followUp) => followUp.title === title)!.id;
+  }
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    const privatePage = `${stack.origin}/applications/?application=${app.id}`;
+    await page.goto(privatePage);
+    const trackedStudy = page.getByRole("region", {
+      name: "DeepLearning.AI practice for this role",
+    });
+    const inlinePlan = trackedStudy.locator("details.comparison-week");
+    await inlinePlan.locator("summary").click();
+    const studyBudget = inlinePlan.getByLabel("Time you have this week");
+    const completed = inlinePlan.getByRole("checkbox", { name: /^Exercise complete/ }).first();
+    const nextExercise = inlinePlan.getByRole("link", { name: /^Open the next exercise/ });
+    const deadline = inlinePlan.getByLabel("Plan around a scheduled follow-up");
+    await webExpect(deadline.getByRole("option", { name: /^Previous recruiter call/ })).toHaveCount(
+      0,
+    );
+    await deadline.selectOption(followUpIds["Next week's panel interview"]);
+    await webExpect(
+      inlinePlan.getByRole("button", { name: "Use the suggested 90-minute plan" }),
+    ).toBeEnabled();
+    await webExpect(studyBudget).toHaveValue("60");
+    expect((await find(app.id)).studyProgress).toEqual(app.studyProgress);
+    await deadline.selectOption(followUpIds["Tomorrow's technical interview"]);
+    await inlinePlan.getByRole("button", { name: "Use the suggested 30-minute plan" }).click();
+    await webExpect(studyBudget).toHaveValue("30");
+    await webExpect(nextExercise).toHaveAttribute("href", /requirement=0/);
+    await completed.click();
+    await webExpect(completed).toBeChecked();
+    await webExpect(inlinePlan.getByRole("status")).toContainText("1 of 1 exercises complete");
+    await webExpect(nextExercise).toHaveCount(0);
+    const afterStudy = await find(app.id);
+    expect(afterStudy.followUps).toEqual(app.followUps);
+    const checkpoint = afterStudy.studyProgress!;
+    expect(checkpoint.budgetMinutes).toBe(30);
+    expect(checkpoint.completedExercises).toHaveLength(1);
+    expect(
+      (await stack.request(`applications/${app.id}/study`, other, "PATCH", { budgetMinutes: 90 }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await stack.request(`applications/${app.id}/study`, owner, "PATCH", {
+          exerciseKey: "invalid",
+          completed: true,
+        })
+      ).status,
+    ).toBe(400);
+    const repeated = await stack.request(`applications/${app.id}/study`, owner, "PATCH", {
+      exerciseKey: checkpoint.completedExercises[0],
+      completed: true,
+    });
+    expect((await repeated.json()).data.studyProgress).toEqual(checkpoint);
+    const exported = await stack.sql.query("select public.account_export_snapshot($1) as payload", [
+      owner.id,
+    ]);
+    expect(exported.rows[0].payload.data.applicationStudyProgress).toContainEqual({
+      applicationId: app.id,
+      ...checkpoint,
+    });
+    await webExpect(
+      inlinePlan.getByRole("link", { name: "Practice this requirement" }),
+    ).toHaveAttribute("href", /requirement=0/);
+    await trackedStudy.getByRole("link", { name: "Add a work sample link" }).click();
+    await webExpect(
+      page.getByLabel("Private work sample link (optional)", { exact: true }),
+    ).toBeFocused();
+    await page.goto(privatePage);
+    const note = page.getByLabel("Application note", { exact: true });
+    await note.fill("Private draft that stays in the tracker");
+    await inlinePlan.locator("summary").click();
+    await webExpect(studyBudget).toHaveValue("30");
+    await webExpect(completed).toBeChecked();
+    await studyBudget.selectOption("90");
+    await webExpect(studyBudget).toHaveValue("90");
+    await webExpect(inlinePlan.getByRole("status")).toContainText("1 of 2 exercises complete");
+    const nextHref = await nextExercise.getAttribute("href");
+    const nextParams = new URL(nextHref!, stack.origin).searchParams;
+    expect(nextParams.get("requirement")).toBe("1");
+    expect(nextParams.get("fromApplication")).toBe(app.id);
+    await webExpect(note).toHaveValue("Private draft that stays in the tracker");
+    const stayInline = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayInline, nextExercise.click()]);
+    await webExpect(page).toHaveURL(privatePage);
+    await webExpect(note).toHaveValue("Private draft that stays in the tracker");
+    const study = page.getByRole("link", { name: "Open this role’s study plan" });
+    const stay = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, study.click()]);
+    await webExpect(page).toHaveURL(privatePage);
+    await webExpect(note).toHaveValue("Private draft that stays in the tracker");
+    const leave = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leave, study.click()]);
+    await webExpect(page).toHaveURL(`${stack.origin}/roles/${role}/#role-weekly-study`);
+    const plan = page.locator("#role-weekly-study");
+    await webExpect(plan.locator("summary")).toBeFocused();
+    await webExpect(plan.getByLabel("Time you have this week")).toHaveValue("60");
+    await webExpect(plan.getByRole("checkbox", { name: /^Exercise complete/ })).toHaveCount(0);
+    const publicPractice = plan.getByRole("link", { name: "Practice this requirement" }).first();
+    await webExpect(publicPractice).toHaveAttribute("href", /requirement=0/);
+    await webExpect(plan.getByRole("link", { name: /^Open the next exercise/ })).toHaveCount(0);
+    expect((await find(app.id)).note).toBe("");
+    await webExpect(
+      plan.getByRole("link", { name: "Open in application tracker" }),
+    ).toHaveAttribute("href", `/applications/?job=${role}`);
+    await publicPractice.click();
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    const returnToTracker = page.getByRole("link", { name: "Open in application tracker" });
+    await webExpect(returnToTracker).toHaveAttribute("href", `/applications/?job=${role}`);
+    await page.locator("#warmup-context").fill("Private exercise stays in this page");
+    const stayInPractice = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayInPractice, returnToTracker.click()]);
+    await webExpect(page.locator("#warmup-context")).toHaveValue(
+      "Private exercise stays in this page",
+    );
+    const leavePractice = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await Promise.all([leavePractice, returnToTracker.click()]);
+    await webExpect(page).toHaveURL(new RegExp(`application=${app.id}`));
+    await webExpect(
+      page.getByRole("article", { name: "Selected application record" }),
+    ).toBeVisible();
+    expect((await find(app.id)).revision).toBe(app.revision);
+    await inlinePlan.locator("summary").click();
+    await webExpect(studyBudget).toHaveValue("90");
+    await webExpect(completed).toBeChecked();
+    await completed.click();
+    await webExpect(completed).not.toBeChecked();
+    await webExpect(inlinePlan.getByRole("status")).toContainText("0 of 2 exercises complete");
+    await webExpect(nextExercise).toHaveAttribute("href", /requirement=0/);
+    expect((await find(app.id)).studyProgress).toEqual({
+      budgetMinutes: 90,
+      completedExercises: [],
+    });
+    const sample = "https://work.example.test/python-file-handling";
+    await page.getByLabel("Private work sample link (optional)", { exact: true }).fill(sample);
+    await page.getByRole("button", { name: "Save application record", exact: true }).click();
+    const savedSample = page.getByRole("link", { name: "Open saved work sample", exact: true });
+    await webExpect(savedSample).toHaveAttribute("href", sample);
+    await page.reload();
+    await webExpect(savedSample).toHaveAttribute("href", sample);
+    await webExpect(
+      trackedStudy.getByRole("link", { name: /^Open practice work sample/ }),
+    ).toHaveAttribute("href", sample);
+    const saved = await find(app.id);
+    expect(saved.workSampleUrl).toBe(sample);
+    await inlinePlan.locator("summary").click();
+    const downloaded = page.waitForEvent("download");
+    await inlinePlan.getByRole("button", { name: "Download this week’s plan" }).click();
+    const planText = await readFile(await (await downloaded).path(), "utf8");
+    expect(planText).toContain("/warmup/?job=");
+    expect(planText).not.toContain(app.id);
+    expect(planText).not.toContain(sample);
+    const mock = page.getByRole("link", { name: "Mock interview for this role", exact: true });
+    await webExpect(mock).toHaveAttribute(
+      "href",
+      `/interviews/?job=${role}&fromApplication=${app.id}`,
+    );
+    await mock.click();
+    await webExpect(page.getByText("Practice for a published role", { exact: true })).toBeVisible();
+    await webExpect(page.getByRole("link", { name: /^Open saved work sample/ })).toHaveAttribute(
+      "href",
+      sample,
+    );
+    const mismatch = await context.newPage();
+    await mismatch.goto(
+      `${stack.origin}/interviews/?job=${fallbackRole}&fromApplication=${app.id}`,
+    );
+    await webExpect(
+      mismatch.getByText(
+        "This tracked role is unavailable. You can enter interview context yourself.",
+      ),
+    ).toBeVisible();
+    await webExpect(mismatch.getByRole("link", { name: /^Open saved work sample/ })).toHaveCount(0);
+    await mismatch.close();
+    await page.getByRole("link", { name: "Back to tracked application", exact: true }).click();
+    await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
+    await webExpect(page.getByRole("link", { name: /^Open saved work sample/ })).toHaveAttribute(
+      "href",
+      sample,
+    );
+    const continueStudy = page.getByRole("link", { name: "Continue this role’s study plan" });
+    await webExpect(continueStudy).toHaveAttribute(
+      "href",
+      `/applications/?application=${app.id}#application-study`,
+    );
+    await continueStudy.click();
+    await webExpect(trackedStudy).toBeFocused();
+    expect((await edit(saved, { note: "Legacy client edit" })).workSampleUrl).toBe(sample);
+    const current = await find(app.id);
+    expect(
+      (
+        await stack.request(
+          `applications/${app.id}`,
+          other,
+          "PATCH",
+          fields(current, { workSampleUrl: "https://work.example.test/foreign" }),
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await stack.request(
+          `applications/${app.id}`,
+          owner,
+          "PATCH",
+          fields(current, { workSampleUrl: "http://work.example.test/insecure" }),
+        )
+      ).status,
+    ).toBe(400);
+    expect((await find(app.id)).workSampleUrl).toBe(sample);
+    expect((await edit(current, { workSampleUrl: null })).workSampleUrl).toBeNull();
+    await page.goto(`${stack.origin}/roles/${fallbackRole}/#role-weekly-study`);
+    const fallback = page.getByRole("region", { name: "This week’s study plan" });
+    await webExpect(fallback).toBeFocused();
+    await webExpect(fallback.getByRole("link", { name: "Practice for this role" })).toHaveAttribute(
+      "href",
+      `/warmup/?job=${fallbackRole}`,
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("returns from reopened interviews and retakes to the owner’s original tracked application", async () => {
+  const role = await createJob("interview-report-return", await authoredStudySource());
+  const app = await track(role);
+  const setup = { locale: "en", level: "mid", weeklyHours: 3, roleContext: "" };
+  const create = (user: LocalMember, payload: object, key = id()) =>
+    stack.request("interviews", user, "POST", payload, { "Idempotency-Key": key });
+  expect((await create(other, { ...setup, applicationId: app.id })).status).toBe(404);
+  const key = id();
+  const initial = await create(owner, { ...setup, applicationId: app.id }, key);
+  expect(initial.status).toBe(201);
+  const direct = sessionSchema.parse((await initial.json()).data);
+  const replay = await create(owner, { ...setup, applicationId: app.id }, key);
+  expect((await replay.json()).data.id).toBe(direct.id);
+  expect((await create(owner, setup, key)).status).toBe(409);
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    const trackerUrl = `${stack.origin}/applications/?application=${app.id}`;
+    const continueMock = page.getByRole("link", { name: "Continue mock interview", exact: true });
+    const latestReport = page.getByRole("link", {
+      name: "Open latest practice report",
+      exact: true,
+    });
+    await page.goto(trackerUrl);
+    await webExpect(continueMock).toHaveAttribute("href", `/interviews/?session=${direct.id}`);
+    await webExpect(latestReport).toHaveCount(0);
+    await continueMock.click();
+    await webExpect(page.getByRole("heading", { name: "Your conversation" })).toBeVisible();
+    await page.getByRole("link", { name: "Back to tracked application", exact: true }).click();
+    await page.getByRole("link", { name: "Mock interview for this role", exact: true }).click();
+    await webExpect(page.getByText("Practice for a tracked role", { exact: true })).toBeVisible();
+    const complete = async (interviewId: string) => {
+      const answer = "Compare a held-out baseline with the same test cases.";
+      const report = {
+        feedback: {
+          reviews: [
+            {
+              answerRef: "evaluation",
+              quote: answer,
+              strength: null,
+              improvement: "Describe the comparison criteria.",
+              practice: null,
+            },
+          ],
+        },
+        provider: "authored-local-fixture",
+        model: "no-external-call",
+        generatedAt: new Date().toISOString(),
+        templateVersion: "interview-report-v1",
+        courses: [],
+        plan: [],
+      };
+      await stack.sql.query(
+        "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+        [interviewId, report, { evaluation: answer }],
+      );
+    };
+    const start = async (label: string) => {
+      const response = page.waitForResponse(
+        (item) =>
+          new URL(item.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews" &&
+          item.request().method() === "POST" &&
+          item.ok(),
+      );
+      await page.getByRole("button", { name: label, exact: true }).click();
+      return sessionSchema.parse((await (await response).json()).data);
+    };
+    const linked = await start("Start practice");
+    expect(linked.application_id).toBe(app.id);
+    expect(
+      (await create(owner, { ...setup, retakeOf: linked.id, applicationId: app.id })).status,
+    ).toBe(400);
+    await complete(linked.id);
+    const reportUrl = (interviewId: string) => `${stack.origin}/interviews/?session=${interviewId}`;
+    await page.goto(reportUrl(linked.id));
+    const returnLink = page.getByRole("link", { name: "Back to tracked application", exact: true });
+    const destination = `/applications/?application=${app.id}#application-study`;
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download practice report (TXT)" }).click();
+    expect(await readFile(await (await downloading).path(), "utf8")).not.toContain(app.id);
+
+    const retake = await start("Repeat core questions");
+    expect(retake.retake_of).toBe(linked.id);
+    expect(retake.retake_mode).toBe("same");
+    expect(retake.application_id).toBe(app.id);
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+    await complete(retake.id);
+    await page.goto(reportUrl(retake.id));
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+
+    const stranger = await browserContext(browser, other);
+    const foreignReport = await stranger.newPage();
+    await foreignReport.goto(reportUrl(retake.id));
+    await webExpect(foreignReport.getByRole("button", { name: "Start practice" })).toBeEnabled();
+    await webExpect(
+      foreignReport.getByRole("link", { name: "Back to tracked application" }),
+    ).toHaveCount(0);
+
+    await returnLink.click();
+    await webExpect(page).toHaveURL(stack.origin + destination);
+    await webExpect(
+      page.getByRole("region", { name: "DeepLearning.AI practice for this role" }),
+    ).toBeFocused();
+
+    await webExpect(continueMock).toHaveAttribute("href", `/interviews/?session=${direct.id}`);
+    await webExpect(latestReport).toHaveAttribute("href", `/interviews/?session=${retake.id}`);
+    const recordResponse = await stack.request(`applications/${app.id}`, owner);
+    const recordBody = (await recordResponse.json()).data;
+    expect(recordBody.interviewLinks).toEqual({ inProgressId: direct.id, reportId: retake.id });
+    expect(JSON.stringify(recordBody)).not.toContain("Compare a held-out baseline");
+    expect((await stack.request(`applications/${app.id}`, other)).status).toBe(404);
+    await latestReport.click();
+    await webExpect(page).toHaveURL(reportUrl(retake.id));
+    await webExpect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
+
+    const closed = await edit(app, { stage: "Closed" });
+    expect((await create(owner, { ...setup, applicationId: closed.id })).status).toBe(404);
+    const next = await stack.request(
+      `applications/${closed.id}/new-cycle`,
+      owner,
+      "POST",
+      { expectedRevision: closed.revision },
+      { "Idempotency-Key": id() },
+    );
+    expect(next.status).toBe(201);
+    const newCycle = (await next.json()).data;
+    expect(newCycle.id).not.toBe(app.id);
+    expect(newCycle.interviewLinks).toEqual({ inProgressId: null, reportId: null });
+    await page.goto(trackerUrl);
+    await webExpect(latestReport).toHaveAttribute("href", `/interviews/?session=${retake.id}`);
+    expect((await stack.request(`interviews/${retake.id}`, owner, "DELETE", {})).status).toBe(200);
+    await page.reload();
+    await webExpect(latestReport).toHaveAttribute("href", `/interviews/?session=${linked.id}`);
+    await latestReport.click();
+    await webExpect(returnLink).toHaveAttribute("href", destination);
+    const removed = await stack.request(`applications/${closed.id}`, owner, "DELETE", {
+      expectedRevision: closed.revision,
+    });
+    expect(removed.ok).toBe(true);
+    await page.reload();
+    await webExpect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
+    await webExpect(returnLink).toHaveCount(0);
+    const reloaded = await stack.request(`interviews/${linked.id}`, owner);
+    expect(sessionSchema.parse((await reloaded.json()).data).application_id).toBeNull();
+  } finally {
+    await browser.close();
+  }
+});
+
+it("brings warm-up work back to the original application with the private sample field focused", async () => {
+  const role = await createJob("practice-sample-return", await authoredStudySource());
+  const app = await track(role);
+  const otherApp = await track(role, other);
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const warmup = await context.newPage();
+    await warmup.goto(`${stack.origin}/applications/?application=${app.id}`);
+    const plan = warmup.locator("details.comparison-week");
+    await plan.locator("summary").click();
+    const exercise = plan.getByRole("link", { name: "Practice this requirement" });
+    await webExpect(exercise).toHaveAttribute(
+      "href",
+      new RegExp(`fromApplication=${app.id}&studyExercise=`),
+    );
+    const downloadPlan = warmup.waitForEvent("download");
+    await plan.getByRole("button", { name: "Download this week’s plan" }).click();
+    const planFile = await readFile(await (await downloadPlan).path(), "utf8");
+    expect(planFile).not.toContain("fromApplication");
+    expect(planFile).not.toContain("studyExercise");
+    expect(planFile).not.toContain(app.id);
+    await exercise.click();
+    await warmup.getByRole("button", { name: "Use this role for practice" }).click();
+    const warmupUrl = warmup.url();
+    const answer = warmup.locator("#warmup-context");
+    await answer.fill("Synthetic exercise result stays in this tab.");
+    const completion = warmup.getByRole("button", { name: "Mark exercise complete", exact: true });
+    await completion.click();
+    await webExpect(warmup.getByText("Exercise complete", { exact: true })).toBeVisible();
+    const exactKey = new URL(warmupUrl).searchParams.get("studyExercise");
+    expect((await find(app.id)).studyProgress?.completedExercises).toEqual([exactKey]);
+    expect((await find(otherApp.id, other)).studyProgress?.completedExercises).toEqual([]);
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+
+    const mockLink = warmup.getByRole("link", { name: "Mock interview for this requirement" });
+    const focus = new URL(warmupUrl).searchParams;
+    const interviewPath = `/interviews/?${new URLSearchParams({
+      job: role,
+      version: focus.get("version")!,
+      requirement: focus.get("requirement")!,
+      fromApplication: app.id,
+    })}`;
+    await webExpect(mockLink).toHaveAttribute("href", interviewPath);
+    const stayInWarmup = warmup.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stayInWarmup, mockLink.click()]);
+    await webExpect(warmup).toHaveURL(warmupUrl);
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+
+    const mock = await context.newPage();
+    const stale = new URL(interviewPath, stack.origin);
+    stale.searchParams.set("version", id());
+    const useFocus = mock.getByRole("button", { name: "Use selected requirements" });
+    await mock.goto(stale.href);
+    await webExpect(mock.getByText(/^This requirement link could not be matched/)).toBeVisible();
+    await webExpect(useFocus).toBeDisabled();
+
+    await mock.goto(`${stack.origin}${interviewPath}`);
+    const selected = mock.getByRole("checkbox", { checked: true });
+    await webExpect(selected).toHaveCount(1);
+    const selectedLabel = await selected.locator("..").innerText();
+    const interviewContext = mock.getByLabel("Target role or job description (optional)");
+    await webExpect(interviewContext).toHaveValue("");
+    await useFocus.click();
+    expect(await interviewContext.inputValue()).toContain(selectedLabel.split(" · ").at(-1)!);
+    const startResponse = mock.waitForResponse(
+      (response) =>
+        /\/api\/v1\/interviews\/?$/.test(response.url()) &&
+        response.request().method() === "POST" &&
+        response.status() === 201,
+      { timeout: 8000 },
+    );
+    await mock.getByRole("button", { name: "Start practice", exact: true }).click();
+    const created = await startResponse;
+    const interview = sessionSchema.parse((await created.json()).data);
+    expect(interview.application_id).toBe(app.id);
+    expect(interview.role_context).not.toContain("Synthetic exercise result");
+    await mock.close();
+
+    const invalid = await context.newPage();
+    const invalidUrl = new URL(warmupUrl);
+    invalidUrl.searchParams.append("studyExercise", exactKey!);
+    await invalid.goto(invalidUrl.href);
+    await invalid.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(
+      invalid.getByRole("link", { name: "Back to tracked application" }),
+    ).toBeVisible();
+    await webExpect(invalid.getByRole("button", { name: "Mark exercise complete" })).toHaveCount(0);
+    await invalid.close();
+    await warmup.bringToFront();
+    const downloadPractice = warmup.waitForEvent("download");
+    await warmup.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const practiceFile = await readFile(await (await downloadPractice).path(), "utf8");
+    expect(practiceFile).toContain("Synthetic exercise result stays in this tab.");
+    expect(practiceFile).not.toContain(app.id);
+
+    const foreign = await browserContext(browser, other);
+    const foreignWarmup = await foreign.newPage();
+    await foreignWarmup.goto(warmupUrl);
+    await foreignWarmup.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(
+      foreignWarmup.getByText(
+        "This tracked application is unavailable. You can keep practicing here.",
+      ),
+    ).toBeVisible();
+    await webExpect(
+      foreignWarmup.getByRole("link", { name: /^Add a work sample to this application/ }),
+    ).toHaveCount(0);
+    await webExpect(
+      foreignWarmup.getByRole("button", { name: "Mark exercise complete" }),
+    ).toHaveCount(0);
+    await webExpect(
+      foreignWarmup.getByRole("link", { name: "Mock interview for this requirement" }),
+    ).toHaveCount(0);
+    await foreign.close();
+
+    const closed = await edit(app, { stage: "Closed" });
+    const newCycle = await stack.request(
+      `applications/${closed.id}/new-cycle`,
+      owner,
+      "POST",
+      { expectedRevision: closed.revision },
+      { "Idempotency-Key": id() },
+    );
+    expect(newCycle.status).toBe(201);
+    const successor = applicationSchema.parse((await newCycle.json()).data);
+
+    await warmup.bringToFront();
+    const addSample = warmup.getByRole("link", { name: /^Add a work sample to this application/ });
+    const popupReady = context.waitForEvent("page");
+    await addSample.click();
+    const popup = await popupReady;
+    await webExpect(popup).toHaveURL(
+      `${stack.origin}/applications/?application=${app.id}#application-work-sample`,
+    );
+    const field = popup.getByLabel("Private work sample link (optional)", { exact: true });
+    await webExpect(field).toBeFocused();
+    const url = "https://work.example.test/exercise-result";
+    await field.fill(url);
+    await popup.getByRole("button", { name: "Save application record", exact: true }).click();
+    await webExpect(
+      popup.getByRole("link", { name: "Open saved work sample", exact: true }),
+    ).toHaveAttribute("href", url);
+    expect((await find(app.id)).workSampleUrl).toBe(url);
+    expect((await find(successor.id)).workSampleUrl).toBeNull();
+    expect((await find(otherApp.id, other)).workSampleUrl).toBeNull();
+
+    await warmup.bringToFront();
+    await webExpect(answer).toHaveValue("Synthetic exercise result stays in this tab.");
+    const back = warmup.getByRole("link", { name: "Back to tracked application", exact: true });
+    const stay = warmup.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+    await Promise.all([stay, back.click()]);
+    await webExpect(warmup).toHaveURL(warmupUrl);
+  } finally {
     await browser.close();
   }
 });

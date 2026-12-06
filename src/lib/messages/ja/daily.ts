@@ -9,6 +9,7 @@ export const daily = {
   "Reflect on your recorded interview feedback": "記録した面接フィードバックを振り返る",
   "Draft a stronger answer to your recorded question": "記録した質問への回答を改善する",
   "Choose constraints for your job radar": "求人レーダーの希望条件を設定する",
+  "Reopen your saved radar searches": "保存済みのレーダー検索を開く",
   "Review your job radar for new openings": "求人レーダーで新しい機会を確認する",
   "Saved preparation, project and feedback actions could not be loaded.":
     "保存した応募準備・作品・面接の次の行動を読み込めませんでした。",

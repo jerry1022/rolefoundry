@@ -44,6 +44,7 @@ export const warmup = {
     "要離開這次暖身嗎？此頁面的回答與錄音將會清除，想保留的內容請先下載。",
   "Opens in a new tab": "在新分頁開啟",
   "Learn for this requirement": "針對這項要求補強",
+  "Job searches for this practice": "搜尋需要這次練習技能的職缺",
   "These topics come from the published requirement, not an assessment of your ability. Explore reviewed resources in a new tab while keeping this answer open.":
     "這些主題來自公開職缺要求，並非對你能力的評估。在新分頁探索經審閱的資源，繼續保留目前的回答。",
   "Explore {skill} courses": "探索「{skill}」課程",

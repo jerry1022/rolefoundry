@@ -1,6 +1,34 @@
 import { it, expect } from "vitest";
-import { roleSignInHref, roleReturnTarget } from "../../src/modules/jobs/role-signin";
+import { accountReturnTarget } from "../../src/lib/account-return";
+import {
+  comparisonSignInHref,
+  roleSignInHref,
+  roleReturnTarget,
+} from "../../src/modules/jobs/role-signin";
+import {
+  externalRoleDraftFromHash,
+  externalTrackerContext,
+  externalTrackerDraftHref,
+  externalTrackerFromCatalog,
+  externalTrackerSignIn,
+} from "../../src/modules/applications/external-entry";
 const id = "00000000-0000-4000-8000-0000000000a1";
+it("uses only a fixed, empty work-sample draft destination", () => {
+  expect(accountReturnTarget("?returnWorkSample=1")).toEqual({
+    kind: "work-sample",
+    href: "/skills/?draft=work-sample#capability-evidence",
+  });
+  for (const search of [
+    "?returnWorkSample=1&returnWorkSample=1",
+    "?returnWorkSample=https%3A%2F%2Fexternal.invalid",
+    "?returnWorkSample=1&next=%2F%2Fexternal.invalid",
+    `?returnWorkSample=1&returnRole=${id}`,
+  ]) {
+    expect(accountReturnTarget(search)).toBeNull();
+  }
+  expect(accountReturnTarget("?returnWorkSample=1", "#text")).toBeNull();
+  expect(accountReturnTarget(`?returnRole=${id}`)).toEqual(roleReturnTarget(`?returnRole=${id}`));
+});
 it("preserves only the selected public role across sign-in", () => {
   expect(roleSignInHref(id)).toBe(`/account/?returnRole=${id}`);
   expect(roleReturnTarget(new URL(roleSignInHref(id), "https://example.invalid").search)).toEqual({
@@ -17,6 +45,88 @@ it("returns an explicit tracker destination with only the selected public role",
     roleReturnTarget(`?returnTrackingRole=${id.toUpperCase()}&next=https://external.invalid`),
   ).toEqual({ kind: "tracking", href: `/applications/?job=${id}` });
 });
+it("returns to the external tracker form without carrying user-provided data", () => {
+  expect(roleReturnTarget("?returnExternalRole=1&next=https://external.invalid")).toEqual({
+    kind: "external",
+    href: "/applications/?add=external",
+  });
+});
+it("carries only an allowed job search through the external tracker handoff", () => {
+  const search = { q: "llm", location: "東京", limit: 20, cursor: "not-carried" };
+  const tracker = externalTrackerFromCatalog(search);
+  const signIn = externalTrackerSignIn(search);
+  expect(tracker).toBe(
+    "/applications/?add=external&from=job-search&q=llm&location=%E6%9D%B1%E4%BA%AC",
+  );
+  expect(roleReturnTarget(signIn.split("?")[1])).toEqual({ kind: "external", href: tracker });
+  expect(externalTrackerContext(tracker.split("?")[1])).toMatchObject({
+    adding: true,
+    catalogQuery: { q: "llm", location: "東京" },
+  });
+  expect(externalTrackerContext(`from=job-search&q=llm&application=${id}`)).toMatchObject({
+    adding: false,
+    catalogQuery: { q: "llm" },
+  });
+  for (const suffix of [
+    "&q=duplicate",
+    "&next=https%3A%2F%2Fexternal.invalid",
+    "&from=job-search",
+    "&salaryDisclosure=unknown",
+  ]) {
+    expect(roleReturnTarget(signIn.split("?")[1] + suffix)).toEqual({
+      kind: "external",
+      href: "/applications/?add=external",
+    });
+    expect(externalTrackerContext(tracker.split("?")[1] + suffix).catalogQuery).toBeNull();
+  }
+});
+it("carries a validated external role in the fragment through sign-in and back", () => {
+  const draft = {
+    title: "機器學習工程師 + R&D",
+    company: "東京 AI",
+    externalUrl: "https://jobs.example.invalid/apply?team=ml&locale=ja#role",
+  };
+  const tracker = new URL(externalTrackerDraftHref(draft), "https://example.invalid");
+  expect(tracker.search).toBe("?add=external");
+  expect(externalTrackerContext(tracker.search, tracker.hash)).toEqual({
+    adding: true,
+    catalogQuery: null,
+    prefill: draft,
+  });
+  const account = new URL(externalTrackerSignIn(null, draft), tracker);
+  expect(account.search).toBe("?returnExternalRole=1");
+  expect(roleReturnTarget(account.search, account.hash)).toEqual({
+    kind: "external",
+    href: tracker.pathname + tracker.search + tracker.hash,
+  });
+  expect(roleReturnTarget(`?returnRole=${id}`, tracker.hash)?.href).toBe(`/roles/${id}/`);
+  expect(
+    externalTrackerContext(`?add=external&application=${id}`, tracker.hash).prefill,
+  ).toBeNull();
+  expect(externalRoleDraftFromHash("#external-role?title=Engineer&company=Studio")).toEqual({
+    title: "Engineer",
+    company: "Studio",
+    externalUrl: null,
+  });
+});
+
+it("ignores malformed or unrelated external role fragments", () => {
+  for (const hash of [
+    "#external-role?title=Engineer",
+    "#external-role?title=Engineer&company=Studio&title=Duplicate",
+    "#external-role?title=Engineer&company=Studio&next=https%3A%2F%2Fexternal.invalid",
+    "#external-role?title=Engineer&company=Studio&url=http%3A%2F%2Fexternal.invalid",
+    "#external-role?title=Engineer&company=Studio&url=https%3A%2F%2Ftest%3Apass%40external.invalid",
+    "#external-role?title=" + "x".repeat(8192),
+    "#application-work-sample",
+  ]) {
+    expect(externalRoleDraftFromHash(hash)).toBeNull();
+    expect(roleReturnTarget("?returnExternalRole=1", hash)).toEqual({
+      kind: "external",
+      href: "/applications/?add=external",
+    });
+  }
+});
 it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
   for (const search of [
     "",
@@ -24,6 +134,9 @@ it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
     "?returnRole=",
     `?returnRole=${id}&returnRole=${id}`,
     `?returnRole=${id}&returnTrackingRole=${id}`,
+    `?returnRole=${id}&returnExternalRole=1`,
+    "?returnExternalRole=1&returnExternalRole=1",
+    "?returnExternalRole=https%3A%2F%2Fexternal.invalid",
     `?returnTrackingRole=${id}&returnTrackingRole=${id}`,
     "?returnTrackingRole=https%3A%2F%2Fexternal.invalid",
     "?returnRole=https%3A%2F%2Fexternal.invalid",
@@ -35,4 +148,16 @@ it("rejects missing, duplicate, oversized and URL-shaped return values", () => {
   ])
     expect(roleReturnTarget(search)).toBeNull();
   expect(roleSignInHref("https://external.invalid")).toBe("/account/");
+});
+it("rebuilds a public shortlist after sign-in from distinct role IDs only", () => {
+  const other = "00000000-0000-4000-8000-0000000000b2";
+  const href = comparisonSignInHref([id, other.toUpperCase()]);
+  expect(href).toBe(`/account/?returnComparison=${id},${other}`);
+  expect(roleReturnTarget(href.split("?")[1] + "&next=https://external.invalid")).toEqual({
+    kind: "comparison",
+    href: `/compare/?jobs=${id},${other}`,
+  });
+  expect(comparisonSignInHref([id, id])).toBe("/account/");
+  expect(roleReturnTarget(`?returnComparison=${id},${other}&returnRole=${id}`)).toBeNull();
+  expect(roleReturnTarget(`?returnComparison=${id},https://external.invalid`)).toBeNull();
 });

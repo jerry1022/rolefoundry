@@ -1,10 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { planLearning } from "../../src/modules/learning/planner";
 import { localizedCourseText } from "../../src/modules/learning/model";
+import {
+  preparedJapaneseCourseDraft,
+  preparedJapaneseCourses,
+} from "../../src/modules/learning/japanese-course-drafts";
 import { LearningAdministrationService } from "../../src/modules/learning/service";
 import {
   learningOutputSchema,
   courseDraftSchema,
+  courseTranslationInputSchema,
   type LearningCourse,
   type LearningSnapshot,
   type LearningGapInput,
@@ -348,9 +353,15 @@ describe("reviewed course translations", () => {
         completionCriteria: "保留測試結果",
         reviewedAt: "2026-11-24T00:00:00Z",
       },
+      ja: {
+        summary: "検索の基礎を学びます。",
+        practicePrompt: "検索器を作る",
+        completionCriteria: "テスト結果を保存する",
+        reviewedAt: "2026-12-05T00:00:00Z",
+      },
     },
   };
-  it("shows reviewed editorial text to zh-TW viewers and the source to everyone else", () => {
+  it("selects the reviewed locale and falls back to the source text", () => {
     expect(localizedCourseText(course, "zh-TW")).toMatchObject({
       summary: "學習檢索基礎。",
       practicePrompt: "建立一個檢索器",
@@ -362,6 +373,17 @@ describe("reviewed course translations", () => {
       lang: "en",
       reviewedAt: null,
     });
+    expect(localizedCourseText(course, "ja")).toMatchObject({
+      practicePrompt: "検索器を作る",
+      completionCriteria: "テスト結果を保存する",
+      lang: "ja",
+    });
+    expect(
+      localizedCourseText(
+        { ...course, translations: { "zh-TW": course.translations["zh-TW"] } },
+        "ja",
+      ).lang,
+    ).toBe("en");
     expect(localizedCourseText({ ...course, translations: {} }, "zh-TW").lang).toBe("en");
   });
   it("validates translations before the repository sees them", async () => {
@@ -380,6 +402,7 @@ describe("reviewed course translations", () => {
       reviewNote: "Bilingual editor review",
     };
     await service.translate(actor, crypto.randomUUID(), input);
+    await service.translate(actor, crypto.randomUUID(), { ...input, locale: "ja" });
     for (const bad of [
       { ...input, title: "x" },
       { ...input, locale: "en" },
@@ -388,6 +411,51 @@ describe("reviewed course translations", () => {
       await expect(service.translate(actor, crypto.randomUUID(), bad)).rejects.toMatchObject({
         status: 400,
       });
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
+});
+
+it("accepts prepared Japanese drafts only for the matching available provider version", () => {
+  const ids = new Set<string>();
+  const versions = new Set<string>();
+  for (const prepared of preparedJapaneseCourses) {
+    const published = course({
+      id: prepared.courseId,
+      versionId: prepared.versionId,
+      title: prepared.title,
+      url: prepared.url,
+      availability: "available",
+      providerId: "deeplearning-ai",
+    });
+    published.source.isDemo = false;
+    const draft = preparedJapaneseCourseDraft(prepared, published);
+    expect(draft).toMatchObject({
+      summary: prepared.summary,
+      practicePrompt: prepared.practicePrompt,
+    });
+    expect(
+      courseTranslationInputSchema.safeParse({
+        ...draft,
+        versionId: prepared.versionId,
+        locale: "ja",
+        reviewNote: "An explicit reviewer would provide this note.",
+      }).success,
+    ).toBe(true);
+    expect(
+      preparedJapaneseCourseDraft(prepared, { ...published, versionId: crypto.randomUUID() }),
+    ).toBeNull();
+    expect(
+      preparedJapaneseCourseDraft(prepared, { ...published, availability: "uncertain" }),
+    ).toBeNull();
+    expect(
+      preparedJapaneseCourseDraft(prepared, {
+        ...published,
+        source: { ...published.source, isDemo: true },
+      }),
+    ).toBeNull();
+    ids.add(prepared.courseId);
+    versions.add(prepared.versionId);
+  }
+  expect(ids.size).toBe(preparedJapaneseCourses.length);
+  expect(versions.size).toBe(preparedJapaneseCourses.length);
 });

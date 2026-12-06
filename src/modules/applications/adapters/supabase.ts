@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ApplicationRepository } from "../ports";
@@ -7,23 +8,29 @@ import {
   applicationPageSchema,
   eventPageSchema,
   resumeChoicePageSchema,
+  type ApplicationSearch,
 } from "../model";
 import { safeDatabaseError } from "../../platform/database-errors";
 import { ApplicationError } from "../../platform/errors";
-function decode(cursor?: string) {
+const sequence = z
+  .string()
+  .regex(/^[1-9]\d{0,18}$/)
+  .refine((value) => BigInt(value) <= 9223372036854775807n);
+function decode(cursor?: string, searchKey?: string) {
   if (!cursor) return null;
   try {
-    return z
-      .string()
-      .regex(/^[1-9]\d{0,18}$/)
-      .refine((value) => BigInt(value) <= 9223372036854775807n)
-      .parse(JSON.parse(Buffer.from(cursor, "base64url").toString()));
+    const value: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString());
+    return searchKey
+      ? z.tuple([sequence, z.literal(searchKey)]).parse(value)[0]
+      : sequence.parse(value);
   } catch {
     throw new ApplicationError("RF_INVALID_INPUT", 400, "The history cursor is invalid.");
   }
 }
-function encode(value: string | null) {
-  return value ? Buffer.from(JSON.stringify(value)).toString("base64url") : null;
+function encode(value: string | null, searchKey?: string) {
+  return value
+    ? Buffer.from(JSON.stringify(searchKey ? [value, searchKey] : value)).toString("base64url")
+    : null;
 }
 export class SupabaseApplicationRepository implements ApplicationRepository {
   constructor(private readonly client: SupabaseClient) {}
@@ -34,16 +41,32 @@ export class SupabaseApplicationRepository implements ApplicationRepository {
     if (error) throw safeDatabaseError(error);
     return data;
   }
-  async list(cursor?: string) {
-    const raw = await this.rpc("application_list", { p_before: decode(cursor) });
+  async list(cursor?: string, search?: ApplicationSearch) {
+    const q = search?.q || null;
+    const stage = search?.stage ?? null;
+    const searchKey =
+      q || stage
+        ? createHash("sha256")
+            .update(JSON.stringify([q, stage]))
+            .digest("hex")
+        : undefined;
+    const before = decode(cursor, searchKey);
+    const raw = searchKey
+      ? await this.rpc("application_search", { p_before: before, p_q: q, p_stage: stage })
+      : await this.rpc("application_list", { p_before: before });
     return applicationPageSchema.parse({
       ownerId: raw.ownerId,
       data: raw.data,
-      nextCursor: encode(raw.lastSequence),
+      nextCursor: encode(raw.lastSequence, searchKey),
     });
   }
   async find(id: string) {
     return applicationSchema.parse(await this.rpc("application_find", { p_id: id }));
+  }
+  async findByRole(jobId: string) {
+    return applicationSchema.nullable().parse(
+      await this.rpc("application_find_by_role", { p_job: jobId }),
+    );
   }
   async resumeChoices(cursor?: string) {
     let before: string | null = null;
@@ -73,6 +96,11 @@ export class SupabaseApplicationRepository implements ApplicationRepository {
   }
   async edit(id: string, input: Parameters<ApplicationRepository["edit"]>[1]) {
     return applicationSchema.parse(await this.rpc("application_edit", { p_id: id, p_data: input }));
+  }
+  async updateStudy(id: string, input: Parameters<ApplicationRepository["updateStudy"]>[1]) {
+    return applicationSchema.parse(
+      await this.rpc("application_study_update", { p_id: id, p_data: input }),
+    );
   }
   async newCycle(id: string, expectedRevision: number, key: string) {
     return applicationSchema.parse(

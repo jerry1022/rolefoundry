@@ -56,3 +56,39 @@
   align-items: center;
   min-height: 44px;
 }
+
+.public-role-learning > summary {
+  cursor: pointer;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.public-role-learning .comparison-week[id],
+.role-study-unavailable {
+  scroll-margin-block-start: 5rem;
+}
+.public-role-learning[open] > p,
+.role-learning-topic {
+  margin-top: 1rem;
+}
+.role-learning-topic {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.role-learning-requirement {
+  border-inline-start: 2px solid var(--line);
+  margin: 0.65rem 0;
+  padding-inline-start: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.role-learning-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.role-learning-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

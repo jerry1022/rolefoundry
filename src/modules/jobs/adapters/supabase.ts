@@ -3,13 +3,17 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeDatabaseError } from "../../platform/database-errors";
 import { ApplicationError } from "../../platform/errors";
+import { skillIdSchema } from "../../skills/model";
 import {
   bookmarkPageSchema,
   bookmarkSchema,
   catalogPageSchema,
+  jobFreshnessSchema,
   publishedJobSchema,
 } from "../model";
+import { sourceReportQueue, sourceReportReceipt, type SourceReportReason } from "../source-reports";
 import { careerPathIds } from "../specializations";
+import { employerCheckAdminSchema, type EmployerPosting } from "../employer-posting";
 import type { CatalogRepository, BookmarkRepository, CatalogAdminRepository } from "../ports";
 const revision = z.number().int().nonnegative();
 async function rpc(client: SupabaseClient, name: string, input?: Record<string, unknown>) {
@@ -49,6 +53,12 @@ export class SupabaseCatalogRepository implements CatalogRepository {
       .object({
         data: z.array(publishedJobSchema),
         lastId: z.uuid().nullable(),
+        sort: z.enum(["catalog", "newest"]).optional(),
+        requiredSkill: skillIdSchema.nullish(),
+        preferredSkill: skillIdSchema.nullish(),
+        freshness: jobFreshnessSchema.nullish(),
+        salaryDisclosure: z.literal("stated").nullish(),
+        workAuthorizationDisclosure: z.literal("stated").nullish(),
         revision,
         counts: z.record(z.string(), z.number().int().nonnegative()),
       })
@@ -59,6 +69,37 @@ export class SupabaseCatalogRepository implements CatalogRepository {
           p_revision: position?.revision ?? null,
           p_limit: limit,
         }),
+      );
+    if (filters.sort === "newest" && result.sort !== "newest")
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "Newest-added order is temporarily unavailable.",
+      );
+    if (
+      (filters.requiredSkill && result.requiredSkill !== filters.requiredSkill) ||
+      (filters.preferredSkill && result.preferredSkill !== filters.preferredSkill)
+    )
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "Skill requirement search is temporarily unavailable.",
+      );
+    if (filters.freshness && result.freshness !== filters.freshness)
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "Recent source validation is temporarily unavailable.",
+      );
+    if (
+      (filters.salaryDisclosure && result.salaryDisclosure !== filters.salaryDisclosure) ||
+      (filters.workAuthorizationDisclosure &&
+        result.workAuthorizationDisclosure !== filters.workAuthorizationDisclosure)
+    )
+      throw new ApplicationError(
+        "RF_UNAVAILABLE",
+        503,
+        "The job disclosure filters are temporarily unavailable.",
       );
     return catalogPageSchema.parse({
       data: result.data,
@@ -175,6 +216,18 @@ export class SupabaseCatalogAdminRepository implements CatalogAdminRepository {
   async observe(id: string, event: Parameters<CatalogAdminRepository["observe"]>[1]) {
     await rpc(this.client, "catalog_observe_source", { p_id: id, p_event: event });
   }
+  async readEmployerPosting(id: string) {
+    return employerCheckAdminSchema
+      .nullable()
+      .parse(await rpc(this.client, "catalog_employer_read", { p_id: id }));
+  }
+  async setEmployerPosting(id: string, jobId: string, posting: EmployerPosting | null) {
+    return employerCheckAdminSchema
+      .nullable()
+      .parse(
+        await rpc(this.client, "catalog_employer_set", { p_id: id, p_job: jobId, p_data: posting }),
+      );
+  }
   async translate(id: string, input: Parameters<CatalogAdminRepository["translate"]>[1]) {
     const { versionId, locale, ...text } = input;
     await rpc(this.client, "catalog_put_translation", {
@@ -194,5 +247,29 @@ export class SupabaseCatalogAdminRepository implements CatalogAdminRepository {
       p_locale: input.locale,
       p_reason: input.reason,
     });
+  }
+}
+
+export class SupabaseSourceReports {
+  constructor(private readonly client: SupabaseClient) {}
+  async report(jobId: string, sourceId: string, reason: SourceReportReason) {
+    return sourceReportReceipt.parse(
+      await rpc(this.client, "catalog_report_source", {
+        p_job: jobId,
+        p_source: sourceId,
+        p_reason: reason,
+      }),
+    );
+  }
+  async list() {
+    return sourceReportQueue.parse(await rpc(this.client, "catalog_source_report_queue"));
+  }
+  async review(sourceId: string, latestReportAt: string) {
+    return z.boolean().parse(
+      await rpc(this.client, "catalog_review_source_reports", {
+        p_source: sourceId,
+        p_latest: latestReportAt,
+      }),
+    );
   }
 }

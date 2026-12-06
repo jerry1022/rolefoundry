@@ -2,6 +2,20 @@ import type { Messages } from "./types";
 
 /** Resume studio (local demo). */
 export const resume = {
+  "Use in a resume draft": "用於履歷草稿",
+  "Open a private resume from your history or add a source to use the portfolio project.":
+    "從私人履歷紀錄開啟一份履歷，或新增履歷來源，再帶入作品。",
+  "Add the portfolio project title and your notes as an editable resume statement.":
+    "把作品名稱和你的實作筆記帶入履歷，形成一段可編輯的敘述。",
+  "Add portfolio project to draft": "將作品加入履歷草稿",
+  "Include the project URL": "一併加入作品網址",
+  "The URL can appear in exported resumes. Check that it is safe to share.":
+    "網址可能出現在匯出的履歷，請確認可以分享。",
+  "This portfolio reference has no available project URL.": "這筆作品集參考沒有可用的作品網址。",
+  "The notes and link exceed one statement. Add the project first, then put the link in a separate statement.":
+    "筆記和網址超過單段履歷的長度上限。請先加入作品，再用另一段放入網址。",
+  "The portfolio project is in your draft.": "作品已加入履歷草稿。",
+  "The portfolio reference is unavailable.": "無法取得這筆作品集參考。",
   "YOUR EXPERIENCE, BETTER EXPRESSED": "把你的經歷說得更好",
   "Give your story some shape.": "讓你的故事更有輪廓。",
   "Connect real experience to the role you want. Keep the facts yours.":

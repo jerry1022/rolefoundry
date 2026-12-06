@@ -2,6 +2,7 @@ import { z } from "zod";
 import { tracks } from "../skills/catalog";
 import { skillIdSchema as skillSchema } from "../skills/model";
 import { careerPathIds } from "./specializations";
+import { publicEmployerCheckSchema } from "./employer-posting";
 export const catalogText = (max: number) =>
   z
     .string()
@@ -102,20 +103,28 @@ export type SourcePolicy = z.infer<typeof sourcePolicySchema>;
 export const sourceLinkSchema = z
   .object({ sourceId: z.uuid(), externalId: catalogText(200).min(1), url: catalogUrl })
   .strict();
+export const jobFreshnessSchema = z.enum(["recent-validation", "employer-confirmed"]);
 export const querySchema = z
   .object({
     q: catalogText(200)
       .transform((v) => v.normalize("NFKC").replace(/\s+/g, " ").toLowerCase())
       .default(""),
     track: z.enum(tracks).optional(),
+    requiredSkill: skillSchema.optional(),
+    preferredSkill: skillSchema.optional(),
     specialization: z.enum(careerPathIds).optional(),
     workplace: z.enum(workplaces).optional(),
     location: catalogText(200).optional(),
     level: z.enum(jobLevels).optional(),
+    sort: z.literal("newest").optional(),
+    freshness: jobFreshnessSchema.optional(),
+    salaryDisclosure: z.literal("stated").optional(),
+    workAuthorizationDisclosure: z.literal("stated").optional(),
     limit: z.number().int().min(1).max(50).default(20),
     cursor: z.string().min(1).max(4096).optional(),
   })
-  .strict();
+  .strict()
+  .refine((query) => !(query.requiredSkill && query.preferredSkill));
 export type JobQuery = z.infer<typeof querySchema>;
 export const jobSourceSchema = z.object({
   id: z.uuid(),
@@ -128,6 +137,7 @@ export const jobSourceSchema = z.object({
   firstSeenAt: z.string(),
   lastSeenAt: z.string(),
   lastValidatedAt: z.string().nullable(),
+  employerCheck: publicEmployerCheckSchema.optional(),
 });
 export const publishedJobSchema = jobDraftSchema.omit({ canonicalKey: true }).extend({
   id: z.uuid(),
@@ -218,6 +228,7 @@ export const bookmarkSchema = z.object({
   sourceUrl: catalogUrl,
   savedAt: z.string(),
   available: z.boolean(),
+  employerCheck: publicEmployerCheckSchema.optional(),
 });
 export type Bookmark = z.infer<typeof bookmarkSchema>;
 export const bookmarkPageSchema = z.object({

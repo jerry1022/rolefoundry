@@ -1,3 +1,9 @@
+import { lessonPractice, lessonPracticeCriteria } from "../../lib/course-lesson-practice";
+import {
+  courseDiscussionHref,
+  courseLessons,
+  matchingCourseLesson,
+} from "../learning/course-lessons";
 import type { InterviewSession } from "./model";
 import { minimizeText } from "../gateway/prompt";
 import { sessionQuestions } from "./questions";
@@ -41,23 +47,59 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
   lines.push(
     "",
     t("Your next two weeks"),
-    t("Practice time includes resource exploration, not a promise to complete an entire course."),
+    report.plan.some((item) => item.studyMinutes)
+      ? t("Study and hands-on practice both count toward your weekly budget.")
+      : t(
+          "Practice time includes resource exploration, not a promise to complete an entire course.",
+        ),
   );
-  for (const item of report.plan)
+  for (const item of report.plan) {
     lines.push(
       `${t("Week {number}", { number: item.week })} · ${t("{minutes} minutes", { minutes: item.minutes })}`,
-      item.practice,
-      "",
     );
+    const course = report.courses.find((course) => course.id === item.courseId);
+    if (item.studyMinutes && course) {
+      lines.push(
+        t("Study {study} min · Practice {practice} min", {
+          study: item.studyMinutes,
+          practice: item.minutes - item.studyMinutes,
+        }),
+        `${course.title} · ${course.url}`,
+      );
+      const lesson = item.lesson;
+      if (lesson && matchingCourseLesson(course.url, courseLessons[lesson].skill) === lesson)
+        lines.push(
+          `${t("Recommended lesson")} · ${courseLessons[lesson].title}`,
+          t("Practice prompt"),
+          t(lessonPractice[lesson]),
+          t("Completion criteria"),
+          t(lessonPracticeCriteria),
+        );
+    }
+    lines.push(item.practice, "");
+  }
   lines.push(t("Resources for your gaps"));
-  for (const course of report.courses)
+  if (report.courseCoverage === "limited")
+    lines.push(t("Only part of the reviewed course catalog was available for this report."));
+  if (report.courseCoverage === "unavailable")
+    lines.push(
+      t("The course catalog could not be checked. Your practice tasks are still available."),
+    );
+
+  for (const course of report.courses) {
     lines.push(
       course.title,
       course.url,
       `${course.skill} · ${course.language ?? t("Language unknown")}`,
-      "",
     );
-  if (!report.courses.length)
+    const discussion = courseDiscussionHref(course.url);
+    if (discussion) lines.push(t("DeepLearning.AI course Q&A"), discussion);
+    lines.push("");
+  }
+  if (
+    !report.courses.length &&
+    (report.courseCoverage === "complete" || report.courseCoverage === undefined)
+  )
     lines.push(
       t(
         "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.",

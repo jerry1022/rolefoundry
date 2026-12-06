@@ -21,8 +21,8 @@ import type {
   learningTaskSchema,
 } from "./model";
 export interface CourseCatalog {
-  list(query: CourseQuery): Promise<CoursePage>;
-  find(id: string): Promise<LearningCourse>;
+  list(query: CourseQuery, signal?: AbortSignal): Promise<CoursePage>;
+  find(id: string, signal?: AbortSignal): Promise<LearningCourse>;
 }
 export interface LearningRepository {
   start(input: PlanRequest, key: string): Promise<z.infer<typeof learningTaskSchema>>;

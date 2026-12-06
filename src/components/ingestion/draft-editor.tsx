@@ -1,5 +1,7 @@
 "use client";
+import { useId } from "react";
 import { msg, useI18n } from "@/lib/i18n";
+import { missingReviewCountries } from "@/modules/jobs/location";
 import { jobLevels, workplaces } from "@/modules/jobs/model";
 import { tracks } from "@/modules/skills/catalog";
 import { careerPaths } from "@/modules/jobs/specializations";
@@ -109,15 +111,18 @@ function FieldEditor({
   field,
   value,
   path,
+  description,
   onChange,
 }: {
   field: Field;
   value: unknown;
   path: string;
+  description?: string;
   onChange: (value: unknown) => void;
 }) {
   const { t } = useI18n();
   const label = t(field.label);
+  const descriptionId = useId();
   if (field.type === "object") {
     const record = value && typeof value === "object" ? (value as Record<string, unknown>) : null;
     return (
@@ -231,16 +236,22 @@ function FieldEditor({
     );
   return (
     <label>
-      {field.label}
+      {label}
       <textarea
         className="text-input"
         aria-label={path}
+        aria-describedby={description ? descriptionId : undefined}
         rows={2}
         maxLength={3000}
         value={typeof value === "string" ? value : ""}
         placeholder={field.nullable ? t("Unknown / undisclosed") : t("Enter reviewed metadata")}
         onChange={(event) => onChange(event.target.value || (field.nullable ? null : ""))}
       />
+      {description && (
+        <small id={descriptionId} className="muted">
+          {description}
+        </small>
+      )}
     </label>
   );
 }
@@ -255,6 +266,16 @@ export function ImportDraftEditor({
   onChange: (draft: Record<string, unknown>) => void;
 }) {
   const { t } = useI18n();
+  const countries =
+    kind === "jobs" && typeof draft.location === "string"
+      ? missingReviewCountries(draft.location)
+      : [];
+  const locationHint = countries.length
+    ? t(
+        "Check the posting for {countries} and add each confirmed country beside its city so country searches can find the role.",
+        { countries: countries.join(" / ") },
+      )
+    : undefined;
   return (
     <div className="profile-form-fields">
       {(kind === "jobs" ? jobs : courses).map((field) => (
@@ -263,6 +284,7 @@ export function ImportDraftEditor({
           field={field}
           value={draft[field.key]}
           path={t(field.label)}
+          description={field.key === "location" ? locationHint : undefined}
           onChange={(value) => onChange({ ...draft, [field.key]: value })}
         />
       ))}

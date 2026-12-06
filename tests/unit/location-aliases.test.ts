@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import aliases from "../../src/modules/jobs/location-aliases.json";
-import { locationMatches } from "../../src/modules/jobs/location";
+import { locationMatches, missingReviewCountries } from "../../src/modules/jobs/location";
 it("recognizes each curated spelling in both directions without changing the source", () => {
   for (const group of aliases)
     for (const a of group)
@@ -36,4 +36,15 @@ it("keeps the database's reviewed aliases identical to browser/radar names", () 
   );
   const payload = migration.match(/\$aliases\$(.*?)\$aliases\$/s)?.[1];
   expect(JSON.parse(payload!)).toEqual(aliases);
+});
+
+it("flags confirmed-city candidates for editorial country review without changing exact search", () => {
+  expect(missingReviewCountries("Taipei - Neihu")).toEqual(["Taiwan"]);
+  expect(missingReviewCountries("臺北 · 內湖")).toEqual(["Taiwan"]);
+  expect(missingReviewCountries("Tokyo; Taipei, Taiwan")).toEqual(["Japan"]);
+  expect(missingReviewCountries("Taipei; 東京")).toEqual(["Taiwan", "Japan"]);
+  for (const location of ["Taipei, Taiwan", "東京・日本", "Singapore", "Remote", "", "Tokyoite"]) {
+    expect(missingReviewCountries(location)).toEqual([]);
+  }
+  expect(locationMatches("Taipei - Neihu", "Taiwan")).toBe(false);
 });

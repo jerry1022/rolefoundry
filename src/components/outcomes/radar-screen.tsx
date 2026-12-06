@@ -1,77 +1,257 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Radar, ArrowUpRight } from "lucide-react";
 import { PageHeading } from "../ui/page-heading";
 import { JobCard, levelLabels } from "../jobs/job-card";
 import { JobDetails } from "../jobs/job-details";
+import { RadarSavedSearches } from "./radar-saved-searches";
+import { RadarSearchOffer } from "./radar-search-offer";
+import type { RadarCatalogSearch } from "@/modules/jobs/search-link";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
-import { tracks } from "@/modules/skills/catalog";
 import {
+  publishedSkillRequirementIndex,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
+import { skillLabels, tracks } from "@/modules/skills/catalog";
+import { localizedSkillName, skillLabel, type SkillEntry } from "@/modules/skills/model";
+import type { SkillClient } from "@/modules/skills/ports";
+import {
+  countRadarMatches,
   emptyRadarPreferences,
   radarPreferencesSchema,
   loadRadarCatalog,
+  radarScanKey,
   shortlistJobs,
   type RadarClient,
   type RadarPreferences,
   type RadarState,
   type RadarField,
+  type RadarSavedSearch,
+  type RadarScanFilters,
 } from "@/modules/outcomes/radar";
 import { ApplicationError } from "@/modules/platform/errors";
+import { externalTrackerHref } from "@/modules/applications/external-entry";
 import { msg, useI18n } from "@/lib/i18n";
 import "./preparation.css";
 import "./radar.css";
 
 const fieldLabels: Record<RadarField, string> = {
   track: msg("Career track"),
+  "required-skill": msg("Required skill"),
+  "preferred-skill": msg("Preferred skill"),
   workplace: msg("Workplace"),
   level: msg("Level"),
   location: msg("Location"),
   experience: msg("Experience"),
   salary: msg("Salary"),
+  source: msg("Source verified in the past 7 days"),
+  employer: msg("Employer posting found in the past 7 days"),
+  "salary-disclosure": msg("Salary disclosed"),
+  "work-authorization": msg("Work authorization details stated"),
 };
+function preferenceKey({ workplaces, levels, ...fields }: RadarPreferences) {
+  return JSON.stringify({
+    ...fields,
+    workplaces: [...workplaces].sort(),
+    levels: [...levels].sort(),
+  });
+}
+
+function RadarSkillPractice({
+  job,
+  skill,
+  priority,
+}: {
+  job: PublishedJob;
+  skill: string;
+  priority: "mandatory" | "preferred";
+}) {
+  const { t } = useI18n();
+  const index = publishedSkillRequirementIndex(job, skill, priority);
+  if (index === null) return null;
+  return (
+    <Link
+      className="text-link"
+      href={requirementPracticeHref(job, index)}
+      prefetch={false}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {t("Practice {skill} for this role", { skill: t(skillLabel(skill)) })}
+      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+    </Link>
+  );
+}
+
+type NamedSearchAction =
+  | { operation: "save-search"; searchId: string | null; name: string }
+  | { operation: "delete-search"; searchId: string };
+
+type CompletedScan =
+  { result: Awaited<ReturnType<typeof loadRadarCatalog>>; checkedAt: string } | { error: unknown };
+
+function useRadarScans(catalog: CatalogClient, generation: number, filters: RadarScanFilters[]) {
+  const requests = new Map<string, RadarScanFilters>();
+  for (const { employerConfirmed, requiredSkill, preferredSkill } of filters) {
+    const scan = { employerConfirmed, requiredSkill, preferredSkill };
+    requests.set(radarScanKey(scan), scan);
+  }
+  const signature = JSON.stringify([...requests.values()]);
+  const [snapshot, setSnapshot] = useState<{
+    catalog: CatalogClient;
+    generation: number;
+    signature: string;
+    scans: Map<string, CompletedScan>;
+  }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const queue: RadarScanFilters[] = JSON.parse(signature);
+    const scans = new Map<string, CompletedScan>();
+    async function scanQueue() {
+      while (queue.length && !controller.signal.aborted) {
+        const filters = queue.shift()!;
+        let scan: CompletedScan;
+        try {
+          const result = await loadRadarCatalog(catalog, controller.signal, filters);
+          scan = { result, checkedAt: new Date().toISOString() };
+        } catch (error) {
+          scan = { error };
+        }
+        if (controller.signal.aborted) return;
+        scans.set(radarScanKey(filters), scan);
+        setSnapshot({ catalog, generation, signature, scans: new Map(scans) });
+      }
+    }
+    void scanQueue();
+    void scanQueue();
+    return () => controller.abort();
+  }, [catalog, generation, signature]);
+  return snapshot?.catalog === catalog &&
+    snapshot.generation === generation &&
+    snapshot.signature === signature
+    ? snapshot.scans
+    : undefined;
+}
+
 export function RadarScreen({
   catalog,
   bookmarks,
   radar,
+  skills,
 }: {
   catalog: CatalogClient;
   bookmarks: BookmarkClient;
   radar: RadarClient;
+  skills: Pick<SkillClient, "get">;
 }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const [draft, setDraft] = useState<RadarPreferences>(emptyRadarPreferences),
     [applied, setApplied] = useState(emptyRadarPreferences);
-  const [state, setState] = useState<RadarState | null>(null),
-    [jobs, setJobs] = useState<PublishedJob[]>([]);
-  const [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false),
-    [truncated, setTruncated] = useState(false),
+  const [accessResolved, setAccessResolved] = useState(false);
+  const [state, setState] = useState<RadarState | null>(null);
+  const [busy, setBusy] = useState(false),
     [limit, setLimit] = useState(10);
   const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set()),
-    [scan, setScan] = useState(0),
-    [checkedAt, setCheckedAt] = useState<string | null>(null);
-  const dirty = useRef(false),
+    [scan, setScan] = useState(0);
+  const [dictionarySkills, setDictionarySkills] = useState<SkillEntry[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    void skills
+      .get()
+      .then((dictionary) => {
+        if (active)
+          setDictionarySkills(dictionary.skills.filter((skill) => skill.status === "active"));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [skills]);
+  const skillOptions = (
+    dictionarySkills?.map((skill) => ({
+      id: skill.id,
+      label: localizedSkillName(skill, locale),
+    })) ?? Object.entries(skillLabels).map(([id, label]) => ({ id, label: t(label) }))
+  ).sort((a, b) => a.label.localeCompare(b.label, locale));
+  const draftSkill = draft.requiredSkill ?? draft.preferredSkill ?? "";
+  const draftSkillPriority = draft.preferredSkill ? "preferred" : "mandatory";
+  const scans = useRadarScans(catalog, scan, [
+    applied,
+    ...(state?.savedSearches ?? []).map((s) => s.preferences),
+  ]);
+  const activeScan = scans?.get(radarScanKey(applied));
+  const activeSuccess = activeScan && "result" in activeScan ? activeScan : null;
+  const checkedAt = activeSuccess?.checkedAt;
+  const loading = !activeScan;
+  const truncated = activeSuccess?.result.truncated;
+  const scanError =
+    activeScan && "error" in activeScan
+      ? activeScan.error instanceof ApplicationError
+        ? activeScan.error.message
+        : msg("The radar could not refresh. Retry before relying on these results.")
+      : "";
+  const currentDraft = useRef(emptyRadarPreferences),
+    savedPreferences = useRef(emptyRadarPreferences),
+    savedSearches = useRef<RadarSavedSearch[]>([]),
     owner = useRef<string | null>(null),
     alive = useRef(true),
     privateEpoch = useRef(0);
-  function edit(value: Partial<RadarPreferences>) {
-    dirty.current = true;
-    setDraft((d) => ({ ...d, ...value }));
+  const savedSearchAnchor = useRef<HTMLDivElement>(null);
+  const openedSavedSearchAnchor = useRef(false);
+  useEffect(() => {
+    if (
+      openedSavedSearchAnchor.current ||
+      !state?.savedSearches?.length ||
+      location.hash !== "#saved-radar-searches"
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      if (savedSearchAnchor.current && location.hash === "#saved-radar-searches") {
+        openedSavedSearchAnchor.current = true;
+        savedSearchAnchor.current.scrollIntoView({ block: "start" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state?.savedSearches]);
+  function replaceDraft(value: RadarPreferences) {
+    currentDraft.current = value;
+    setDraft(value);
   }
+  const hasUnsaved = () => {
+    const key = preferenceKey(currentDraft.current);
+    return (
+      key !== preferenceKey(savedPreferences.current) &&
+      !savedSearches.current.some((search) => key === preferenceKey(search.preferences))
+    );
+  };
+  function edit(value: Partial<RadarPreferences>) {
+    replaceDraft({ ...currentDraft.current, ...value });
+  }
+  function editSkill(skill: string, priority: string) {
+    edit({
+      requiredSkill: priority === "mandatory" && skill ? skill : undefined,
+      preferredSkill: priority === "preferred" && skill ? skill : undefined,
+    });
+  }
+  useNavigationCheck(
+    () =>
+      !hasUnsaved() || window.confirm(t("Your radar preferences are unsaved. Leave this page?")),
+  );
   function failed(e: unknown) {
     if (!alive.current) return;
     if (e instanceof ApplicationError && (e.status === 401 || e.status === 403)) {
       privateEpoch.current++;
       if (owner.current) {
-        setDraft(emptyRadarPreferences);
+        savedPreferences.current = emptyRadarPreferences;
+        savedSearches.current = [];
+        replaceDraft(emptyRadarPreferences);
         setApplied(emptyRadarPreferences);
         setSaved(new Set());
-        dirty.current = false;
       }
       owner.current = null;
       setState(null);
@@ -84,8 +264,13 @@ export function RadarScreen({
   }
   useEffect(() => {
     alive.current = true;
+    const leave = (event: BeforeUnloadEvent) => {
+      if (hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", leave);
     return () => {
       alive.current = false;
+      window.removeEventListener("beforeunload", leave);
     };
   }, []);
   useEffect(() => {
@@ -97,15 +282,24 @@ export function RadarScreen({
         if (cancelled || epoch !== privateEpoch.current) return;
         const switched = owner.current !== null && owner.current !== value.ownerId;
         owner.current = value.ownerId;
+        setAccessResolved(true);
         setState(value);
-        if (switched || (!dirty.current && value.preferences)) {
-          setDraft(value.preferences || emptyRadarPreferences);
-          setApplied(value.preferences || emptyRadarPreferences);
-          dirty.current = false;
+        const incoming = value.preferences ?? emptyRadarPreferences;
+        const replace =
+          switched ||
+          preferenceKey(currentDraft.current) === preferenceKey(savedPreferences.current);
+        savedSearches.current = value.savedSearches ?? [];
+        savedPreferences.current = incoming;
+        if (replace) {
+          replaceDraft(incoming);
+          setApplied(incoming);
         }
       })
       .catch((e) => {
-        if (!cancelled && epoch === privateEpoch.current) failed(e);
+        if (!cancelled && epoch === privateEpoch.current) {
+          setAccessResolved(true);
+          failed(e);
+        }
       });
     void bookmarks
       .list({ limit: 50 })
@@ -118,46 +312,66 @@ export function RadarScreen({
       cancelled = true;
     };
   }, [radar, bookmarks, scan]);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
+  function useCatalogSearch(search: RadarCatalogSearch) {
+    if (!accessResolved || busy) return false;
+    const next = radarPreferencesSchema.safeParse({
+      ...currentDraft.current,
+      query: search.q,
+      track: search.track ?? "",
+      requiredSkill: search.requiredSkill,
+      preferredSkill: search.preferredSkill,
+      workplaces: search.workplace ? [search.workplace] : [],
+      location: search.location ?? "",
+      levels: search.level ? [search.level] : [],
+      recentValidation: search.freshness === "recent-validation" ? true : undefined,
+      employerConfirmed: search.freshness === "employer-confirmed" ? true : undefined,
+      salaryDisclosed: search.salaryDisclosure === "stated" ? true : undefined,
+      workAuthorizationStated: search.workAuthorizationDisclosure === "stated" ? true : undefined,
+    });
+    if (!next.success) {
+      setError(msg("Check the radar fields and try again."));
+      return false;
+    }
+    if (hasUnsaved() && !window.confirm(t("Replace the search fields in your radar draft?")))
+      return false;
+    replaceDraft(next.data);
+    setApplied(next.data);
+    setLimit(10);
     setError("");
-    setJobs([]);
-    setCheckedAt(null);
-    void loadRadarCatalog(catalog, controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setJobs(result.jobs);
-        setTruncated(result.truncated);
-        setCheckedAt(new Date().toISOString());
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) failed(e);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [catalog, scan]);
-  async function change(operation: "save" | "clear" | "review") {
+    setNotice("");
+    return true;
+  }
+  async function change(action: "save" | "clear" | "review" | NamedSearchAction) {
+    const operation = typeof action === "string" ? action : action.operation;
     if (!state || busy) return;
     const expectedOwnerId = state.ownerId;
     if (owner.current !== expectedOwnerId) return;
+    if (
+      operation === "clear" &&
+      hasUnsaved() &&
+      !window.confirm(t("Clear saved preferences and discard your radar draft?"))
+    )
+      return;
+    const submitted = currentDraft.current;
     const epoch = ++privateEpoch.current;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const value = await radar.change(
-        operation === "save"
-          ? {
-              operation,
-              expectedRevision: state.revision,
-              preferences: radarPreferencesSchema.parse(draft),
-            }
-          : { operation, expectedRevision: state.revision },
-        expectedOwnerId,
-      );
+      const expectedRevision = state.revision;
+      const input =
+        typeof action === "string"
+          ? action === "save"
+            ? {
+                operation: action,
+                expectedRevision,
+                preferences: radarPreferencesSchema.parse(submitted),
+              }
+            : { operation: action, expectedRevision }
+          : action.operation === "save-search"
+            ? { ...action, expectedRevision, preferences: radarPreferencesSchema.parse(submitted) }
+            : { ...action, expectedRevision };
+      const value = await radar.change(input, expectedOwnerId);
       if (!alive.current || epoch !== privateEpoch.current) return;
       if (value.ownerId !== expectedOwnerId)
         throw new ApplicationError(
@@ -167,22 +381,26 @@ export function RadarScreen({
         );
       owner.current = value.ownerId;
       setState(value);
-      if (operation === "save") {
-        setApplied(value.preferences!);
-        dirty.current = false;
-      }
-      if (operation === "clear") {
-        setDraft(emptyRadarPreferences);
-        setApplied(emptyRadarPreferences);
-        dirty.current = false;
+      savedSearches.current = value.savedSearches ?? [];
+      if (operation === "save" || operation === "clear") {
+        const confirmed = value.preferences ?? emptyRadarPreferences;
+        savedPreferences.current = confirmed;
+        if (preferenceKey(currentDraft.current) === preferenceKey(submitted))
+          replaceDraft(confirmed);
+        setApplied(confirmed);
       }
       setNotice(
         operation === "clear"
           ? msg("Saved radar preferences cleared.")
           : operation === "review"
             ? msg("Review time recorded. No application was sent.")
-            : msg("Radar preferences saved privately."),
+            : operation === "save-search"
+              ? msg("Radar search saved.")
+              : operation === "delete-search"
+                ? msg("Saved radar search deleted.")
+                : msg("Radar preferences saved privately."),
       );
+      return value;
     } catch (e) {
       if (epoch === privateEpoch.current) failed(e);
     } finally {
@@ -207,11 +425,33 @@ export function RadarScreen({
       if (alive.current) setBusy(false);
     }
   }
-  const results = shortlistJobs(jobs, applied),
-    newCount = state?.lastReviewedAt
-      ? results.filter(({ job }) => Date.parse(job.publishedAt) > Date.parse(state.lastReviewedAt!))
-          .length
-      : null;
+  const savedMatchCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const search of state?.savedSearches ?? []) {
+      const snapshot = scans?.get(radarScanKey(search.preferences));
+      if (!snapshot || !("result" in snapshot)) continue;
+      counts.set(
+        search.id,
+        countRadarMatches(
+          snapshot.result.jobs,
+          search.preferences,
+          Date.parse(snapshot.checkedAt),
+          true,
+        ),
+      );
+    }
+    return counts;
+  }, [scans, state?.savedSearches]);
+  const results = activeSuccess
+    ? shortlistJobs(activeSuccess.result.jobs, applied, Date.parse(activeSuccess.checkedAt), true)
+    : [];
+  const activeSkill = applied.requiredSkill ?? applied.preferredSkill;
+  const reviewingActive =
+    !!state?.preferences && preferenceKey(applied) === preferenceKey(state.preferences);
+  const lastReviewedAt = reviewingActive ? state?.lastReviewedAt : null;
+  const newCount = lastReviewedAt
+    ? results.filter(({ job }) => Date.parse(job.publishedAt) > Date.parse(lastReviewedAt)).length
+    : null;
   return (
     <div className="preparation-workspace radar-workspace">
       <PageHeading
@@ -224,7 +464,11 @@ export function RadarScreen({
       <div className="radar-summary panel">
         <Radar size={32} aria-hidden="true" />
         <div>
-          <strong>{t("{count} roles match the current filters", { count: results.length })}</strong>
+          {activeSuccess && (
+            <strong>
+              {t("{count} roles match the current filters", { count: results.length })}
+            </strong>
+          )}
           <p>
             {t(
               "Ordered by fewer unknown filter fields, then newest publication. This is not a hiring probability.",
@@ -233,9 +477,9 @@ export function RadarScreen({
           {checkedAt && <small>{t("Catalog loaded {date}", { date: fmt.date(checkedAt) })}</small>}
         </div>
       </div>
-      {error && (
+      {(error || scanError) && (
         <p className="notice" role="alert">
-          {t(error)}
+          {t(error || scanError)}
         </p>
       )}
       {notice && (
@@ -249,6 +493,38 @@ export function RadarScreen({
           <Link href="/account/">{t("Account & privacy")}</Link>
         </p>
       )}
+      <div id="saved-radar-searches" ref={savedSearchAnchor}>
+        {state?.savedSearches && (
+          <RadarSavedSearches
+            key={state.ownerId}
+            searches={state.savedSearches}
+            matchCounts={savedMatchCounts}
+            busy={busy}
+            onOpen={(search) => {
+              if (
+                hasUnsaved() &&
+                !window.confirm(t("Replace your radar draft with this saved search?"))
+              )
+                return;
+              replaceDraft(search.preferences);
+              setApplied(search.preferences);
+              setLimit(10);
+              setError("");
+              setNotice("");
+            }}
+            onSave={async (name, searchId) => {
+              const updated = await change({ operation: "save-search", name, searchId });
+              return updated?.savedSearches?.find((item) =>
+                searchId ? item.id === searchId : item.name === name,
+              )?.id;
+            }}
+            onDelete={(searchId) => void change({ operation: "delete-search", searchId })}
+          />
+        )}
+      </div>
+      <Suspense fallback={null}>
+        <RadarSearchOffer disabled={!accessResolved || busy} onApply={useCatalogSearch} />
+      </Suspense>
       <form
         className="panel section-block"
         onSubmit={(e) => {
@@ -298,6 +574,36 @@ export function RadarScreen({
               value={draft.location}
               onChange={(e) => edit({ location: e.target.value })}
             />
+          </label>
+          <label>
+            {t("Skill to match")}
+            <select
+              aria-label={t("Skill to match")}
+              value={draftSkill}
+              onChange={(event) => editSkill(event.target.value, draftSkillPriority)}
+            >
+              <option value="">{t("All skills")}</option>
+              {draftSkill && !skillOptions.some((skill) => skill.id === draftSkill) && (
+                <option value={draftSkill}>{t(skillLabel(draftSkill))}</option>
+              )}
+              {skillOptions.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("Skill priority")}
+            <select
+              aria-label={t("Skill priority")}
+              disabled={!draftSkill}
+              value={draftSkillPriority}
+              onChange={(event) => editSkill(draftSkill, event.target.value)}
+            >
+              <option value="mandatory">{t("Required skill")}</option>
+              <option value="preferred">{t("Preferred skill")}</option>
+            </select>
           </label>
           <label>
             {t("My relevant years of experience")}
@@ -394,6 +700,45 @@ export function RadarScreen({
             ))}
           </div>
         </fieldset>
+        {(
+          [
+            ["recentValidation", fieldLabels.source],
+            ["employerConfirmed", fieldLabels.employer],
+          ] as const
+        ).map(([field, label]) => (
+          <label className="preparation-check" key={field}>
+            <input
+              type="checkbox"
+              checked={
+                !!draft[field] && (field === "employerConfirmed" || !draft.employerConfirmed)
+              }
+              onChange={(event) =>
+                edit({
+                  recentValidation:
+                    field === "recentValidation" && event.target.checked ? true : undefined,
+                  employerConfirmed:
+                    field === "employerConfirmed" && event.target.checked ? true : undefined,
+                })
+              }
+            />
+            {t(label)}
+          </label>
+        ))}
+        {(
+          [
+            ["salaryDisclosed", fieldLabels["salary-disclosure"]],
+            ["workAuthorizationStated", fieldLabels["work-authorization"]],
+          ] as const
+        ).map(([field, label]) => (
+          <label className="preparation-check" key={field}>
+            <input
+              type="checkbox"
+              checked={!!draft[field]}
+              onChange={(e) => edit({ [field]: e.target.checked ? true : undefined })}
+            />
+            {t(label)}
+          </label>
+        ))}
         <label className="preparation-check">
           <input
             type="checkbox"
@@ -436,7 +781,10 @@ export function RadarScreen({
             className="button secondary"
             type="button"
             disabled={busy || loading}
-            onClick={() => setScan((v) => v + 1)}
+            onClick={() => {
+              setError("");
+              setScan((v) => v + 1);
+            }}
           >
             {t("Refresh radar")}
           </button>
@@ -446,11 +794,11 @@ export function RadarScreen({
         <h2>{t("Radar shortlist")}</h2>
         {loading ? (
           <p role="status">{t("Checking published roles…")}</p>
-        ) : (
+        ) : activeSuccess ? (
           <p role="status">
             {t("{count} roles match the current filters", { count: results.length })}
           </p>
-        )}
+        ) : null}
         {truncated && (
           <p className="notice">
             {t(
@@ -464,7 +812,7 @@ export function RadarScreen({
         <div className="button-row">
           <button
             className="button secondary"
-            disabled={loading || !checkedAt || !state?.preferences || busy}
+            disabled={loading || !checkedAt || !reviewingActive || busy}
             onClick={() => void change("review")}
           >
             {t("Mark radar reviewed")}
@@ -482,6 +830,11 @@ export function RadarScreen({
                 "Broaden a filter or include unknown information. A missing result does not mean there are no opportunities.",
               )}
             </p>
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <Link className="button secondary" href={externalTrackerHref} prefetch={false}>
+                {t("Track a role from elsewhere")}
+              </Link>
+            )}
           </div>
         )}
         <div className="catalog-results">
@@ -507,11 +860,23 @@ export function RadarScreen({
                     </li>
                   ))}
                 </ul>
-                <p>
-                  {t("Work authorization")}:{" "}
-                  {job.conditions.workAuthorization || t("Unknown / not supplied")}
-                </p>
-                <Link href={`/matches/?job=${job.id}`}>{t("Compare with my evidence")}</Link>
+                {!job.conditions.workAuthorization?.trim() && (
+                  <p>
+                    {t("Work authorization")} · {t("Unknown / not supplied")}
+                  </p>
+                )}
+                <div className="button-row">
+                  <Link className="text-link" href={`/matches/?job=${job.id}`}>
+                    {t("Compare with my evidence")}
+                  </Link>
+                  {activeSkill && (
+                    <RadarSkillPractice
+                      job={job}
+                      skill={activeSkill}
+                      priority={applied.requiredSkill ? "mandatory" : "preferred"}
+                    />
+                  )}
+                </div>
               </div>
             </div>
           ))}

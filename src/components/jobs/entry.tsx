@@ -2,10 +2,12 @@
 import { JobsScreen } from "../demo/jobs";
 import { CatalogScreen } from "./catalog-screen";
 import { createCatalogClient, createBookmarkClient } from "@/modules/jobs/adapters/http-client";
+import { createSkillClient } from "@/modules/skills/adapters/http-client";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import type { JobQuery, CatalogPage } from "@/modules/jobs/model";
 const catalog = createCatalogClient(),
-  bookmarks = createBookmarkClient();
+  bookmarks = createBookmarkClient(),
+  skills = createSkillClient();
 export function JobsWorkspace({
   initialPage,
   initialError,
@@ -22,6 +24,7 @@ export function JobsWorkspace({
       key={initialQuery ? jobSearchHref(initialQuery) : "/jobs/"}
       catalog={catalog}
       bookmarks={bookmarks}
+      skills={skills}
       initialPage={initialPage}
       initialError={initialError}
       initialQuery={initialQuery}
