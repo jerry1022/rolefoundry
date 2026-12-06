@@ -202,6 +202,7 @@ export function RadarScreen({
     alive = useRef(true),
     privateEpoch = useRef(0);
   const savedSearchAnchor = useRef<HTMLDivElement>(null);
+  const shortlist = useRef<HTMLElement>(null);
   const openedSavedSearchAnchor = useRef(false);
   useEffect(() => {
     if (
@@ -237,6 +238,23 @@ export function RadarScreen({
       requiredSkill: priority === "mandatory" && skill ? skill : undefined,
       preferredSkill: priority === "preferred" && skill ? skill : undefined,
     });
+  }
+  function preview(next: RadarPreferences) {
+    setApplied(next);
+    setLimit(10);
+    setError("");
+  }
+  function previewWithSkill(preferredSkill?: string) {
+    if (
+      preferenceKey(currentDraft.current) !== preferenceKey(applied) &&
+      !window.confirm(t("Replace the search fields in your radar draft?"))
+    )
+      return;
+    const next = { ...applied, requiredSkill: undefined, preferredSkill };
+    replaceDraft(next);
+    preview(next);
+    setNotice("");
+    shortlist.current?.focus({ preventScroll: true });
   }
   useNavigationCheck(
     () =>
@@ -534,9 +552,7 @@ export function RadarScreen({
             setError(msg("Check the radar fields and try again."));
             return;
           }
-          setApplied(parsed.data);
-          setLimit(10);
-          setError("");
+          preview(parsed.data);
         }}
       >
         <h2>{t("Your search preferences")}</h2>
@@ -790,7 +806,12 @@ export function RadarScreen({
           </button>
         </div>
       </form>
-      <section className="section-block" aria-label={t("Radar shortlist")}>
+      <section
+        className="section-block"
+        aria-label={t("Radar shortlist")}
+        ref={shortlist}
+        tabIndex={-1}
+      >
         <h2>{t("Radar shortlist")}</h2>
         {loading ? (
           <p role="status">{t("Checking published roles…")}</p>
@@ -830,6 +851,28 @@ export function RadarScreen({
                 "Broaden a filter or include unknown information. A missing result does not mean there are no opportunities.",
               )}
             </p>
+            {activeSkill && !truncated && (
+              <div className="button-row">
+                {applied.requiredSkill && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => previewWithSkill(applied.requiredSkill)}
+                  >
+                    {t("Search roles with this preferred skill")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => previewWithSkill()}
+                >
+                  {t("Preview without a skill filter")}
+                </button>
+              </div>
+            )}
             {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
               <Link className="button secondary" href={externalTrackerHref} prefetch={false}>
                 {t("Track a role from elsewhere")}
