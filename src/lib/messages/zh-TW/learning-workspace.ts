@@ -58,6 +58,8 @@ export const learningWorkspace = {
   "Time available": "可用時間",
   "Any duration": "不限時長",
   "Practice in 30 minutes": "30 分鐘內的實作",
+  "Find 30-minute {skill} practice": "找 30 分鐘內的 {skill} 練習",
+  "Show courses of any duration": "顯示不限時長的課程",
   "Full course in 2 hours": "2 小時內的完整課程",
   "Full course in 6 hours": "6 小時內的完整課程",
   "All levels": "所有程度",
