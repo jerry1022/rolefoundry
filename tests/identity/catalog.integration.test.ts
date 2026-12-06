@@ -941,10 +941,38 @@ describe("module 03 published catalog and private bookmarks", () => {
         [sourceLink],
       );
       expect(await recent("employer-confirmed")).not.toContain(job.id);
+      expect((await configure(null)).status).toBe(200);
+      const strictFilters = new URLSearchParams({
+        q: `${prefix} ${title}`,
+        location: "Taipei",
+        level: "Mid",
+        requiredSkill: "python",
+        sort: "newest",
+        freshness: "employer-confirmed",
+      });
+      await page.goto(`${stack.origin}/jobs/?${strictFilters}`);
+      await webExpect(
+        page.getByRole("heading", { name: "No published roles match these filters" }),
+      ).toBeVisible();
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Matches with recent source verification" }),
+      ).toBeVisible();
+      await webExpect(confirmedOnly).toBeChecked();
+      await webExpect(card).toHaveCount(0);
+      await recovery.getByRole("link", { name: "Use source verification only" }).click();
+      await webExpect(page).toHaveURL(/freshness=recent-validation/);
+      await webExpect(card).toBeVisible();
+      const after = new URL(page.url()).searchParams;
+      for (const [key, value] of strictFilters) {
+        if (key !== "freshness") expect(after.get(key)?.toLowerCase()).toBe(value.toLowerCase());
+      }
+      await page.goBack();
+      await webExpect(confirmedOnly).toBeChecked();
+      await webExpect(card).toHaveCount(0);
     } finally {
       await browser.close();
     }
-    expect((await configure(null)).status).toBe(200);
     expect(await recent()).toContain(job.id);
     expect(await recent("employer-confirmed")).not.toContain(job.id);
     expect(

@@ -56,6 +56,10 @@ export function SearchRecovery({
     heading = msg("Search with one fewer keyword");
     action = msg("Search with this change");
   }
+  if (suggestion.kind === "source-verified") {
+    heading = msg("Matches with recent source verification");
+    action = msg("Use source verification only");
+  }
   let alternativeSkill: string | undefined;
   if (suggestion.kind === "other-required-skill") {
     const requirement = jobs[0]?.requirements.find(
@@ -94,6 +98,13 @@ export function SearchRecovery({
       )}
       {suggestion.kind === "recent" && query && (
         <p>{t("These roles may differ from your original location, workplace or level.")}</p>
+      )}
+      {suggestion.kind === "source-verified" && (
+        <p>
+          {t(
+            "Keep your other filters and show roles with a successful source check in the past 7 days.",
+          )}
+        </p>
       )}
       <ul className="detail-list">
         {jobs.map((job) => {

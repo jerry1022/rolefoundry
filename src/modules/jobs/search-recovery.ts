@@ -22,6 +22,7 @@ export type JobSearchSuggestion =
   | { kind: "keyword"; removed: string; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "other-required-skill"; skill: string; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "source-verified"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "recent"; query: JobQuery; jobs: PublishedJob[] };
 
 export async function suggestJobSearch(
@@ -56,6 +57,18 @@ export async function suggestJobSearch(
       return [];
     }
   };
+
+  if (query?.freshness === "employer-confirmed" && !deadline.aborted) {
+    const adjusted = querySchema.parse({
+      ...query,
+      freshness: "recent-validation",
+      cursor: undefined,
+      limit: 6,
+    });
+    const jobs = await preview(adjusted);
+    if (deadline.aborted) return null;
+    if (jobs.length) return { kind: "source-verified", query: adjusted, jobs };
+  }
 
   const terms = [...new Set(query?.q.split(" ").filter(Boolean))];
   if (query && terms.length > 1) {

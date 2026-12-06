@@ -170,6 +170,10 @@ export const publicRole = {
     "這些職缺的地點、工作型態或職等可能與原搜尋不同。",
   "Search with this change": "套用此變更並搜尋",
   "Browse verified roles": "瀏覽已驗證職缺",
+  "Matches with recent source verification": "符合條件且近期通過來源驗證的職缺",
+  "Use source verification only": "改用來源驗證篩選",
+  "Keep your other filters and show roles with a successful source check in the past 7 days.":
+    "保留其他篩選條件，顯示過去 7 天內通過來源驗證的職缺。",
   "Courses for required skills": "必要技能的課程",
   "Courses for this role": "這個職缺的相關課程",
   "Preferred by the employer": "雇主加分條件",
