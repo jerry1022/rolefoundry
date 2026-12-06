@@ -49,6 +49,8 @@ export function requiredSkillJobsHref(skill: string, location?: string) {
 const radarSearchFields = [
   "q",
   "track",
+  "requiredSkill",
+  "preferredSkill",
   "workplace",
   "location",
   "level",
@@ -60,7 +62,6 @@ export type RadarCatalogSearch = Pick<JobQuery, (typeof radarSearchFields)[numbe
 
 export function radarSearchHref(query: JobQuery) {
   const parsed = querySchema.parse(query);
-  if (parsed.requiredSkill || parsed.preferredSkill) return null;
   const params = new URLSearchParams({ from: "job-search" });
   for (const field of radarSearchFields) {
     if (parsed[field]) params.set(field, parsed[field]);
@@ -84,6 +85,8 @@ export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
   const {
     q,
     track,
+    requiredSkill,
+    preferredSkill,
     workplace,
     location,
     level,
@@ -94,6 +97,8 @@ export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
   return {
     q,
     track,
+    requiredSkill,
+    preferredSkill,
     workplace,
     location,
     level,

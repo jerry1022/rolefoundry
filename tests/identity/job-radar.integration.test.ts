@@ -56,6 +56,34 @@ it("keeps the previous radar response readable after saving new filters", async 
   const previous = await member.client.rpc("job_radar_read_v2");
   expect(previous.error).toBeNull();
   expect(previous.data).toMatchObject({ revision: 4, preferences: null, savedSearches: [] });
+  const required = { ...prefs, requiredSkill: "python" };
+  const restricted = await stack.request("outcomes/radar", member, "PATCH", {
+    operation: "save",
+    expectedRevision: 4,
+    preferences: required,
+  });
+  expect(restricted.status).toBe(200);
+  const restrictedSearch = await stack.request("outcomes/radar", member, "PATCH", {
+    operation: "save-search",
+    expectedRevision: 5,
+    searchId: null,
+    name: "Required Python",
+    preferences: required,
+  });
+  expect(restrictedSearch.status).toBe(200);
+  const older = await member.client.rpc("job_radar_read_v3");
+  expect(older.error).toBeNull();
+  expect(older.data).toMatchObject({
+    revision: 6,
+    preferences: null,
+    savedSearches: [{ preferences: strict }],
+  });
+  const newest = await member.client.rpc("job_radar_read_v4");
+  expect(newest.error).toBeNull();
+  expect(newest.data).toMatchObject({
+    preferences: required,
+    savedSearches: [{ preferences: strict }, { preferences: required }],
+  });
 });
 it("requires genuine identity, isolates owners and rejects stale or foreign-owner writes", async () => {
   expect((await stack.request("outcomes/radar")).status).toBe(401);
@@ -281,6 +309,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       level: "Entry",
       specialization: "ai-llm-applications",
       freshness: "employer-confirmed",
+      requiredSkill: "python",
     });
     let writes = 0;
     page.on("request", (r) => {
@@ -293,6 +322,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
     const href = await handoff.getAttribute("href");
     expect(href).not.toContain("specialization");
     expect(href).toContain("freshness=employer-confirmed");
+    expect(href).toContain("requiredSkill=python");
     expect(href).not.toMatch(/salary|experience|Japan/);
     await handoff.click();
     await webExpect(page).toHaveURL(`${stack.origin}${href}`);
@@ -311,6 +341,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       return (
         url.pathname.replace(/\/$/, "") === "/api/v1/jobs" &&
         url.searchParams.get("freshness") === "employer-confirmed" &&
+        url.searchParams.get("requiredSkill") === "python" &&
         url.searchParams.get("limit") === "50" &&
         response.ok()
       );
@@ -373,6 +404,7 @@ it("previews applied catalog filters in radar and persists them only with an exp
       experienceYears: 4,
       minimumSalary: 60000,
       employerConfirmed: true,
+      requiredSkill: "python",
     });
     await webExpect(
       page.getByText("Radar preferences saved privately.", { exact: true }),

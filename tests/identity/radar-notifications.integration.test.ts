@@ -19,6 +19,10 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!stack) return;
   await stack.sql.query(
+    "delete from public.job_skill_links where requirement_id in (select r.id from public.job_requirements r join public.job_versions v on v.id=r.job_version_id where v.job_id=any($1::uuid[]))",
+    [jobIds],
+  );
+  await stack.sql.query(
     "delete from public.job_requirements where job_version_id in (select id from public.job_versions where job_id=any($1::uuid[]))",
     [jobIds],
   );
@@ -50,6 +54,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
     location = "Taipei, Taiwan",
     checked = true,
     disclose = true,
+    priority: "mandatory" | "preferred" = "mandatory",
   ) => {
     const create = await stack.request("admin/catalog/jobs", admin, "POST", {
       job: {
@@ -64,7 +69,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
         salary: { min: 80000, max: 120000, currency: "USD", interval: "year" },
         summary: "Authored test only",
         responsibilities: [],
-        requirements: [{ text: "Maintain test coverage", priority: "mandatory", skills: [] }],
+        requirements: [{ text: "Maintain test coverage", priority, skills: ["evaluation"] }],
         conditions: {
           workAuthorization: disclose ? "Applicants must hold local work authorization." : null,
           education: null,
@@ -137,6 +142,7 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
         includeUnknown: false,
         minimumSalary: 70000,
         employerConfirmed: true,
+        requiredSkill: "evaluation",
         salaryDisclosed: true,
         workAuthorizationStated: true,
       },
@@ -213,10 +219,12 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   const missingDisclosure = await publish("undisclosed", "Taipei, Taiwan", true, false);
   const sourceOnly = await publish("source-only");
   const matched = await publish("matching");
+  const preferredOnly = await publish("preferred-only", "Taipei, Taiwan", true, true, "preferred");
   await confirmEmployer(otherLocation);
   await confirmEmployer(missingValidation);
   await confirmEmployer(missingDisclosure);
   await confirmEmployer(matched);
+  await confirmEmployer(preferredOnly);
   const rpc = async (fn: string, args = {}) => {
     const { data, error } = await stack.privileged.rpc(fn, args);
     expect(error).toBeNull();
@@ -244,8 +252,37 @@ it("matches owner-selected searches and fences changed, stale and canceled diges
   const matches = await scan();
   expect(matches.map(({ jobId }) => jobId)).toEqual([matched]);
   expect(matches[0].searches.map(({ id }) => id).sort()).toEqual([first.id, duplicate.id].sort());
-  expect([earlier, otherLocation, missingValidation, missingDisclosure, sourceOnly]).not.toContain(
-    matches[0].jobId,
+  expect([
+    earlier,
+    otherLocation,
+    missingValidation,
+    missingDisclosure,
+    sourceOnly,
+    preferredOnly,
+  ]).not.toContain(matches[0].jobId);
+  const preferredCandidate = mixed.jobs.find(({ job }) => job.id === preferredOnly)!;
+  expect(
+    await rpc("notification_radar_stage", {
+      p_owner: owner.id,
+      p_revision: mixedOwner.revision,
+      p_matches: [
+        {
+          jobId: preferredOnly,
+          versionId: preferredCandidate.job.versionId,
+          key: preferredCandidate.key,
+          searches: matches[0].searches,
+        },
+      ],
+    }),
+  ).toBe(1);
+  const rechecked = await stack.sql.query(
+    "select public.notification_radar_event_current(e,p) current from public.notification_events e join public.notification_preferences p using (user_id) where e.user_id=$1 and e.subject_id=$2",
+    [owner.id, preferredOnly],
+  );
+  expect(rechecked.rows).toEqual([{ current: false }]);
+  await stack.sql.query(
+    "delete from public.notification_events where user_id=$1 and subject_id=$2",
+    [owner.id, preferredOnly],
   );
   expect(await rpc("notification_prepare")).toBeGreaterThanOrEqual(1);
   expect(await rpc("notification_claim")).toBeNull();
