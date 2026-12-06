@@ -82,6 +82,8 @@ export const interview = {
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "目前沒有符合的已發布 DeepLearning.AI 資源。請先進行上方的原創練習任務。",
   "Retake reflection": "重測反思",
+  "Use your work sample in this answer": "用你的練習成果回答這一題",
+  "Open original practice task": "開啟原本的練習任務",
   "Review both reports separately when the same prompt has no reviewed answer in both attempts.":
     "如果兩次練習沒有同一題的回饋，可以分別查看兩份報告。",
   "Use the same checklist for both answers": "用同一份檢查清單看兩次答覆",

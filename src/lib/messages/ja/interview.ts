@@ -84,6 +84,8 @@ export const interview = {
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "該当する公開済みの DeepLearning.AI 教材はありません。上記の練習課題に取り組んでください。",
   "Retake reflection": "再練習の振り返り",
+  "Use your work sample in this answer": "練習の成果をこの回答に活かす",
+  "Open original practice task": "元の練習課題を開く",
   "Review both reports separately when the same prompt has no reviewed answer in both attempts.":
     "同じ質問への回答に両方の回でフィードバックが付いていない場合は、各レポートを個別に確認してください。",
   "Use the same checklist for both answers": "両方の回答を同じチェックリストで確認",
