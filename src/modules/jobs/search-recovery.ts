@@ -8,7 +8,7 @@ type RelaxedFilter = (typeof relaxedFilters)[number];
 export function widerJobSearch(query?: JobQuery) {
   return querySchema.parse({
     sort: "newest",
-    freshness: "recent-validation",
+    freshness: query?.freshness ?? "recent-validation",
     requiredSkill: query?.requiredSkill,
     preferredSkill: query?.preferredSkill,
     salaryDisclosure: query?.salaryDisclosure,
@@ -39,7 +39,11 @@ export async function suggestJobSearch(
           (job) =>
             (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
             (candidate.freshness
-              ? hasRecentSourceValidation(job.sources, now)
+              ? hasRecentSourceValidation(
+                  job.sources,
+                  now,
+                  candidate.freshness === "employer-confirmed",
+                )
               : job.sources.some(
                   (source) =>
                     !source.isDemo &&

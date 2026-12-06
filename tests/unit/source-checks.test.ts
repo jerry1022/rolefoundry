@@ -1,5 +1,9 @@
 import { it, expect } from "vitest";
-import { headlineEmployerCheck, latestSourceCheck } from "../../src/modules/jobs/source-checks";
+import {
+  hasRecentSourceValidation,
+  headlineEmployerCheck,
+  latestSourceCheck,
+} from "../../src/modules/jobs/source-checks";
 it("chooses the latest actual instant rather than timestamp text order", () => {
   const sources = [
     { isDemo: false, lastValidatedAt: "2026-12-05T10:00:00+09:00" },
@@ -52,4 +56,27 @@ it("surfaces the latest dated employer listing only from current public sources"
       { isDemo: false, freshness: "uncertain", employerCheck: warning },
     ]),
   ).toEqual(warning);
+});
+
+it("requires a dated positive employer result in the strict freshness mode", () => {
+  const now = Date.parse("2026-12-06T00:00:00Z");
+  const source = {
+    isDemo: false,
+    freshness: "current" as const,
+    lastValidatedAt: "2026-12-05T00:00:00Z",
+  };
+  expect(hasRecentSourceValidation([source], now)).toBe(true);
+  expect(hasRecentSourceValidation([source], now, true)).toBe(false);
+  expect(
+    hasRecentSourceValidation(
+      [
+        {
+          ...source,
+          employerCheck: { status: "listed", checkedAt: "2026-12-05T00:00:00Z" },
+        },
+      ],
+      now,
+      true,
+    ),
+  ).toBe(true);
 });

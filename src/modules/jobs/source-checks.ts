@@ -48,13 +48,14 @@ export function hasRecentSourceValidation(
     "isDemo" | "freshness" | "lastValidatedAt" | "employerCheck"
   >[],
   now: number,
+  employerRequired = false,
 ) {
   const cutoff = now - 7 * 24 * 60 * 60 * 1000;
   return sources.some((source) => {
     if (source.isDemo || source.freshness !== "current" || !source.lastValidatedAt) return false;
     const checkedAt = Date.parse(source.lastValidatedAt);
     if (checkedAt < cutoff || checkedAt > now || !Number.isFinite(checkedAt)) return false;
-    if (!source.employerCheck) return true;
+    if (!source.employerCheck) return !employerRequired;
     const employerCheckedAt = Date.parse(source.employerCheck.checkedAt ?? "");
     return (
       source.employerCheck.status === "listed" &&

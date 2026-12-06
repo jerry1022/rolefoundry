@@ -8,6 +8,7 @@ import {
   bookmarkPageSchema,
   bookmarkSchema,
   catalogPageSchema,
+  jobFreshnessSchema,
   publishedJobSchema,
 } from "../model";
 import { sourceReportQueue, sourceReportReceipt, type SourceReportReason } from "../source-reports";
@@ -55,7 +56,7 @@ export class SupabaseCatalogRepository implements CatalogRepository {
         sort: z.enum(["catalog", "newest"]).optional(),
         requiredSkill: skillIdSchema.nullish(),
         preferredSkill: skillIdSchema.nullish(),
-        freshness: z.literal("recent-validation").nullish(),
+        freshness: jobFreshnessSchema.nullish(),
         salaryDisclosure: z.literal("stated").nullish(),
         workAuthorizationDisclosure: z.literal("stated").nullish(),
         revision,

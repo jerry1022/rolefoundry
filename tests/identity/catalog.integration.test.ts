@@ -802,12 +802,15 @@ describe("module 03 published catalog and private bookmarks", () => {
       [sourceLink],
     );
 
-    const recent = async () => {
-      const result = await search({ q: `${prefix} ${title}`, freshness: "recent-validation" });
+    const recent = async (freshness = "recent-validation") => {
+      const result = await search({ q: `${prefix} ${title}`, freshness });
       expect(result.status).toBe(200);
-      return ((await result.json()).data as PublishedJob[]).map(({ id }) => id);
+      const body = await result.json();
+      expect(body.appliedFilters.freshness).toBe(freshness);
+      return (body.data as PublishedJob[]).map(({ id }) => id);
     };
     expect(await recent()).toContain(job.id);
+    expect(await recent("employer-confirmed")).not.toContain(job.id);
     expect((await stack.request(path, owner)).status).toBe(403);
     expect(
       (
@@ -833,6 +836,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       status: "pending",
     });
     expect(await recent()).not.toContain(job.id);
+    expect(await recent("employer-confirmed")).not.toContain(job.id);
 
     const claimed = await stack.privileged.rpc("catalog_employer_claim");
     expect(claimed.error).toBeNull();
@@ -898,6 +902,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       expect(recheck.error).toBeNull();
       expect((await settle(recheck.data, "listed")).data).toBe(true);
       expect(await recent()).toContain(job.id);
+      expect(await recent("employer-confirmed")).toContain(job.id);
       const listed = ((await (await find(job.id)).json()).data as PublishedJob).sources[0]
         .employerCheck!;
       const filters = new URLSearchParams({ q: `${prefix} ${title}` });
@@ -908,6 +913,19 @@ describe("module 03 published catalog and private bookmarks", () => {
       const cardCheck = card.getByText("Posting found at the employer", { exact: false });
       await webExpect(cardCheck).toBeVisible();
       await webExpect(cardCheck.locator("time")).toHaveAttribute("datetime", listed.checkedAt!);
+      const confirmedOnly = page.getByRole("checkbox", {
+        name: "Employer posting found in the past 7 days",
+      });
+      await page.getByRole("checkbox", { name: "Source verified in the past 7 days" }).check();
+      await confirmedOnly.check();
+      await webExpect(
+        page.getByRole("checkbox", { name: "Source verified in the past 7 days" }),
+      ).not.toBeChecked();
+      await page.getByRole("button", { name: "Search published roles" }).click();
+      await webExpect(page).toHaveURL(/freshness=employer-confirmed/);
+      await webExpect(cardCheck).toBeVisible();
+      await page.reload();
+      await webExpect(confirmedOnly).toBeChecked();
       await card.locator(`a[href="/roles/${job.id}/"]`).click();
       const headline = page
         .locator(".public-role > p")
@@ -918,10 +936,17 @@ describe("module 03 published catalog and private bookmarks", () => {
         sourceUrl,
       );
       await webExpect(page.locator('a[href*="greenhouse.io/example/jobs/1235"]')).toHaveCount(0);
+      await stack.sql.query(
+        "update public.job_employer_checks set checked_at=now()-interval '169 hours' where source_link_id=$1",
+        [sourceLink],
+      );
+      expect(await recent("employer-confirmed")).not.toContain(job.id);
     } finally {
       await browser.close();
     }
     expect((await configure(null)).status).toBe(200);
+    expect(await recent()).toContain(job.id);
+    expect(await recent("employer-confirmed")).not.toContain(job.id);
     expect(
       ((await (await find(job.id)).json()).data as PublishedJob).sources[0].employerCheck,
     ).toBeUndefined();

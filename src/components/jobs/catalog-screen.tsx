@@ -482,21 +482,25 @@ export function CatalogScreen({
                 <option value="newest">{t("Newest added to RoleFoundry")}</option>
               </select>
             </label>
-            <label className="catalog-compare-toggle">
-              <input
-                name="freshness"
-                type="checkbox"
-                value="recent-validation"
-                checked={filters.freshness === "recent-validation"}
-                onChange={(event) =>
-                  setFilters({
-                    ...filters,
-                    freshness: event.target.checked ? "recent-validation" : "",
-                  })
-                }
-              />
-              {t("Source verified in the past 7 days")}
-            </label>
+            {(
+              [
+                ["recent-validation", msg("Source verified in the past 7 days")],
+                ["employer-confirmed", msg("Employer posting found in the past 7 days")],
+              ] as const
+            ).map(([freshness, label]) => (
+              <label className="catalog-compare-toggle" key={freshness}>
+                <input
+                  name="freshness"
+                  type="checkbox"
+                  value={freshness}
+                  checked={filters.freshness === freshness}
+                  onChange={(event) =>
+                    setFilters({ ...filters, freshness: event.target.checked ? freshness : "" })
+                  }
+                />
+                {t(label)}
+              </label>
+            ))}
             {(
               [
                 ["salaryDisclosure", msg("Salary disclosed")],
@@ -518,9 +522,13 @@ export function CatalogScreen({
             ))}
             {query.freshness && page?.appliedFilters.freshness === query.freshness && (
               <p className="muted">
-                {t(
-                  "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
-                )}
+                {query.freshness === "employer-confirmed"
+                  ? t(
+                      "The source and employer posting both passed checks in the past 7 days. Check the original listing before applying.",
+                    )
+                  : t(
+                      "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
+                    )}
               </p>
             )}
             {query.workAuthorizationDisclosure && (

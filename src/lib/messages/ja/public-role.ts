@@ -95,6 +95,9 @@ export const publicRole = {
   "Copy the public role link from the field below.":
     "下の欄から公開求人のリンクをコピーしてください。",
   "Source verified in the past 7 days": "過去7日以内に確認された掲載元",
+  "Employer posting found in the past 7 days": "過去7日以内に雇用主の掲載を確認",
+  "The source and employer posting both passed checks in the past 7 days. Check the original listing before applying.":
+    "掲載元と雇用主の求人情報はどちらも過去7日以内に確認済みです。応募前に元の掲載をご確認ください。",
   "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.":
     "結果には、掲載中と記録され、過去7日以内に確認が成功した実在の掲載元が1件以上あります。応募前に元の求人をご確認ください。",
   "Recent source validation is temporarily unavailable.":
