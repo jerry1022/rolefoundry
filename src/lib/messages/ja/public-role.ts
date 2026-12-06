@@ -180,6 +180,10 @@ export const publicRole = {
     "勤務地、勤務形態、職位レベルが元の検索条件と異なる場合があります。",
   "Search with this change": "条件を変更して検索",
   "Browse verified roles": "確認済み求人を見る",
+  "Matches with recent source verification": "掲載元が最近確認された該当求人",
+  "Use source verification only": "掲載元の確認だけで絞り込む",
+  "Keep your other filters and show roles with a successful source check in the past 7 days.":
+    "ほかの条件を維持し、過去7日以内に掲載元が確認された求人を表示します。",
   "Courses for required skills": "必須スキルに対応するコース",
   "Courses for this role": "この求人に関連するコース",
   "Preferred by the employer": "企業の歓迎条件",

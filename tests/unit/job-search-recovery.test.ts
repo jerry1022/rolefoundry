@@ -19,6 +19,39 @@ const preview = (sourceFields = {}) =>
     sources: [{ isDemo: false, freshness: "current", lastValidatedAt: checkedAt, ...sourceFields }],
   }) as PublishedJob;
 
+it("offers source-verified matches by changing only employer confirmation", async () => {
+  const query = querySchema.parse({
+    q: "evaluation engineer",
+    location: "Taipei",
+    workplace: "Remote",
+    level: "Mid",
+    requiredSkill: "evaluation",
+    sort: "newest",
+    freshness: "employer-confirmed",
+    salaryDisclosure: "stated",
+    workAuthorizationDisclosure: "stated",
+    cursor: "old-page",
+  });
+  const eligible = preview();
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValue(
+      page([
+        preview({ isDemo: true }),
+        preview({ employerCheck: { status: "not-listed", checkedAt } }),
+        eligible,
+      ]),
+    );
+  const adjusted = { ...query, freshness: "recent-validation", cursor: undefined, limit: 6 };
+  expect(await suggestJobSearch({ list }, query, signal)).toEqual({
+    kind: "source-verified",
+    query: adjusted,
+    jobs: [eligible],
+  });
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(list).toHaveBeenCalledWith(adjusted, expect.any(AbortSignal));
+});
+
 it("suggests a different required skill backed by current roles under the same region and filters", async () => {
   const query = querySchema.parse({
     requiredSkill: "evaluation",
