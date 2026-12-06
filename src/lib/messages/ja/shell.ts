@@ -21,6 +21,7 @@ export const shell = {
   "Close navigation": "ナビゲーションを閉じる",
   "Open navigation": "ナビゲーションを開く",
   "Main navigation": "メインナビゲーション",
+  "Pages for {section}": "{section}の関連ページ",
   "YOUR NEXT CHAPTER": "次のキャリアへ",
   Workspace: "ワークスペース",
   "Career workspace": "キャリアワークスペース",

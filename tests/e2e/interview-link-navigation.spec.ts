@@ -202,5 +202,7 @@ test("mobile sidebar cancellation returns to the draft", async ({ page }) => {
   await nav(page, "/jobs/").click();
   await expect(page).toHaveURL(/\/interviews\//);
   await expect(page.locator("#interview-answer")).toHaveValue(draft);
+  await expect(page.locator(".mobile-menu")).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Open navigation", exact: true })).toBeVisible();
 });

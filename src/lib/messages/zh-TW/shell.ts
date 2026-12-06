@@ -22,6 +22,7 @@ export const shell = {
   "Close navigation": "關閉導覽",
   "Open navigation": "開啟導覽",
   "Main navigation": "主要導覽",
+  "Pages for {section}": "{section}的子頁面",
   "YOUR NEXT CHAPTER": "你的下一章",
   Workspace: "工作區",
   "Career workspace": "職涯工作區",

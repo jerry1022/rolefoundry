@@ -1060,6 +1060,8 @@ it("copies only selected requirements into mock interview setup and starts only 
     await Promise.all([leaveSetup, page.locator('.sidebar a[href="/jobs/"]').click()]);
     await webExpect(page).toHaveURL(`${stack.origin}/interviews/?job=${job}`);
     await webExpect(level).toHaveValue("senior");
+    await webExpect(page.locator(".mobile-menu")).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
     expect(
       await page.evaluate(() =>
         window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
