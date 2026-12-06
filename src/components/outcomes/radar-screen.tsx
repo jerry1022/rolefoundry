@@ -10,6 +10,10 @@ import { RadarSearchOffer } from "./radar-search-offer";
 import type { RadarCatalogSearch } from "@/modules/jobs/search-link";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
+import {
+  publishedSkillRequirementIndex,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
 import { tracks } from "@/modules/skills/catalog";
 import { skillLabel } from "@/modules/skills/model";
 import {
@@ -52,6 +56,32 @@ function preferenceKey({ workplaces, levels, ...fields }: RadarPreferences) {
     workplaces: [...workplaces].sort(),
     levels: [...levels].sort(),
   });
+}
+
+function RadarSkillPractice({
+  job,
+  skill,
+  priority,
+}: {
+  job: PublishedJob;
+  skill: string;
+  priority: "mandatory" | "preferred";
+}) {
+  const { t } = useI18n();
+  const index = publishedSkillRequirementIndex(job, skill, priority);
+  if (index === null) return null;
+  return (
+    <Link
+      className="text-link"
+      href={requirementPracticeHref(job, index)}
+      prefetch={false}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {t("Practice {skill} for this role", { skill: t(skillLabel(skill)) })}
+      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+    </Link>
+  );
 }
 
 type NamedSearchAction =
@@ -384,6 +414,7 @@ export function RadarScreen({
   const results = activeSuccess
     ? shortlistJobs(activeSuccess.result.jobs, applied, Date.parse(activeSuccess.checkedAt), true)
     : [];
+  const activeSkill = applied.requiredSkill ?? applied.preferredSkill;
   const reviewingActive =
     !!state?.preferences && preferenceKey(applied) === preferenceKey(state.preferences);
   const lastReviewedAt = reviewingActive ? state?.lastReviewedAt : null;
@@ -788,7 +819,18 @@ export function RadarScreen({
                     {t("Work authorization")} · {t("Unknown / not supplied")}
                   </p>
                 )}
-                <Link href={`/matches/?job=${job.id}`}>{t("Compare with my evidence")}</Link>
+                <div className="button-row">
+                  <Link className="text-link" href={`/matches/?job=${job.id}`}>
+                    {t("Compare with my evidence")}
+                  </Link>
+                  {activeSkill && (
+                    <RadarSkillPractice
+                      job={job}
+                      skill={activeSkill}
+                      priority={applied.requiredSkill ? "mandatory" : "preferred"}
+                    />
+                  )}
+                </div>
               </div>
             </div>
           ))}
