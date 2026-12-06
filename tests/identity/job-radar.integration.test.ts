@@ -306,7 +306,19 @@ it("previews applied catalog filters in radar and persists them only with an exp
     await Promise.all([dismiss, apply.click()]);
     await webExpect(search).toHaveValue("my unsaved draft");
     const accept = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    const employerScan = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname.replace(/\/$/, "") === "/api/v1/jobs" &&
+        url.searchParams.get("freshness") === "employer-confirmed" &&
+        url.searchParams.get("limit") === "50" &&
+        response.ok()
+      );
+    });
     await Promise.all([accept, apply.click()]);
+    const scanUrl = new URL((await employerScan).url());
+    expect(scanUrl.searchParams.get("sort")).toBe("newest");
+    expect(scanUrl.searchParams.has("ownerId")).toBe(false);
     await webExpect(offer).toHaveCount(0);
     await webExpect(search).toHaveValue("python ai");
     await webExpect(page.getByLabel("Preferred location phrase", { exact: true })).toHaveValue(

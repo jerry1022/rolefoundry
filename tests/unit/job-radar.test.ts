@@ -173,3 +173,50 @@ it("requires the same permitted real source to be current and within the trailin
     false,
   );
 });
+
+it("uses separate employer-confirmed pages before enforcing the scan limit", async () => {
+  const first = job(),
+    second = job();
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValueOnce({
+      data: [first],
+      nextCursor: "employer-cursor",
+      revision: 2,
+      recipe: "lexical-v1",
+      counts: {},
+      appliedFilters: { freshness: "employer-confirmed" },
+    })
+    .mockResolvedValueOnce({
+      data: [second],
+      nextCursor: null,
+      revision: 2,
+      recipe: "lexical-v1",
+      counts: {},
+      appliedFilters: { freshness: "employer-confirmed" },
+    })
+    .mockResolvedValueOnce({
+      data: [],
+      nextCursor: null,
+      revision: 2,
+      recipe: "lexical-v1",
+      counts: {},
+      appliedFilters: {},
+    });
+  const catalog = { list };
+  const signal = new AbortController().signal;
+  expect((await loadRadarCatalog(catalog, signal, true)).jobs).toEqual([first, second]);
+  expect(list.mock.calls.map(([request]) => request)).toEqual([
+    { q: "", limit: 50, freshness: "employer-confirmed", sort: "newest" },
+    {
+      q: "",
+      limit: 50,
+      cursor: "employer-cursor",
+      freshness: "employer-confirmed",
+      sort: "newest",
+    },
+  ]);
+  await expect(loadRadarCatalog(catalog, signal, true)).rejects.toThrow(
+    "requested employer filter",
+  );
+});
