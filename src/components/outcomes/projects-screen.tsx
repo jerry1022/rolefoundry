@@ -18,6 +18,7 @@ import { preparePacket } from "@/modules/outcomes/planner";
 import { skillMatcher } from "@/modules/skills/match-terms";
 import {
   portfolioBrief,
+  projectPracticeReturnFragment,
   type PortfolioProject,
   type ProjectEdit,
 } from "@/modules/outcomes/projects";
@@ -180,6 +181,11 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
     setSelected(p.id);
   }
   const selectedProject = projects.find((p) => p.id === selected);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("record");
+    if (id && selectedProject?.id === id)
+      document.getElementById("portfolio-project-heading")?.focus();
+  }, [selectedProject?.id]);
   return (
     <div className="preparation-workspace">
       <PageHeading
@@ -340,7 +346,15 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
     </div>
   );
 }
-function ProjectCoursePractice({ courses, skill }: { courses: CourseClient; skill: string }) {
+function ProjectCoursePractice({
+  courses,
+  skill,
+  projectId,
+}: {
+  courses: CourseClient;
+  skill: string;
+  projectId: string;
+}) {
   const { t } = useI18n();
   const [result, setResult] = useState<{ skill: string; data: LearningCourse[] }>();
   useEffect(() => {
@@ -374,7 +388,8 @@ function ProjectCoursePractice({ courses, skill }: { courses: CourseClient; skil
               </a>
               {" · "}
               <Link
-                href={publicCoursePracticeHref(course, undefined, lesson)}
+                href={`${publicCoursePracticeHref(course, undefined, lesson)}#${projectPracticeReturnFragment(projectId)}`}
+                prefetch={false}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -443,11 +458,13 @@ function ProjectEditor({
   }
   return (
     <section className="panel preparation-result">
-      <h2>{brief.title}</h2>
+      <h2 id="portfolio-project-heading" tabIndex={-1}>
+        {brief.title}
+      </h2>
       <blockquote>{project.requirement}</blockquote>
       <p>{brief.scope}</p>
       <p>{t("Two-week project budget: {n} minutes", { n: brief.totalMinutes })}</p>
-      {skill && <ProjectCoursePractice courses={courses} skill={skill} />}
+      {skill && <ProjectCoursePractice courses={courses} skill={skill} projectId={project.id} />}
       {draft.expectedRevision !== project.revision && (
         <p className="notice">
           {t("This record changed. Your unsaved draft is retained.")}{" "}

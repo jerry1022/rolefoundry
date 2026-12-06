@@ -1,5 +1,6 @@
 export const portfolioProjects = {
   "Portfolio projects": "作品計畫",
+  "Back to this portfolio project": "回到這個作品計畫",
   "Turn a target requirement into a small, reproducible piece of work with clear acceptance criteria.":
     "將目標職缺需求轉成可重現的小型作品，並訂出明確驗收條件。",
   "These are proposed projects, not completed work or proof of skill. Your progress is self-reported.":

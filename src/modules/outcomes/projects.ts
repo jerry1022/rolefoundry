@@ -47,6 +47,19 @@ export const projectPageSchema = z
   .object({ ownerId: z.uuid(), data: z.array(portfolioProjectSchema).max(50) })
   .strict();
 export type ProjectPage = z.infer<typeof projectPageSchema>;
+
+export function projectPracticeReturnFragment(projectId: string) {
+  return new URLSearchParams({ portfolioProject: projectId }).toString();
+}
+
+export function projectPracticeReturnHref(hash: string) {
+  if (!hash.startsWith("#")) return;
+  const params = new URLSearchParams(hash.slice(1));
+  if (params.size !== 1) return;
+  const project = z.uuid().safeParse(params.get("portfolioProject"));
+  if (project.success) return `/projects/?${new URLSearchParams({ record: project.data })}`;
+}
+
 /** A small, explicitly proposed scope. Completion never changes a skill claim. */
 export function portfolioBrief(
   project: Pick<PortfolioProject, "requirement" | "weeklyHours" | "locale">,

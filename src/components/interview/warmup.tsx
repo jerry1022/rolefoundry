@@ -7,6 +7,7 @@ import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./war
 import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
+import { projectPracticeReturnHref } from "@/modules/outcomes/projects";
 import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
@@ -107,14 +108,16 @@ function WarmupIntro() {
 function WarmupPractice() {
   const { t, locale } = useI18n();
   const publicCourse = useWarmupPublicCourse();
-  const [returnToPractice, setReturnToPractice] = useState<string>();
+  const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnToPractice(warmupPracticeReturnHref(window.location.hash));
+    const read = () => setReturnHash(window.location.hash);
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  const returnToPractice = warmupPracticeReturnHref(returnHash);
+  const returnToProject = projectPracticeReturnHref(returnHash);
   const [transferError, setTransferError] = useState("");
   const [selected, setSelected] = useState(0),
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
@@ -465,6 +468,11 @@ function WarmupPractice() {
           {returnToPractice && publicCourse.status !== "general" && (
             <Link className="button secondary" href={returnToPractice} prefetch={false}>
               {t("Back to interview practice task")}
+            </Link>
+          )}
+          {returnToProject && publicCourse.status === "ready" && (
+            <Link className="button secondary" href={returnToProject} prefetch={false}>
+              {t("Back to this portfolio project")}
             </Link>
           )}
         </div>
