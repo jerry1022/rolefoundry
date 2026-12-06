@@ -1,0 +1,103 @@
+{
+  "reviewedAt": "2026-12-06T01:24:34.318Z",
+  "reviewMethod": "Checked canonical official pages for title, difficulty, format, displayed total duration and scope. RoleFoundry independently authored three exercises for prototyping, technical trade-offs and project scoping.",
+  "source": {
+    "id": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+    "name": "DeepLearning.AI public course references",
+    "publisher": "DeepLearning.AI",
+    "authorizationBasis": "Independent factual references to public official catalog pages, checked 2026-12-03. Store names, URLs, displayed level/duration and original RoleFoundry editorial guidance. No contractual permission, partnership or license for course materials is asserted. No lessons or syllabus bodies are mirrored.",
+    "rightsSummary": "Official names identify linked resources. Learning notes, skill mappings and exercises are RoleFoundry editorial guidance. Course materials belong to their owners; no endorsement or affiliation is implied."
+  },
+  "courses": [
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/build-with-andrew",
+        "status": 200,
+        "observedAt": "2026-12-06T01:24:33.529Z",
+        "pageSha256": "8adba42c3e400a6f01f918ae4a8a5020f49734d5471b5f06ce15f8cbdf596de6"
+      },
+      "course": {
+        "key": "dl-build-with-andrew",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Build with Andrew",
+        "url": "https://www.deeplearning.ai/courses/build-with-andrew",
+        "summary": "Use plain-language prompts to make and refine a simple web app. Apply that prototyping workflow to a focused product idea.",
+        "skills": ["product", "prompting"],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Beginner",
+        "format": "Course",
+        "officialMinutes": 60,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Choose one job-search chore. Build a small prototype for one action using fictional data, then change one interaction after testing it.",
+          "completionCriteria": "Capture the before-and-after flow, two test tasks, and one result that would justify continuing. Explain what you changed after testing.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/spec-driven-development-with-coding-agents",
+        "status": 200,
+        "observedAt": "2026-12-06T01:24:33.946Z",
+        "pageSha256": "3a061cada047527963ee10c3e15417fbdf583a67670af7b46e04e8697f9e715c"
+      },
+      "course": {
+        "key": "dl-spec-driven-coding-agents",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Spec-Driven Development with Coding Agents",
+        "url": "https://www.deeplearning.ai/courses/spec-driven-development-with-coding-agents",
+        "summary": "Use feature specs and a plan, implement, and verify cycle to guide coding-agent work and check the result against the intended feature.",
+        "skills": ["product", "agents"],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Beginner",
+        "format": "Short course",
+        "officialMinutes": 86,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Write a one-page spec for an AI feature with two plausible implementation options. Add acceptance cases and a constraint that forces a trade-off.",
+          "completionCriteria": "Show which option you chose, the evidence behind the choice, and one acceptance case that changed your decision. Explain how you would communicate the decision to a teammate.",
+          "minutes": 30
+        }
+      }
+    },
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/specializations/ai-for-good",
+        "status": 200,
+        "observedAt": "2026-12-06T01:24:34.318Z",
+        "pageSha256": "ed9789cab74913cec5a51b9651f0a5c9c5fcfa24ff122b4e483fb1dbcc9ddb7f"
+      },
+      "course": {
+        "key": "dl-ai-for-good",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "AI for Good",
+        "url": "https://www.deeplearning.ai/specializations/ai-for-good",
+        "summary": "Use applied AI case studies to practice framing a problem, selecting a measurable outcome, and evaluating whether a proposed AI project serves the people affected.",
+        "skills": ["product", "evaluation"],
+        "prerequisiteSkills": [],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Beginner",
+        "format": "Professional Certificate",
+        "officialMinutes": 2266,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review. Skill mappings, prerequisites and practice are RoleFoundry editorial guidance.",
+        "practice": {
+          "prompt": "Scope a small AI service for a community organization using a fictional scenario. Identify who benefits, a low-cost baseline, and a likely failure case.",
+          "completionCriteria": "Write a one-page project brief with one outcome metric, one measure of harm, and a decision rule for piloting or rejecting the idea.",
+          "minutes": 25
+        }
+      }
+    }
+  ]
+}
