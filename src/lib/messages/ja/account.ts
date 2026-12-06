@@ -25,9 +25,14 @@ export const account = {
   "Sign-in code": "ログインコード",
   "Verify and sign in": "確認してログイン",
   "You are signed in.": "ログインしました。",
+  "After signing in, you can continue to your portfolio draft.":
+    "ログインするとポートフォリオの下書きに進めます。",
+  "Return to your portfolio draft": "ポートフォリオの下書きに戻る",
   "Continue tracking this role": "この求人の応募管理を続ける",
   "After signing in, you can continue tracking the opening you selected.":
     "ログイン後、選択した求人の応募管理を続けられます。",
+  "Sign in to continue adding an external role to your private tracker.":
+    "ログインすると、外部の求人を非公開の応募管理に追加できます。",
   "Return to this role": "この求人に戻る",
   "Return to the opening to save it or continue preparing.":
     "求人に戻って保存するか、準備を続けられます。",

@@ -2,10 +2,16 @@ import { querySchema, type JobQuery } from "./model";
 export const jobSearchFields = [
   "q",
   "track",
+  "requiredSkill",
+  "preferredSkill",
   "specialization",
   "workplace",
   "location",
   "level",
+  "sort",
+  "freshness",
+  "salaryDisclosure",
+  "workAuthorizationDisclosure",
 ] as const;
 type Parameters = URLSearchParams | Record<string, string | string[] | undefined>;
 /** Only public catalog filters enter a search recipe; private state and pagination never do. */
@@ -29,4 +35,75 @@ export function jobSearchHref(input: JobQuery) {
     params = new URLSearchParams();
   for (const field of jobSearchFields) if (query[field]) params.set(field, query[field]);
   return "/jobs/" + (params.size ? "?" + params.toString() : "");
+}
+export function jobSearchLocation(location?: string | null) {
+  const parsed = querySchema.shape.location.safeParse(location ?? undefined);
+  return parsed.success ? parsed.data || undefined : undefined;
+}
+export function requiredSkillJobsHref(skill: string, location?: string) {
+  return jobSearchHref(
+    querySchema.parse({ requiredSkill: skill, location: jobSearchLocation(location) }),
+  );
+}
+
+const radarSearchFields = [
+  "q",
+  "track",
+  "requiredSkill",
+  "preferredSkill",
+  "workplace",
+  "location",
+  "level",
+  "freshness",
+  "salaryDisclosure",
+  "workAuthorizationDisclosure",
+] as const;
+export type RadarCatalogSearch = Pick<JobQuery, (typeof radarSearchFields)[number]>;
+
+export function radarSearchHref(query: JobQuery) {
+  const parsed = querySchema.parse(query);
+  const params = new URLSearchParams({ from: "job-search" });
+  for (const field of radarSearchFields) {
+    if (parsed[field]) params.set(field, parsed[field]);
+  }
+  return params.size > 1 ? `/radar/?${params.toString()}` : null;
+}
+
+export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
+  if (search.length > 4096) return null;
+  const params = new URLSearchParams(search);
+  if (params.getAll("from").length !== 1 || params.get("from") !== "job-search") return null;
+  const allowed = new URLSearchParams();
+  for (const field of radarSearchFields) {
+    const values = params.getAll(field);
+    if (values.length > 1) return null;
+    if (values[0]) allowed.set(field, values[0]);
+  }
+  if (!allowed.size) return null;
+  const query = jobSearchQuery(allowed);
+  if (!query) return null;
+  const {
+    q,
+    track,
+    requiredSkill,
+    preferredSkill,
+    workplace,
+    location,
+    level,
+    freshness,
+    salaryDisclosure,
+    workAuthorizationDisclosure,
+  } = query;
+  return {
+    q,
+    track,
+    requiredSkill,
+    preferredSkill,
+    workplace,
+    location,
+    level,
+    freshness,
+    salaryDisclosure,
+    workAuthorizationDisclosure,
+  };
 }

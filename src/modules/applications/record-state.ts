@@ -16,6 +16,17 @@ export function mergeApplications(
       records.set(item.id, mergeApplication(records.get(item.id) ?? null, item));
   return [...records.values()];
 }
+export function nextOpenFollowUp(followUps: Application["followUps"]) {
+  return followUps
+    .filter((item) => !item.completed)
+    .sort(
+      (first, second) =>
+        Date.parse(first.dueAt) - Date.parse(second.dueAt) || first.id.localeCompare(second.id),
+    )[0];
+}
+export function followUpAnchor(id: string) {
+  return `application-follow-up-${id}`;
+}
 export function localDateInput(iso: string) {
   const value = new Date(iso),
     offset = value.getTimezoneOffset() * 60000;
@@ -26,4 +37,16 @@ export function localInputToUtc(value: string) {
   if (!value || !Number.isFinite(date.getTime())) return null;
   // Reject nonexistent local times normalized by Date (for example DST spring-forward).
   return localDateInput(date.toISOString()) === value ? date.toISOString() : null;
+}
+
+export const applicationStudyId = "application-study";
+export const applicationWorkSampleId = "application-work-sample";
+
+export function hasTrackedRoleStudy(record: Application) {
+  return (
+    record.targetKind === "catalog" &&
+    record.available &&
+    record.stage !== "Closed" &&
+    record.sources.some((source) => !source.isDemo && source.available)
+  );
 }

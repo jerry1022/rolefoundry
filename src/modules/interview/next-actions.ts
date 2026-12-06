@@ -1,37 +1,51 @@
-import type { InterviewSession } from "./model";
-export type PracticeAction = {
-  session: InterviewSession;
-  kind: "continue" | "report" | "practice";
-  index?: number;
-  due: number;
-};
-/** A bounded, deterministic queue derived only from private sessions, never invented activity. */
-export function nextPracticeActions(
+import type { InterviewReport, InterviewSession } from "./model";
+
+export type PracticeAction = { session: InterviewSession; due: number } & (
+  | { kind: "continue" | "report"; index?: never }
+  | { kind: "practice"; index: number; item: InterviewReport["plan"][number] }
+);
+
+export function reportPracticeSchedule(session: InterviewSession) {
+  const { report } = session;
+  if (!report) return [];
+
+  return report.plan
+    .map((item, index) => {
+      const nextDue = session.practice[String(index)]?.nextDue;
+      const due = nextDue
+        ? Date.parse(nextDue)
+        : Date.parse(report.generatedAt) + (item.week - 1) * 7 * 86400000;
+      return { session, kind: "practice" as const, index, item, due };
+    })
+    .filter((action) => Number.isFinite(action.due))
+    .sort((a, b) => a.due - b.due || a.index - b.index);
+}
+
+export function dueInterviewActions(
   sessions: readonly InterviewSession[],
   now: number,
 ): PracticeAction[] {
   const actions: PracticeAction[] = [];
   for (const session of sessions) {
+    const { report } = session;
     if (session.state === "active")
       actions.push({ session, kind: "continue", due: Date.parse(session.created_at) });
-    else if (!session.report && session.attempts < 3)
+    else if (!report && session.attempts < 3)
       actions.push({ session, kind: "report", due: Date.parse(session.created_at) });
-    else if (session.report)
-      session.report.plan.forEach((_, index) => {
-        const progress = session.practice[String(index)];
-        const due = progress?.nextDue
-          ? Date.parse(progress.nextDue)
-          : Date.parse(session.report!.generatedAt) +
-            (session.report!.plan[index].week - 1) * 7 * 86400000;
-        if (due <= now) actions.push({ session, kind: "practice", index, due });
-      });
+    else if (report) actions.push(...reportPracticeSchedule(session).filter((a) => a.due <= now));
   }
-  return actions
-    .sort(
-      (a, b) =>
-        a.due - b.due ||
-        a.session.id.localeCompare(b.session.id) ||
-        (a.index ?? -1) - (b.index ?? -1),
-    )
-    .slice(0, 3);
+  return actions.sort(
+    (a, b) =>
+      a.due - b.due ||
+      a.session.id.localeCompare(b.session.id) ||
+      (a.index ?? -1) - (b.index ?? -1),
+  );
+}
+
+/** A bounded queue for the interview workspace. */
+export function nextPracticeActions(
+  sessions: readonly InterviewSession[],
+  now: number,
+): PracticeAction[] {
+  return dueInterviewActions(sessions, now).slice(0, 3);
 }

@@ -1,4 +1,7 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?": "模擬面試設定尚未儲存。要離開此頁嗎？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面試設定和最新回答尚未儲存。要離開此頁嗎？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新的回答尚未儲存完成。仍要離開此頁嗎？",
   "Quick navigation": "快速導覽",
@@ -66,6 +69,8 @@ export const interview = {
   "Try this next": "下一步練習",
   "Coverage and limits": "涵蓋範圍與限制",
   "Your next two weeks": "接下來兩週",
+  "Next practice": "下一個練習",
+  "Open next practice": "開啟下一個練習",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間包含探索資源，不代表能完成整門課程。",
   "Week {number}": "第 {number} 週",
@@ -77,6 +82,35 @@ export const interview = {
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "目前沒有符合的已發布 DeepLearning.AI 資源。請先進行上方的原創練習任務。",
   "Retake reflection": "重測反思",
+  "Use your work sample in this answer": "用你的練習成果回答這一題",
+  "Open original practice task": "開啟原本的練習任務",
+  "Review both reports separately when the same prompt has no reviewed answer in both attempts.":
+    "如果兩次練習沒有同一題的回饋，可以分別查看兩份報告。",
+  "Use the same checklist for both answers": "用同一份檢查清單看兩次答覆",
+  "Describe a concrete baseline and what changed.": "說明具體的比較基準，以及做了什麼改動。",
+  "Compare relevance and latency on the same queries.": "用同一組查詢比較相關性和延遲。",
+  "Compare pass rates on the same cases and explain which failure blocks release.":
+    "用同一組案例比較通過率，並解釋哪種失敗足以阻止上線。",
+  "Lesson for this practice": "本次練習對應章節",
+  "Use the same questions to compare how often the retrieved passages support each answer.":
+    "用同一組問題比較檢索到的段落有多少次能支持回答。",
+  "Compare model grades with the same human labels and identify a disagreement to retest.":
+    "用同一組人工標註來比對模型評分，找出一個結果不一致的案例重新測試。",
+  "Compare keyword and embedding results for the same queries and explain one mismatch.":
+    "用同一組查詢比較關鍵字與嵌入搜尋的結果，解釋一項差異。",
+  "Show where the agent stopped speaking during the interruption and how it handled the new request.":
+    "指出語音代理受到打斷時在哪裡停止說話，以及如何處理新的要求。",
+  "Compare what the script did with a normal, empty and missing file.":
+    "比較指令碼處理一般檔案、空檔案與檔案不存在時的結果。",
+  "Use the same tables to explain which rows each join returned and why the counts differed.":
+    "用相同的資料表說明每種 JOIN 回傳哪些資料列，以及筆數為何不同。",
+  "Trace what the workflow did after approval, rejection and no response.":
+    "說明工作流程收到核准、拒絕或未收到回覆時各自會怎麼做。",
+  "Name the evidence that supports your conclusion.": "指出哪些證據支持你的結論。",
+  "Explain one tradeoff or failure and your next step.": "說明一個取捨或失敗案例，以及下一步。",
+  "First answer": "第一次答覆",
+  "Retake answer": "複測答覆",
+  "Read full answer": "查看完整答覆",
   "Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.":
     "比較兩次回答紀錄與建議。涵蓋範圍的差異不代表能力的量化進步。",
   "Previous answers: {before}. Current answers: {after}.":
@@ -111,7 +145,32 @@ export const interview = {
   "Your next three practice actions": "接下來的三項練習",
   "A focused queue from your saved interviews and due practice reviews.":
     "根據已儲存的面試與到期的複習，安排下一步。",
+  "Review {lesson}": "複習「{lesson}」",
+  "Back to today's actions": "返回今日待辦",
   "Review a practice task": "回顧一項練習任務",
+  "Mock interview for this role": "模擬這份職缺的面試",
+  "Mock interview for this requirement": "針對這項要求做模擬面試",
+  "This job could not be loaded. You can enter interview context yourself.":
+    "無法載入這份職缺。你可以手動輸入面試背景。",
+  "Practice for a published role": "依公開職缺練習",
+  "Choose the requirements to include in your interview setup.": "選擇要帶入面試設定的職缺要求。",
+  "Select fewer requirements to fit the interview context.":
+    "已超出面試背景的長度上限，請減少所選要求。",
+  "Use selected requirements": "帶入選取的要求",
+  "This tracked role is unavailable. You can enter interview context yourself.":
+    "無法載入這筆追蹤職缺。你可以自行輸入面試背景。",
+  "Loading your tracked role…": "正在載入你追蹤的職缺…",
+  "Practice for a tracked role": "為追蹤中的職缺練習",
+  "Rehearse what you built, how you checked the result, and one trade-off.":
+    "練習說明你做了什麼、如何確認結果，以及一項取捨。",
+  "This tracked role is unavailable. You can still practice with the questions below.":
+    "目前無法取得這筆追蹤職缺，你仍可使用下方題目練習。",
+  "Choose a requirement from the original listing. Use an example below that shows how you have met it.":
+    "從原始職缺選一項要求，在下方用自己的實例說明你如何符合這項要求。",
+  "Use tracked role in interview setup": "將追蹤職缺帶入面試設定",
+  "Replace the current interview context with this role?": "要用這筆職缺取代目前的面試背景嗎？",
+  "Replace the current interview context with these requirements?":
+    "要用選取的職缺要求取代目前的面試背景嗎？",
   "Target role or job description (optional)": "目標職位或職缺描述（選填）",
   "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
     "貼上公開的職缺需求，讓回饋更貼近目標。請移除個人與機密資訊。",
@@ -133,4 +192,52 @@ export const interview = {
     "下載已儲存的回饋、引用片段、練習計畫與課程連結，原始內容保留原語言。分享前請檢查個人資訊；已下載的副本無法撤回。",
   "This saved report could not be downloaded. Reload and try again.":
     "無法下載這份已儲存報告，請重新載入後再試。",
+  "Study and hands-on practice both count toward your weekly budget.":
+    "課程學習與實作練習都計入每週時數。",
+  "Supports your {skill} practice": "用於補強 {skill}",
+  "Full course duration unknown": "完整課程時長未公布",
+  "Full course: {minutes} minutes": "完整課程：{minutes} 分鐘",
+  "Estimated full course: {minutes} minutes": "完整課程預估：{minutes} 分鐘",
+  "Study {study} min \u00b7 Practice {practice} min": "學習 {study} 分鐘 · 實作 {practice} 分鐘",
+  "The saved interview practice reference is unavailable.": "目前無法載入已儲存的面試練習成果。",
+  "Review this private practice reference before adding it to your profile.":
+    "加入技能檔案前，請先確認這筆私人練習成果。",
+  "Back to interview practice task": "返回面試練習任務",
+  "Back to retake reflection": "返回複測對照",
+  "Draft a portfolio reference from this practice": "用這次練習建立作品集草稿",
+  "Add a work sample to the original practice task": "回到原練習附上作品連結",
+  "In the context field, describe what you tried, what changed, and which result you can show an interviewer.":
+    "在背景說明欄寫下你試了什麼、有什麼改變，以及哪個結果可以展示給面試官。",
+  "Interview practice work sample": "面試練習作品",
+  "Practice resource: {course}": "練習參考課程：{course}",
+  "Draft a portfolio reference": "建立作品連結草稿",
+  "Open the practice for this answer": "開啟這個回答的練習",
+  "Recommended lesson": "推薦章節",
+  "DeepLearning.AI course Q&A": "DeepLearning.AI 課程問答",
+  "Open official course outline": "查看官方課程大綱",
+  "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.":
+    "用同一批範例文件和六個問題比較兩種檢索設定，記錄引用的段落是否支持每個答案。",
+  "Grade five synthetic answers against a fixed rubric. Compare the grades with your manual labels and save one disagreement as a regression test.":
+    "用固定評分規則評估五個模擬答案，與人工標註對照，並把一個評分不一致的案例留作回歸測試。",
+  "Run the same five search queries with keyword search and embedding search. Save the top three results for each and explain one mismatch.":
+    "用相同的五個查詢比較關鍵字搜尋與向量搜尋，記下各自的前三筆結果，並解釋一個結果不一致的案例。",
+  "Run a voice agent on three synthetic requests. Include one interruption and record whether it stops speaking and follows the new request.":
+    "用三個模擬請求測試語音代理，包含一次打斷，記錄它能否停下發話並處理新的請求。",
+  "Keep the example and the observed result for each case in a short README.":
+    "用一份簡短的 README 保留範例，以及每個案例的實際結果。",
+  "Repeat the original core question": "重答原本的核心題目",
+  "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
+    "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",
+  "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
+    "用五個固定案例評估同一步驟的兩個版本。記錄通過率，並說明一個足以阻止上線的失敗案例。",
+  "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":
+    "寫一支 Python 程式，摘要文字檔內容。測試一般檔案、空檔案和找不到檔案三種情況，並記錄結果。",
+  "Connect to a local sample database, compare an inner join with a left join, and explain why the row counts differ.":
+    "連線到本機範例資料庫，比較 INNER JOIN 與 LEFT JOIN，並說明為什麼查詢回傳的筆數不同。",
+  "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.":
+    "在範例文件工作流程中加入人工核准步驟，展示核准、拒絕與無人回應時各會發生什麼事。",
+  "Only part of the reviewed course catalog was available for this report.":
+    "這份報告只能參考部分已審閱的課程。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "暫時無法查詢課程目錄，你仍可使用練習任務。",
 };

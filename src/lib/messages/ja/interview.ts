@@ -1,4 +1,8 @@
 export const interview = {
+  "Your interview setup is unsaved. Leave this page?":
+    "模擬面接の設定が保存されていません。このページを離れますか？",
+  "Interview setup and latest answers are unsaved. Leave this page?":
+    "模擬面接の設定と最新の回答が保存されていません。このページを離れますか？",
   "Your latest answers are not saved yet. Leave this page?":
     "最新の回答はまだ保存されていません。このページを離れますか？",
   "Quick navigation": "クイックナビゲーション",
@@ -67,6 +71,8 @@ export const interview = {
   "Try this next": "次に試すこと",
   "Coverage and limits": "対象範囲と限界",
   "Your next two weeks": "これからの2週間",
+  "Next practice": "次の練習",
+  "Open next practice": "次の練習を開く",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間には教材の確認を含みます。コース全体の修了を保証するものではありません。",
   "Week {number}": "第 {number} 週",
@@ -78,6 +84,38 @@ export const interview = {
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "該当する公開済みの DeepLearning.AI 教材はありません。上記の練習課題に取り組んでください。",
   "Retake reflection": "再練習の振り返り",
+  "Use your work sample in this answer": "練習の成果をこの回答に活かす",
+  "Open original practice task": "元の練習課題を開く",
+  "Review both reports separately when the same prompt has no reviewed answer in both attempts.":
+    "同じ質問への回答に両方の回でフィードバックが付いていない場合は、各レポートを個別に確認してください。",
+  "Use the same checklist for both answers": "両方の回答を同じチェックリストで確認",
+  "Describe a concrete baseline and what changed.":
+    "具体的な比較基準と、何を変更したかを説明する。",
+  "Compare relevance and latency on the same queries.":
+    "同じクエリを使い、関連性とレイテンシーを比較する。",
+  "Compare pass rates on the same cases and explain which failure blocks release.":
+    "同じケースで合格率を比較し、どの失敗ならリリースを見送るかを説明する。",
+  "Lesson for this practice": "この練習に対応するレッスン",
+  "Use the same questions to compare how often the retrieved passages support each answer.":
+    "同じ質問を使い、取得した文章が回答の根拠になった回数を比較しましょう。",
+  "Compare model grades with the same human labels and identify a disagreement to retest.":
+    "同じ人手のラベルとモデルの評価を比べ、不一致のケースを一つ選んで再テストしましょう。",
+  "Compare keyword and embedding results for the same queries and explain one mismatch.":
+    "同じ検索クエリでキーワード検索と埋め込み検索の結果を比較し、違いを一つ説明しましょう。",
+  "Show where the agent stopped speaking during the interruption and how it handled the new request.":
+    "割り込みを受けたエージェントがどこで発話を止め、新しいリクエストにどう対応したかを示しましょう。",
+  "Compare what the script did with a normal, empty and missing file.":
+    "通常のファイル、空のファイル、存在しないファイルに対するスクリプトの動作を比較しましょう。",
+  "Use the same tables to explain which rows each join returned and why the counts differed.":
+    "同じテーブルを使い、各 JOIN が返した行と件数が異なる理由を説明しましょう。",
+  "Trace what the workflow did after approval, rejection and no response.":
+    "承認、却下、応答なしのそれぞれに対して、ワークフローがどう進んだかを確認しましょう。",
+  "Name the evidence that supports your conclusion.": "結論を裏付ける根拠を示す。",
+  "Explain one tradeoff or failure and your next step.":
+    "トレードオフまたは失敗例を一つ挙げ、次に行うことを説明する。",
+  "First answer": "初回の回答",
+  "Retake answer": "再練習の回答",
+  "Read full answer": "回答の全文を読む",
   "Compare the two transcripts and suggestions. Differences in coverage are not a measured improvement in ability.":
     "2回の回答と提案を比較しましょう。対象範囲の違いは能力向上の測定値ではありません。",
   "Previous answers: {before}. Current answers: {after}.":
@@ -114,7 +152,34 @@ export const interview = {
   "Your next three practice actions": "次の三つの練習アクション",
   "A focused queue from your saved interviews and due practice reviews.":
     "保存済みの面接と期限を迎えた復習から、次の行動を選びます。",
+  "Review {lesson}": "「{lesson}」を復習",
+  "Back to today's actions": "今日のアクションに戻る",
   "Review a practice task": "練習課題を振り返る",
+  "Mock interview for this role": "この求人の模擬面接",
+  "Mock interview for this requirement": "この要件で模擬面接をする",
+  "This job could not be loaded. You can enter interview context yourself.":
+    "この求人を読み込めません。面接の背景情報を手入力できます。",
+  "Practice for a published role": "公開求人に合わせて練習",
+  "Choose the requirements to include in your interview setup.":
+    "面接設定に含める求人要件を選んでください。",
+  "Select fewer requirements to fit the interview context.":
+    "面接の背景情報の文字数上限に合わせて、選択する要件を減らしてください。",
+  "Use selected requirements": "選択した要件を使う",
+  "This tracked role is unavailable. You can enter interview context yourself.":
+    "この応募先を読み込めませんでした。面接の背景情報は自分で入力できます。",
+  "Loading your tracked role…": "応募先を読み込み中…",
+  "Practice for a tracked role": "応募先に合わせて練習",
+  "Rehearse what you built, how you checked the result, and one trade-off.":
+    "何を作ったか、結果をどう確かめたか、どんなトレードオフがあったかを説明する練習をしましょう。",
+  "This tracked role is unavailable. You can still practice with the questions below.":
+    "この応募記録は現在利用できません。下の質問で練習を続けられます。",
+  "Choose a requirement from the original listing. Use an example below that shows how you have met it.":
+    "元の求人票から要件を一つ選び、どのように満たしたかを下の回答欄で具体例とともに説明してください。",
+  "Use tracked role in interview setup": "この応募先を面接設定に使う",
+  "Replace the current interview context with this role?":
+    "現在の面接の背景情報をこの応募先で上書きしますか？",
+  "Replace the current interview context with these requirements?":
+    "現在の面接の背景情報を、選択した要件で置き換えますか？",
   "Target role or job description (optional)": "志望職種または求人内容（任意）",
   "Paste public role requirements to tailor feedback. Remove personal and confidential information.":
     "公開されている求人要件を貼り付けると、フィードバックに反映されます。個人情報や機密情報は除いてください。",
@@ -136,4 +201,53 @@ export const interview = {
     "保存済みのフィードバック、引用、練習計画、コースへのリンクをダウンロードします。本文の言語は変わりません。共有前に個人情報を確認してください。ダウンロードしたコピーは取り消せません。",
   "This saved report could not be downloaded. Reload and try again.":
     "保存済みレポートをダウンロードできませんでした。再読み込みしてお試しください。",
+  "Study and hands-on practice both count toward your weekly budget.":
+    "学習と実践の両方を毎週の時間枠に含めます。",
+  "Supports your {skill} practice": "{skill} の練習を補強",
+  "Full course duration unknown": "コース全体の所要時間は不明",
+  "Full course: {minutes} minutes": "全コース：{minutes}分",
+  "Estimated full course: {minutes} minutes": "全コースの目安：{minutes}分",
+  "Study {study} min \u00b7 Practice {practice} min": "学習 {study} 分 · 実践 {practice} 分",
+  "The saved interview practice reference is unavailable.":
+    "保存済みの面接練習の参照を読み込めません。",
+  "Review this private practice reference before adding it to your profile.":
+    "プロフィールに追加する前に、この非公開の練習記録を確認してください。",
+  "Back to interview practice task": "面接の練習課題に戻る",
+  "Back to retake reflection": "再練習の振り返りに戻る",
+  "Draft a portfolio reference from this practice": "この練習からポートフォリオの下書きを作成",
+  "Add a work sample to the original practice task": "元の練習課題に成果物のリンクを追加",
+  "In the context field, describe what you tried, what changed, and which result you can show an interviewer.":
+    "背景欄に、何を試し、何が変わり、面接官にどの結果を示せるかを記入してください。",
+  "Interview practice work sample": "面接練習の成果物",
+  "Practice resource: {course}": "練習の参考コース：{course}",
+  "Draft a portfolio reference": "ポートフォリオ参照の下書き",
+  "Open the practice for this answer": "この回答に対応する練習を開く",
+  "Recommended lesson": "おすすめのレッスン",
+  "DeepLearning.AI course Q&A": "DeepLearning.AI コース Q&A",
+  "Open official course outline": "公式のコース概要を開く",
+  "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.":
+    "同じサンプル文書と6つの質問で2種類の検索設定を比較し、引用箇所が各回答を裏づけているか記録してください。",
+  "Grade five synthetic answers against a fixed rubric. Compare the grades with your manual labels and save one disagreement as a regression test.":
+    "固定の評価基準で5つの模擬回答を採点し、手作業の判定と比較してください。不一致の例を1つ回帰テストに残します。",
+  "Run the same five search queries with keyword search and embedding search. Save the top three results for each and explain one mismatch.":
+    "同じ5つの検索クエリでキーワード検索と埋め込み検索を比較し、それぞれの上位3件と、結果が異なる例を1つ記録してください。",
+  "Run a voice agent on three synthetic requests. Include one interruption and record whether it stops speaking and follows the new request.":
+    "音声エージェントを3つの模擬リクエストで試します。途中で一度話しかけ、発話を止めて新しい依頼に対応できたか記録してください。",
+  "Keep the example and the observed result for each case in a short README.":
+    "短い README に例と各ケースで確認した結果を記録してください。",
+  "Repeat the original core question": "元の質問にもう一度答える",
+  "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
+    "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
+  "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
+    "エージェントの同じ処理の 2 バージョンを、固定の 5 ケースで評価します。合格率を記録し、リリースを見送るべき失敗例を説明してください。",
+  "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":
+    "テキストファイルの内容を要約する Python スクリプトを書いてください。通常のファイル、空のファイル、ファイルが見つからない場合をテストし、結果を記録します。",
+  "Connect to a local sample database, compare an inner join with a left join, and explain why the row counts differ.":
+    "ローカルのサンプルデータベースに接続して INNER JOIN と LEFT JOIN を比較し、行数が異なる理由を説明してください。",
+  "Add a human approval step to a sample document workflow. Show what happens when someone approves, rejects, or does not respond.":
+    "サンプルの文書ワークフローに人の承認ステップを追加し、承認、却下、応答なしのそれぞれで何が起こるかを示してください。",
+  "Only part of the reviewed course catalog was available for this report.":
+    "このレポートでは、確認済みのコースの一部を参照しました。",
+  "The course catalog could not be checked. Your practice tasks are still available.":
+    "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
 };

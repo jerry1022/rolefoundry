@@ -1,7 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import type { LearningCourse } from "@/modules/learning/model";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  courseTranslationLanguage,
+  type CourseTranslationLocale,
+  type LearningCourse,
+} from "@/modules/learning/model";
 import type { CourseClient, LearningAdminClient } from "@/modules/learning/ports";
+import {
+  preparedJapaneseCourseDraft,
+  preparedJapaneseCourses,
+  type PreparedJapaneseCourse,
+} from "@/modules/learning/japanese-course-drafts";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
 import { TranslationField } from "../ui/translation-field";
@@ -12,8 +21,8 @@ type Draft = {
   completionCriteria: string;
   reviewNote: string;
 };
-const draftFor = (course: LearningCourse): Draft => {
-  const current = course.translations?.["zh-TW"];
+const draftFor = (course: LearningCourse, locale: CourseTranslationLocale): Draft => {
+  const current = course.translations?.[locale];
   return {
     summary: current?.summary ?? "",
     practicePrompt: current?.practicePrompt ?? "",
@@ -25,7 +34,7 @@ const failure = (error: unknown, fallback: string) =>
   error instanceof ApplicationError ? error.message : fallback;
 
 /**
- * Reviewed zh-TW editorial text for the published version of a course. Official titles stay in
+ * Reviewed editorial text for the published version of a course. Official titles stay in
  * the provider's language because they name the linked page.
  */
 export function CourseTranslationAdministration({
@@ -36,10 +45,14 @@ export function CourseTranslationAdministration({
   admin: LearningAdminClient;
 }) {
   const { t, fmt } = useI18n();
+  const languageId = useId();
   const [list, setList] = useState<LearningCourse[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [course, setCourse] = useState<LearningCourse>();
-  const [draft, setDraft] = useState<Draft>();
+  const [locale, setLocale] = useState<CourseTranslationLocale>("zh-TW");
+  const [drafts, setDrafts] = useState<Partial<Record<CourseTranslationLocale, Draft>>>({});
+  const draft = course && (drafts[locale] ?? draftFor(course, locale));
+  const translation = course?.translations?.[locale];
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,21 +78,45 @@ export function CourseTranslationAdministration({
   }, [courses]);
 
   // Only the most recent selection may populate the form (a slow earlier load is ignored).
-  const latest = useRef("");
-  async function open(id: string) {
-    latest.current = id;
+  const latest = useRef(0);
+  async function open(id: string, updatedLocale?: CourseTranslationLocale) {
+    const request = ++latest.current;
     setError("");
     setStatus("");
     try {
       const value = await courses.find(id);
-      if (latest.current !== id) return null;
+      if (latest.current !== request) return null;
       setCourse(value);
-      setDraft(draftFor(value));
+      setDrafts((current) => {
+        if (value.id !== course?.id || value.versionId !== course.versionId) return {};
+        return updatedLocale ? { ...current, [updatedLocale]: undefined } : current;
+      });
       return value;
     } catch (reason) {
-      if (latest.current === id) setError(failure(reason, msg("The course could not be loaded.")));
+      if (latest.current === request)
+        setError(failure(reason, msg("The course could not be loaded.")));
       return null;
     }
+  }
+
+  async function openPrepared(prepared: PreparedJapaneseCourse) {
+    const current = await open(prepared.courseId);
+    if (!current) return;
+    setLocale("ja");
+    const preparedFields = preparedJapaneseCourseDraft(prepared, current);
+    if (!preparedFields) {
+      setError(msg("The prepared draft targets a different published course version."));
+      return;
+    }
+    if (current.translations?.ja) {
+      setStatus(msg("This version already has reviewed Japanese text."));
+      return;
+    }
+    setDrafts((drafts) => ({
+      ...drafts,
+      ja: drafts.ja ?? { ...preparedFields, reviewNote: "" },
+    }));
+    setStatus(msg("Review the Japanese draft and enter a review note before saving."));
   }
 
   async function run(action: "save" | "remove") {
@@ -91,16 +128,16 @@ export function CourseTranslationAdministration({
       if (action === "save")
         await admin.translate(course.id, {
           versionId: course.versionId,
-          locale: "zh-TW",
+          locale,
           ...draft,
         });
       else
         await admin.removeTranslation(course.id, {
           versionId: course.versionId,
-          locale: "zh-TW",
+          locale,
           reason: draft.reviewNote,
         });
-      const refreshed = await open(course.id);
+      const refreshed = await open(course.id, locale);
       if (!refreshed) return;
       // Keep the list's "Translated" badge in step with the saved state.
       setList((current) => current.map((item) => (item.id === refreshed.id ? refreshed : item)));
@@ -118,8 +155,13 @@ export function CourseTranslationAdministration({
     draft.practicePrompt.trim() &&
     draft.completionCriteria.trim() &&
     draft.reviewNote.trim();
-  const update = (field: keyof Draft) => (value: string) =>
-    setDraft((current) => current && { ...current, [field]: value });
+  const update = (field: keyof Draft) => (value: string) => {
+    if (!course) return;
+    setDrafts((current) => ({
+      ...current,
+      [locale]: { ...(current[locale] ?? draftFor(course, locale)), [field]: value },
+    }));
+  };
 
   return (
     <div className="job-translations">
@@ -128,6 +170,35 @@ export function CourseTranslationAdministration({
           "Translate RoleFoundry's editorial notes for the published version. Official course titles stay in the provider's language.",
         )}
       </p>
+      <details>
+        <summary>{t("Prepared Japanese course drafts")}</summary>
+        <ul className="job-translation-results">
+          {preparedJapaneseCourses.map((prepared) => (
+            <li key={prepared.courseId}>
+              <button type="button" disabled={busy} onClick={() => void openPrepared(prepared)}>
+                {prepared.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <div className="profile-field">
+        <label htmlFor={languageId}>{t("Translation language")}</label>
+        <select
+          id={languageId}
+          className="text-input"
+          value={locale}
+          disabled={busy}
+          onChange={(event) => {
+            setLocale(event.target.value === "ja" ? "ja" : "zh-TW");
+            setError("");
+            setStatus("");
+          }}
+        >
+          <option value="zh-TW">{t("Traditional Chinese")}</option>
+          <option value="ja">{t("Japanese")}</option>
+        </select>
+      </div>
       <ul className="job-translation-results">
         {list.map((item) => (
           <li key={item.id}>
@@ -141,7 +212,7 @@ export function CourseTranslationAdministration({
               <strong>{item.title}</strong>
               <small>
                 {item.providerName} · {t("Version {version}", { version: item.version })}
-                {item.translations?.["zh-TW"] ? ` · ${t("Translated")}` : ""}
+                {item.translations?.[locale] ? ` · ${t("Translated")}` : ""}
               </small>
             </button>
           </li>
@@ -169,16 +240,17 @@ export function CourseTranslationAdministration({
           <h3>
             {course.title} · {t("Version {version}", { version: course.version })}
           </h3>
-          {course.translations?.["zh-TW"] && (
+          {translation && (
             <p className="muted">
               {t("Last reviewed {date}", {
-                date: fmt.date(course.translations["zh-TW"].reviewedAt),
+                date: fmt.date(translation.reviewedAt),
               })}
             </p>
           )}
           <TranslationField
             source={course.summary}
-            label={t("Summary (Traditional Chinese)")}
+            lang={courseTranslationLanguage[locale]}
+            label={locale === "ja" ? t("Summary (Japanese)") : t("Summary (Traditional Chinese)")}
             maxLength={2000}
             multiline
             value={draft.summary}
@@ -186,7 +258,12 @@ export function CourseTranslationAdministration({
           />
           <TranslationField
             source={course.practice.prompt}
-            label={t("Practice prompt (Traditional Chinese)")}
+            lang={courseTranslationLanguage[locale]}
+            label={
+              locale === "ja"
+                ? t("Practice prompt (Japanese)")
+                : t("Practice prompt (Traditional Chinese)")
+            }
             maxLength={1000}
             multiline
             value={draft.practicePrompt}
@@ -194,7 +271,12 @@ export function CourseTranslationAdministration({
           />
           <TranslationField
             source={course.practice.completionCriteria}
-            label={t("Completion criteria (Traditional Chinese)")}
+            lang={courseTranslationLanguage[locale]}
+            label={
+              locale === "ja"
+                ? t("Completion criteria (Japanese)")
+                : t("Completion criteria (Traditional Chinese)")
+            }
             maxLength={1000}
             value={draft.completionCriteria}
             onChange={update("completionCriteria")}
@@ -213,7 +295,7 @@ export function CourseTranslationAdministration({
             <button className="button" type="submit" disabled={busy || !complete}>
               {t("Save reviewed translation")}
             </button>
-            {course.translations?.["zh-TW"] && (
+            {translation && (
               <button
                 className="button secondary"
                 type="button"

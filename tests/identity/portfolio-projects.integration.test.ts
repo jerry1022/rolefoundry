@@ -2,6 +2,7 @@ import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { portfolioProjectSchema, projectPageSchema } from "../../src/modules/outcomes/projects";
+import type { LearningCourse } from "../../src/modules/learning/model";
 let stack: LocalFixtures, owner: LocalMember, other: LocalMember, packetId: string;
 const requirement = "Build a Python data-validation pipeline.";
 beforeAll(async () => {
@@ -132,6 +133,47 @@ it("supports mobile project creation, progress reload and README download", asyn
       }),
     );
     const page = await context.newPage();
+    const course: LearningCourse = {
+      id: crypto.randomUUID(),
+      versionId: crypto.randomUUID(),
+      providerId: "deeplearning-ai",
+      providerName: "DeepLearning.AI",
+      title: "AI Python for Beginners",
+      url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+      summary: "Fixture for reviewed Python practice.",
+      skills: ["python"],
+      prerequisiteSkills: [],
+      prerequisiteCourseIds: [],
+      language: "English",
+      difficulty: "Beginner",
+      format: "Course",
+      officialMinutes: 620,
+      editorialMinutes: null,
+      durationNote: "Official course duration",
+      practice: { prompt: "Use Python.", completionCriteria: "Save a test result.", minutes: 15 },
+      version: 1,
+      revision: 1,
+      dictionaryVersion: 1,
+      availability: "available",
+      lastReviewedAt: null,
+      source: {
+        id: crypto.randomUUID(),
+        name: "Reviewed Python fixture",
+        publisher: "DeepLearning.AI",
+        rightsSummary: "Public course reference",
+        isDemo: false,
+      },
+    };
+    await context.route(/\/api\/v1\/courses\/?(?:\?|$)/, async (route) => {
+      const skill = new URL(route.request().url()).searchParams.get("skill");
+      if (skill !== "python") return route.continue();
+      await route.fulfill({
+        json: { data: [course], nextCursor: null, revision: 1, dictionaryVersion: 1 },
+      });
+    });
+    await context.route(new RegExp(`/api/v1/courses/${course.id}/?$`), (route) =>
+      route.fulfill({ json: { data: course } }),
+    );
     page.on("pageerror", (error) => console.error("Project UI error:", error.message));
     page.setDefaultTimeout(7000);
     await page.goto(`${stack.origin}/projects/`);
@@ -166,6 +208,20 @@ it("supports mobile project creation, progress reload and README download", asyn
     await webExpect(page.getByLabel("Project observations", { exact: true })).toHaveValue(
       "Actual observation placeholder; synthetic fixture.",
     );
+    const practice = page.getByRole("region", { name: "Course practice for this project" });
+    await webExpect(
+      practice.getByRole("link", { name: course.title, exact: true }),
+    ).toHaveAttribute("href", course.url);
+    const note = page.getByLabel("Project observations", { exact: true });
+    await note.fill("Keep this unsaved while I practice.");
+    const opened = page.waitForEvent("popup");
+    await practice.getByRole("link", { name: /^Practice Using files in Python/ }).click();
+    const exercise = await opened;
+    await webExpect(
+      exercise.getByRole("region", { name: "Reviewed course exercise" }),
+    ).toContainText("Write a Python script that summarizes a text file.");
+    expect(new URL(exercise.url()).searchParams.get("lesson")).toBe("python-file-handling");
+    await webExpect(note).toHaveValue("Keep this unsaved while I practice.");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);

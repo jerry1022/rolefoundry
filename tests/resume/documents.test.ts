@@ -162,11 +162,32 @@ describe("actual isolated document processing", () => {
       ).rejects.toMatchObject({ code: "unsupported-file" });
   });
   it("exports exact accepted English/Traditional Chinese text with visible in-progress/learning labels", async () => {
-    const accepted = content(),
-      bytes = await processor.render(accepted, signal());
+    const accepted = content();
+    const portfolio = `https://example.org/projects/retrieval?view=report&sample=${"x".repeat(130)}`;
+    accepted.facts[0].text += "\nhttps://example.org/contact";
+    accepted.facts[1].text += `\n${portfolio}`;
+    accepted.facts[2].kind = "project";
+    accepted.facts[2].text += "\nhttp://example.org/unsecured";
+    const bytes = await processor.render(accepted, signal());
     expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe("%PDF-");
     const extracted = await processor.parse(bytes, PDF, signal());
     expect(noWhitespace(extracted.text)).toBe(noWhitespace(resumeText(accepted)));
+    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = getDocument({ data: Uint8Array.from(bytes), disableFontFace: true, verbosity: 0 });
+    try {
+      const pdf = await task.promise;
+      const urls: string[] = [];
+      for (let index = 1; index <= pdf.numPages; index++) {
+        const page = await pdf.getPage(index);
+        for (const annotation of await page.getAnnotations()) {
+          if (annotation.subtype === "Link") urls.push(annotation.url);
+        }
+      }
+      expect(urls.length).toBeGreaterThan(1);
+      expect([...new Set(urls)]).toEqual([portfolio]);
+    } finally {
+      await task.destroy();
+    }
     await mkdir(".local", { recursive: true });
     await writeFile(".local/resume-export-reviewed.pdf", bytes);
   });

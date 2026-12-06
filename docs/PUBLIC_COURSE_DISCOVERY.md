@@ -4,7 +4,22 @@
 
 The JD preparation preview links up to five distinct detected skill topics to `/courses/?skill=<public-skill-id>`. These are optional topic resources, not a skills assessment or a claim that the user lacks a skill. Links open a separate tab so the current private or anonymous draft remains in place. Only a public dictionary identifier goes into the URL; no JD, resume, contact, private record ID or application state is included. No AI request, task or progress mutation is triggered.
 
-The course catalog accepts bounded skill/difficulty URL filters. Duplicate or invalid supported parameters produce a visible recovery message and the unfiltered catalog. Unknown extra parameters are not forwarded to the API. Existing course prerequisites, editorial duration estimates, independent summaries, availability uncertainty, official provider links and practice prompts are preserved. Empty results stay empty; no resource is invented.
+The course catalog accepts shareable skill, difficulty and time filters. Time choices cover
+an independent exercise of up to 30 minutes or a full course of up to two or six hours.
+Full-course filters use the official duration or, when absent, the editorial estimate.
+Courses with unknown full durations can still appear when their exercise fits.
+Time, skill, difficulty and keywords are combined before pagination.
+Duplicate or invalid supported parameters show a recovery message and the unfiltered
+catalog. Unknown extra parameters are omitted from the API request.
+
+The public catalog and private learning workspace offer three career tracks with an
+independent project idea for each. Selecting a topic opens the matching reviewed
+resources using the same shareable skill filter. Course content stays on the provider's site.
+
+From a skill-filtered catalog or an available reviewed course card, choose
+**Find roles requiring** to open the public job catalog with that skill selected.
+The shared URL carries the public dictionary ID. Job search matches mandatory
+requirements on the published version before it counts or pages the results.
 
 The public page is excluded from static demo exports, and the connected sitemap includes only its canonical path. This change does not establish external indexing, provider availability, course completion or employment outcomes. A link check may be blocked by the provider even when a person can open its page.
 
@@ -14,3 +29,12 @@ The public page is excluded from static demo exports, and the connected sitemap 
 - Real-stack browser cases verify anonymous filtered resources, zero private API requests or writes, Chinese/Japanese mobile rendering, accessibility and invalid-filter recovery.
 - A real popup test follows a JD topic to the matching resource filter while retaining the original draft.
 - Localized homepage fallbacks include a normal catalog link, so visitors without JavaScript can leave the streamed loading placeholder and browse the existing server-rendered catalog.
+
+A public non-demo role also offers a course section. Expanding it checks up to three
+distinct mandatory skill tags and up to three explicit topics from the published
+requirements. Explicit topics cover tools and practices such as PyTorch, voice agents,
+agent memory and retrieval ranking. Mandatory matches come first, and a course tied to
+a preferred requirement is labeled as such. Requests use public skill identifiers or
+fixed course search terms. Each exercise link pins the published job, requirement and
+course version. Warm-up rechecks the versions and the original match before showing the
+exercise and completion criteria.

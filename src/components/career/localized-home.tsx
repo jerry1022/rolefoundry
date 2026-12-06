@@ -8,6 +8,7 @@ import { ja } from "@/lib/messages/ja/index";
 import type { Locale } from "@/lib/i18n";
 import { homeLocalePaths } from "@/lib/home-locales";
 import { homeRolePreviews } from "@/modules/jobs/home-preview";
+import { OpeningLinks, OpeningSource } from "./opening-source";
 import { LocaleHomeLinks } from "./locale-home-links";
 import "./landing.css";
 type HomeLocale = Exclude<Locale, "en">;
@@ -92,19 +93,21 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
           </ol>
         </aside>
       </section>
-      <Suspense
-        fallback={
-          <section id="openings" className="section-block" aria-busy="true">
-            <h2>{t("Start with an opening.")}</h2>
-            <p role="status">{t("Loading published openings…")}</p>
-            <a className="text-link" href="/jobs/">
-              {t("See the published catalog")}
-            </a>
-          </section>
-        }
-      >
-        <LocalizedOpenings locale={locale} />
-      </Suspense>
+      <div id="openings">
+        <Suspense
+          fallback={
+            <section className="section-block" aria-busy="true">
+              <h2>{t("Start with an opening.")}</h2>
+              <p role="status">{t("Loading published openings…")}</p>
+              <a className="text-link" href="/jobs/">
+                {t("See the published catalog")}
+              </a>
+            </section>
+          }
+        >
+          <LocalizedOpenings locale={locale} />
+        </Suspense>
+      </div>
       <section className="panel landing-next">
         <div>
           <h2>{t("Have a job description already?")}</h2>
@@ -134,7 +137,6 @@ async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
   }
   return (
     <section
-      id="openings"
       className="section-block"
       aria-busy="false"
       aria-label={t("Recently added to RoleFoundry")}
@@ -144,9 +146,7 @@ async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
           <p className="eyebrow">{t("Recently added to RoleFoundry")}</p>
           <h2>{t("Start with an opening.")}</h2>
         </div>
-        <Link prefetch={false} className="text-link" href="/jobs/">
-          {t("See the published catalog")}
-        </Link>
+        <OpeningLinks t={t} showVerified />
       </div>
       {failed ? (
         <div className="panel">
@@ -182,15 +182,7 @@ async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
                     {reviewed.summary}
                   </p>
                 )}
-                {job.uncertain && <p className="muted">{t("Freshness uncertain")}</p>}
-                <a
-                  href={job.source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-link landing-source"
-                >
-                  {t("Source: {publisher}").replace("{publisher}", job.source.publisher)}
-                </a>
+                <OpeningSource job={job} locale={locale} t={t} />
               </article>
             );
           })}

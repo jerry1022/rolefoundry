@@ -1,6 +1,17 @@
 import type { Messages } from "../zh-TW/types";
 
 export const ingestionAdmin = {
+  "This publication review link is invalid.": "この掲載レビューのリンクは無効です。",
+  "Open direct review link": "このレビューを直接開く",
+  "Review next opening": "次の求人を審査",
+  "{clear} of {total} openings have no blocking issues or duplicate flags.":
+    "{total} 件のうち {clear} 件に、審査を妨げる問題や重複の警告はありません。",
+  "Narrow by posted location or required skill": "掲載勤務地または必須スキルで絞り込む",
+  "Posted locations": "掲載勤務地",
+  "Required skills": "必須スキル",
+  "Clear skill filter for {skill}": "「{skill}」のスキル絞り込みを解除",
+  "Decision saved. The review could not be refreshed.":
+    "審査結果を保存しました。記録を再読み込みできませんでした。",
   "allowed hosts: {hosts}": "許可ホスト：{hosts}",
   "Permitted fields: {fields}": "許可項目：{fields}",
   "Enable authorized uploads for {name}": "{name}の許諾済みアップロードを有効化",
@@ -121,6 +132,10 @@ export const ingestionAdmin = {
   "Preview {version}": "プレビュー {version}",
   "Source ID: {id}.": "ソースID：{id}。",
   "Open original source": "元の出典を開く",
+  "The original source link is unavailable under the current source settings.":
+    "現在の出典設定では元のリンクを開けません。",
+  "This source record is linked to a published role.":
+    "この掲載元の記録は公開済みの求人に紐付いています。",
   "This preview needs attention: {reasons}. Rebuild a current preview before publishing. Superseded rows can only be rejected.":
     "このプレビューには確認が必要です：{reasons}。公開前に最新プレビューを作り直してください。置換済みの行は拒否のみ可能です。",
   "source permissions or settings changed": "ソースの許諾または設定が変更済み",
@@ -141,6 +156,20 @@ export const ingestionAdmin = {
   "Create a separate catalog record": "別のカタログ記録を作成",
   "Current linked record": "現在のリンク先記録",
   "Potential duplicate": "重複の可能性",
+  "Pending new openings": "審査待ちの新規求人",
+  "Review order": "審査順",
+  "Newest observations first": "取得日時が新しい順",
+  "Unflagged openings first": "ブロックや重複の指摘がない求人を優先",
+  "Oldest observations first": "取得日時が古い順",
+  "All job sources": "すべての求人ソース",
+  "Posted location": "掲載上の勤務地",
+  "Exclude blocking issues and possible duplicates": "公開を妨げる問題や重複候補がある求人を除外",
+  "Find pending openings": "審査待ちの求人を探す",
+  "Unable to load pending openings.": "審査待ちの求人を読み込めません。",
+  "No pending openings in these results.": "この条件に一致する審査待ちの求人はありません。",
+  "Needs metadata correction": "求人情報の修正が必要",
+  "Review opening": "求人を審査",
+  "Load more pending openings": "審査待ちの求人をさらに表示",
   "Choosing a target takes effect only after rebuilding the preview. Rebuilding or reloading replaces unsaved editorial edits with the new source proposal.":
     "対象の選択はプレビュー再作成後に適用します。再作成・再読み込みでは未保存の編集を新しいソース提案で置き換えます。",
   "Rebuilt preview. Review the new differences before deciding.":
@@ -160,6 +189,8 @@ export const ingestionAdmin = {
   "Reload review and discard unsaved edits": "レビューを再読み込みし未保存の編集を破棄",
   "Role title": "職種名",
   Company: "企業",
+  "Check the posting for {countries} and add each confirmed country beside its city so country searches can find the role.":
+    "求人の原文で {countries} を確認し、確認できた国名を該当する都市名の横に追加すると、国名検索でも求人を見つけられます。",
   "Editorial summary": "編集した概要",
   "Disclosed salary": "公開給与",
   Minimum: "最低",

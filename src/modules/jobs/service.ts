@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseEmployerPosting } from "./employer-posting";
 import type { Actor } from "../identity/core";
 import type {
   CatalogRepository,
@@ -132,5 +133,24 @@ export class CatalogAdminService {
       input,
     );
     return this.repository.observe(parse(z.uuid(), id), value.event);
+  }
+  async readEmployerPosting(actor: Actor, id: string) {
+    await this.allow(actor);
+    return this.repository.readEmployerPosting(parse(z.uuid(), id));
+  }
+  async setEmployerPosting(actor: Actor, id: string, value: unknown) {
+    await this.allow(actor);
+    const input = parse(
+      z.object({ jobId: z.uuid(), url: z.string().trim().min(1).max(2048).nullable() }).strict(),
+      value,
+    );
+    const posting = input.url === null ? null : parseEmployerPosting(input.url);
+    if (input.url !== null && !posting)
+      throw new ApplicationError(
+        "RF_INVALID_INPUT",
+        400,
+        "Enter a public Greenhouse, Lever, or Ashby job link.",
+      );
+    return this.repository.setEmployerPosting(parse(z.uuid(), id), input.jobId, posting);
   }
 }

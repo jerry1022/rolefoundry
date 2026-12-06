@@ -1,9 +1,18 @@
 "use client";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import type { LearningPlan } from "@/modules/learning/model";
+import { courseTranslationLanguage, type LearningPlan } from "@/modules/learning/model";
+import { publicCoursePracticeHref } from "@/modules/learning/course-links";
+import { learningPracticePortfolioHref } from "@/modules/learning/practice-portfolio";
+import {
+  parseWarmupDraft,
+  warmupDraftMaxBytes,
+  warmupPracticeNotes,
+} from "@/modules/outcomes/portable-warmup";
 import { plannerText } from "./planner-text";
+
+const practiceSummaryLimit = 1000;
 
 /** Places links into a translated sentence, e.g. "{assessment} or {evidence}.". */
 function renderLinks(template: string, links: Record<string, ReactNode>) {
@@ -35,18 +44,46 @@ export function LearningPlanView({
     step.kind === "practice" ? text(step.title) : step.title;
   /** Reviewed translation of the planned course version; criteria only for full-resource steps. */
   const stepText = (step: LearningPlan["steps"][number]) => {
-    const translation = locale === "zh-TW" ? step.translations?.["zh-TW"] : undefined;
+    const reviewedLocale = locale === "zh-TW" || locale === "ja" ? locale : undefined;
+    const translation = reviewedLocale && step.translations?.[reviewedLocale];
+    const translatedLanguage =
+      translation && reviewedLocale ? courseTranslationLanguage[reviewedLocale] : "en";
     return {
       practicePrompt: translation?.practicePrompt ?? text(step.practicePrompt),
+      promptLang: step.kind === "course" ? translatedLanguage : undefined,
       completionCriteria:
         translation && step.scope === "full-resource"
           ? translation.completionCriteria
           : text(step.completionCriteria),
+      criteriaLang: step.scope === "full-resource" ? translatedLanguage : undefined,
     };
   };
   const [stepId, setStep] = useState(""),
     [url, setUrl] = useState(""),
     [summary, setSummary] = useState("");
+  const [reading, setReading] = useState(false);
+  const [importState, setImportState] = useState<"added" | "empty" | "invalid" | null>(null);
+  const summaryErrorId = useId();
+  const summaryTooLong = summary.trim().length > practiceSummaryLimit;
+  async function importWarmup(file: File) {
+    setReading(true);
+    setImportState(null);
+    try {
+      if (file.size > warmupDraftMaxBytes) throw Error();
+      const { fields } = parseWarmupDraft(new Uint8Array(await file.arrayBuffer()));
+      const notes = warmupPracticeNotes(fields, t);
+      if (!notes) {
+        setImportState("empty");
+        return;
+      }
+      setSummary((current) => [current.trim(), notes].filter(Boolean).join("\n\n"));
+      setImportState("added");
+    } catch {
+      setImportState("invalid");
+    } finally {
+      setReading(false);
+    }
+  }
   return (
     <section className="section-block">
       <div className="matching-report-heading">
@@ -158,9 +195,12 @@ export function LearningPlanView({
                     )}
                   </p>
                 )}
-                <p>{stepText(step).practicePrompt}</p>
+                <p lang={stepText(step).promptLang}>{stepText(step).practicePrompt}</p>
                 <p>
-                  <strong>{t("Completion criteria:")}</strong> {stepText(step).completionCriteria}
+                  <strong>{t("Completion criteria:")}</strong>{" "}
+                  <span lang={stepText(step).criteriaLang}>
+                    {stepText(step).completionCriteria}
+                  </span>
                 </p>
                 <details>
                   <summary>{t("Limits and assumptions")}</summary>
@@ -181,6 +221,24 @@ export function LearningPlanView({
                       {t("Open assigned resource ↗")}
                     </a>
                   )}
+                  {step.available &&
+                    step.courseId &&
+                    step.courseVersionId &&
+                    step.practiceMinutes > 0 && (
+                      <Link
+                        className="button secondary"
+                        href={publicCoursePracticeHref({
+                          id: step.courseId,
+                          versionId: step.courseVersionId,
+                        })}
+                        prefetch={false}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("Practice with this course")}
+                        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                      </Link>
+                    )}
                   <button
                     className="button secondary"
                     disabled={busy}
@@ -219,7 +277,7 @@ export function LearningPlanView({
           className="panel section-block"
           onSubmit={(event) => {
             event.preventDefault();
-            onPractice(stepId || plan.steps[0].id, url, summary);
+            if (!reading && !summaryTooLong) onPractice(stepId || plan.steps[0].id, url, summary);
           }}
         >
           <h3>{t("Keep a private practice reference")}</h3>
@@ -229,6 +287,37 @@ export function LearningPlanView({
             )}
           </p>
           <fieldset className="profile-form-fields" disabled={busy}>
+            <details>
+              <summary>{t("Import written notes from warm-up")}</summary>
+              <p className="muted">
+                {t("Choose a warm-up JSON file to add its written notes to your practice summary.")}
+              </p>
+              <label>
+                {t("Warm-up draft file")}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={reading}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) void importWarmup(file);
+                  }}
+                />
+              </label>
+              {reading && <p role="status">{t("Reading your warm-up draft…")}</p>}
+              {importState === "invalid" && (
+                <p role="alert">
+                  {t("Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less.")}
+                </p>
+              )}
+              {importState === "empty" && (
+                <p role="alert">{t("This warm-up file has no written notes to import.")}</p>
+              )}
+              {importState === "added" && (
+                <p role="status">{t("Draft placed in the form. Review it before saving.")}</p>
+              )}
+            </details>
             <label>
               {t("Assigned step")}
               <select
@@ -258,16 +347,30 @@ export function LearningPlanView({
             </label>
             <label>
               {t("What you practiced")}
+              <span className="muted">
+                {t(
+                  "Describe what you made, how you measured the result, and a limitation you found.",
+                )}
+              </span>
               <textarea
                 aria-label={t("Learning practice summary")}
+                aria-invalid={summaryTooLong || undefined}
+                aria-describedby={summaryTooLong ? summaryErrorId : undefined}
                 className="text-input"
                 required
-                maxLength={1000}
+                maxLength={practiceSummaryLimit}
                 value={summary}
                 onChange={(event) => setSummary(event.target.value)}
               />
             </label>
-            <button className="button primary">{t("Save private practice reference")}</button>
+            {summaryTooLong && (
+              <p id={summaryErrorId} role="alert">
+                {t("Shorten the practice summary to 1,000 characters before saving.")}
+              </p>
+            )}
+            <button className="button primary" disabled={reading || summaryTooLong}>
+              {t("Save private practice reference")}
+            </button>
           </fieldset>
         </form>
       )}
@@ -276,22 +379,31 @@ export function LearningPlanView({
           <h3>{t("Your independent practice references")}</h3>
           {plan.practiceSubmissions.map((reference) => (
             <article key={reference.id} className="learning-reference">
-              <p>{reference.summary}</p>
-              <a
-                className="text-link"
-                href={reference.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("Open my reference ↗")}
-              </a>
-              <button
-                className="button secondary"
-                disabled={busy}
-                onClick={() => onRemove(reference.id)}
-              >
-                {t("Delete practice reference")}
-              </button>
+              <p className="profile-preserve-text">{reference.summary}</p>
+              <div className="learning-actions">
+                <a
+                  className="text-link"
+                  href={reference.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("Open my reference ↗")}
+                </a>
+                <Link
+                  className="button secondary"
+                  href={learningPracticePortfolioHref(plan.id, reference.id)}
+                  prefetch={false}
+                >
+                  {t("Prepare portfolio draft")}
+                </Link>
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => onRemove(reference.id)}
+                >
+                  {t("Delete practice reference")}
+                </button>
+              </div>
             </article>
           ))}
         </section>

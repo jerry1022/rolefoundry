@@ -7,6 +7,7 @@ import {
   SupabaseCatalogRepository,
   SupabaseBookmarkRepository,
   SupabaseCatalogAdminRepository,
+  SupabaseSourceReports,
 } from "./adapters/supabase";
 function configured() {
   if (process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true")
@@ -27,6 +28,7 @@ export async function privateCatalogContext() {
   return {
     actor,
     config: identity.config,
+    sourceReports: new SupabaseSourceReports(identity.client),
     bookmarks: new BookmarkService(
       new SupabaseBookmarkRepository(identity.client, actor.userId),
       identity.service,

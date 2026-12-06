@@ -40,3 +40,12 @@ deadline, takes no task slots and runs after task admission reports an idle tick
 adds a minimized `courseChecks` observation count. Missing policy disables it; invalid policy
 or source failure cannot fail the primary task worker. See [course link setup](COURSE_LINKS_SETUP.md)
 for admission, native/fallback configuration and the separate proof required for automation.
+
+## Employer posting maintenance
+
+At an idle tick, the worker can lease one due employer check registered by an administrator.
+It uses unauthenticated GET requests to fixed provider API hosts, rejects redirects, and
+uses a six-second request timeout. Listed postings become due again after 24 hours.
+Missing or unavailable results become due after six hours and leave the original
+source's state and attribution intact. The database migration must be applied before
+starting the updated worker.

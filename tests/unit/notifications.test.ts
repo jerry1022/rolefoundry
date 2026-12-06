@@ -10,12 +10,13 @@ describe("background email reminders", () => {
           id: crypto.randomUUID(),
           email: "owner@example.com",
           locale,
-          counts: { followups: 2, jobChanges: 1, newJobs: 0 },
+          counts: { followups: 2, jobChanges: 1, newJobs: 0, radarMatches: 3 },
         },
         "https://rolefoundry.example",
       );
       expect(message.text).toContain("https://rolefoundry.example/workspace/#reminders");
       expect(message.text).toContain("#email-reminders");
+      expect(message.text).toContain("https://rolefoundry.example/radar/#saved-radar-searches");
       expect(message.text).not.toContain("owner@example.com");
       expect(message.subject).not.toContain("undefined");
     }
@@ -40,5 +41,9 @@ describe("background email reminders", () => {
       false,
     );
     expect(notificationInput.safeParse({ ...value, enabled: "true" }).success).toBe(false);
+    const id = crypto.randomUUID();
+    expect(
+      notificationInput.safeParse({ ...value, radarSearchIds: [id, id.toUpperCase()] }).success,
+    ).toBe(false);
   });
 });

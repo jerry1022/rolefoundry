@@ -191,6 +191,28 @@ it("creates one atomic idempotent request and rejects origin, body and filter sp
   await stack.sql.query("select public.account_export_invalidate($1)", [user.id]);
 });
 it("runs the real Node worker and downloads a complete owner archive with exact PDF bytes", async () => {
+  const studiedApplication = id(),
+    defaultApplication = id(),
+    foreignApplication = id(),
+    studiedExercise = `${id()}:0:practice:evaluation`,
+    foreignExercise = `${id()}:0:practice:evaluation`;
+  await stack.sql.query(
+    `insert into public.applications
+       (id,user_id,job_key,job_snapshot,cycle,stage,study_budget_minutes,study_completed_exercises)
+     values($1,$4,$1,$6,1,'Saved',30,array[$7::text]),
+           ($2,$4,$2,$6,1,'Saved',60,'{}'),
+           ($3,$5,$3,$6,1,'Saved',90,array[$8::text])`,
+    [
+      studiedApplication,
+      defaultApplication,
+      foreignApplication,
+      owner.id,
+      other.id,
+      { title: "Authored tracked role", company: "Fixture", sources: [] },
+      studiedExercise,
+      foreignExercise,
+    ],
+  );
   const run = await request();
   await drain();
   expect((await list()).find((row) => row.id === run.id)?.status).toBe("ready");
@@ -212,6 +234,7 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "applicationEvents",
     "applicationOutcomes",
     "applicationPackets",
+    "applicationStudyProgress",
     "applications",
     "assessmentItems",
     "assessmentResults",
@@ -227,6 +250,7 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "gapItems",
     "interviewFeedback",
     "jobRadar",
+    "jobRadarSearches",
     "learningPlans",
     "learningProgress",
     "learningSteps",
@@ -246,11 +270,19 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "tasks",
     "usage",
   ]);
+  expect(data.data.applications.map((application: { id: string }) => application.id)).toEqual(
+    expect.arrayContaining([studiedApplication, defaultApplication]),
+  );
+  expect(data.data.applicationStudyProgress).toEqual([
+    { applicationId: studiedApplication, budgetMinutes: 30, completedExercises: [studiedExercise] },
+  ]);
   const text = JSON.stringify(data);
   for (const secret of [
     other.id,
     other.email,
     "Foreign private name",
+    foreignApplication,
+    foreignExercise,
     sourceKey,
     "private-request-hash",
     "upload_token_hash",

@@ -1,6 +1,77 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Andrew Ng’s guide to building an AI career": "Andrew NgのAIキャリアガイド",
+  "Prepare a question for the community": "コミュニティへの質問を準備する",
+  "Fill in the template before posting. Use examples you can share publicly.":
+    "テンプレートを記入してから投稿してください。公開できる例を使ってください。",
+  "Community question template": "コミュニティへの質問テンプレート",
+  "Copy question template": "質問テンプレートをコピー",
+  "Select and copy the template text manually.":
+    "テンプレートの文章を選択して手動でコピーしてください。",
+  "What I built and why [one sentence]\nHow I tested it [baseline, input and cases]\nWhat I observed [result and one failure]\nWhat I would like feedback on [one decision or tradeoff]":
+    "作ったものとその理由［1文］\nテスト方法［比較基準、入力、テストケース］\n観察したこと［結果と失敗例1件］\n意見がほしいこと［判断やトレードオフを1つ］",
+  "Video, lab and credential access": "動画・実習・修了証の利用条件",
+  "Watch available course videos with a free DeepLearning.AI account.":
+    "公開されている講座動画は、DeepLearning.AIの無料アカウントで視聴できます。",
+  "Hosted labs and graded assignments require Pro where offered.":
+    "提供されているオンライン実習や採点付き課題の利用にはProが必要です。",
+  "Short courses offer a Pro Accomplishment after completion.":
+    "Pro会員が短期講座を修了すると、修了実績（Accomplishment）が付与されます。",
+  "Certificates require Pro and completion where offered.":
+    "修了証を発行する講座では、Proへの加入と講座の修了が必要です。",
+  "Check the official course page for its current terms. Partner platforms may differ.":
+    "最新の利用条件は公式講座ページで確認できます。提携先では条件が異なる場合があります。",
+  "DeepLearning.AI membership details": "DeepLearning.AIの会員プラン詳細",
+  "DeepLearning.AI career tracks": "DeepLearning.AI キャリア別学習コース",
+  "Guided work samples": "ポートフォリオ制作ガイド",
+  "Build an interview work sample": "面接で紹介する制作物を作る",
+  "Rehearse your work sample": "制作物を面接で説明する練習",
+  "Build a RAG evaluation report": "RAG の評価レポートを作る",
+  "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
+    "公開資料を使い、同じ10問でキーワード検索と別の検索方式を比較します。資料からは回答できない質問を2問含めましょう。",
+  "Save a short report with the test questions, supporting citations, results for both methods, one failure case and a reproducible setup.":
+    "テストに使った質問、回答を裏付ける引用、両方式の結果、失敗例1件、再現手順を短いレポートにまとめます。",
+  "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?":
+    "検索方式の変更で、どのような場合に結果が改善し、どのような場合に悪化しましたか。引用が回答を裏付けていることはどう確認しましたか。",
+  "Build an agent evaluation report": "AI エージェントの評価レポートを作る",
+  "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.":
+    "模擬ツールを使って小規模な AI エージェントを10件の固定タスクでテストします。タイムアウトと不正なツール応答を含め、同じタスクで2つのバージョンを比較しましょう。",
+  "Save a short report with task success, latency, tool failures, one before-and-after trace and a reproducible setup.":
+    "タスクの成否、応答時間、ツールの失敗、変更前後の実行ログ1組、再現手順を短いレポートにまとめます。",
+  "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?":
+    "どの失敗を最初に修正しましたか。変更が有効で、以前できていた処理も引き続き成功することを示す根拠は何ですか。",
+  "Build a Data Analyst SQL report": "データアナリスト向けの SQL レポートを作る",
+  "Download SQL starter": "SQL テンプレートをダウンロード",
+  "Save the January 2026 yellow taxi Parquet file and the taxi zone CSV in the same folder. Run the starter with DuckDB to check the join and export chart data.":
+    "2026年1月のイエローキャブの Parquet ファイルとゾーン対応表の CSV を同じフォルダーに保存します。DuckDB でテンプレートを実行すると、結合の検証結果とグラフ用データを出力できます。",
+  "Course 4, Module 4 · Preprocessing, validation, and joins with SQL":
+    "第4コース、第4章 · SQL による前処理、検証、結合",
+  "NYC Taxi and Limousine Commission trip records and zone lookup":
+    "ニューヨーク市タクシー・リムジン委員会の乗車記録とゾーン対応表",
+  "Use one month of public yellow taxi trips. Join pickup zone IDs to the zone lookup, compare trip counts by borough and hour, and check for both unmatched IDs and zones labeled unknown.":
+    "イエローキャブの公開データを1か月分使います。乗車ゾーン ID を対応表と結合し、行政区と時間帯別に乗車件数を比較して、対応表にない ID と不明と記載されたゾーンの両方を確認しましょう。",
+  "Save the SQL query and one chart. In a one-page brief, name the source month, document the join check, recommend one shift to investigate and explain one limitation.":
+    "SQL クエリとグラフ1枚を保存します。1ページの概要に対象月、結合の検証、詳しく調べるべきシフト1つと分析上の制約1つを記載します。",
+  "How did you check that the join did not inflate trip counts, and what would you verify before acting on your recommendation?":
+    "結合によって乗車件数が水増しされていないことをどう確認しましたか。提案を実行する前に何を検証しますか。",
+  "Choose a skill to find reviewed courses, then build a sample you can discuss in an interview.":
+    "スキルを選んでレビュー済みのコースを探し、面接で説明できる実例を作りましょう。",
+  "LLM application engineering": "LLM アプリケーション開発",
+  "Build a document Q&A demo with citations and document where it fails.":
+    "出典付きの文書 Q&A デモを作り、正しく回答できないケースを記録しましょう。",
+  "Retrieval and RAG": "情報検索と RAG",
+  "Data and workflow automation": "データと業務の自動化",
+  "Automate a recurring report with sample data and document a manual fallback.":
+    "サンプルデータで定期レポートを自動化し、失敗した場合の手動手順をまとめましょう。",
+  "Python practice": "Python の実践",
+  "SQL practice": "SQL の実践",
+  "Workflow automation": "ワークフローの自動化",
+  "AI product and content": "AI プロダクトとコンテンツ",
+  "Prototype a content workflow and compare two outputs against your quality criteria.":
+    "コンテンツ作成フローを試作し、自分で決めた品質基準で 2 つの成果物を比較しましょう。",
+  "AI product decisions": "AI プロダクトの意思決定",
+  "Content workflows": "コンテンツ作成フロー",
   "Explore resources for your next role.": "次の仕事に向けて学習リソースを探しましょう。",
   "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.":
     "アカウントなしでレビュー済みリソースを閲覧できます。求人票からテーマを選び、作成した実例を残しましょう。",

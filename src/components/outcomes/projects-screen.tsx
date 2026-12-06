@@ -9,6 +9,9 @@ import type { SkillClient } from "@/modules/skills/ports";
 import type { ProfileClient } from "@/modules/profile/ports";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { LearningCourse } from "@/modules/learning/model";
+import { publicCoursePracticeHref, skillCoursesHref } from "@/modules/learning/course-links";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
+import { roleCourses, studyCoursePreviewLimit } from "@/modules/learning/role-resources";
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { ApplicationPacket } from "@/modules/outcomes/model";
 import { preparePacket } from "@/modules/outcomes/planner";
@@ -313,6 +316,10 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
           key={selectedProject.id}
           project={selectedProject}
           busy={busy}
+          courses={courses}
+          skill={
+            dictionary ? skillMatcher(dictionary)(selectedProject.requirement, 1)[0] : undefined
+          }
           save={async (data) => {
             let ok = false;
             await run(async () => {
@@ -333,14 +340,76 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
     </div>
   );
 }
+function ProjectCoursePractice({ courses, skill }: { courses: CourseClient; skill: string }) {
+  const { t } = useI18n();
+  const [result, setResult] = useState<{ skill: string; data: LearningCourse[] }>();
+  useEffect(() => {
+    const request = new AbortController();
+    void roleCourses(courses, skill, request.signal, studyCoursePreviewLimit).then(
+      (data) => {
+        if (!request.signal.aborted) setResult({ skill, data });
+      },
+      () => {
+        if (!request.signal.aborted) setResult({ skill, data: [] });
+      },
+    );
+    return () => request.abort();
+  }, [courses, skill]);
+  const resources = result?.skill === skill ? result.data : [];
+  if (!resources.length) return null;
+  const suggestions = resources
+    .map((course) => ({ course, lesson: matchingCourseLesson(course.url, skill) }))
+    .sort((a, b) => Number(Boolean(b.lesson)) - Number(Boolean(a.lesson)))
+    .slice(0, 2);
+  return (
+    <section aria-label={t("Course practice for this project")}>
+      <h3>{t("Course practice for this project")}</h3>
+      <ul>
+        {suggestions.map(({ course, lesson }) => {
+          const practice = lesson ? courseLessons[lesson] : undefined;
+          return (
+            <li key={course.id}>
+              <a href={course.url} target="_blank" rel="noopener noreferrer">
+                {course.title}
+              </a>
+              {" · "}
+              <Link
+                href={publicCoursePracticeHref(course, undefined, lesson)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {practice
+                  ? t("Practice {title} ({n} min)", { title: practice.title, n: practice.minutes })
+                  : t("Open the course exercise")}
+                <span className="sr-only">
+                  {" "}
+                  · {course.title} · {t("Opens in a new tab")}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Link href={skillCoursesHref(skill)} target="_blank" rel="noopener noreferrer">
+        {t("Browse courses for this skill")}
+        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+      </Link>
+    </section>
+  );
+}
+
 function ProjectEditor({
   project,
   busy,
+  courses,
+  skill,
   save,
   remove,
 }: {
   project: PortfolioProject;
   busy: boolean;
+  courses: CourseClient;
+  skill?: string;
   save: (data: ProjectEdit) => Promise<boolean>;
   remove: () => void;
 }) {
@@ -378,6 +447,7 @@ function ProjectEditor({
       <blockquote>{project.requirement}</blockquote>
       <p>{brief.scope}</p>
       <p>{t("Two-week project budget: {n} minutes", { n: brief.totalMinutes })}</p>
+      {skill && <ProjectCoursePractice courses={courses} skill={skill} />}
       {draft.expectedRevision !== project.revision && (
         <p className="notice">
           {t("This record changed. Your unsaved draft is retained.")}{" "}

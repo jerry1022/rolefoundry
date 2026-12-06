@@ -102,6 +102,17 @@ export const admin = {
   "Last reviewed {date}": "上次審查：{date}",
   "Title (Traditional Chinese)": "職稱（繁體中文）",
   "Summary (Traditional Chinese)": "摘要（繁體中文）",
+  "Translation language": "翻譯語言",
+  "Prepared Japanese course drafts": "待審核的日文課程草稿",
+  "The prepared draft targets a different published course version.":
+    "這份草稿對應到另一個已發布的課程版本。",
+  "This version already has reviewed Japanese text.": "這個版本已有審核過的日文內容。",
+  "Review the Japanese draft and enter a review note before saving.":
+    "請檢查日文草稿並填寫審核說明，再儲存。",
+  Japanese: "日文",
+  "Summary (Japanese)": "摘要（日文）",
+  "Practice prompt (Japanese)": "練習題目（日文）",
+  "Completion criteria (Japanese)": "完成標準（日文）",
   "Responsibility {number} (Traditional Chinese)": "職責 {number}（繁體中文）",
   "Review note": "審查備註",
   "Who reviewed it and against which source": "由誰審查、依據哪個來源",

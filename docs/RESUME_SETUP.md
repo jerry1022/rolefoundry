@@ -18,9 +18,16 @@ Sign in at `http://127.0.0.1:3200/account/`, then open `/resume/`. The local hel
 
 Upload a text PDF/DOCX, or paste a separate text source. Wait for the worker, review statements and source excerpts, choose completion states and linked skills, then confirm. This creates an immutable version. Linked non-learning statements become **unreviewed resume claims**, not scored evidence or verified ability. In-progress statements retain that label; learning goals produce no ability claim. Statements added manually are visibly separate from extracted source blocks.
 
+A saved portfolio reference offers **Use in a resume draft**. Open a private resume
+source and choose **Add portfolio project to draft** to insert the reference's current
+title and owner-authored note as editable project text. It starts with no skill links
+and an unspecified completion state. Confirm the edited draft to create a version.
+
 Choose a published role to request the current exact-statement ordering fallback. Review before/after content and accept changes individually. Rejected sections retain their prior order; acceptance creates a new version without changing fact text. The fact editor preserves unsaved drafts when a newer version appears and asks the owner to load it or explicitly keep their draft for review. A stale baseline never silently overwrites a newer version.
 
 PDF creation selects a fixed confirmed version, including an explicit historical version. Later edits do not change that export. Download requires a fresh, owner-bound, expiring permit. Source history, proposals, accepted choices and versions survive reload. The private skill profile links resume claims back to the exact confirmed source version. Without identity enabled, `/resume/` retains the clearly labelled local editor/text-export demo.
+
+Download the current or an earlier confirmed version as editable Word (.docx) from its version controls. The document uses editable headings and paragraphs in confirmed order and preserves the in-progress and learning labels. The Word download is generated on demand from the same private version read, and edits made to the downloaded copy stay in that copy.
 
 ## API and authority
 
@@ -35,7 +42,9 @@ Paths are under `/api/v1`. All operations require an active verified session. Mu
 | POST `/resumes/{id}/parse` | `{previousTaskId}` and idempotency header | Retry exhausted infrastructure failure against the same immutable source |
 | GET `/resumes/{id}` | Source UUID | Private status/error, extracted draft, current confirmed version and bounded history |
 | POST `/resumes/{id}/confirm` | `{expectedRevision, content: {facts, sections}}` | New immutable version, source-bound unreviewed claims and updated document |
+| GET `/resumes/{id}/portfolio/{evidenceId}` | Owner resume and portfolio evidence UUIDs | The latest private project title and notes for the draft |
 | GET `/resume-versions/{id}` | Version UUID | Exact owner source version and its dictionary version |
+| GET `/resume-versions/{id}/docx` | Version UUID and owner session | Editable Word attachment generated on demand; `Cache-Control: no-store` |
 | POST `/resumes/{id}/revisions` | `{versionId, jobId, expectedRevision, wording?: boolean}` and idempotency header | `202 {id, taskId, status, wording: {state, code}}` |
 | GET `/resume-revisions/{id}` | Proposal UUID | Source/job version, stale flag, before/after changes, accepted choices and `wording {state, code, suggestions}` |
 | POST `/resume-revisions/{id}/accept` | `{expectedRevision, changeIds}` | New version containing only accepted order changes |

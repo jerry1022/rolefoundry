@@ -28,9 +28,9 @@ export async function notificationHttp(request: Request) {
     }
     const { data, error } =
       request.method === "GET"
-        ? await identity.client.rpc("notification_read").abortSignal(AbortSignal.timeout(10000))
+        ? await identity.client.rpc("notification_read_v2").abortSignal(AbortSignal.timeout(10000))
         : await identity.client
-            .rpc("notification_save", { p_data: input })
+            .rpc("notification_save_v2", { p_data: input })
             .abortSignal(AbortSignal.timeout(10000));
     if (error) throw safeDatabaseError(error);
     return Response.json(
