@@ -103,6 +103,12 @@ test("shows provider access by reviewed course type", async ({ page }) => {
     return true;
   });
   await page.goto("/courses/");
+  const guide = page.getByRole("link", { name: /^Andrew Ng’s guide to building an AI career/ });
+  await expect(guide).toHaveAttribute(
+    "href",
+    "https://info.deeplearning.ai/how-to-build-a-career-in-ai-book",
+  );
+  await expect(guide).toHaveAttribute("rel", "noopener noreferrer");
   const access = "Video, lab and credential access";
   const card = (title: string) =>
     page.locator("article.learning-card").filter({
@@ -136,6 +142,59 @@ test("shows provider access by reviewed course type", async ({ page }) => {
   await expect(card("Beta fixture").getByText(access)).toHaveCount(0);
   await expect(card("Unavailable fixture").getByText(access)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+test("copies a blank question template from course practice", async ({ context, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const reviewed = {
+    ...alpha,
+    url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+    source: { ...alpha.source, isDemo: false },
+  };
+  const forum =
+    "https://community.deeplearning.ai/c/short-course-q-a/building-and-evaluating-advanced-rag-applications/402";
+  await page.route(new RegExp(`/api/v1/courses/${reviewed.id}/?$`), (route) =>
+    route.fulfill({ json: { data: reviewed } }),
+  );
+  await context.route(forum, (route) => route.fulfill({ body: "Official forum fixture" }));
+  await page.addInitScript(() => {
+    let writes = 0;
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          if (writes++ > 0) throw Error("Clipboard permission changed");
+          sessionStorage.setItem("course-feedback-clipboard-test", text);
+        },
+      },
+    });
+  });
+  await page.goto(`/warmup/?course=${reviewed.id}&courseVersion=${reviewed.versionId}`);
+  const exercise = page.getByRole("region", { name: "Reviewed course exercise" });
+  const note = page.getByLabel("Outcome and supporting evidence");
+  const privateNote = "These draft results are private.";
+  await note.fill(privateNote);
+  await exercise.getByText("Prepare a question for the community", { exact: true }).click();
+  const template = exercise.getByRole("textbox", { name: "Community question template" });
+  await expect(template).toHaveValue(/baseline, input and cases/);
+  const copy = exercise.getByRole("button", { name: "Copy question template" });
+  await copy.click();
+  await expect(exercise.getByRole("status")).toHaveText("Copied to clipboard");
+  const copied = await page.evaluate(() =>
+    sessionStorage.getItem("course-feedback-clipboard-test"),
+  );
+  expect(copied).toBe(await template.inputValue());
+  expect(copied).not.toContain(privateNote);
+  await copy.click();
+  await expect(exercise.getByRole("status")).toHaveText(
+    "Select and copy the template text manually.",
+  );
+  const requested = context.waitForEvent("request", (request) => request.url() === forum);
+  const opened = page.waitForEvent("popup");
+  await exercise.getByRole("link", { name: /^DeepLearning.AI course Q&A/ }).click();
+  const discussion = await opened;
+  await expect(discussion).toHaveURL(forum);
+  expect((await (await requested).allHeaders()).referer).toBeUndefined();
+  await discussion.close();
+  await expect(note).toHaveValue(privateNote);
 });
 test("a delayed old search page cannot append to the new query", async ({ page }) => {
   let release: () => Promise<void> = async () => {

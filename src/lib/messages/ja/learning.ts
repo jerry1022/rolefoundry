@@ -1,6 +1,16 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Andrew Ng’s guide to building an AI career": "Andrew NgのAIキャリアガイド",
+  "Prepare a question for the community": "コミュニティへの質問を準備する",
+  "Fill in the template before posting. Use examples you can share publicly.":
+    "テンプレートを記入してから投稿してください。公開できる例を使ってください。",
+  "Community question template": "コミュニティへの質問テンプレート",
+  "Copy question template": "質問テンプレートをコピー",
+  "Select and copy the template text manually.":
+    "テンプレートの文章を選択して手動でコピーしてください。",
+  "What I built and why [one sentence]\nHow I tested it [baseline, input and cases]\nWhat I observed [result and one failure]\nWhat I would like feedback on [one decision or tradeoff]":
+    "作ったものとその理由［1文］\nテスト方法［比較基準、入力、テストケース］\n観察したこと［結果と失敗例1件］\n意見がほしいこと［判断やトレードオフを1つ］",
   "Video, lab and credential access": "動画・実習・修了証の利用条件",
   "Watch available course videos with a free DeepLearning.AI account.":
     "公開されている講座動画は、DeepLearning.AIの無料アカウントで視聴できます。",
