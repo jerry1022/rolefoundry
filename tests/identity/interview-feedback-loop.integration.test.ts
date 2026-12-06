@@ -746,6 +746,9 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     );
     expect(practiceOnlyRetake.retake_mode).toBe("same");
     expect(sessionQuestions(practiceOnlyRetake)).toEqual(sessionQuestions(saved));
+    await webExpect(
+      page.getByText("Use your work sample in this answer", { exact: true }),
+    ).toHaveCount(0);
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
     await page.getByRole("link", { name: "Draft a portfolio reference" }).click();
     await webExpect(page).toHaveURL(/\/skills\/\?practiceSession=/);
@@ -785,6 +788,32 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
     await page.reload();
     await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
+    const prep = page.locator("details").filter({
+      has: page.getByText("Use your work sample in this answer", { exact: true }),
+    });
+    await prep.locator("summary").click();
+    const coreTask = prep.getByRole("listitem").filter({ hasText: "Run a held-out evaluation." });
+    await webExpect(coreTask).toContainText(
+      "Compare pass rates on the same cases and explain which failure blocks release.",
+    );
+    const privateSample = coreTask.getByRole("link", { name: /^Open saved work sample/ });
+    await webExpect(privateSample).toHaveAttribute("href", evidenceUrl);
+    await webExpect(privateSample).toHaveAttribute("rel", "noopener noreferrer");
+    const original = coreTask.getByRole("link", { name: /^Open original practice task/ });
+    await webExpect(original).toHaveAttribute(
+      "href",
+      `/interviews/?session=${sessionId}#interview-practice-1`,
+    );
+    const followupTask = prep.getByRole("listitem").filter({
+      hasText: "Record a disagreement as a regression case.",
+    });
+    await webExpect(followupTask).toContainText(
+      "Compare model grades with the same human labels and identify a disagreement to retest.",
+    );
+    await webExpect(
+      followupTask.getByRole("link", { name: /^Open saved work sample/ }),
+    ).toHaveCount(0);
+    await webExpect(page.getByRole("textbox", { name: "Your answer" })).toHaveValue("");
     const retakeAnswer =
       "I compare 4 of 5 passing cases against the previous 3 of 5. One severe routing failure blocks release.";
     const retakeReport = {

@@ -14,6 +14,7 @@ import {
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { InterviewRetakeReflection } from "./retake-reflection";
+import { InterviewRetakePractice } from "./retake-practice";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -731,6 +732,9 @@ export function InterviewWorkspace() {
                   "These questions cover the same skill areas with different scenarios. Difficulty varies; use the comparison to reflect on your reasoning.",
                 )}
               </p>
+            )}
+            {previous && (
+              <InterviewRetakePractice previous={previous} current={session} questionId={q.id} />
             )}
             {session.role_context && (
               <details>
