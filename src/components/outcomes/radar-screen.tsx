@@ -14,8 +14,9 @@ import {
   publishedSkillRequirementIndex,
   requirementPracticeHref,
 } from "@/modules/jobs/requirement-focus";
-import { tracks } from "@/modules/skills/catalog";
-import { skillLabel } from "@/modules/skills/model";
+import { skillLabels, tracks } from "@/modules/skills/catalog";
+import { localizedSkillName, skillLabel, type SkillEntry } from "@/modules/skills/model";
+import type { SkillClient } from "@/modules/skills/ports";
 import {
   countRadarMatches,
   emptyRadarPreferences,
@@ -138,12 +139,14 @@ export function RadarScreen({
   catalog,
   bookmarks,
   radar,
+  skills,
 }: {
   catalog: CatalogClient;
   bookmarks: BookmarkClient;
   radar: RadarClient;
+  skills: Pick<SkillClient, "get">;
 }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const [draft, setDraft] = useState<RadarPreferences>(emptyRadarPreferences),
     [applied, setApplied] = useState(emptyRadarPreferences);
   const [accessResolved, setAccessResolved] = useState(false);
@@ -155,6 +158,28 @@ export function RadarScreen({
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set()),
     [scan, setScan] = useState(0);
+  const [dictionarySkills, setDictionarySkills] = useState<SkillEntry[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    void skills
+      .get()
+      .then((dictionary) => {
+        if (active)
+          setDictionarySkills(dictionary.skills.filter((skill) => skill.status === "active"));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [skills]);
+  const skillOptions = (
+    dictionarySkills?.map((skill) => ({
+      id: skill.id,
+      label: localizedSkillName(skill, locale),
+    })) ?? Object.entries(skillLabels).map(([id, label]) => ({ id, label: t(label) }))
+  ).sort((a, b) => a.label.localeCompare(b.label, locale));
+  const draftSkill = draft.requiredSkill ?? draft.preferredSkill ?? "";
+  const draftSkillPriority = draft.preferredSkill ? "preferred" : "mandatory";
   const scans = useRadarScans(catalog, scan, [
     applied,
     ...(state?.savedSearches ?? []).map((s) => s.preferences),
@@ -206,6 +231,12 @@ export function RadarScreen({
   };
   function edit(value: Partial<RadarPreferences>) {
     replaceDraft({ ...currentDraft.current, ...value });
+  }
+  function editSkill(skill: string, priority: string) {
+    edit({
+      requiredSkill: priority === "mandatory" && skill ? skill : undefined,
+      preferredSkill: priority === "preferred" && skill ? skill : undefined,
+    });
   }
   useNavigationCheck(
     () =>
@@ -545,6 +576,36 @@ export function RadarScreen({
             />
           </label>
           <label>
+            {t("Skill to match")}
+            <select
+              aria-label={t("Skill to match")}
+              value={draftSkill}
+              onChange={(event) => editSkill(event.target.value, draftSkillPriority)}
+            >
+              <option value="">{t("All skills")}</option>
+              {draftSkill && !skillOptions.some((skill) => skill.id === draftSkill) && (
+                <option value={draftSkill}>{t(skillLabel(draftSkill))}</option>
+              )}
+              {skillOptions.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("Skill priority")}
+            <select
+              aria-label={t("Skill priority")}
+              disabled={!draftSkill}
+              value={draftSkillPriority}
+              onChange={(event) => editSkill(draftSkill, event.target.value)}
+            >
+              <option value="mandatory">{t("Required skill")}</option>
+              <option value="preferred">{t("Preferred skill")}</option>
+            </select>
+          </label>
+          <label>
             {t("My relevant years of experience")}
             <input
               aria-label={t("My relevant years of experience")}
@@ -639,21 +700,6 @@ export function RadarScreen({
             ))}
           </div>
         </fieldset>
-        {(draft.requiredSkill || draft.preferredSkill) && (
-          <p>
-            {t(
-              draft.requiredSkill ? fieldLabels["required-skill"] : fieldLabels["preferred-skill"],
-            )}{" "}
-            · {t(skillLabel(draft.requiredSkill ?? draft.preferredSkill!))}{" "}
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => edit({ requiredSkill: undefined, preferredSkill: undefined })}
-            >
-              {t("Remove skill filter")}
-            </button>
-          </p>
-        )}
         {(
           [
             ["recentValidation", fieldLabels.source],
