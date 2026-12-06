@@ -103,6 +103,7 @@ export type SourcePolicy = z.infer<typeof sourcePolicySchema>;
 export const sourceLinkSchema = z
   .object({ sourceId: z.uuid(), externalId: catalogText(200).min(1), url: catalogUrl })
   .strict();
+export const jobFreshnessSchema = z.enum(["recent-validation", "employer-confirmed"]);
 export const querySchema = z
   .object({
     q: catalogText(200)
@@ -116,7 +117,7 @@ export const querySchema = z
     location: catalogText(200).optional(),
     level: z.enum(jobLevels).optional(),
     sort: z.literal("newest").optional(),
-    freshness: z.literal("recent-validation").optional(),
+    freshness: jobFreshnessSchema.optional(),
     salaryDisclosure: z.literal("stated").optional(),
     workAuthorizationDisclosure: z.literal("stated").optional(),
     limit: z.number().int().min(1).max(50).default(20),

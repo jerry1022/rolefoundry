@@ -6,6 +6,19 @@ import {
   radarCatalogSearch,
   requiredSkillJobsHref,
 } from "../../src/modules/jobs/search-link";
+import { widerJobSearch } from "../../src/modules/jobs/search-recovery";
+
+it("keeps employer confirmation in public search links without weakening it in radar", () => {
+  const query = jobSearchQuery(new URLSearchParams("freshness=employer-confirmed&sort=newest"))!;
+  expect(query.freshness).toBe("employer-confirmed");
+  expect(widerJobSearch(query).freshness).toBe("employer-confirmed");
+  expect(jobSearchHref(query)).toBe("/jobs/?sort=newest&freshness=employer-confirmed");
+  expect(radarSearchHref(query)).toBeNull();
+  expect(radarCatalogSearch("?from=job-search&freshness=employer-confirmed")).toBeNull();
+  expect(
+    jobSearchQuery(new URLSearchParams("freshness=recent-validation&freshness=employer-confirmed")),
+  ).toBeNull();
+});
 it("normalizes public filters and omits cursors, private state and unknown parameters from links", () => {
   const query = jobSearchQuery(
     new URLSearchParams(

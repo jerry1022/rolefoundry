@@ -92,6 +92,9 @@ export const publicRole = {
   "Public role link copied.": "已複製公開職缺連結。",
   "Copy the public role link from the field below.": "請從下方欄位複製公開職缺連結。",
   "Source verified in the past 7 days": "來源在過去 7 天內通過驗證",
+  "Employer posting found in the past 7 days": "過去 7 天內在雇主端找到職缺",
+  "The source and employer posting both passed checks in the past 7 days. Check the original listing before applying.":
+    "來源和雇主端職缺都在過去 7 天內通過查核。投遞前請查看原始職缺。",
   "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.":
     "結果至少有一個標為有效、且在過去 7 天內通過驗證的正式來源。投遞前請查看原始職缺。",
   "Recent source validation is temporarily unavailable.": "暫時無法依近期來源驗證篩選。",
