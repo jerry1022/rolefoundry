@@ -21,6 +21,11 @@ adds three short courses on live voice agents, agent memory and retrieval qualit
 Their practice tasks ask candidates to demonstrate interruptions and tool failures,
 handle stale memory, or compare search rankings with a repeatable set of queries.
 
+The [product practice addendum](../data/courses/deeplearning-ai-2026-12-06-product-practice.json)
+covers prototyping, technical trade-offs and project scoping for the project and
+collaboration interview competencies. Each independent practice exercise takes
+30 minutes or less. The full-course filters use the displayed official duration.
+
 Summaries, nine-skill mappings, suggested prerequisites and independent practice
 exercises are RoleFoundry editorial guidance. They are not official provider
 outcomes or certification. No lessons or syllabus bodies are stored. The public
@@ -43,6 +48,8 @@ node --import tsx scripts/prepare-course-release.ts
 node --import tsx scripts/prepare-course-release.ts data/courses/deeplearning-ai-2026-12-06.json
 # Prepare only the three applied systems references.
 node --import tsx scripts/prepare-course-release.ts data/courses/deeplearning-ai-2026-12-06-applied-systems.json
+# Prepare the product practice references.
+node --import tsx scripts/prepare-course-release.ts data/courses/deeplearning-ai-2026-12-06-product-practice.json
 # First rehearse the generated SQL inside a local BEGIN/ROLLBACK transaction.
 # Then apply to the explicitly selected hosted project:
 npx supabase db query --remote=<reviewed-project-ref> --file .local/reviewed-course-release.sql --yes
