@@ -11,6 +11,10 @@
   gap: 0.5rem;
   margin-block: 0.75rem;
 }
+.comparison-week-controls select {
+  min-width: 0;
+  max-width: 100%;
+}
 .comparison-week-steps {
   padding-inline-start: 1.5rem;
   overflow-wrap: anywhere;

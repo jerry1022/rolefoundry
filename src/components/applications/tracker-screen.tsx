@@ -798,6 +798,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   progress={{
                     applicationId: record.id,
                     value: record.studyProgress,
+                    followUps: record.followUps,
                     busy,
                     update: (input) => void mutate(() => client.updateStudy(record.id, input)),
                   }}

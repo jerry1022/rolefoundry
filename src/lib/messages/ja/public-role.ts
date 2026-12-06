@@ -61,6 +61,9 @@ export const publicRole = {
   "This role has no mapped study topics yet. You can still warm up for this interview.":
     "この求人にはまだ対応する学習トピックがありません。面接のウォームアップは利用できます。",
   "Time you have this week": "今週の学習時間",
+  "Plan around a scheduled follow-up": "予定に合わせて学習する",
+  "Choose a preparation deadline": "準備の期限を選ぶ",
+  "Use the suggested {minutes}-minute plan": "推奨の {minutes} 分プランを使う",
   "Study a section · {minutes} min": "コースの一部を学習 · {minutes} 分",
   "Study the course · {minutes} min": "コースを学習 · {minutes} 分",
   "Hands-on practice · {minutes} min": "実践演習 · {minutes} 分",

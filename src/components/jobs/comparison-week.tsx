@@ -11,13 +11,18 @@ import {
   type ComparisonStudyTopic,
   type ComparisonWeekBudget,
 } from "@/modules/learning/comparison-week";
-import type { ApplicationStudy, ApplicationStudyUpdate } from "@/modules/applications/model";
+import type {
+  Application,
+  ApplicationStudy,
+  ApplicationStudyUpdate,
+} from "@/modules/applications/model";
 import { trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 
 export type TrackedStudyProgress = {
   applicationId: string;
   value?: ApplicationStudy;
+  followUps: Application["followUps"];
   busy: boolean;
   update: (input: ApplicationStudyUpdate) => void;
 };
@@ -56,7 +61,22 @@ export function WeeklyStudyPlan({
   const { t, locale } = useI18n();
   const id = useId();
   const [localBudget, setLocalBudget] = useState<ComparisonWeekBudget>(60);
+  const [deadlineId, setDeadlineId] = useState("");
   const budget = progress?.value?.budgetMinutes ?? localBudget;
+  const now = Date.now();
+  const deadlines = progress?.followUps
+    .filter((item) => !item.completed && Date.parse(item.dueAt) > now)
+    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+  const deadline = deadlines?.find((item) => item.id === deadlineId);
+  const hoursUntilDeadline = deadline ? (Date.parse(deadline.dueAt) - now) / 3_600_000 : null;
+  const suggestedBudget =
+    hoursUntilDeadline === null
+      ? null
+      : hoursUntilDeadline <= 24
+        ? 30
+        : hoursUntilDeadline <= 72
+          ? 60
+          : 90;
   const takeaway = t(
     "Save one example, its test result and a trade-off you can explain in an interview.",
   );
@@ -183,6 +203,37 @@ export function WeeklyStudyPlan({
           ))}
         </select>
       </div>
+      {progress && !!deadlines?.length && (
+        <div className="comparison-week-controls">
+          <label htmlFor={`${id}-deadline`}>{t("Plan around a scheduled follow-up")}</label>
+          <select
+            id={`${id}-deadline`}
+            value={deadline?.id ?? ""}
+            onChange={(event) => setDeadlineId(event.target.value)}
+          >
+            <option value="">{t("Choose a preparation deadline")}</option>
+            {deadlines.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title} ·{" "}
+                {new Date(item.dueAt).toLocaleString(locale, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </option>
+            ))}
+          </select>
+          {suggestedBudget !== null && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={progress.busy || suggestedBudget === budget}
+              onClick={() => progress.update({ budgetMinutes: suggestedBudget })}
+            >
+              {t("Use the suggested {minutes}-minute plan", { minutes: suggestedBudget })}
+            </button>
+          )}
+        </div>
+      )}
       <ol className="comparison-week-steps" aria-busy={loading}>
         {plan.map(
           ({

@@ -1928,13 +1928,35 @@ it("opens and focuses a tracked role’s study plan without carrying private app
   const fallbackRole = await createJob("study-fallback", studySource, [
     { text: "Explain how you communicate with teammates.", priority: "mandatory", skills: [] },
   ]);
-  const app = await fresh(role);
+  let app = await fresh(role);
   const lookup = `applications/by-role/${role}`;
   expect((await stack.request(lookup)).status).toBe(401);
   const otherLookup = await stack.request(lookup, other);
   expect(otherLookup.status).toBe(200);
   expect((await otherLookup.json()).data).toBeNull();
   expect((await (await stack.request(lookup, owner)).json()).data.id).toBe(app.id);
+  const now = Date.now();
+  const followUpIds: Record<string, string> = {};
+  for (const [title, hours] of [
+    ["Tomorrow's technical interview", 12],
+    ["Next week's panel interview", 120],
+    ["Previous recruiter call", -12],
+  ] as const) {
+    const response = await stack.request(
+      `applications/${app.id}/follow-ups`,
+      owner,
+      "POST",
+      {
+        expectedRevision: app.revision,
+        title,
+        dueAt: new Date(now + hours * 3_600_000).toISOString(),
+      },
+      { "Idempotency-Key": id() },
+    );
+    expect(response.status).toBe(201);
+    app = applicationSchema.parse((await response.json()).data);
+    followUpIds[title] = app.followUps.find((followUp) => followUp.title === title)!.id;
+  }
   const browser = await chromium.launch();
   try {
     const context = await browserContext(browser, owner);
@@ -1948,11 +1970,24 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await inlinePlan.locator("summary").click();
     const studyBudget = inlinePlan.getByLabel("Time you have this week");
     const completed = inlinePlan.getByRole("checkbox", { name: /^Exercise complete/ });
-    await studyBudget.selectOption("30");
+    const deadline = inlinePlan.getByLabel("Plan around a scheduled follow-up");
+    await webExpect(deadline.getByRole("option", { name: /^Previous recruiter call/ })).toHaveCount(
+      0,
+    );
+    await deadline.selectOption(followUpIds["Next week's panel interview"]);
+    await webExpect(
+      inlinePlan.getByRole("button", { name: "Use the suggested 90-minute plan" }),
+    ).toBeEnabled();
+    await webExpect(studyBudget).toHaveValue("60");
+    expect((await find(app.id)).studyProgress).toEqual(app.studyProgress);
+    await deadline.selectOption(followUpIds["Tomorrow's technical interview"]);
+    await inlinePlan.getByRole("button", { name: "Use the suggested 30-minute plan" }).click();
     await webExpect(studyBudget).toHaveValue("30");
     await completed.click();
     await webExpect(completed).toBeChecked();
-    const checkpoint = (await find(app.id)).studyProgress!;
+    const afterStudy = await find(app.id);
+    expect(afterStudy.followUps).toEqual(app.followUps);
+    const checkpoint = afterStudy.studyProgress!;
     expect(checkpoint.budgetMinutes).toBe(30);
     expect(checkpoint.completedExercises).toHaveLength(1);
     expect(
