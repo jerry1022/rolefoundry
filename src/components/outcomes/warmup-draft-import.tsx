@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
-import { warmupDraftMaxBytes, warmupFieldLabels } from "@/modules/outcomes/portable-warmup";
+import {
+  warmupCourseReference,
+  warmupDraftMaxBytes,
+  warmupFieldLabels,
+} from "@/modules/outcomes/portable-warmup";
 
 import {
   parsePracticeFile,
@@ -35,6 +39,7 @@ export function WarmupDraftImport({
     };
   }, []);
   const warmup = preview ? practiceFileWarmup(preview) : null;
+  const course = warmup && warmupCourseReference(warmup);
   return (
     <details className="panel" aria-label={t("Review a saved warm-up draft")}>
       <summary>
@@ -92,6 +97,7 @@ export function WarmupDraftImport({
         <>
           <details open>
             <summary>{t("Review warm-up contents")}</summary>
+            {course && <p>{t("Practice resource: {course}", { course })}</p>}
             <blockquote
               lang={warmup.locale}
               style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}

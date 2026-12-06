@@ -2372,8 +2372,36 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     await plan.getByRole("link", { name: "Practice this requirement" }).click();
     await trackedPlan.getByRole("button", { name: "Use this role for practice" }).click();
     await webExpect(trackedPlan.locator(".warmup-course-exercise")).toContainText(prompt);
+    const exerciseNotes = trackedPlan.getByLabel("Outcome and supporting evidence");
+    await exerciseNotes.fill("The script handled empty and missing files separately.");
+    const portfolioDownload = trackedPlan.waitForEvent("download");
+    await trackedPlan.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+    const downloadedFile = await (await portfolioDownload).path();
+    const exported = JSON.parse(await readFile(downloadedFile, "utf8"));
+    expect(exported.course).toEqual({
+      title: reviewed.draft.title,
+      lesson: "Using files in Python",
+    });
+    expect(JSON.stringify(exported)).not.toContain(applicationId);
+    const opened = trackedPlan.waitForEvent("popup");
+    await trackedPlan.getByRole("link", { name: /^Prepare portfolio draft/ }).click();
+    const portfolio = await opened;
+    await portfolio.getByText("Review a saved warm-up draft", { exact: true }).click();
+    await portfolio.getByLabel("Warm-up draft file").setInputFiles(downloadedFile);
+    const reference = `Practice resource: ${reviewed.draft.title} · Using files in Python`;
+    await webExpect(portfolio.getByText(reference, { exact: true })).toBeVisible();
+    await portfolio.getByRole("button", { name: "Use this warm-up draft" }).click();
+    await webExpect(portfolio.getByLabel("Context", { exact: true })).toHaveValue(
+      `${reference}\n\nOutcome and supporting evidence\nThe script handled empty and missing files separately.`,
+    );
+    await webExpect(portfolio.getByLabel("Portfolio URL")).toHaveValue("");
+    await webExpect(exerciseNotes).toHaveValue(
+      "The script handled empty and missing files separately.",
+    );
+    await portfolio.close();
     await trackedPlan.getByRole("button", { name: "Mark exercise complete", exact: true }).click();
     await webExpect(trackedPlan.getByText("Exercise complete", { exact: true })).toBeVisible();
+    trackedPlan.on("dialog", (dialog) => void dialog.accept());
     await trackedPlan
       .getByRole("link", { name: "Back to tracked application", exact: true })
       .click();
