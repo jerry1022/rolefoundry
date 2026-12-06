@@ -88,6 +88,55 @@ test("shows official lesson duration only on the matching reviewed course", asyn
   await expect(demo.getByText("Beta fixture", { exact: true })).toBeVisible();
   await expect(demo.getByText("Connecting to a SQL Database")).toHaveCount(0);
 });
+test("shows provider access by reviewed course type", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, async (route) => {
+    const source = { ...alpha.source, isDemo: false };
+    await route.fulfill({
+      json: result([
+        { ...alpha, source, format: "Short course" },
+        { ...later, source, format: "Specialization" },
+        beta,
+        { ...resource(4, "Unavailable fixture"), source, availability: "uncertain" },
+      ]),
+    });
+    return true;
+  });
+  await page.goto("/courses/");
+  const access = "Video, lab and credential access";
+  const card = (title: string) =>
+    page.locator("article.learning-card").filter({
+      has: page.getByRole("heading", { name: title, exact: true }),
+    });
+
+  for (const title of ["Alpha fixture", "Later alpha fixture"]) {
+    const course = card(title);
+    await course.getByText(access, { exact: true }).click();
+    await expect(course.getByText("Watch available course videos", { exact: false })).toBeVisible();
+    await expect(
+      course.getByText("Hosted labs and graded assignments", { exact: false }),
+    ).toBeVisible();
+    const policy = course.getByRole("link", { name: /^DeepLearning.AI membership details/ });
+    await expect(policy).toHaveAttribute(
+      "href",
+      "https://info.deeplearning.ai/knowledge-base/types-of-memberships",
+    );
+    await expect(policy).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  await expect(
+    card("Alpha fixture").getByText("Short courses offer a Pro Accomplishment", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(
+    card("Later alpha fixture").getByText("Certificates require Pro", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(card("Beta fixture").getByText(access)).toHaveCount(0);
+  await expect(card("Unavailable fixture").getByText(access)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
 test("a delayed old search page cannot append to the new query", async ({ page }) => {
   let release: () => Promise<void> = async () => {
     throw Error("No held page");

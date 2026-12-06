@@ -335,6 +335,7 @@ export function CourseCatalog({
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
           const reviewed = isReviewedDeepLearningCourse(course);
+          const shortCourse = course.format.trim().toLowerCase() === "short course";
           const workSample = courseWorkSample(course);
           const practiceHref = publicCoursePracticeHref(course, jobLocation);
           const lessonId = reviewed
@@ -379,6 +380,38 @@ export function CourseCatalog({
                   {t("Recommended lesson")} · <span lang="en">{lesson.title}</span> ·{" "}
                   {t("{minutes} minutes", { minutes: lesson.minutes })}
                 </p>
+              )}
+              {reviewed && (
+                <details>
+                  <summary>{t("Video, lab and credential access")}</summary>
+                  <ul>
+                    <li>
+                      {t("Watch available course videos with a free DeepLearning.AI account.")}
+                    </li>
+                    <li>{t("Hosted labs and graded assignments require Pro where offered.")}</li>
+                    <li>
+                      {t(
+                        shortCourse
+                          ? msg("Short courses offer a Pro Accomplishment after completion.")
+                          : msg("Certificates require Pro and completion where offered."),
+                      )}
+                    </li>
+                  </ul>
+                  <p className="muted">
+                    {t(
+                      "Check the official course page for its current terms. Partner platforms may differ.",
+                    )}
+                  </p>
+                  <a
+                    className="text-link"
+                    href="https://info.deeplearning.ai/knowledge-base/types-of-memberships"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("DeepLearning.AI membership details")}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </a>
+                </details>
               )}
               <div className="tags">
                 {course.skills.map((skill) => {
