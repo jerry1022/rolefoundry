@@ -53,6 +53,8 @@ export const publicRole = {
   "Add a work sample link": "成果物のリンクを追加",
   "Continue this role’s study plan": "この求人の学習プランを続ける",
   "Exercise complete": "演習が完了した",
+  "Mark exercise complete": "演習を完了にする",
+  "The study progress could not be saved.": "学習の進捗を保存できませんでした。",
   "This tracked application is unavailable. You can keep practicing here.":
     "追跡中の応募を開けません。ここで練習を続けられます。",
   "Add a work sample to this application": "この応募に成果物を追加する",

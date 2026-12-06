@@ -2365,11 +2365,15 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     await webExpect(plan).toContainText("Hands-on practice · 25 min");
     await webExpect(plan.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
       "href",
-      new RegExp(`&lesson=python-file-handling&fromApplication=${applicationId}$`),
+      new RegExp(
+        `&lesson=python-file-handling&fromApplication=${applicationId}&studyExercise=.*python-file-handling$`,
+      ),
     );
     await plan.getByRole("link", { name: "Practice this requirement" }).click();
     await trackedPlan.getByRole("button", { name: "Use this role for practice" }).click();
     await webExpect(trackedPlan.locator(".warmup-course-exercise")).toContainText(prompt);
+    await trackedPlan.getByRole("button", { name: "Mark exercise complete", exact: true }).click();
+    await webExpect(trackedPlan.getByText("Exercise complete", { exact: true })).toBeVisible();
     await trackedPlan
       .getByRole("link", { name: "Back to tracked application", exact: true })
       .click();
@@ -2377,6 +2381,8 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
       `${stack.origin}/applications/?application=${applicationId}#application-study`,
     );
     await webExpect(panel).toBeVisible();
+    await plan.locator("summary").click();
+    await webExpect(plan.getByRole("checkbox", { name: /^Exercise complete/ })).toBeChecked();
   } finally {
     await browser.close();
   }
