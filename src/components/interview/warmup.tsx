@@ -187,9 +187,8 @@ function WarmupPractice() {
   function downloadReusable() {
     try {
       const { checked, ...values } = draft;
-      const text = serializeWarmupDraft({
-        format: "rolefoundry-interview-warmup",
-        version: 1,
+      const content = {
+        format: "rolefoundry-interview-warmup" as const,
         locale,
         question: questionText,
         role: roleContext
@@ -197,7 +196,16 @@ function WarmupPractice() {
           : null,
         fields: values,
         checked,
-      });
+      };
+      const text = serializeWarmupDraft(
+        course
+          ? {
+              ...content,
+              version: 2,
+              course: { title: course.title, lesson: lesson && courseLessons[lesson].title },
+            }
+          : { ...content, version: 1 },
+      );
       const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" })),
         link = document.createElement("a");
       link.href = url;
@@ -435,7 +443,7 @@ function WarmupPractice() {
               {t("Open private practice notes ↗")}
             </Link>
           )}
-          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && sample && (
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && course && (
             <Link
               className="button secondary"
               href={workSamplePortfolioHref}

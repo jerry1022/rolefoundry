@@ -23,10 +23,9 @@ export const warmupCheckLabels = [
   "I can support the outcome without inventing facts or numbers.",
   "I chose a concrete improvement for my next attempt.",
 ] as const;
-export const portableWarmupSchema = z
+const warmupContent = z
   .object({
     format: z.literal("rolefoundry-interview-warmup"),
-    version: z.literal(1),
     locale: z.enum(["en", "zh-TW", "ja"]),
     question: text(2000).min(4),
     role: z
@@ -42,7 +41,19 @@ export const portableWarmupSchema = z
       .refine((v) => new Set(v).size === v.length),
   })
   .strict();
+export const portableWarmupSchema = z.discriminatedUnion("version", [
+  warmupContent.extend({ version: z.literal(1) }),
+  warmupContent.extend({
+    version: z.literal(2),
+    course: z.object({ title: text(200).min(1), lesson: text(200).min(1).optional() }).strict(),
+  }),
+]);
 export type PortableWarmup = z.infer<typeof portableWarmupSchema>;
+export function warmupCourseReference(value: PortableWarmup) {
+  if (value.version === 2)
+    return [value.course.title, value.course.lesson].filter(Boolean).join(" · ");
+}
+
 export function warmupPracticeNotes(
   fields: PortableWarmup["fields"],
   translate: (key: string) => string,

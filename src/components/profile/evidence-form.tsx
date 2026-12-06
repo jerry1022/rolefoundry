@@ -8,7 +8,7 @@ import {
   type PublicEvidenceInput,
 } from "@/modules/profile/model";
 import { practiceFileWarmup } from "@/modules/outcomes/portable-review";
-import { warmupPracticeNotes } from "@/modules/outcomes/portable-warmup";
+import { warmupCourseReference, warmupPracticeNotes } from "@/modules/outcomes/portable-warmup";
 import { WarmupDraftImport } from "../outcomes/warmup-draft-import";
 import { useDraftFields } from "../ui/use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
@@ -141,12 +141,15 @@ export function EvidenceForm({
               busy={busy}
               onApply={(file, expectedOwner) => {
                 if (busy || expectedOwner !== ownerId) return false;
-                const notes = warmupPracticeNotes(practiceFileWarmup(file).fields, t);
+                const warmup = practiceFileWarmup(file);
+                const notes = warmupPracticeNotes(warmup.fields, t);
                 if (!notes) {
                   setError(msg("This warm-up file has no written notes to import."));
                   return false;
                 }
-                edit({ context: [context.trim(), notes].filter(Boolean).join("\n\n") });
+                const course = warmupCourseReference(warmup);
+                const resource = course && t("Practice resource: {course}", { course });
+                edit({ context: [context.trim(), resource, notes].filter(Boolean).join("\n\n") });
                 setError("");
                 return true;
               }}
