@@ -313,6 +313,8 @@ it("previews applied catalog filters in radar and persists them only with an exp
     await Promise.all([draftWarning, page.locator('.sidebar a[href="/jobs/"]').click()]);
     await webExpect(page).toHaveURL(`${stack.origin}${href}`);
     await webExpect(search).toHaveValue("python ai");
+    await webExpect(page.locator(".mobile-menu")).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
 
     await page.route("**/api/v1/outcomes/radar**", async (route) => {
       if (route.request().method() !== "PATCH") return route.continue();

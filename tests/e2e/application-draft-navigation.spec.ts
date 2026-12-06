@@ -400,6 +400,8 @@ test("mobile shell protection follows the current UI language without quoting pr
       "Authored private note, never used in a dialog",
     );
     expect(await blockedUnload(page)).toBe(true);
+    await expect(page.locator(".mobile-menu")).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
   }
   expect(messages).toHaveLength(3);
 });
