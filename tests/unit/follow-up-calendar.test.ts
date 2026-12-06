@@ -58,6 +58,7 @@ test("single and bulk exports retain the same follow-up UID", () => {
     [
       {
         id: `followup:${id}:${record.followUps[0].dueAt}`,
+        applicationId: record.id,
         title: "Reminder",
         detail: "Role",
         due: record.followUps[0].dueAt,

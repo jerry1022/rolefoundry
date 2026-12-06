@@ -1922,6 +1922,67 @@ async function authoredStudySource() {
   return studySource as string;
 }
 
+it("opens the exact owned study plan from a due workspace follow-up", async () => {
+  const member = await stack.member();
+  const role = await createJob("daily-study", await authoredStudySource(), [
+    { text: "Authored Python requirement", priority: "mandatory", skills: ["python"] },
+  ]);
+  const application = await track(role, member);
+  const title = "Review technical examples for tomorrow";
+  const response = await stack.request(
+    `applications/${application.id}/follow-ups`,
+    member,
+    "POST",
+    {
+      expectedRevision: application.revision,
+      title,
+      dueAt: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+    { "Idempotency-Key": id() },
+  );
+  expect(response.status).toBe(201);
+  const app = applicationSchema.parse((await response.json()).data);
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, member);
+    const page = await context.newPage();
+    const workspace = `${stack.origin}/workspace/`;
+    await page.goto(workspace);
+    const daily = page.locator("#daily-actions");
+    const reminder = daily.getByRole("link", { name: title, exact: true });
+    await webExpect(reminder).toHaveAttribute(
+      "href",
+      `/applications/?application=${app.id}&followup=${app.followUps[0].id}`,
+    );
+    const study = daily.getByRole("link", { name: "DeepLearning.AI practice for this role" });
+    const target = `/applications/?application=${app.id}#application-study`;
+    await webExpect(study).toHaveAttribute("href", target);
+    await study.click();
+    await webExpect(page).toHaveURL(`${stack.origin}${target}`);
+    const section = page.locator("#application-study");
+    await webExpect(section).toBeFocused();
+    await webExpect(section.locator("details.comparison-week summary")).toBeVisible();
+    expect((await find(app.id, member)).revision).toBe(app.revision);
+
+    const otherContext = await browserContext(browser, other);
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto(workspace);
+    const otherDaily = otherPage.locator("#daily-actions");
+    await webExpect(otherPage.getByRole("button", { name: "Refresh activity" })).toBeEnabled();
+    await webExpect(otherDaily.getByRole("link", { name: title, exact: true })).toHaveCount(0);
+    await webExpect(otherDaily.locator(`a[href="${target}"]`)).toHaveCount(0);
+    await otherContext.close();
+
+    await edit(app, { stage: "Closed" }, member);
+    await page.goto(workspace);
+    await webExpect(reminder).toBeVisible();
+    await webExpect(study).toHaveCount(0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 it("opens and focuses a tracked role’s study plan without carrying private application data", async () => {
   const studySource = await authoredStudySource();
   const role = await createJob("study-plan", studySource, [
