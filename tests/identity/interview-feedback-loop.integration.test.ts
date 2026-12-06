@@ -514,6 +514,18 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     );
     const page = await context.newPage();
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
+    const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
+    const openNext = nextPractice.getByRole("button", { name: "Open next practice", exact: true });
+    const intro = page.getByRole("article", { name: "Summarize the project goals." });
+    const lesson = page.getByRole("article", { name: "Run a held-out evaluation." });
+    await webExpect(nextPractice).toContainText("Summarize the project goals.");
+    await webExpect(nextPractice).toContainText("15 minutes");
+    await openNext.click();
+    await webExpect(intro).toBeFocused();
+    await intro.getByRole("button", { name: "Mark practice reviewed" }).click();
+    await webExpect(nextPractice).toContainText("Run a held-out evaluation.");
+    await openNext.click();
+    await webExpect(lesson).toBeFocused();
     const originalEvaluationFollowup = sessionQuestions(saved).find(
       (question) => question.id === "evaluation",
     )!.followup;
@@ -524,7 +536,6 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(
       page.getByRole("article", { name: "Record a disagreement as a regression case." }),
     ).toBeFocused();
-    const lesson = page.getByRole("article", { name: "Run a held-out evaluation." });
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
     await webExpect(
       lesson.getByText("Adding structure to your evaluations", { exact: false }),

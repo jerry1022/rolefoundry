@@ -2,7 +2,7 @@
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
-import { nextPracticeActions } from "@/modules/interview/next-actions";
+import { nextPracticeActions, reportPracticeSchedule } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
@@ -238,6 +238,13 @@ export function InterviewWorkspace() {
     task?.focus({ preventScroll: true });
     task?.scrollIntoView({ block: "start" });
   }, [practiceTarget]);
+  function focusPractice(index: number) {
+    const id = interviewPracticeTaskId(index);
+    setPracticeTarget((target) => ({
+      id,
+      returnToDailyHref: target?.id === id ? target.returnToDailyHref : undefined,
+    }));
+  }
   const flush = useCallback(async () => {
     if (!isCurrent()) return;
     if (inFlight.current) await inFlight.current;
@@ -400,7 +407,9 @@ export function InterviewWorkspace() {
     setSession(updated);
     await refresh();
   };
-  const nextActions = nextPracticeActions(sessions, Date.now());
+  const now = Date.now();
+  const nextActions = nextPracticeActions(sessions, now);
+  const nextReportPractice = session ? reportPracticeSchedule(session)[0] : undefined;
   const qs = session ? sessionQuestions(session) : questions(language);
   const coach = async (kind: "questions" | "followup") => {
     await flush();
@@ -1026,6 +1035,30 @@ export function InterviewWorkspace() {
                 )}
               </p>
               {applicationReturn}
+              {nextReportPractice && (
+                <section className="interview-plan" aria-labelledby="next-report-practice">
+                  <h3 id="next-report-practice">{t("Next practice")}</h3>
+                  <p>{nextReportPractice.item.practice}</p>
+                  <p className="muted">
+                    {t("{minutes} minutes", { minutes: nextReportPractice.item.minutes })}
+                    {nextReportPractice.due > now && (
+                      <>
+                        {" · "}
+                        {t("Next review: {date}", {
+                          date: fmt.date(new Date(nextReportPractice.due).toISOString()),
+                        })}
+                      </>
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={() => focusPractice(nextReportPractice.index)}
+                  >
+                    {t("Open next practice")}
+                  </button>
+                </section>
+              )}
               {previous?.report && session.retake_mode === "same" && (
                 <InterviewRetakeReflection previous={previous} current={session} />
               )}
@@ -1066,14 +1099,7 @@ export function InterviewWorkspace() {
                       <button
                         type="button"
                         className="button secondary"
-                        onClick={() => {
-                          const id = interviewPracticeTaskId(taskIndex);
-                          setPracticeTarget((target) => ({
-                            id,
-                            returnToDailyHref:
-                              target?.id === id ? target.returnToDailyHref : undefined,
-                          }));
-                        }}
+                        onClick={() => focusPractice(taskIndex)}
                       >
                         {t("Open the practice for this answer")}
                       </button>
