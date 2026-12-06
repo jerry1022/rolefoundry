@@ -22,6 +22,7 @@ import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-sc
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
 import { applicationStudyId } from "@/modules/applications/record-state";
+import { skillIdSchema } from "@/modules/skills/model";
 import { careerDailyHref, dailyMinutesFromSearch } from "@/modules/outcomes/daily-time";
 import {
   interviewPracticeTaskId,
@@ -1036,7 +1037,7 @@ export function InterviewWorkspace() {
               </p>
               {applicationReturn}
               {nextReportPractice && (
-                <section className="interview-plan" aria-labelledby="next-report-practice">
+                <section className="interview-next-practice" aria-labelledby="next-report-practice">
                   <h3 id="next-report-practice">{t("Next practice")}</h3>
                   <p>{nextReportPractice.item.practice}</p>
                   <p className="muted">
@@ -1149,7 +1150,7 @@ export function InterviewWorkspace() {
                     item={item}
                     skill={
                       process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-                        ? question?.skill
+                        ? skillIdSchema.safeParse(question?.skill).data
                         : undefined
                     }
                     course={course}

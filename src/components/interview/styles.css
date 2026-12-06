@@ -368,6 +368,7 @@
   color: var(--accent-strong);
   font-size: 0.8rem;
 }
+.interview-next-practice,
 .interview-plan,
 .interview-course {
   border: 1px solid var(--line);
@@ -376,6 +377,7 @@
   margin: 0.75rem 0;
   background: var(--surface);
 }
+.interview-next-practice > p,
 .interview-plan > p {
   line-height: 1.7;
 }
