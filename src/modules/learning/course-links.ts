@@ -18,8 +18,13 @@ export function courseJobLocation(value?: string | null) {
     : undefined;
 }
 
-export function skillCoursesHref(skill: string, postedLocation?: string | null) {
+export function skillCoursesHref(
+  skill: string,
+  postedLocation?: string | null,
+  time?: CourseQuery["time"],
+) {
   const params = new URLSearchParams({ skill });
+  if (time) params.set("time", time);
   const location = courseJobLocation(postedLocation);
   if (location) params.set(courseJobLocationKey, location);
   return `/courses/?${params}`;

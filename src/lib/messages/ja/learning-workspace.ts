@@ -53,6 +53,8 @@ export const learningWorkspace = {
   "Time available": "使える時間",
   "Any duration": "時間指定なし",
   "Practice in 30 minutes": "30分以内の実践課題",
+  "Find 30-minute {skill} practice": "30分以内の{skill}の実践課題を探す",
+  "Show courses of any duration": "所要時間の指定を解除する",
   "Full course in 2 hours": "2時間以内の全コース",
   "Full course in 6 hours": "6時間以内の全コース",
   "All levels": "すべてのレベル",

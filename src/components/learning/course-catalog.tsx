@@ -309,11 +309,25 @@ export function CourseCatalog({
         </div>
       )}
       {!loading && page && !page.data.length && (
-        <p className="panel">
-          {t(
-            "No reviewed resources match these filters. This provider may not cover the topic; no course is invented to fill the list.",
+        <div className="panel">
+          <p role="status">
+            {t(
+              "No reviewed resources match these filters. This provider may not cover the topic; no course is invented to fill the list.",
+            )}
+          </p>
+          {query.time && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                changeFilters({ ...query, time: undefined });
+                resultsHeading.current?.focus();
+              }}
+            >
+              {t("Show courses of any duration")}
+            </button>
           )}
-        </p>
+        </div>
       )}
       <div className="learning-course-grid">
         {page?.data.map((course) => {

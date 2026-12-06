@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
 import {
   courseWorkSampleHref,
@@ -61,6 +61,7 @@ export function InterviewPracticeTask({
     course &&
     matchingCourseWorkSample(course.url, [course.skill, ...(lesson ? [lesson.skill] : [])]);
   const returnFragment = warmupPracticeReturnFragment(practiceSource);
+  const quickPractice = item.minutes >= 30 && item.minutes < 60;
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
@@ -147,12 +148,17 @@ export function InterviewPracticeTask({
           {skill && (
             <Link
               className="button secondary"
-              href={skillCoursesHref(skill)}
+              href={skillCoursesHref(skill, undefined, quickPractice ? "practice-30" : undefined)}
               prefetch={false}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t("Explore {skill} courses", { skill: t(skillLabel(skill)) })}
+              {t(
+                quickPractice
+                  ? msg("Find 30-minute {skill} practice")
+                  : msg("Explore {skill} courses"),
+                { skill: t(skillLabel(skill)) },
+              )}
               <span className="sr-only"> · {t("Opens in a new tab")}</span>
             </Link>
           )}

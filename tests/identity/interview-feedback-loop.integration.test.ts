@@ -536,9 +536,34 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(nextPractice).toContainText("Run a held-out evaluation.");
     await openNext.click();
     await webExpect(lesson).toBeFocused();
+    const quickPractice = lesson.getByRole("link", {
+      name: /^Find 30-minute AI evaluation practice/,
+    });
+    const quickPath = "/courses/?skill=evaluation&time=practice-30";
+    await webExpect(quickPractice).toHaveAttribute("href", quickPath);
+    await context.route(/\/api\/v1\/courses\/?\?/, async (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      if (query.get("skill") === "evaluation" && query.get("time") === "practice-30") {
+        await route.fulfill({
+          json: { data: [], nextCursor: null, revision: 0, dictionaryVersion: 1 },
+        });
+      } else {
+        await route.continue();
+      }
+    });
+    const openedQuickPractice = page.waitForEvent("popup");
+    await quickPractice.click();
+    const quickCatalog = await openedQuickPractice;
+    await webExpect(quickCatalog).toHaveURL(`${stack.origin}${quickPath}`);
+    await webExpect(quickCatalog.getByLabel("Time available")).toHaveValue("practice-30");
+    await quickCatalog.getByRole("button", { name: "Show courses of any duration" }).click();
+    await webExpect(quickCatalog).toHaveURL(`${stack.origin}/courses/?skill=evaluation`);
+    await webExpect(quickCatalog.getByLabel("Course skill filter")).toHaveValue("evaluation");
+    await webExpect(quickCatalog.getByLabel("Time available")).toHaveValue("");
     await webExpect(
-      lesson.getByRole("link", { name: /^Explore AI evaluation courses/ }),
-    ).toHaveAttribute("href", "/courses/?skill=evaluation");
+      quickCatalog.getByRole("heading", { name: "Reviewed course resources" }),
+    ).toBeFocused();
+    await quickCatalog.close();
     const originalEvaluationFollowup = sessionQuestions(saved).find(
       (question) => question.id === "evaluation",
     )!.followup;
