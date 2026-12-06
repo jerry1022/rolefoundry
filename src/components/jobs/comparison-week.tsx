@@ -95,20 +95,27 @@ export function WeeklyStudyPlan({
     t("How did you use {skill}, what did you measure, and what would you change next?", {
       skill,
     });
-  const plan = planComparisonWeek(topics, budget).map((step) => ({
-    ...step,
-    exerciseKey: progress && !loading ? exerciseKey(step) : null,
-    exercise: step.lessonId
-      ? {
-          lang: locale,
-          practicePrompt: t(lessonPractice[step.lessonId]),
-          completionCriteria: t(lessonPracticeCriteria),
-        }
-      : step.course
-        ? localizedCourseText(step.course, locale)
-        : null,
-    question: step.coverage ? rehearsalQuestion(step.label) : null,
-  }));
+  const plan = planComparisonWeek(topics, budget).map((step) => {
+    const key = progress && !loading ? exerciseKey(step) : null;
+    return {
+      ...step,
+      exerciseKey: key,
+      completed: key !== null && (progress?.value?.completedExercises.includes(key) ?? false),
+      exercise: step.lessonId
+        ? {
+            lang: locale,
+            practicePrompt: t(lessonPractice[step.lessonId]),
+            completionCriteria: t(lessonPracticeCriteria),
+          }
+        : step.course
+          ? localizedCourseText(step.course, locale)
+          : null,
+      question: step.coverage ? rehearsalQuestion(step.label) : null,
+    };
+  });
+  const tracked = plan.filter((step) => step.exerciseKey !== null);
+  const remaining = tracked.filter((step) => !step.completed);
+  const next = remaining[0];
 
   function download() {
     const lines = [
@@ -234,6 +241,25 @@ export function WeeklyStudyPlan({
           )}
         </div>
       )}
+      {progress && tracked.length > 0 && (
+        <div className="comparison-week-controls">
+          <span role="status">
+            {t("{completed} of {total} exercises complete", {
+              completed: tracked.length - remaining.length,
+              total: tracked.length,
+            })}
+          </span>
+          {next && (
+            <Link
+              className="button secondary"
+              href={trackedStudyPracticeHref(next.practiceHref, progress.applicationId)}
+              prefetch={false}
+            >
+              {t("Open the next exercise")} · {next.label}
+            </Link>
+          )}
+        </div>
+      )}
       <ol className="comparison-week-steps" aria-busy={loading}>
         {plan.map(
           ({
@@ -249,6 +275,7 @@ export function WeeklyStudyPlan({
             exercise,
             question,
             exerciseKey,
+            completed,
           }) => (
             <li key={`${skill}:${practiceHref}`}>
               <h2>{label}</h2>
@@ -310,7 +337,7 @@ export function WeeklyStudyPlan({
                 <label className="comparison-week-completion">
                   <input
                     type="checkbox"
-                    checked={progress.value?.completedExercises.includes(exerciseKey) ?? false}
+                    checked={completed}
                     disabled={progress.busy}
                     onChange={(event) =>
                       progress.update({

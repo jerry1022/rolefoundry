@@ -64,6 +64,8 @@ export const publicRole = {
   "Plan around a scheduled follow-up": "予定に合わせて学習する",
   "Choose a preparation deadline": "準備の期限を選ぶ",
   "Use the suggested {minutes}-minute plan": "推奨の {minutes} 分プランを使う",
+  "{completed} of {total} exercises complete": "{total} 件中 {completed} 件の演習が完了",
+  "Open the next exercise": "次の演習を開く",
   "Study a section · {minutes} min": "コースの一部を学習 · {minutes} 分",
   "Study the course · {minutes} min": "コースを学習 · {minutes} 分",
   "Hands-on practice · {minutes} min": "実践演習 · {minutes} 分",
