@@ -13,6 +13,10 @@ export const portfolioProjects = {
     "建立作品計畫前，請先在個人檔案設定大於 0 的每週時間。",
   "Create portfolio project": "建立作品計畫",
   "Optional course support": "可選的課程補強",
+  "Course practice for this project": "這個作品的課程練習",
+  "Practice {title} ({n} min)": "練習 {title}（{n} 分鐘）",
+  "Open the course exercise": "開啟課程練習",
+  "Browse courses for this skill": "瀏覽這項技能的課程",
   "Course time is separate from the project budget. Completing a course does not certify a skill.":
     "課程時間不含在作品預算中，完成課程不代表技能認證。",
   "No reviewed course match is available for this selected excerpt.":

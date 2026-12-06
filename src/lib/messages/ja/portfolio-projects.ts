@@ -13,6 +13,10 @@ export const portfolioProjects = {
     "作品計画を作成する前に、プロフィールで週の時間を0より大きく設定してください。",
   "Create portfolio project": "作品計画を作成",
   "Optional course support": "補助学習用の講座",
+  "Course practice for this project": "この作品に関連する講座の演習",
+  "Practice {title} ({n} min)": "{title}の演習（{n}分）",
+  "Open the course exercise": "講座の演習を開く",
+  "Browse courses for this skill": "このスキルの講座を探す",
   "Course time is separate from the project budget. Completing a course does not certify a skill.":
     "講座の学習時間は作品の予算に含まれません。講座修了は技能の認定ではありません。",
   "No reviewed course match is available for this selected excerpt.":
