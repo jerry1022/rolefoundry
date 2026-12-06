@@ -130,6 +130,83 @@ afterAll(async () => {
   await stack.close();
 });
 describe("module 03 published catalog and private bookmarks", () => {
+  it("widens only the skill in an empty Radar preview without saving it", async () => {
+    const query = `Radar skill recovery ${crypto.randomUUID()}`;
+    const publisher = await source(publicationFields, false);
+    const requirements = [
+      { text: "Prototype a retrieval pipeline", priority: "preferred", skills: ["rag"] },
+    ] satisfies JobDraft["requirements"];
+    const salary = { min: 100000, max: 120000, currency: "USD", interval: "year" } as const;
+    const fit = `${query} Taiwan match`;
+    await published({ title: fit, requirements, location: "Taipei, Taiwan", salary }, publisher);
+    await published(
+      { title: `${query} other location`, requirements, location: "Tokyo, Japan", salary },
+      publisher,
+    );
+    await published(
+      {
+        title: `${query} lower salary`,
+        requirements,
+        location: "Taipei, Taiwan",
+        salary: { ...salary, min: 70000, max: 80000 },
+      },
+      publisher,
+    );
+    const member = await stack.member();
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await context.addCookies(
+        member.cookie.split("; ").map((entry) => {
+          const separator = entry.indexOf("=");
+          return {
+            name: entry.slice(0, separator),
+            value: entry.slice(separator + 1),
+            url: stack.origin,
+          };
+        }),
+      );
+      const page = await context.newPage();
+      const params = new URLSearchParams({
+        from: "job-search",
+        q: query,
+        location: "Taiwan",
+        requiredSkill: "rag",
+      });
+      await page.goto(`${stack.origin}/radar/?${params}`);
+      await page.getByRole("button", { name: "Use these filters", exact: true }).click();
+      const location = page.getByLabel("Preferred location phrase");
+      const minimum = page.getByLabel("Minimum advertised salary");
+      await minimum.fill("90000");
+      await page.getByRole("button", { name: "Find my shortlist", exact: true }).click();
+      const shortlist = page.getByRole("region", { name: "Radar shortlist" });
+      const alternative = shortlist.getByRole("button", {
+        name: "Search roles with this preferred skill",
+        exact: true,
+      });
+      await webExpect(alternative).toBeVisible();
+      await webExpect(shortlist.locator(".catalog-job-card")).toHaveCount(0);
+
+      await location.fill("Kyoto");
+      const keep = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
+      await Promise.all([keep, alternative.click()]);
+      await webExpect(location).toHaveValue("Kyoto");
+      const replace = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+      await Promise.all([replace, alternative.click()]);
+      await webExpect(shortlist).toBeFocused();
+      await webExpect(location).toHaveValue("Taiwan");
+      await webExpect(minimum).toHaveValue("90000");
+      await webExpect(page.getByLabel("Skill to match", { exact: true })).toHaveValue("rag");
+      await webExpect(page.getByLabel("Skill priority", { exact: true })).toHaveValue("preferred");
+      await webExpect(shortlist.locator(".catalog-job-card")).toHaveCount(1);
+      await webExpect(shortlist.getByRole("button", { name: fit, exact: true })).toBeVisible();
+      const stored = await stack.request("outcomes/radar", member);
+      expect((await stored.json()).data).toMatchObject({ preferences: null, revision: 0 });
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("opens the exact published requirement for a Radar skill in a fresh practice tab", async () => {
     const title = `Radar practice ${crypto.randomUUID()}`;
     const requirements = [
