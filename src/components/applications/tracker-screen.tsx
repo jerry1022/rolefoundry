@@ -44,7 +44,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   // Error and notice state hold English keys (or server messages), translated when rendered.
   const [records, setRecords] = useState<Application[]>([]),
     [record, setRecord] = useState<Application | null>(null),
-    [linkedTask, setLinkedTask] = useState<{ application: string; task: string } | null>(null),
+    [linkedTask, setLinkedTask] = useState<{
+      application: string;
+      task: string;
+      destination: "study" | "followup";
+    } | null>(null),
     [cursor, setCursor] = useState<string | null>(null),
     [searchDraft, setSearchDraft] = useState({ q: "", stage: "" }),
     [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null }),
@@ -270,7 +274,11 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
         query.getAll("followup").length === 1 &&
         target.success
       )
-        setLinkedTask({ application: selection.data, task: target.data });
+        setLinkedTask({
+          application: selection.data,
+          task: target.data,
+          destination: location.hash === `#${applicationStudyId}` ? "study" : "followup",
+        });
     }
     void load();
     const focus = () => void load();
@@ -464,6 +472,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
   }
   const nextFollowUp = record && nextOpenFollowUp(record.followUps);
   const showStudy = catalogEnabled && record && hasTrackedRoleStudy(record);
+  const activeTask = record?.id === linkedTask?.application ? linkedTask : null;
   return (
     <>
       <PageHeading
@@ -799,6 +808,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     applicationId: record.id,
                     value: record.studyProgress,
                     followUps: record.followUps,
+                    initialDeadlineId:
+                      activeTask?.destination === "study" ? activeTask.task : undefined,
                     busy,
                     update: (input) => void mutate(() => client.updateStudy(record.id, input)),
                   }}
@@ -827,7 +838,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                   if (record.id === activeId.current && record.ownerId === currentOwner.current)
                     followUpDraft.current = { id: record.id, ownerId: record.ownerId, dirty };
                 }}
-                targetId={record.id === linkedTask?.application ? linkedTask.task : undefined}
+                targetId={activeTask?.destination === "followup" ? activeTask.task : undefined}
                 onAdd={(input) => {
                   const op = `follow:${record.id}:${JSON.stringify(input)}`;
                   return mutate(() => client.addFollowUp(record.id, input, requestKey(op)), op);
