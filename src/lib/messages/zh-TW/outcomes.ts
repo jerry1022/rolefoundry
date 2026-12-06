@@ -74,6 +74,7 @@ export const outcomes = {
   "Filters from your job search": "來自職缺搜尋的條件",
   "Skill to match": "篩選技能",
   "Skill priority": "技能要求類型",
+  "Preview without a skill filter": "預覽不限技能的結果",
   "Practice {skill} for this role": "練習這份職缺的 {skill}",
   "Preview these filters with your radar preferences. To keep the new setup, save it in the radar.":
     "搭配你的雷達偏好預覽這些條件。若要日後繼續使用，請儲存雷達偏好。",
