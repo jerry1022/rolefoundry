@@ -1036,7 +1036,7 @@ export function InterviewWorkspace() {
               </p>
               {applicationReturn}
               {nextReportPractice && (
-                <section className="interview-plan" aria-labelledby="next-report-practice">
+                <section className="interview-next-practice" aria-labelledby="next-report-practice">
                   <h3 id="next-report-practice">{t("Next practice")}</h3>
                   <p>{nextReportPractice.item.practice}</p>
                   <p className="muted">

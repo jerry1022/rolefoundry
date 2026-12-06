@@ -159,9 +159,11 @@ test("shows and exports practice when the course lookup is unavailable", async (
   const unavailable =
     "The course catalog could not be checked. Your practice tasks are still available.";
   await expect(page.getByText(unavailable, { exact: true })).toBeVisible();
-  await expect(page.locator(".interview-plan")).toContainText(
-    "Practice with one concrete failure case.",
-  );
+  const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
+  const task = page.getByRole("article", { name: "Practice with one concrete failure case." });
+  await expect(task).toHaveClass("interview-plan");
+  await nextPractice.getByRole("button", { name: "Open next practice", exact: true }).click();
+  await expect(task).toBeFocused();
   const waiting = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download practice report (TXT)", exact: true }).click();
   const text = await readFile((await (await waiting).path())!, "utf8");
