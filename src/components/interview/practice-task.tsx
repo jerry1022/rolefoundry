@@ -4,9 +4,14 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
-import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learning/course-links";
+import {
+  courseWorkSampleHref,
+  publicCoursePracticeHref,
+  skillCoursesHref,
+} from "@/modules/learning/course-links";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { matchingCourseWorkSample } from "@/modules/learning/course-work-samples";
+import { skillLabel } from "@/modules/skills/model";
 import {
   warmupPracticeReturnFragment,
   type PracticeSource,
@@ -20,6 +25,7 @@ export function InterviewPracticeTask({
   id,
   practiceSource,
   item,
+  skill,
   course,
   portfolioHref,
   returnToDailyHref,
@@ -31,6 +37,7 @@ export function InterviewPracticeTask({
   id: string;
   practiceSource: PracticeSource;
   item: InterviewReport["plan"][number];
+  skill?: string;
   course?: InterviewReport["courses"][number];
   portfolioHref?: string;
   returnToDailyHref?: string;
@@ -111,7 +118,7 @@ export function InterviewPracticeTask({
           {t("Mark practice reviewed")}
         </button>
       </div>
-      {(course || portfolioHref || onRetake) && (
+      {(skill || course || portfolioHref || onRetake) && (
         <div className="interview-actions">
           {course && (
             <Link
@@ -134,6 +141,18 @@ export function InterviewPracticeTask({
               rel="noopener noreferrer"
             >
               {t("Build an interview work sample")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
+          {skill && (
+            <Link
+              className="button secondary"
+              href={skillCoursesHref(skill)}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Explore {skill} courses", { skill: t(skillLabel(skill)) })}
               <span className="sr-only"> · {t("Opens in a new tab")}</span>
             </Link>
           )}
