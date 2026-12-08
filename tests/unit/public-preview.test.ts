@@ -4,13 +4,21 @@ import type { PublishedJob } from "../../src/modules/jobs/model";
 it("keeps landing payloads small and uses only reviewed current-version translations", () => {
   const job = {
     id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
     company: "Authored",
     title: "Source title",
     summary: "😀".repeat(3000),
     location: "Singapore",
     workplace: "Remote",
     responsibilities: ["FULL RESPONSIBILITY MUST NOT BE SERIALIZED"],
-    requirements: [{ text: "FULL REQUIREMENT MUST NOT BE SERIALIZED" }],
+    requirements: [
+      { text: "Preferred Python", priority: "preferred", skills: ["python"] },
+      {
+        text: "FULL REQUIREMENT MUST NOT BE SERIALIZED",
+        priority: "mandatory",
+        skills: ["python"],
+      },
+    ],
     sources: [
       { publisher: "Demo", url: "https://example.com/demo", isDemo: true, freshness: "current" },
       {
@@ -33,6 +41,9 @@ it("keeps landing payloads small and uses only reviewed current-version translat
     json = JSON.stringify(preview);
   expect(preview.source.publisher).toBe("Real-source fixture");
   expect(preview.zhTw?.title).toBe("Reviewed title");
+  expect(preview.practiceHref).toBe(
+    `/warmup/?job=${job.id}&version=${job.versionId}&requirement=1`,
+  );
   expect(preview.summary.endsWith("😀…")).toBe(true);
   expect(json).not.toContain("MUST NOT BE SERIALIZED");
   expect(json.length).toBeLessThan(2000);
@@ -43,19 +54,25 @@ it("keeps landing payloads small and uses only reviewed current-version translat
 it("bases the verification badge on the displayed source and hides the employer target", () => {
   const now = Date.parse("2026-12-05T12:00:00Z");
   const checkedAt = "2026-12-05T10:00:00Z";
-  const missing = {
+  const uncheckedEmployer = {
+    status: "not-listed" as const,
+    checkedAt,
+    posting: "https://example.com/private-target",
+  };
+  const missing: PublishedJob["sources"][number] = {
+    id: crypto.randomUUID(),
+    name: "Syndicated fixture",
     publisher: "Syndicated",
     url: "https://example.com/syndicated",
+    rightsSummary: "Authored test fixture",
     freshness: "current",
     isDemo: false,
+    firstSeenAt: checkedAt,
+    lastSeenAt: checkedAt,
     lastValidatedAt: checkedAt,
-    employerCheck: {
-      status: "not-listed",
-      checkedAt,
-      posting: "https://example.com/private-target",
-    },
+    employerCheck: uncheckedEmployer,
   };
-  const verified = {
+  const verified: PublishedJob["sources"][number] = {
     ...missing,
     publisher: "Verified alternative",
     employerCheck: { status: "listed", checkedAt },
@@ -64,6 +81,7 @@ it("bases the verification badge on the displayed source and hides the employer 
     id: crypto.randomUUID(),
     title: "Preview role",
     summary: "Fixture",
+    requirements: [],
     sources: [missing, verified],
   } as unknown as PublishedJob;
   const preview = publicRolePreview(job, now);
@@ -72,8 +90,16 @@ it("bases the verification badge on the displayed source and hides the employer 
     recentlyVerified: true,
     lastValidatedAt: checkedAt,
   });
+  expect(preview.practiceHref).toBe(`/warmup/?job=${job.id}`);
   const fallback = publicRolePreview({ ...job, sources: [job.sources[0]] }, now);
   expect(fallback.source.recentlyVerified).toBe(false);
+  expect(fallback.practiceHref).toBeNull();
+  for (const source of [
+    { ...verified, isDemo: true },
+    { ...verified, freshness: "uncertain" as const },
+  ]) {
+    expect(publicRolePreview({ ...job, sources: [source] }, now).practiceHref).toBeNull();
+  }
   expect(fallback.source.employerCheck).toEqual({ status: "not-listed", checkedAt });
   expect(JSON.stringify(fallback)).not.toContain("private-target");
 });

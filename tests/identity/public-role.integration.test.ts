@@ -1144,10 +1144,21 @@ it("keeps long published role metadata inside mobile landing and catalog cards",
     location: "LocationIdentifier".repeat(7),
   };
   const id = await create(false, true, undefined, details);
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const practiceHref = `/warmup/?job=${id}&version=${job.versionId}&requirement=0`;
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
-    for (const path of ["/", "/zh-tw/", "/ja/"]) {
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+    });
+    for (const [path, label] of [
+      ["/", "Practice for this role"],
+      ["/zh-tw/", "為這份職缺練習"],
+      ["/ja/", "この求人に向けて練習する"],
+    ]) {
       await page.goto(stack.origin + path);
       const card = page.locator("article.landing-role:visible").filter({
         has: page.locator(`a[href="/roles/${id}/"]`),
@@ -1156,12 +1167,23 @@ it("keeps long published role metadata inside mobile landing and catalog cards",
       await webExpect(card.getByRole("link", { name: details.title, exact: true })).toBeVisible();
       await webExpect(card.locator(".landing-source")).toContainText(details.publisher);
       await webExpect(card.locator(".tags")).toContainText(details.location);
+      const practice = card.getByRole("link", { name: `${label} · ${details.title}`, exact: true });
+      await webExpect(practice).toHaveAttribute("href", practiceHref);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         320,
       );
       expect(await card.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
         await card.evaluate((element) => element.clientWidth),
       );
+      if (path === "/") {
+        await practice.click();
+        await webExpect(page).toHaveURL(stack.origin + practiceHref);
+        const offer = page.locator(".warmup-role-offer");
+        await webExpect(offer).toContainText("Authored Python requirement with failure analysis");
+        await webExpect(page.getByLabel("Outcome and supporting evidence")).toHaveValue("");
+        await offer.getByRole("button", { name: "Use this role for practice" }).click();
+        await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+      }
     }
     await page.goto(`${stack.origin}/jobs/?${new URLSearchParams({ q: details.title })}`);
     const catalogCard = page.locator("article.catalog-job-card").filter({ hasText: details.title });
@@ -1175,6 +1197,7 @@ it("keeps long published role metadata inside mobile landing and catalog cards",
     expect(await catalogCard.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
       await catalogCard.evaluate((element) => element.clientWidth),
     );
+    expect(writes).toEqual([]);
   } finally {
     await browser.close();
   }

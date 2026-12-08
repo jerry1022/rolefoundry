@@ -87,3 +87,27 @@ export function OpeningSource({
     </div>
   );
 }
+
+export function OpeningPractice({
+  job,
+  title,
+  lang,
+  t,
+}: {
+  job: Pick<PublicRolePreview, "practiceHref">;
+  title: string;
+  lang: string;
+  t: (key: string) => string;
+}) {
+  if (!job.practiceHref) return null;
+  return (
+    <Link prefetch={false} className="text-link landing-open-practice" href={job.practiceHref}>
+      {t("Practice for this role")}
+      <span className="sr-only" lang={lang}>
+        {" "}
+        · {title}
+      </span>
+      <ArrowUpRight size={16} aria-hidden="true" />
+    </Link>
+  );
+}
