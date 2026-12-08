@@ -13,6 +13,7 @@ import {
   coursePracticeHref,
   courseWorkSampleHref,
   dataPipelineReplayHref,
+  llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
   skillCoursesHref,
 } from "@/modules/learning/course-links";
@@ -36,6 +37,10 @@ const workshops: Record<string, { path: string; label: string } | undefined> = {
   "agent-evaluation": {
     path: agentEvaluationPracticeHref,
     label: msg("Practice evaluating AI agents"),
+  },
+  "llm-regression-testing": {
+    path: llmRegressionPracticeHref,
+    label: msg("Practice LLM regression testing"),
   },
   "data-engineering": {
     path: dataPipelineReplayHref,

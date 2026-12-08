@@ -17,7 +17,12 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
 
-type ProjectTopic = "rag" | "agent-evaluation" | "data-engineering" | "production-ml-monitoring";
+type ProjectTopic =
+  | "rag"
+  | "agent-evaluation"
+  | "data-engineering"
+  | "production-ml-monitoring"
+  | "llm-regression-testing";
 
 type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string };
 

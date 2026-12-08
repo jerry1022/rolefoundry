@@ -5,6 +5,7 @@ import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
   dataPipelineReplayHref,
+  llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
@@ -91,6 +92,11 @@ export function CourseCareerTracks({
         <li>
           <Link className="text-link" href={agentEvaluationPracticeHref}>
             {t("Practice evaluating AI agents")}
+          </Link>
+        </li>
+        <li>
+          <Link className="text-link" href={llmRegressionPracticeHref}>
+            {t("Practice LLM regression testing")}
           </Link>
         </li>
         <li>

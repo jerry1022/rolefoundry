@@ -732,6 +732,22 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(
       page.getByRole("article", { name: "Record a disagreement as a regression case." }),
     ).toBeFocused();
+    const regressionTask = page.getByRole("article", { name: "Record a disagreement as a regression case." });
+    const regressionLink = regressionTask.getByRole("link", { name: /^Practice LLM regression testing/ });
+    await webExpect(regressionLink).toHaveAttribute(
+      "href",
+      `/courses/llm-regression/#practiceSession=${sessionId}&practiceTask=2`,
+    );
+    const regressionPopup = page.waitForEvent("popup");
+    await regressionLink.click();
+    const regression = await regressionPopup;
+    await regression.getByRole("radio", { name: "Hold the release" }).check();
+    await regression.getByRole("button", { name: "Check release decision" }).click();
+    await regression.getByRole("link", { name: "Back to interview practice task" }).click();
+    await webExpect(regression.getByRole("article", {
+      name: "Record a disagreement as a regression case.",
+    })).toBeFocused();
+    await regression.close();
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
     const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
     const agentPractice = lesson.getByRole("link", { name: /^Practice evaluating AI agents/ });
