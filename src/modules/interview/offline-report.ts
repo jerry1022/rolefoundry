@@ -6,6 +6,7 @@ import {
 } from "../learning/course-lessons";
 import type { InterviewSession } from "./model";
 import { minimizeText } from "../gateway/prompt";
+import { reportStudyForAnswer } from "./next-actions";
 import { sessionQuestions } from "./questions";
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 /** A deliberately selected saved report. No full transcript, identity or private evidence URLs. */
@@ -39,6 +40,19 @@ export function offlineInterviewReport(session: InterviewSession, t: Translate):
     if (review.strength) lines.push(t("Observed strength"), review.strength);
     if (review.improvement) lines.push(t("What to strengthen"), review.improvement);
     if (review.practice) lines.push(t("Try this next"), review.practice);
+    const study = reportStudyForAnswer(report, review.answerRef);
+    if (study) {
+      lines.push(
+        t("Study recommended for this answer"),
+        [
+          study.course.title,
+          study.lesson?.title,
+          t("{minutes} minutes", { minutes: study.minutes }),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+    }
     lines.push("");
   }
   lines.push(t("Coverage and limits"));
