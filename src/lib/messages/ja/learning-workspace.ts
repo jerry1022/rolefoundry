@@ -94,6 +94,27 @@ export const learningWorkspace = {
   "Rehearsal time remaining": "練習の残り時間",
   "{seconds} seconds remaining": "残り {seconds} 秒",
   "Time is up. Check that your answer explains one limitation.": "時間です。制約をひとつ説明できたか確認しましょう。",
+  "AI interview briefings": "AI ニュースで面接練習",
+  "Read an article from DeepLearning.AI’s The Batch, then rehearse an engineering decision using an original interview case.":
+    "DeepLearning.AI の The Batch の記事を読み、オリジナルの面接ケースで技術判断を説明する練習をします。",
+  "Evaluate a support agent on real work": "実際の業務でサポートエージェントを評価する",
+  "A team wants to automate support requests. Its candidate agent performs well on coding benchmarks, but the support queue includes account changes, policy exceptions and ambiguous requests.":
+    "チームは問い合わせ対応を自動化したいと考えています。候補のエージェントはコーディングのベンチマークで好成績ですが、実際の問い合わせにはアカウント変更、規約の例外、意図があいまいな依頼も含まれます。",
+  "How would you build a representative evaluation before launching the support agent?":
+    "公開前に、実際の問い合わせを代表する評価をどう設計しますか？",
+  "Decide whether to release a coding agent": "コーディングエージェントを展開するか判断する",
+  "A coding agent fixes more isolated bugs than your baseline. The team also needs it to implement multi-file features and preserve existing behavior under a fixed review budget.":
+    "候補のコーディングエージェントは基準より多くの単独のバグを修正できます。チームは、限られたレビュー時間の中で複数ファイルにまたがる機能を実装し、既存の動作も維持できることを求めています。",
+  "What evidence would justify rolling out the coding agent to one team?":
+    "1 チームへの試験導入を判断するには、どのような証拠が必要ですか？",
+  "Choose a baseline and name two cases to test": "比較基準を決め、テストするケースを 2 つ挙げる",
+  "Define a pass criterion and one failure that blocks release": "合格基準と、リリースを止める失敗を 1 つ定義する",
+  "State a rollout decision and what would change it": "展開するか判断し、どの証拠があれば判断を変えるか説明する",
+  "Fictional interview case": "架空の面接ケース",
+  "Choose an interview case": "面接ケースを選ぶ",
+  "Read the original article in The Batch": "The Batch の元記事を読む",
+  "Remove unsupported characters from your answer before downloading.":
+    "ダウンロードする前に、回答から使用できない文字を削除してください。",
   "RAG reranking benchmark": "RAG リランキングのベンチマーク",
   "What changed between the runs?": "2 回の実行で何を変更しましたか？",
   "What failed or remains uncertain? What will you test next?": "失敗した点や、まだ不明な点は何ですか？次に何を検証しますか？",

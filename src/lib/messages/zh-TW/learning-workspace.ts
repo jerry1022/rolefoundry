@@ -96,6 +96,25 @@ export const learningWorkspace = {
   "Rehearsal time remaining": "練習剩餘時間",
   "{seconds} seconds remaining": "剩餘 {seconds} 秒",
   "Time is up. Check that your answer explains one limitation.": "時間到。確認你的回答有說明至少一項限制。",
+  "AI interview briefings": "AI 時事面試練習",
+  "Read an article from DeepLearning.AI’s The Batch, then rehearse an engineering decision using an original interview case.":
+    "先讀 DeepLearning.AI《The Batch》的文章，再用原創面試情境練習說明你的工程決策。",
+  "Evaluate a support agent on real work": "用實際客服工作評估 AI 代理",
+  "A team wants to automate support requests. Its candidate agent performs well on coding benchmarks, but the support queue includes account changes, policy exceptions and ambiguous requests.":
+    "團隊想自動處理客服請求。候選 AI 代理在程式設計基準測試表現良好，但客服案件也包含帳戶異動、政策例外和描述不清的請求。",
+  "How would you build a representative evaluation before launching the support agent?":
+    "上線前，你會如何設計能代表實際客服工作的評估？",
+  "Decide whether to release a coding agent": "判斷是否要推出程式設計代理",
+  "A coding agent fixes more isolated bugs than your baseline. The team also needs it to implement multi-file features and preserve existing behavior under a fixed review budget.":
+    "候選程式設計代理比基準版本修好更多獨立錯誤。團隊也需要它在固定審查時間內完成跨檔案功能，並維持既有行為。",
+  "What evidence would justify rolling out the coding agent to one team?": "你需要哪些證據，才會先讓一個團隊試用程式設計代理？",
+  "Choose a baseline and name two cases to test": "選定基準，列出兩個要測試的情境",
+  "Define a pass criterion and one failure that blocks release": "訂出通過標準，以及一種會阻止上線的失敗",
+  "State a rollout decision and what would change it": "說明你是否會推出，以及什麼證據會讓你改變決定",
+  "Fictional interview case": "模擬面試情境",
+  "Choose an interview case": "選擇面試情境",
+  "Read the original article in The Batch": "閱讀《The Batch》原文",
+  "Remove unsupported characters from your answer before downloading.": "請先從回答中移除不支援的字元，再下載。",
   "RAG reranking benchmark": "RAG 重排序基準測試",
   "What changed between the runs?": "兩次測試之間改了什麼？",
   "What failed or remains uncertain? What will you test next?": "哪裡失敗或還無法確定？下一步要驗證什麼？",
