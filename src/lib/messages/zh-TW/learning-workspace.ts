@@ -544,4 +544,29 @@ export const learningWorkspace = {
     "{total} 項上線決策中有 {correct} 項符合準則。",
   "In an interview, name the baseline, the group that triggered the decision, and the evidence you would collect next.":
     "面試時，說明作為比較的基準、觸發決策的組別，以及接下來會蒐集哪些證據。",
+  "Append every event": "附加每一筆事件",
+  "The replay grows the table and inflates the unit total.": "重跑後資料列變多，商品總數也被灌高。",
+  "Overwrite by order ID": "依訂單編號覆寫",
+  "The row count stays stable, but late older events replace newer versions.":
+    "資料列數維持不變，但晚到的舊事件會覆蓋新版本。",
+  "Upsert only a newer version": "只在版本較新時新增或更新",
+  "The replay keeps the same rows and units, and older events cannot replace newer versions.":
+    "重跑後的資料列與商品總數相同，舊事件也無法覆蓋新版本。",
+  "Practice replaying a data pipeline": "練習重跑資料管線",
+  "Replay a fictional order batch and see what happens when events arrive twice or out of order.":
+    "重跑一批虛構訂單，觀察事件重複或亂序抵達時會發生什麼。",
+  "Data pipeline replay worksheet": "資料管線重跑練習表",
+  "The destination starts with two orders. Order IDs stay fixed and higher versions are newer. Repeated events with the same version carry identical values.":
+    "目的表一開始有兩筆訂單。訂單編號不變，版本號越高代表越新。同版本的重複事件有相同的值。",
+  "Inspect the starting rows and incoming events": "查看初始資料列與輸入事件",
+  "Starting orders": "初始訂單",
+  "{id} · v{version} · {units} units": "{id} · v{version} · {units} 件",
+  "Batch in arrival order": "依抵達順序列出的事件",
+  "Choose how to load the batch": "選擇批次載入方式",
+  "First delivery: {rows} rows, {units} units.": "第一次載入：{rows} 列，共 {units} 件。",
+  "After retry: {rows} rows, {units} units.": "重跑後：{rows} 列，共 {units} 件。",
+  "Download runnable SQLite example": "下載可執行的 SQLite 範例",
+  "In an interview, explain why a stable row count can hide stale data, and how you would test both the replay and the final values.":
+    "面試時，說明資料列數為何可能掩蓋過時的值，以及你會如何測試重跑與最後的資料內容。",
+  "Inspect the final rows": "查看重跑後的資料列",
 } satisfies Messages;

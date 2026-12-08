@@ -549,4 +549,30 @@ export const learningWorkspace = {
     "{total} 件のリリース判断のうち {correct} 件が基準と一致しました。",
   "In an interview, name the baseline, the group that triggered the decision, and the evidence you would collect next.":
     "面接では、比較の基準と判断のきっかけになったグループ、次に集める根拠を説明しましょう。",
+  "Append every event": "全イベントを追記する",
+  "The replay grows the table and inflates the unit total.":
+    "再処理すると行が増え、品目数の合計も過大になります。",
+  "Overwrite by order ID": "注文IDで上書きする",
+  "The row count stays stable, but late older events replace newer versions.":
+    "行数は変わりませんが、遅れて届いた古いイベントが新しいバージョンを上書きします。",
+  "Upsert only a newer version": "新しいバージョンだけを挿入・更新する",
+  "The replay keeps the same rows and units, and older events cannot replace newer versions.":
+    "再処理しても行と品目数の合計は変わらず、古いイベントは新しいバージョンを上書きできません。",
+  "Practice replaying a data pipeline": "データパイプラインの再処理を練習する",
+  "Replay a fictional order batch and see what happens when events arrive twice or out of order.":
+    "架空の注文バッチを再処理し、イベントが重複したり順番が前後したりした場合の結果を確認します。",
+  "Data pipeline replay worksheet": "データパイプライン再処理ワークシート",
+  "The destination starts with two orders. Order IDs stay fixed and higher versions are newer. Repeated events with the same version carry identical values.":
+    "対象表には最初に2件の注文があります。注文IDは変わらず、バージョン番号が大きいほど新しいデータです。同じバージョンの重複イベントは同じ値を持ちます。",
+  "Inspect the starting rows and incoming events": "初期データと入力イベントを確認する",
+  "Starting orders": "初期の注文",
+  "{id} · v{version} · {units} units": "{id} · v{version} · {units} 点",
+  "Batch in arrival order": "到着順のバッチ",
+  "Choose how to load the batch": "バッチの取り込み方法を選ぶ",
+  "First delivery: {rows} rows, {units} units.": "初回の取り込み：{rows} 行、合計 {units} 点。",
+  "After retry: {rows} rows, {units} units.": "再処理後：{rows} 行、合計 {units} 点。",
+  "Download runnable SQLite example": "実行可能な SQLite サンプルをダウンロード",
+  "In an interview, explain why a stable row count can hide stale data, and how you would test both the replay and the final values.":
+    "面接では、行数が変わらなくても古い値が残る理由と、再処理と最終値をどうテストするかを説明しましょう。",
+  "Inspect the final rows": "再処理後の行を確認する",
 } satisfies Messages;
