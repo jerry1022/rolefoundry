@@ -10,7 +10,8 @@ import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
 import { RagPortfolioPath } from "./rag-portfolio-path";
 
-const courses = createCourseClient();
+const courses =
+  process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? createCourseClient() : undefined;
 
 export function PublicRagPortfolio({ canonical }: { canonical: string }) {
   const { t } = useI18n();
@@ -65,18 +66,22 @@ export function PublicRagPortfolio({ canonical }: { canonical: string }) {
           </label>
         )}
       </div>
-      <PracticeRoleRequirement topic="rag" />
+      {courses && <PracticeRoleRequirement topic="rag" />}
       <RagPortfolioPath
         catalog={courses}
         standalone
         practiceReturn={returnToPractice ? { href: returnToPractice, hash: returnHash } : undefined}
       />
-      <p>
-        <Link className="text-link" href="/courses/">
-          {t("Course resources")}
-        </Link>
-      </p>
-      <PracticeRelatedRoles skill="rag" />
+      {courses && (
+        <>
+          <p>
+            <Link className="text-link" href="/courses/">
+              {t("Course resources")}
+            </Link>
+          </p>
+          <PracticeRelatedRoles skill="rag" />
+        </>
+      )}
     </div>
   );
 }

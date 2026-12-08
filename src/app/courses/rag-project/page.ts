@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { createElement } from "react";
 import { PublicRagPortfolio } from "@/components/learning/public-rag-portfolio";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
@@ -18,6 +17,5 @@ export const metadata: Metadata = {
 };
 
 export default function RagPortfolioProjectPage() {
-  if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
   return createElement(PublicRagPortfolio, { canonical });
 }
