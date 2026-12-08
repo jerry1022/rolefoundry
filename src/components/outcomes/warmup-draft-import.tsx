@@ -47,7 +47,7 @@ export function WarmupDraftImport({
       </summary>
       <p className="muted">
         {t(
-          "Choose the reusable JSON file downloaded from interview warm-up. Reading it stays in this tab; nothing is saved or sent to AI.",
+          "Choose a reusable JSON draft from interview warm-up or the RAG benchmark. The preview stays in this tab until you save.",
         )}
       </p>
       <p className="muted">

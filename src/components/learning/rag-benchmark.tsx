@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import {
@@ -9,6 +10,8 @@ import {
   type RagResult,
   type RagResults,
 } from "@/modules/learning/rag-benchmark";
+import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
+import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
 
 const outcomes = {
   supported: msg("Supported answer"),
@@ -22,7 +25,7 @@ const versions = {
 
 export function RagBenchmark() {
   const id = useId();
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const [results, setResults] = useState<RagResults>({});
   const { cases, paired, baselinePassed, rerankedPassed, regressions } =
     summarizeRagBenchmark(results);
@@ -50,28 +53,61 @@ export function RagBenchmark() {
     }));
   }
 
-  function download() {
+  function caseLines({ id: number, expected, baseline, reranked }: (typeof cases)[number]) {
+    return [
+      caseLabel(number),
+      `${t("Expected outcome")} · ${outcomeLabel(expected)}`,
+      `${t(versions.baseline)} · ${outcomeLabel(baseline)}`,
+      `${t(versions.reranked)} · ${outcomeLabel(reranked)}`,
+      "",
+    ];
+  }
+
+  function download(filename: string, content: string, type: string) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
+
+  function downloadResults() {
     const text = [
       t("RAG benchmark worksheet"),
       pairedLabel,
       ...(paired ? [comparison] : []),
       "",
-      ...cases.flatMap(({ id: number, expected, baseline, reranked }) => [
-        caseLabel(number),
-        `${t("Expected outcome")} · ${outcomeLabel(expected)}`,
-        `${t(versions.baseline)} · ${outcomeLabel(baseline)}`,
-        `${t(versions.reranked)} · ${outcomeLabel(reranked)}`,
-        "",
-      ]),
+      ...cases.flatMap(caseLines),
     ];
-    const url = URL.createObjectURL(
-      new Blob([text.join("\n")], { type: "text/plain;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "rolefoundry-rag-benchmark.txt";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    download("rolefoundry-rag-benchmark.txt", text.join("\n"), "text/plain;charset=utf-8");
+  }
+
+  function downloadPortfolioDraft() {
+    if (!paired) return;
+    const evidence = [
+      pairedLabel,
+      comparison,
+      "",
+      ...cases.filter(({ baseline, reranked }) => baseline && reranked).flatMap(caseLines),
+    ]
+      .join("\n")
+      .trimEnd();
+    const file = serializeWarmupDraft({
+      format: "rolefoundry-interview-warmup",
+      version: 1,
+      locale,
+      role: null,
+      question: t("How did reranking affect the answers, and what would you test next?"),
+      fields: {
+        context: t("Self-recorded practice ratings for a RAG benchmark."),
+        action: "",
+        evidence,
+        next: "",
+      },
+      checked: [],
+    });
+    download("rolefoundry-rag-portfolio-draft.json", file, "application/json;charset=utf-8");
   }
 
   return (
@@ -121,9 +157,36 @@ export function RagBenchmark() {
         <p>{pairedLabel}</p>
         {paired > 0 && <p>{comparison}</p>}
       </div>
-      <button className="button secondary" type="button" onClick={download}>
-        {t("Download benchmark results")}
-      </button>
+      <div className="learning-actions">
+        <button className="button secondary" type="button" onClick={downloadResults}>
+          {t("Download benchmark results")}
+        </button>
+        <button
+          className="button secondary"
+          type="button"
+          disabled={!paired}
+          onClick={downloadPortfolioDraft}
+        >
+          {t("Download portfolio draft (JSON)")}
+        </button>
+        {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+          <Link
+            className="button secondary"
+            href={workSamplePortfolioHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            prefetch={false}
+          >
+            {t("Prepare portfolio draft")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
+        )}
+      </div>
+      {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+        <p className="muted">
+          {t("In the evidence form, review the JSON draft and add what you did before saving.")}
+        </p>
+      )}
     </details>
   );
 }

@@ -10,8 +10,8 @@ export const profileWorkspace = {
   "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.":
     "ファイルを保存し、ログイン後に非公開の練習ノートで確認して読み込めます。読み込みだけで保存や AI レポートの生成は行いません。",
   "Review a saved warm-up draft": "保存したウォームアップの下書きを確認",
-  "Choose the reusable JSON file downloaded from interview warm-up. Reading it stays in this tab; nothing is saved or sent to AI.":
-    "面接ウォームアップでダウンロードした JSON ファイルを選んでください。このタブ内で読み取り、保存や AI への送信は行いません。",
+  "Choose a reusable JSON draft from interview warm-up or the RAG benchmark. The preview stays in this tab until you save.":
+    "面接ウォームアップまたは RAG ベンチマークからダウンロードした再利用用 JSON を選択します。保存するまでプレビューはこのタブ内に留まります。",
   "Warm-up draft file": "ウォームアップの下書きファイル",
   "Reading your warm-up draft…": "ウォームアップの下書きを読み込み中…",
   "Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less.":
