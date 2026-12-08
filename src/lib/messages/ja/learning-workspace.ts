@@ -593,4 +593,5 @@ export const learningWorkspace = {
   "Find recent roles mentioning data pipelines": "データパイプラインに言及する最近の求人を探す",
   "Find recent roles mentioning model monitoring": "モデル監視に言及する最近の求人を探す",
   "Use this topic in job radar": "このテーマを求人レーダーで追跡する",
+  "Your simulated results will be available to preview in warm-up.": "面接のウォームアップで今回のシミュレーション結果を確認できます。",
 } satisfies Messages;

@@ -35,9 +35,11 @@ function relatedRoleQuery(skill: string) {
 export function PracticeRelatedRoles({
   skill,
   topicalSearch,
+  warmupParams,
 }: {
   skill: LearningRadarSkill;
   topicalSearch?: { topic: LearningRadarTopic; label: string };
+  warmupParams?: string;
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
@@ -72,6 +74,9 @@ export function PracticeRelatedRoles({
       <p className="muted">
         {t("Use an employer’s requirement to decide what to highlight in your work sample.")}
       </p>
+      {warmupParams && (
+        <p className="muted">{t("Your simulated results will be available to preview in warm-up.")}</p>
+      )}
       {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
       {result === "error" && (
         <>
@@ -112,7 +117,7 @@ export function PracticeRelatedRoles({
                   {index !== null && job.sources.some((source) => !source.isDemo) && (
                     <Link
                       className="text-link"
-                      href={requirementPracticeHref(job, index)}
+                      href={requirementPracticeHref(job, index, warmupParams)}
                       prefetch={false}
                     >
                       {t("Practice this requirement")}

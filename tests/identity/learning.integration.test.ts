@@ -2957,6 +2957,7 @@ it.each([
     link: "Practice monitoring a model rollout",
     exercisePath: "/courses/ml-monitoring/",
     worksheet: "ML monitoring worksheet",
+    chooseRollout: true,
   },
   {
     requirement: "Build and maintain reliable batch data pipelines.",
@@ -2990,6 +2991,16 @@ it.each([
       skills: entry.skills,
     });
   }
+  const alternateRequirement = "Audit SQL event counts after retries.";
+  const alternateRole = entry.chooseReplay
+    ? await job(["sql"], false, alternateRequirement, "mandatory", "Toronto")
+    : undefined;
+  if (alternateRole) {
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now(), freshness='current' where job_id=$1",
+      [alternateRole],
+    );
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -3015,9 +3026,39 @@ it.each([
     const warmupHref =
       `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`;
     await webExpect(warmup).toHaveAttribute("href", warmupHref);
+    if (entry.chooseRollout) {
+      for (const [index, choice] of ["continue", "hold", "rollback"].entries()) {
+        await worksheet.getByLabel(`Decision for window ${index + 1}`).selectOption(choice);
+      }
+      await worksheet.getByRole("button", { name: "Check rollout decisions" }).click();
+      await webExpect(warmup).toHaveAttribute(
+        "href",
+        `${warmupHref}&rollout=continue%2Chold%2Crollback`,
+      );
+    }
     if (entry.chooseReplay) {
       await worksheet.getByRole("radio", { name: "Upsert only a newer version" }).check();
       await webExpect(warmup).toHaveAttribute("href", `${warmupHref}&replay=versioned`);
+    }
+    if (alternateRole) {
+      const matches = page.locator("details.learning-role-matches");
+      await matches.locator(":scope > summary").click();
+      const matchingItem = matches.getByRole("listitem").filter({
+        has: page.locator(`a[href="/roles/${alternateRole}/"]`),
+      });
+      const matchedWarmup = matchingItem.getByRole("link", { name: /^Practice this requirement/ });
+      const alternateHref = (await matchedWarmup.getAttribute("href"))!;
+      expect(new URL(alternateHref, stack.origin).searchParams.get("replay")).toBe("versioned");
+      const matched = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        await matched.goto(stack.origin + alternateHref);
+        await webExpect(matched.locator(".warmup-role-offer")).toContainText(alternateRequirement);
+        await matched.getByRole("button", { name: "Use this role for practice" }).click();
+        await matched.getByText("Preview simulated replay results", { exact: true }).click();
+        await webExpect(matched.getByText(/After retry: 3 rows, 29 units/)).toBeVisible();
+      } finally {
+        await matched.close();
+      }
     }
     if (entry.chooseTraceLabels) {
       for (const [index, choice] of ["route", "argument", "pass", "pass"].entries()) {
@@ -3046,6 +3087,11 @@ it.each([
       await webExpect(evidence).toHaveValue(/After retry: 3 rows, 29 units\./);
       await webExpect(append).toBeDisabled();
       page.once("dialog", (dialog) => void dialog.accept());
+    }
+
+    if (entry.chooseRollout) {
+      await page.getByText("Preview simulated rollout results", { exact: true }).click();
+      await webExpect(page.getByText(/Your decision: Roll back to the baseline/)).toBeVisible();
     }
 
     if (entry.chooseTraceLabels) {

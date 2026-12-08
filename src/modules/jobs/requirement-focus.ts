@@ -6,8 +6,10 @@ const requirementIndexPattern = /^(?:0|[1-9][0-9]{0,2})$/;
 export function requirementPracticeHref(
   job: Pick<PublishedJob, "id" | "versionId">,
   index: number,
+  practiceSearch?: string,
 ) {
-  return requirementExerciseHref("/warmup/", job, index);
+  const href = requirementExerciseHref("/warmup/", job, index);
+  return practiceSearch ? `${href}&${practiceSearch}` : href;
 }
 
 export function requirementExerciseHref(

@@ -93,7 +93,6 @@ function RoleContext({
   }
   const { job, index } = role;
   const { title, lang } = localizedJobText(job, locale);
-  const warmupHref = requirementPracticeHref(job, index);
   return (
     <section className="panel learning-career-track" aria-labelledby={heading}>
       <h2 id={heading}>{t("Prepare for this job requirement")}</h2>
@@ -105,7 +104,7 @@ function RoleContext({
       <div className="role-learning-actions">
         <Link
           className="button secondary"
-          href={warmupParams ? `${warmupHref}&${warmupParams}` : warmupHref}
+          href={requirementPracticeHref(job, index, warmupParams)}
           prefetch={false}
         >
           {t("Practice this requirement")}
