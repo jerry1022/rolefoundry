@@ -472,4 +472,12 @@ export const learningWorkspace = {
   "Show the reference query": "参考クエリを表示する",
   "In your portfolio report, include the counts before and after the join. Explain why an unmatched ID and an unknown borough are different, and how you would handle a duplicated key.":
     "作品レポートに結合の前後で集計した件数を記載してください。ID未一致と行政区不明の違い、重複キーへの対処方法も説明してください。",
+  "Use an employer’s requirement to decide what to highlight in your work sample.":
+    "企業の必須条件を確認し、作品のどこを強調するか考えましょう。",
+  "Checking recently validated roles…": "最近確認された求人を検索しています…",
+  "Recently validated roles could not be loaded.": "最近確認された求人を読み込めませんでした。",
+  "No recently validated roles require this skill right now.":
+    "現在、このスキルを必須としている最近確認済みの求人はありません。",
+  "See all recently validated matches": "最近確認された一致求人をすべて見る",
+  "Browse all roles requiring {skill}": "{skill} が必須の求人をすべて見る",
 } satisfies Messages;

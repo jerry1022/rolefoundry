@@ -1997,6 +1997,12 @@ it("opens a reviewed course exercise directly from the public course catalog", a
 it("connects a published SQL analytics requirement to a dataset-backed work sample", async () => {
   const requirement = "Build weekly reporting with SQL joins and verify counts.";
   const role = await job([], false, requirement, "mandatory", "Tokyo");
+  const matchingRequirement = "Write SQL joins and audit duplicate keys.";
+  const matchingRole = await job(["sql"], false, matchingRequirement, "mandatory", "Toronto");
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now(), freshness='current' where job_id=$1",
+    [matchingRole],
+  );
   const resource = await course({
     sourceId: await source(false),
     title: "Data Analytics",
@@ -2068,6 +2074,23 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     await webExpect(
       join.getByRole("heading", { name: "Practice validating a SQL join" }),
     ).toBeVisible();
+    const matches = join.locator(".learning-role-matches");
+    const lookup = join.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        url.pathname.replace(/\/$/, "") === "/api/v1/jobs" &&
+        url.searchParams.get("requiredSkill") === "sql"
+      );
+    });
+    await matches.locator(":scope > summary").click();
+    const query = new URLSearchParams(new URL((await lookup).url()).search);
+    expect(query.get("freshness")).toBe("recent-validation");
+    expect(query.get("limit")).toBe("3");
+    await webExpect(matches.locator(`a[href="/roles/${matchingRole}/"]`)).toBeVisible();
+    await webExpect(matches.getByText(matchingRequirement, { exact: true })).toBeVisible();
+    await webExpect(
+      matches.getByRole("link", { name: "See all recently validated matches" }),
+    ).toHaveAttribute("href", "/jobs/?requiredSkill=sql&sort=newest&freshness=recent-validation");
     await join.close();
     const sqlDownload = page.waitForEvent("download");
     await guide.getByRole("link", { name: "Download SQL starter" }).click();

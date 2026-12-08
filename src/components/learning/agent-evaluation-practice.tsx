@@ -7,6 +7,7 @@ import { downloadFile } from "@/lib/download-file";
 import { useI18n } from "@/lib/i18n";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 
 type CaseId = (typeof agentEvaluationCases)[number]["id"];
 type Choice = keyof typeof agentEvaluationLabels;
@@ -153,6 +154,7 @@ export function AgentEvaluationPractice() {
           )}
         </p>
       </section>
+      <PracticeRelatedRoles skill="evaluation" />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   taxiJoinReference,
 } from "@/modules/learning/taxi-join-fixture";
 import { PageHeading } from "../ui/page-heading";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 
 type Check = keyof typeof taxiJoinChecks;
 const labels = {
@@ -131,6 +132,7 @@ export function SqlJoinPractice() {
           )}
         </p>
       </section>
+      <PracticeRelatedRoles skill="sql" />
     </div>
   );
 }

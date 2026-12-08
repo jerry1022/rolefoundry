@@ -3459,6 +3459,23 @@ tr:last-child td {
   gap: 0.5rem;
   padding-inline-start: 1.5rem;
 }
+.learning-role-matches {
+  min-width: 0;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.learning-role-matches summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.learning-role-matches .learning-actions {
+  align-items: center;
+}
+.learning-role-matches .button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .learning-agent-practice ol {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));

@@ -671,3 +671,57 @@ test("checks row counts and downloads a runnable taxi SQL fixture", async ({ pag
   expect(file).toContain("CREATE TEMP TABLE fixture_zones");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("looks up required-skill roles on demand and preserves the search when validation fails", async ({
+  page,
+}) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  const lookups: URL[] = [];
+  await page.route("**/api/v1/jobs?**", async (route) => {
+    lookups.push(new URL(route.request().url()));
+    if (lookups.length === 1) {
+      await route.fulfill({
+        status: 503,
+        json: { error: { code: "RF_UNAVAILABLE", message: "Local test outage" } },
+      });
+    } else {
+      await route.fulfill({
+        json: {
+          data: [],
+          nextCursor: null,
+          revision: 1,
+          recipe: "lexical-v1",
+          appliedFilters: {},
+          counts: {},
+        },
+      });
+    }
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/agent-evaluation/");
+  const matching = page.locator(".learning-role-matches");
+  await expect(matching.locator(":scope > summary")).toBeVisible();
+  expect(lookups).toHaveLength(0);
+  await matching.locator(":scope > summary").click();
+  await expect(matching.getByRole("status")).toHaveText(
+    "Recently validated roles could not be loaded.",
+  );
+  await expect(
+    matching.getByRole("link", { name: "Browse all roles requiring AI evaluation" }),
+  ).toHaveAttribute("href", "/jobs/?requiredSkill=evaluation");
+  await matching.getByRole("button", { name: "Try again" }).click();
+  await expect(matching.getByRole("status")).toHaveText(
+    "No recently validated roles require this skill right now.",
+  );
+  expect(lookups.map((url) => url.searchParams.get("requiredSkill"))).toEqual([
+    "evaluation",
+    "evaluation",
+  ]);
+  expect(lookups.map((url) => url.searchParams.get("freshness"))).toEqual([
+    "recent-validation",
+    "recent-validation",
+  ]);
+});
