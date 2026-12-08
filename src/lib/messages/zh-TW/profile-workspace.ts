@@ -9,6 +9,12 @@ export const profileWorkspace = {
     "儲存前，請將背景說明縮短至 {limit} 字元以內。",
   "This warm-up draft could not be exported. Keep the text download or review your entries.":
     "無法匯出這份暖身草稿。請先保留文字下載檔，或檢查輸入內容。",
+  "Copy reusable draft (JSON)": "複製可匯入草稿（JSON）",
+  "The draft could not be copied. You can download the JSON file.": "無法複製草稿，可以下載 JSON 檔。",
+  "Draft copied. Paste it into the reader feedback tool or private practice notes.": "已複製草稿，可貼到讀者回饋工具或私人練習筆記。",
+  "Paste a reusable draft (JSON)": "貼上可匯入草稿（JSON）",
+  "Practice draft JSON": "練習草稿 JSON",
+  "Preview pasted draft": "預覽貼上的草稿",
   "Download reusable draft (JSON)": "下載可匯入草稿（JSON）",
   "Open private practice notes ↗": "開啟私人練習筆記 ↗",
   "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.":
