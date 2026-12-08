@@ -296,4 +296,8 @@ export const interview = {
     "結果を比較するには、少なくとも1問を両方のバージョンで評価してください。",
   "Your test purchase is confirmed.": "テスト購入が確認されました。",
   "Your test purchase was fully refunded.": "テスト購入の全額が返金されました。",
+  "Separate drafts by role requirement": "求人要件ごとに下書きを分ける",
+  "Each requirement gets its own draft. Turn this off to return to the shared draft.": "要件ごとに下書きを作成します。オフにすると共通の下書きに戻ります。",
+  "Role preparation notes": "求人別の面接準備メモ",
+  "Download role preparation notes": "求人別の面接準備メモをダウンロード",
 };

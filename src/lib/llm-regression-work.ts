@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { msg } from "./i18n";
 
 type Fields = Record<string, string>;
@@ -49,6 +50,110 @@ export const llmRegressionCases = fixtures.map(({ id, name, expected, baseline, 
   baseline: matches(expected, baseline),
   candidate: matches(expected, candidate),
 }));
+
+export const llmRegressionResultLimit = 16_384;
+const localRun = z
+  .object({
+    results: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            baseline: z.boolean(),
+            candidate: z.boolean(),
+          })
+          .strict(),
+      )
+      .length(fixtures.length),
+    release: z.boolean(),
+  })
+  .strict();
+
+export function parseLocalLlmRegressionRun(input: string) {
+  if (input.length > llmRegressionResultLimit) return null;
+  const parsed = localRun.safeParse(JSON.parse(input));
+  if (!parsed.success) return null;
+
+  const byId = new Map(parsed.data.results.map((row) => [row.id, row]));
+  const results = llmRegressionCases.flatMap((fixture) => {
+    const match = byId.get(fixture.id);
+    return match && match.baseline === fixture.baseline
+      ? [{ ...fixture, candidate: match.candidate }]
+      : [];
+  });
+  if (results.length !== fixtures.length) return null;
+  const release = !results.some((row) => row.baseline && !row.candidate);
+  if (parsed.data.release !== release) return null;
+  return { results, release };
+}
+
+export const llmRegressionDecisions = {
+  release: msg("Release the candidate"),
+  hold: msg("Hold the release"),
+} as const;
+export type LlmRegressionDecision = keyof typeof llmRegressionDecisions;
+export const llmRegressionRule = msg(
+  "Release only if the candidate does not break a check that the baseline passed.",
+);
+export const llmRegressionExplanation = msg(
+  "Hold the release. The candidate passes more checks overall, but it stopped escalating billing disputes.",
+);
+export const llmRegressionPrompt = msg(
+  "Which fixed test would you put in CI before trying another prompt change?",
+);
+
+type Translate = (message: string, values?: Record<string, string | number>) => string;
+const baseline = llmRegressionCases.filter((item) => item.baseline).length;
+const candidate = llmRegressionCases.filter((item) => item.candidate).length;
+
+export function llmRegressionStatus(passed: boolean, t: Translate) {
+  return t(passed ? msg("Pass") : msg("Fail"));
+}
+
+export function llmRegressionSummary(
+  t: Translate,
+  number: (value: number) => string,
+  candidatePasses = candidate,
+) {
+  return t("Baseline: {baseline} of {total} pass. Candidate: {candidate} of {total} pass.", {
+    baseline: number(baseline),
+    candidate: number(candidatePasses),
+    total: number(llmRegressionCases.length),
+  });
+}
+
+export function llmRegressionEvidence(
+  decision: LlmRegressionDecision,
+  t: Translate,
+  number: (value: number) => string,
+) {
+  return [
+    t("Fictional LLM regression review"),
+    llmRegressionSummary(t, number),
+    t(llmRegressionRule),
+    ...llmRegressionCases.map((item) =>
+      t("{check} — Baseline {baseline}; candidate {candidate}.", {
+        check: t(item.name),
+        baseline: llmRegressionStatus(item.baseline, t),
+        candidate: llmRegressionStatus(item.candidate, t),
+      }),
+    ),
+    t("Your decision: {decision}", { decision: t(llmRegressionDecisions[decision]) }),
+    t(llmRegressionExplanation),
+    t(llmRegressionPrompt),
+  ].join("\n");
+}
+
+export function llmRegressionWarmupSearch(decision: LlmRegressionDecision) {
+  return new URLSearchParams({ llmRegression: decision }).toString();
+}
+
+export function llmRegressionWarmupDecision(params: Pick<URLSearchParams, "getAll">) {
+  const decisions = params.getAll("llmRegression");
+  if (decisions.length !== 1) return;
+  const [value] = decisions;
+  if (value === "release" || value === "hold") return value;
+}
 
 export function llmRegressionScript() {
   const cases = fixtures.map(({ id, expected, baseline }) => ({ id, expected, baseline }));

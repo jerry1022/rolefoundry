@@ -988,6 +988,11 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
     await route.fulfill({ json: result([]) });
     return true;
   });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/courses/");
   await page.getByRole("link", { name: "Practice LLM regression testing" }).click();
@@ -1038,11 +1043,57 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   const fixed = spawnSync(process.execPath, [script, fixture], { encoding: "utf8" });
   expect(fixed.status).toBe(0);
   expect(JSON.parse(fixed.stdout).release).toBe(true);
+  const local = exercise.getByRole("region", { name: "Local LLM regression result" });
+  const input = local.getByLabel("Local regression result file (JSON)");
+  const openResult = (content: string) =>
+    input.setInputFiles({
+      name: "results.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(content),
+    });
+  await openResult(initial.stdout);
+  await expect(local.getByRole("status")).toContainText("Release gate blocked this local run.");
+  await openResult(fixed.stdout);
+  await expect(local.getByRole("status")).toContainText("Release gate passed for this local run.");
+  await expect(local).toContainText("Candidate: 4 of 4 pass.");
+  const notes = page.waitForEvent("download");
+  await local.getByRole("button", { name: "Download local regression notes" }).click();
+  const localNotes = await notes;
+  expect(localNotes.suggestedFilename()).toBe("rolefoundry-local-llm-regression.txt");
+  expect(await readFile((await localNotes.path())!, "utf8")).toContain(
+    "Escalates a billing dispute instead of approving it — Baseline Pass; candidate Pass.",
+  );
+  await openResult(JSON.stringify({ ...JSON.parse(initial.stdout), release: true }));
+  await expect(local.getByRole("alert")).toContainText("Choose a valid result from these four release checks.");
+  await expect(local.getByRole("button", { name: "Download local regression notes" })).toHaveCount(0);
   await writeFile(fixture, "{}");
   expect(spawnSync(process.execPath, [script, fixture]).status).toBe(2);
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
   await expect(page.getByRole("heading", { name: "練習 LLM 回歸測試" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const roles = page.locator(".learning-role-matches");
+  await roles.getByText("Find roles requiring AI evaluation", { exact: true }).click();
+  await expect(roles.getByRole("link", { name: "Find recent roles mentioning LLM evaluation" }))
+    .toHaveAttribute("href", "/jobs/?q=llm+evaluation&sort=newest&freshness=recent-validation");
+  await expect(roles.getByRole("link", { name: "Use this topic in job radar" }))
+    .toHaveAttribute("href", "/radar/?from=learning&topic=llm-evaluation");
+  await exercise.getByRole("link", { name: "Rehearse your release decision" }).click();
+  const preview = page.getByText("Preview simulated LLM regression results", { exact: true });
+  await preview.click();
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await expect(evidence).toHaveValue("");
+  await evidence.fill("I added a CI regression test for our workflow.");
+  const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+  await append.click();
+  await expect(evidence).toHaveValue(/^I added a CI regression test for our workflow\.\n\nFictional LLM regression review/);
+  await expect(evidence).toHaveValue(/Your decision: Hold the release/);
+  await expect(append).toBeDisabled();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.goto("/warmup/?llmRegression=hold&llmRegression=release");
+  await expect(evidence).toHaveValue("");
+  await expect(preview).toHaveCount(0);
+  expect(writes).toEqual([]);
 });
 
 test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {
