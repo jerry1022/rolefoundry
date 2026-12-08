@@ -2578,7 +2578,25 @@ it.each([
       question: "Which failure did you fix first",
     },
   },
+  {
+    requirement: "Build with LLMs: prompts, structured outputs, tool calling, agent loops, and evals.",
+    topic: "structured-llm-outputs",
+    title: "Pydantic for LLM Workflows",
+    path: "pydantic-for-llm-workflows",
+    lesson: "validate-llm-output",
+    lessonName: "Validating LLM responses",
+    skill: "agents",
+    prompt: "Compare a JSON parser with a strict schema on the same fictional support tickets.",
+    practiceMinutes: 15,
+    sample: {
+      title: "Build an LLM output validation work sample",
+      translatedTitle: "製作 LLM 輸出驗證作品",
+      criteria: "the fallback",
+      question: "Which response was valid JSON but unsafe to route",
+    },
+  },
 ])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
+  if (entry.topic === "structured-llm-outputs") await publishedAgentEvaluationCourse();
   const role = await job([], false, entry.requirement);
   const resource =
     entry.topic === "agent-evaluation"
@@ -2598,6 +2616,13 @@ it.each([
     await webExpect(plan).toContainText(entry.lessonName);
     await webExpect(plan).toContainText(entry.prompt);
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    if (entry.topic === "structured-llm-outputs") {
+      const allCourses = page.locator(".public-role-learning .role-learning-topic");
+      await webExpect(allCourses.getByRole("link", { name: /^Evaluating AI Agents/ })).toBeVisible();
+      await webExpect(
+        allCourses.getByRole("link", { name: /^Pydantic for LLM Workflows/ }),
+      ).toBeVisible();
+    }
     if (entry.topic === "agent-evaluation" || entry.topic === "llm-regression-testing") {
       const expectedCase = entry.topic === "agent-evaluation" ? "support-agent" : "coding-agent";
       const otherCase = expectedCase === "support-agent" ? "coding-agent" : "support-agent";
@@ -2708,6 +2733,19 @@ it.each([
       await webExpect(exercise.getByRole("heading", { name: sample.title })).toBeVisible();
       await webExpect(exercise).toContainText(sample.criteria);
       await webExpect(exercise).toContainText(sample.question);
+      if (entry.topic === "structured-llm-outputs") {
+        const starter = exercise.getByRole("link", { name: "Download Python validation starter" });
+        await webExpect(starter).toHaveAttribute(
+          "href",
+          "/resources/rolefoundry-structured-output-starter.py",
+        );
+        const saving = page.waitForEvent("download");
+        await starter.click();
+        const downloaded = await saving;
+        const attachment = await readFile(await downloaded.path(), "utf8");
+        expect(attachment).toContain('ConfigDict(extra="forbid", strict=True)');
+        expect(attachment).toContain("unexpected_action");
+      }
       const evidence = page.getByLabel("Outcome and supporting evidence");
       await evidence.fill("I recorded the failed cases before changing the baseline.");
       const transfer = page.waitForEvent("download");

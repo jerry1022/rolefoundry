@@ -3,6 +3,11 @@ export const dataAnalyticsCourse = {
   path: "/specializations/data-analytics",
 } as const;
 
+export const pydanticWorkflowsCourse = {
+  title: "Pydantic for LLM Workflows",
+  path: "/courses/pydantic-for-llm-workflows",
+} as const;
+
 export const courseLessons = {
   "advanced-rag-pipeline": {
     path: "/courses/building-evaluating-advanced-rag",
@@ -45,6 +50,13 @@ export const courseLessons = {
     skill: "evaluation",
     title: "Adding structure to your evaluations",
     minutes: 7,
+  },
+  "validate-llm-output": {
+    path: pydanticWorkflowsCourse.path,
+    discussion: "pydantic-for-llm-workflows/552",
+    skill: "agents",
+    title: "Validating LLM responses",
+    minutes: 15,
   },
   "python-file-handling": {
     path: "/courses/ai-python-for-beginners",

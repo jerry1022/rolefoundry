@@ -34,6 +34,16 @@ export const learning = {
     "テストに使った質問、回答を裏付ける引用、両方式の結果、失敗例1件、再現手順を短いレポートにまとめます。",
   "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?":
     "検索方式の変更で、どのような場合に結果が改善し、どのような場合に悪化しましたか。引用が回答を裏付けていることはどう確認しましたか。",
+  "Build an LLM output validation work sample": "LLM 出力検証の実務サンプルを作る",
+  "Run the same synthetic support ticket responses through JSON parsing and strict validation. Add an unseen case that would be costly to route incorrectly.":
+    "同じ架空のサポートチケットの応答を JSON パーサーと厳格な検証にかけましょう。誤って振り分けると影響が大きい新規ケースを一つ追加してください。",
+  "Save the schema, test inputs, and observed decisions. Explain one rejected payload, the fallback, and when you would hand off to a person.":
+    "スキーマ、テスト入力、判定結果を保存しましょう。拒否した応答を一つ挙げ、代替処理と人に引き継ぐ条件を説明してください。",
+  "Which response was valid JSON but unsafe to route, and how did your validation change that decision?":
+    "どの応答が有効な JSON でも安全に振り分けられず、検証によって判定はどう変わりましたか？",
+  "Download Python validation starter": "Python 検証用スターターをダウンロード",
+  "Install Pydantic 2 in a Python environment, then run the starter. Add one synthetic failure and explain where you would stop the workflow.":
+    "Python 環境に Pydantic 2 をインストールしてスターターを実行しましょう。架空の失敗ケースを一つ追加し、処理を止める条件を説明してください。",
   "Build an agent evaluation report": "AI エージェントの評価レポートを作る",
   "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.":
     "模擬ツールを使って小規模な AI エージェントを10件の固定タスクでテストします。タイムアウトと不正なツール応答を含め、同じタスクで2つのバージョンを比較しましょう。",

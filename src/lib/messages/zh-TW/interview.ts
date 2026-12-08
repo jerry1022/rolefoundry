@@ -266,6 +266,8 @@ export const interview = {
   "Repeat the original core question": "重答原本的核心題目",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",
+  "Compare a JSON parser with a strict schema on the same fictional support tickets. Record which replies cannot be routed safely.": "用相同的虛構客服工單比較 JSON 解析器與嚴格結構驗證。記錄哪些回覆無法安全分流。",
+  "Explain one reply that parsed as JSON but failed validation, and what the workflow should do next.": "說明一筆可解析成 JSON 卻沒通過驗證的回覆，以及流程接下來該怎麼處理。",
   "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
     "用五個固定案例評估同一步驟的兩個版本。記錄通過率，並說明一個足以阻止上線的失敗案例。",
   "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":

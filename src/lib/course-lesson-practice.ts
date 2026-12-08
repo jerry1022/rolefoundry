@@ -24,6 +24,9 @@ export const lessonPractice = {
   "agent-evaluation": msg(
     "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.",
   ),
+  "validate-llm-output": msg(
+    "Compare a JSON parser with a strict schema on the same fictional support tickets. Record which replies cannot be routed safely.",
+  ),
   "python-file-handling": msg(
     "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.",
   ),
@@ -51,6 +54,9 @@ export const lessonRetakeCriteria = {
   reranking: msg("Compare relevance and latency on the same queries."),
   "agent-evaluation": msg(
     "Compare pass rates on the same cases and explain which failure blocks release.",
+  ),
+  "validate-llm-output": msg(
+    "Explain one reply that parsed as JSON but failed validation, and what the workflow should do next.",
   ),
   "python-file-handling": msg("Compare what the script did with a normal, empty and missing file."),
   "sql-database-connection": msg(

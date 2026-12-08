@@ -104,6 +104,32 @@ it("prioritizes mandatory requirements and verifies the exact reviewed course", 
   expect(courseMatchesRequirement(demo, requirements[3], "pytorch")).toBe(false);
 });
 
+it("matches structured LLM outputs to the exact Pydantic lesson", () => {
+  const requirements = [
+    { priority: "mandatory", text: "Build structured outputs for monthly finance reports." },
+    { priority: "preferred", text: "Use structured outputs and tool calling in LLM workflows." },
+  ] as PublishedJob["requirements"];
+  const matches = requirementCourseMatches(requirements);
+  expect(matches.map(({ topic, requirementIndex }) => [topic.key, requirementIndex])).toEqual([
+    ["structured-llm-outputs", 1],
+  ]);
+  const combined = requirementCourseMatches([
+    {
+      priority: "mandatory",
+      text: "Build with LLMs: prompts, structured outputs, tool calling, agent loops, and evals.",
+    },
+  ]);
+  expect(combined.map(({ topic }) => topic.key)).toEqual([
+    "structured-llm-outputs",
+    "agent-evaluation",
+  ]);
+  const skill = requirementCourseTeachingSkill("structured-llm-outputs");
+  expect(skill).toBe("agents");
+  const url = "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows/";
+  expect(matchingCourseLesson(url, skill!)).toBe("validate-llm-output");
+  expect(matchingCourseLesson(url, "evaluation")).toBeUndefined();
+});
+
 it("matches specific applied systems topics and retains employer priority", () => {
   const requirements = [
     { priority: "preferred", text: "Experience with speech recognition or TTS" },
