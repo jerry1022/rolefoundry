@@ -5,7 +5,7 @@ import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields } from "../../src/modules/jobs/model";
 import { courseFields } from "../../src/modules/learning/model";
 import { planImport } from "../../src/modules/ingestion/normalizer";
-import { pendingOpeningsPage } from "../../src/modules/ingestion/model";
+import { importReviewSchema, pendingOpeningsPage } from "../../src/modules/ingestion/model";
 import { Sha256ImportKey } from "../../src/modules/ingestion/adapters/identity";
 const id = () => crypto.randomUUID(),
   prefix = `rf-import-${id()}`;
@@ -1301,6 +1301,50 @@ it("finds the latest new openings across batches and publishes through the exist
       "Current Tokyo observation",
     );
     await webExpect(linkedEditor.getByLabel("Import decision reason")).toHaveValue("");
+    const reviewRoute = `admin/imports/reviews/${currentId}`;
+    const review = importReviewSchema.parse(
+      (await (await stack.request(reviewRoute, admin)).json()).data,
+    );
+    const editorialSummary = "Verified editorial summary from the local draft packet.";
+    const draft = { ...review.normalized.candidate, summary: editorialSummary };
+    const editorWriteRequests: string[] = [];
+    linked.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.includes("/api/v1/"))
+        editorWriteRequests.push(request.url());
+    });
+    await linkedEditor.getByText("Load reviewed job metadata", { exact: true }).click();
+    const packageInput = linkedEditor.getByLabel("Reviewed job draft package (JSON)");
+    const selectDraft = (version: number) =>
+      packageInput.setInputFiles({
+        name: "verified-jobs.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            reviewedDrafts: [
+              {
+                reviewId: currentId,
+                inspectedPreviewVersion: version,
+                officialListing: originalPosting,
+                draft,
+              },
+            ],
+          }),
+        ),
+      });
+    await selectDraft(review.previewVersion + 1);
+    await webExpect(linkedEditor.getByRole("alert")).toContainText(
+      "This file does not contain a valid draft for the current review and source.",
+    );
+    await selectDraft(review.previewVersion);
+    const applyDraft = linkedEditor.getByRole("button", { name: "Use this job draft" });
+    await webExpect(applyDraft).toBeVisible();
+    const editableSummary = linkedEditor.getByLabel("Editorial summary", { exact: true });
+    await webExpect(editableSummary).toHaveValue("Synthetic source text");
+    await applyDraft.click();
+    await webExpect(editableSummary).toHaveValue(editorialSummary);
+    await webExpect(linkedEditor.getByLabel("Import decision reason")).toHaveValue("");
+    expect(editorWriteRequests).toEqual([]);
+    expect((await (await stack.request(reviewRoute, admin)).json()).data.state).toBe("pending");
     await linked.reload();
     await webExpect(linkedEditor.getByLabel("Role title", { exact: true })).toHaveValue(
       "Current Tokyo observation",
