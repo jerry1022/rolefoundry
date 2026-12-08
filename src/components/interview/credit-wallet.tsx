@@ -17,6 +17,7 @@ import type { useInterviewOwnerScope } from "./use-owner-scope";
 type Scope = ReturnType<typeof useInterviewOwnerScope>;
 type Wallet = z.infer<typeof interviewWalletSchema>;
 type Notice = "wallet" | "checkout" | "offer" | "confirming" | "confirmed" | "refunded";
+const confirmationDelays = [1_500, 2_500, 5_000, 10_000] as const;
 
 const pendingCheckoutKey = (ownerId: string) => `rolefoundry:sandbox-credit-pending:${ownerId}`;
 
@@ -88,7 +89,12 @@ export function InterviewCreditWallet({
   const pendingTransaction = useRef<string | null>(null);
   const checkoutInFlight = useRef(false);
   const sequence = useRef(0);
-  const timers = useRef<number[]>([]);
+  const confirmationChecks = useRef<{ timer?: number } | undefined>(undefined);
+
+  const stopConfirmationChecks = useCallback(() => {
+    window.clearTimeout(confirmationChecks.current?.timer);
+    confirmationChecks.current = undefined;
+  }, []);
 
   const releaseCheckout = useCallback(() => {
     checkoutInFlight.current = false;
@@ -98,10 +104,9 @@ export function InterviewCreditWallet({
   }, []);
   const stop = useCallback(() => {
     lifetime.current?.abort();
-    for (const timer of timers.current) window.clearTimeout(timer);
-    timers.current = [];
+    stopConfirmationChecks();
     releaseCheckout();
-  }, [releaseCheckout]);
+  }, [releaseCheckout, stopConfirmationChecks]);
   const denyAccess = useCallback(() => {
     stop();
     setWallet(null);
@@ -145,8 +150,7 @@ export function InterviewCreditWallet({
         writePendingCheckout(ownerId, null);
         checkoutAttempt.current = null;
         writeCheckoutAttempt(ownerId, null);
-        for (const timer of timers.current) window.clearTimeout(timer);
-        timers.current = [];
+        stopConfirmationChecks();
         releaseCheckout();
         setOpening(false);
         setNotice(result.confirmation);
@@ -163,7 +167,32 @@ export function InterviewCreditWallet({
     } finally {
       if (current()) setLoading(false);
     }
-  }, [denyAccess, failed, isCurrent, ownerId, releaseCheckout, request]);
+  }, [denyAccess, failed, isCurrent, ownerId, releaseCheckout, request, stopConfirmationChecks]);
+
+  const scheduleConfirmationChecks = useCallback(
+    (transactionId: string) => {
+      stopConfirmationChecks();
+      const checks: { timer?: number } = {};
+      confirmationChecks.current = checks;
+      const schedule = (index: number) => {
+        if (confirmationChecks.current !== checks) return;
+        const delay = confirmationDelays[index];
+        if (delay === undefined) {
+          stopConfirmationChecks();
+          return;
+        }
+        checks.timer = window.setTimeout(async () => {
+          const currentTransaction =
+            pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
+          if (!isCurrent() || currentTransaction !== transactionId) return;
+          if (!document.hidden) await refresh();
+          schedule(index + 1);
+        }, delay);
+      };
+      schedule(0);
+    },
+    [isCurrent, refresh, stopConfirmationChecks],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -172,12 +201,14 @@ export function InterviewCreditWallet({
     checkoutAttempt.current ??= readCheckoutAttempt(ownerId) ?? null;
     const read = () => void refresh();
     read();
+    const transaction = pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
+    if (transaction) scheduleConfirmationChecks(transaction);
     window.addEventListener("focus", read);
     return () => {
       window.removeEventListener("focus", read);
       stop();
     };
-  }, [ownerId, refresh, stop]);
+  }, [ownerId, refresh, scheduleConfirmationChecks, stop]);
 
   async function checkout() {
     const signal = lifetime.current?.signal;
@@ -232,10 +263,7 @@ export function InterviewCreditWallet({
             writePendingCheckout(ownerId, result.transactionId);
             setNotice("confirming");
             void refresh();
-            for (const timer of timers.current) window.clearTimeout(timer);
-            timers.current = [1_500, 4_000].map((delay) =>
-              window.setTimeout(() => void refresh(), delay),
-            );
+            scheduleConfirmationChecks(result.transactionId);
             return;
           }
           unlock();
