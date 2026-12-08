@@ -8,9 +8,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    # Cold browser/dependency installation can take five minutes; the full
-    # three-engine suite takes another eight. Preserve room for both builds.
-    timeout-minutes: 25
+    # Keep time for three-engine testing and both builds even on a cold runner.
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,7 +28,7 @@ jobs:
       - run: npm run worker:demo
       - run: npm run build
       - name: Install browser dependencies
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: bash .github/scripts/install-playwright.sh chromium firefox webkit
       - name: Start virtual audio for native browser media tests
         run: |
@@ -80,7 +79,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Installation and the identity suite can use most of twenty minutes.
     # Reserve time for monitoring and recovery rehearsals and service cleanup.
-    timeout-minutes: 30
+    timeout-minutes: 34
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,7 +88,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install identity browser dependencies
-        timeout-minutes: 6
+        timeout-minutes: 8
         run: bash .github/scripts/install-playwright.sh chromium
       - run: npm run identity:start
       - run: npm run identity:test
