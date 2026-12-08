@@ -638,10 +638,13 @@ test("checks row counts and downloads a runnable taxi SQL fixture", async ({ pag
   await page.goto("/courses/");
   await page.getByRole("link", { name: "Practice validating a SQL join" }).click();
   await expect(page).toHaveURL(/\/courses\/sql-join-check\/$/);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-    "href",
-    /\/courses\/sql-join-check\/$/,
-  );
+  await expect
+    .poll(() =>
+      page
+        .locator('link[rel="canonical"]')
+        .evaluateAll((links) => links.map((link) => new URL((link as HTMLLinkElement).href).pathname)),
+    )
+    .toEqual(["/courses/sql-join-check/"]);
   const worksheet = page.getByRole("region", { name: "SQL join worksheet" });
   const check = worksheet.getByRole("button", { name: "Check SQL results" });
   await expect(check).toBeDisabled();
