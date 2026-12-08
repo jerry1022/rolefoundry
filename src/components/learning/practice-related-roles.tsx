@@ -6,6 +6,10 @@ import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, querySchema, type PublishedJob } from "@/modules/jobs/model";
 import {
+  publishedSkillRequirementIndex,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
+import {
   jobSearchHref,
   learningRadarHref,
   requiredSkillJobsHref,
@@ -79,9 +83,8 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
         (result.length ? (
           <ul className="detail-list">
             {result.map((job) => {
-              const requirement = job.requirements.find(
-                ({ priority, skills }) => priority === "mandatory" && skills.includes(skill),
-              );
+              const index = publishedSkillRequirementIndex(job, skill, "mandatory");
+              const requirement = index !== null ? job.requirements[index] : null;
               const text = localizedJobText(job, locale);
               return (
                 <li key={job.id}>
@@ -97,6 +100,16 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
                     {job.company} · {job.location || t("Location not specified")}
                   </div>
                   {requirement && <p lang="en">{requirement.text}</p>}
+                  {index !== null && job.sources.some((source) => !source.isDemo) && (
+                    <Link
+                      className="text-link"
+                      href={requirementPracticeHref(job, index)}
+                      prefetch={false}
+                    >
+                      {t("Practice this requirement")}
+                      <span className="sr-only"> · {text.title}</span>
+                    </Link>
+                  )}
                 </li>
               );
             })}

@@ -2091,6 +2091,18 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     await webExpect(
       matches.getByRole("link", { name: "See all recently validated matches" }),
     ).toHaveAttribute("href", "/jobs/?requiredSkill=sql&sort=newest&freshness=recent-validation");
+    const matchingItem = matches.getByRole("listitem").filter({
+      has: join.locator(`a[href="/roles/${matchingRole}/"]`),
+    });
+    const relatedWarmup = matchingItem.getByRole("link", { name: /^Practice this requirement/ });
+    await webExpect(relatedWarmup).toHaveAttribute(
+      "href",
+      new RegExp(`^/warmup/\\?job=${matchingRole}&version=[a-f0-9-]+&requirement=0$`),
+    );
+    await relatedWarmup.click();
+    await webExpect(join.locator(".warmup-role-offer")).toContainText(matchingRequirement);
+    await join.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(join.getByLabel("Focus on one published requirement")).toHaveValue("0");
     await join.close();
     const sqlDownload = page.waitForEvent("download");
     await guide.getByRole("link", { name: "Download SQL starter" }).click();

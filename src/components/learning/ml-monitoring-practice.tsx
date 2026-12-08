@@ -14,6 +14,7 @@ import {
   type RolloutChoices,
 } from "@/lib/ml-monitoring-work";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PageHeading } from "../ui/page-heading";
 
 export function MlMonitoringPractice() {
@@ -131,6 +132,7 @@ export function MlMonitoringPractice() {
         </p>
       </section>
       <PracticeRoleRequirement topic="production-ml-monitoring" />
+      <PracticeRelatedRoles skill="evaluation" />
     </div>
   );
 }

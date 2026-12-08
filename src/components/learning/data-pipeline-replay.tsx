@@ -17,6 +17,7 @@ import {
   type ReplayStrategy,
 } from "@/modules/learning/pipeline-replay";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PageHeading } from "../ui/page-heading";
 
 export function DataPipelineReplay() {
@@ -137,6 +138,7 @@ export function DataPipelineReplay() {
         </p>
       </section>
       <PracticeRoleRequirement topic="data-engineering" warmupParams={warmupParams} />
+      <PracticeRelatedRoles skill="sql" />
     </div>
   );
 }
