@@ -451,4 +451,25 @@ export const learningWorkspace = {
     "{total} 件のうち {correct} 件の判定が評価基準と一致しました。",
   "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.":
     "面接では実行記録を1件選び、どのテストで誤りを検出できるか、どんな場合にリリースを止めるかを説明しましょう。",
+  "Pickup rows before the join": "結合前の乗車レコード数",
+  "Pickup rows after the join": "結合後の乗車レコード数",
+  "Pickup rows without a matching zone": "対応するゾーンがない乗車レコード数",
+  "Matched pickup rows with an unknown borough": "ゾーンは一致したが行政区が不明なレコード数",
+  "Joined rows after duplicating zone 3": "ゾーン3を重複させた場合の結合結果の件数",
+  "Practice validating a SQL join": "SQL の結合を検証する",
+  "Use fictional taxi pickups to test a join before building your Data Analyst work sample.":
+    "データアナリスト向けの作品を作る前に、架空のタクシー乗車データで結合を検証します。",
+  "SQL join worksheet": "SQL 結合ワークシート",
+  "Open the starter in a fresh DuckDB session. Use a LEFT JOIN from pickups to zones. Count unmatched IDs separately from rows that join successfully but have an unknown borough.":
+    "新しい DuckDB セッションでサンプルを開きます。乗車データからゾーンを LEFT JOIN し、一致するIDがない行と、IDは一致しても行政区が不明な行を分けて数えてください。",
+  "Download fictional DuckDB dataset": "架空の DuckDB データセットをダウンロード",
+  "For the last check, run this statement once and repeat the audit.":
+    "最後の確認では、この文を1回実行してから件数を再集計してください。",
+  "Expected: {count}": "想定件数：{count}",
+  "Check SQL results": "SQL の結果を確認する",
+  "{correct} of {total} SQL counts match.":
+    "{total} 項目のうち {correct} 項目の件数が一致しました。",
+  "Show the reference query": "参考クエリを表示する",
+  "In your portfolio report, include the counts before and after the join. Explain why an unmatched ID and an unknown borough are different, and how you would handle a duplicated key.":
+    "作品レポートに結合の前後で集計した件数を記載してください。ID未一致と行政区不明の違い、重複キーへの対処方法も説明してください。",
 } satisfies Messages;

@@ -2059,6 +2059,16 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     const sourceLink = guide.getByRole("link", { name: /NYC Taxi and Limousine Commission/ });
     await webExpect(sourceLink).toHaveAttribute("href", dataset);
     await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
+    const joinPractice = guide.getByRole("link", { name: /^Practice validating a SQL join/ });
+    await webExpect(joinPractice).toHaveAttribute("href", "/courses/sql-join-check/");
+    await webExpect(joinPractice).toHaveAttribute("rel", "noopener noreferrer");
+    const openedJoin = page.waitForEvent("popup");
+    await joinPractice.click();
+    const join = await openedJoin;
+    await webExpect(
+      join.getByRole("heading", { name: "Practice validating a SQL join" }),
+    ).toBeVisible();
+    await join.close();
     const sqlDownload = page.waitForEvent("download");
     await guide.getByRole("link", { name: "Download SQL starter" }).click();
     const starter = await sqlDownload;

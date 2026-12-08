@@ -628,3 +628,46 @@ test("reviews agent traces and downloads their rubric from the public learning w
   expect(JSON.stringify(dataset)).not.toContain("selected");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("checks row counts and downloads a runnable taxi SQL fixture", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Practice validating a SQL join" }).click();
+  await expect(page).toHaveURL(/\/courses\/sql-join-check\/$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/courses\/sql-join-check\/$/,
+  );
+  const worksheet = page.getByRole("region", { name: "SQL join worksheet" });
+  const check = worksheet.getByRole("button", { name: "Check SQL results" });
+  await expect(check).toBeDisabled();
+  await worksheet.getByLabel("Pickup rows before the join").fill("6");
+  await worksheet.getByLabel("Pickup rows after the join").fill("6");
+  await worksheet.getByLabel("Pickup rows without a matching zone").fill("２");
+  await worksheet.getByLabel("Matched pickup rows with an unknown borough").fill("1");
+  const duplicate = worksheet.getByLabel("Joined rows after duplicating zone 3");
+  await duplicate.fill("6");
+  await check.click();
+  await expect(worksheet.getByRole("status")).toHaveText("4 of 5 SQL counts match.");
+  await duplicate.fill("8");
+  await expect(worksheet.getByRole("status")).toBeEmpty();
+  await check.click();
+  await expect(worksheet.getByRole("status")).toHaveText("5 of 5 SQL counts match.");
+  await worksheet.getByText("Show the reference query").click();
+  await expect(worksheet.getByText("LEFT JOIN fixture_zones", { exact: false })).toBeVisible();
+
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "SQL の結合を検証する" })).toBeVisible();
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "架空の DuckDB データセットをダウンロード" }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-taxi-join-fixture.sql");
+  const file = await readFile((await download.path())!, "utf8");
+  expect(file).toContain("CREATE TEMP TABLE fixture_pickups");
+  expect(file).toContain("CREATE TEMP TABLE fixture_zones");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

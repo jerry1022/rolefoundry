@@ -448,4 +448,24 @@ export const learningWorkspace = {
     "{total} 筆紀錄中有 {correct} 筆判讀符合準則。",
   "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.":
     "面試時，選一筆執行紀錄，說明哪個測試能抓到錯誤，以及什麼情況下你會暫緩上線。",
+  "Pickup rows before the join": "連接前的上車紀錄筆數",
+  "Pickup rows after the join": "連接後的上車紀錄筆數",
+  "Pickup rows without a matching zone": "沒有對應區域的上車紀錄筆數",
+  "Matched pickup rows with an unknown borough": "有對應區域但行政區未知的筆數",
+  "Joined rows after duplicating zone 3": "區域 3 重複時的連接結果筆數",
+  "Practice validating a SQL join": "練習驗證 SQL 連接",
+  "Use fictional taxi pickups to test a join before building your Data Analyst work sample.":
+    "先用虛構的計程車上車紀錄驗證連接，再製作資料分析師作品。",
+  "SQL join worksheet": "SQL 連接練習表",
+  "Open the starter in a fresh DuckDB session. Use a LEFT JOIN from pickups to zones. Count unmatched IDs separately from rows that join successfully but have an unknown borough.":
+    "在新的 DuckDB 工作階段開啟範例。以 LEFT JOIN 從上車紀錄連接區域資料，分開計算沒有對應區域的紀錄，以及連接成功但行政區未知的紀錄。",
+  "Download fictional DuckDB dataset": "下載虛構 DuckDB 資料集",
+  "For the last check, run this statement once and repeat the audit.":
+    "最後一項檢查請執行這行指令一次，再重新核對筆數。",
+  "Expected: {count}": "預期筆數：{count}",
+  "Check SQL results": "核對 SQL 結果",
+  "{correct} of {total} SQL counts match.": "{total} 項 SQL 筆數中有 {correct} 項正確。",
+  "Show the reference query": "顯示參考查詢",
+  "In your portfolio report, include the counts before and after the join. Explain why an unmatched ID and an unknown borough are different, and how you would handle a duplicated key.":
+    "在作品報告中列出連接前後的筆數，解釋區域 ID 未匹配和行政區未知的差別，以及你會怎麼處理重複鍵。",
 } satisfies Messages;
