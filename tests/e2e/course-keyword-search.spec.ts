@@ -636,6 +636,20 @@ test("reviews agent traces and downloads their rubric from the public learning w
   ]);
   expect(JSON.stringify(dataset)).not.toContain("selected");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const warmup = worksheet.getByRole("link", { name: "Rehearse these trace results" });
+  await expect(warmup).toHaveAttribute("href", "/warmup/?traceReview=route%2Cargument%2Cclaim%2Cpass");
+  await warmup.click();
+  const preview = page.getByText("Preview simulated agent trace results", { exact: true });
+  await preview.click();
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await expect(evidence).toHaveValue("");
+  await evidence.fill("My own tests verified the fallback response.");
+  const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+  await append.click();
+  await expect(evidence).toHaveValue(/^My own tests verified the fallback response\.\n\nFictional agent trace review/);
+  await expect(evidence).toHaveValue(/4 of 4 trace labels match the rubric\./);
+  await expect(append).toBeDisabled();
 });
 
 test("checks row counts and downloads a runnable taxi SQL fixture", async ({ page }) => {

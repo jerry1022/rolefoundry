@@ -588,4 +588,6 @@ export const learningWorkspace = {
   "Fictional order replay": "架空の注文データの再処理",
   "Rehearse this replay result": "再処理の結果を説明する練習",
   "Preview simulated replay results": "再処理のシミュレーション結果を確認",
+  "Rehearse these trace results": "実行記録の結果を説明する練習",
+  "Preview simulated agent trace results": "架空のエージェント実行記録の結果を確認",
 } satisfies Messages;
