@@ -89,6 +89,7 @@ export function InterviewWorkspace() {
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [reportQuota, setReportQuota] = useState<"allowance" | "credit" | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
@@ -147,6 +148,7 @@ export function InterviewWorkspace() {
     setSaveBlocked(false);
     setSaving(false);
     setGenerating(false);
+    setReportQuota(null);
     setBusy(false);
     setCreateKey(crypto.randomUUID());
     setError("");
@@ -232,6 +234,7 @@ export function InterviewWorkspace() {
         sessionQuestions(value).findIndex((question) => question.id === startQuestion),
       ),
     );
+    setReportQuota(null);
     setDeleteConfirm(false);
     setSaveBlocked(false);
     setError("");
@@ -414,18 +417,30 @@ export function InterviewWorkspace() {
     await refresh();
   };
   const generate = async (usePurchasedCredit = false) => {
+    const sessionId = latest.current.session?.id;
+    if (!sessionId) return;
+    const reportIsCurrent = () => isCurrent() && latest.current.session?.id === sessionId;
+    setReportQuota(null);
     setGenerating(true);
     try {
       const value = sessionSchema.parse(
         (
-          await request(`interviews/${session!.id}/report`, {
+          await request(`interviews/${sessionId}/report`, {
             method: "POST",
             body: usePurchasedCredit ? { usePurchasedCredit: true } : {},
           })
         ).data,
       );
+      if (!reportIsCurrent()) return;
       open(value);
       await refresh();
+    } catch (error) {
+      if (!reportIsCurrent()) return;
+      if (error instanceof ApplicationError && error.code === "RF_QUOTA_EXCEEDED") {
+        setReportQuota(usePurchasedCredit ? "credit" : "allowance");
+        return;
+      }
+      throw error;
     } finally {
       if (isCurrent()) setGenerating(false);
     }
@@ -1044,6 +1059,38 @@ export function InterviewWorkspace() {
                     >
                       {busy ? t("Analyzing your answers…") : t("Generate feedback")}
                     </button>
+                    {reportQuota && (
+                      <div className="notice">
+                        <div role="alert">
+                          <p>
+                            {t(
+                              "Your weekly interview allowance has been used. Your answers are saved.",
+                            )}
+                          </p>
+                          {creditCheckoutEnabled && (
+                            <p>
+                              {reportQuota === "credit"
+                                ? t(
+                                  "A test credit was unavailable. Refresh credits before trying again.",
+                                )
+                                : t(
+                                    "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.",
+                                  )}
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          className="text-link"
+                          href="/warmup/"
+                          prefetch={false}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("Open interview warm-up")}
+                          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                        </Link>
+                      </div>
+                    )}
                     {enabled && creditCheckoutEnabled && ownerId && (
                       <InterviewCreditWallet
                         key={`${ownerId}:${session.id}`}
