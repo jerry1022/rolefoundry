@@ -11,6 +11,7 @@ import { matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
   coursePracticeHref,
   courseWorkSampleHref,
+  mlMonitoringPracticeHref,
   skillCoursesHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
@@ -225,6 +226,11 @@ export function RoleLearning({
                 {t("Practice with this course")}
                 <span className="sr-only"> · {course.title}</span>
               </Link>
+              {key === "production-ml-monitoring" && (
+                <Link className="text-link" prefetch={false} href={mlMonitoringPracticeHref}>
+                  {t("Practice monitoring a model rollout")}
+                </Link>
+              )}
               {courseWorkSample(course) && (
                 <Link
                   className="text-link"

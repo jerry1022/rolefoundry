@@ -4,6 +4,7 @@ import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
+  mlMonitoringPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
@@ -94,6 +95,11 @@ export function CourseCareerTracks({
         <li>
           <Link className="text-link" href={sqlJoinPracticeHref}>
             {t("Practice validating a SQL join")}
+          </Link>
+        </li>
+        <li>
+          <Link className="text-link" href={mlMonitoringPracticeHref}>
+            {t("Practice monitoring a model rollout")}
           </Link>
         </li>
         <li>

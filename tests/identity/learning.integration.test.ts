@@ -2899,3 +2899,29 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await browser.close();
   }
 });
+
+it("offers the ML monitoring worksheet for a role with a reviewed production course", async () => {
+  const requirement = "Monitor deployed ML models for concept drift.";
+  const role = await job([], false, requirement);
+  await course({
+    sourceId: await source(false),
+    title: "Machine Learning in Production",
+    url: "https://www.deeplearning.ai/courses/machine-learning-in-production",
+    skills: ["evaluation", "automation"],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+    const suggestion = page.locator(".role-learning-topic").filter({ hasText: requirement });
+    await webExpect(
+      suggestion.getByRole("link", { name: /^Machine Learning in Production/ }),
+    ).toBeVisible();
+    const worksheet = suggestion.getByRole("link", { name: "Practice monitoring a model rollout" });
+    await webExpect(worksheet).toHaveAttribute("href", "/courses/ml-monitoring/");
+    await worksheet.click();
+    await webExpect(page.getByRole("region", { name: "ML monitoring worksheet" })).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});

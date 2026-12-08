@@ -512,4 +512,36 @@ export const learningWorkspace = {
   "Write your interview brief": "面接用の判断メモを書く",
   "Review a decision and fill all four prompts to download a reusable draft. Your notes stay in this tab until you download them.":
     "判断を確認し、4つの項目をすべて記入すると再利用できる下書きをダウンロードできます。ダウンロードするまでは、メモはこのタブ内にのみ保持されます。",
+  "Keep the current rollout": "現在の段階的リリースを維持する",
+  "Hold the rollout and investigate": "リリースの拡大を見送り、調査する",
+  "Roll back to the baseline": "ベースラインモデルにロールバックする",
+  "200 labeled packages. Baseline 94% correct, candidate 93%. The input mix is stable.":
+    "ラベル付きの荷物が200件。正解率はベースラインが94%、候補モデルが93%。入力の構成に変化はありません。",
+  "The sample is large enough and the drop is below the rollback threshold.":
+    "サンプル数は十分で、正解率の低下はロールバックの基準未満です。",
+  "20 labeled packages. Baseline 95% correct, candidate 90%. Overnight volume doubled.":
+    "ラベル付きの荷物が20件。正解率はベースラインが95%、候補モデルが90%。深夜の荷物量が倍増しました。",
+  "Investigate the input change and gather labels. The sample cannot support a performance decision.":
+    "入力の変化を調査し、ラベルを集めます。現在のサンプル数では性能を判断できません。",
+  "140 labeled overnight packages. Baseline 92% correct, candidate 84%. Overall accuracy looks stable.":
+    "深夜のラベル付き荷物が140件。正解率はベースラインが92%、候補モデルが84%。全体の正解率は安定して見えます。",
+  "The overnight group exceeds the rollback threshold even though the overall average looks stable.":
+    "全体の平均は安定して見えますが、深夜グループの低下幅はロールバックの基準を超えています。",
+  "Use this exercise’s rollout rule. With at least 100 labeled examples, roll back if accuracy drops by 5 percentage points or more for any tracked group. Hold and investigate when the input mix shifts and too few labels are available. Otherwise keep the current rollout.":
+    "この練習のリリースルールに従います。ラベル付きデータが100件以上ある監視対象グループで正解率が5ポイント以上低下したら、ロールバックします。入力の構成が変わり、ラベルが不足していれば、拡大を見送って調査します。それ以外は現在のリリースを維持します。",
+  "ML monitoring worksheet": "機械学習モデル監視ワークシート",
+  "Monitoring window {number}": "監視期間 {number}",
+  "Your decision: {decision}": "あなたの判断：{decision}",
+  "Rubric: {decision}": "判定基準：{decision}",
+  "Fictional model rollout and sample observations.": "架空のモデルリリースと観測データです。",
+  "Practice monitoring a model rollout": "モデルリリースの監視を練習する",
+  "Decide when to keep, hold, or roll back a package-routing model in three fictional monitoring windows.":
+    "架空の3つの監視期間で、荷物の振り分けモデルのリリースを維持するか、拡大を見送るか、ロールバックするか判断します。",
+  "Decision for window {number}": "監視期間 {number} の判断",
+  "Check rollout decisions": "リリースの判断を確認する",
+  "Download monitoring review": "監視の振り返りをダウンロード",
+  "{correct} of {total} rollout decisions match the rubric.":
+    "{total} 件のリリース判断のうち {correct} 件が基準と一致しました。",
+  "In an interview, name the baseline, the group that triggered the decision, and the evidence you would collect next.":
+    "面接では、比較の基準と判断のきっかけになったグループ、次に集める根拠を説明しましょう。",
 } satisfies Messages;
