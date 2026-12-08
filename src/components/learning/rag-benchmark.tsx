@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import {
   ragOutcomes,
+  serializeRagCheckpoint,
   summarizeRagBenchmark,
   type RagOutcome,
   type RagResult,
@@ -12,6 +13,8 @@ import {
 } from "@/modules/learning/rag-benchmark";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
+
+import { RagBenchmarkCheckpoint } from "./rag-benchmark-checkpoint";
 
 const outcomes = {
   supported: msg("Supported answer"),
@@ -120,7 +123,7 @@ export function RagBenchmark() {
       </p>
       <p className="muted">
         {t(
-          "Only questions scored in both versions count in the comparison. Download the ratings before leaving this page.",
+          "Only questions scored in both versions count in the comparison. Download a checkpoint to resume later.",
         )}
       </p>
       <ol>
@@ -182,6 +185,17 @@ export function RagBenchmark() {
           </Link>
         )}
       </div>
+      <RagBenchmarkCheckpoint
+        hasRatings={cases.some(({ baseline, reranked }) => baseline || reranked)}
+        onApply={setResults}
+        onDownload={() =>
+          download(
+            "rolefoundry-rag-checkpoint.json",
+            serializeRagCheckpoint(results),
+            "application/json;charset=utf-8",
+          )
+        }
+      />
       {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
         <p className="muted">
           {t("In the evidence form, review the JSON draft and add what you did before saving.")}

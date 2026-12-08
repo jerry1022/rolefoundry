@@ -1,6 +1,19 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Resume this worksheet later": "ワークシートの続きを後で入力する",
+  "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
+    "片方の版だけを評価した問題も含めて、記録を保存します。続きはここでファイルを開いて再開できます。",
+  "Download worksheet checkpoint (JSON)": "ワークシートの進捗をダウンロード（JSON）",
+  "Worksheet checkpoint file": "ワークシートの進捗ファイル",
+  "Reading the worksheet checkpoint…": "ワークシートの進捗を読み込んでいます…",
+  "Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.":
+    "4 KB 以下の有効な RoleFoundry ワークシート進捗ファイルを選択してください。",
+  "Worksheet ratings restored.": "ワークシートの評価を復元しました。",
+  "{paired} fully scored · {partial} partially scored":
+    "このファイルには両方を評価済みの問題が {paired} 問、片方のみを評価済みの問題が {partial} 問あります。",
+  "Replace ratings with checkpoint": "進捗ファイルの内容で現在の評価を置き換える",
+  "Restore worksheet ratings": "ワークシートの評価を復元する",
   "How did reranking affect the answers, and what would you test next?":
     "再ランキングは回答にどう影響し、次に何をテストしますか？",
   "Self-recorded practice ratings for a RAG benchmark.":
@@ -22,8 +35,8 @@ export const learningWorkspace = {
   "Expected outcome": "期待する結果",
   "Score the same six questions in both versions. The first five need a supported answer. The last should abstain because the documents do not answer it.":
     "同じ6問を両方の版で評価します。前半の5問は出典に基づく回答が必要です。最後の1問は文書で答えられないため、回答を控えるのが正解です。",
-  "Only questions scored in both versions count in the comparison. Download the ratings before leaving this page.":
-    "両方の版で評価した問題だけを比較します。ページを離れる前に結果をダウンロードしてください。",
+  "Only questions scored in both versions count in the comparison. Download a checkpoint to resume later.":
+    "両方の版で評価した問題だけを比較します。後で再開するには進捗をダウンロードしてください。",
   "Choose outcome": "結果を選択",
   "Download benchmark results": "ベンチマーク結果をダウンロード",
   "Build a RAG portfolio project": "RAG のポートフォリオ作品を作る",

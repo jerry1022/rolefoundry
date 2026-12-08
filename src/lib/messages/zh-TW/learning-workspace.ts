@@ -5,6 +5,19 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "Resume this worksheet later": "稍後繼續填寫評估表",
+  "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
+    "下載目前的評分紀錄，其中包含只評了一個版本的題目。下次在這裡開啟檔案即可繼續。",
+  "Download worksheet checkpoint (JSON)": "下載評估進度檔（JSON）",
+  "Worksheet checkpoint file": "評估進度檔",
+  "Reading the worksheet checkpoint…": "正在讀取評估進度檔…",
+  "Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.":
+    "請選擇不超過 4 KB 的有效 RoleFoundry 評估進度檔。",
+  "Worksheet ratings restored.": "已還原評估表的評分。",
+  "{paired} fully scored · {partial} partially scored":
+    "此檔案有 {paired} 題完成兩版本評分，另有 {partial} 題只評了一個版本。",
+  "Replace ratings with checkpoint": "以進度檔取代目前評分",
+  "Restore worksheet ratings": "還原評估表評分",
   "How did reranking affect the answers, and what would you test next?":
     "重排序如何影響回答？下一步你會測試什麼？",
   "Self-recorded practice ratings for a RAG benchmark.": "自行記錄的 RAG 基準練習評分。",
@@ -25,8 +38,8 @@ export const learningWorkspace = {
   "Expected outcome": "預期結果",
   "Score the same six questions in both versions. The first five need a supported answer. The last should abstain because the documents do not answer it.":
     "用同樣六道問題評估兩個版本。前五題的回答要有來源支持，最後一題因文件無法回答，系統應明確表示無法作答。",
-  "Only questions scored in both versions count in the comparison. Download the ratings before leaving this page.":
-    "只有兩版本都完成評分的題目會計入比較。離開此頁前可下載紀錄。",
+  "Only questions scored in both versions count in the comparison. Download a checkpoint to resume later.":
+    "只有兩版本都完成評分的題目會計入比較。下載進度檔後可稍後繼續填寫。",
   "Choose outcome": "選擇結果",
   "Download benchmark results": "下載基準測試結果",
   "Build a RAG portfolio project": "做一個 RAG 作品集專案",

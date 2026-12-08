@@ -216,7 +216,7 @@ it("uses a downloaded RAG benchmark as an editable portfolio draft before saving
     const page = await context.newPage();
     await page.goto(stack.origin + "/courses/#rag-portfolio-path");
     const worksheet = page.locator("details.learning-rag-benchmark");
-    await worksheet.locator("summary").click();
+    await worksheet.locator(":scope > summary").click();
     await worksheet
       .getByRole("combobox", { name: "Question 1 Baseline", exact: true })
       .selectOption("unsupported");
