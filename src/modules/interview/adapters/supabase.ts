@@ -57,13 +57,21 @@ export class SupabaseInterviewRepository implements InterviewRepository {
   async delete(id: string) {
     await rpc(this.client, "interview_delete", { p_id: id });
   }
-  async claim(id: string, owner: string) {
+  async claim(id: string, owner: string, creditMode?: "sandbox" | "live") {
+    const caller = { p_id: id, p_owner: owner };
     return z
       .union([
         z.object({ completed: z.literal(true) }),
         z.object({ session: sessionSchema, taskId: z.uuid(), token: z.uuid() }),
       ])
-      .parse(await rpc(this.privileged, "interview_claim", { p_id: id, p_owner: owner }));
+      .parse(
+        creditMode
+          ? await rpc(this.privileged, "interview_claim_with_funding", {
+              ...caller,
+              p_test: creditMode === "sandbox",
+            })
+          : await rpc(this.privileged, "interview_claim", caller),
+      );
   }
   async settle(
     id: string,
