@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
@@ -9,6 +10,7 @@ import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-prac
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
+import { sqlJoinPracticeHref } from "@/modules/learning/course-links";
 
 type Requirement = PublishedJob["requirements"][number];
 /** Only the published skill identifier enters the link; answers and role details never do. */
@@ -152,6 +154,20 @@ export function WarmupCourseExercise({
             {t(sample.starter.label)}
           </a>{" "}
           {t(sample.starter.instructions)}
+        </p>
+      )}
+      {workSample === "sql-analytics" && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+        <p>
+          <Link
+            className="text-link"
+            href={sqlJoinPracticeHref}
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Practice validating a SQL join")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
         </p>
       )}
       {standalone && !sample && (
