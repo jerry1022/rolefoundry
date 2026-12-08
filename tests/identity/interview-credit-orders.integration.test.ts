@@ -405,8 +405,11 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
   expect((await webhook(body, signed(body))).status).toBe(200);
   expect((await stack.request("interviews/credit-wallet")).status).toBe(401);
   const wallet = await stack.request("interviews/credit-wallet", buyer);
+  expect(wallet.headers.get("cache-control")).toBe("no-store");
   expect((await wallet.json()).data).toEqual({
     mode: "sandbox",
+    ownerId: buyer.id,
+    clientToken: paymentFixture.ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN,
     available: 3,
     offer: { credits: 3, currency: "USD", subtotalMinor: 1200 },
   });
@@ -423,4 +426,15 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
       )
     ).status,
   ).toBe(403);
+  const checkout = (expectedOwnerId: string) =>
+    stack.request(
+      "interviews/credit-checkout",
+      buyer,
+      "POST",
+      { expectedOwnerId },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+  expect((await checkout(crypto.randomUUID())).status).toBe(403);
+  // The fixture server has no approved AI report gateway. It cannot create a chargeable draft.
+  expect((await checkout(buyer.id)).status).toBe(503);
 });
