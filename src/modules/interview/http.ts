@@ -15,7 +15,11 @@ import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
 import { portfolioFromPractice } from "./practice-portfolio";
 import { coachingInput } from "./coaching";
 import { coachInterview } from "./adapters/coaching";
-import { interviewCreditAction, interviewCreditCheckoutEnabled } from "./credit-http";
+import {
+  interviewCreditAction,
+  interviewCreditCheckoutEnabled,
+  interviewCreditHistoryEnabled,
+} from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
   const send = (data: unknown, status = 200) =>
@@ -26,6 +30,11 @@ export async function interviewHttp(request: Request, action: string[]) {
     const identity = await identityContext();
     requireSameOrigin(request, identity.config.appOrigin);
     const actor = await identity.service.currentActor();
+    if (action.length === 1 && action[0] === "credit-history")
+      return send(
+        await interviewCreditAction(request, "credit-history", { identity, ownerId: actor.userId }),
+      );
+
     const privileged = identity.privileged();
     const runtime = gatewayRuntimeFromEnvironment(privileged);
     const policy = parseGatewayPolicy(process.env.ROLEFOUNDRY_AI_POLICY);
@@ -61,6 +70,7 @@ export async function interviewHttp(request: Request, action: string[]) {
         sessions: await service.list(),
         reportEnabled: canReport,
         creditCheckoutEnabled: canReport && interviewCreditCheckoutEnabled(),
+        creditHistoryEnabled: interviewCreditHistoryEnabled(),
         coachingEnabled: await approvedRecipients("interview.coach"),
         recipients: route ? routeRecipients(route) : [],
       });
