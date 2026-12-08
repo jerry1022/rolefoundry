@@ -622,4 +622,12 @@ export const learningWorkspace = {
   "Rehearse your release decision": "リリースの判断を説明する練習",
   "Preview simulated LLM regression results": "架空の LLM 回帰テスト結果を確認",
   "Find recent roles mentioning LLM evaluation": "LLM 評価に言及する最近の求人を探す",
+  "Release gate passed for this local run.": "今回のローカル実行はリリース条件を満たしました。",
+  "Release gate blocked this local run.": "今回のローカル実行はリリース条件を満たしませんでした。",
+  "Local LLM regression result": "ローカルの LLM 回帰テスト結果",
+  "Save the runner output, then open that result here. The file stays in this tab.": "実行結果を保存して、ここで開きます。ファイルはこのタブ内で扱います。",
+  "Local regression result file (JSON)": "ローカル回帰テスト結果ファイル（JSON）",
+  "Reading the regression result…": "回帰テストの結果を読み込んでいます…",
+  "Choose a valid result from these four release checks.": "この4つのリリースチェックを含む有効な結果を選択してください。",
+  "Download local regression notes": "ローカル回帰テストのメモをダウンロード",
 } satisfies Messages;

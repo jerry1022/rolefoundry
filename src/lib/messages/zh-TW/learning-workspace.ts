@@ -616,4 +616,12 @@ export const learningWorkspace = {
   "Rehearse your release decision": "練習說明你的發布決策",
   "Preview simulated LLM regression results": "預覽模擬 LLM 回歸測試結果",
   "Find recent roles mentioning LLM evaluation": "找近期提到 LLM 評估的職缺",
+  "Release gate passed for this local run.": "這次本機執行通過發布門檻。",
+  "Release gate blocked this local run.": "這次本機執行未通過發布門檻。",
+  "Local LLM regression result": "本機 LLM 回歸測試結果",
+  "Save the runner output, then open that result here. The file stays in this tab.": "儲存測試程式的輸出，再從這裡開啟結果。檔案只會在這個分頁使用。",
+  "Local regression result file (JSON)": "本機回歸測試結果檔（JSON）",
+  "Reading the regression result…": "正在讀取回歸測試結果…",
+  "Choose a valid result from these four release checks.": "請選擇包含這四項發布檢查的有效結果。",
+  "Download local regression notes": "下載本機回歸測試筆記",
 } satisfies Messages;

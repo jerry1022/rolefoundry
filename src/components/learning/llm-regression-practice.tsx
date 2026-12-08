@@ -20,6 +20,7 @@ import {
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
+import { LlmRegressionLocalResults } from "./llm-regression-local-results";
 import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
 
@@ -159,6 +160,7 @@ export function LlmRegressionPractice() {
               {t("Download runnable regression checks")}
             </button>
           </div>
+          <LlmRegressionLocalResults />
         </details>
         <div role="status">
           {reviewed && (

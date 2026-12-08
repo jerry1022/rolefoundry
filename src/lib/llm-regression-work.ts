@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { msg } from "./i18n";
 
 type Fields = Record<string, string>;
@@ -50,6 +51,42 @@ export const llmRegressionCases = fixtures.map(({ id, name, expected, baseline, 
   candidate: matches(expected, candidate),
 }));
 
+export const llmRegressionResultLimit = 16_384;
+const localRun = z
+  .object({
+    results: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            baseline: z.boolean(),
+            candidate: z.boolean(),
+          })
+          .strict(),
+      )
+      .length(fixtures.length),
+    release: z.boolean(),
+  })
+  .strict();
+
+export function parseLocalLlmRegressionRun(input: string) {
+  if (input.length > llmRegressionResultLimit) return null;
+  const parsed = localRun.safeParse(JSON.parse(input));
+  if (!parsed.success) return null;
+
+  const byId = new Map(parsed.data.results.map((row) => [row.id, row]));
+  const results = llmRegressionCases.flatMap((fixture) => {
+    const match = byId.get(fixture.id);
+    return match && match.baseline === fixture.baseline
+      ? [{ ...fixture, candidate: match.candidate }]
+      : [];
+  });
+  if (results.length !== fixtures.length) return null;
+  const release = !results.some((row) => row.baseline && !row.candidate);
+  if (parsed.data.release !== release) return null;
+  return { results, release };
+}
+
 export const llmRegressionDecisions = {
   release: msg("Release the candidate"),
   hold: msg("Hold the release"),
@@ -73,10 +110,14 @@ export function llmRegressionStatus(passed: boolean, t: Translate) {
   return t(passed ? msg("Pass") : msg("Fail"));
 }
 
-export function llmRegressionSummary(t: Translate, number: (value: number) => string) {
+export function llmRegressionSummary(
+  t: Translate,
+  number: (value: number) => string,
+  candidatePasses = candidate,
+) {
   return t("Baseline: {baseline} of {total} pass. Candidate: {candidate} of {total} pass.", {
     baseline: number(baseline),
-    candidate: number(candidate),
+    candidate: number(candidatePasses),
     total: number(llmRegressionCases.length),
   });
 }
