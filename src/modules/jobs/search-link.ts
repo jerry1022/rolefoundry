@@ -69,8 +69,32 @@ export function radarSearchHref(query: JobQuery) {
   return params.size > 1 ? `/radar/?${params.toString()}` : null;
 }
 
+export const learningRadarSkills = ["rag", "evaluation", "sql"] as const;
+export type LearningRadarSkill = (typeof learningRadarSkills)[number];
+
+export function learningRadarSkill(value: string | null): LearningRadarSkill | undefined {
+  return learningRadarSkills.find((skill) => skill === value);
+}
+
+export function learningRadarHref(skill: LearningRadarSkill) {
+  return `/radar/?from=learning&requiredSkill=${skill}`;
+}
+
+export function learningRadarSearchSkill(search: string) {
+  if (search.length > 4096) return undefined;
+  const params = new URLSearchParams(search);
+  if (params.size !== 2 || params.get("from") !== "learning") return undefined;
+  return learningRadarSkill(params.get("requiredSkill"));
+}
+
+export function learningRadarSignInHref(skill: LearningRadarSkill) {
+  return `/account/?returnLearningRadar=${skill}`;
+}
+
 export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
   if (search.length > 4096) return null;
+  const learningSkill = learningRadarSearchSkill(search);
+  if (learningSkill) return { q: "", requiredSkill: learningSkill, freshness: "recent-validation" };
   const params = new URLSearchParams(search);
   if (params.getAll("from").length !== 1 || params.get("from") !== "job-search") return null;
   const allowed = new URLSearchParams();

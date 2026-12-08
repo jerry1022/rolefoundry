@@ -99,3 +99,19 @@ it("hands only compatible and validated public search fields to the radar", () =
   ])
     expect(radarCatalogSearch(search)).toBeNull();
 });
+
+it("carries a single learning skill and source freshness into the radar", () => {
+  expect(radarCatalogSearch("?from=learning&requiredSkill=sql")).toEqual({
+    q: "",
+    requiredSkill: "sql",
+    freshness: "recent-validation",
+  });
+  for (const search of [
+    "?from=learning&requiredSkill=python",
+    "?from=learning&requiredSkill=sql&requiredSkill=rag",
+    "?from=learning&requiredSkill=sql&freshness=employer-confirmed",
+    "?from=learning&requiredSkill=sql&location=Taipei",
+  ]) {
+    expect(radarCatalogSearch(search)).toBeNull();
+  }
+});

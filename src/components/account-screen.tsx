@@ -99,6 +99,19 @@ function AccountReturnNotice({ signedIn }: { signedIn: boolean }) {
     );
   }
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return null;
+  if (target.kind === "learning-radar") {
+    return (
+      <div className="notice">
+        {signedIn ? (
+          <Link className="text-link" prefetch={false} href={target.href}>
+            {t("Return to your radar search")}
+          </Link>
+        ) : (
+          t("After signing in, you can preview this skill in your job radar.")
+        )}
+      </div>
+    );
+  }
   if (target.kind === "comparison") {
     return (
       <div className="notice">
@@ -332,7 +345,12 @@ export function AccountScreen() {
                       setCode("");
                       const verified = await refresh();
                       const target = accountReturnTarget(location.search, location.hash);
-                      if (verified && target?.kind === "work-sample") {
+                      if (
+                        verified &&
+                        (target?.kind === "work-sample" ||
+                          (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+                            target?.kind === "learning-radar"))
+                      ) {
                         router.replace(target.href);
                         return;
                       }

@@ -476,4 +476,5 @@ export const learningWorkspace = {
     "目前沒有近期已驗證、且將此技能列為必須條件的職缺。",
   "See all recently validated matches": "查看所有近期已驗證的符合職缺",
   "Browse all roles requiring {skill}": "瀏覽所有需要 {skill} 的職缺",
+  "Use this skill in job radar": "用這項技能建立求職雷達",
 } satisfies Messages;

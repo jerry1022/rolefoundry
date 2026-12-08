@@ -619,3 +619,58 @@ it("opens named search snapshots on mobile without replacing the active radar pr
     await browser.close();
   }
 });
+
+it("keeps a workshop skill through guest sign-in and saves the radar only on request", async () => {
+  const learner = await stack.member();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH" && request.url().includes("/outcomes/radar")) {
+        writes.push(request.url());
+      }
+    });
+    await page.goto(`${stack.origin}/courses/rag-project/`);
+    const matches = page.locator("details.learning-role-matches");
+    await matches.locator(":scope > summary").click();
+    await matches.getByRole("link", { name: "Use this skill in job radar" }).click();
+    const destination = `${stack.origin}/radar/?from=learning&requiredSkill=rag`;
+    await webExpect(page).toHaveURL(destination);
+    await webExpect(page.getByRole("region", { name: "Filters from your practice" })).toBeVisible();
+    const signIn = page.getByRole("link", { name: "Sign in to keep this radar search" });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnLearningRadar=rag");
+    await signIn.click();
+    await webExpect(
+      page.getByText("After signing in, you can preview this skill in your job radar."),
+    ).toBeVisible();
+    await page.getByLabel("Email address").fill(learner.email);
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
+    await page.getByLabel("Sign-in code").fill(await stack.mailCode(learner));
+    await page.getByRole("button", { name: "Verify and sign in" }).click();
+
+    await webExpect(page).toHaveURL(destination);
+    const offer = page.getByRole("region", { name: "Filters from your practice" });
+    await webExpect(offer).toContainText("Required skill · RAG & retrieval");
+    await offer.getByRole("button", { name: "Use these filters" }).click();
+    await webExpect(page.getByLabel("Skill to match")).toHaveValue("rag");
+    await webExpect(
+      page.getByRole("checkbox", { name: "Source verified in the past 7 days" }),
+    ).toBeChecked();
+    expect(writes).toEqual([]);
+    expect(
+      (await (await stack.request("outcomes/radar", learner)).json()).data.preferences,
+    ).toBeNull();
+    await page.getByRole("button", { name: "Save radar preferences" }).click();
+    await webExpect(page.getByText("Radar preferences saved privately.")).toBeVisible();
+    expect(writes).toHaveLength(1);
+    expect(
+      (await (await stack.request("outcomes/radar", learner)).json()).data.preferences,
+    ).toMatchObject({
+      requiredSkill: "rag",
+      recentValidation: true,
+    });
+  } finally {
+    await browser.close();
+  }
+});

@@ -3,9 +3,15 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
-import { radarCatalogSearch, type RadarCatalogSearch } from "@/modules/jobs/search-link";
+import {
+  learningRadarSearchSkill,
+  learningRadarSignInHref,
+  radarCatalogSearch,
+  type RadarCatalogSearch,
+} from "@/modules/jobs/search-link";
 import { skillLabel } from "@/modules/skills/model";
 import { levelLabels } from "../jobs/job-card";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 
 export function RadarSearchOffer({
   disabled,
@@ -18,6 +24,9 @@ export function RadarSearchOffer({
   const search = useSearchParams().toString();
   const [handled, setHandled] = useState<string | null>(null);
   const fields = radarCatalogSearch(search);
+  const heading = learningRadarSearchSkill(search)
+    ? t("Filters from your practice")
+    : t("Filters from your job search");
   if (!fields || search === handled) return null;
 
   const values = [
@@ -39,8 +48,8 @@ export function RadarSearchOffer({
     fields.workAuthorizationDisclosure ? t("Work authorization details stated") : null,
   ].filter(Boolean);
   return (
-    <section className="panel section-block" aria-label={t("Filters from your job search")}>
-      <h2>{t("Filters from your job search")}</h2>
+    <section className="panel section-block" aria-label={heading}>
+      <h2>{heading}</h2>
       <div className="tags">
         {values.map((value, index) => (
           <span className="skill-tag" key={index}>
@@ -68,5 +77,18 @@ export function RadarSearchOffer({
         </button>
       </div>
     </section>
+  );
+}
+
+export function RadarGuestSignIn() {
+  const { t } = useI18n();
+  const search = useSearchParams().toString();
+  const skill = learningRadarSearchSkill(search);
+  return skill ? (
+    <Link href={learningRadarSignInHref(skill)} prefetch={false}>
+      {t("Sign in to keep this radar search")}
+    </Link>
+  ) : (
+    <Link href="/account/">{t("Account & privacy")}</Link>
   );
 }

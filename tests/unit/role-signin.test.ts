@@ -29,6 +29,21 @@ it("uses only a fixed, empty work-sample draft destination", () => {
   expect(accountReturnTarget("?returnWorkSample=1", "#text")).toBeNull();
   expect(accountReturnTarget(`?returnRole=${id}`)).toEqual(roleReturnTarget(`?returnRole=${id}`));
 });
+it("keeps only a known practice skill after radar sign-in", () => {
+  expect(accountReturnTarget("?returnLearningRadar=rag")).toEqual({
+    kind: "learning-radar",
+    href: "/radar/?from=learning&requiredSkill=rag",
+  });
+  for (const search of [
+    "?returnLearningRadar=python",
+    "?returnLearningRadar=rag&returnLearningRadar=sql",
+    "?returnLearningRadar=rag&next=https://external.invalid",
+    "?returnLearningRadar=https%3A%2F%2Fexternal.invalid",
+  ]) {
+    expect(accountReturnTarget(search)).toBeNull();
+  }
+  expect(accountReturnTarget("?returnLearningRadar=sql", "#another-destination")).toBeNull();
+});
 it("preserves only the selected public role across sign-in", () => {
   expect(roleSignInHref(id)).toBe(`/account/?returnRole=${id}`);
   expect(roleReturnTarget(new URL(roleSignInHref(id), "https://example.invalid").search)).toEqual({
