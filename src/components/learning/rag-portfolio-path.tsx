@@ -13,6 +13,8 @@ import {
   ragPortfolioStages,
 } from "@/modules/learning/rag-portfolio-path";
 
+import { RagBenchmark } from "./rag-benchmark";
+
 const sessionMinutes = 30;
 const exercises = {
   "advanced-rag-pipeline": {
@@ -48,7 +50,9 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
       if (window.location.hash !== `#${ragPortfolioPathId}` || !details.current) return;
       details.current.open = true;
       setOpen(true);
-      details.current.querySelector("summary")?.focus({ preventScroll: true });
+      details.current
+        .querySelector<HTMLElement>(":scope > summary")
+        ?.focus({ preventScroll: true });
       details.current.scrollIntoView({ block: "start" });
     }
     followHash();
@@ -126,6 +130,7 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
           {t("Retry course suggestions")}
         </button>
       )}
+      <RagBenchmark />
       <h4>{t("What to show in the interview")}</h4>
       <p>
         {t(

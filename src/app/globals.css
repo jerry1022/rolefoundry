@@ -3434,6 +3434,29 @@ tr:last-child td {
   gap: 0.5rem;
   padding-inline-start: 1.5rem;
 }
+.learning-rag-benchmark {
+  margin-block: 1rem;
+}
+.learning-rag-benchmark ol {
+  list-style: none;
+  padding: 0;
+  margin-block: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.learning-rag-benchmark h5 {
+  margin: 0 0 0.35rem;
+}
+.learning-rag-benchmark-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+}
+.learning-rag-benchmark-inputs .text-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
 .learning-card,
 .learning-career-track {
   min-width: 0;

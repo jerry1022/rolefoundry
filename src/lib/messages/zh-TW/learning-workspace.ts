@@ -5,6 +5,24 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "RAG benchmark worksheet": "RAG 基準測試紀錄表",
+  "Supported answer": "回答有來源支持",
+  "Unsupported answer": "回答缺乏來源支持",
+  Abstained: "未作答",
+  Baseline: "基準版本",
+  Reranked: "重排序版本",
+  "Question {number}": "第 {number} 題",
+  "{paired} of {count} questions scored in both versions":
+    "共 {count} 題，已有 {paired} 題完成兩版本評分",
+  "Baseline passed {baseline} of {paired}. Reranked passed {reranked} of {paired}. Regressions: {regressions}.":
+    "基準版本通過 {baseline}/{paired} 題，重排序版本通過 {reranked}/{paired} 題。有 {regressions} 題從通過變為未通過。",
+  "Expected outcome": "預期結果",
+  "Score the same six questions in both versions. The first five need a supported answer. The last should abstain because the documents do not answer it.":
+    "用同樣六道問題評估兩個版本。前五題的回答要有來源支持，最後一題因文件無法回答，系統應明確表示無法作答。",
+  "Only questions scored in both versions count in the comparison. Download the ratings before leaving this page.":
+    "只有兩版本都完成評分的題目會計入比較。離開此頁前可下載紀錄。",
+  "Choose outcome": "選擇結果",
+  "Download benchmark results": "下載基準測試結果",
   "Build a RAG portfolio project": "做一個 RAG 作品集專案",
   "Build a baseline with citations": "建立附來源引用的基準版本",
   "Use a small set of public documents. Write six questions, including one the documents cannot answer. Save each expected source and run your baseline on all six.":
