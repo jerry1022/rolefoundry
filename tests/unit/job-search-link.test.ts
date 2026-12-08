@@ -106,6 +106,7 @@ it("carries a single learning skill and source freshness into the radar", () => 
     requiredSkill: "sql",
     freshness: "recent-validation",
   });
+  expect(radarCatalogSearch("?from=learning&requiredSkill=product")?.requiredSkill).toBe("product");
   for (const search of [
     "?from=learning&requiredSkill=python",
     "?from=learning&requiredSkill=sql&requiredSkill=rag",

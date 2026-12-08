@@ -3476,6 +3476,42 @@ tr:last-child td {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+.learning-product-pilot fieldset {
+  min-width: 0;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+.learning-product-pilot legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.learning-product-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  margin-bottom: 0.45rem;
+}
+.learning-product-choice span span {
+  display: block;
+  color: var(--muted);
+}
+.learning-product-brief {
+  display: grid;
+  gap: 0.8rem;
+}
+.learning-product-brief label {
+  display: grid;
+  gap: 0.35rem;
+}
+.learning-product-brief textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
 .learning-agent-practice ol {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -3504,7 +3540,8 @@ tr:last-child td {
   min-width: 0;
 }
 .learning-agent-practice .button,
-.learning-sql-practice .button {
+.learning-sql-practice .button,
+.learning-product-pilot .button {
   max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;

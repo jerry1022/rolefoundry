@@ -477,4 +477,34 @@ export const learningWorkspace = {
   "See all recently validated matches": "查看所有近期已驗證的符合職缺",
   "Browse all roles requiring {skill}": "瀏覽所有需要 {skill} 的職缺",
   "Use this skill in job radar": "用這項技能建立求職雷達",
+  "Fictional pilot. A support team wants to cut handling time without missing urgent tickets.":
+    "這是一個虛構的試行案例。客服團隊想縮短處理時間，同時避免漏掉緊急案件。",
+  "Which support triage pilot would you run, and what would make you stop it?":
+    "你會試行哪種客服分流方案？什麼情況下會停止？",
+  "Manual baseline": "人工處理基準",
+  "AI suggestions with human confirmation": "AI 提出建議，由人員確認",
+  "Automatic AI triage": "AI 自動分流",
+  "What user problem and constraint matter?": "最重要的使用者問題與限制是什麼？",
+  "Why this option, and who checks urgent tickets?": "為什麼選擇這個方案？誰會確認緊急案件？",
+  "What do these 50 cases tell you, and what remains unknown?":
+    "這 50 筆案例支持什麼結論？還有哪些未知？",
+  "What pilot limit and rollback trigger would you set?":
+    "你會如何限制試行範圍？什麼條件會觸發回退？",
+  "The baseline avoids missed urgent tickets and saves no time. Use it as the comparison and fallback.":
+    "基準方案沒有漏掉緊急案件，但也沒有節省時間，可作為比較和備援。",
+  "This option saves 2.5 minutes per ticket with zero urgent misses in the sample. Start with a limited pilot and retain human confirmation.":
+    "這個方案在樣本中每筆省 2.5 分鐘，且沒有漏掉緊急案件。適合先小規模試行，維持人工確認。",
+  "Automatic triage misses urgent tickets in the sample. That fails the safety threshold even though it saves more time.":
+    "自動分流更省時間，但樣本中漏掉了緊急案件，未達安全門檻。",
+  "Decide whether to launch an AI pilot": "評估 AI 試行能否上線",
+  "AI product pilot worksheet": "AI 產品試行練習表",
+  "Each option was tested on the same 50 fictional support tickets. A pilot must save at least two minutes per ticket and miss zero urgent tickets in this test.":
+    "各方案都用同一批 50 筆虛構客服案件測試。試行門檻是每筆至少省兩分鐘，且不能漏掉任何緊急案件。",
+  "Choose a pilot based on the evidence": "依據實測結果選擇試行方案",
+  "Average minutes per ticket {time} · Urgent tickets missed {missed}":
+    "每筆平均 {time} 分鐘 · 漏掉 {missed} 筆緊急案件",
+  "Check the pilot decision": "檢查試行決策",
+  "Write your interview brief": "撰寫面試用的決策摘要",
+  "Review a decision and fill all four prompts to download a reusable draft. Your notes stay in this tab until you download them.":
+    "檢查決策並填完四個問題，就能下載可重用的草稿。下載前筆記只保留在這個分頁。",
 } satisfies Messages;

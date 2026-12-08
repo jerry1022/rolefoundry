@@ -1197,3 +1197,15 @@ it("publishes the standalone agent worksheet and lists it in the sitemap", async
   const sitemap = await fetch(`${stack.origin}/sitemap.xml`);
   expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
 });
+
+it("publishes the AI product pilot scenario and worksheet route", async () => {
+  const canonical = "https://rolefoundry.vercel.app/courses/ai-product-pilot/";
+  const response = await fetch(`${stack.origin}/courses/ai-product-pilot/`);
+  expect(response.status).toBe(200);
+  const html = await response.text();
+  expect(html).toContain(`rel="canonical" href="${canonical}"`);
+  expect(html).toContain("Fictional pilot.");
+  expect(html).toContain("AI suggestions with human confirmation");
+  const sitemap = await fetch(`${stack.origin}/sitemap.xml`);
+  expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
+});
