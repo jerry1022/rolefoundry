@@ -1,6 +1,14 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Find a 30-minute practice": "30分の練習を探す",
+  "Topics without a completed resume example appear first.":
+    "履歴書に完了した実例がないテーマを先に表示します。",
+  "Practice topic": "練習テーマ",
+  "Course suggestions could not be loaded. You can still do the practice below.":
+    "おすすめのコースを読み込めませんでした。下の練習は続けられます。",
+  "Design a small demo using {skill}. Write one success check and one edge case before building.":
+    "{skill} を使った小さなデモを設計します。作り始める前に、成功条件と境界ケースを1つずつ書き出します。",
   "Prepare portfolio draft": "ポートフォリオの下書きを作成",
   "Describe what you made, how you measured the result, and a limitation you found.":
     "何を作ったか、成果をどう測ったか、見つかった制約を一つ記録しましょう。",

@@ -28,7 +28,6 @@ import {
 import { letterPlaceholderCount } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
-import { localizedSkillName } from "@/modules/skills/model";
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { ResumeClient } from "@/modules/resume/ports";
 import { applicationStudyId } from "@/modules/applications/record-state";
@@ -36,6 +35,7 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
 import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
+import { PreparationLearning } from "./preparation-learning";
 import "./preparation.css";
 
 const checkLabels = {
@@ -905,36 +905,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               </article>
             ))}
           </div>
-          {dictionary && plan.requirements.some((r) => r.skillIds.length > 0) && (
-            <section className="panel">
-              <h3>{t("Resources for detected JD topics")}</h3>
-              <p className="muted">
-                {t(
-                  "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.",
-                )}
-              </p>
-              <div className="tags">
-                {[...new Set(plan.requirements.flatMap((r) => r.skillIds))]
-                  .slice(0, 5)
-                  .map((id) => {
-                    const skill = dictionary.skills.find((item) => item.id === id);
-                    return (
-                      <Link
-                        key={id}
-                        className="button secondary"
-                        href={`/courses/?skill=${encodeURIComponent(id)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {t("Explore {skill} resources ↗", {
-                          skill: skill ? localizedSkillName(skill, locale) : id,
-                        })}
-                      </Link>
-                    );
-                  })}
-              </div>
-            </section>
-          )}
+          {catalog && dictionary && <PreparationLearning plan={plan} dictionary={dictionary} />}
           <h3>{t("Resume focus")}</h3>
           <p>
             {t("Consider moving these relevant facts earlier. Your saved resume is unchanged.")}
