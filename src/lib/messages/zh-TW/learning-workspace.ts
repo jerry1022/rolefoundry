@@ -53,6 +53,22 @@ export const learningWorkspace = {
   Yes: "是",
   No: "否",
   "Meets both limits": "符合兩項門檻",
+  "Baseline run": "基準測試",
+  "Candidate run": "變更後測試",
+  "Compare your vLLM benchmark files": "比較自己的 vLLM 測試檔",
+  "First-token p95 {latency} ms · Output {throughput} tokens/s · Completed {completed} · Failed {failed}":
+    "首個 Token 延遲 p95 {latency} 毫秒・每秒輸出 {throughput} 個 Token・成功 {completed} 筆・失敗 {failed} 筆",
+  "Self-reported vLLM benchmark comparison": "自行記錄的 vLLM 測試比較",
+  "Quality checks passed: {quality}": "品質檢查通過率：{quality}",
+  "Check failed requests and comparability before releasing a configuration.":
+    "部署前請檢查失敗的請求，並確認兩次測試條件可比較。",
+  "Save one summary JSON file per run. Keep the same workload and score both runs with the same quality checks. Files stay in this tab.":
+    "每次測試各儲存一份 JSON 摘要，固定工作負載並用同一套品質檢查評估。檔案只留在此分頁。",
+  "Benchmark result (JSON)": "基準測試結果（JSON）",
+  "Reading benchmark results…": "正在讀取基準測試結果…",
+  "Choose a vLLM summary JSON file with first-token p95 and output throughput.":
+    "請選擇包含首個 Token 延遲 p95 與輸出吞吐量的 vLLM JSON 摘要。",
+  "Enter a percentage from 0 to 100.": "請輸入 0 到 100 之間的百分比。",
   "Find recent roles mentioning vLLM": "找近期提到 vLLM 的職缺",
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":

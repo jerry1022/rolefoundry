@@ -51,6 +51,22 @@ export const learningWorkspace = {
   Yes: "はい",
   No: "いいえ",
   "Meets both limits": "両方の基準を満たす",
+  "Baseline run": "ベースラインの測定",
+  "Candidate run": "候補構成の測定",
+  "Compare your vLLM benchmark files": "自分の vLLM ベンチマーク結果を比較する",
+  "First-token p95 {latency} ms · Output {throughput} tokens/s · Completed {completed} · Failed {failed}":
+    "最初のトークンまでの p95 {latency} ms・出力 {throughput} トークン/秒・成功 {completed} 件・失敗 {failed} 件",
+  "Self-reported vLLM benchmark comparison": "自己申告の vLLM ベンチマーク比較",
+  "Quality checks passed: {quality}": "品質チェック合格率：{quality}",
+  "Check failed requests and comparability before releasing a configuration.":
+    "公開前に、失敗したリクエストと測定条件を比較できるかを確認してください。",
+  "Save one summary JSON file per run. Keep the same workload and score both runs with the same quality checks. Files stay in this tab.":
+    "測定ごとに概要 JSON を一つ保存し、同じ負荷と品質チェックで比較してください。ファイルはこのタブ内に留まります。",
+  "Benchmark result (JSON)": "ベンチマーク結果（JSON）",
+  "Reading benchmark results…": "ベンチマーク結果を読み込み中…",
+  "Choose a vLLM summary JSON file with first-token p95 and output throughput.":
+    "最初のトークンまでの p95 と出力スループットを含む vLLM の概要 JSON を選択してください。",
+  "Enter a percentage from 0 to 100.": "0〜100 の割合を入力してください。",
   "Find recent roles mentioning vLLM": "vLLM に言及する最近の求人を探す",
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":

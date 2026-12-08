@@ -8,6 +8,8 @@ import { querySchema } from "@/modules/jobs/model";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
 import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
+import { meetsVllmLimits } from "@/modules/learning/vllm-benchmark";
+import { VllmLocalBenchmarkComparison } from "./vllm-local-benchmark-comparison";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { PageHeading } from "../ui/page-heading";
 import { TableScroll } from "../ui/table-scroll";
@@ -43,8 +45,7 @@ export function VllmBenchmarkPractice() {
   const catalogEnabled = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
   const [workloadId, setWorkloadId] = useState(workloads[0].id);
   const workload = workloads.find(({ id }) => id === workloadId) ?? workloads[0];
-  const meetsLimits = ({ latency, quality }: (typeof configurations)[number]) =>
-    latency <= workload.latency && quality >= workload.quality;
+  const meetsLimits = (row: (typeof configurations)[number]) => meetsVllmLimits(row, workload);
   const recommendation = configurations
     .filter(meetsLimits)
     .sort((a, b) => b.throughput - a.throughput)[0];
@@ -62,18 +63,18 @@ export function VllmBenchmarkPractice() {
     t(qualityLabel),
   ];
 
-  function portfolioDraft(): PortableWarmup {
-    const evidence = [
-      t(dataLabel),
-      t(workload.title),
-      limits,
-      decision,
-      "",
-      columns.join(" | "),
-      ...configurations.map(({ label, latency, throughput, quality }) =>
-        [t(label), fmt.number(latency), fmt.number(throughput), fmt.number(quality)].join(" | "),
-      ),
-    ].join("\n");
+  const exampleEvidence = [
+    t(dataLabel),
+    t(workload.title),
+    limits,
+    decision,
+    "",
+    columns.join(" | "),
+    ...configurations.map(({ label, latency, throughput, quality }) =>
+      [t(label), fmt.number(latency), fmt.number(throughput), fmt.number(quality)].join(" | "),
+    ),
+  ].join("\n");
+  function portfolioDraft(evidence: string): PortableWarmup {
     return {
       format: "rolefoundry-interview-warmup",
       version: 2,
@@ -84,6 +85,38 @@ export function VllmBenchmarkPractice() {
       fields: { context: "", action: "", evidence, next: t(experiment) },
       checked: [],
     };
+  }
+
+  function draftActions(evidence: string) {
+    return (
+      <div className="learning-actions">
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() =>
+            downloadFile(
+              "rolefoundry-vllm-benchmark-draft.json",
+              serializeWarmupDraft(portfolioDraft(evidence)),
+              "application/json;charset=utf-8",
+            )
+          }
+        >
+          {t("Download portfolio draft (JSON)")}
+        </button>
+        {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+          <Link
+            className="button secondary"
+            href={workshopPortfolioRoutes["vllm-benchmark"].href}
+            onNavigate={() =>
+              stageWorkshopPortfolioDraft("vllm-benchmark", portfolioDraft(evidence))
+            }
+            prefetch={false}
+          >
+            {t("Prepare portfolio draft")}
+          </Link>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -163,32 +196,13 @@ export function VllmBenchmarkPractice() {
           </p>
         </div>
         <p>{t(experiment)}</p>
-        <div className="learning-actions">
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() =>
-              downloadFile(
-                "rolefoundry-vllm-benchmark-draft.json",
-                serializeWarmupDraft(portfolioDraft()),
-                "application/json;charset=utf-8",
-              )
-            }
-          >
-            {t("Download portfolio draft (JSON)")}
-          </button>
-          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
-            <Link
-              className="button secondary"
-              href={workshopPortfolioRoutes["vllm-benchmark"].href}
-              onNavigate={() => stageWorkshopPortfolioDraft("vllm-benchmark", portfolioDraft())}
-              prefetch={false}
-            >
-              {t("Prepare portfolio draft")}
-            </Link>
-          )}
-        </div>
+        {draftActions(exampleEvidence)}
       </section>
+      <VllmLocalBenchmarkComparison
+        limits={workload}
+        limitsLabel={limits}
+        renderDraft={draftActions}
+      />
       {catalogEnabled && (
         <>
           <PracticeRoleRequirement topic="vllm" />
