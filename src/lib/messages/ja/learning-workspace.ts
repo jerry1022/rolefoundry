@@ -616,4 +616,7 @@ export const learningWorkspace = {
   "Check release decision": "リリースの判断を確認する",
   "Download regression review": "回帰テストのレビューをダウンロード",
   "Compare two prompt versions and bring one release check back to this question.": "2つのプロンプトを比較し、リリース前のチェックを1つ持って元の質問に戻りましょう。",
+  "Run the release checks in Node.js": "Node.js でリリースチェックを実行する",
+  "The default example fails the release check. Edit the sample candidate responses to test a fix locally.": "初期サンプルはリリースチェックに失敗します。候補版の回答例を編集し、修正をローカルで試せます。",
+  "Download runnable regression checks": "実行可能な回帰チェックをダウンロード",
 } satisfies Messages;
