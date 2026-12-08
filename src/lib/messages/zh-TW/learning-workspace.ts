@@ -476,6 +476,7 @@ export const learningWorkspace = {
   "Use an employer’s requirement to decide what to highlight in your work sample.":
     "參考雇主的要求，決定作品中應該強調什麼。",
   "Checking recently validated roles…": "正在查詢近期已驗證的職缺…",
+  "Requirements matching this practice topic appear first.": "符合這項練習主題的職缺要求會排在前面。",
   "Recently validated roles could not be loaded.": "暫時無法載入近期已驗證的職缺。",
   "No recently validated roles require this skill right now.":
     "目前沒有近期已驗證、且將此技能列為必須條件的職缺。",
