@@ -4,69 +4,48 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n } from "@/lib/i18n";
-import { llmRegressionCases as cases, llmRegressionScript } from "@/lib/llm-regression-work";
+import {
+  llmRegressionCases as cases,
+  llmRegressionDecisions as decisions,
+  llmRegressionEvidence,
+  llmRegressionExplanation,
+  llmRegressionPrompt,
+  llmRegressionRule,
+  llmRegressionScript,
+  llmRegressionStatus,
+  llmRegressionSummary,
+  llmRegressionWarmupSearch,
+  type LlmRegressionDecision,
+} from "@/lib/llm-regression-work";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
+import { LlmRegressionLocalResults } from "./llm-regression-local-results";
 import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
 
-const decisions = {
-  release: msg("Release the candidate"),
-  hold: msg("Hold the release"),
-} as const;
-const baseline = cases.filter((item) => item.baseline).length;
-const candidate = cases.filter((item) => item.candidate).length;
-const decisionRule = msg(
-  "Release only if the candidate does not break a check that the baseline passed.",
-);
-const explanation = msg(
-  "Hold the release. The candidate passes more checks overall, but it stopped escalating billing disputes.",
-);
 const lesson = courseLessons["model-graded-evals"];
 
 export function LlmRegressionPractice() {
   const { t, fmt } = useI18n();
-  const [decision, setDecision] = useState<keyof typeof decisions>();
+  const [decision, setDecision] = useState<LlmRegressionDecision>();
   const [reviewed, setReviewed] = useState(false);
-  const [returnToPractice, setReturnToPractice] = useState<string>();
+  const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnToPractice(warmupPracticeReturnHref(window.location.hash));
+    const read = () => setReturnHash(window.location.hash);
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
-  const result = (passed: boolean) => t(passed ? msg("Pass") : msg("Fail"));
-  const summary = t(
-    "Baseline: {baseline} of {total} pass. Candidate: {candidate} of {total} pass.",
-    {
-      baseline: fmt.number(baseline),
-      candidate: fmt.number(candidate),
-      total: fmt.number(cases.length),
-    },
-  );
+  const returnToPractice = warmupPracticeReturnHref(returnHash);
+  const warmupParams = decision && reviewed ? llmRegressionWarmupSearch(decision) : undefined;
 
   function download() {
     if (!decision || !reviewed) return;
-    const note = [
-      t("Fictional LLM regression review"),
-      summary,
-      t(decisionRule),
-      ...cases.map((item) =>
-        t("{check} — Baseline {baseline}; candidate {candidate}.", {
-          check: t(item.name),
-          baseline: result(item.baseline),
-          candidate: result(item.candidate),
-        }),
-      ),
-      t("Your decision: {decision}", { decision: t(decisions[decision]) }),
-      t(explanation),
-      t("Which fixed test would you put in CI before trying another prompt change?"),
-    ];
     downloadFile(
       "rolefoundry-llm-regression-review.txt",
-      note.join("\n"),
+      llmRegressionEvidence(decision, t, fmt.number),
       "text/plain;charset=utf-8",
     );
   }
@@ -97,16 +76,16 @@ export function LlmRegressionPractice() {
           </a>{" "}
           · <span lang="en">{lesson.title}</span>
         </p>
-        <p>{summary}</p>
-        <p>{t(decisionRule)}</p>
+        <p>{llmRegressionSummary(t, fmt.number)}</p>
+        <p>{t(llmRegressionRule)}</p>
         <ul className="detail-list">
           {cases.map((item) => (
             <li key={item.id}>
               <strong>{t(item.name)}</strong>
               <p>
                 {t("Baseline {baseline} · Candidate {candidate}", {
-                  baseline: result(item.baseline),
-                  candidate: result(item.candidate),
+                  baseline: llmRegressionStatus(item.baseline, t),
+                  candidate: llmRegressionStatus(item.candidate, t),
                 })}
               </p>
             </li>
@@ -143,6 +122,15 @@ export function LlmRegressionPractice() {
               {t("Download regression review")}
             </button>
           )}
+          {warmupParams && (
+            <Link
+              className="button secondary"
+              href={`/warmup/?${warmupParams}${returnToPractice ? returnHash : ""}`}
+              prefetch={false}
+            >
+              {t("Rehearse your release decision")}
+            </Link>
+          )}
           {reviewed && returnToPractice && (
             <Link className="button secondary" href={returnToPractice} prefetch={false}>
               {t("Back to interview practice task")}
@@ -172,20 +160,26 @@ export function LlmRegressionPractice() {
               {t("Download runnable regression checks")}
             </button>
           </div>
+          <LlmRegressionLocalResults />
         </details>
         <div role="status">
           {reviewed && (
             <>
-              <p>{t(explanation)}</p>
-              <p>
-                {t("Which fixed test would you put in CI before trying another prompt change?")}
-              </p>
+              <p>{t(llmRegressionExplanation)}</p>
+              <p>{t(llmRegressionPrompt)}</p>
             </>
           )}
         </div>
       </section>
-      <PracticeRoleRequirement topic="llm-regression-testing" />
-      <PracticeRelatedRoles skill="evaluation" />
+      <PracticeRoleRequirement topic="llm-regression-testing" warmupParams={warmupParams} />
+      <PracticeRelatedRoles
+        skill="evaluation"
+        warmupParams={warmupParams}
+        topicalSearch={{
+          topic: "llm-evaluation",
+          label: msg("Find recent roles mentioning LLM evaluation"),
+        }}
+      />
     </div>
   );
 }

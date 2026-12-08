@@ -26,6 +26,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   let scriptLoads = 0;
   let rejectInitialCheckout = true;
   let activeTransaction = transactionId;
+  let offer = { credits: 3, currency: "USD", subtotalMinor: 1200 };
   const checkouts: { key: string | undefined; owner: unknown }[] = [];
   const confirmations: string[] = [];
   const reports: unknown[] = [];
@@ -66,16 +67,23 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
             available,
             ...(confirmationTarget === activeTransaction && { confirmation }),
             clientToken: token,
-            offer: { credits: 3, currency: "USD", subtotalMinor: 1200 },
+            offer,
           },
         },
       });
     }
     if (path.endsWith("/credit-checkout")) {
+      const body = route.request().postDataJSON();
       checkouts.push({
         key: route.request().headers()["idempotency-key"],
-        owner: route.request().postDataJSON(),
+        owner: body,
       });
+      if (body.expectedOffer?.subtotalMinor !== offer.subtotalMinor) {
+        return route.fulfill({
+          status: 409,
+          json: { error: { code: "RF_CONFLICT", message: "The credit offer changed." } },
+        });
+      }
       if (rejectInitialCheckout) {
         rejectInitialCheckout = false;
         return route.fulfill({
@@ -147,7 +155,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
       settings: { displayMode: "overlay", showAddDiscounts: false },
     }),
   );
-  expect(checkouts[0].owner).toEqual({ expectedOwnerId: ownerId });
+  expect(checkouts[0].owner).toEqual({ expectedOwnerId: ownerId, expectedOffer: offer });
   expect(checkouts[0].key).toMatch(/^[0-9a-f-]{36}$/);
   expect(scriptLoads).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -235,6 +243,22 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(paid).toBeEnabled();
   await expect(checkout).toBeEnabled();
   expect(checkouts).toHaveLength(5);
+
+  offer = { ...offer, subtotalMinor: 1400 };
+  confirmation = "pending";
+  activeTransaction = "txn_41234567890123456789012345";
+  await checkout.click();
+  await expect(wallet.getByText("3 credits for $14.00 before any added tax")).toBeVisible();
+  await expect(wallet.getByText("The credit offer changed. Review the updated bundle before opening checkout again.")).toBeVisible();
+  await expect(browser).not.toHaveAttribute("data-paddle-checkout", /.+/);
+  await expect(checkout).toBeEnabled();
+  expect(checkouts).toHaveLength(6);
+  await checkout.click();
+  await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
+  expect(checkouts[6].owner).toEqual({ expectedOwnerId: ownerId, expectedOffer: offer });
+  expect(checkouts[6].key).not.toBe(checkouts[5].key);
+  await emit("checkout.closed", activeTransaction);
+  await expect(paid).toBeEnabled();
   expect(reports).toEqual([{}]);
   await paid.click();
   await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();

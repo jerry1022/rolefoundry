@@ -261,4 +261,6 @@ export const ingestionAdmin = {
   "Edits to the source proposal": "對來源提案的編輯",
   "Reviewed value": "審核後的值",
   "No editorial edits to this proposal yet.": "目前尚未對這份提案做編輯。",
+  "Start reviewing unflagged openings": "開始審核無標記的職缺",
+  "The next opening changed. The queue was refreshed.": "下一筆職缺已變更，審核清單已更新。",
 } satisfies Messages;

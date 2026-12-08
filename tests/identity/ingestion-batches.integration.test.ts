@@ -1278,7 +1278,30 @@ it("finds the latest new openings across batches and publishes through the exist
     await webExpect(sourceLink).toHaveAttribute("href", originalPosting);
     await webExpect(sourceLink).toHaveAttribute("target", "_blank");
     await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
-    await row.getByRole("button", { name: "Review opening", exact: true }).click();
+    const clearOnly = queue.getByRole("checkbox", {
+      name: "Exclude blocking issues and possible duplicates",
+    });
+    const reviewOrder = queue.getByLabel("Review order", { exact: true });
+    await clearOnly.uncheck();
+    await reviewOrder.selectOption("oldest");
+    const queueWrites: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.includes("/api/v1/"))
+        queueWrites.push(request.url());
+    });
+    const quickQueue = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname.includes("/pending-openings") && url.searchParams.get("order") === "ready";
+    });
+    await queue.getByRole("button", { name: "Start reviewing unflagged openings" }).click();
+    const quickParams = new URL((await quickQueue).url()).searchParams;
+    expect(quickParams.get("source")).toBe(sourceId);
+    expect(quickParams.get("location")).toBe("Tokyo");
+    expect(quickParams.get("skill")).toBe("python");
+    expect(quickParams.get("clearOnly")).toBe("true");
+    await webExpect(clearOnly).toBeChecked();
+    await webExpect(reviewOrder).toHaveValue("ready");
+    expect(queueWrites).toEqual([]);
     const editor = queue.getByRole("region", { name: "Import record review", exact: true });
     await webExpect(editor).toBeVisible();
     await webExpect(editor.getByRole("link", { name: /^Open original source/ })).toHaveAttribute(
@@ -1459,6 +1482,80 @@ it("finds the latest new openings across batches and publishes through the exist
       "The original source link is unavailable under the current source settings.",
     );
     await webExpect(changed.getByRole("link", { name: /^Open original source/ })).toHaveCount(0);
+  } finally {
+    await page.context().close();
+    await browser.close();
+  }
+});
+
+it("refreshes the queue when another reviewer settles the next opening", async () => {
+  const source = await stack.request("admin/catalog/sources", admin, "POST", {
+    name: `${prefix}-shared-editorial-queue`,
+    publisher: "Authored fixture",
+    authorizationBasis: "Synthetic metadata for isolated reviews",
+    rightsSummary: "Local test records",
+    allowedHosts: ["jobs.test.invalid"],
+    permittedFields: publicationFields,
+    isDemo: false,
+  });
+  expect(source.status).toBe(201);
+  const sourceId = (await source.json()).data.id as string;
+  sources.push(sourceId);
+  await configure(sourceId);
+  await submit(
+    ["first", "second", "third"].map((name) =>
+      data(`concurrent-queue-${name}`, { title: `Shared queue ${name}` }),
+    ),
+    sourceId,
+  );
+  await worker();
+  const response = await stack.request(
+    `admin/imports/pending-openings?source=${sourceId}&order=ready&clearOnly=true`,
+    admin,
+  );
+  expect(response.status).toBe(200);
+  const { data: items } = pendingOpeningsPage.parse(await response.json());
+  expect(items).toHaveLength(3);
+  const [first, concurrent, remaining] = items;
+  const otherReviewer = await stack.member(true);
+  const browser = await chromium.launch();
+  const page = await browserPage(browser, admin);
+  try {
+    await page.goto(`${stack.origin}/admin/`);
+    const queue = page.getByRole("region", { name: "Pending new openings", exact: true });
+    await queue.getByLabel("Authorized source").selectOption(sourceId);
+    await queue.getByRole("button", { name: "Start reviewing unflagged openings" }).click();
+    const editor = queue.getByRole("region", { name: "Import record review", exact: true });
+    await webExpect(editor.getByRole("heading")).toContainText(first.externalId);
+    await editor.getByLabel("Import decision reason").fill("Synthetic fixture rejection.");
+    await editor.getByRole("button", { name: "Reject source proposal" }).click();
+    await webExpect(editor.getByText(/Saved reject\. Publication reference:/)).toBeVisible();
+    const next = editor.getByRole("button", { name: "Review next opening" });
+    await webExpect(next).toBeEnabled();
+
+    const concurrentPreview = await review(concurrent.id);
+    const otherDecision = await stack.request(
+      `admin/imports/reviews/${concurrent.id}/decide`,
+      otherReviewer,
+      "POST",
+      {
+        expectedRevision: concurrentPreview.revision,
+        decision: "reject",
+        draft: null,
+        reason: "Settled from another authenticated reviewer session.",
+        allowNewDuplicate: false,
+      },
+      { "Idempotency-Key": id() },
+    );
+    expect(otherDecision.status).toBe(200);
+    await next.click();
+    await webExpect(queue.getByText("The next opening changed. The queue was refreshed.")).toBeVisible();
+    await webExpect(editor.getByRole("heading")).toContainText(remaining.externalId);
+    await webExpect(editor.getByLabel("Import decision reason")).toHaveValue("");
+    await webExpect(
+      queue.getByRole("listitem").filter({ hasText: concurrent.title || concurrent.externalId }),
+    ).toHaveCount(0);
+    expect((await review(remaining.id)).state).toBe("pending");
   } finally {
     await page.context().close();
     await browser.close();

@@ -44,6 +44,8 @@ export const errors = {
   "The invitation identifier is invalid.": "邀請識別碼無效。",
   "Sign in to continue.": "請登入以繼續。",
   "This operation is not permitted.": "不允許此操作。",
+  "The credit offer changed. Review the updated bundle before opening checkout again.":
+    "點數方案已變更。請確認新的方案內容，再重新開啟結帳。",
   "A valid invitation is required.": "需要有效的邀請。",
   "Review the current consent policy before continuing.": "繼續之前，請先檢視目前的同意政策。",
   "Current consent is required for this analysis.": "此分析需要你目前的同意。",

@@ -29,6 +29,12 @@ const completed = {
   ],
   details: { totals: { discount: "0", total: "1296" } },
 };
+const draft = {
+  ...completed,
+  status: "draft",
+  discount_id: null,
+  details: { totals: { subtotal: "1200", discount: "0", currency_code: "USD", total: "1296" } },
+};
 const signal = new AbortController().signal;
 
 function signedNotification(event_type: string, data: unknown) {
@@ -45,7 +51,7 @@ function signedNotification(event_type: string, data: unknown) {
 }
 
 it("creates exactly one configured item on the sandbox API and only sends an opaque intent", async () => {
-  const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: completed }));
+  const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: draft }));
   const service = new PaddleSandbox(config, mockFetch);
   expect(await service.create(intent, signal)).toBe(transaction);
   expect(mockFetch).toHaveBeenCalledOnce();
@@ -60,6 +66,54 @@ it("creates exactly one configured item on the sandbox API and only sends an opa
   });
   expect(paddleSandboxConfig({ ...env, ROLEFOUNDRY_INTERVIEW_CREDIT_MODE: "live" })).toBeNull();
 });
+
+it.each([
+  ["already paid", { status: "paid" }],
+  ["different currency", { currency_code: "EUR" }],
+  ["discounted", { discount_id: "dsc_01234567890123456789012345" }],
+  ["discounted totals", { details: { totals: { ...draft.details.totals, discount: "100" } } }],
+  ["unexpected subtotal", { details: { totals: { ...draft.details.totals, subtotal: "9900" } } }],
+  ["more than one item", { items: [...draft.items, ...draft.items] }],
+  ["quantity changed", { items: [{ ...draft.items[0], quantity: 2 }] }],
+  [
+    "different price",
+    {
+      items: [
+        {
+          ...draft.items[0],
+          price: { ...draft.items[0].price, id: "pri_91234567890123456789012345" },
+        },
+      ],
+    },
+  ],
+  [
+    "recurring price",
+    {
+      items: [
+        {
+          ...draft.items[0],
+          price: { ...draft.items[0].price, billing_cycle: { interval: "month", frequency: 1 } },
+        },
+      ],
+    },
+  ],
+  [
+    "different intent",
+    { custom_data: { rolefoundry_intent: "00000000-0000-4000-8000-000000000002" } },
+  ],
+])(
+  "rejects a %s checkout before passing its transaction ID to the client",
+  async (_label, patch) => {
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ data: { ...draft, ...patch } }));
+    await expect(new PaddleSandbox(config, mockFetch).create(intent, signal)).rejects.toMatchObject(
+      {
+        code: "RF_UNAVAILABLE",
+      },
+    );
+  },
+);
 
 it("uses the original transaction to normalize an approved full refund", async () => {
   const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: completed }));
