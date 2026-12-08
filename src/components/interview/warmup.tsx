@@ -161,6 +161,7 @@ function WarmupPractice() {
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
     [confirmReset, setConfirmReset] = useState<string | null>(null);
   const [acceptedRole, setRoleContext] = useState<WarmupRole | null>(null);
+  const [separateDrafts, setSeparateDrafts] = useState(false);
   const voiceControl = useRef<VoiceRehearsalHandle | null>(null);
   const draftSource = useRef(drafts),
     voiceDirty = useRef(false);
@@ -203,7 +204,7 @@ function WarmupPractice() {
     (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
   const questionText = sample || lesson || !courseText ? t(question) : question;
   const waitingForCourse = publicCourse.status === "loading";
-  const draftKey =
+  const sharedDraftKey =
     workSample && course
       ? `work-sample:${course.id}:${course.versionId}:${roleContext?.job.versionId ?? "standalone"}:${roleContext?.focus ?? ""}`
       : focusedCourse && lesson
@@ -211,10 +212,16 @@ function WarmupPractice() {
         : focusedCourse
           ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
           : String(selected);
+  const scopedDraftKey =
+    separateDrafts && roleContext && roleContext.focus !== null && !sample
+      ? `requirement:${roleContext.job.id}:${roleContext.job.versionId}:${roleContext.focus}:${course?.versionId ?? ""}:${lesson ?? sharedDraftKey}`
+      : undefined;
+  const draftKey = scopedDraftKey ?? sharedDraftKey;
   const voiceQuestionId =
-    !sample && lesson && roleContext?.course
+    scopedDraftKey ??
+    (!sample && lesson && roleContext?.course
       ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
-      : draftKey;
+      : draftKey);
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
   const simulatedEvidence = simulation?.evidence;
@@ -406,6 +413,25 @@ function WarmupPractice() {
             </p>
             <h2>{t(question)}</h2>
           </>
+        )}
+        {roleContext && !sample && (
+          <div className="warmup-draft-scope">
+            <label className="warmup-check">
+              <input
+                type="checkbox"
+                aria-describedby="warmup-draft-scope-help"
+                checked={separateDrafts}
+                onChange={(event) => {
+                  setSeparateDrafts(event.target.checked);
+                  setConfirmReset(null);
+                }}
+              />
+              {t("Separate drafts by role requirement")}
+            </label>
+            <p className="muted" id="warmup-draft-scope-help">
+              {t("Each requirement gets its own draft. Turn this off to return to the shared draft.")}
+            </p>
+          </div>
         )}
         {simulation && (
           <details className="notice">

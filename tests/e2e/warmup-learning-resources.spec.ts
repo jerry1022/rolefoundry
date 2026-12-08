@@ -179,6 +179,44 @@ test("updates resources with the chosen requirement and includes only its links 
   expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
 });
 
+test("can retain separate drafts for two requirements and return to the shared draft", async ({
+  context,
+  page,
+}) => {
+  const requests = await setup(context, page);
+  await useRole(page);
+  const action = page.locator("#warmup-action");
+  const scope = page.getByRole("checkbox", { name: "Separate drafts by role requirement" });
+  const requirement = page.getByLabel("Focus on one published requirement", { exact: true });
+  const shared = "Shared example for the original practice question.";
+  const first = "My holdout evaluation script.";
+  const second = "I reviewed a design with two teams.";
+  await expect(scope).not.toBeChecked();
+  await action.fill(shared);
+  await scope.check();
+  await expect(action).toHaveValue("");
+  await action.fill(first);
+  await requirement.selectOption("1");
+  await expect(action).toHaveValue("");
+  await action.fill(second);
+  await requirement.selectOption("0");
+  await expect(action).toHaveValue(first);
+  await scope.uncheck();
+  await expect(action).toHaveValue(shared);
+  await scope.check();
+  await requirement.selectOption("1");
+  await expect(action).toHaveValue(second);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+  const saved = await readFile((await (await download).path())!, "utf8");
+  expect(saved).toContain("Explain collaboration");
+  expect(saved).toContain(second);
+  expect(saved).not.toContain(first);
+  expect(saved).not.toContain(shared);
+  expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
+});
+
 test("keeps localized topic labels and resource actions accessible in six mobile appearances", async ({
   context,
   page,
