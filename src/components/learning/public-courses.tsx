@@ -18,9 +18,16 @@ export function PublicCourses() {
           "Browse reviewed resources without an account. Start from a job description, choose a topic, then keep an example of what you build.",
         )}
         action={
-          <Link className="button secondary" href="/prepare/">
-            {t("Application preparation")}
-          </Link>
+          <div className="button-row">
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <Link className="button secondary" href="/learning/" prefetch={false}>
+                {t("My learning plan")}
+              </Link>
+            )}
+            <Link className="button secondary" href="/prepare/">
+              {t("Application preparation")}
+            </Link>
+          </div>
         }
       />
       <CourseCatalog

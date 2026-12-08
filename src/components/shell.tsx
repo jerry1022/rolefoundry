@@ -59,6 +59,14 @@ const primaryNavigation = [
     ],
   },
 ];
+const liveCatalog = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
+const learningPlanLink = { href: "/learning/", label: msg("Learning path"), icon: GraduationCap };
+const courseResourcesLink = {
+  href: "/courses/",
+  label: msg("Course resources"),
+  sidebarLabel: msg("Learning"),
+  icon: BookOpen,
+};
 const navigationGroups = [
   {
     id: "skills",
@@ -68,10 +76,7 @@ const navigationGroups = [
       { href: "/skills/", label: msg("My skill profile"), icon: Target },
       { href: "/assessments/", label: msg("Skill check"), icon: Sparkles },
       { href: "/matches/", label: msg("Matching & gaps"), icon: Network },
-      { href: "/learning/", label: msg("Learning path"), icon: GraduationCap },
-      ...(process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-        ? [{ href: "/courses/", label: msg("Course resources"), icon: BookOpen }]
-        : []),
+      liveCatalog ? courseResourcesLink : learningPlanLink,
       { href: "/dictionary/", label: msg("Skill dictionary"), icon: Network },
     ],
   },
@@ -102,6 +107,7 @@ const navigation = [
   homeLink,
   ...primaryNavigation.flatMap((item) => [item, ...(item.links ?? [])]),
   ...navigationGroups.flatMap((group) => group.links),
+  ...(liveCatalog ? [learningPlanLink] : []),
   accountLink,
   ...siteGroup.links,
 ];
@@ -166,7 +172,7 @@ function ShellContent({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!menu || !offCanvas) return;
     const panel = sidebar.current;
-    const currentLink = panel?.querySelector<HTMLElement>('[aria-current="page"]');
+    const currentLink = panel?.querySelector<HTMLElement>("[aria-current]");
     if (currentLink && !currentLink.closest("[hidden]")) currentLink.focus();
     else panel?.querySelector<HTMLElement>("a, button")?.focus();
     const close = (event: KeyboardEvent) => {
@@ -187,7 +193,11 @@ function ShellContent({ children }: { children: ReactNode }) {
     return href === "/jobs/" && (path.startsWith("/roles/") || /^\/compare\/?$/.test(path));
   };
   const activeGroup = [...navigationGroups, siteGroup].find((group) =>
-    group.links.some((item) => active(item.href)),
+    group.links.some(
+      (item) =>
+        active(item.href) ||
+        (item.href === courseResourcesLink.href && active(learningPlanLink.href)),
+    ),
   );
   const activePrimary = primaryNavigation.find(
     (item) => item.links && (active(item.href) || item.links.some((link) => active(link.href))),
@@ -202,17 +212,20 @@ function ShellContent({ children }: { children: ReactNode }) {
   );
   function sidebarLink(item: NavigationLink, activeChild = false) {
     const selected = active(item.href);
+    const section = item.href === courseResourcesLink.href && active(learningPlanLink.href);
+    const label =
+      item.href === courseResourcesLink.href ? courseResourcesLink.sidebarLabel : item.label;
     return (
       <Link
         prefetch={false}
         key={item.href}
         href={item.href}
         onNavigate={() => setMenu(false)}
-        className={`nav-item ${selected ? "active" : activeChild ? "current-branch" : ""}`}
-        aria-current={selected ? "page" : undefined}
+        className={`nav-item ${selected || section ? "active" : activeChild ? "current-branch" : ""}`}
+        aria-current={selected ? "page" : section ? "location" : undefined}
       >
         <item.icon size={18} aria-hidden="true" />
-        <span>{t(item.label)}</span>
+        <span>{t(label)}</span>
         {selected && !("links" in item) && (
           <ChevronRight className="nav-trailing" size={13} aria-hidden="true" />
         )}
