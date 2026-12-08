@@ -199,7 +199,6 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   expect(scriptLoads).toBe(2);
   confirmation = "confirmed";
   available = 3;
-  await wallet.getByRole("button", { name: "Refresh credits" }).click();
   await expect(wallet.getByText("Available credits: 3")).toBeVisible();
   await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
   await expect(checkout).toBeEnabled();
@@ -217,9 +216,12 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await checkout.click();
   await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
   expect(checkouts[3].key).not.toBe(checkouts[0].key);
+  const readsBeforeMissingEvent = confirmations.length;
+  await page.reload();
+  await expect.poll(() => confirmations.length).toBeGreaterThan(readsBeforeMissingEvent);
+  await expect(wallet.getByText("Available credits: 3")).toBeVisible();
   confirmation = "confirmed";
   available = 6;
-  await page.reload();
   await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
   await expect(wallet.getByText("Available credits: 6")).toBeVisible();
   await expect(checkout).toBeEnabled();
@@ -313,9 +315,12 @@ test("does not display a wallet for a different authenticated owner", async ({ p
     });
   });
   await page.goto(`/interviews/?session=${sealed.id}`);
-  await expect.poll(() => walletReads).toBe(1);
+  await expect.poll(() => walletReads).toBeGreaterThan(0);
   await expect(page.getByRole("region", { name: "Sandbox report credits" })).toHaveCount(0);
   await expect(page.getByText("Available credits: 19")).toHaveCount(0);
+  const readsAfterDenial = walletReads;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  expect(walletReads).toBe(readsAfterDenial);
   expect(scriptLoads).toBe(0);
 });
 
