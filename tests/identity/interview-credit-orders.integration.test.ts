@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { offlineLessonReportFixture } from "../support/offline-report";
+import paymentFixture from "../support/paddle-sandbox-fixture.json";
 
 let stack: LocalFixtures;
 let owner: LocalMember;
@@ -350,4 +352,75 @@ it("expires unused intents while honoring payments on checkouts already opened",
   expect((await stack.privileged.rpc("interview_credit_record_order", alreadyOpened)).data).toBe(
     "paid",
   );
+});
+
+it("accepts only a signed Paddle notice for the exact sandbox checkout", async () => {
+  const buyer = await stack.member();
+  const order = orderArgs(await openIntent(buyer));
+  expect((await bind(buyer, order.p_intent, order.p_transaction)).error).toBeNull();
+  const notice = {
+    event_type: "transaction.completed",
+    occurred_at: new Date().toISOString(),
+    data: {
+      id: order.p_transaction,
+      status: "completed",
+      collection_mode: "automatic",
+      currency_code: "USD",
+      billed_at: order.p_ordered_at,
+      custom_data: { rolefoundry_intent: order.p_intent },
+      items: [
+        {
+          quantity: 1,
+          price: {
+            id: product.p_price,
+            billing_cycle: null,
+            unit_price: { amount: "1200", currency_code: "USD" },
+          },
+        },
+      ],
+      details: { totals: { discount: "0", total: "1248" } },
+    },
+  };
+  const body = JSON.stringify(notice, null, 2);
+  const signed = (value: string, timestamp = Math.floor(Date.now() / 1000)) => {
+    const signature = createHmac("sha256", paymentFixture.ROLEFOUNDRY_PADDLE_SANDBOX_WEBHOOK_SECRET)
+      .update(`${timestamp}:${value}`)
+      .digest("hex");
+    return `ts=${timestamp};h1=${signature}`;
+  };
+  const webhook = (value: string, signature: string) =>
+    fetch(stack.origin + "/api/v1/interviews/paddle-webhook", {
+      method: "POST",
+      body: value,
+      headers: { "Content-Type": "application/json", "Paddle-Signature": signature },
+    });
+  expect((await webhook(body.replace("1248", "1238"), signed(body))).status).toBe(403);
+  expect((await webhook(body, signed(body, Math.floor(Date.now() / 1000) - 30))).status).toBe(403);
+  const wrong = JSON.stringify({ ...notice, data: { ...notice.data, id: transactionId() } });
+  expect((await webhook(wrong, signed(wrong))).status).toBe(409);
+  await balance(buyer, 0);
+  const first = await webhook(body, signed(body));
+  expect(first.status).toBe(200);
+  expect(first.headers.get("cache-control")).toBe("no-store");
+  expect((await webhook(body, signed(body))).status).toBe(200);
+  expect((await stack.request("interviews/credit-wallet")).status).toBe(401);
+  const wallet = await stack.request("interviews/credit-wallet", buyer);
+  expect((await wallet.json()).data).toEqual({
+    mode: "sandbox",
+    available: 3,
+    offer: { credits: 3, currency: "USD", subtotalMinor: 1200 },
+  });
+  expect(
+    (
+      await stack.request(
+        "interviews/credit-checkout",
+        buyer,
+        "POST",
+        {},
+        {
+          Origin: "https://external.invalid",
+        },
+      )
+    ).status,
+  ).toBe(403);
 });

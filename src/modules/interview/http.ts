@@ -15,11 +15,19 @@ import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
 import { portfolioFromPractice } from "./practice-portfolio";
 import { coachingInput } from "./coaching";
 import { coachInterview } from "./adapters/coaching";
+import { interviewCreditAction } from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
   const send = (data: unknown, status = 200) =>
     Response.json({ data }, { status, headers: privateHeaders(requestId) });
   try {
+    if (
+      action.length === 1 &&
+      (action[0] === "credit-wallet" ||
+        action[0] === "credit-checkout" ||
+        action[0] === "paddle-webhook")
+    )
+      return send(await interviewCreditAction(request, action[0]));
     const identity = await identityContext();
     requireSameOrigin(request, identity.config.appOrigin);
     const actor = await identity.service.currentActor();
