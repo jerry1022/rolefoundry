@@ -1278,7 +1278,30 @@ it("finds the latest new openings across batches and publishes through the exist
     await webExpect(sourceLink).toHaveAttribute("href", originalPosting);
     await webExpect(sourceLink).toHaveAttribute("target", "_blank");
     await webExpect(sourceLink).toHaveAttribute("rel", "noopener noreferrer");
-    await row.getByRole("button", { name: "Review opening", exact: true }).click();
+    const clearOnly = queue.getByRole("checkbox", {
+      name: "Exclude blocking issues and possible duplicates",
+    });
+    const reviewOrder = queue.getByLabel("Review order", { exact: true });
+    await clearOnly.uncheck();
+    await reviewOrder.selectOption("oldest");
+    const queueWrites: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.includes("/api/v1/"))
+        queueWrites.push(request.url());
+    });
+    const quickQueue = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname.includes("/pending-openings") && url.searchParams.get("order") === "ready";
+    });
+    await queue.getByRole("button", { name: "Start reviewing unflagged openings" }).click();
+    const quickParams = new URL((await quickQueue).url()).searchParams;
+    expect(quickParams.get("source")).toBe(sourceId);
+    expect(quickParams.get("location")).toBe("Tokyo");
+    expect(quickParams.get("skill")).toBe("python");
+    expect(quickParams.get("clearOnly")).toBe("true");
+    await webExpect(clearOnly).toBeChecked();
+    await webExpect(reviewOrder).toHaveValue("ready");
+    expect(queueWrites).toEqual([]);
     const editor = queue.getByRole("region", { name: "Import record review", exact: true });
     await webExpect(editor).toBeVisible();
     await webExpect(editor.getByRole("link", { name: /^Open original source/ })).toHaveAttribute(
