@@ -746,7 +746,20 @@ it("configures and fetches an approved source in the mobile administrator browse
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     await page.goto(`${stack.origin}/admin/`);
+    const pendingRead = page.waitForResponse((response) => {
+      const path = new URL(response.url()).pathname.replace(/\/$/, "");
+      return path.endsWith("/pending-openings") && response.ok();
+    });
     await page.getByText("Approved remote feeds and schedules", { exact: true }).click();
+    const activity = page.getByRole("region", { name: "Crawler activity", exact: true });
+    const pendingSnapshot = await (await pendingRead).json();
+    await webExpect(activity).toContainText(
+      `${Number(pendingSnapshot.facets.total).toLocaleString("en")} new openings waiting for review`,
+    );
+    await webExpect(activity.getByRole("link", { name: "Open the review queue" })).toHaveAttribute(
+      "href",
+      "#pending-new-openings",
+    );
     await page
       .getByLabel(`Approved feed for ${prefix}`, { exact: true })
       .selectOption("fixture-jobs-json");
@@ -779,6 +792,13 @@ it("configures and fetches an approved source in the mobile administrator browse
     await webExpect(
       page.getByRole("button", { name: "Review fetched batch", exact: true }),
     ).toBeVisible();
+    const sourceActivity = activity.getByRole("listitem").filter({
+      has: page.getByText(prefix, { exact: true }),
+    });
+    await webExpect(sourceActivity).toContainText("Retrieval succeeded");
+    await webExpect(sourceActivity).toContainText("Scheduled retrieval enabled");
+    await webExpect(sourceActivity).toContainText("Manual publication review");
+    await webExpect(sourceActivity.locator("time")).toHaveAttribute("datetime", run.createdAt);
     await page.getByRole("button", { name: "Review fetched batch", exact: true }).click();
     await page.getByRole("button", { name: "Review row 1", exact: true }).click();
     const reviewPanel = page.getByRole("region", { name: "Import record review", exact: true });

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { ImportAdminClient, FeedAdminClient } from "@/modules/ingestion/ports";
 import {
@@ -100,7 +100,7 @@ export function ImportAdministration({
     pending = useRef<{ payload: string; key: string } | null>(null);
   const linkedEditor = useRef<HTMLDivElement>(null);
   const openedFromLink = !!review && review.id === linkedReviewId;
-  function denied() {
+  const denied = useCallback(() => {
     epoch.current++;
     setAccess("denied");
     setSources([]);
@@ -109,7 +109,11 @@ export function ImportAdministration({
     setReview(null);
     setLinkedReviewId(null);
     setContent("");
-  }
+  }, []);
+  const readPendingOpenings = useCallback(async () => {
+    const page = await client.pendingOpenings({ location: "" });
+    return page.facets?.total ?? null;
+  }, [client]);
   function failed(error: unknown) {
     setError(
       error instanceof ApplicationError
@@ -284,6 +288,7 @@ export function ImportAdministration({
           )}
           <FeedAdministration
             client={feedClient}
+            readPendingOpenings={readPendingOpenings}
             onDenied={denied}
             onOpenBatch={(id) => perform(() => open(id))}
             onSettingsChanged={async () => setSources(await client.settings())}
