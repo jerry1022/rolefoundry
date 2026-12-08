@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { courseSchema } from "../../src/modules/learning/model";
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public catalog routes.");
 test.use({ reducedMotion: "reduce" });
@@ -351,12 +352,12 @@ test("guides a single RAG portfolio project through reviewed lessons", async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/courses/");
   const path = page.locator("#rag-portfolio-path");
-  const summary = path.locator("summary");
+  const summary = path.locator(":scope > summary");
   await expect(summary).toHaveText("Build a RAG portfolio project");
   await expect(path).not.toHaveAttribute("open", "");
   expect(searches).toEqual([]);
   await summary.click();
-  const stages = path.locator("ol > li");
+  const stages = path.locator(".learning-portfolio-steps > li");
   await expect(stages).toHaveCount(3);
   await expect(stages.nth(0)).toContainText("Advanced RAG Pipeline");
   await expect(stages.nth(0)).toContainText("Hands-on practice · 15 min");
@@ -384,4 +385,41 @@ test("guides a single RAG portfolio project through reviewed lessons", async ({ 
   await page.goto("/courses/#rag-portfolio-path");
   await expect(path).toHaveAttribute("open", "");
   await expect(stages.nth(2)).toContainText("Automating Model-Graded Evals");
+});
+
+test("compares paired benchmark outcomes and exports the observed evidence", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/#rag-portfolio-path");
+  const worksheet = page.locator("details.learning-rag-benchmark");
+  await worksheet.locator("summary").click();
+  const score = (question: number, version: string) =>
+    worksheet.getByRole("combobox", { name: `Question ${question} ${version}`, exact: true });
+  await score(1, "Baseline").selectOption("supported");
+  await expect(worksheet.getByRole("status")).toHaveText(
+    "0 of 6 questions scored in both versions",
+  );
+  await score(1, "Reranked").selectOption("unsupported");
+  await score(6, "Baseline").selectOption("supported");
+  await score(6, "Reranked").selectOption("abstained");
+  await expect(worksheet.getByRole("status")).toContainText(
+    "Baseline passed 1 of 2. Reranked passed 1 of 2. Regressions: 1.",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const waiting = page.waitForEvent("download");
+  await worksheet.getByRole("button", { name: "Download benchmark results" }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-rag-benchmark.txt");
+  const exported = await readFile((await download.path())!, "utf8");
+  expect(exported).toContain("2 of 6 questions scored in both versions");
+  expect(exported).toContain(
+    "Question 6\nExpected outcome · Abstained\nBaseline · Supported answer\nReranked · Abstained",
+  );
+  await score(1, "Reranked").selectOption("");
+  await expect(worksheet.getByRole("status")).toContainText(
+    "Baseline passed 0 of 1. Reranked passed 1 of 1. Regressions: 0.",
+  );
 });

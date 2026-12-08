@@ -1,6 +1,24 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "RAG benchmark worksheet": "RAG ベンチマーク記録表",
+  "Supported answer": "出典に裏付けられた回答",
+  "Unsupported answer": "出典の裏付けがない回答",
+  Abstained: "回答を控えた",
+  Baseline: "ベースライン",
+  Reranked: "再ランキング版",
+  "Question {number}": "質問 {number}",
+  "{paired} of {count} questions scored in both versions":
+    "{count} 問中 {paired} 問を両方の版で評価済み",
+  "Baseline passed {baseline} of {paired}. Reranked passed {reranked} of {paired}. Regressions: {regressions}.":
+    "ベースラインは {paired} 問中 {baseline} 問、再ランキング版は {paired} 問中 {reranked} 問に合格。悪化した問題は {regressions} 問です。",
+  "Expected outcome": "期待する結果",
+  "Score the same six questions in both versions. The first five need a supported answer. The last should abstain because the documents do not answer it.":
+    "同じ6問を両方の版で評価します。前半の5問は出典に基づく回答が必要です。最後の1問は文書で答えられないため、回答を控えるのが正解です。",
+  "Only questions scored in both versions count in the comparison. Download the ratings before leaving this page.":
+    "両方の版で評価した問題だけを比較します。ページを離れる前に結果をダウンロードしてください。",
+  "Choose outcome": "結果を選択",
+  "Download benchmark results": "ベンチマーク結果をダウンロード",
   "Build a RAG portfolio project": "RAG のポートフォリオ作品を作る",
   "Build a baseline with citations": "引用付きのベースラインを作る",
   "Use a small set of public documents. Write six questions, including one the documents cannot answer. Save each expected source and run your baseline on all six.":
