@@ -187,7 +187,12 @@ export function PendingOpeningQueue({
   }
 
   return (
-    <section className="panel section-block" aria-label={t("Pending new openings")}>
+    <section
+      className="panel section-block"
+      id="pending-new-openings"
+      tabIndex={-1}
+      aria-label={t("Pending new openings")}
+    >
       <h3>{t("Pending new openings")}</h3>
       <form
         onSubmit={(event) => {
