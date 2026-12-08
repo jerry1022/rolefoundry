@@ -553,7 +553,7 @@ test("prefers a verified workshop requirement over a broad required-skill result
   );
   await expect(rows.last().getByRole("link", { name: /^Practice this requirement/ })).toHaveAttribute(
     "href",
-    `/warmup/?job=${id}&version=${id}&requirement=0`,
+    `/warmup/?job=${id}&version=${id}&requirement=0&llmRegression=local`,
   );
   expect(lookups).toEqual(["evaluation", "llm evaluation"]);
 });

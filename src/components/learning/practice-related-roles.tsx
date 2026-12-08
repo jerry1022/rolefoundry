@@ -191,11 +191,7 @@ export function PracticeRelatedRoles({
                 {requirement && job.sources.some((source) => !source.isDemo) && (
                   <Link
                     className="text-link"
-                    href={requirementPracticeHref(
-                      job,
-                      index,
-                      !topicalSearch || topicIndex >= 0 ? warmupParams : undefined,
-                    )}
+                    href={requirementPracticeHref(job, index, warmupParams)}
                     prefetch={false}
                   >
                     {t("Practice this requirement")}
