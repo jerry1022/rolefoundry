@@ -42,6 +42,12 @@ For optional invitation-only authentication, local Supabase setup, runtime secre
 
 Import `jerry1022/rolefoundry` into Vercel, select Next.js, keep the repository root as Root Directory, and use the default install/build settings (`npm ci`, `npm run build`). Choose Node.js 24. No environment variables are needed for the demo. Leave `STATIC_EXPORT` and `NEXT_PUBLIC_BASE_PATH` unset. The repository's Deploy button opens this import flow; it does not imply that a deployment already exists.
 
+Vercel skips automatic deployments for commits on `feat/**` and `fix/**`
+branches. GitHub Actions still runs for their pull requests. To get a Vercel
+preview for a feature, push the commits to a `preview/<topic>` branch.
+`release/**` branches also create previews and `main` deploys to production.
+See [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration).
+
 Vercel builds the catalog and identity flags from the selected environment's
 settings. A successful Preview build can serve the public demo while gated paths
 such as `/courses/` return 404. Check the desired paths on the exact deployment.
