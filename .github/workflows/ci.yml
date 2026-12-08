@@ -8,6 +8,10 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    container:
+      # Keep the image version aligned with Playwright in package-lock.json.
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:766137e2d9caad4744187e53cdc89320ba6f2eb57cff097374020944b44dd0a9
+      options: --ipc=host
     # Keep time for three-engine testing and both builds even on a cold runner.
     timeout-minutes: 32
     steps:
@@ -27,14 +31,15 @@ jobs:
       - run: npm run theme:check
       - run: npm run worker:demo
       - run: npm run build
-      - name: Install browser dependencies
-        timeout-minutes: 10
-        run: bash .github/scripts/install-playwright.sh chromium firefox webkit
       - name: Start virtual audio for native browser media tests
+        timeout-minutes: 5
         run: |
-          # Headless Firefox needs an audio server for realtime AudioContext.
-          # A null sink handles only authored synthetic audio; no physical input.
-          sudo apt-get install -y pulseaudio pulseaudio-utils
+          # The Playwright image supplies the browsers and their native libraries.
+          # Install the audio server and ALSA routing for the existing media checks.
+          export DEBIAN_FRONTEND=noninteractive
+          sed -i 's|http://\(archive\|security\)\.ubuntu\.com/ubuntu/|https://\1.ubuntu.com/ubuntu/|g' /etc/apt/sources.list.d/ubuntu.sources
+          apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 update -qq
+          apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=rolefoundry_test
           pactl set-default-sink rolefoundry_test
@@ -45,7 +50,6 @@ jobs:
         run: |
           # PulseAudio's ALSA plugin routes clients away from nonexistent sound cards.
           # This is an ephemeral CI runner configuration, never a user-machine edit.
-          sudo apt-get install -y libasound2-plugins
           cat > "$HOME/.asoundrc" <<'ALSA'
           pcm.!default {
               type pulse
