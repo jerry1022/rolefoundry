@@ -2,6 +2,7 @@
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
+import { InterviewCreditWallet } from "./credit-wallet";
 import { nextPracticeActions, reportPracticeSchedule } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
@@ -45,6 +46,7 @@ const listing = z.object({
   ownerId: z.uuid(),
   sessions: z.array(sessionSchema),
   reportEnabled: z.boolean(),
+  creditCheckoutEnabled: z.boolean().default(false),
   coachingEnabled: z.boolean().default(false),
   recipients: z.array(z.string()),
 });
@@ -83,6 +85,7 @@ export function InterviewWorkspace() {
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
+  const [creditCheckoutEnabled, setCreditCheckoutEnabled] = useState(false);
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -112,6 +115,7 @@ export function InterviewWorkspace() {
     setPracticeTarget(null);
     setOwnerId(null);
     setEnabled(false);
+    setCreditCheckoutEnabled(false);
     setCoachingEnabled(false);
     setRecipients([]);
     setDeleteConfirm(false);
@@ -162,6 +166,7 @@ export function InterviewWorkspace() {
       accessReady.current = true;
       setSessions(data.sessions);
       setEnabled(data.reportEnabled);
+      setCreditCheckoutEnabled(data.creditCheckoutEnabled);
       setCoachingEnabled(data.coachingEnabled);
       setRecipients(data.recipients);
       setOwnerId(data.ownerId);
@@ -382,11 +387,16 @@ export function InterviewWorkspace() {
     );
     await refresh();
   };
-  const generate = async () => {
+  const generate = async (usePurchasedCredit = false) => {
     setGenerating(true);
     try {
       const value = sessionSchema.parse(
-        (await request(`interviews/${session!.id}/report`, { method: "POST", body: {} })).data,
+        (
+          await request(`interviews/${session!.id}/report`, {
+            method: "POST",
+            body: usePurchasedCredit ? { usePurchasedCredit: true } : {},
+          })
+        ).data,
       );
       open(value);
       await refresh();
@@ -433,6 +443,11 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  const reportBlocked =
+    busy ||
+    !enabled ||
+    (session?.attempts ?? 0) >= 3 ||
+    (session?.state === "generating" && Date.parse(session.lease_until ?? "") > now);
   const listedSession = session && sessions.find((item) => item.id === session.id);
   const applicationId = (listedSession ?? session)?.application_id;
   const applicationReturn = applicationId && (
@@ -947,17 +962,20 @@ export function InterviewWorkspace() {
                     {generating && <ReportProgress />}
                     <button
                       className="button primary"
-                      disabled={
-                        busy ||
-                        !enabled ||
-                        session.attempts >= 3 ||
-                        (session.state === "generating" &&
-                          Date.parse(session.lease_until ?? "") > Date.now())
-                      }
+                      disabled={reportBlocked}
                       onClick={() => void work(generate)}
                     >
                       {busy ? t("Analyzing your answers…") : t("Generate feedback")}
                     </button>
+                    {enabled && creditCheckoutEnabled && ownerId && (
+                      <InterviewCreditWallet
+                        key={session.id}
+                        ownerId={ownerId}
+                        scope={{ request, isCurrent }}
+                        busy={reportBlocked}
+                        onUseCredit={() => void work(() => generate(true))}
+                      />
+                    )}
                     {!enabled && (
                       <p>{t("AI reporting is not configured. Your transcript remains saved.")}</p>
                     )}

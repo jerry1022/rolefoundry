@@ -1,4 +1,21 @@
 export const interview = {
+  "Sandbox report credits": "テスト用レポートクレジット",
+  "Available credits: {count}": "利用可能なクレジット：{count}",
+  "{count} credits for {amount} before any added tax":
+    "{count} クレジットで {amount}（追加税がある場合は別途）",
+  "This is a test checkout. Use a Paddle test card.":
+    "これはテスト決済です。Paddle のテストカードを使用してください。",
+  "Your free allowance applies first. If it is exhausted, this report uses one test credit.":
+    "無料枠が先に適用されます。無料枠を使い切った場合、このレポートにはテストクレジットを1つ使用します。",
+  "Checking report credits…": "レポートクレジットを確認しています…",
+  "Paddle finished checkout. This balance updates when the payment is confirmed.":
+    "Paddle の決済手続きが完了しました。支払いの確認後に残高が更新されます。",
+  "Credits could not be loaded. Refresh to try again.":
+    "クレジットを読み込めませんでした。更新して再試行してください。",
+  "Test checkout could not open. Try again.": "テスト決済を開けませんでした。再試行してください。",
+  "Open test checkout": "テスト決済を開く",
+  "Refresh credits": "クレジット残高を更新",
+  "Generate with credit backup": "クレジットを予備としてレポートを作成",
   "Your interview setup is unsaved. Leave this page?":
     "模擬面接の設定が保存されていません。このページを離れますか？",
   "Interview setup and latest answers are unsaved. Leave this page?":

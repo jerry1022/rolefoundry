@@ -15,19 +15,14 @@ import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
 import { portfolioFromPractice } from "./practice-portfolio";
 import { coachingInput } from "./coaching";
 import { coachInterview } from "./adapters/coaching";
-import { interviewCreditAction } from "./credit-http";
+import { interviewCreditAction, interviewCreditCheckoutEnabled } from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
   const send = (data: unknown, status = 200) =>
     Response.json({ data }, { status, headers: privateHeaders(requestId) });
   try {
-    if (
-      action.length === 1 &&
-      (action[0] === "credit-wallet" ||
-        action[0] === "credit-checkout" ||
-        action[0] === "paddle-webhook")
-    )
-      return send(await interviewCreditAction(request, action[0]));
+    if (action.length === 1 && action[0] === "paddle-webhook")
+      return send(await interviewCreditAction(request, "paddle-webhook"));
     const identity = await identityContext();
     requireSameOrigin(request, identity.config.appOrigin);
     const actor = await identity.service.currentActor();
@@ -48,12 +43,24 @@ export async function interviewHttp(request: Request, action: string[]) {
       new GatewayInterviewAnalyzer(runtime),
       new PublishedInterviewCourses(identity.client),
     );
+    const reportEnabled = async () =>
+      service.enabled() && (await approvedRecipients("interview.report"));
+    if (action.length === 1 && (action[0] === "credit-wallet" || action[0] === "credit-checkout"))
+      return send(
+        await interviewCreditAction(request, action[0], {
+          identity,
+          ownerId: actor.userId,
+          reportEnabled,
+        }),
+      );
     if (action.length === 0 && request.method === "GET") {
       const route = policy.routes["interview.report"];
+      const canReport = await reportEnabled();
       return send({
         ownerId: actor.userId,
         sessions: await service.list(),
-        reportEnabled: service.enabled() && (await approvedRecipients("interview.report")),
+        reportEnabled: canReport,
+        creditCheckoutEnabled: canReport && interviewCreditCheckoutEnabled(),
         coachingEnabled: await approvedRecipients("interview.coach"),
         recipients: route ? routeRecipients(route) : [],
       });

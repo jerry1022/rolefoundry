@@ -1,4 +1,18 @@
 export const interview = {
+  "Sandbox report credits": "測試環境報告點數",
+  "Available credits: {count}": "可用點數：{count}",
+  "{count} credits for {amount} before any added tax": "{count} 點共 {amount}，未計可能加收的稅額",
+  "This is a test checkout. Use a Paddle test card.": "這是測試結帳。請使用 Paddle 測試卡。",
+  "Your free allowance applies first. If it is exhausted, this report uses one test credit.":
+    "會先使用免費額度。免費額度用完時，這份報告會扣除 1 點測試點數。",
+  "Checking report credits…": "正在確認報告點數…",
+  "Paddle finished checkout. This balance updates when the payment is confirmed.":
+    "Paddle 已完成結帳。付款確認後會更新點數餘額。",
+  "Credits could not be loaded. Refresh to try again.": "無法讀取點數。請重新整理再試。",
+  "Test checkout could not open. Try again.": "無法開啟測試結帳。請再試一次。",
+  "Open test checkout": "開啟測試結帳",
+  "Refresh credits": "更新點數餘額",
+  "Generate with credit backup": "產生報告，點數備用",
   "Your interview setup is unsaved. Leave this page?": "模擬面試設定尚未儲存。要離開此頁嗎？",
   "Interview setup and latest answers are unsaved. Leave this page?":
     "模擬面試設定和最新回答尚未儲存。要離開此頁嗎？",

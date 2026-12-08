@@ -3,8 +3,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { ApplicationError } from "../../platform/errors";
 
+import { paddleTransactionId } from "../credit-checkout";
+
 const priceId = z.string().regex(/^pri_[a-z0-9]{26}$/);
-export const paddleTransactionId = z.string().regex(/^txn_[a-z0-9]{26}$/);
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const minor = z
   .string()

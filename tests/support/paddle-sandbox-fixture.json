@@ -1,5 +1,6 @@
 {
   "ROLEFOUNDRY_INTERVIEW_CREDIT_MODE": "sandbox",
+  "ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN": "test_01234567890123456789012345",
   "ROLEFOUNDRY_PADDLE_SANDBOX_API_KEY": "authored-sandbox-test-credential",
   "ROLEFOUNDRY_PADDLE_SANDBOX_WEBHOOK_SECRET": "authored-sandbox-webhook-secret-for-local-tests",
   "ROLEFOUNDRY_PADDLE_SANDBOX_MERCHANT": "rolefoundry-sandbox",
