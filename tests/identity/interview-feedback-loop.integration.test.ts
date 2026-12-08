@@ -418,6 +418,15 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     expect(content).not.toContain(id);
     expect(content).not.toContain(evidenceUrl);
 
+    const second = worksheet.locator("ol > li").nth(1).getByRole("combobox");
+    await second.nth(0).selectOption("supported");
+    await second.nth(1).selectOption("unsupported");
+    const checkpoint = worksheet.locator(".learning-rag-checkpoint");
+    await checkpoint.getByText("Resume this worksheet later", { exact: true }).click();
+    const checkpointDownload = guide.waitForEvent("download");
+    await checkpoint.getByRole("button", { name: "Download worksheet checkpoint (JSON)" }).click();
+    const checkpointBytes = await readFile(await (await checkpointDownload).path());
+
     await guide.close();
     await webExpect(page).toHaveURL(reportUrl);
     await task.getByRole("button", { name: "Repeat the original core question" }).click();
@@ -431,6 +440,36 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     expect(sessionQuestions(retake)).toEqual(sessionQuestions(restored));
     const original = sessionQuestions(restored).find(({ id }) => id === "retrieval")!.prompt;
     await webExpect(page.getByText(original, { exact: true }).first()).toBeVisible();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+    });
+    const reference = page.locator("details.learning-rag-checkpoint");
+    await reference.getByText("Refer to your RAG benchmark results", { exact: true }).click();
+    const picker = reference.getByLabel("Worksheet checkpoint file");
+    await picker.setInputFiles({
+      name: "wrong.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await webExpect(reference.getByRole("alert")).toBeVisible();
+    await picker.setInputFiles({
+      name: "rolefoundry-rag-checkpoint.json",
+      mimeType: "application/json",
+      buffer: checkpointBytes,
+    });
+    await webExpect(reference.getByRole("status")).toContainText(
+      "Baseline passed 1 of 2. Reranked passed 1 of 2. Regressions: 1.",
+    );
+    await webExpect(reference.getByRole("status")).toContainText(
+      "Reranked cases to investigate: 2.",
+    );
+    await webExpect(page.getByLabel("Your answer")).toHaveValue("");
+    expect(writes).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
   } finally {
     await browser.close();
   }

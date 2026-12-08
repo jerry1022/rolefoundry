@@ -252,4 +252,14 @@ export const interview = {
     "このレポートでは、確認済みのコースの一部を参照しました。",
   "The course catalog could not be checked. Your practice tasks are still available.":
     "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
+  "Download a worksheet checkpoint to have your results handy when you repeat the question.":
+    "ワークシートのチェックポイントをダウンロードすると、元の質問に回答し直すときに結果を参照できます。",
+  "Refer to your RAG benchmark results": "RAG ベンチマークの結果を参照する",
+  "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
+    "ワークシートのチェックポイントを開くと、回答中に記録済みの結果を参照できます。ファイルはこのタブ内でのみ読み込まれます。",
+  "Reranked cases to investigate: {cases}.": "再ランキング後に調べるべき質問：{cases}。",
+  "Explain what changed, one limitation, and the next test you would run.":
+    "何が変わったか、制約を1つ、次に実施するテストを説明してください。",
+  "Rate at least one question in both versions to compare results.":
+    "結果を比較するには、少なくとも1問を両方のバージョンで評価してください。",
 };

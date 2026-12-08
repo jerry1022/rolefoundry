@@ -116,6 +116,13 @@ export function InterviewPracticeTask({
             {t("Build a RAG portfolio project")}
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
+          {onRetake && (
+            <p className="muted">
+              {t(
+                "Download a worksheet checkpoint to have your results handy when you repeat the question.",
+              )}
+            </p>
+          )}
         </div>
       )}
       <label>
