@@ -18,6 +18,7 @@ import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/po
 import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
 
 import { RagBenchmarkCheckpoint } from "./rag-benchmark-checkpoint";
+import { RagInterviewRehearsal } from "./rag-interview-rehearsal";
 
 const outcomes = {
   supported: msg("Supported answer"),
@@ -61,6 +62,7 @@ export function RagBenchmark() {
   const nextDraft = practiceNote(nextNote);
   const { cases, paired, baselinePassed, rerankedPassed, regressions } =
     summarizeRagBenchmark(results);
+  const hasAuthoredEvidence = Boolean(paired && setupDraft && nextDraft);
   const caseLabel = (number: number) => t("Question {number}", { number: fmt.number(number) });
   const outcomeLabel = (outcome?: RagOutcome) => (outcome ? t(outcomes[outcome]) : "—");
   const pairedLabel = t("{paired} of {count} questions scored in both versions", {
@@ -250,7 +252,7 @@ export function RagBenchmark() {
         <summary>{t("Prepare a GitHub README")}</summary>
         <p>
           {t(
-            "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.",
+            "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft and speaking notes.",
           )}
         </p>
         <label>
@@ -276,12 +278,20 @@ export function RagBenchmark() {
         <button
           className="button secondary"
           type="button"
-          disabled={!paired || !setupDraft || !nextDraft}
+          disabled={!hasAuthoredEvidence}
           onClick={downloadReadme}
         >
           {t("Download GitHub README (.md)")}
         </button>
       </details>
+      {hasAuthoredEvidence && (
+        <RagInterviewRehearsal
+          setup={setupDraft}
+          coverage={pairedLabel}
+          comparison={comparison}
+          next={nextDraft}
+        />
+      )}
       <RagBenchmarkCheckpoint
         hasRatings={cases.some(({ baseline, reranked }) => baseline || reranked)}
         onApply={setResults}

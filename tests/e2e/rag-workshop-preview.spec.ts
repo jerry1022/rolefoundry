@@ -51,5 +51,38 @@ test("downloads a RAG README without a connected catalog", async ({ page }) => {
   const markdown = await readFile((await download.path())!, "utf8");
   expect(markdown).toContain("Baseline passed 0 of 1. Reranked passed 1 of 1.");
   expect(markdown).toContain("Check more than one case.");
+  await worksheet.getByText("Practice a one-minute answer", { exact: true }).click();
+  const rehearsal = worksheet.locator(".learning-rag-rehearsal");
+  await expect(rehearsal.getByText("Setup and change · 15 sec", { exact: true })).toBeVisible();
+  await expect(rehearsal.getByText("Results and coverage · 25 sec", { exact: true })).toBeVisible();
+  await expect(
+    rehearsal.getByText("Limitation and next test · 20 sec", { exact: true }),
+  ).toBeVisible();
+  const notesDownload = page.waitForEvent("download");
+  await rehearsal.getByRole("button", { name: "Download speaking notes (TXT)" }).click();
+  const notes = await notesDownload;
+  expect(notes.suggestedFilename()).toBe("rolefoundry-rag-interview-notes.txt");
+  const notesText = await readFile((await notes.path())!, "utf8");
+  expect(notesText).toContain("Self-recorded practice ratings");
+  expect(notesText).toContain("1 of 6 questions scored in both versions");
+  expect(notesText).toContain("Baseline passed 0 of 1. Reranked passed 1 of 1.");
+  expect(notesText).toContain("Added a reranker.");
+  expect(notesText).toContain("Check more than one case.");
+
+  await page.clock.install();
+  const timer = rehearsal.getByRole("timer", { name: "Rehearsal time remaining" });
+  const start = rehearsal.getByRole("button", { name: "Start the one-minute timer" });
+  await start.click();
+  await page.clock.fastForward(15_000);
+  await expect(timer).toHaveText("45 seconds remaining");
+  await rehearsal.getByRole("button", { name: "Stop rehearsal timer" }).click();
+  await page.clock.fastForward(5_000);
+  await expect(timer).toHaveText("45 seconds remaining");
+  await start.focus();
+  await start.press("Enter");
+  await page.clock.fastForward(60_000);
+  await expect(timer).toHaveText("0 seconds remaining");
+  await expect(rehearsal.getByRole("status")).toContainText("Time is up.");
+  await expect(start).toBeFocused();
   expect(requests).toEqual([]);
 });
