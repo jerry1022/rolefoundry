@@ -4,9 +4,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { offlineReportFixture } from "../support/offline-report";
 import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
 import { externalTrackerDraftHref } from "../../src/modules/applications/external-entry";
 import { sessionSchema } from "../../src/modules/interview/model";
+import { questions } from "../../src/modules/interview/questions";
 import {
   applicationSchema,
   applicationPageSchema,
@@ -2087,6 +2089,45 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(inlinePlan.getByRole("status")).toContainText("1 of 1 exercises complete");
     await webExpect(nextExercise).toHaveCount(0);
     const afterStudy = await find(app.id);
+    const finishedInterview = offlineReportFixture();
+    finishedInterview.application_id = app.id;
+    finishedInterview.question_set = questions(finishedInterview.locale).map((question) =>
+      question.id === "project" ? { ...question, skill: "sql" } : question,
+    );
+    await page.route("**/api/v1/interviews**", (route) => {
+      const path = new URL(route.request().url()).pathname;
+      return route.fulfill({
+        json: {
+          data: path.includes(finishedInterview.id)
+            ? finishedInterview
+            : {
+                ownerId: owner.id,
+                sessions: [finishedInterview],
+                reportEnabled: false,
+                recipients: [],
+              },
+        },
+      });
+    });
+    await page.goto(`${stack.origin}/interviews/?session=${finishedInterview.id}`);
+    const fromReport = page
+      .locator(".interview-plan")
+      .getByRole("link", { name: "Open this role’s study plan" });
+    await webExpect(fromReport).toHaveAttribute(
+      "href",
+      `/applications/?application=${app.id}&studySkill=sql#application-study`,
+    );
+    await fromReport.click();
+    await webExpect(page).toHaveURL(`${privatePage}&studySkill=sql#application-study`);
+    await webExpect(trackedStudy).toBeFocused();
+    await webExpect(inlinePlan).toHaveAttribute("open", "");
+    await webExpect(studyBudget).toHaveValue("30");
+    await webExpect(nextExercise).toHaveAttribute("href", /requirement=1/);
+    expect((await find(app.id)).studyProgress).toEqual(afterStudy.studyProgress);
+    await page.goto(`${privatePage}&studySkill=kubernetes#application-study`);
+    await webExpect(
+      inlinePlan.getByRole("link", { name: "Practice this requirement" }),
+    ).toHaveAttribute("href", /requirement=0/);
     expect(afterStudy.followUps).toEqual(app.followUps);
     const checkpoint = afterStudy.studyProgress!;
     expect(checkpoint.budgetMinutes).toBe(30);

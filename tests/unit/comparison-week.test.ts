@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
 import { planComparisonWeek } from "../../src/modules/learning/comparison-week";
+import {
+  applicationStudyHref,
+  readApplicationStudyFocus,
+} from "../../src/modules/learning/role-study-link";
 import type { LearningCourse } from "../../src/modules/learning/model";
 
 const longCourse = {
@@ -129,4 +133,25 @@ it("chooses a fitting verified lesson over a shorter whole course", () => {
     practiceHref:
       "/python?course=python-foundation&courseVersion=shared-published&skill=python&lesson=python-file-handling",
   });
+});
+
+it("prioritizes one mapped interview skill and keeps the original order when it is unavailable", () => {
+  expect(planComparisonWeek(topics, 30, "sql").map((step) => step.skill)).toEqual(["sql"]);
+  expect(planComparisonWeek(topics, 90, "sql").map((step) => step.skill)).toEqual([
+    "sql",
+    "rag",
+    "python",
+  ]);
+  expect(planComparisonWeek(topics, 30, "agents")).toEqual(planComparisonWeek(topics, 30));
+});
+
+it("uses a study hint only for the selected application, with one valid skill", () => {
+  const url = new URL(applicationStudyHref("app", "rag"), "https://rolefoundry.test");
+  expect(readApplicationStudyFocus("app", url.search, url.hash)).toEqual({ skill: "rag" });
+  expect(readApplicationStudyFocus("other", url.search, url.hash)).toBeNull();
+  expect(readApplicationStudyFocus("app", url.search, "#application-work-sample")).toBeNull();
+  url.searchParams.set("studySkill", "Quoted private answer");
+  expect(readApplicationStudyFocus("app", url.search, url.hash)?.skill).toBeUndefined();
+  url.searchParams.append("studySkill", "rag");
+  expect(readApplicationStudyFocus("app", url.search, url.hash)?.skill).toBeUndefined();
 });

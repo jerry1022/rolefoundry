@@ -35,14 +35,18 @@ type Resources = {
 export function RoleLearning({
   job,
   planOnly = false,
+  initialOpen = false,
+  focusSkill,
   progress,
 }: {
   job: PublishedJob;
   planOnly?: boolean;
+  initialOpen?: boolean;
+  focusSkill?: string;
   progress?: TrackedStudyProgress;
 }) {
   const { t, locale } = useI18n();
-  const [open, setOpen] = useState(Boolean(progress?.initialDeadlineId));
+  const [open, setOpen] = useState(initialOpen || Boolean(progress?.initialDeadlineId));
   const [linked, setLinked] = useState(false);
   const [results, setResults] = useState<Resources | null>(null);
   const details = useRef<HTMLDetailsElement>(null);
@@ -151,6 +155,7 @@ export function RoleLearning({
       <>
         <WeeklyStudyPlan
           topics={studyTopics}
+          focusSkill={focusSkill}
           loading={!results}
           open={open}
           onToggle={setOpen}

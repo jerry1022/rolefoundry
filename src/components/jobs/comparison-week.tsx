@@ -17,6 +17,8 @@ import type {
   ApplicationStudyUpdate,
 } from "@/modules/applications/model";
 import { studyExerciseKey, trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
+import { courseWorkSampleHref } from "@/modules/learning/course-links";
+import { courseWorkSample } from "@/modules/learning/course-work-samples";
 import { localizedCourseText } from "@/modules/learning/model";
 
 export type TrackedStudyProgress = {
@@ -42,6 +44,7 @@ export function WeeklyStudyPlan({
   loading,
   interviewHref,
   trackerHref,
+  focusSkill,
   anchorId,
   open,
   onToggle,
@@ -51,6 +54,7 @@ export function WeeklyStudyPlan({
   loading: boolean;
   interviewHref?: string;
   trackerHref?: string;
+  focusSkill?: string;
   anchorId?: string;
   open?: boolean;
   onToggle?: (open: boolean) => void;
@@ -93,11 +97,16 @@ export function WeeklyStudyPlan({
     t("How did you use {skill}, what did you measure, and what would you change next?", {
       skill,
     });
-  const plan = planComparisonWeek(topics, budget).map((step) => {
+  const plan = planComparisonWeek(topics, budget, focusSkill).map((step) => {
+    const sampleHref =
+      step.course && courseWorkSample(step.course)
+        ? courseWorkSampleHref(step.practiceHref)
+        : undefined;
     const key = progress && !loading ? exerciseKey(step) : null;
     return {
       ...step,
       exerciseKey: key,
+      sampleHref,
       completed: key !== null && (progress?.value?.completedExercises.includes(key) ?? false),
       exercise: step.lessonId
         ? {
@@ -108,7 +117,7 @@ export function WeeklyStudyPlan({
         : step.course
           ? localizedCourseText(step.course, locale)
           : null,
-      question: step.coverage ? rehearsalQuestion(step.label) : null,
+      question: step.coverage || step.lesson ? rehearsalQuestion(step.label) : null,
     };
   });
   const tracked = plan.filter((step) => step.exerciseKey !== null);
@@ -278,6 +287,7 @@ export function WeeklyStudyPlan({
             exercise,
             question,
             exerciseKey,
+            sampleHref,
             completed,
           }) => (
             <li key={`${skill}:${practiceHref}`}>
@@ -319,6 +329,21 @@ export function WeeklyStudyPlan({
                   {t("Practice this requirement")}
                 </Link>
               </p>
+              {sampleHref && (
+                <p>
+                  <Link
+                    className="text-link"
+                    href={
+                      progress
+                        ? trackedStudyPracticeHref(sampleHref, progress.applicationId)
+                        : sampleHref
+                    }
+                    prefetch={false}
+                  >
+                    {t("Build an interview work sample")}
+                  </Link>
+                </p>
+              )}
               {(coverage || lesson) && exercise && (
                 <>
                   <p>

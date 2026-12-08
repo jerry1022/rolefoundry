@@ -37,6 +37,7 @@ import { jobSearchHref } from "@/modules/jobs/search-link";
 import { widerJobSearch } from "@/modules/jobs/search-recovery";
 import { EmployerCheckStatus } from "../jobs/employer-check-status";
 import { EventHistory } from "./event-history";
+import { studySkillParam } from "@/modules/learning/role-study-link";
 import { TrackedRoleStudy } from "./tracked-role-study";
 type Props = { client: ApplicationClient; catalog: CatalogClient; catalogEnabled: boolean };
 export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Props) {
@@ -157,6 +158,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
           recruiterDraft.current = null;
           setLinkedTask(null);
           url.searchParams.delete("followup");
+          if (url.searchParams.get("application") !== value.id)
+            url.searchParams.delete(studySkillParam);
           if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
           if (
             [`#${applicationStudyId}`, `#${applicationWorkSampleId}`].includes(url.hash) &&
@@ -457,6 +460,7 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       edited.current = null;
       const url = new URL(location.href);
       url.searchParams.delete("application");
+      url.searchParams.delete(studySkillParam);
       url.searchParams.delete("followup");
       if (url.hash.startsWith("#application-follow-up-")) url.hash = "";
       setLinkedTask(null);

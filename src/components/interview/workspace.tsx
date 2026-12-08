@@ -22,7 +22,8 @@ import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
 import { applicationSchema } from "@/modules/applications/model";
-import { applicationStudyId } from "@/modules/applications/record-state";
+import { applicationStudyHref } from "@/modules/learning/role-study-link";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import { skillIdSchema } from "@/modules/skills/model";
 import { careerDailyHref, dailyMinutesFromSearch } from "@/modules/outcomes/daily-time";
 import {
@@ -436,11 +437,7 @@ export function InterviewWorkspace() {
   const listedSession = session && sessions.find((item) => item.id === session.id);
   const applicationId = (listedSession ?? session)?.application_id;
   const applicationReturn = applicationId && (
-    <Link
-      className="button secondary"
-      prefetch={false}
-      href={`/applications/?application=${applicationId}#${applicationStudyId}`}
-    >
+    <Link className="button secondary" prefetch={false} href={applicationStudyHref(applicationId)}>
       {t("Back to tracked application")}
     </Link>
   );
@@ -1141,6 +1138,7 @@ export function InterviewWorkspace() {
                 const question = qs.find(
                   (question) => question.id === item.answerRef.replace(/-followup$/, ""),
                 );
+                const skill = skillIdSchema.safeParse(question?.skill).data;
                 return (
                   <InterviewPracticeTask
                     key={`${session.id}:${i}:${session.revision}`}
@@ -1152,9 +1150,15 @@ export function InterviewWorkspace() {
                         : undefined
                     }
                     item={item}
-                    skill={
-                      process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-                        ? skillIdSchema.safeParse(question?.skill).data
+                    skill={process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? skill : undefined}
+                    roleStudyHref={
+                      process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+                      applicationId &&
+                      (item.lesson || skill)
+                        ? applicationStudyHref(
+                            applicationId,
+                            item.lesson ? courseLessons[item.lesson].skill : skill,
+                          )
                         : undefined
                     }
                     course={course}

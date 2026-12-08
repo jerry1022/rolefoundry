@@ -6,7 +6,11 @@ import { applicationStudyId, applicationWorkSampleId } from "@/modules/applicati
 import type { ApplicationInterviewLinks } from "@/modules/applications/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { PublishedJob } from "@/modules/jobs/model";
-import { roleStudyPlanHref, trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
+import {
+  readApplicationStudyFocus,
+  roleStudyPlanHref,
+  trackedStudyPracticeHref,
+} from "@/modules/learning/role-study-link";
 import type { TrackedStudyProgress } from "../jobs/comparison-week";
 import { RoleLearning } from "../jobs/role-learning";
 import { GuardedLink as Link } from "../ui/navigation-guard";
@@ -32,6 +36,11 @@ export function TrackedRoleStudy({
   const [role, setRole] = useState<PublishedJob | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [focus, setFocus] = useState<{
+    applicationId: string;
+    skill?: string;
+  } | null>(null);
+  const studyFocus = focus?.applicationId === applicationId ? focus : null;
   useEffect(() => {
     let active = true;
     void catalog.find(jobId).then(
@@ -49,13 +58,11 @@ export function TrackedRoleStudy({
     };
   }, [attempt, catalog, jobId]);
   useEffect(() => {
-    if (
-      location.hash === `#${applicationStudyId}` &&
-      new URLSearchParams(location.search).get("application") === applicationId
-    ) {
-      section.current?.focus({ preventScroll: true });
-      section.current?.scrollIntoView({ block: "start" });
-    }
+    const target = readApplicationStudyFocus(applicationId, location.search, location.hash);
+    if (!target) return;
+    setFocus({ applicationId, skill: target.skill });
+    section.current?.focus({ preventScroll: true });
+    section.current?.scrollIntoView({ block: "start" });
   }, [applicationId]);
 
   return (
@@ -68,7 +75,14 @@ export function TrackedRoleStudy({
     >
       <h3 id="application-study-heading">{t("DeepLearning.AI practice for this role")}</h3>
       {role?.id === jobId ? (
-        <RoleLearning job={role} planOnly progress={progress} />
+        <RoleLearning
+          key={`${jobId}:${studyFocus?.applicationId ?? ""}:${studyFocus?.skill ?? ""}`}
+          job={role}
+          planOnly
+          progress={progress}
+          initialOpen={!!studyFocus}
+          focusSkill={studyFocus?.skill}
+        />
       ) : failed ? (
         <p role="status">
           {t("The study plan could not be loaded.")}{" "}

@@ -2551,10 +2551,12 @@ it.each([
     await webExpect(page.locator(".warmup-course-exercise")).not.toContainText(entry.prompt);
     if (entry.sample) {
       const { sample } = entry;
-      await page.goto(`${stack.origin}/roles/${role}/`);
-      const preview = page.locator("details.public-role-learning");
-      await preview.getByText("Courses for required skills", { exact: true }).click();
-      await preview.getByRole("link", { name: /^Build an interview work sample/ }).click();
+      await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+      const buildSample = plan.getByRole("link", { name: "Build an interview work sample" });
+      await webExpect(buildSample).toHaveAttribute("href", /workSample=1/);
+      await buildSample.click();
+      await webExpect(page).toHaveURL(/\/warmup\//);
+      expect(new URL(page.url()).searchParams.get("topic")).toBe(entry.topic);
       await page.getByRole("button", { name: "Use this role for practice" }).click();
       const exercise = page.locator(".warmup-course-exercise");
       await webExpect(exercise.getByRole("heading", { name: sample.title })).toBeVisible();

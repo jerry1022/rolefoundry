@@ -29,6 +29,7 @@ export function InterviewPracticeTask({
   skill,
   course,
   portfolioHref,
+  roleStudyHref,
   returnToDailyHref,
   onRetake,
   progress,
@@ -41,6 +42,7 @@ export function InterviewPracticeTask({
   skill?: string;
   course?: InterviewReport["courses"][number];
   portfolioHref?: string;
+  roleStudyHref?: string;
   returnToDailyHref?: string;
   onRetake?: () => void;
   progress: InterviewSession["practice"][string] | undefined;
@@ -120,7 +122,7 @@ export function InterviewPracticeTask({
           {t("Mark practice reviewed")}
         </button>
       </div>
-      {(skill || course || portfolioHref || onRetake) && (
+      {(skill || course || portfolioHref || roleStudyHref || onRetake) && (
         <div className="interview-actions">
           {course && (
             <Link
@@ -166,6 +168,11 @@ export function InterviewPracticeTask({
           {portfolioHref && (
             <Link className="button secondary" href={portfolioHref}>
               {t("Draft a portfolio reference")}
+            </Link>
+          )}
+          {roleStudyHref && (
+            <Link className="button secondary" href={roleStudyHref} prefetch={false}>
+              {t("Open this role’s study plan")}
             </Link>
           )}
           {onRetake && (

@@ -38,8 +38,14 @@ function studyCourse(
 export function planComparisonWeek(
   topics: readonly ComparisonStudyTopic[],
   budget: ComparisonWeekBudget,
+  focusSkill?: string,
 ) {
-  const selected = topics.slice(0, budget / 30);
+  const focusIndex = focusSkill ? topics.findIndex((topic) => topic.skill === focusSkill) : -1;
+  const ordered =
+    focusIndex > 0
+      ? [topics[focusIndex], ...topics.slice(0, focusIndex), ...topics.slice(focusIndex + 1)]
+      : topics;
+  const selected = ordered.slice(0, budget / 30);
   const perTopic = Math.floor(budget / Math.max(1, selected.length));
   const studied = new Set<string>();
   return selected.map((topic, i) => {

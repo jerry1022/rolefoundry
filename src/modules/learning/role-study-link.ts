@@ -1,3 +1,23 @@
+import { applicationStudyId } from "../applications/record-state";
+import { skillIdSchema } from "../skills/model";
+
+export const studySkillParam = "studySkill";
+
+export function applicationStudyHref(applicationId: string, skill?: string) {
+  const params = new URLSearchParams({ application: applicationId });
+  if (skill) params.set(studySkillParam, skill);
+  return `/applications/?${params}#${applicationStudyId}`;
+}
+
+export function readApplicationStudyFocus(applicationId: string, search: string, hash: string) {
+  const params = new URLSearchParams(search);
+  const ids = params.getAll("application");
+  if (hash !== `#${applicationStudyId}` || ids.length !== 1 || ids[0] !== applicationId)
+    return null;
+  const skills = params.getAll(studySkillParam);
+  return { skill: skills.length === 1 ? skillIdSchema.safeParse(skills[0]).data : undefined };
+}
+
 export const roleStudyPlanId = "role-weekly-study";
 export const studyExerciseParam = "studyExercise";
 
