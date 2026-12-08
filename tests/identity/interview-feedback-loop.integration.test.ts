@@ -300,7 +300,7 @@ it("deletes source notes and every linked practice/report, including retakes, wi
   ).toBe(404);
 });
 
-it("opens an older report with an over-budget study chapter in the owner’s report and history", async () => {
+it("opens a legacy RAG report, runs the public benchmark and repeats the original question", async () => {
   const started = await stack.request(
     "interviews",
     owner,
@@ -376,6 +376,64 @@ it("opens an older report with an over-budget study chapter in the owner’s rep
   expect(history.status).toBe(200);
   expect((await history.json()).data.sessions).toContainEqual(restored);
   expect((await stack.request(`interviews/${id}`, other)).status).toBe(404);
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addCookies(
+      owner.cookie
+        .split("; ")
+        .filter(Boolean)
+        .map((part) => {
+          const i = part.indexOf("=");
+          return { name: part.slice(0, i), value: part.slice(i + 1), url: stack.origin };
+        }),
+    );
+    const page = await context.newPage();
+    const reportUrl = `${stack.origin}/interviews/?session=${id}`;
+    await page.goto(reportUrl);
+    const task = page.getByRole("article", { name: practice, exact: true });
+    const guideLink = task.getByRole("link", { name: /^Build a RAG portfolio project/ });
+    await webExpect(guideLink).toHaveAttribute("href", "/courses/rag-project/");
+    await webExpect(guideLink).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(task.getByLabel("Private evidence link (optional)")).toHaveValue(evidenceUrl);
+    const popup = page.waitForEvent("popup");
+    await guideLink.click();
+    const guide = await popup;
+    await webExpect(guide).toHaveURL(`${stack.origin}/courses/rag-project/`);
+    await webExpect(guide.getByText("Try the RAG starter dataset", { exact: true })).toBeVisible();
+    expect(await guide.evaluate(() => document.referrer)).toBe("");
+    const worksheet = guide.locator(".learning-rag-benchmark");
+    await worksheet.getByText("RAG benchmark worksheet", { exact: true }).click();
+    const answers = worksheet.locator("ol > li").first().getByRole("combobox");
+    await answers.nth(0).selectOption("unsupported");
+    await answers.nth(1).selectOption("supported");
+    await webExpect(worksheet.getByRole("status")).toContainText(
+      "Baseline passed 0 of 1. Reranked passed 1 of 1.",
+    );
+    const exported = guide.waitForEvent("download");
+    await worksheet.getByRole("button", { name: "Download benchmark results" }).click();
+    const content = await readFile(await (await exported).path(), "utf8");
+    expect(content).toContain("Reranked passed 1 of 1.");
+    expect(content).not.toContain(id);
+    expect(content).not.toContain(evidenceUrl);
+
+    await guide.close();
+    await webExpect(page).toHaveURL(reportUrl);
+    await task.getByRole("button", { name: "Repeat the original core question" }).click();
+    await webExpect(page).toHaveURL(/focus=retrieval/);
+    const retakeId = new URL(page.url()).searchParams.get("session");
+    expect(retakeId).not.toBe(id);
+    const retake = sessionSchema.parse(
+      (await (await stack.request(`interviews/${retakeId}`, owner)).json()).data,
+    );
+    expect(retake.retake_mode).toBe("same");
+    expect(sessionQuestions(retake)).toEqual(sessionQuestions(restored));
+    const original = sessionQuestions(restored).find(({ id }) => id === "retrieval")!.prompt;
+    await webExpect(page.getByText(original, { exact: true }).first()).toBeVisible();
+  } finally {
+    await browser.close();
+  }
 });
 
 it("carries lesson practice into a private portfolio draft and repeats its original question", async () => {
@@ -548,6 +606,9 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(nextPractice).toContainText("Run a held-out evaluation.");
     await openNext.click();
     await webExpect(lesson).toBeFocused();
+    await webExpect(
+      lesson.getByRole("link", { name: /^Build a RAG portfolio project/ }),
+    ).toHaveCount(0);
     const quickPractice = lesson.getByRole("link", {
       name: /^Find 30-minute AI evaluation practice/,
     });

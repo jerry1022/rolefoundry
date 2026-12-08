@@ -12,6 +12,7 @@ import {
 } from "@/modules/learning/course-links";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { matchingCourseWorkSample } from "@/modules/learning/course-work-samples";
+import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { skillLabel } from "@/modules/skills/model";
 import {
   warmupPracticeReturnFragment,
@@ -60,6 +61,9 @@ export function InterviewPracticeTask({
       ? item.lesson
       : undefined;
   const lesson = lessonId ? courseLessons[lessonId] : undefined;
+  const showRagProject =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+    (skill === "rag" || lesson?.skill === "rag");
   const workSample =
     course &&
     matchingCourseWorkSample(course.url, [course.skill, ...(lesson ? [lesson.skill] : [])]);
@@ -95,6 +99,25 @@ export function InterviewPracticeTask({
         </p>
       ) : null}
       <p id={`${id}-description`}>{item.practice}</p>
+      {showRagProject && (
+        <div className="interview-lesson">
+          <p>
+            {t(
+              "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.",
+            )}
+          </p>
+          <Link
+            className="text-link"
+            href={ragPortfolioPathHref}
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Build a RAG portfolio project")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
+        </div>
+      )}
       <label>
         {t("Private evidence link (optional)")}
         <input
