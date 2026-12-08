@@ -1,10 +1,36 @@
+import { z } from "zod";
 import type { PublishedJob } from "./model";
+
+const requirementIndexPattern = /^(?:0|[1-9][0-9]{0,2})$/;
 
 export function requirementPracticeHref(
   job: Pick<PublishedJob, "id" | "versionId">,
   index: number,
 ) {
-  return `/warmup/?${new URLSearchParams({ job: job.id, version: job.versionId, requirement: String(index) })}`;
+  return requirementExerciseHref("/warmup/", job, index);
+}
+
+export function requirementExerciseHref(
+  path: string,
+  job: Pick<PublishedJob, "id" | "versionId">,
+  index: number,
+) {
+  return `${path}?${new URLSearchParams({ job: job.id, version: job.versionId, requirement: String(index) })}`;
+}
+
+export function requirementTargetJobId(params: Pick<URLSearchParams, "getAll">) {
+  const ids = params.getAll("job");
+  const versions = params.getAll("version");
+  const indexes = params.getAll("requirement");
+  if (
+    ids.length !== 1 ||
+    versions.length !== 1 ||
+    indexes.length !== 1 ||
+    !z.uuid().safeParse(versions[0]).success ||
+    !requirementIndexPattern.test(indexes[0])
+  )
+    return;
+  return z.uuid().safeParse(ids[0]).data;
 }
 
 /** Preferred-only searches exclude skills that the same posting also marks mandatory. */
@@ -32,7 +58,7 @@ export function publishedRequirementIndex(params: URLSearchParams, job: Publishe
     versions.length !== 1 ||
     versions[0] !== job.versionId ||
     requirements.length !== 1 ||
-    !/^(?:0|[1-9][0-9]{0,2})$/.test(requirements[0])
+    !requirementIndexPattern.test(requirements[0])
   )
     return null;
   const index = Number(requirements[0]);

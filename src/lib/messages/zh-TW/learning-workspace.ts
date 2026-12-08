@@ -67,8 +67,8 @@ export const learningWorkspace = {
   "This job requirement is no longer available for the project. You can still use the worksheet.":
     "這項職缺要求已無法用於此專案，你仍可繼續使用練習表。",
   "Prepare for this job requirement": "為這項職缺要求做準備",
-  "After the benchmark, rehearse how your results address this requirement.":
-    "做完評估後，練習說明你的實測結果如何回應這項要求。",
+  "Use your exercise results to rehearse how you would meet this requirement.":
+    "用練習結果來演練如何說明你能符合這項職缺要求。",
   "What to show in the interview": "面試時可以展示什麼",
   "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
     "保留 README、前後比較結果，以及一個你能解釋的失敗案例。準備說明你改了什麼、怎麼衡量，以及什麼情況下會略過重排序。",

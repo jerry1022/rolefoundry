@@ -1,29 +1,52 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import {
   publishedRequirementIndex,
   requirementPracticeHref,
+  requirementTargetJobId,
 } from "@/modules/jobs/requirement-focus";
-import { isRagProjectRequirement, ragPortfolioRoleId } from "@/modules/learning/rag-portfolio-path";
+import { isRagProjectRequirement } from "@/modules/learning/rag-portfolio-path";
+import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import { roleStudyPlanId } from "@/modules/learning/role-study-link";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
 
-export function RagPortfolioRole() {
-  const params = useSearchParams();
-  const query = params.toString();
-  const jobId = ragPortfolioRoleId(new URLSearchParams(query));
-  return jobId ? <RoleContext key={query} jobId={jobId} query={query} /> : null;
+type ProjectTopic = "rag" | "data-engineering" | "production-ml-monitoring";
+
+export function PracticeRoleRequirement({ topic }: { topic: ProjectTopic }) {
+  return (
+    <Suspense fallback={null}>
+      <LinkedRequirement topic={topic} />
+    </Suspense>
+  );
 }
 
-function RoleContext({ jobId, query }: { jobId: string; query: string }) {
+function LinkedRequirement({ topic }: { topic: ProjectTopic }) {
+  const params = useSearchParams();
+  const jobId = requirementTargetJobId(params);
+  const query = params.toString();
+  return jobId ? (
+    <RoleContext key={`${topic}:${query}`} jobId={jobId} query={query} topic={topic} />
+  ) : null;
+}
+
+function RoleContext({
+  jobId,
+  query,
+  topic,
+}: {
+  jobId: string;
+  query: string;
+  topic: ProjectTopic;
+}) {
   const { t, locale } = useI18n();
+  const heading = useId();
   const [role, setRole] = useState<{ job: PublishedJob; index: number } | null>();
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +60,9 @@ function RoleContext({ jobId, query }: { jobId: string; query: string }) {
           job.id === jobId &&
             job.sources.some((source) => !source.isDemo) &&
             index !== null &&
-            isRagProjectRequirement(job.requirements[index])
+            (topic === "rag"
+              ? isRagProjectRequirement(job.requirements[index])
+              : requirementMatchesCourseTopic(job.requirements[index], topic))
             ? { job, index }
             : null,
         );
@@ -46,7 +71,7 @@ function RoleContext({ jobId, query }: { jobId: string; query: string }) {
         if (!controller.signal.aborted) setRole(null);
       });
     return () => controller.abort();
-  }, [jobId, query]);
+  }, [jobId, query, topic]);
 
   if (role === undefined) return null;
   if (!role) {
@@ -61,13 +86,13 @@ function RoleContext({ jobId, query }: { jobId: string; query: string }) {
   const { job, index } = role;
   const { title, lang } = localizedJobText(job, locale);
   return (
-    <section className="panel learning-career-track" aria-labelledby="rag-role-heading">
-      <h2 id="rag-role-heading">{t("Prepare for this job requirement")}</h2>
+    <section className="panel learning-career-track" aria-labelledby={heading}>
+      <h2 id={heading}>{t("Prepare for this job requirement")}</h2>
       <p>
         <strong lang={lang}>{title}</strong> · {job.company}
       </p>
       <blockquote className="role-learning-requirement">{job.requirements[index].text}</blockquote>
-      <p>{t("After the benchmark, rehearse how your results address this requirement.")}</p>
+      <p>{t("Use your exercise results to rehearse how you would meet this requirement.")}</p>
       <div className="role-learning-actions">
         <Link
           className="button secondary"

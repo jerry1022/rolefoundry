@@ -4,7 +4,7 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
-import { requirementPracticeHref } from "@/modules/jobs/requirement-focus";
+import { requirementExerciseHref, requirementPracticeHref } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { matchingCourseLesson } from "@/modules/learning/course-lessons";
@@ -231,12 +231,20 @@ export function RoleLearning({
                 <span className="sr-only"> · {course.title}</span>
               </Link>
               {key === "data-engineering" && (
-                <Link className="text-link" prefetch={false} href={dataPipelineReplayHref}>
+                <Link
+                  className="text-link"
+                  prefetch={false}
+                  href={requirementExerciseHref(dataPipelineReplayHref, job, requirementIndex)}
+                >
                   {t("Practice replaying a data pipeline")}
                 </Link>
               )}
               {key === "production-ml-monitoring" && (
-                <Link className="text-link" prefetch={false} href={mlMonitoringPracticeHref}>
+                <Link
+                  className="text-link"
+                  prefetch={false}
+                  href={requirementExerciseHref(mlMonitoringPracticeHref, job, requirementIndex)}
+                >
                   {t("Practice monitoring a model rollout")}
                 </Link>
               )}

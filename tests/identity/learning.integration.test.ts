@@ -2924,52 +2924,69 @@ it("prioritizes courses for skills shared by compared roles without a private se
   }
 });
 
-it("offers the ML monitoring worksheet for a role with a reviewed production course", async () => {
-  const requirement = "Monitor deployed ML models for concept drift.";
-  const role = await job([], false, requirement);
-  await course({
-    sourceId: await source(false),
+it.each([
+  {
+    requirement: "Monitor deployed ML models for concept drift.",
     title: "Machine Learning in Production",
-    url: "https://www.deeplearning.ai/courses/machine-learning-in-production",
+    sitePath: "/courses/machine-learning-in-production",
     skills: ["evaluation", "automation"],
-  });
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
-    const suggestion = page.locator(".role-learning-topic").filter({ hasText: requirement });
-    await webExpect(
-      suggestion.getByRole("link", { name: /^Machine Learning in Production/ }),
-    ).toBeVisible();
-    const worksheet = suggestion.getByRole("link", { name: "Practice monitoring a model rollout" });
-    await webExpect(worksheet).toHaveAttribute("href", "/courses/ml-monitoring/");
-    await worksheet.click();
-    await webExpect(page.getByRole("region", { name: "ML monitoring worksheet" })).toBeVisible();
-  } finally {
-    await browser.close();
-  }
-});
-
-it("offers the pipeline replay exercise for a role with a reviewed Data Engineering course", async () => {
-  const requirement = "Build and maintain reliable batch data pipelines.";
-  const role = await job([], false, requirement);
+    link: "Practice monitoring a model rollout",
+    exercisePath: "/courses/ml-monitoring/",
+    worksheet: "ML monitoring worksheet",
+  },
+  {
+    requirement: "Build and maintain reliable batch data pipelines.",
+    title: "Data Engineering",
+    sitePath: "/specializations/data-engineering",
+    skills: ["python", "sql"],
+    link: "Practice replaying a data pipeline",
+    exercisePath: "/courses/data-pipeline-replay/",
+    worksheet: "Data pipeline replay worksheet",
+  },
+])("connects $title to the exact requirement and focused warm-up", async (entry) => {
+  const role = await job([], false, entry.requirement);
   await course({
     sourceId: await source(false),
-    title: "Data Engineering",
-    url: "https://www.deeplearning.ai/specializations/data-engineering",
-    skills: ["python", "sql"],
+    title: entry.title,
+    url: `https://www.deeplearning.ai${entry.sitePath}`,
+    skills: entry.skills,
   });
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
-    const suggestion = page.locator(".role-learning-topic").filter({ hasText: requirement });
-    await webExpect(suggestion.getByRole("link", { name: /^Data Engineering/ })).toBeVisible();
-    const worksheet = suggestion.getByRole("link", { name: "Practice replaying a data pipeline" });
-    await worksheet.click();
+    const suggestion = page.locator(".role-learning-topic").filter({ hasText: entry.requirement });
     await webExpect(
-      page.getByRole("region", { name: "Data pipeline replay worksheet" }),
+      suggestion.getByRole("heading", { name: entry.title, exact: false }).getByRole("link"),
     ).toBeVisible();
+    await suggestion.getByRole("link", { name: entry.link }).click();
+    const worksheet = page.getByRole("region", { name: entry.worksheet });
+    await webExpect(worksheet).toBeVisible();
+    const project = new URL(page.url());
+    expect(project.pathname).toBe(entry.exercisePath);
+    expect(project.searchParams.get("job")).toBe(role);
+
+    const context = page.getByRole("region", { name: "Prepare for this job requirement" });
+    await webExpect(context).toContainText(entry.requirement);
+    await webExpect(context.getByRole("link", { name: "Return to this role" })).toHaveAttribute(
+      "href",
+      `/roles/${role}/#role-weekly-study`,
+    );
+    const warmup = context.getByRole("link", { name: "Practice this requirement" });
+    await webExpect(warmup).toHaveAttribute(
+      "href",
+      `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`,
+    );
+    await warmup.click();
+    await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
+    await page.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+
+    project.searchParams.set("version", crypto.randomUUID());
+    await page.goto(project.href);
+    await webExpect(worksheet).toBeVisible();
+    await webExpect(page.getByText(/This job requirement is no longer available/)).toBeVisible();
+    await webExpect(context).toHaveCount(0);
   } finally {
     await browser.close();
   }
