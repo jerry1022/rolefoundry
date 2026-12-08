@@ -2,13 +2,14 @@
 
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { requirementExerciseHref, requirementPracticeHref } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
+  agentEvaluationPracticeHref,
   coursePracticeHref,
   courseWorkSampleHref,
   dataPipelineReplayHref,
@@ -31,6 +32,20 @@ import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import { WeeklyStudyPlan, type TrackedStudyProgress } from "./comparison-week";
 
 const catalog = createCourseClient();
+const workshops: Record<string, { path: string; label: string } | undefined> = {
+  "agent-evaluation": {
+    path: agentEvaluationPracticeHref,
+    label: msg("Practice evaluating AI agents"),
+  },
+  "data-engineering": {
+    path: dataPipelineReplayHref,
+    label: msg("Practice replaying a data pipeline"),
+  },
+  "production-ml-monitoring": {
+    path: mlMonitoringPracticeHref,
+    label: msg("Practice monitoring a model rollout"),
+  },
+};
 type Resources = {
   bySkill: Awaited<ReturnType<typeof loadRoleCourses>>;
   byRequirement: Awaited<ReturnType<typeof loadRequirementCourses>>;
@@ -206,6 +221,7 @@ export function RoleLearning({
         }
       />
       {namedCourses.map(({ key, requirementIndex, course }) => {
+        const workshop = workshops[key];
         const practice = localizedCourseText(course, locale);
         const requirement = job.requirements[requirementIndex];
         const warmup = practiceHrefFor(requirementIndex);
@@ -230,22 +246,13 @@ export function RoleLearning({
                 {t("Practice with this course")}
                 <span className="sr-only"> · {course.title}</span>
               </Link>
-              {key === "data-engineering" && (
+              {workshop && (
                 <Link
                   className="text-link"
                   prefetch={false}
-                  href={requirementExerciseHref(dataPipelineReplayHref, job, requirementIndex)}
+                  href={requirementExerciseHref(workshop.path, job, requirementIndex)}
                 >
-                  {t("Practice replaying a data pipeline")}
-                </Link>
-              )}
-              {key === "production-ml-monitoring" && (
-                <Link
-                  className="text-link"
-                  prefetch={false}
-                  href={requirementExerciseHref(mlMonitoringPracticeHref, job, requirementIndex)}
-                >
-                  {t("Practice monitoring a model rollout")}
+                  {t(workshop.label)}
                 </Link>
               )}
               {courseWorkSample(course) && (

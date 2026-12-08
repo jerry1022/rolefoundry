@@ -2943,6 +2943,15 @@ it.each([
     exercisePath: "/courses/data-pipeline-replay/",
     worksheet: "Data pipeline replay worksheet",
   },
+  {
+    requirement: "Evaluate AI agents against held-out traces before release.",
+    title: "Evaluating AI Agents",
+    sitePath: "/courses/evaluating-ai-agents",
+    skills: ["evaluation", "agents"],
+    link: "Practice evaluating AI agents",
+    exercisePath: "/courses/agent-evaluation/",
+    worksheet: "Agent trace worksheet",
+  },
 ])("connects $title to the exact requirement and focused warm-up", async (entry) => {
   const role = await job([], false, entry.requirement);
   await course({
