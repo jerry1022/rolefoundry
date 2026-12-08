@@ -43,6 +43,7 @@ export function PendingOpeningQueue({
   const [nextPosition, setNextPosition] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const reviewRegion = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const searchEpoch = useRef(0);
@@ -58,6 +59,7 @@ export function PendingOpeningQueue({
     lock.current = true;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       await action();
     } catch (error) {
@@ -112,19 +114,45 @@ export function PendingOpeningQueue({
     });
   }
 
+  async function nextPendingReview(id: string) {
+    try {
+      const candidate = await client.review(id);
+      return candidate.state === "pending" && candidate.sourceLatest ? candidate : undefined;
+    } catch (error) {
+      if (error instanceof ApplicationError && error.status === 404) return;
+      throw error;
+    }
+  }
+
   async function openNext() {
     if (!page || nextPosition === null) return;
-    const next = page.data[nextPosition];
-    if (next) {
-      await openReview(next.id);
+    let next = page.data[nextPosition];
+    if (!next && page.nextCursor) {
+      const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
+      const seen = new Set(page.data.map((item) => item.id));
+      const remaining = loaded.data.filter((item) => !seen.has(item.id));
+      setPage({ ...loaded, facets: page.facets, data: [...page.data, ...remaining] });
+      next = remaining[0];
+    }
+    if (!next) return;
+
+    const candidate = await nextPendingReview(next.id);
+    if (candidate) {
+      setReview(candidate);
+      setNextPosition(null);
       return;
     }
-    if (!page.nextCursor) return;
-    const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
-    const seen = new Set(page.data.map((item) => item.id));
-    const remaining = loaded.data.filter((item) => !seen.has(item.id));
-    setPage({ ...loaded, facets: page.facets, data: [...page.data, ...remaining] });
-    if (remaining[0]) await openReview(remaining[0].id);
+
+    const refreshed = await client.pendingOpenings(applied);
+    setPage(refreshed);
+    setNextPosition(refreshed.data.length || refreshed.nextCursor ? 0 : null);
+    setNotice(msg("The next opening changed. The queue was refreshed."));
+    const first = refreshed.data.find((item) => item.id !== next.id);
+    const replacement = first && (await nextPendingReview(first.id));
+    if (replacement) {
+      setReview(replacement);
+      setNextPosition(null);
+    }
   }
 
   return (
@@ -217,6 +245,7 @@ export function PendingOpeningQueue({
           {t(error)}
         </p>
       )}
+      {notice && <p role="status">{t(notice)}</p>}
       {page?.facets && (
         <div className="section-block">
           <p role="status">
