@@ -118,12 +118,24 @@ export async function interviewHttp(request: Request, action: string[]) {
           503,
           "This service is not configured for this deployment.",
         );
-      await readJsonBody(request, z.object({}).strict());
+      const input = await readJsonBody(
+        request,
+        z.object({ usePurchasedCredit: z.literal(true).optional() }).strict(),
+      );
+      const useSandboxCredit =
+        input.usePurchasedCredit && process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox";
+      if (input.usePurchasedCredit && !useSandboxCredit)
+        throw new ApplicationError(
+          "RF_NOT_CONFIGURED",
+          503,
+          "This service is not configured for this deployment.",
+        );
       return send(
         await service.report(
           action[0],
           actor.userId,
           AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
+          useSandboxCredit ? "sandbox" : undefined,
         ),
       );
     }

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
+import { offlineLessonReportFixture } from "../support/offline-report";
 
 let stack: LocalFixtures;
 let owner: LocalMember;
@@ -22,12 +23,15 @@ afterAll(async () => {
   await stack?.close();
 });
 
-function intentArgs(user: LocalMember) {
-  return { ...product, p_user: user.id, p_key: crypto.randomUUID(), p_credits: 3 };
+function intentArgs(user: LocalMember, credits = 3) {
+  return { ...product, p_user: user.id, p_key: crypto.randomUUID(), p_credits: credits };
 }
 
-async function openIntent(user: LocalMember) {
-  const result = await stack.privileged.rpc("interview_credit_checkout_intent", intentArgs(user));
+async function openIntent(user: LocalMember, credits = 3) {
+  const result = await stack.privileged.rpc(
+    "interview_credit_checkout_intent",
+    intentArgs(user, credits),
+  );
   expect(result.error).toBeNull();
   return result.data.intentId as string;
 }
@@ -71,6 +75,182 @@ it("keeps checkout identifiers opaque and issues one intent for concurrent retri
   expect(changed.error?.message).toBe("RF_CONFLICT");
   expect((await owner.client.rpc("interview_credit_orders")).data).toEqual([]);
   expect((await owner.client.rpc("interview_credit_checkout_intent", request)).error).toBeTruthy();
+});
+
+async function buySandboxCredit(user: LocalMember) {
+  const order = orderArgs(await openIntent(user, 1));
+  expect((await bind(user, order.p_intent, order.p_transaction)).error).toBeNull();
+  expect((await stack.privileged.rpc("interview_credit_record_order", order)).data).toBe("paid");
+  return order;
+}
+
+async function sealed(user: LocalMember) {
+  const started = await stack.request(
+    "interviews",
+    user,
+    "POST",
+    {
+      locale: "en",
+      level: "mid",
+      weeklyHours: 1,
+    },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  expect(started.status).toBe(201);
+  const { id, revision } = (await started.json()).data;
+  const saved = await stack.request(`interviews/${id}/answers`, user, "PATCH", {
+    expectedRevision: revision,
+    answers: { project: "I tested the design on synthetic cases." },
+  });
+  expect(saved.status).toBe(200);
+  const finished = await stack.request(`interviews/${id}/finish`, user, "POST", {
+    expectedRevision: (await saved.json()).data.revision,
+  });
+  expect(finished.status).toBe(200);
+  return id as string;
+}
+
+async function grantInterview(user: LocalMember) {
+  const { rows } = await stack.sql.query(
+    "select version from public.consent_policies where purpose='interview'",
+  );
+  expect(
+    (
+      await user.client.rpc("identity_grant_consent", {
+        p_purpose: "interview",
+        p_policy_version: rows[0].version,
+      })
+    ).error,
+  ).toBeNull();
+}
+
+async function fillFreeAllowance(user: LocalMember) {
+  const {
+    rows: [quota],
+  } = await stack.sql.query(
+    "select weekly_limit from public.quota_policies where feature='interview' and effective_from<=public.identity_week_start(now()) order by effective_from desc limit 1",
+  );
+  const {
+    rows: [usage],
+  } = await stack.sql.query(
+    "select count(*)::integer as used from public.usage_reservations where user_id=$1 and feature='interview' and period_start=public.identity_week_start(now()) and state in ('reserved','consumed')",
+    [user.id],
+  );
+  for (let index = usage.used; index < quota.weekly_limit; index++) {
+    const reserved = await stack.privileged.rpc("identity_reserve_analysis", {
+      p_user: user.id,
+      p_feature: "interview",
+      p_resource_ref: crypto.randomUUID(),
+      p_input_version: "fixture",
+      p_idempotency_key: crypto.randomUUID(),
+    });
+    expect(reserved.error).toBeNull();
+  }
+}
+
+function claim(user: LocalMember, id: string, mode?: boolean) {
+  const target = { p_id: id, p_owner: user.id };
+  return mode === undefined
+    ? stack.privileged.rpc("interview_claim", target)
+    : stack.privileged.rpc("interview_claim_with_funding", { ...target, p_test: mode });
+}
+
+async function balance(user: LocalMember, expected: number) {
+  const result = await user.client.rpc("interview_credit_balance");
+  expect(result.error).toBeNull();
+  expect(result.data).toEqual({ live: 0, sandbox: expected });
+}
+
+function settle(user: LocalMember, id: string, token: string, succeeds: boolean) {
+  return stack.privileged.rpc("interview_settle", {
+    p_id: id,
+    p_owner: user.id,
+    p_token: token,
+    p_metadata: null,
+    p_code: succeeds ? null : "RF_UNAVAILABLE",
+    p_report: succeeds ? offlineLessonReportFixture().report : null,
+  });
+}
+
+it("uses weekly quota first, admits one concurrent paid report and releases a failed hold", async () => {
+  const buyer = await stack.member();
+  await buySandboxCredit(buyer);
+  await grantInterview(buyer);
+  const free = await sealed(buyer);
+  const freeClaim = await claim(buyer, free, true);
+  expect(freeClaim.error).toBeNull();
+  expect((await settle(buyer, free, freeClaim.data.token, true)).data).toBe(true);
+  await balance(buyer, 1);
+  await fillFreeAllowance(buyer);
+  const first = await sealed(buyer);
+  const second = await sealed(buyer);
+  expect((await claim(buyer, first)).error?.message).toBe("RF_QUOTA_EXCEEDED");
+  expect((await claim(buyer, first, false)).error?.message).toBe("RF_QUOTA_EXCEEDED");
+  expect((await claim(other, first, true)).error?.message).toBe("RF_NOT_FOUND");
+  expect(
+    (
+      await buyer.client.rpc("interview_claim_with_funding", {
+        p_id: first,
+        p_owner: buyer.id,
+        p_test: true,
+      })
+    ).error,
+  ).toBeTruthy();
+  const attempts = await Promise.all(
+    [first, second].map(async (id) => ({ id, ...(await claim(buyer, id, true)) })),
+  );
+  const winner = attempts.find((attempt) => attempt.error === null);
+  if (!winner) throw Error("Expected a paid report claim");
+  expect(attempts.filter((attempt) => attempt.error?.message === "RF_QUOTA_EXCEEDED")).toHaveLength(
+    1,
+  );
+  await balance(buyer, 0);
+  const weekly = await stack.sql.query(
+    "select count(*)::integer as uses from public.usage_reservations where task_id=$1",
+    [winner.data.taskId],
+  );
+  expect(weekly.rows[0].uses).toBe(0);
+  expect((await settle(buyer, winner.id, winner.data.token, false)).data).toBe(true);
+  await balance(buyer, 1);
+  const retry = await claim(buyer, winner.id, true);
+  expect(retry.error).toBeNull();
+  expect(retry.data.taskId).not.toBe(winner.data.taskId);
+  expect((await settle(buyer, winner.id, winner.data.token, true)).data).toBe(false);
+  expect((await settle(buyer, winner.id, retry.data.token, true)).data).toBe(true);
+  expect((await claim(buyer, winner.id, true)).data).toEqual({ completed: true });
+  await balance(buyer, 0);
+});
+
+it("fences stale leases and blocks publication when a held order is refunded", async () => {
+  const buyer = await stack.member();
+  const order = await buySandboxCredit(buyer);
+  const session = await sealed(buyer);
+  expect((await claim(buyer, session, true)).error?.message).toBe("RF_CONSENT_REQUIRED");
+  await grantInterview(buyer);
+  await fillFreeAllowance(buyer);
+  const first = await claim(buyer, session, true);
+  expect(first.error).toBeNull();
+  await stack.sql.query(
+    "update public.interview_sessions set lease_until=now()-interval '1 second' where id=$1",
+    [session],
+  );
+  await stack.sql.query(
+    "update public.interview_credit_report_uses set hold_until=now()-interval '1 second' where task_id=$1",
+    [first.data.taskId],
+  );
+  await balance(buyer, 1);
+  expect((await settle(buyer, session, first.data.token, true)).data).toBe(false);
+  const second = await claim(buyer, session, true);
+  expect(second.error).toBeNull();
+  expect(second.data.taskId).not.toBe(first.data.taskId);
+  const refund = { ...order, p_refunded_at: new Date().toISOString() };
+  expect((await stack.privileged.rpc("interview_credit_record_order", refund)).data).toBe(
+    "refunded",
+  );
+  expect((await settle(buyer, session, second.data.token, true)).data).toBe(false);
+  await balance(buyer, 0);
+  const read = await stack.request(`interviews/${session}`, buyer);
+  expect((await read.json()).data).toMatchObject({ state: "sealed", report: null });
 });
 
 it("accepts a confirmed receipt once and rejects price, variant, mode and owner substitutions", async () => {
