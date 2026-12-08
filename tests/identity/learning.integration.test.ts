@@ -31,7 +31,7 @@ const courseIds: string[] = [],
   sourceIds: string[] = [],
   jobIds: string[] = [];
 type CourseRecord = { id: string; revision: number; draft: CourseDraft };
-let foundation: CourseRecord, target: CourseRecord;
+let foundation: CourseRecord, target: CourseRecord, agentEvaluationCourse: CourseRecord | undefined;
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
@@ -85,6 +85,15 @@ async function course(overrides: Partial<CourseDraft> = {}, publish = true) {
   }
   return record;
 }
+async function publishedAgentEvaluationCourse() {
+  return (agentEvaluationCourse ??= await course({
+    sourceId: await source(false),
+    title: "Evaluating AI Agents",
+    url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+    skills: ["evaluation"],
+  }));
+}
+
 async function transition(record: CourseRecord, action: string) {
   const response = await stack.request(`admin/courses/${record.id}/transition`, admin, "POST", {
     expectedRevision: record.revision,
@@ -2565,12 +2574,15 @@ it.each([
   },
 ])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
   const role = await job([], false, entry.requirement);
-  const resource = await course({
-    sourceId: await source(false),
-    title: entry.title,
-    url: `https://www.deeplearning.ai/courses/${entry.path}`,
-    skills: [entry.skill],
-  });
+  const resource =
+    entry.topic === "agent-evaluation"
+      ? await publishedAgentEvaluationCourse()
+      : await course({
+          sourceId: await source(false),
+          title: entry.title,
+          url: `https://www.deeplearning.ai/courses/${entry.path}`,
+          skills: [entry.skill],
+        });
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -2968,12 +2980,16 @@ it.each([
   },
 ])("connects $title to the exact requirement and focused warm-up", async (entry) => {
   const role = await job([], false, entry.requirement);
-  await course({
-    sourceId: await source(false),
-    title: entry.title,
-    url: `https://www.deeplearning.ai${entry.sitePath}`,
-    skills: entry.skills,
-  });
+  if (entry.chooseTraceLabels) {
+    await publishedAgentEvaluationCourse();
+  } else {
+    await course({
+      sourceId: await source(false),
+      title: entry.title,
+      url: `https://www.deeplearning.ai${entry.sitePath}`,
+      skills: entry.skills,
+    });
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
