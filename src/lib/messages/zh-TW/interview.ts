@@ -98,6 +98,7 @@ export const interview = {
   "Coverage and limits": "涵蓋範圍與限制",
   "Your next two weeks": "接下來兩週",
   "Next practice": "下一個練習",
+  "Interview question for this practice": "這項練習對應的面試題目",
   "Open next practice": "開啟下一個練習",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間包含探索資源，不代表能完成整門課程。",
