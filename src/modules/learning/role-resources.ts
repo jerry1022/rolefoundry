@@ -95,7 +95,7 @@ const requirementCourseTopics = [
   {
     key: "advanced-retrieval",
     pattern:
-      /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|semantic search|hybrid search|dense retrieval|vector search)\b/i,
+      /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|cross[- ]encoders?|semantic search|hybrid search|dense retrieval|vector search)\b|重排序|交叉編碼器|リランキング|クロスエンコーダー/i,
     query: "Advanced Retrieval for AI with Chroma",
     path: "/courses/advanced-retrieval-for-ai",
     lessonSkill: "rag",
@@ -203,6 +203,12 @@ function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopi
     !url.search &&
     !url.hash &&
     url.pathname.replace(/\/$/, "") === topic.path
+  );
+}
+
+export function reviewedCourseMatchesTopicText(course: LearningCourse, text: string) {
+  return requirementCourseTopics.some(
+    (topic) => matchesRequirement({ text }, topic) && matchesTopicCourse(course, topic),
   );
 }
 
