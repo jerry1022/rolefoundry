@@ -20,6 +20,7 @@ const orderLabels = {
   ready: msg("Unflagged openings first"),
   oldest: msg("Oldest observations first"),
 };
+type Opening = PendingOpeningsPage["data"][number];
 
 export function PendingOpeningQueue({
   client,
@@ -47,6 +48,7 @@ export function PendingOpeningQueue({
   const reviewRegion = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const searchEpoch = useRef(0);
+  const deferred = useRef(new Set<string>());
   const currentSearch = searchEpoch.current;
   const filteredSkill = page?.facets?.skills.find((facet) => facet.id === applied.skill);
 
@@ -82,6 +84,7 @@ export function PendingOpeningQueue({
     return perform(async () => {
       const found = await client.pendingOpenings(query);
       searchEpoch.current++;
+      deferred.current.clear();
       setNextPosition(null);
       setPage(found);
       setApplied(query);
@@ -124,35 +127,63 @@ export function PendingOpeningQueue({
     }
   }
 
-  async function openNext() {
-    if (!page || nextPosition === null) return;
-    let next = page.data[nextPosition];
-    if (!next && page.nextCursor) {
-      const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
-      const seen = new Set(page.data.map((item) => item.id));
+  async function nextOpening(
+    start: PendingOpeningsPage,
+    position: number,
+    available: (item: Opening) => boolean,
+  ) {
+    let snapshot = start;
+    let next = start.data.slice(position).find(available);
+    const cursors = new Set<string>();
+    while (!next && snapshot.nextCursor && !cursors.has(snapshot.nextCursor)) {
+      const cursor = snapshot.nextCursor;
+      cursors.add(cursor);
+      const loaded = await client.pendingOpenings({ ...applied, cursor });
+      const seen = new Set(snapshot.data.map((item) => item.id));
       const remaining = loaded.data.filter((item) => !seen.has(item.id));
-      setPage({ ...loaded, facets: page.facets, data: [...page.data, ...remaining] });
-      next = remaining[0];
+      snapshot = { ...loaded, facets: start.facets, data: [...snapshot.data, ...remaining] };
+      next = remaining.find(available);
     }
-    if (!next) return;
+    return { snapshot, next };
+  }
 
-    const candidate = await nextPendingReview(next.id);
-    if (candidate) {
-      setReview(candidate);
-      setNextPosition(null);
+  async function openNext(position: number, deferId?: string) {
+    if (!page) return;
+    const available = (item: Opening) => item.id !== deferId && !deferred.current.has(item.id);
+    const { snapshot, next } = await nextOpening(page, position, available);
+    setPage(snapshot);
+    if (!next) {
+      setNotice(msg("There are no more openings in this review pass."));
       return;
     }
 
-    const refreshed = await client.pendingOpenings(applied);
-    setPage(refreshed);
-    setNextPosition(refreshed.data.length || refreshed.nextCursor ? 0 : null);
-    setNotice(msg("The next opening changed. The queue was refreshed."));
-    const first = refreshed.data.find((item) => item.id !== next.id);
-    const replacement = first && (await nextPendingReview(first.id));
-    if (replacement) {
-      setReview(replacement);
-      setNextPosition(null);
+    let candidate = await nextPendingReview(next.id);
+    if (!candidate) {
+      const refreshed = await client.pendingOpenings(applied);
+      const replacement = await nextOpening(
+        refreshed,
+        0,
+        (item) => item.id !== next.id && available(item),
+      );
+      setPage(replacement.snapshot);
+      setNextPosition(replacement.snapshot.data.length || replacement.snapshot.nextCursor ? 0 : null);
+      setNotice(msg("The next opening changed. The queue was refreshed."));
+      candidate = replacement.next && (await nextPendingReview(replacement.next.id));
     }
+    if (!candidate) return;
+    if (deferId) {
+      deferred.current.add(deferId);
+      setNotice(msg("Opening left pending. You can return to it from the queue."));
+    }
+    setReview(candidate);
+    setNextPosition(null);
+  }
+
+  const currentPosition = page?.data.findIndex((item) => item.id === review?.id) ?? -1;
+  function canAdvance(position: number) {
+    return Boolean(
+      page?.nextCursor || page?.data.slice(position).some((item) => !deferred.current.has(item.id)),
+    );
   }
 
   return (
@@ -367,8 +398,13 @@ export function PendingOpeningQueue({
             initial={review}
             client={client}
             onNext={
-              nextPosition !== null && (page?.data[nextPosition] || page?.nextCursor)
-                ? () => void perform(openNext)
+              nextPosition !== null && canAdvance(nextPosition)
+                ? () => void perform(() => openNext(nextPosition))
+                : undefined
+            }
+            onDefer={
+              review.state === "pending" && currentPosition >= 0 && canAdvance(currentPosition + 1)
+                ? () => void perform(() => openNext(currentPosition + 1, review.id))
                 : undefined
             }
             nextBusy={busy}
