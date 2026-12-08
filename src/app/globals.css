@@ -3459,6 +3459,38 @@ tr:last-child td {
   gap: 0.5rem;
   padding-inline-start: 1.5rem;
 }
+.learning-agent-practice ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.learning-agent-practice li {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.learning-agent-practice dt {
+  font-weight: 650;
+}
+.learning-agent-practice dd {
+  margin: 0 0 0.6rem;
+}
+.learning-agent-practice label {
+  display: grid;
+  gap: 0.35rem;
+}
+.learning-agent-practice .text-input {
+  width: 100%;
+  min-width: 0;
+}
+.learning-agent-practice .button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .learning-rag-benchmark {
   margin-block: 1rem;
 }

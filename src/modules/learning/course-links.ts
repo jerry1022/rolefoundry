@@ -4,6 +4,7 @@ import type { CourseLessonId } from "./course-lessons";
 export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
 export const courseJobLocationKey = "jobLocation";
 export const courseWorkSampleKey = "workSample";
+export const agentEvaluationPracticeHref = "/courses/agent-evaluation/";
 
 export function courseWorkSampleHref(href: string) {
   return `${href}&${courseWorkSampleKey}=1`;

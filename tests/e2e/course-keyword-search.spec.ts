@@ -535,7 +535,11 @@ test("opens and shares a standalone RAG project in the public course workspace",
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("rolefoundry-rag-starter.json");
   const dataset = JSON.parse(await readFile((await download.path())!, "utf8"));
-  expect(dataset).toMatchObject({ format: "rolefoundry-rag-starter", fictional: true, locale: "en" });
+  expect(dataset).toMatchObject({
+    format: "rolefoundry-rag-starter",
+    fictional: true,
+    locale: "en",
+  });
   expect(dataset.documents).toHaveLength(3);
   expect(dataset.cases).toHaveLength(6);
   expect(dataset.cases[5]).toMatchObject({ id: 6, expected: "abstained", reference: null });
@@ -562,4 +566,65 @@ test("opens and shares a standalone RAG project in the public course workspace",
     "href",
     "/courses/rag-project/",
   );
+});
+
+test("reviews agent traces and downloads their rubric from the public learning workspace", async ({
+  page,
+}) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Practice evaluating AI agents", exact: true }).click();
+  await expect(page).toHaveURL(/\/courses\/agent-evaluation\/$/);
+  await expect(page.getByRole("link", { name: /^Evaluating AI Agents/ })).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/courses/evaluating-ai-agents/",
+  );
+  const worksheet = page.getByRole("region", { name: "Agent trace worksheet" });
+  const check = worksheet.getByRole("button", { name: "Check trace labels" });
+  const trace = (number: number) => worksheet.getByLabel(`First issue in trace ${number}`);
+  await expect(check).toBeDisabled();
+  await trace(1).selectOption("route");
+  await trace(2).selectOption("argument");
+  await trace(3).selectOption("pass");
+  await trace(4).selectOption("pass");
+  await check.click();
+  await expect(worksheet.getByRole("status")).toContainText(
+    "3 of 4 trace labels match the rubric.",
+  );
+  await expect(
+    worksheet.getByText("The final answer contradicts the result.", { exact: false }),
+  ).toBeVisible();
+  await trace(3).selectOption("claim");
+  await expect(worksheet.getByRole("status")).toBeEmpty();
+  await check.click();
+  await expect(worksheet.getByRole("status")).toContainText(
+    "4 of 4 trace labels match the rubric.",
+  );
+
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "AI エージェントの評価を練習する" }),
+  ).toBeVisible();
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "実行記録のテストケースをダウンロード（JSON）" }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-agent-evaluation.json");
+  const dataset = JSON.parse(await readFile((await download.path())!, "utf8"));
+  expect(dataset).toMatchObject({
+    format: "rolefoundry-agent-evaluation",
+    locale: "ja",
+    fictional: true,
+  });
+  expect(dataset.cases.map(({ expected }: { expected: string }) => expected)).toEqual([
+    "route",
+    "argument",
+    "claim",
+    "pass",
+  ]);
+  expect(JSON.stringify(dataset)).not.toContain("selected");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

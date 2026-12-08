@@ -408,4 +408,44 @@ export const learningWorkspace = {
   "What should a borrower do if the equipment desk is closed when the kit is due?":
     "套件到期時器材櫃台未開放，借用人該怎麼做？",
   "How much does it cost to replace a missing camera?": "相機遺失的賠償費用是多少？",
+  "Wrong tool": "工具選錯",
+  "Wrong tool argument": "工具參數錯誤",
+  "Unsupported final answer": "最終答案缺乏依據",
+  "Meets the requirement": "符合要求",
+  "What time does the north venue open?": "北館幾點開門？",
+  "The contact lookup returned the north venue’s phone number.":
+    "聯絡方式查詢回傳了北館的電話號碼。",
+  "Call the venue for its opening time.": "請打電話詢問開門時間。",
+  "The agent should use the opening-hours lookup for a question about hours.":
+    "要回答開門時間，代理應該使用開館時間查詢工具。",
+  "The opening-hours lookup was called for the south venue. It returned 10:00.":
+    "開館時間查詢查的是南館，回傳 10:00。",
+  "The north venue opens at 10:00.": "北館 10:00 開門。",
+  "The tool is suitable, but it was called with the wrong venue.": "工具選對了，但傳入的場館錯了。",
+  "The opening-hours lookup for the north venue returned 09:00.": "北館的開館時間查詢回傳 09:00。",
+  "The north venue opens at 08:00.": "北館 08:00 開門。",
+  "The tool and venue are correct. The final answer contradicts the result.":
+    "工具和場館都正確，最終回答卻與結果矛盾。",
+  "The opening-hours lookup for the north venue timed out.": "北館的開館時間查詢逾時。",
+  "I could not verify the opening time. Please check with the venue.":
+    "我無法確認開門時間，請向場館查詢。",
+  "A lookup failure is acceptable here because the agent reports it without inventing a time.":
+    "這裡可以接受查詢失敗，因為代理有說明無法確認，也沒有捏造時間。",
+  "Practice evaluating AI agents": "練習評估 AI Agent",
+  "Find the first mistake in four fictional agent traces. Check the tool, its arguments and what the agent claims.":
+    "在四筆虛構的代理執行紀錄中找出最先出錯的地方，檢查工具、參數和代理的回答。",
+  "Agent trace worksheet": "代理執行紀錄評估表",
+  "The agent should report opening hours only when a lookup confirms them. If a lookup fails, it should say it could not verify the hours.":
+    "代理只能在查詢確認後提供開門時間。查詢失敗時，應說明無法確認。",
+  "Trace {number}": "執行紀錄 {number}",
+  "User request": "使用者提問",
+  "Tool trace": "工具執行紀錄",
+  "Agent answer": "代理回答",
+  "First issue in trace {number}": "執行紀錄 {number} 中最先出現的問題",
+  "Check trace labels": "檢查判讀結果",
+  "Download trace test cases (JSON)": "下載執行紀錄測試案例（JSON）",
+  "{correct} of {total} trace labels match the rubric.":
+    "{total} 筆紀錄中有 {correct} 筆判讀符合準則。",
+  "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.":
+    "面試時，選一筆執行紀錄，說明哪個測試能抓到錯誤，以及什麼情況下你會暫緩上線。",
 } satisfies Messages;
