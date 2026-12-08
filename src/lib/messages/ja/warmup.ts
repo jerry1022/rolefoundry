@@ -77,6 +77,13 @@ export const warmup = {
     "背景情報を変えても回答は変更されません。ダウンロード前に確認してください。",
   "Remove role context": "求人情報を外す",
   "Practice for this role": "この求人に向けて練習する",
+  "Requirement from the job posting": "求人票に記載された要件",
+  "What have you done that demonstrates this requirement? Describe your contribution and one result you can support.":
+    "この要件を満たす力を、どの経験で示せますか。自分の貢献と、根拠を示せる成果を一つ説明してください。",
+  "What trade-off did you make in work related to this requirement? Explain the constraint, your decision, and how you checked it.":
+    "この要件に関連する仕事で、どんなトレードオフがありましたか。制約、判断、検証方法を説明してください。",
+  "If this requirement is new to you, what small exercise would demonstrate it? Name an observable result and one limitation.":
+    "この要件にまだ経験がない場合、どんな小さな課題で力を示せますか。確認できる結果と限界を一つずつ挙げてください。",
 
   "Practice without an account": "アカウントなしで練習",
   "A local written rehearsal with self-review and download. No account or AI request is needed.":

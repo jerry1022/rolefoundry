@@ -39,6 +39,17 @@ const questions = [
     "Describe a setback in your work. How did you diagnose it, what did you change, and what would you do differently now?",
   ),
 ] as const;
+const requirementQuestions = [
+  msg(
+    "What have you done that demonstrates this requirement? Describe your contribution and one result you can support.",
+  ),
+  msg(
+    "What trade-off did you make in work related to this requirement? Explain the constraint, your decision, and how you checked it.",
+  ),
+  msg(
+    "If this requirement is new to you, what small exercise would demonstrate it? Name an observable result and one limitation.",
+  ),
+] as const;
 const fields = [
   {
     key: "context",
@@ -219,10 +230,17 @@ function WarmupPractice() {
   const lesson =
     (workSample ? courseWorkSamples[workSample].lesson : undefined) ??
     (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
+  const roleRequirement =
+    roleContext?.focus != null ? roleContext.job.requirements[roleContext.focus] : null;
+  const practiceQuestions = roleRequirement ? requirementQuestions : questions;
   const question =
     sample?.question ??
-    (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
+    (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? practiceQuestions[selected]));
   const questionText = sample || lesson || !courseText ? t(question) : question;
+  const contextualQuestion =
+    roleRequirement && !sample && !lesson
+      ? `${questionText}\n\n${t("Requirement from the job posting")}\n${roleRequirement.text}`
+      : null;
   const waitingForCourse = publicCourse.status === "loading";
   const sharedDraftKey =
     workSample && course
@@ -246,11 +264,15 @@ function WarmupPractice() {
     ? `requirement:${roleScope.jobId}:${roleScope.versionId}:${roleScope.requirement}:${course?.versionId ?? ""}:${lesson ?? sharedDraftKey}`
     : undefined;
   const draftKey = scopedDraftKey ?? sharedDraftKey;
+  const roleRequirementVoiceId =
+    roleContext?.focus != null && !sample && !lesson
+      ? `role:${roleContext.job.versionId}:${roleContext.focus}:${selected}`
+      : undefined;
   const voiceQuestionId =
     scopedDraftKey ??
     (!sample && lesson && roleContext?.course
       ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
-      : draftKey);
+      : (roleRequirementVoiceId ?? draftKey));
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
   const roleDrafts = roleContext
@@ -293,7 +315,7 @@ function WarmupPractice() {
       const content = {
         format: "rolefoundry-interview-warmup" as const,
         locale,
-        question: questionText,
+        question: contextualQuestion ?? questionText,
         role: roleContext
           ? { title: roleContext.job.title, company: roleContext.job.company }
           : null,
@@ -349,13 +371,9 @@ function WarmupPractice() {
   }
 
   function download() {
-    const requirement =
-      roleContext?.focus === null || !roleContext
-        ? null
-        : roleContext.job.requirements[roleContext.focus];
     const resources =
-      requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-        ? warmupResources(requirement, locale)
+      roleRequirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+        ? warmupResources(roleRequirement, locale)
         : [];
     const exercise = course && localizedCourseText(course, locale);
     const text = [
@@ -471,7 +489,7 @@ function WarmupPractice() {
                 setConfirmReset(null);
               }}
             >
-              {questions.map((question, i) => (
+              {practiceQuestions.map((question, i) => (
                 <option key={question} value={i}>
                   {t(question)}
                 </option>
@@ -482,7 +500,7 @@ function WarmupPractice() {
                 "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
               )}
             </p>
-            <h2>{t(question)}</h2>
+            <h2>{questionText}</h2>
           </>
         )}
         {roleContext && !sample && (
@@ -542,7 +560,7 @@ function WarmupPractice() {
         <VoiceRehearsal
           ref={voiceControl}
           questionId={voiceQuestionId}
-          question={question}
+          question={contextualQuestion ?? question}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;
           }}

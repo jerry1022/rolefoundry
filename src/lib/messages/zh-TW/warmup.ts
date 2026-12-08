@@ -75,6 +75,13 @@ export const warmup = {
     "變更背景不會修改你的回答，下載前請重新檢查。",
   "Remove role context": "移除職缺背景",
   "Practice for this role": "為這份職缺練習",
+  "Requirement from the job posting": "職缺公告中的要求",
+  "What have you done that demonstrates this requirement? Describe your contribution and one result you can support.":
+    "你有哪些經驗能展現這項要求？請說明自己的貢獻，以及一項有證據支持的成果。",
+  "What trade-off did you make in work related to this requirement? Explain the constraint, your decision, and how you checked it.":
+    "你在與這項要求相關的工作中做過什麼取捨？請說明限制、你的決定，以及如何驗證。",
+  "If this requirement is new to you, what small exercise would demonstrate it? Name an observable result and one limitation.":
+    "如果你是第一次接觸這項要求，可以用什麼小練習展現能力？請說明一項可觀察的成果和一項限制。",
 
   "Practice without an account": "免登入，先練習",
   "A local written rehearsal with self-review and download. No account or AI request is needed.":
