@@ -169,6 +169,11 @@ export function isReviewedDeepLearningCourse(course: LearningCourse) {
   );
 }
 
+export function requirementMatchesCourseTopic(requirement: RoleRequirement, key: string) {
+  const topic = requirementCourseTopics.find((entry) => entry.key === key);
+  return Boolean(topic && matchesRequirement(requirement, topic));
+}
+
 export function courseMatchesRequirement(
   course: LearningCourse,
   requirement: RoleRequirement,

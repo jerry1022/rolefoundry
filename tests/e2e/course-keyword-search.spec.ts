@@ -851,3 +851,59 @@ test("reviews a fictional ML rollout and downloads the decision record", async (
   await expect(page.getByRole("heading", { name: "モデルリリースの監視を練習する" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("compares batch retries and executes the downloaded SQLite example", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Practice replaying a data pipeline" }).click();
+  const worksheet = page.getByRole("region", { name: "Data pipeline replay worksheet" });
+  await expect(worksheet).toBeVisible();
+  await page.reload();
+  const canonical = page.locator('link[rel="canonical"]');
+  await expect(canonical).toHaveCount(1);
+  expect(new URL((await canonical.getAttribute("href"))!).pathname).toBe(
+    "/courses/data-pipeline-replay/",
+  );
+  await expect(worksheet.getByRole("link", { name: /^Data Engineering/ })).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/specializations/data-engineering",
+  );
+
+  const status = worksheet.getByRole("status");
+  await worksheet.getByRole("radio", { name: "Append every event" }).check();
+  await expect(status).toContainText("First delivery: 7 rows, 73 units.");
+  await expect(status).toContainText("After retry: 12 rows, 126 units.");
+  await worksheet.getByRole("radio", { name: "Overwrite by order ID" }).check();
+  await expect(status).toContainText("After retry: 3 rows, 23 units.");
+  await worksheet.getByRole("radio", { name: "Upsert only a newer version" }).check();
+  await expect(status).toContainText("First delivery: 3 rows, 29 units.");
+  await expect(status).toContainText("After retry: 3 rows, 29 units.");
+  const finalRows = worksheet.locator("details").filter({ hasText: "Inspect the final rows" });
+  await finalRows.getByText("Inspect the final rows", { exact: true }).click();
+  await expect(finalRows.getByText("A102 · v1 · 8 units", { exact: true })).toBeVisible();
+
+  const pending = page.waitForEvent("download");
+  await worksheet.getByRole("button", { name: "Download runnable SQLite example" }).click();
+  const sql = await readFile((await (await pending).path())!, "utf8");
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(sql);
+    expect(
+      db.prepare("select id, version, units from replay_orders order by id").all(),
+    ).toMatchObject([
+      { id: "A101", version: 4, units: 15 },
+      { id: "A102", version: 1, units: 8 },
+      { id: "A103", version: 1, units: 6 },
+    ]);
+  } finally {
+    db.close();
+  }
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "練習重跑資料管線" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
-import { RagPortfolioRole } from "./rag-portfolio-role";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 import { RagPortfolioPath } from "./rag-portfolio-path";
 
 const courses = createCourseClient();
@@ -55,9 +55,7 @@ export function PublicRagPortfolio({ canonical }: { canonical: string }) {
           </label>
         )}
       </div>
-      <Suspense fallback={null}>
-        <RagPortfolioRole />
-      </Suspense>
+      <PracticeRoleRequirement topic="rag" />
       <RagPortfolioPath catalog={courses} standalone />
       <p>
         <Link className="text-link" href="/courses/">
