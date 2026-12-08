@@ -5,6 +5,7 @@ import { interviewPracticeHref } from "@/modules/interview/practice-portfolio";
 import { sessionQuestions } from "@/modules/interview/questions";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { GuardedLink as Link } from "../ui/navigation-guard";
+import { InterviewRagRetakeEvidence } from "./rag-retake-evidence";
 
 export function InterviewRetakePractice({
   previous,
@@ -43,41 +44,48 @@ export function InterviewRetakePractice({
     const evidenceUrl = previous.practice[String(index)]?.evidenceUrl;
     return lesson || evidenceUrl ? [{ index, task, lesson, evidenceUrl }] : [];
   });
-  if (!tasks.length) return null;
+  const showBenchmark =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && question.skill === "rag";
+  if (!tasks.length && !showBenchmark) return null;
   return (
-    <details className="notice">
-      <summary>{t("Use your work sample in this answer")}</summary>
-      <p>{t("Describe a concrete baseline and what changed.")}</p>
-      <ul>
-        {tasks.map(({ index, task, lesson, evidenceUrl }) => (
-          <li key={index}>
-            <p>{task.practice}</p>
-            {lesson && (
-              <p>
-                <span lang="en">{courseLessons[lesson].title}</span> ·{" "}
-                {t(lessonRetakeCriteria[lesson])}
-              </p>
-            )}
-            <div className="interview-actions">
-              {evidenceUrl && (
-                <a href={evidenceUrl} target="_blank" rel="noopener noreferrer">
-                  {t("Open saved work sample")}
-                  <span className="sr-only"> · {t("Opens in a new tab")}</span>
-                </a>
-              )}
-              <Link
-                href={interviewPracticeHref(previous.id, index)}
-                prefetch={false}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("Open original practice task")}
-                <span className="sr-only"> · {t("Opens in a new tab")}</span>
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </details>
+    <>
+      {tasks.length > 0 && (
+        <details className="notice">
+          <summary>{t("Use your work sample in this answer")}</summary>
+          <p>{t("Describe a concrete baseline and what changed.")}</p>
+          <ul>
+            {tasks.map(({ index, task, lesson, evidenceUrl }) => (
+              <li key={index}>
+                <p>{task.practice}</p>
+                {lesson && (
+                  <p>
+                    <span lang="en">{courseLessons[lesson].title}</span> ·{" "}
+                    {t(lessonRetakeCriteria[lesson])}
+                  </p>
+                )}
+                <div className="interview-actions">
+                  {evidenceUrl && (
+                    <a href={evidenceUrl} target="_blank" rel="noopener noreferrer">
+                      {t("Open saved work sample")}
+                      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                    </a>
+                  )}
+                  <Link
+                    href={interviewPracticeHref(previous.id, index)}
+                    prefetch={false}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Open original practice task")}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {showBenchmark && <InterviewRagRetakeEvidence key={current.id} />}
+    </>
   );
 }

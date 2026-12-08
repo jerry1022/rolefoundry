@@ -242,4 +242,14 @@ export const interview = {
     "這份報告只能參考部分已審閱的課程。",
   "The course catalog could not be checked. Your practice tasks are still available.":
     "暫時無法查詢課程目錄，你仍可使用練習任務。",
+  "Download a worksheet checkpoint to have your results handy when you repeat the question.":
+    "下載評估表存檔，重答原題時就能查看實測結果。",
+  "Refer to your RAG benchmark results": "查看你的 RAG 評估結果",
+  "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
+    "開啟評估表存檔，答題時就能查看先前記錄的結果。檔案只在這個分頁使用。",
+  "Reranked cases to investigate: {cases}.": "重新排序後仍需調查的題目：{cases}。",
+  "Explain what changed, one limitation, and the next test you would run.":
+    "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",
+  "Rate at least one question in both versions to compare results.":
+    "至少要有一題在兩個版本都完成評分，才能比較結果。",
 };
