@@ -31,12 +31,12 @@ import {
 import { EvidenceCard } from "./evidence-card";
 import { DemoImport } from "./demo-import";
 import {
-  ragBenchmarkPortfolioSignInHref,
+  workshopPortfolioRoutes,
   workSamplePortfolioKind,
   workSamplePortfolioSignInHref,
 } from "@/modules/outcomes/work-sample-portfolio";
 
-import { takeRagPortfolioDraft } from "@/lib/rag-portfolio-transfer";
+import { takeWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
 import type { PortableWarmup } from "@/modules/outcomes/portable-warmup";
 
 type DraftKind = "preferences" | "evidence";
@@ -245,9 +245,9 @@ export function ProfileScreen({
     const draftKind = workSamplePortfolioKind(window.location.search);
     if (draftKind)
       setSignInHref(
-        draftKind === "rag-benchmark"
-          ? ragBenchmarkPortfolioSignInHref
-          : workSamplePortfolioSignInHref,
+        draftKind === "work-sample"
+          ? workSamplePortfolioSignInHref
+          : workshopPortfolioRoutes[draftKind].signIn,
       );
     void read().finally(() => {
       if (live.current) setLoading(false);
@@ -269,7 +269,7 @@ export function ProfileScreen({
     const draftKind = workSamplePortfolioKind(search);
     if (draftKind) {
       practiceAttempted.current = true;
-      const draft = draftKind === "rag-benchmark" ? takeRagPortfolioDraft() : null;
+      const draft = draftKind === "work-sample" ? null : takeWorkshopPortfolioDraft(draftKind);
       setEditor((current) => current ?? (draft ? { warmupPreview: draft } : "new-portfolio"));
       return;
     }

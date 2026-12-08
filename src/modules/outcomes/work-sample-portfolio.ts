@@ -1,11 +1,25 @@
 export const workSamplePortfolioHref = "/skills/?draft=work-sample#capability-evidence";
 export const workSamplePortfolioSignInHref = "/account/?returnWorkSample=1";
-export const ragBenchmarkPortfolioHref = "/skills/?draft=rag-benchmark#capability-evidence";
-export const ragBenchmarkPortfolioSignInHref = "/account/?returnWorkSample=rag-benchmark";
+
+export const workshopPortfolioRoutes = {
+  "rag-benchmark": {
+    href: "/skills/?draft=rag-benchmark#capability-evidence",
+    signIn: "/account/?returnWorkSample=rag-benchmark",
+  },
+  "agent-evaluation": {
+    href: "/skills/?draft=agent-evaluation#capability-evidence",
+    signIn: "/account/?returnWorkSample=agent-evaluation",
+  },
+} as const;
+export type WorkshopPortfolioKind = keyof typeof workshopPortfolioRoutes;
+
+export function isWorkshopPortfolioKind(value: string | null): value is WorkshopPortfolioKind {
+  return value !== null && Object.hasOwn(workshopPortfolioRoutes, value);
+}
 
 export function workSamplePortfolioKind(search: string) {
   const params = new URLSearchParams(search);
   if (params.size !== 1) return undefined;
   const draft = params.get("draft");
-  return draft === "work-sample" || draft === "rag-benchmark" ? draft : undefined;
+  return draft === "work-sample" || isWorkshopPortfolioKind(draft) ? draft : undefined;
 }

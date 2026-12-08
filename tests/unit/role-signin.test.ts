@@ -22,6 +22,10 @@ it("uses only fixed work-sample draft destinations", () => {
     kind: "work-sample",
     href: "/skills/?draft=rag-benchmark#capability-evidence",
   });
+  expect(accountReturnTarget("?returnWorkSample=agent-evaluation")).toEqual({
+    kind: "work-sample",
+    href: "/skills/?draft=agent-evaluation#capability-evidence",
+  });
   for (const search of [
     "?returnWorkSample=1&returnWorkSample=1",
     "?returnWorkSample=https%3A%2F%2Fexternal.invalid",

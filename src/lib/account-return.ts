@@ -6,7 +6,8 @@ import {
 } from "../modules/jobs/search-link";
 import { roleReturnTarget } from "../modules/jobs/role-signin";
 import {
-  ragBenchmarkPortfolioHref,
+  isWorkshopPortfolioKind,
+  workshopPortfolioRoutes,
   workSamplePortfolioHref,
 } from "../modules/outcomes/work-sample-portfolio";
 
@@ -17,8 +18,8 @@ export function accountReturnTarget(search: string, hash = "") {
     if (params.size !== 1 || hash) return null;
     const kind = params.get("returnWorkSample");
     if (kind === "1") return { kind: "work-sample" as const, href: workSamplePortfolioHref };
-    if (kind === "rag-benchmark")
-      return { kind: "work-sample" as const, href: ragBenchmarkPortfolioHref };
+    if (isWorkshopPortfolioKind(kind))
+      return { kind: "work-sample" as const, href: workshopPortfolioRoutes[kind].href };
     return null;
   }
   if (params.has("returnLearningRadar")) {

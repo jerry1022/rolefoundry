@@ -4,18 +4,19 @@ import {
   type PortableWarmup,
 } from "@/modules/outcomes/portable-warmup";
 
-const key = "rolefoundry.rag-benchmark-portfolio";
+import type { WorkshopPortfolioKind } from "@/modules/outcomes/work-sample-portfolio";
 
-export function stageRagPortfolioDraft(draft: PortableWarmup) {
+export function stageWorkshopPortfolioDraft(kind: WorkshopPortfolioKind, draft: PortableWarmup) {
   try {
-    sessionStorage.setItem(key, serializeWarmupDraft(draft));
+    sessionStorage.setItem(`rolefoundry.${kind}-portfolio`, serializeWarmupDraft(draft));
   } catch {
     // The portfolio form and JSON download still work when browser storage is blocked.
   }
 }
 
-export function takeRagPortfolioDraft(): PortableWarmup | null {
+export function takeWorkshopPortfolioDraft(kind: WorkshopPortfolioKind): PortableWarmup | null {
   try {
+    const key = `rolefoundry.${kind}-portfolio`;
     const value = sessionStorage.getItem(key);
     if (value === null) return null;
     sessionStorage.removeItem(key);

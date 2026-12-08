@@ -2,6 +2,8 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { courseSchema } from "../../src/modules/learning/model";
+import { parseWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
+import { evidenceContextLimit } from "../../src/modules/profile/model";
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public catalog routes.");
 test.use({ reducedMotion: "reduce" });
 const resource = (n: number, title: string) =>
@@ -636,6 +638,16 @@ test("reviews agent traces and downloads their rubric from the public learning w
     "pass",
   ]);
   expect(JSON.stringify(dataset)).not.toContain("selected");
+  const exportingDraft = page.waitForEvent("download");
+  await page.getByRole("button", { name: "ポートフォリオの下書きをダウンロード（JSON）", exact: true }).click();
+  const draft = parseWarmupDraft(await readFile((await (await exportingDraft).path())!));
+  expect(draft).toMatchObject({
+    locale: "ja",
+    version: 2,
+    course: { title: "Evaluating AI Agents", lesson: "Adding structure to your evaluations" },
+  });
+  expect(draft.fields.evidence).toContain("架空のエージェント実行記録のレビュー");
+  expect(draft.fields.evidence.length).toBeLessThan(evidenceContextLimit - 150);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "EN English", exact: true }).click();
   const warmup = worksheet.getByRole("link", { name: "Rehearse these trace results" });
