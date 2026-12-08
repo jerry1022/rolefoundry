@@ -2358,6 +2358,7 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     });
     await webExpect(panel).toBeFocused();
     const plan = panel.locator("details.comparison-week");
+    await webExpect(plan).not.toHaveAttribute("open", "");
     await plan.locator("summary").click();
     await trackedPlan.getByRole("button", { name: "Retry course suggestions" }).click();
     await plan.getByLabel("Time you have this week").selectOption("30");
