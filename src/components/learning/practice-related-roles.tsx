@@ -12,8 +12,11 @@ import {
 import {
   jobSearchHref,
   learningRadarHref,
+  learningRadarTopicHref,
+  learningRadarTopics,
   requiredSkillJobsHref,
   type LearningRadarSkill,
+  type LearningRadarTopic,
 } from "@/modules/jobs/search-link";
 import { skillLabel } from "@/modules/skills/model";
 
@@ -34,7 +37,7 @@ export function PracticeRelatedRoles({
   topicalSearch,
 }: {
   skill: LearningRadarSkill;
-  topicalSearch?: { query: string; label: string };
+  topicalSearch?: { topic: LearningRadarTopic; label: string };
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
@@ -128,7 +131,7 @@ export function PracticeRelatedRoles({
           <Link
             className="button secondary"
             href={jobSearchHref({
-              q: topicalSearch.query,
+              q: learningRadarTopics[topicalSearch.topic],
               freshness: "recent-validation",
               sort: "newest",
               limit: previewLimit,
@@ -147,8 +150,12 @@ export function PracticeRelatedRoles({
             {t("See all recently validated matches")}
           </Link>
         )}
-        <Link className="button secondary" href={learningRadarHref(skill)} prefetch={false}>
-          {t("Use this skill in job radar")}
+        <Link
+          className="button secondary"
+          href={topicalSearch ? learningRadarTopicHref(topicalSearch.topic) : learningRadarHref(skill)}
+          prefetch={false}
+        >
+          {topicalSearch ? t("Use this topic in job radar") : t("Use this skill in job radar")}
         </Link>
         <Link className="text-link" href={requiredSkillJobsHref(skill)} prefetch={false}>
           {t("Browse all roles requiring {skill}", { skill: label })}

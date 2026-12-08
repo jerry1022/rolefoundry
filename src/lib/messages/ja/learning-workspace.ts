@@ -592,4 +592,5 @@ export const learningWorkspace = {
   "Preview simulated agent trace results": "架空のエージェント実行記録の結果を確認",
   "Find recent roles mentioning data pipelines": "データパイプラインに言及する最近の求人を探す",
   "Find recent roles mentioning model monitoring": "モデル監視に言及する最近の求人を探す",
+  "Use this topic in job radar": "このテーマを求人レーダーで追跡する",
 } satisfies Messages;

@@ -140,7 +140,7 @@ export function DataPipelineReplay() {
       <PracticeRoleRequirement topic="data-engineering" warmupParams={warmupParams} />
       <PracticeRelatedRoles
         skill="sql"
-        topicalSearch={{ query: "data pipeline", label: msg("Find recent roles mentioning data pipelines") }}
+        topicalSearch={{ topic: "data-pipelines", label: msg("Find recent roles mentioning data pipelines") }}
       />
     </div>
   );

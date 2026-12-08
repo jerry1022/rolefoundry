@@ -134,7 +134,7 @@ export function MlMonitoringPractice() {
       <PracticeRoleRequirement topic="production-ml-monitoring" />
       <PracticeRelatedRoles
         skill="evaluation"
-        topicalSearch={{ query: "model monitoring", label: msg("Find recent roles mentioning model monitoring") }}
+        topicalSearch={{ topic: "model-monitoring", label: msg("Find recent roles mentioning model monitoring") }}
       />
     </div>
   );
