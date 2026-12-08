@@ -1,4 +1,17 @@
 export const interview = {
+  "Sandbox purchase history": "テスト購入履歴",
+  "The most recent 20 confirmed test purchases, including recorded full refunds.":
+    "直近20件の確認済みテスト購入を表示します。記録済みの全額返金も含まれます。",
+  "Checking purchase history…": "購入履歴を確認しています…",
+  "Purchase history is temporarily unavailable.": "購入履歴を一時的に取得できません。",
+  "{count} report credits": "レポートクレジット {count} 件",
+  "Fully refunded": "全額返金済み",
+  "Confirmed purchase": "購入確認済み",
+  "Purchase date": "購入日",
+  "Bundle subtotal": "クレジットパック小計",
+  "Refund date": "返金日",
+  "No confirmed sandbox purchases yet.": "確認済みのテスト購入はまだありません。",
+  "Refresh purchase history": "購入履歴を更新",
   "Sandbox report credits": "テスト用レポートクレジット",
   "Available credits: {count}": "利用可能なクレジット：{count}",
   "{count} credits for {amount} before any added tax":

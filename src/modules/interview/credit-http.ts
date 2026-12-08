@@ -6,7 +6,11 @@ import { safeDatabaseError } from "../platform/database-errors";
 import { ApplicationError } from "../platform/errors";
 import { readJsonBody, readJsonBytes } from "../platform/http";
 import { PaddleSandbox, paddleSandboxConfig } from "./adapters/paddle-sandbox";
-import { paddleSandboxToken, paddleTransactionId } from "./credit-checkout";
+import {
+  interviewCreditHistorySchema,
+  paddleSandboxToken,
+  paddleTransactionId,
+} from "./credit-checkout";
 
 const notConfigured = () =>
   new ApplicationError(
@@ -17,6 +21,10 @@ const notConfigured = () =>
 
 function sandboxClientToken() {
   return paddleSandboxToken.safeParse(process.env.ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN).data;
+}
+
+export function interviewCreditHistoryEnabled() {
+  return process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox";
 }
 
 export function interviewCreditCheckoutEnabled() {
@@ -38,15 +46,25 @@ const walletSchema = z.object({ sandbox: z.number().int().nonnegative() });
 
 export async function interviewCreditAction(
   request: Request,
-  action: "credit-wallet" | "credit-checkout" | "paddle-webhook",
+  action: "credit-wallet" | "credit-checkout" | "credit-history" | "paddle-webhook",
   actorContext?: {
     identity: Awaited<ReturnType<typeof identityContext>>;
     ownerId: string;
-    reportEnabled: () => Promise<boolean>;
+    reportEnabled?: () => Promise<boolean>;
   },
 ) {
-  if (request.method !== (action === "credit-wallet" ? "GET" : "POST"))
+  const get = action === "credit-wallet" || action === "credit-history";
+  if (request.method !== (get ? "GET" : "POST"))
     throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+  if (action === "credit-history") {
+    if (!interviewCreditHistoryEnabled() || !actorContext) throw notConfigured();
+    const { identity, ownerId } = actorContext;
+    return interviewCreditHistorySchema.parse({
+      mode: "sandbox",
+      ownerId,
+      orders: await rpc(identity.client, "interview_credit_sandbox_history"),
+    });
+  }
   const config = paddleSandboxConfig(process.env);
   if (!config) throw notConfigured();
   const paddle = new PaddleSandbox(config);
@@ -83,7 +101,7 @@ export async function interviewCreditAction(
   if (expectedOwnerId !== ownerId)
     throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
   const key = z.uuid().parse(request.headers.get("idempotency-key"));
-  if (!(await actorContext.reportEnabled())) throw notConfigured();
+  if (!(await actorContext.reportEnabled?.())) throw notConfigured();
   const client = identity.privileged();
   const input = {
     p_user: ownerId,

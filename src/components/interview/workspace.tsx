@@ -3,6 +3,7 @@ import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
 import { InterviewCreditWallet } from "./credit-wallet";
+import { InterviewCreditHistory } from "./credit-history";
 import { nextPracticeActions, reportPracticeSchedule } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
@@ -47,6 +48,7 @@ const listing = z.object({
   sessions: z.array(sessionSchema),
   reportEnabled: z.boolean(),
   creditCheckoutEnabled: z.boolean().default(false),
+  creditHistoryEnabled: z.boolean().default(false),
   coachingEnabled: z.boolean().default(false),
   recipients: z.array(z.string()),
 });
@@ -86,6 +88,7 @@ export function InterviewWorkspace() {
   const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
   const [creditCheckoutEnabled, setCreditCheckoutEnabled] = useState(false);
+  const [creditHistoryEnabled, setCreditHistoryEnabled] = useState(false);
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -116,6 +119,7 @@ export function InterviewWorkspace() {
     setOwnerId(null);
     setEnabled(false);
     setCreditCheckoutEnabled(false);
+    setCreditHistoryEnabled(false);
     setCoachingEnabled(false);
     setRecipients([]);
     setDeleteConfirm(false);
@@ -167,6 +171,7 @@ export function InterviewWorkspace() {
       setSessions(data.sessions);
       setEnabled(data.reportEnabled);
       setCreditCheckoutEnabled(data.creditCheckoutEnabled);
+      setCreditHistoryEnabled(data.creditHistoryEnabled);
       setCoachingEnabled(data.coachingEnabled);
       setRecipients(data.recipients);
       setOwnerId(data.ownerId);
@@ -509,6 +514,9 @@ export function InterviewWorkspace() {
             {t("Reload")}
           </button>
         </div>
+      )}
+      {creditHistoryEnabled && ownerId && (
+        <InterviewCreditHistory key={ownerId} ownerId={ownerId} scope={{ request, isCurrent }} />
       )}
       {!session && sessions.length > 0 && <InterviewGrowth sessions={sessions} onOpen={open} />}
       {!connected && (

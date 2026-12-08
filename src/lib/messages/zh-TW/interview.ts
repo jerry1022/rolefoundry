@@ -1,4 +1,17 @@
 export const interview = {
+  "Sandbox purchase history": "測試購買紀錄",
+  "The most recent 20 confirmed test purchases, including recorded full refunds.":
+    "顯示最近 20 筆已確認的測試購買，包含已記錄的全額退款。",
+  "Checking purchase history…": "正在確認購買紀錄…",
+  "Purchase history is temporarily unavailable.": "目前無法讀取購買紀錄。",
+  "{count} report credits": "{count} 點報告點數",
+  "Fully refunded": "已全額退款",
+  "Confirmed purchase": "已確認購買",
+  "Purchase date": "購買日期",
+  "Bundle subtotal": "點數組合小計",
+  "Refund date": "退款日期",
+  "No confirmed sandbox purchases yet.": "目前沒有已確認的測試購買。",
+  "Refresh purchase history": "更新購買紀錄",
   "Sandbox report credits": "測試環境報告點數",
   "Available credits: {count}": "可用點數：{count}",
   "{count} credits for {amount} before any added tax": "{count} 點共 {amount}，未計可能加收的稅額",

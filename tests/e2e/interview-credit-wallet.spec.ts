@@ -211,3 +211,75 @@ test("does not display a wallet for a different authenticated owner", async ({ p
   await expect(page.getByText("Available credits: 19")).toHaveCount(0);
   expect(scriptLoads).toBe(0);
 });
+
+test("opens purchase history without checkout and refreshes confirmed refunds", async ({
+  page,
+}) => {
+  let refundedAt: string | null = null;
+  let responseOwner = ownerId;
+  let reads = 0;
+  let scriptLoads = 0;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(sdkUrl, (route) => {
+    scriptLoads++;
+    return route.abort();
+  });
+  await page.route("**/api/v1/interviews**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+    if (path.endsWith("/credit-history")) {
+      reads++;
+      return route.fulfill({
+        json: {
+          data: {
+            mode: "sandbox",
+            ownerId: responseOwner,
+            orders: [
+              {
+                credits: 3,
+                currency: "JPY",
+                subtotalMinor: 1200,
+                orderedAt: "2026-12-06T09:00:00Z",
+                refundedAt,
+              },
+            ],
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          ownerId,
+          sessions: [],
+          recipients: [],
+          reportEnabled: false,
+          creditCheckoutEnabled: false,
+          creditHistoryEnabled: true,
+        },
+      },
+    });
+  });
+  await page.goto("/interviews/");
+  const history = page.locator("details.interview-credit-history");
+  await expect(history.locator("summary")).toHaveText("Sandbox purchase history");
+  expect(reads).toBe(0);
+  await history.locator("summary").click();
+  await expect(history.getByText("Confirmed purchase", { exact: true })).toBeVisible();
+  await expect(history.getByText("¥1,200", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open test checkout" })).toHaveCount(0);
+  await expect(history.getByText("Refund date", { exact: true })).toHaveCount(0);
+  refundedAt = "2026-12-07T10:00:00Z";
+  const refresh = history.getByRole("button", { name: "Refresh purchase history" });
+  await refresh.click();
+  await expect(history.getByText("Fully refunded", { exact: true })).toBeVisible();
+  await expect(history.locator(`time[datetime="${refundedAt}"]`)).toBeVisible();
+
+  responseOwner = anotherOwner;
+  await refresh.click();
+  await expect(history.getByRole("status")).toHaveText(
+    "Purchase history is temporarily unavailable.",
+  );
+  await expect(history.getByText("¥1,200", { exact: true })).toHaveCount(0);
+  expect(scriptLoads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

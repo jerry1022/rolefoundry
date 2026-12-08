@@ -495,3 +495,49 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
   // The fixture server has no approved AI report gateway. It cannot create a chargeable draft.
   expect((await checkout(buyer.id)).status).toBe(503);
 });
+
+it("shows the signed-in owner's most recent confirmed sandbox purchases and full refunds", async () => {
+  const buyer = await stack.member();
+  const foreign = await stack.member();
+  await stack.sql.query(
+    `insert into public.interview_credit_orders (user_id,request_key,merchant_scope,price_id,test_mode,
+      credits,currency,subtotal_minor,created_at,expires_at,transaction_id,ordered_at,refunded_at)
+    select $1,gen_random_uuid(),'history-fixture',$3,true,
+      3,'JPY',1200+n,observed_at,observed_at+interval '1 hour',
+      'txn_'||left(md5(gen_random_uuid()::text),26),observed_at+interval '1 minute',
+      case when n=22 then observed_at+interval '2 minutes' end
+    from generate_series(1,22) n
+    cross join lateral (select now()-(50-n)*interval '1 minute' as observed_at) times
+    union all
+    select x.user_id,gen_random_uuid(),'history-fixture',$3,x.test_mode,
+      5,'USD',8844,now()-interval '2 minutes',now()+interval '1 hour',
+      'txn_'||left(md5(gen_random_uuid()::text),26),now()-interval '1 minute',null::timestamptz
+    from (values ($1::uuid,false),($2::uuid,true)) as x(user_id,test_mode)`,
+    [buyer.id, foreign.id, product.p_price],
+  );
+  await openIntent(buyer);
+
+  const endpoint = "interviews/credit-history";
+  expect((await stack.request(endpoint)).status).toBe(401);
+  const response = await stack.request(endpoint, buyer);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  const history = (await response.json()).data;
+  expect(history).toMatchObject({ mode: "sandbox", ownerId: buyer.id });
+  expect(history.orders.map((order: { subtotalMinor: number }) => order.subtotalMinor)).toEqual(
+    Array.from({ length: 20 }, (_, index) => 1222 - index),
+  );
+  expect(history.orders[0]).toEqual({
+    credits: 3,
+    currency: "JPY",
+    subtotalMinor: 1222,
+    orderedAt: expect.any(String),
+    refundedAt: expect.any(String),
+  });
+  expect(history.orders[1].refundedAt).toBeNull();
+  const otherResponse = await stack.request(endpoint, foreign);
+  expect((await otherResponse.json()).data).toMatchObject({
+    ownerId: foreign.id,
+    orders: [{ currency: "USD", subtotalMinor: 8844 }],
+  });
+});

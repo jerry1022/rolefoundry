@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
+  formatCreditSubtotal,
   interviewCheckoutSchema,
   interviewWalletSchema,
 } from "@/modules/interview/credit-checkout";
@@ -160,15 +161,9 @@ export function InterviewCreditWallet({
 
   if (accessDenied) return null;
 
-  const price = wallet
-    ? new Intl.NumberFormat(locale, { style: "currency", currency: wallet.offer.currency })
-    : null;
-  const amount =
-    wallet && price
-      ? price.format(
-          wallet.offer.subtotalMinor / 10 ** (price.resolvedOptions().maximumFractionDigits ?? 2),
-        )
-      : null;
+  const amount = wallet
+    ? formatCreditSubtotal(locale, wallet.offer.currency, wallet.offer.subtotalMinor)
+    : "";
 
   return (
     <section className="notice interview-credit-wallet" aria-label={t("Sandbox report credits")}>
@@ -179,7 +174,7 @@ export function InterviewCreditWallet({
           <p>
             {t("{count} credits for {amount} before any added tax", {
               count: wallet.offer.credits,
-              amount: amount ?? "",
+              amount,
             })}
           </p>
           <p className="muted">{t("This is a test checkout. Use a Paddle test card.")}</p>
