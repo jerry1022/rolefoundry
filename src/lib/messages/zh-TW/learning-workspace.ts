@@ -468,4 +468,12 @@ export const learningWorkspace = {
   "Show the reference query": "顯示參考查詢",
   "In your portfolio report, include the counts before and after the join. Explain why an unmatched ID and an unknown borough are different, and how you would handle a duplicated key.":
     "在作品報告中列出連接前後的筆數，解釋區域 ID 未匹配和行政區未知的差別，以及你會怎麼處理重複鍵。",
+  "Use an employer’s requirement to decide what to highlight in your work sample.":
+    "參考雇主的要求，決定作品中應該強調什麼。",
+  "Checking recently validated roles…": "正在查詢近期已驗證的職缺…",
+  "Recently validated roles could not be loaded.": "暫時無法載入近期已驗證的職缺。",
+  "No recently validated roles require this skill right now.":
+    "目前沒有近期已驗證、且將此技能列為必須條件的職缺。",
+  "See all recently validated matches": "查看所有近期已驗證的符合職缺",
+  "Browse all roles requiring {skill}": "瀏覽所有需要 {skill} 的職缺",
 } satisfies Messages;

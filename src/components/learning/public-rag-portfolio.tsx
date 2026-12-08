@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { PageHeading } from "../ui/page-heading";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 import { RagPortfolioPath } from "./rag-portfolio-path";
 
 const courses = createCourseClient();
@@ -59,6 +60,7 @@ export function PublicRagPortfolio({ canonical }: { canonical: string }) {
           {t("Course resources")}
         </Link>
       </p>
+      <PracticeRelatedRoles skill="rag" />
     </div>
   );
 }
