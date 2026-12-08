@@ -257,4 +257,8 @@ export const ingestionAdmin = {
   "This source contains fictional demonstration metadata": "這個來源包含虛構的示範中繼資料",
   "Register job source with uploads disabled": "登記職缺來源（上傳預設停用）",
   "Source changes": "來源變更",
+  "Edits to the source proposal ({count})": "對來源提案的編輯（{count}）",
+  "Edits to the source proposal": "對來源提案的編輯",
+  "Reviewed value": "審核後的值",
+  "No editorial edits to this proposal yet.": "目前尚未對這份提案做編輯。",
 } satisfies Messages;

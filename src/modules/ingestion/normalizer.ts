@@ -16,6 +16,7 @@ import {
   type ImportOutput,
 } from "./model";
 import { boundedObject, sanitizeImport } from "./input";
+import { equalJson } from "./json-value";
 export interface ImportKeyFactory {
   key(source: ImportSource, externalId: string): string;
 }
@@ -105,23 +106,6 @@ function skillResolver(dictionary: SkillDictionary) {
     byId.has(term)
       ? { ids: canonical(term) ? [canonical(term)!] : [], exact: true }
       : { ids: [...(terms.get(normalizeSkillTerm(term)) ?? [])].sort(), exact: false };
-}
-/** JSON objects have no key order; array order remains part of the reviewed value. */
-function equalJson(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) || Array.isArray(right))
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => equalJson(value, right[index]))
-    );
-  if (!object(left) || !object(right)) return false;
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => own(right, key) && equalJson(left[key], right[key]))
-  );
 }
 function normalizeRow(
   row: ImportRow,
