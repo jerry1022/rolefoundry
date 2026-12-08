@@ -402,6 +402,8 @@ test("compares paired benchmark outcomes and exports the observed evidence", asy
   await expect(worksheet.getByRole("status")).toHaveText(
     "0 of 6 questions scored in both versions",
   );
+  const portfolioDraft = worksheet.getByRole("button", { name: "Download portfolio draft (JSON)" });
+  await expect(portfolioDraft).toBeDisabled();
   await score(1, "Reranked").selectOption("unsupported");
   await score(6, "Baseline").selectOption("supported");
   await score(6, "Reranked").selectOption("abstained");
@@ -418,6 +420,22 @@ test("compares paired benchmark outcomes and exports the observed evidence", asy
   expect(exported).toContain(
     "Question 6\nExpected outcome · Abstained\nBaseline · Supported answer\nReranked · Abstained",
   );
+  await score(3, "Baseline").selectOption("supported");
+  const draftWait = page.waitForEvent("download");
+  await portfolioDraft.click();
+  const draft = await draftWait;
+  expect(draft.suggestedFilename()).toBe("rolefoundry-rag-portfolio-draft.json");
+  const payload = JSON.parse(await readFile((await draft.path())!, "utf8"));
+  expect(payload).toMatchObject({
+    format: "rolefoundry-interview-warmup",
+    version: 1,
+    role: null,
+    fields: { action: "", next: "" },
+    checked: [],
+  });
+  expect(payload.fields.evidence).toContain("Baseline passed 1 of 2. Reranked passed 1 of 2.");
+  expect(payload.fields.evidence).not.toContain("Question 3");
+  expect(payload.fields.evidence).toContain("Question 6");
   await score(1, "Reranked").selectOption("");
   await expect(worksheet.getByRole("status")).toContainText(
     "Baseline passed 0 of 1. Reranked passed 1 of 1. Regressions: 0.",

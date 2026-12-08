@@ -14,8 +14,8 @@ export const profileWorkspace = {
   "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.":
     "保留這份可匯入檔案，登入後可在私人練習筆記預覽並匯入。匯入不會自動儲存，也不會要求 AI 報告。",
   "Review a saved warm-up draft": "預覽已下載的暖身草稿",
-  "Choose the reusable JSON file downloaded from interview warm-up. Reading it stays in this tab; nothing is saved or sent to AI.":
-    "選擇從面試暖身下載的 JSON 草稿。檔案只在這個分頁讀取，不會儲存或傳給 AI。",
+  "Choose a reusable JSON draft from interview warm-up or the RAG benchmark. The preview stays in this tab until you save.":
+    "選擇從面試暖身或 RAG 基準測試下載的可重用 JSON 草稿。儲存前，預覽只保留在此分頁。",
   "Warm-up draft file": "暖身草稿檔案",
   "Reading your warm-up draft…": "正在讀取暖身草稿…",
   "Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less.":

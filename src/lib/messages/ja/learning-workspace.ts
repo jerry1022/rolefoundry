@@ -1,6 +1,13 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "How did reranking affect the answers, and what would you test next?":
+    "再ランキングは回答にどう影響し、次に何をテストしますか？",
+  "Self-recorded practice ratings for a RAG benchmark.":
+    "自分で記録した RAG ベンチマークの練習評価です。",
+  "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
+  "In the evidence form, review the JSON draft and add what you did before saving.":
+    "証拠フォームで JSON の下書きを確認し、自分が行った作業を追記してから保存してください。",
   "RAG benchmark worksheet": "RAG ベンチマーク記録表",
   "Supported answer": "出典に裏付けられた回答",
   "Unsupported answer": "出典の裏付けがない回答",
