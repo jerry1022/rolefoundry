@@ -144,15 +144,15 @@ export function llmRegressionEvidence(
   ].join("\n");
 }
 
-export function llmRegressionWarmupSearch(decision: LlmRegressionDecision) {
+export function llmRegressionWarmupSearch(decision: LlmRegressionDecision | "local") {
   return new URLSearchParams({ llmRegression: decision }).toString();
 }
 
-export function llmRegressionWarmupDecision(params: Pick<URLSearchParams, "getAll">) {
+export function llmRegressionWarmupMode(params: Pick<URLSearchParams, "getAll">) {
   const decisions = params.getAll("llmRegression");
   if (decisions.length !== 1) return;
   const [value] = decisions;
-  if (value === "release" || value === "hold") return value;
+  if (value === "release" || value === "hold" || value === "local") return value;
 }
 
 export function llmRegressionScript() {

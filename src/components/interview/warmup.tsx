@@ -2,7 +2,11 @@
 import { useSearchParams } from "next/navigation";
 import { downloadFile } from "@/lib/download-file";
 import { agentTraceEvidence, agentTraceWarmupAnswers } from "@/lib/agent-evaluation-cases";
-import { llmRegressionEvidence, llmRegressionWarmupDecision } from "@/lib/llm-regression-work";
+import {
+  llmRegressionEvidence,
+  llmRegressionPrompt,
+  llmRegressionWarmupMode,
+} from "@/lib/llm-regression-work";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
 import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
@@ -22,6 +26,7 @@ import { courseWorkSamples } from "@/modules/learning/course-work-samples";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
+import { LlmRegressionLocalResults } from "../learning/llm-regression-local-results";
 
 const questions = [
   msg(
@@ -84,6 +89,7 @@ type Draft = Record<(typeof fields)[number]["key"], string> & {
   scope?: RoleDraftScope;
 };
 const empty = (): Draft => ({ context: "", action: "", evidence: "", next: "", checked: [] });
+const fieldLimit = 4000;
 
 export function InterviewWarmup() {
   return (
@@ -126,7 +132,8 @@ function warmupSimulation(
   t: ReturnType<typeof useI18n>["t"],
   number: ReturnType<typeof useI18n>["fmt"]["number"],
 ) {
-  const regression = llmRegressionWarmupDecision(params);
+  const regression = llmRegressionWarmupMode(params);
+  if (regression === "local") return null;
   if (regression)
     return {
       preview: msg("Preview simulated LLM regression results"),
@@ -155,7 +162,9 @@ function warmupSimulation(
 
 function WarmupPractice() {
   const { t, locale, fmt } = useI18n();
-  const simulation = warmupSimulation(useSearchParams(), t, fmt.number);
+  const params = useSearchParams();
+  const simulation = warmupSimulation(params, t, fmt.number);
+  const localRegression = llmRegressionWarmupMode(params) === "local";
   const publicCourse = useWarmupPublicCourse();
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
@@ -266,7 +275,7 @@ function WarmupPractice() {
   const simulatedEvidenceAdded = Boolean(
     simulatedEvidence && draft.evidence.includes(simulatedEvidence),
   );
-  const simulatedEvidenceFits = mergedEvidence !== null && mergedEvidence.length <= 4000;
+  const simulatedEvidenceFits = mergedEvidence !== null && mergedEvidence.length <= fieldLimit;
   function change(value: Partial<Draft>) {
     setTransferError("");
     const previous = draftSource.current;
@@ -517,6 +526,19 @@ function WarmupPractice() {
             )}
           </details>
         )}
+        {localRegression && (
+          <details className="notice">
+            <summary>{t("Rehearse with a local result file")}</summary>
+            <p>{t(llmRegressionPrompt)}</p>
+            <LlmRegressionLocalResults
+              answer={{
+                evidence: draft.evidence,
+                limit: fieldLimit,
+                onAppend: (evidence) => change({ evidence }),
+              }}
+            />
+          </details>
+        )}
         <VoiceRehearsal
           ref={voiceControl}
           questionId={voiceQuestionId}
@@ -537,7 +559,7 @@ function WarmupPractice() {
                 autoComplete="off"
                 aria-describedby={`warmup-${key}-hint`}
                 rows={4}
-                maxLength={4000}
+                maxLength={fieldLimit}
                 value={draft[key]}
                 onChange={(e) => change({ [key]: e.target.value })}
               />

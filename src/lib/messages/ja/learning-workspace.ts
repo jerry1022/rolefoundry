@@ -630,4 +630,8 @@ export const learningWorkspace = {
   "Reading the regression result…": "回帰テストの結果を読み込んでいます…",
   "Choose a valid result from these four release checks.": "この4つのリリースチェックを含む有効な結果を選択してください。",
   "Download local regression notes": "ローカル回帰テストのメモをダウンロード",
+  "Rehearse with a local result file": "ローカルの結果ファイルを使って面接練習",
+  "Add local results to this answer": "ローカルの結果をこの回答に追加",
+  "Local results added to your evidence.": "ローカルの結果を回答の根拠に追加しました。",
+  "Shorten your evidence before appending the local results.": "ローカルの結果を追加する前に、根拠の文章を短くしてください。",
 } satisfies Messages;
