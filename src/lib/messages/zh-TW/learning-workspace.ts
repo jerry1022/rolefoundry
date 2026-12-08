@@ -615,4 +615,5 @@ export const learningWorkspace = {
   "Download runnable regression checks": "下載可執行的回歸測試",
   "Rehearse your release decision": "練習說明你的發布決策",
   "Preview simulated LLM regression results": "預覽模擬 LLM 回歸測試結果",
+  "Find recent roles mentioning LLM evaluation": "找近期提到 LLM 評估的職缺",
 } satisfies Messages;

@@ -621,4 +621,5 @@ export const learningWorkspace = {
   "Download runnable regression checks": "実行可能な回帰チェックをダウンロード",
   "Rehearse your release decision": "リリースの判断を説明する練習",
   "Preview simulated LLM regression results": "架空の LLM 回帰テスト結果を確認",
+  "Find recent roles mentioning LLM evaluation": "LLM 評価に言及する最近の求人を探す",
 } satisfies Messages;

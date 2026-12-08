@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { downloadFile } from "@/lib/download-file";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import {
   llmRegressionCases as cases,
   llmRegressionDecisions as decisions,
@@ -170,7 +170,14 @@ export function LlmRegressionPractice() {
         </div>
       </section>
       <PracticeRoleRequirement topic="llm-regression-testing" warmupParams={warmupParams} />
-      <PracticeRelatedRoles skill="evaluation" warmupParams={warmupParams} />
+      <PracticeRelatedRoles
+        skill="evaluation"
+        warmupParams={warmupParams}
+        topicalSearch={{
+          topic: "llm-evaluation",
+          label: msg("Find recent roles mentioning LLM evaluation"),
+        }}
+      />
     </div>
   );
 }
