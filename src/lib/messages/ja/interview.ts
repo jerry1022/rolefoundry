@@ -294,6 +294,12 @@ export const interview = {
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "ワークシートのチェックポイントをダウンロードすると、元の質問に回答し直すときに結果を参照できます。",
   "Worksheet notes in this tab": "このタブのワークシートメモ",
+  "Download trace checkpoint (JSON)": "実行記録のチェックポイントをダウンロード（JSON）",
+  "Refer to your agent trace results": "エージェントの実行記録の評価結果を参照する",
+  "Compare the trace review with both answers. The file stays in this tab.":
+    "実行記録の評価を両方の回答と照らし合わせましょう。ファイルはこのタブ内でのみ使用します。",
+  "Open the trace checkpoint to refer to your results while you answer. The file stays in this tab.":
+    "実行記録のチェックポイントを開くと、結果を見ながら回答できます。ファイルはこのタブ内でのみ使用します。",
   "Clear worksheet reference": "ワークシートの参照を消去",
   "Refer to your RAG benchmark results": "RAG ベンチマークの結果を参照する",
   "Open the worksheet checkpoint to refer to your results and notes while you answer. The file stays in this tab.":

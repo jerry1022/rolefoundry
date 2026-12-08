@@ -5,6 +5,7 @@ import { interviewPracticeHref } from "@/modules/interview/practice-portfolio";
 import { sessionQuestions } from "@/modules/interview/questions";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { GuardedLink as Link } from "../ui/navigation-guard";
+import { InterviewAgentRetakeEvidence, type AgentRetakeEvidence } from "./agent-retake-evidence";
 import { InterviewRagRetakeEvidence, type RagRetakeEvidence } from "./rag-retake-evidence";
 
 export function InterviewRetakePractice({
@@ -12,11 +13,13 @@ export function InterviewRetakePractice({
   current,
   questionId,
   ragEvidence,
+  agentEvidence,
 }: {
   previous: InterviewSession;
   current: InterviewSession;
   questionId: QuestionId;
   ragEvidence?: RagRetakeEvidence;
+  agentEvidence?: AgentRetakeEvidence;
 }) {
   const { t } = useI18n();
   if (
@@ -86,6 +89,11 @@ export function InterviewRetakePractice({
           </ul>
         </details>
       )}
+      {agentEvidence &&
+        question.skill === "evaluation" &&
+        tasks.some(({ lesson }) => lesson === "agent-evaluation") && (
+          <InterviewAgentRetakeEvidence key={current.id} {...agentEvidence} />
+        )}
       {showBenchmark && <InterviewRagRetakeEvidence key={current.id} {...ragEvidence} />}
     </>
   );

@@ -112,7 +112,7 @@ export function InterviewPracticeTask({
                   )}
           </p>
           <InterviewWorkshopLink workshop={workshop} source={practiceSource} />
-          {workshop === "rag" && onRetake && (
+          {(workshop === "rag" || lessonId === "agent-evaluation") && onRetake && (
             <p className="muted">
               {t(
                 "Download a worksheet checkpoint to have your results handy when you repeat the question.",
