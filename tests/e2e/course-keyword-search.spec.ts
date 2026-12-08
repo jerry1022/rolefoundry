@@ -502,3 +502,49 @@ test("resumes a benchmark from a local checkpoint without replacing work until c
   expect(writes).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("opens and shares a standalone RAG project in the public course workspace", async ({
+  page,
+}) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("Clipboard blocked")) },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/rag-project/");
+  const main = page.locator(".learning-workspace");
+  const guide = main.locator("section#rag-portfolio-path");
+  await expect(
+    main.getByRole("heading", { name: "Build a RAG portfolio project", exact: true }),
+  ).toBeVisible();
+  await expect(guide.getByRole("heading", { name: "RAG project steps" })).toBeVisible();
+  await expect(guide.locator(".learning-portfolio-steps > li")).toHaveCount(3);
+  await expect(guide.getByText("RAG benchmark worksheet", { exact: true })).toBeVisible();
+
+  await main.getByRole("button", { name: "Copy project link" }).click();
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+  expect(new URL(canonical!).pathname).toBe("/courses/rag-project/");
+  const fallback = main.getByLabel("Project link", { exact: true });
+  await expect(fallback).toHaveValue(canonical!);
+  await expect(fallback).toBeFocused();
+
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(
+    main.getByRole("heading", { name: "RAG のポートフォリオ作品を作る", exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await main.getByRole("link", { name: "Course resources", exact: true }).click();
+  await expect(page).toHaveURL(/\/courses\/$/);
+  const embedded = page.locator("details#rag-portfolio-path");
+  await embedded.locator(":scope > summary").click();
+  await expect(embedded.getByRole("link", { name: "Open the RAG project guide" })).toHaveAttribute(
+    "href",
+    "/courses/rag-project/",
+  );
+});

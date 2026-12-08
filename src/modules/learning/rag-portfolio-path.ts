@@ -3,7 +3,7 @@ import type { CourseCatalog } from "./ports";
 import { isReviewedDeepLearningCourse } from "./role-resources";
 
 export const ragPortfolioPathId = "rag-portfolio-path";
-export const ragPortfolioPathHref = `/courses/#${ragPortfolioPathId}`;
+export const ragPortfolioPathHref = "/courses/rag-project/";
 
 export const ragPortfolioStages = [
   { lessonId: "advanced-rag-pipeline", search: "Building and Evaluating Advanced RAG" },

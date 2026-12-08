@@ -9,6 +9,7 @@ import { courseWorkSample } from "@/modules/learning/course-work-samples";
 import type { CourseCatalog } from "@/modules/learning/ports";
 import {
   loadRagPortfolioStages,
+  ragPortfolioPathHref,
   ragPortfolioPathId,
   ragPortfolioStages,
 } from "@/modules/learning/rag-portfolio-path";
@@ -37,15 +38,22 @@ const exercises = {
   },
 };
 
-export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "list"> }) {
+export function RagPortfolioPath({
+  catalog,
+  standalone = false,
+}: {
+  catalog: Pick<CourseCatalog, "list">;
+  standalone?: boolean;
+}) {
   const { t } = useI18n();
   const details = useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(standalone);
   const [stages, setStages] = useState<Awaited<ReturnType<typeof loadRagPortfolioStages>> | null>(
     null,
   );
 
   useEffect(() => {
+    if (standalone) return;
     function followHash() {
       if (window.location.hash !== `#${ragPortfolioPathId}` || !details.current) return;
       details.current.open = true;
@@ -58,7 +66,7 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
     followHash();
     window.addEventListener("hashchange", followHash);
     return () => window.removeEventListener("hashchange", followHash);
-  }, []);
+  }, [standalone]);
   useEffect(() => {
     if (!open || stages) return;
     const controller = new AbortController();
@@ -70,14 +78,9 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
   }, [catalog, open, stages]);
 
   const starter = stages?.find(({ lessonId }) => lessonId === "advanced-rag-pipeline")?.course;
-  return (
-    <details
-      ref={details}
-      className="panel learning-career-track learning-portfolio-path"
-      id={ragPortfolioPathId}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>{t("Build a RAG portfolio project")}</summary>
+  const StepTitle = standalone ? "h3" : "h4";
+  const content = (
+    <>
       <p>
         {t(
           "Start with a document Q&A prototype and keep the same six questions across three sessions. Aim for 30 minutes per session if you already have a Python environment. A full build may take longer.",
@@ -90,7 +93,7 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
           const exercise = exercises[lessonId];
           return (
             <li key={lessonId}>
-              <h4>{t(exercise.title)}</h4>
+              <StepTitle>{t(exercise.title)}</StepTitle>
               {course && (
                 <p>
                   <a
@@ -131,7 +134,7 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
         </button>
       )}
       <RagBenchmark />
-      <h4>{t("What to show in the interview")}</h4>
+      <StepTitle>{t("What to show in the interview")}</StepTitle>
       <p>
         {t(
           "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.",
@@ -146,6 +149,32 @@ export function RagPortfolioPath({ catalog }: { catalog: Pick<CourseCatalog, "li
           {t("Open the RAG work sample template")}
         </Link>
       )}
+    </>
+  );
+  if (standalone)
+    return (
+      <section
+        className="panel learning-career-track learning-portfolio-path"
+        id={ragPortfolioPathId}
+      >
+        <h2>{t("RAG project steps")}</h2>
+        {content}
+      </section>
+    );
+  return (
+    <details
+      ref={details}
+      className="panel learning-career-track learning-portfolio-path"
+      id={ragPortfolioPathId}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("Build a RAG portfolio project")}</summary>
+      <p>
+        <Link className="text-link" href={ragPortfolioPathHref} prefetch={false}>
+          {t("Open the RAG project guide")}
+        </Link>
+      </p>
+      {content}
     </details>
   );
 }

@@ -2537,9 +2537,9 @@ it.each([
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
     if (entry.topic === "rag-evaluation") {
       const path = plan.getByRole("link", { name: "Build a RAG portfolio project" });
-      await webExpect(path).toHaveAttribute("href", "/courses/#rag-portfolio-path");
+      await webExpect(path).toHaveAttribute("href", "/courses/rag-project/");
       await path.click();
-      await webExpect(page.locator("#rag-portfolio-path")).toHaveAttribute("open", "");
+      await webExpect(page.locator("#rag-portfolio-path")).toBeVisible();
       await webExpect(page.locator("#rag-portfolio-path")).toContainText(entry.lessonName);
       await page.goBack();
       await webExpect(plan).toHaveAttribute("open", "");

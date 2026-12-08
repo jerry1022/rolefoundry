@@ -2,10 +2,13 @@ import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { publicRoleSitemap } from "@/modules/jobs/sitemap";
+import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  return publicRoleSitemap(
-    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null,
-    publicSiteOrigin(),
-  );
+  const catalog =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
+  const origin = publicSiteOrigin();
+  const entries = await publicRoleSitemap(catalog, origin);
+  if (catalog) entries.push({ url: origin + ragPortfolioPathHref });
+  return entries;
 }

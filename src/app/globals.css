@@ -3417,6 +3417,15 @@ tr:last-child td {
   margin: 16px 0 0;
   list-style: none;
 }
+.learning-project-share label {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.75rem;
+}
+.learning-project-share input {
+  width: min(100%, 34rem);
+  min-width: 0;
+}
 .learning-portfolio-path {
   margin-top: 16px;
   scroll-margin-top: 5rem;

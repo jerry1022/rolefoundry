@@ -314,12 +314,12 @@ it("turns a pasted JD into reviewed practice with only skill identifiers in the 
 
     await topic.selectOption("rag");
     const linkToPortfolio = practice.getByRole("link", { name: /^Build a RAG portfolio project/ });
-    await webExpect(linkToPortfolio).toHaveAttribute("href", "/courses/#rag-portfolio-path");
+    await webExpect(linkToPortfolio).toHaveAttribute("href", "/courses/rag-project/");
     const nextTab = page.waitForEvent("popup");
     await linkToPortfolio.click();
     const portfolio = await nextTab;
-    await webExpect(portfolio).toHaveURL(`${stack.origin}/courses/#rag-portfolio-path`);
-    await webExpect(portfolio.locator("#rag-portfolio-path")).toHaveAttribute("open", "");
+    await webExpect(portfolio).toHaveURL(`${stack.origin}/courses/rag-project/`);
+    await webExpect(portfolio.locator("#rag-portfolio-path")).toBeVisible();
     await webExpect(portfolio.getByText("RAG benchmark worksheet", { exact: true })).toBeVisible();
     await portfolio.close();
     await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);

@@ -1,6 +1,13 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Copy project link": "プロジェクトのリンクをコピー",
+  "Project link copied.": "プロジェクトのリンクをコピーしました。",
+  "Project link": "プロジェクトのリンク",
+  "RAG project steps": "RAG プロジェクトの手順",
+  "Open the RAG project guide": "RAG プロジェクトガイドを開く",
+  "Build a document Q&A demo with citations. Use the same questions before and after reranking, then explain one failure in an interview.":
+    "出典を示す文書 Q&A デモを作ります。再ランキングの前後で同じ質問を使い、面接で説明できる失敗例を1つ残します。",
   "Resume this worksheet later": "ワークシートの続きを後で入力する",
   "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
     "片方の版だけを評価した問題も含めて、記録を保存します。続きはここでファイルを開いて再開できます。",
