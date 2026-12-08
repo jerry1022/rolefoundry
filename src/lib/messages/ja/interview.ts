@@ -279,6 +279,8 @@ export const interview = {
   "Repeat the original core question": "元の質問にもう一度答える",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
+  "Compare a JSON parser with a strict schema on the same fictional support tickets. Record which replies cannot be routed safely.": "同じ架空のサポートチケットを JSON パーサーと厳格なスキーマで比較し、安全に振り分けられない応答を記録しましょう。",
+  "Explain one reply that parsed as JSON but failed validation, and what the workflow should do next.": "JSON として読み取れたものの検証に失敗した応答を一つ挙げ、その後の処理を説明してください。",
   "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
     "エージェントの同じ処理の 2 バージョンを、固定の 5 ケースで評価します。合格率を記録し、リリースを見送るべき失敗例を説明してください。",
   "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":

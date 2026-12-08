@@ -1,0 +1,43 @@
+{
+  "reviewedAt": "2026-12-08T16:59:25.761Z",
+  "reviewMethod": "Checked the official short course page, including the displayed difficulty, duration and validation lesson. RoleFoundry authored the mappings, sample and practice.",
+  "source": {
+    "id": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+    "name": "DeepLearning.AI public course references",
+    "publisher": "DeepLearning.AI",
+    "authorizationBasis": "Independent factual references to public official catalog pages, checked 2026-12-03. Store names, URLs, displayed level/duration and original RoleFoundry editorial guidance. No contractual permission, partnership or license for course materials is asserted. No lessons or syllabus bodies are mirrored.",
+    "rightsSummary": "Official names identify linked resources. Learning notes, skill mappings and exercises are RoleFoundry editorial guidance. Course materials belong to their owners; no endorsement or affiliation is implied."
+  },
+  "courses": [
+    {
+      "proof": {
+        "url": "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
+        "status": 200,
+        "observedAt": "2026-12-08T16:59:25.761Z",
+        "pageSha256": "8392bf00489ca5a59cca1864f35fb1fd4ddf2ab64bf5968989ee668a35c27ef8"
+      },
+      "course": {
+        "key": "dl-pydantic-for-llm-workflows",
+        "providerId": "deeplearning-ai",
+        "sourceId": "fa803bb8-7640-48bb-a531-42968fd2d53d",
+        "title": "Pydantic for LLM Workflows",
+        "url": "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
+        "summary": "Practice using Pydantic models to validate LLM outputs and preserve a typed contract between workflow steps.",
+        "skills": ["agents", "python"],
+        "prerequisiteSkills": ["python"],
+        "prerequisiteCourseIds": [],
+        "language": null,
+        "difficulty": "Intermediate",
+        "format": "Short course",
+        "officialMinutes": 100,
+        "editorialMinutes": null,
+        "durationNote": "Duration is the total displayed on the official page at review. Check the provider for current enrollment and access. Skill mappings and practice are independent RoleFoundry guidance.",
+        "practice": {
+          "prompt": "Try the same fictional ticket responses with JSON parsing and strict validation. Add one case with an unexpected field.",
+          "completionCriteria": "Include the schema, expected and observed outcomes, and the fallback decision for one rejected response.",
+          "minutes": 25
+        }
+      }
+    }
+  ]
+}

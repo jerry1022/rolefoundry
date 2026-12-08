@@ -1,4 +1,4 @@
-import { courseLessons, dataAnalyticsCourse } from "./course-lessons";
+import { courseLessons, dataAnalyticsCourse, pydanticWorkflowsCourse } from "./course-lessons";
 import type { LearningCourse } from "./model";
 import { isReviewedDeepLearningCourse } from "./role-resources";
 
@@ -14,6 +14,12 @@ export const courseWorkSamples = {
     path: courseLessons["agent-evaluation"].path,
     skill: courseLessons["agent-evaluation"].skill,
     lesson: "agent-evaluation",
+  },
+  "validate-llm-output": {
+    search: pydanticWorkflowsCourse.title,
+    path: courseLessons["validate-llm-output"].path,
+    skill: courseLessons["validate-llm-output"].skill,
+    lesson: "validate-llm-output",
   },
   "sql-analytics": {
     search: dataAnalyticsCourse.title,

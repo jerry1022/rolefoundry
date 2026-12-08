@@ -1,7 +1,7 @@
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
-import { dataAnalyticsCourse } from "./course-lessons";
+import { dataAnalyticsCourse, pydanticWorkflowsCourse } from "./course-lessons";
 
 export type RoleSkillTopic = {
   skill: string;
@@ -86,6 +86,14 @@ const requirementCourseTopics = [
     lessonSkill: "evaluation",
   },
   {
+    key: "structured-llm-outputs",
+    pattern:
+      /\b(?:pydantic|structured (?:llm |model )?outputs?|(?:llm|model) (?:response|output) validation)\b|(?:結構化輸出|结构化输出)|構造化(?:出力|アウトプット)/i,
+    query: pydanticWorkflowsCourse.title,
+    path: pydanticWorkflowsCourse.path,
+    lessonSkill: "agents",
+  },
+  {
     key: "production-ml-monitoring",
     pattern:
       /\b(?:(?:data|concept|model|feature|prediction) drift|(?:ml|machine learning) (?:models? )?monitoring|monitor(?:s|ed|ing)? (?:deployed |production )?(?:ml|machine learning) models?)\b|(?:資料|数据|概念|模型)(?:漂移|偏移)|(?:データ|概念|モデル)ドリフト/i,
@@ -116,6 +124,13 @@ function matchesRequirement(
   topic: RequirementCourseTopic,
 ) {
   const text = requirement.text.normalize("NFKC");
+  if (
+    topic.key === "structured-llm-outputs" &&
+    !/\b(?:llms?|pydantic|ai agents?|language models?)\b|語言模型|语言模型|言語モデル|AI\s*(?:代理|エージェント)/i.test(
+      text,
+    )
+  )
+    return false;
   return topic.pattern.test(
     topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
   );
