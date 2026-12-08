@@ -113,6 +113,16 @@ it("matches structured LLM outputs to the exact Pydantic lesson", () => {
   expect(matches.map(({ topic, requirementIndex }) => [topic.key, requirementIndex])).toEqual([
     ["structured-llm-outputs", 1],
   ]);
+  const combined = requirementCourseMatches([
+    {
+      priority: "mandatory",
+      text: "Build with LLMs: prompts, structured outputs, tool calling, agent loops, and evals.",
+    },
+  ]);
+  expect(combined.map(({ topic }) => topic.key)).toEqual([
+    "structured-llm-outputs",
+    "agent-evaluation",
+  ]);
   const skill = requirementCourseTeachingSkill("structured-llm-outputs");
   expect(skill).toBe("agents");
   const url = "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows/";
