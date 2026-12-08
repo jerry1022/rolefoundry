@@ -129,10 +129,10 @@ function WarmupIntro() {
 
 function warmupSimulation(
   params: Pick<URLSearchParams, "getAll">,
+  regression: ReturnType<typeof llmRegressionWarmupMode>,
   t: ReturnType<typeof useI18n>["t"],
   number: ReturnType<typeof useI18n>["fmt"]["number"],
 ) {
-  const regression = llmRegressionWarmupMode(params);
   if (regression === "local") return null;
   if (regression)
     return {
@@ -163,8 +163,8 @@ function warmupSimulation(
 function WarmupPractice() {
   const { t, locale, fmt } = useI18n();
   const params = useSearchParams();
-  const simulation = warmupSimulation(params, t, fmt.number);
-  const localRegression = llmRegressionWarmupMode(params) === "local";
+  const regression = llmRegressionWarmupMode(params);
+  const simulation = warmupSimulation(params, regression, t, fmt.number);
   const publicCourse = useWarmupPublicCourse();
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
@@ -526,7 +526,7 @@ function WarmupPractice() {
             )}
           </details>
         )}
-        {localRegression && (
+        {regression && (
           <details className="notice">
             <summary>{t("Rehearse with a local result file")}</summary>
             <p>{t(llmRegressionPrompt)}</p>

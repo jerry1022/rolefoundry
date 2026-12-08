@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { publishedJobSchema } from "../../src/modules/jobs/model";
 
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public course routes.");
@@ -299,4 +300,94 @@ test("ignores an old role version even if its requirement index still exists", a
   await expect(resources(page)).toHaveCount(0);
   await expect(page.locator("#warmup-action")).toHaveValue("Keep my current answer.");
   expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
+});
+
+test("guides local LLM regression evidence into the selected role requirement notes", async ({ page }) => {
+  const requirement = "Run LLM regression tests in CI";
+  const regressionJob = publishedJobSchema.parse({
+    ...job,
+    requirements: [
+      ...job.requirements,
+      {
+        text: requirement,
+        priority: "mandatory",
+        skills: ["evaluation"],
+        sourceSkills: ["evaluation"],
+        skillLabels: { evaluation: "AI evaluation" },
+      },
+    ],
+  });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() !== "GET" && pathname.startsWith("/api/v1/")) writes.push(pathname);
+  });
+  await page.route("**/api/v1/jobs**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    await route.fulfill({
+      json: pathname.replace(/\/$/, "") === `/api/v1/jobs/${id}`
+        ? { data: regressionJob }
+        : {
+            data: [regressionJob],
+            nextCursor: null,
+            revision: 1,
+            recipe: "lexical-v1",
+            appliedFilters: {},
+            counts: {},
+          },
+    });
+  });
+  const roleQuery = `job=${id}&version=${id}&requirement=2`;
+  const localUrl = `/warmup/?${roleQuery}&llmRegression=local`;
+  await page.goto(`/courses/llm-regression/?${roleQuery}`);
+  const role = page.getByRole("region", { name: "Prepare for this job requirement" });
+  const linked = role.getByRole("link", { name: "Practice this requirement" });
+  await expect(linked).toHaveAttribute("href", localUrl);
+  const matches = page.locator(".learning-role-matches");
+  await matches.locator(":scope > summary").click();
+  await expect(matches.getByRole("link", { name: /^Practice this requirement/ }))
+    .toHaveAttribute("href", localUrl);
+
+  const workshop = page.getByRole("region", { name: "LLM regression worksheet" });
+  await workshop.getByText("Run the release checks in Node.js", { exact: true }).click();
+  const scriptDownload = page.waitForEvent("download");
+  await workshop.getByRole("button", { name: "Download runnable regression checks" }).click();
+  const script = await (await scriptDownload).path();
+  const run = spawnSync(process.execPath, [script!], { encoding: "utf8" });
+  expect(run.status).toBe(1);
+
+  await workshop.getByRole("radio", { name: "Hold the release" }).check();
+  await workshop.getByRole("button", { name: "Check release decision" }).click();
+  await expect(linked).toHaveAttribute("href", `/warmup/?${roleQuery}&llmRegression=hold`);
+  await linked.click();
+  await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+  const focus = page.getByLabel("Focus on one published requirement");
+  await expect(focus).toHaveValue("2");
+  await page.getByRole("checkbox", { name: "Separate drafts by role requirement" }).check();
+  await expect(page.getByText("Preview simulated LLM regression results", { exact: true })).toBeVisible();
+  await page.getByText("Rehearse with a local result file", { exact: true }).click();
+  await page.getByLabel("Local regression result file (JSON)").setInputFiles({
+    name: "results.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(run.stdout),
+  });
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await evidence.fill("I would add the escalation case to CI.");
+  await page.getByRole("button", { name: "Add local results to this answer" }).click();
+  await expect(evidence).toHaveValue(/Release gate blocked this local run/);
+  await focus.selectOption("1");
+  await expect(evidence).toHaveValue("");
+  await evidence.fill("I would describe how I coordinated the review.");
+  await focus.selectOption("2");
+  await expect(evidence).toHaveValue(/^I would add the escalation case to CI\./);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download role preparation notes" }).click();
+  const notes = await readFile((await (await pending).path())!, "utf8");
+  const [collaborationNotes, regressionNotes] = notes.split(`Mandatory · ${requirement}`);
+  expect(collaborationNotes).toContain("I would describe how I coordinated the review.");
+  expect(collaborationNotes).not.toContain("Local LLM regression result");
+  expect(regressionNotes).toContain("I would add the escalation case to CI.");
+  expect(regressionNotes).toContain("Baseline Pass; candidate Fail.");
+  expect(notes).not.toContain("Explain an evaluation");
+  expect(writes).toEqual([]);
 });

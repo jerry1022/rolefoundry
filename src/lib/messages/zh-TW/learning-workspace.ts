@@ -625,6 +625,7 @@ export const learningWorkspace = {
   "Choose a valid result from these four release checks.": "請選擇包含這四項發布檢查的有效結果。",
   "Download local regression notes": "下載本機回歸測試筆記",
   "Rehearse with a local result file": "用本機結果檔練習面試",
+  "You can open your local regression result when you practice a requirement.": "練習職缺要求時，你可以開啟本機回歸測試結果。",
   "Add local results to this answer": "將本機結果加入這份回答",
   "Local results added to your evidence.": "已將本機結果加入回答的佐證。",
   "Shorten your evidence before appending the local results.": "請先縮短佐證文字，再加入本機結果。",

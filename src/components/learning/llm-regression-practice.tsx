@@ -40,6 +40,8 @@ export function LlmRegressionPractice() {
   }, []);
   const returnToPractice = warmupPracticeReturnHref(returnHash);
   const warmupParams = decision && reviewed ? llmRegressionWarmupSearch(decision) : undefined;
+  const localWarmupParams = llmRegressionWarmupSearch("local");
+  const roleWarmupParams = warmupParams ?? localWarmupParams;
 
   function download() {
     if (!decision || !reviewed) return;
@@ -161,7 +163,7 @@ export function LlmRegressionPractice() {
             </button>
             <Link
               className="button secondary"
-              href={`/warmup/?${llmRegressionWarmupSearch("local")}${returnToPractice ? returnHash : ""}`}
+              href={`/warmup/?${localWarmupParams}${returnToPractice ? returnHash : ""}`}
               prefetch={false}
             >
               {t("Rehearse with a local result file")}
@@ -178,10 +180,11 @@ export function LlmRegressionPractice() {
           )}
         </div>
       </section>
-      <PracticeRoleRequirement topic="llm-regression-testing" warmupParams={warmupParams} />
+      <PracticeRoleRequirement topic="llm-regression-testing" warmupParams={roleWarmupParams} />
       <PracticeRelatedRoles
         skill="evaluation"
-        warmupParams={warmupParams}
+        warmupParams={roleWarmupParams}
+        warmupHint={msg("You can open your local regression result when you practice a requirement.")}
         topicalSearch={{
           topic: "llm-evaluation",
           label: msg("Find recent roles mentioning LLM evaluation"),

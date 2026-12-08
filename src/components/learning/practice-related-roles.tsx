@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, querySchema, type PublishedJob } from "@/modules/jobs/model";
 import {
@@ -36,10 +36,12 @@ export function PracticeRelatedRoles({
   skill,
   topicalSearch,
   warmupParams,
+  warmupHint,
 }: {
   skill: LearningRadarSkill;
   topicalSearch?: { topic: LearningRadarTopic; label: string };
   warmupParams?: string;
+  warmupHint?: string;
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
@@ -75,7 +77,9 @@ export function PracticeRelatedRoles({
         {t("Use an employer’s requirement to decide what to highlight in your work sample.")}
       </p>
       {warmupParams && (
-        <p className="muted">{t("Your simulated results will be available to preview in warm-up.")}</p>
+        <p className="muted">
+          {t(warmupHint ?? msg("Your simulated results will be available to preview in warm-up."))}
+        </p>
       )}
       {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
       {result === "error" && (
