@@ -29,9 +29,19 @@ import { skillLabel } from "@/modules/skills/model";
 const catalog = createCatalogClient();
 const previewLimit = 3;
 
-type RolePreview =
-  | { kind: "required" | "related"; jobs: PublishedJob[] }
-  | { kind: "required-error" | "related-error" };
+type RolePreview = {
+  required: PublishedJob[];
+  related?: PublishedJob[];
+  failed?: "required" | "related";
+};
+
+function matchingTopicRequirement(job: PublishedJob, topic?: string) {
+  return topic
+    ? job.requirements.findIndex(
+        (entry) => entry.priority === "mandatory" && requirementMatchesCourseTopic(entry, topic),
+      )
+    : -1;
+}
 
 function recentRoleQuery(filters: Partial<Pick<JobQuery, "requiredSkill" | "q">>) {
   return querySchema.parse({
@@ -64,12 +74,12 @@ export function PracticeRelatedRoles({
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
     async function load(): Promise<RolePreview> {
       const required = await catalog.list(recentRoleQuery({ requiredSkill: skill }), signal);
-      if (required.data.length || !topicTerm) return { kind: "required", jobs: required.data };
+      if (!topicTerm) return { required: required.data };
       try {
         const related = await catalog.list(recentRoleQuery({ q: topicTerm }), signal);
-        return { kind: "related", jobs: related.data };
+        return { required: required.data, related: related.data };
       } catch {
-        return { kind: "related-error" };
+        return { required: required.data, failed: "related" };
       }
     }
     void load().then(
@@ -77,17 +87,25 @@ export function PracticeRelatedRoles({
         if (!controller.signal.aborted) setResult(preview);
       },
       () => {
-        if (!controller.signal.aborted) setResult({ kind: "required-error" });
+        if (!controller.signal.aborted) setResult({ required: [], failed: "required" });
       },
     );
     return () => controller.abort();
   }, [open, retry, skill, topicTerm]);
   const label = t(skillLabel(skill));
-  const roles = result && "jobs" in result ? result.jobs : [];
-  const related = result?.kind === "related";
-  const required = result?.kind === "required" && roles.length > 0;
-  const requirementTopic = topicalSearch?.requirementTopic;
-  const failed = result?.kind === "required-error" || result?.kind === "related-error";
+  const requiredJobs = result?.required ?? [];
+  const relatedJobs = result?.related ?? [];
+  const required = requiredJobs.length > 0;
+  const related = result?.related !== undefined && !required;
+  const exact = new Map(
+    [...requiredJobs, ...relatedJobs].flatMap((job) =>
+      matchingTopicRequirement(job, topicalSearch?.requirementTopic) >= 0 ? [[job.id, job]] : [],
+    ),
+  );
+  const roles = [
+    ...exact.values(),
+    ...(required ? requiredJobs : relatedJobs).filter((job) => !exact.has(job.id)),
+  ].slice(0, previewLimit);
 
   return (
     <details
@@ -108,7 +126,7 @@ export function PracticeRelatedRoles({
         </p>
       )}
       {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
-      {result && result.kind !== "required-error" && !required && (
+      {result && result.failed !== "required" && !required && (
         <p role="status">
           {topicTerm
             ? t("No recently validated roles are tagged with this skill as a requirement.")
@@ -122,10 +140,13 @@ export function PracticeRelatedRoles({
             : t("No recent related job results were found.")}
         </p>
       )}
-      {failed && (
+      {exact.size > 0 && (
+        <p className="muted">{t("Requirements matching this practice topic appear first.")}</p>
+      )}
+      {result?.failed && (
         <>
           <p role="status">
-            {result.kind === "related-error"
+            {result.failed === "related"
               ? t("Related job results could not be loaded.")
               : t("Recently validated roles could not be loaded.")}
           </p>
@@ -144,14 +165,13 @@ export function PracticeRelatedRoles({
       {roles.length > 0 && (
         <ul className="detail-list">
           {roles.map((job) => {
+            const topicIndex = matchingTopicRequirement(job, topicalSearch?.requirementTopic);
             const index =
-              related && requirementTopic
-                ? job.requirements.findIndex(
-                    (entry) =>
-                      entry.priority === "mandatory" &&
-                      requirementMatchesCourseTopic(entry, requirementTopic),
-                  )
-                : (publishedSkillRequirementIndex(job, skill, "mandatory") ?? -1);
+              topicIndex >= 0
+                ? topicIndex
+                : required
+                  ? (publishedSkillRequirementIndex(job, skill, "mandatory") ?? -1)
+                  : -1;
             const requirement = job.requirements[index];
             const text = localizedJobText(job, locale);
             return (
@@ -171,7 +191,11 @@ export function PracticeRelatedRoles({
                 {requirement && job.sources.some((source) => !source.isDemo) && (
                   <Link
                     className="text-link"
-                    href={requirementPracticeHref(job, index, warmupParams)}
+                    href={requirementPracticeHref(
+                      job,
+                      index,
+                      !topicalSearch || topicIndex >= 0 ? warmupParams : undefined,
+                    )}
                     prefetch={false}
                   >
                     {t("Practice this requirement")}

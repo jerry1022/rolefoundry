@@ -480,6 +480,7 @@ export const learningWorkspace = {
   "Use an employer’s requirement to decide what to highlight in your work sample.":
     "企業の必須条件を確認し、作品のどこを強調するか考えましょう。",
   "Checking recently validated roles…": "最近確認された求人を検索しています…",
+  "Requirements matching this practice topic appear first.": "この練習のテーマに合う求人要件を先に表示しています。",
   "Recently validated roles could not be loaded.": "最近確認された求人を読み込めませんでした。",
   "No recently validated roles require this skill right now.":
     "現在、このスキルを必須としている最近確認済みの求人はありません。",

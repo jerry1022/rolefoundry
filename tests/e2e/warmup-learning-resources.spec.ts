@@ -502,3 +502,58 @@ test("shows topical jobs after an empty required-skill search and checks each pr
   expect(lookups.every((url) => url.searchParams.get("freshness") === "recent-validation")).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("prefers a verified workshop requirement over a broad required-skill result", async ({ page }) => {
+  const evaluation = {
+    ...job.requirements[0],
+    text: "Define offline evaluation metrics",
+    skills: ["evaluation"],
+    sourceSkills: ["evaluation"],
+    skillLabels: { evaluation: "AI evaluation" },
+  };
+  const general = publishedJobSchema.parse({ ...job, requirements: [evaluation] });
+  const exactId = "00000000-0000-4000-8000-0000000000c3";
+  const exact = publishedJobSchema.parse({
+    ...job,
+    id: exactId,
+    versionId: exactId,
+    title: "Authored exact regression role",
+    requirements: [evaluation, {
+      text: "Run LLM regression tests in CI",
+      priority: "mandatory",
+      skills: [],
+      sourceSkills: [],
+      skillLabels: {},
+    }],
+  });
+  const lookups: string[] = [];
+  await page.route("**/api/v1/jobs?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const topic = params.get("q");
+    lookups.push(topic || params.get("requiredSkill") || "");
+    await route.fulfill({ json: {
+      data: topic ? [general, exact] : [general],
+      nextCursor: null,
+      revision: 1,
+      recipe: "lexical-v1",
+      appliedFilters: {},
+      counts: {},
+    } });
+  });
+  await page.goto("/courses/llm-regression/");
+  const preview = page.locator(".learning-role-matches");
+  await preview.locator(":scope > summary").click();
+  await expect(preview.getByText("Requirements matching this practice topic appear first.")).toBeVisible();
+  const rows = preview.getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().getByText("Run LLM regression tests in CI")).toBeVisible();
+  await expect(rows.first().getByRole("link", { name: /^Practice this requirement/ })).toHaveAttribute(
+    "href",
+    `/warmup/?job=${exactId}&version=${exactId}&requirement=1&llmRegression=local`,
+  );
+  await expect(rows.last().getByRole("link", { name: /^Practice this requirement/ })).toHaveAttribute(
+    "href",
+    `/warmup/?job=${id}&version=${id}&requirement=0`,
+  );
+  expect(lookups).toEqual(["evaluation", "llm evaluation"]);
+});
