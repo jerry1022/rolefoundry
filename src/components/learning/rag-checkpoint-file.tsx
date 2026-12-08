@@ -3,12 +3,16 @@
 import { useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
-  parseRagCheckpoint,
+  parseRagWorksheetCheckpoint,
   ragCheckpointMaxBytes,
-  type RagResults,
+  type RagWorksheetCheckpoint,
 } from "@/modules/learning/rag-benchmark";
 
-export function RagCheckpointFile({ onRead }: { onRead: (results: RagResults | null) => void }) {
+export function RagCheckpointFile({
+  onRead,
+}: {
+  onRead: (checkpoint: RagWorksheetCheckpoint | null) => void;
+}) {
   const { t } = useI18n();
   const [status, setStatus] = useState<"idle" | "reading" | "error">("idle");
   const request = useRef(0);
@@ -20,9 +24,9 @@ export function RagCheckpointFile({ onRead }: { onRead: (results: RagResults | n
     if (!file) return;
     try {
       if (file.size > ragCheckpointMaxBytes) throw new Error("Invalid RAG checkpoint.");
-      const results = parseRagCheckpoint(new Uint8Array(await file.arrayBuffer()));
+      const checkpoint = parseRagWorksheetCheckpoint(new Uint8Array(await file.arrayBuffer()));
       if (stamp !== request.current) return;
-      onRead(results);
+      onRead(checkpoint);
       setStatus("idle");
     } catch {
       if (stamp === request.current) setStatus("error");
@@ -45,7 +49,7 @@ export function RagCheckpointFile({ onRead }: { onRead: (results: RagResults | n
       </label>
       {status === "reading" && <p role="status">{t("Reading the worksheet checkpoint…")}</p>}
       {status === "error" && (
-        <p role="alert">{t("Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.")}</p>
+        <p role="alert">{t("Choose a valid RoleFoundry worksheet checkpoint of 8 KB or less.")}</p>
       )}
     </>
   );

@@ -31,7 +31,9 @@ const courseIds: string[] = [],
   sourceIds: string[] = [],
   jobIds: string[] = [];
 type CourseRecord = { id: string; revision: number; draft: CourseDraft };
-let foundation: CourseRecord, target: CourseRecord, agentEvaluationCourse: CourseRecord | undefined;
+let foundation: CourseRecord, target: CourseRecord;
+let agentEvaluationCourse: CourseRecord | undefined, vllmCourse: CourseRecord | undefined;
+const vllmCoursePath = "/courses/fast-and-efficient-llm-inference-with-vllm";
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
@@ -91,6 +93,20 @@ async function publishedAgentEvaluationCourse() {
     title: "Evaluating AI Agents",
     url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
     skills: ["evaluation"],
+  }));
+}
+
+async function publishedVllmCourse() {
+  return (vllmCourse ??= await course({
+    sourceId: await source(false),
+    title: "Fast & Efficient LLM Inference with vLLM",
+    url: `https://www.deeplearning.ai${vllmCoursePath}`,
+    skills: ["evaluation"],
+    practice: {
+      prompt: "Compare two serving configurations.",
+      completionCriteria: "Record latency and throughput under the same load.",
+      minutes: 15,
+    },
   }));
 }
 
@@ -2474,17 +2490,7 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
 it("opens the reviewed course exercise for a named, untagged requirement", async () => {
   const requirement = "Benchmark serving performance with vLLM.";
   const role = await job([], false, requirement);
-  const matching = await course({
-    sourceId: await source(false),
-    title: "Authored vLLM course fixture",
-    url: "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm",
-    skills: ["evaluation"],
-    practice: {
-      prompt: "Compare two serving configurations.",
-      completionCriteria: "Record latency and throughput under the same load.",
-      minutes: 15,
-    },
-  });
+  const matching = await publishedVllmCourse();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -2493,7 +2499,7 @@ it("opens the reviewed course exercise for a named, untagged requirement", async
     await section.getByText("Courses for required skills", { exact: true }).click();
     await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
     await webExpect(
-      section.getByRole("link", { name: /^Authored vLLM course fixture/ }),
+      section.getByRole("link", { name: /^Fast & Efficient LLM Inference with vLLM/ }),
     ).toHaveAttribute("href", matching.draft.url);
     await section.getByRole("link", { name: /^Practice with this course/ }).click();
     await webExpect(page).toHaveURL(/\/warmup\/\?/);
@@ -2989,7 +2995,7 @@ it.each([
   {
     requirement: "Benchmark vLLM under representative platform traffic.",
     title: "Fast & Efficient LLM Inference with vLLM",
-    sitePath: "/courses/fast-and-efficient-llm-inference-with-vllm",
+    sitePath: vllmCoursePath,
     skills: ["evaluation"],
     link: "Compare LLM inference configurations",
     exercisePath: "/courses/vllm-benchmark/",
@@ -3009,6 +3015,8 @@ it.each([
   const role = await job([], false, entry.requirement);
   if (entry.chooseTraceLabels) {
     await publishedAgentEvaluationCourse();
+  } else if (entry.sitePath === vllmCoursePath) {
+    await publishedVllmCourse();
   } else {
     await course({
       sourceId: await source(false),

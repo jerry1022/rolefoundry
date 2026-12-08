@@ -12,14 +12,19 @@ export const learningWorkspace = {
   "Open the RAG project guide": "開啟 RAG 專案指南",
   "Build a document Q&A demo with citations. Use the same questions before and after reranking, then explain one failure in an interview.":
     "做出附來源引用的文件問答示範。重排序前後使用相同題目，再準備一個能在面試中解釋的失敗案例。",
+  "Replace worksheet with checkpoint": "用進度檔取代目前工作表",
+  "Restore worksheet": "還原工作表",
+  "Worksheet ratings and notes restored.": "已還原工作表評分與筆記。",
+  "Includes worksheet notes": "包含工作表筆記",
+  "Restoring ratings from this file keeps your current notes.": "從這個檔案還原評分時，會保留目前的筆記。",
   "Resume this worksheet later": "稍後繼續填寫評估表",
-  "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
-    "下載目前的評分紀錄，其中包含只評了一個版本的題目。下次在這裡開啟檔案即可繼續。",
+  "Save your ratings and notes to a checkpoint file. Open it here to resume the worksheet later.":
+    "將評分與筆記儲存成進度檔，下次在這裡開啟即可繼續。",
   "Download worksheet checkpoint (JSON)": "下載評估進度檔（JSON）",
   "Worksheet checkpoint file": "評估進度檔",
   "Reading the worksheet checkpoint…": "正在讀取評估進度檔…",
-  "Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.":
-    "請選擇不超過 4 KB 的有效 RoleFoundry 評估進度檔。",
+  "Choose a valid RoleFoundry worksheet checkpoint of 8 KB or less.":
+    "請選擇大小不超過 8 KB 的有效 RoleFoundry 工作表進度檔。",
   "Worksheet ratings restored.": "已還原評估表的評分。",
   "{paired} fully scored · {partial} partially scored":
     "此檔案有 {paired} 題完成兩版本評分，另有 {partial} 題只評了一個版本。",

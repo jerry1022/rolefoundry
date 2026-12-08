@@ -512,6 +512,12 @@ test("resumes a benchmark from a local checkpoint without replacing work until c
   await checkpoint.locator("summary").click();
   await expect(score(1, "Baseline")).toHaveValue("");
   await score(2, "Baseline").selectOption("supported");
+  await worksheet.getByText("Prepare a GitHub README", { exact: true }).click();
+  const setupNote = worksheet.getByRole("textbox", {
+    name: "What changed between the runs?",
+    exact: true,
+  });
+  await setupNote.fill("Keep this note when restoring a legacy checkpoint.");
   const picker = checkpoint.getByLabel("Worksheet checkpoint file");
   await picker.setInputFiles({
     name: "portfolio.json",
@@ -527,7 +533,9 @@ test("resumes a benchmark from a local checkpoint without replacing work until c
   });
   await expect(checkpoint.getByRole("status")).toContainText("1 fully scored · 1 partially scored");
   await expect(score(2, "Baseline")).toHaveValue("supported");
+  await expect(checkpoint.getByText("Restoring ratings from this file keeps your current notes.")).toBeVisible();
   await checkpoint.getByRole("button", { name: "Replace ratings with checkpoint" }).click();
+  await expect(setupNote).toHaveValue("Keep this note when restoring a legacy checkpoint.");
   await expect(score(1, "Reranked")).toHaveValue("supported");
   await expect(score(2, "Baseline")).toHaveValue("");
   await expect(score(6, "Baseline")).toHaveValue("abstained");
