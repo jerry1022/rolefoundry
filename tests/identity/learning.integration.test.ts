@@ -2952,6 +2952,7 @@ it.each([
     link: "Practice evaluating AI agents",
     exercisePath: "/courses/agent-evaluation/",
     worksheet: "Agent trace worksheet",
+    chooseTraceLabels: true,
   },
 ])("connects $title to the exact requirement and focused warm-up", async (entry) => {
   const role = await job([], false, entry.requirement);
@@ -2990,6 +2991,16 @@ it.each([
       await worksheet.getByRole("radio", { name: "Upsert only a newer version" }).check();
       await webExpect(warmup).toHaveAttribute("href", `${warmupHref}&replay=versioned`);
     }
+    if (entry.chooseTraceLabels) {
+      for (const [index, choice] of ["route", "argument", "pass", "pass"].entries()) {
+        await worksheet.getByLabel(`First issue in trace ${index + 1}`).selectOption(choice);
+      }
+      await worksheet.getByRole("button", { name: "Check trace labels" }).click();
+      await webExpect(warmup).toHaveAttribute(
+        "href",
+        `${warmupHref}&traceReview=route%2Cargument%2Cpass%2Cpass`,
+      );
+    }
     await warmup.click();
     await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
     await page.getByRole("button", { name: "Use this role for practice" }).click();
@@ -3007,6 +3018,11 @@ it.each([
       await webExpect(evidence).toHaveValue(/After retry: 3 rows, 29 units\./);
       await webExpect(append).toBeDisabled();
       page.once("dialog", (dialog) => void dialog.accept());
+    }
+
+    if (entry.chooseTraceLabels) {
+      await page.getByText("Preview simulated agent trace results", { exact: true }).click();
+      await webExpect(page.getByText(/3 of 4 trace labels match the rubric/)).toBeVisible();
     }
 
     project.searchParams.set("version", crypto.randomUUID());

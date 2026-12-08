@@ -754,6 +754,8 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       "href",
       `/interviews/?session=${sessionId}#interview-practice-1`,
     );
+    await webExpect(worksheet.getByRole("link", { name: "Rehearse these trace results" }))
+      .toHaveAttribute("href", `/warmup/?traceReview=route%2Cargument%2Cpass%2Cpass${returnFragment}`);
     await backToTask.click();
     const originalTask = worksheet.getByRole("article", { name: "Run a held-out evaluation." });
     await webExpect(originalTask).toBeFocused();

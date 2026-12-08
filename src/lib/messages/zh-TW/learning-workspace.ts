@@ -582,4 +582,6 @@ export const learningWorkspace = {
   "Fictional order replay": "模擬訂單重跑",
   "Rehearse this replay result": "練習說明重跑結果",
   "Preview simulated replay results": "預覽模擬重跑結果",
+  "Rehearse these trace results": "練習說明執行紀錄的結果",
+  "Preview simulated agent trace results": "預覽模擬代理執行紀錄的結果",
 } satisfies Messages;

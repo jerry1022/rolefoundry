@@ -1,5 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
+import { agentTraceEvidence, agentTraceWarmupAnswers } from "@/lib/agent-evaluation-cases";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
 import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
@@ -108,11 +109,35 @@ function WarmupIntro() {
   );
 }
 
+function warmupSimulation(
+  params: Pick<URLSearchParams, "getAll">,
+  t: ReturnType<typeof useI18n>["t"],
+  number: ReturnType<typeof useI18n>["fmt"]["number"],
+) {
+  const traces = agentTraceWarmupAnswers(params);
+  if (traces)
+    return {
+      preview: msg("Preview simulated agent trace results"),
+      evidence: agentTraceEvidence(traces, t, number),
+    };
+  const replay = replayWarmupChoice(params);
+  if (replay)
+    return {
+      preview: msg("Preview simulated replay results"),
+      evidence: replayEvidence(replay, t, number),
+    };
+  const rollout = monitoringWarmupChoices(params);
+  if (rollout)
+    return {
+      preview: msg("Preview simulated rollout results"),
+      evidence: monitoringEvidence(rollout, t, number),
+    };
+  return null;
+}
+
 function WarmupPractice() {
   const { t, locale, fmt } = useI18n();
-  const params = useSearchParams();
-  const rollout = monitoringWarmupChoices(params);
-  const replay = replayWarmupChoice(params);
+  const simulation = warmupSimulation(useSearchParams(), t, fmt.number);
   const publicCourse = useWarmupPublicCourse();
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
@@ -185,11 +210,7 @@ function WarmupPractice() {
       : draftKey;
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
-  const simulatedEvidence = replay
-    ? replayEvidence(replay, t, fmt.number)
-    : rollout
-      ? monitoringEvidence(rollout, t, fmt.number)
-      : null;
+  const simulatedEvidence = simulation?.evidence;
   const mergedEvidence = simulatedEvidence
     ? [draft.evidence, simulatedEvidence].filter(Boolean).join("\n\n")
     : null;
@@ -379,12 +400,10 @@ function WarmupPractice() {
             <h2>{t(question)}</h2>
           </>
         )}
-        {simulatedEvidence && (
+        {simulation && (
           <details className="notice">
-            <summary>
-              {replay ? t("Preview simulated replay results") : t("Preview simulated rollout results")}
-            </summary>
-            <p className="interview-transcript">{simulatedEvidence}</p>
+            <summary>{t(simulation.preview)}</summary>
+            <p className="interview-transcript">{simulation.evidence}</p>
             <button
               className="button secondary"
               type="button"
