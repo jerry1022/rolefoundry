@@ -51,6 +51,31 @@ test("downloads a RAG README without a connected catalog", async ({ page }) => {
   const markdown = await readFile((await download.path())!, "utf8");
   expect(markdown).toContain("Baseline passed 0 of 1. Reranked passed 1 of 1.");
   expect(markdown).toContain("Check more than one case.");
+  const checkpoint = worksheet.locator("details.learning-rag-checkpoint");
+  await checkpoint.getByText("Resume this worksheet later", { exact: true }).click();
+  const checkpointDownload = page.waitForEvent("download");
+  await checkpoint.getByRole("button", { name: "Download worksheet checkpoint (JSON)" }).click();
+  const file = await readFile((await (await checkpointDownload).path())!);
+  expect(JSON.parse(file.toString())).toMatchObject({
+    version: 2,
+    notes: { setup: "Added a reranker.", next: "Check more than one case." },
+  });
+  const setupNote = worksheet.getByLabel("What changed between the runs?");
+  const baseline = worksheet.getByRole("combobox", { name: "Question 1 Baseline", exact: true });
+  await setupNote.fill("Keep this unsaved note until confirming.");
+  await baseline.selectOption("supported");
+  await checkpoint.getByLabel("Worksheet checkpoint file").setInputFiles({
+    name: "checkpoint.json",
+    mimeType: "application/json",
+    buffer: file,
+  });
+  await expect(checkpoint.getByRole("status")).toContainText("Includes worksheet notes");
+  await expect(setupNote).toHaveValue("Keep this unsaved note until confirming.");
+  await expect(baseline).toHaveValue("supported");
+  await checkpoint.getByRole("button", { name: "Replace worksheet with checkpoint" }).click();
+  await expect(checkpoint.getByRole("status")).toHaveText("Worksheet ratings and notes restored.");
+  await expect(setupNote).toHaveValue("Added a reranker.");
+  await expect(baseline).toHaveValue("unsupported");
   await worksheet.getByText("Practice a one-minute answer", { exact: true }).click();
   const rehearsal = worksheet.locator(".learning-rag-rehearsal");
   await expect(rehearsal.getByText("Setup and change · 15 sec", { exact: true })).toBeVisible();

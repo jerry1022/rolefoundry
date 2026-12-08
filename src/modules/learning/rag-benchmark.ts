@@ -11,7 +11,25 @@ const benchmarkCases: readonly { id: number; expected: RagOutcome }[] = question
   expected: id === "6" ? "abstained" : "supported",
 }));
 
-export const ragCheckpointMaxBytes = 4096;
+export const ragCheckpointMaxBytes = 8192;
+export const ragCheckpointNoteMaxLength = 1000;
+
+export function normalizeRagWorkshopNote(value: string) {
+  return value
+    .replace(/[\p{Cc}\p{Cs}]/gu, (character) =>
+      character === "\n" || character === "\t" ? character : "",
+    )
+    .trim();
+}
+
+const note = z
+  .string()
+  .max(ragCheckpointNoteMaxLength)
+  .refine((value) => normalizeRagWorkshopNote(value) === value.trim());
+const checkpointNotes = z.strictObject({ setup: note, next: note });
+type RagCheckpointNotes = z.infer<typeof checkpointNotes>;
+export type RagWorksheetCheckpoint = { results: RagResults; notes?: RagCheckpointNotes };
+
 const outcome = z.enum(ragOutcomes);
 const checkpoint = z.strictObject({
   format: z.literal("rolefoundry-rag-checkpoint"),
@@ -21,19 +39,36 @@ const checkpoint = z.strictObject({
     z.strictObject({ baseline: outcome.optional(), reranked: outcome.optional() }),
   ),
 });
+const checkpointWithNotes = checkpoint.extend({
+  version: z.literal(2),
+  notes: checkpointNotes,
+});
+const checkpointDocument = z.discriminatedUnion("version", [checkpoint, checkpointWithNotes]);
 
-export function serializeRagCheckpoint(results: RagResults) {
+export function serializeRagCheckpoint(results: RagResults, notes?: RagCheckpointNotes) {
   return JSON.stringify(
-    checkpoint.parse({ format: "rolefoundry-rag-checkpoint", version: 1, results }),
+    checkpointDocument.parse({
+      format: "rolefoundry-rag-checkpoint",
+      results,
+      ...(notes ? { version: 2, notes } : { version: 1 }),
+    }),
     null,
     2,
   );
 }
 
-export function parseRagCheckpoint(bytes: Uint8Array): RagResults {
+export function parseRagWorksheetCheckpoint(bytes: Uint8Array): RagWorksheetCheckpoint {
   if (bytes.byteLength > ragCheckpointMaxBytes) throw new Error("Invalid RAG checkpoint.");
-  return checkpoint.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)))
-    .results;
+  const document = checkpointDocument.parse(
+    JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+  );
+  return document.version === 2
+    ? { results: document.results, notes: document.notes }
+    : { results: document.results };
+}
+
+export function parseRagCheckpoint(bytes: Uint8Array): RagResults {
+  return parseRagWorksheetCheckpoint(bytes).results;
 }
 
 export function summarizeRagBenchmark(results: RagResults) {

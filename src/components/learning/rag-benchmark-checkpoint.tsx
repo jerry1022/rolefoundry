@@ -2,49 +2,63 @@
 
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { summarizeRagBenchmark, type RagResults } from "@/modules/learning/rag-benchmark";
+import {
+  summarizeRagBenchmark,
+  type RagWorksheetCheckpoint,
+} from "@/modules/learning/rag-benchmark";
 import { RagCheckpointFile } from "./rag-checkpoint-file";
 
 export function RagBenchmarkCheckpoint({
   hasRatings,
+  hasNotes,
   onApply,
   onDownload,
 }: {
   hasRatings: boolean;
-  onApply: (results: RagResults) => void;
+  hasNotes: boolean;
+  onApply: (checkpoint: RagWorksheetCheckpoint) => void;
   onDownload: () => void;
 }) {
   const { t, fmt } = useI18n();
-  const [results, setResults] = useState<RagResults | null>(null);
-  const [applied, setApplied] = useState(false);
-  const preview = results && summarizeRagBenchmark(results);
+  const [checkpoint, setCheckpoint] = useState<RagWorksheetCheckpoint | null>(null);
+  const [restored, setRestored] = useState<"worksheet" | "ratings" | null>(null);
+  const preview = checkpoint && summarizeRagBenchmark(checkpoint.results);
+  const hasWork = hasRatings || hasNotes;
+  const applyLabel = checkpoint?.notes
+    ? hasWork
+      ? t("Replace worksheet with checkpoint")
+      : t("Restore worksheet")
+    : hasRatings
+      ? t("Replace ratings with checkpoint")
+      : t("Restore worksheet ratings");
 
   return (
     <details className="learning-rag-checkpoint">
       <summary>{t("Resume this worksheet later")}</summary>
       <p className="muted">
         {t(
-          "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.",
+          "Save your ratings and notes to a checkpoint file. Open it here to resume the worksheet later.",
         )}
       </p>
       <div className="learning-actions">
-        <button
-          type="button"
-          className="button secondary"
-          onClick={onDownload}
-          disabled={!hasRatings}
-        >
+        <button type="button" className="button secondary" onClick={onDownload} disabled={!hasWork}>
           {t("Download worksheet checkpoint (JSON)")}
         </button>
       </div>
       <RagCheckpointFile
         onRead={(next) => {
-          setApplied(false);
-          setResults(next);
+          setRestored(null);
+          setCheckpoint(next);
         }}
       />
-      {applied && <p role="status">{t("Worksheet ratings restored.")}</p>}
-      {preview && results && (
+      {restored && (
+        <p role="status">
+          {restored === "worksheet"
+            ? t("Worksheet ratings and notes restored.")
+            : t("Worksheet ratings restored.")}
+        </p>
+      )}
+      {preview && checkpoint && (
         <>
           <p role="status">
             {t("{paired} fully scored · {partial} partially scored", {
@@ -53,17 +67,23 @@ export function RagBenchmarkCheckpoint({
                 preview.cases.filter(({ baseline, reranked }) => !!baseline !== !!reranked).length,
               ),
             })}
+            {checkpoint.notes && <> · {t("Includes worksheet notes")}</>}
           </p>
+          {hasNotes && !checkpoint.notes && (
+            <p className="muted">
+              {t("Restoring ratings from this file keeps your current notes.")}
+            </p>
+          )}
           <button
             type="button"
             className="button secondary"
             onClick={() => {
-              onApply(results);
-              setResults(null);
-              setApplied(true);
+              onApply(checkpoint);
+              setCheckpoint(null);
+              setRestored(checkpoint.notes ? "worksheet" : "ratings");
             }}
           >
-            {hasRatings ? t("Replace ratings with checkpoint") : t("Restore worksheet ratings")}
+            {applyLabel}
           </button>
         </>
       )}

@@ -32,7 +32,7 @@ export function InterviewRagRetakeEvidence({
               "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.",
             )}
       </p>
-      <RagCheckpointFile onRead={onRead} />
+      <RagCheckpointFile onRead={(checkpoint) => onRead(checkpoint?.results ?? null)} />
       {summary && (
         <div role="status">
           <p>

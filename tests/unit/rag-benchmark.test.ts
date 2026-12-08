@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   parseRagCheckpoint,
+  parseRagWorksheetCheckpoint,
   ragCheckpointMaxBytes,
   serializeRagCheckpoint,
   summarizeRagBenchmark,
@@ -53,5 +54,28 @@ it("rejects oversized checkpoints, unknown questions, and unexpected result fiel
   expect(() => parseRagCheckpoint(bytes({ 1: { baseline: "unknown" } }))).toThrow();
   expect(() =>
     parseRagCheckpoint(bytes({ 1: { baseline: "supported", question: "Private text" } })),
+  ).toThrow();
+});
+
+it("round-trips both notes in a bounded version-two worksheet file", () => {
+  const results = { 3: { baseline: "supported" } } as const;
+  const notes = { setup: "檢".repeat(1000), next: "評".repeat(1000) };
+  const content = new TextEncoder().encode(serializeRagCheckpoint(results, notes));
+  expect(content.byteLength).toBeGreaterThan(4096);
+  expect(content.byteLength).toBeLessThan(ragCheckpointMaxBytes);
+  expect(parseRagWorksheetCheckpoint(content)).toEqual({ results, notes });
+  expect(parseRagCheckpoint(content)).toEqual(results);
+  expect(parseRagWorksheetCheckpoint(new TextEncoder().encode(serializeRagCheckpoint({})))).toEqual(
+    { results: {} },
+  );
+  expect(() => serializeRagCheckpoint({}, { setup: "", next: "a".repeat(1001) })).toThrow();
+  expect(() =>
+    serializeRagCheckpoint(
+      {},
+      {
+        setup: "A" + String.fromCharCode(0) + "B",
+        next: "",
+      },
+    ),
   ).toThrow();
 });

@@ -8,14 +8,19 @@ export const learningWorkspace = {
   "Open the RAG project guide": "RAG プロジェクトガイドを開く",
   "Build a document Q&A demo with citations. Use the same questions before and after reranking, then explain one failure in an interview.":
     "出典を示す文書 Q&A デモを作ります。再ランキングの前後で同じ質問を使い、面接で説明できる失敗例を1つ残します。",
+  "Replace worksheet with checkpoint": "現在のワークシートをチェックポイントで置き換える",
+  "Restore worksheet": "ワークシートを復元する",
+  "Worksheet ratings and notes restored.": "ワークシートの採点とメモを復元しました。",
+  "Includes worksheet notes": "ワークシートのメモを含む",
+  "Restoring ratings from this file keeps your current notes.": "このファイルから採点を復元しても、現在のメモは保持されます。",
   "Resume this worksheet later": "ワークシートの続きを後で入力する",
-  "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
-    "片方の版だけを評価した問題も含めて、記録を保存します。続きはここでファイルを開いて再開できます。",
+  "Save your ratings and notes to a checkpoint file. Open it here to resume the worksheet later.":
+    "採点とメモをチェックポイントファイルに保存できます。後でここで開くと続きを再開できます。",
   "Download worksheet checkpoint (JSON)": "ワークシートの進捗をダウンロード（JSON）",
   "Worksheet checkpoint file": "ワークシートの進捗ファイル",
   "Reading the worksheet checkpoint…": "ワークシートの進捗を読み込んでいます…",
-  "Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.":
-    "4 KB 以下の有効な RoleFoundry ワークシート進捗ファイルを選択してください。",
+  "Choose a valid RoleFoundry worksheet checkpoint of 8 KB or less.":
+    "8 KB 以下の有効な RoleFoundry ワークシートのチェックポイントを選択してください。",
   "Worksheet ratings restored.": "ワークシートの評価を復元しました。",
   "{paired} fully scored · {partial} partially scored":
     "このファイルには両方を評価済みの問題が {paired} 問、片方のみを評価済みの問題が {partial} 問あります。",
