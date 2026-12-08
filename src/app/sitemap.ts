@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
+import { interviewReportSampleHref } from "@/modules/interview/practice-portfolio";
 import { publicRoleSitemap } from "@/modules/jobs/sitemap";
 import {
   agentEvaluationPracticeHref,
@@ -19,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
   const origin = publicSiteOrigin();
   const entries = await publicRoleSitemap(catalog, origin);
+  entries.push({ url: origin + interviewReportSampleHref });
   if (catalog) {
     entries.push(
       { url: origin + ragPortfolioPathHref },

@@ -11,6 +11,7 @@ const source = z.object({
 });
 export type PracticeSource = z.infer<typeof source>;
 export type PracticePortfolioEntry = PracticeSource & { retakeId?: string };
+export const interviewReportSampleHref = "/interviews/sample/";
 export const interviewReflectionId = "interview-retake-reflection";
 
 export const practicePortfolioSchema = source.extend({

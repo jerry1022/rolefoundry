@@ -116,6 +116,24 @@ export const interview = {
     "課程供應、授課語言與價格由課程提供者決定。",
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "目前沒有符合的已發布 DeepLearning.AI 資源。請先進行上方的原創練習任務。",
+  "View sample feedback": "查看回饋範例",
+  "Sample interview feedback": "面試回饋範例",
+  "Read a fictional interview answer, the feedback it supports, and a practice task you could do next.":
+    "閱讀一段虛構面試回答，看看它如何連到具體回饋與下一步練習。",
+  "How would you debug a RAG answer with the wrong citation?":
+    "如果 RAG 的答案引用了錯誤段落，你會怎麼找出原因？",
+  "Fictional answer": "虛構回答",
+  "I would compare each citation with the chunks the model saw. If the supporting passage is missing, I would investigate retrieval. If it is already in the context, I would check how the answer used it.":
+    "我會把每則引用和模型收到的文件片段對照。如果支持答案的段落缺失，我會先查檢索流程。如果段落已在上下文裡，我會檢查生成答案時有沒有正確使用它。",
+  "Checking which chunks reached the model helps separate a retrieval failure from an answer-generation failure.":
+    "檢查哪些片段進入模型，可以幫你區分是檢索失敗，還是生成時用錯資料。",
+  "The answer names two possible causes. Add a fixed set of questions, a baseline, and a way to decide if each citation supports the answer.":
+    "回答指出兩種可能原因。再補上一組固定問題、一個比較基準，以及判斷引用是否支持答案的方法。",
+  "Practice this improvement": "練習這個改進項目",
+  "Run the same six questions before and after reranking. Keep the retrieved passages and mark whether each citation supports the answer. Bring one failure back to your next answer.":
+    "在重排序前後跑相同的六道問題，保存檢索到的段落，標記每則引用是否支持答案。下次作答時說明一個失敗案例。",
+  "Open the RAG benchmark worksheet": "開啟 RAG 基準測試紀錄表",
+  "Start a guest warm-up": "開始免登入暖身",
   "Retake reflection": "重測反思",
   "Use your work sample in this answer": "用你的練習成果回答這一題",
   "Open original practice task": "開啟原本的練習任務",

@@ -59,10 +59,31 @@ it("keeps a real member's unsaved answer on cancelled navigation, then persists 
     await page.clock.runFor(1000);
     await webExpect(page.getByText("All answers saved", { exact: true })).toBeVisible();
     const after = await stack.request(`interviews/${session.id}`, member);
-    expect((await after.json()).data.answers.project).toBe(text);
+    const saved = (await after.json()).data;
+    expect(saved.answers.project).toBe(text);
     await jobs.click();
     await webExpect(page).toHaveURL(stack.origin + "/jobs/");
     expect(messages).toHaveLength(1);
+
+    const finished = await stack.request(`interviews/${session.id}/finish`, member, "POST", {
+      expectedRevision: saved.revision,
+    });
+    expect(finished.status).toBe(200);
+    const privateUrl = stack.origin + "/interviews/?session=" + session.id;
+    await page.goto(privateUrl);
+    const sampleLink = page.getByRole("link", { name: /^View sample feedback/ });
+    await webExpect(sampleLink).toHaveAttribute("href", "/interviews/sample/");
+    await webExpect(sampleLink).toHaveAttribute("rel", "noopener noreferrer");
+    const opened = page.waitForEvent("popup");
+    await sampleLink.click();
+    const samplePage = await opened;
+    await webExpect(
+      samplePage.getByRole("heading", { name: "Sample interview feedback" }),
+    ).toBeVisible();
+    await webExpect(samplePage.getByText(text)).toHaveCount(0);
+    expect(await samplePage.evaluate(() => document.referrer)).toBe("");
+    await webExpect(page).toHaveURL(privateUrl);
+    await webExpect(page.getByText(text, { exact: true })).toBeVisible();
   } finally {
     await browser.close();
   }
