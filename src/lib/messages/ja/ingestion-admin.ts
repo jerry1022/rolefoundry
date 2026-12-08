@@ -175,6 +175,18 @@ export const ingestionAdmin = {
   "Rebuilt preview. Review the new differences before deciding.":
     "プレビューを再作成しました。判断前に新しい差分を確認してください。",
   "Rebuild preview and discard unsaved edits": "プレビューを再作成し未保存の編集を破棄",
+  "Load reviewed job metadata": "レビュー済みの求人情報を読み込む",
+  "Choose the JSON package for this review and preview version.":
+    "このレビューとプレビューバージョンに対応する JSON ファイルを選択してください。",
+  "Reviewed job draft package (JSON)": "レビュー済みの求人下書き（JSON）",
+  "Reading the job draft\u2026": "求人の下書きを読み込んでいます…",
+  "This file does not contain a valid draft for the current review and source.":
+    "このファイルに現在のレビューと情報源に対応する有効な下書きがありません。",
+  "Replace the editable metadata for {title}.":
+    "「{title}」の編集可能な情報を下書きで置き換えます。",
+  "Use this job draft": "この下書きを適用する",
+  "Editorial draft loaded. Review the fields before publishing.":
+    "編集用の下書きを読み込みました。公開前に各項目を確認してください。",
   "Reviewed publication metadata": "レビュー済み公開情報",
   "I reviewed the possible duplicates and intend to create a separate record.":
     "重複の可能性を確認した上で、別の記録を作成します。",
