@@ -1,38 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { summarizeRagBenchmark, type RagResults } from "@/modules/learning/rag-benchmark";
+import {
+  summarizeRagBenchmark,
+  type RagWorksheetCheckpoint,
+} from "@/modules/learning/rag-benchmark";
 import { RagCheckpointFile } from "../learning/rag-checkpoint-file";
 
 export type RagRetakeEvidence = {
-  results: RagResults | null;
-  onRead: (results: RagResults | null) => void;
+  checkpoint: RagWorksheetCheckpoint | null;
+  onRead: (checkpoint: RagWorksheetCheckpoint | null) => void;
 };
 
 export function InterviewRagRetakeEvidence({
-  results,
+  checkpoint,
   onRead,
   reflection = false,
 }: RagRetakeEvidence & { reflection?: boolean }) {
   const { t, fmt } = useI18n();
-  const [initiallyOpen] = useState(() => reflection && Boolean(results));
-  const summary = results && summarizeRagBenchmark(results);
+  const details = useRef<HTMLDetailsElement>(null);
+  const notesId = useId();
+  const [initiallyOpen] = useState(() => reflection && Boolean(checkpoint));
+  const summary = checkpoint && summarizeRagBenchmark(checkpoint.results);
+  const setup = checkpoint?.notes?.setup.trim();
+  const next = checkpoint?.notes?.next.trim();
   const failures = summary?.cases.filter(
     ({ baseline, reranked, expected }) => baseline && reranked && reranked !== expected,
   );
 
   return (
-    <details className="learning-rag-checkpoint" open={initiallyOpen}>
+    <details className="learning-rag-checkpoint" open={initiallyOpen} ref={details}>
       <summary>{t("Refer to your RAG benchmark results")}</summary>
       <p>
         {reflection
-          ? t("Compare your recorded results with both answers. The file stays in this tab.")
+          ? t(
+              "Compare your recorded results and notes with both answers. The file stays in this tab.",
+            )
           : t(
-              "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.",
+              "Open the worksheet checkpoint to refer to your results and notes while you answer. The file stays in this tab.",
             )}
       </p>
-      <RagCheckpointFile onRead={(checkpoint) => onRead(checkpoint?.results ?? null)} />
+      <RagCheckpointFile onRead={onRead} />
       {summary && (
         <div role="status">
           <p>
@@ -67,6 +76,37 @@ export function InterviewRagRetakeEvidence({
             <p>{t("Rate at least one question in both versions to compare results.")}</p>
           )}
         </div>
+      )}
+      {(setup || next) && (
+        <section aria-labelledby={notesId}>
+          <h4 id={notesId}>{t("Worksheet notes in this tab")}</h4>
+          <dl className="interview-rag-notes">
+            {setup && (
+              <>
+                <dt>{t("Setup and change")}</dt>
+                <dd>{setup}</dd>
+              </>
+            )}
+            {next && (
+              <>
+                <dt>{t("Limitation and next test")}</dt>
+                <dd>{next}</dd>
+              </>
+            )}
+          </dl>
+        </section>
+      )}
+      {checkpoint && (
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
+            onRead(null);
+            details.current?.querySelector("summary")?.focus();
+          }}
+        >
+          {t("Clear worksheet reference")}
+        </button>
       )}
     </details>
   );

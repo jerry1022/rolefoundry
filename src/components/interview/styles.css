@@ -430,6 +430,14 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.interview-rag-notes dt {
+  font-weight: 600;
+}
+.interview-rag-notes dd {
+  margin: 0.2rem 0 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .interview-retake-transcript {
   white-space: pre-wrap;
 }

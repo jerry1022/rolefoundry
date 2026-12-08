@@ -18,7 +18,7 @@ import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { InterviewRetakeReflection } from "./retake-reflection";
 import { InterviewRetakePractice } from "./retake-practice";
-import type { RagResults } from "@/modules/learning/rag-benchmark";
+import type { RagWorksheetCheckpoint } from "@/modules/learning/rag-benchmark";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -63,7 +63,7 @@ export function InterviewWorkspace() {
   const [session, setSession] = useState<InterviewSession | null>(null);
   const [ragCheckpoint, setRagCheckpoint] = useState<{
     sessionId: string;
-    results: RagResults;
+    value: RagWorksheetCheckpoint;
   } | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [setup, setSetup] = useState<{
@@ -511,10 +511,10 @@ export function InterviewWorkspace() {
   const ragEvidence =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && session?.retake_mode === "same"
       ? {
-          results: ragCheckpoint?.sessionId === session.id ? ragCheckpoint.results : null,
-          onRead: (results: RagResults | null) => {
+          checkpoint: ragCheckpoint?.sessionId === session.id ? ragCheckpoint.value : null,
+          onRead: (value: RagWorksheetCheckpoint | null) => {
             if (!isCurrent() || latest.current.session?.id !== session.id) return;
-            setRagCheckpoint(results ? { sessionId: session.id, results } : null);
+            setRagCheckpoint(value ? { sessionId: session.id, value } : null);
           },
         }
       : undefined;
