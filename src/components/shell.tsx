@@ -24,7 +24,14 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace";
 import { LocaleProvider, msg, useI18n } from "@/lib/i18n";
 import { LocaleSwitcher } from "./ui/locale-switcher";
@@ -167,24 +174,50 @@ function ShellContent({ children }: { children: ReactNode }) {
   }, [command]);
   const { t } = useI18n();
   const offCanvas = useMediaQuery("(max-width: 760px)");
+  const drawerOpen = menu && offCanvas;
   const menuButton = useRef<HTMLButtonElement>(null);
-  const sidebar = useRef<HTMLElement>(null);
-  // Keyboard users get the same off-canvas behavior as pointer users: focus moves into the
-  // open panel, Escape closes it and focus returns to the menu button.
+  const sidebar = useRef<HTMLDivElement>(null);
+  const restoreMenuFocus = useRef(false);
+  const closeMenu = useCallback(() => {
+    restoreMenuFocus.current = true;
+    setMenu(false);
+  }, []);
   useEffect(() => {
-    if (!menu || !offCanvas) return;
+    if (!drawerOpen) {
+      if (restoreMenuFocus.current && offCanvas) menuButton.current?.focus();
+      restoreMenuFocus.current = false;
+      return;
+    }
+
     const panel = sidebar.current;
-    const currentLink = panel?.querySelector<HTMLElement>("[aria-current]");
-    if (currentLink && !currentLink.closest("[hidden]")) currentLink.focus();
-    else panel?.querySelector<HTMLElement>("a, button")?.focus();
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMenu(false);
-      menuButton.current?.focus();
+    if (!panel) return;
+    const firstLink = panel.querySelector<HTMLElement>(".brand");
+    const currentLink = panel.querySelector<HTMLElement>("[aria-current]:not([hidden] *)");
+    (currentLink ?? firstLink)?.focus();
+
+    const handleKey = (event: KeyboardEvent) => {
+      if (commandDialog.current?.open) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+      }
+      if (event.key !== "Tab") return;
+      const controls = [
+        ...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
+      ].filter((element) => element.tabIndex >= 0 && !element.closest("[hidden]"));
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
     };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [menu, offCanvas]);
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [closeMenu, drawerOpen, offCanvas]);
   useEffect(() => {
     if (!offCanvas) setMenu(false);
   }, [offCanvas]);
@@ -262,6 +295,7 @@ function ShellContent({ children }: { children: ReactNode }) {
   }
   return (
     <div className="app-shell ai-shell">
+      <SkipLink inert={drawerOpen} />
       <dialog
         ref={commandDialog}
         className="command-dialog"
@@ -309,31 +343,36 @@ function ShellContent({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </dialog>
-      {menu && (
-        <button
-          className="mobile-scrim"
-          onClick={() => {
-            setMenu(false);
-            menuButton.current?.focus();
-          }}
-          aria-label={t("Close navigation")}
-        />
-      )}
-      <aside
+      {drawerOpen && <div className="mobile-scrim" onClick={closeMenu} aria-hidden="true" />}
+      <div
         id="workspace-navigation"
         ref={sidebar}
-        className={`sidebar ${menu ? "is-open" : ""}`}
-        // A closed off-canvas panel must not be reachable by Tab or screen readers.
-        inert={offCanvas && !menu}
+        className={`sidebar ${drawerOpen ? "is-open" : ""}`}
+        role={drawerOpen ? "dialog" : "complementary"}
+        aria-modal={drawerOpen || undefined}
+        aria-label={drawerOpen ? t("Main navigation") : undefined}
+        inert={offCanvas && !drawerOpen}
       >
-        <Link prefetch={false} href="/" className="brand" onNavigate={() => setMenu(false)}>
-          <span className="brand-mark">
-            <CircuitBoard size={23} strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <span>
-            rolefoundry<span className="brand-dot">.</span>
-          </span>
-        </Link>
+        <div className="sidebar-brand-row">
+          <Link prefetch={false} href="/" className="brand" onNavigate={() => setMenu(false)}>
+            <span className="brand-mark">
+              <CircuitBoard size={23} strokeWidth={1.7} aria-hidden="true" />
+            </span>
+            <span>
+              rolefoundry<span className="brand-dot">.</span>
+            </span>
+          </Link>
+          {drawerOpen && (
+            <button
+              type="button"
+              className="icon-button sidebar-dismiss"
+              aria-label={t("Close navigation")}
+              onClick={closeMenu}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <button
           className="button secondary command-trigger"
           aria-keyshortcuts={shortcutReady ? "Control+K Meta+K" : undefined}
@@ -383,8 +422,8 @@ function ShellContent({ children }: { children: ReactNode }) {
             {sidebarGroup(siteGroup)}
           </div>
         </nav>
-      </aside>
-      <div className="main-shell">
+      </div>
+      <div className="main-shell" inert={drawerOpen}>
         <header className="topbar">
           <div className="breadcrumb">
             <button
@@ -453,7 +492,6 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <LocaleProvider>
       <WorkspaceProvider>
-        <SkipLink />
         <PointerGlow />
         <NavigationGuardProvider>
           <ShellContent>{children}</ShellContent>
@@ -462,10 +500,10 @@ export function Shell({ children }: { children: ReactNode }) {
     </LocaleProvider>
   );
 }
-function SkipLink() {
+function SkipLink({ inert }: { inert: boolean }) {
   const { t } = useI18n();
   return (
-    <a className="skip-link" href="#main-content">
+    <a className="skip-link" href="#main-content" inert={inert}>
       {t("Skip to content")}
     </a>
   );
