@@ -69,6 +69,12 @@ export const learningWorkspace = {
   "Choose a vLLM summary JSON file with first-token p95 and output throughput.":
     "請選擇包含首個 Token 延遲 p95 與輸出吞吐量的 vLLM JSON 摘要。",
   "Enter a percentage from 0 to 100.": "請輸入 0 到 100 之間的百分比。",
+  "Run a repeatable local benchmark": "執行可重現的本機基準測試",
+  "Start your own vLLM server first. Run the same workload against each configuration, one at a time. The script saves two separate summaries if you run it once per configuration.":
+    "請先啟動自己的 vLLM 伺服器，再用相同工作負載依序測試兩個設定。各跑一次，指令碼會分別產生兩份摘要。",
+  "Download local benchmark script (.sh)": "下載本機基準測試指令碼（.sh）",
+  "Replace MODEL_NAME with your served model name and adjust the port if needed. If you use aliases or different model variants, pass the same tokenizer ID as the fourth argument to both runs. Use a separate labeled dataset for quality checks.":
+    "請將 MODEL_NAME 換成服務上的模型名稱，並視需要調整連接埠。若使用別名或不同模型版本，兩次執行時請將相同的 tokenizer ID 放在第四個參數。品質檢查請使用另外準備的標註資料集。",
   "Find recent roles mentioning vLLM": "找近期提到 vLLM 的職缺",
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":

@@ -34,6 +34,15 @@ test("compares measured vLLM summaries locally and exports only relevant evidenc
   await page.goto("/courses/vllm-benchmark/");
   await page.getByText("Compare your vLLM benchmark files", { exact: true }).click();
   const panel = page.locator('details[aria-label="Compare your vLLM benchmark files"]');
+  await panel.getByText("Run a repeatable local benchmark", { exact: true }).click();
+  const downloadingScript = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Download local benchmark script (.sh)" }).click();
+  const script = await downloadingScript;
+  expect(script.suggestedFilename()).toBe("rolefoundry-vllm-benchmark.sh");
+  const scriptContents = await readFile((await script.path())!, "utf8");
+  expect(scriptContents).toContain("#!/usr/bin/env bash");
+  expect(scriptContents).toContain("--host 127.0.0.1");
+  expect(scriptContents).toContain("--metric-percentiles 95");
   const baseline = panel.getByRole("group", { name: "Baseline run" });
   const candidate = panel.getByRole("group", { name: "Candidate run" });
   const file = (value: unknown) => ({
