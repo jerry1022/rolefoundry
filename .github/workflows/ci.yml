@@ -36,20 +36,16 @@ jobs:
         run: |
           # The Playwright image supplies the browsers and their native libraries.
           # Install the audio server and ALSA routing for the existing media checks.
+          # Firefox and PulseAudio require the job container's ephemeral home mount
+          # to be owned by the user running this job.
+          if [ "$HOME" = /github/home ]; then
+            chown "$(id -u):$(id -g)" /github/home
+          fi
           export DEBIAN_FRONTEND=noninteractive
           sed -i 's|http://\(archive\|security\)\.ubuntu\.com/ubuntu/|https://\1.ubuntu.com/ubuntu/|g' /etc/apt/sources.list.d/ubuntu.sources
           apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 update -qq
           apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins
-          # Use a directory owned by this container process for the socket and cookie.
-          audio_dir="$(mktemp -d /tmp/rolefoundry-audio.XXXXXX)"
-          mkdir -m 700 "$audio_dir/runtime" "$audio_dir/state" "$audio_dir/config"
-          export PULSE_RUNTIME_PATH="$audio_dir/runtime"
-          export PULSE_STATE_PATH="$audio_dir/state"
-          export PULSE_COOKIE="$audio_dir/config/pulse/cookie"
-          XDG_CONFIG_HOME="$audio_dir/config" pulseaudio --start --exit-idle-time=-1
-          export PULSE_SERVER="unix:$PULSE_RUNTIME_PATH/native"
-          printf 'PULSE_RUNTIME_PATH=%s\nPULSE_COOKIE=%s\nPULSE_SERVER=%s\n' \
-            "$PULSE_RUNTIME_PATH" "$PULSE_COOKIE" "$PULSE_SERVER" >> "$GITHUB_ENV"
+          pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=rolefoundry_test
           pactl set-default-sink rolefoundry_test
           pactl info
@@ -59,9 +55,7 @@ jobs:
         run: |
           # PulseAudio's ALSA plugin routes clients away from nonexistent sound cards.
           # This is an ephemeral CI runner configuration, never a user-machine edit.
-          alsa_config="${PULSE_RUNTIME_PATH%/*}/asound.conf"
-          cat > "$alsa_config" <<'ALSA'
-          </usr/share/alsa/alsa.conf>
+          cat > "$HOME/.asoundrc" <<'ALSA'
           pcm.!default {
               type pulse
           }
@@ -69,7 +63,6 @@ jobs:
               type pulse
           }
           ALSA
-          printf 'ALSA_CONFIG_PATH=%s\n' "$alsa_config" >> "$GITHUB_ENV"
           pactl list short sinks
       - name: Diagnose native audio after ALSA routing
         run: node scripts/probe-browser-audio.mjs
