@@ -3902,8 +3902,13 @@ tr:last-child td {
 }
 
 /* Import previews scroll within their panel; source identifiers never widen the page. */
-#publication-review {
+#publication-review,
+#pending-new-openings {
   scroll-margin-top: 90px;
+}
+.ingestion-workspace .ingestion-source-review {
+  display: inline;
+  white-space: normal;
 }
 .ingestion-workspace fieldset,
 .ingestion-workspace .panel,

@@ -799,6 +799,50 @@ it("configures and fetches an approved source in the mobile administrator browse
     await webExpect(sourceActivity).toContainText("Scheduled retrieval enabled");
     await webExpect(sourceActivity).toContainText("Manual publication review");
     await webExpect(sourceActivity.locator("time")).toHaveAttribute("datetime", run.createdAt);
+
+    const sourceLink = sourceActivity.getByRole("link", { name: /^Review openings from / });
+    const sourceUrl = `${stack.origin}/admin/?openingSource=${sourceId}#pending-new-openings`;
+    await webExpect(sourceLink).toHaveAttribute("href", sourceUrl.slice(stack.origin.length));
+    await webExpect(sourceLink).toHaveAttribute("target", "_blank");
+    const filteredRequests: string[] = [];
+    const mutations: string[] = [];
+    context.on("request", (request) => {
+      const url = new URL(request.url());
+      if (!url.pathname.startsWith("/api/v1/admin/imports")) return;
+      if (request.method() !== "GET") mutations.push(url.pathname);
+      if (
+        url.pathname.replace(/\/$/, "").endsWith("/pending-openings") &&
+        url.search &&
+        !request.redirectedFrom()
+      )
+        filteredRequests.push(url.search);
+    });
+    const popup = page.waitForEvent("popup");
+    await sourceLink.click();
+    const sourcePage = await popup;
+    await webExpect(sourcePage).toHaveURL(sourceUrl);
+    const pendingQueue = sourcePage.getByRole("region", {
+      name: "Pending new openings",
+      exact: true,
+    });
+    await webExpect(pendingQueue).toBeFocused();
+    await webExpect(pendingQueue.getByLabel("Authorized source")).toHaveValue(sourceId);
+    await webExpect(pendingQueue.getByLabel("Review order")).toHaveValue("ready");
+    await webExpect(
+      pendingQueue.getByText("0 of 0 openings have no blocking issues or duplicate flags."),
+    ).toBeVisible();
+    expect(filteredRequests).toEqual([`?source=${sourceId}&order=ready`]);
+
+    await sourcePage.goto(
+      `${stack.origin}/admin/?openingSource=${sourceId}&openingSource=${sourceId}`,
+    );
+    await webExpect(pendingQueue.getByRole("alert")).toHaveText(
+      "This job source is unavailable for review.",
+    );
+    expect(filteredRequests).toHaveLength(1);
+    expect(mutations).toEqual([]);
+    await sourcePage.close();
+
     await page.getByRole("button", { name: "Review fetched batch", exact: true }).click();
     await page.getByRole("button", { name: "Review row 1", exact: true }).click();
     const reviewPanel = page.getByRole("region", { name: "Import record review", exact: true });

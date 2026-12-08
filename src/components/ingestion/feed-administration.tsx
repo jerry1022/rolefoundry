@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FeedAdminClient } from "@/modules/ingestion/ports";
 import type {
@@ -10,6 +11,10 @@ import type {
 } from "@/modules/ingestion/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
+import {
+  pendingOpeningsSectionId,
+  pendingSourceOpeningsHref,
+} from "@/modules/ingestion/review-link";
 const runLabels = {
   queued: msg("Retrieval queued"),
   running: msg("Retrieval in progress"),
@@ -48,7 +53,7 @@ function FeedActivity({
             ? t("The review queue count is unavailable.")
             : t("{count} new openings waiting for review", { count: fmt.number(pending) })}
         {" · "}
-        <a className="text-link" href="#pending-new-openings">
+        <a className="text-link" href={`#${pendingOpeningsSectionId}`}>
           {t("Open the review queue")}
         </a>
       </p>
@@ -92,6 +97,18 @@ function FeedActivity({
                   </p>
                 ) : (
                   <p className="muted">{t("No run in the recent history for this source.")}</p>
+                )}
+                {setting.kind === "jobs" && setting.sourceStatus === "active" && (
+                  <Link
+                    className="text-link ingestion-source-review"
+                    href={pendingSourceOpeningsHref(setting.sourceId)}
+                    prefetch={false}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Review openings from {name}", { name: setting.name })}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </Link>
                 )}
               </li>
             );
