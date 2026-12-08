@@ -24,6 +24,40 @@ let stack: LocalFixtures,
   docId: string;
 const sourceKeys: string[] = [],
   retired = new Set<string>();
+async function confirmedCreditOrder(user: LocalMember, subtotalMinor: number) {
+  const purchase = {
+    p_merchant: "archive-fixture",
+    p_price: "pri_01234567890123456789012345",
+    p_test: true,
+    p_currency: "USD",
+    p_subtotal: subtotalMinor,
+  };
+  const intent = await stack.privileged.rpc("interview_credit_checkout_intent", {
+    ...purchase,
+    p_user: user.id,
+    p_key: id(),
+    p_credits: 3,
+  });
+  expect(intent.error).toBeNull();
+  const transaction = "txn_" + id().replaceAll("-", "").slice(0, 26);
+  const binding = await stack.privileged.rpc("interview_credit_bind_transaction", {
+    p_user: user.id,
+    p_intent: intent.data.intentId,
+    p_transaction: transaction,
+  });
+  expect(binding.error).toBeNull();
+  const orderedAt = new Date().toISOString();
+  const order = await stack.privileged.rpc("interview_credit_record_order", {
+    ...purchase,
+    p_intent: intent.data.intentId,
+    p_transaction: transaction,
+    p_ordered_at: orderedAt,
+    p_refunded_at: null,
+  });
+  expect(order.data).toBe("paid");
+  return { orderedAt, transaction, intentId: intent.data.intentId };
+}
+
 async function request(user = owner, key = id()) {
   const response = await stack.request(root, user, "POST", {}, { "Idempotency-Key": key });
   expect(response.status).toBe(202);
@@ -213,6 +247,8 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
       foreignExercise,
     ],
   );
+  const ownOrder = await confirmedCreditOrder(owner, 1200);
+  const foreignOrder = await confirmedCreditOrder(other, 2400);
   const run = await request();
   await drain();
   expect((await list()).find((row) => row.id === run.id)?.status).toBe("ready");
@@ -228,6 +264,16 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
   expect(data.account.userMetadata.portabilityMarker).toBe("owned metadata");
   expect(data.account.identities[0].provider).toBe("email");
   expect(data.data.preferences[0].name).toBe("Owned portability name");
+  expect(data.data.interviewCreditOrders).toHaveLength(1);
+  const [order] = data.data.interviewCreditOrders;
+  expect({ ...order, orderedAt: new Date(order.orderedAt).toISOString() }).toEqual({
+    testMode: true,
+    credits: 3,
+    currency: "USD",
+    subtotalMinor: 1200,
+    orderedAt: ownOrder.orderedAt,
+    refundedAt: null,
+  });
   expect(Object.keys(data.data).sort()).toEqual([
     "accountActivity",
     "analysisTasks",
@@ -248,6 +294,7 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "exportHistory",
     "followUps",
     "gapItems",
+    "interviewCreditOrders",
     "interviewFeedback",
     "jobRadar",
     "jobRadarSearches",
@@ -283,6 +330,10 @@ it("runs the real Node worker and downloads a complete owner archive with exact 
     "Foreign private name",
     foreignApplication,
     foreignExercise,
+    ownOrder.intentId,
+    ownOrder.transaction,
+    foreignOrder.intentId,
+    foreignOrder.transaction,
     sourceKey,
     "private-request-hash",
     "upload_token_hash",
