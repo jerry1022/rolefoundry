@@ -18,7 +18,10 @@ afterAll(async () => {
 it("downloads guest work, returns reader feedback and explicitly imports/saves it as owned practice and pins the same question in linked practice", async () => {
   const browser = await chromium.launch();
   try {
-    const guest = await browser.newContext({ reducedMotion: "reduce" }),
+    const guest = await browser.newContext({
+        reducedMotion: "reduce",
+        permissions: ["clipboard-read", "clipboard-write"],
+      }),
       page = await guest.newPage(),
       guestWrites: string[] = [];
     page.on("request", (r) => {
@@ -38,6 +41,10 @@ it("downloads guest work, returns reader feedback and explicitly imports/saves i
     const raw = await readFile((await download.path())!),
       draft = parseWarmupDraft(raw);
     expect(draft.fields.action).toContain("I compared two approaches");
+    await page.getByRole("button", { name: "Copy reusable draft (JSON)", exact: true }).click();
+    await webExpect(page.getByRole("status").filter({ hasText: "Draft copied." })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(raw.toString("utf8"));
     expect(guestWrites).toEqual([]);
     await guest.close();
     const reviewerContext = await browser.newContext({ reducedMotion: "reduce" });
@@ -48,9 +55,17 @@ it("downloads guest work, returns reader feedback and explicitly imports/saves i
         reviewerRequests.push(r.url());
     });
     await reviewer.goto(stack.origin + "/review/");
-    await reviewer
-      .getByLabel("Practice answer file (JSON)", { exact: true })
-      .setInputFiles({ name: "warmup.json", mimeType: "application/json", buffer: raw });
+    await reviewer.getByText("Paste a reusable draft (JSON)", { exact: true }).click();
+    const pasted = reviewer.getByLabel("Practice draft JSON", { exact: true });
+    const preview = reviewer.getByRole("button", { name: "Preview pasted draft", exact: true });
+    await pasted.fill("{");
+    await preview.click();
+    await webExpect(
+      reviewer.getByRole("alert").filter({ hasText: "Choose a valid RoleFoundry warm-up JSON file" }),
+    ).toBeVisible();
+    await pasted.fill(copied);
+    await preview.click();
+    await webExpect(pasted).toHaveValue("");
     await webExpect(reviewer.getByText(draft.fields.action, { exact: true })).toBeVisible();
     await reviewer
       .getByLabel("Which claim needs an example or stronger evidence?", { exact: true })
@@ -82,9 +97,9 @@ it("downloads guest work, returns reader feedback and explicitly imports/saves i
     });
     await member.goto(stack.origin + "/feedback/");
     await member.locator("summary").filter({ hasText: "Review a saved warm-up draft" }).click();
-    await member
-      .getByLabel("Warm-up draft file", { exact: true })
-      .setInputFiles({ name: "warmup.json", mimeType: "application/json", buffer: returned });
+    await member.getByText("Paste a reusable draft (JSON)", { exact: true }).click();
+    await member.getByLabel("Practice draft JSON", { exact: true }).fill(returned.toString("utf8"));
+    await member.getByRole("button", { name: "Preview pasted draft", exact: true }).click();
     await webExpect(
       member.getByRole("button", { name: "Use this warm-up draft", exact: true }),
     ).toBeVisible();

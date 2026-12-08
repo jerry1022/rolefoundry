@@ -5,6 +5,12 @@ export const profileWorkspace = {
     "保存する前に、背景説明を {limit} 文字以内に短くしてください。",
   "This warm-up draft could not be exported. Keep the text download or review your entries.":
     "このウォームアップの下書きを書き出せませんでした。テキストを保存するか、入力内容を確認してください。",
+  "Copy reusable draft (JSON)": "再利用できる下書きをコピー（JSON）",
+  "The draft could not be copied. You can download the JSON file.": "下書きをコピーできませんでした。JSON ファイルをダウンロードできます。",
+  "Draft copied. Paste it into the reader feedback tool or private practice notes.": "下書きをコピーしました。回答レビューまたは非公開の練習メモに貼り付けられます。",
+  "Paste a reusable draft (JSON)": "再利用できる下書きを貼り付け（JSON）",
+  "Practice draft JSON": "練習の下書き JSON",
+  "Preview pasted draft": "貼り付けた下書きを確認",
   "Download reusable draft (JSON)": "再利用できる下書きをダウンロード（JSON）",
   "Open private practice notes ↗": "非公開の練習ノートを開く ↗",
   "Keep the reusable file, then review and import it in your signed-in practice notes. Importing does not save or request an AI report.":

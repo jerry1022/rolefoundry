@@ -188,6 +188,7 @@ function WarmupPractice() {
   const returnToPractice = warmupPracticeReturnHref(returnHash);
   const returnToProject = projectPracticeReturnHref(returnHash);
   const [transferError, setTransferError] = useState("");
+  const [copiedDraft, setCopiedDraft] = useState<Draft | null>(null);
   const [selected, setSelected] = useState(0),
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
     [confirmReset, setConfirmReset] = useState<string | null>(null);
@@ -309,28 +310,41 @@ function WarmupPractice() {
     setDrafts(next);
     setConfirmReset(null);
   }
+  function reusableDraftText() {
+    const { checked, scope: _scope, ...values } = draft;
+    const content = {
+      format: "rolefoundry-interview-warmup" as const,
+      locale,
+      question: contextualQuestion ?? questionText,
+      role: roleContext ? { title: roleContext.job.title, company: roleContext.job.company } : null,
+      fields: values,
+      checked,
+    };
+    return serializeWarmupDraft(
+      course
+        ? {
+            ...content,
+            version: 2,
+            course: { title: course.title, lesson: lesson && courseLessons[lesson].title },
+          }
+        : { ...content, version: 1 },
+    );
+  }
+
+  async function copyReusable() {
+    setTransferError("");
+    setCopiedDraft(null);
+    try {
+      await navigator.clipboard.writeText(reusableDraftText());
+      setCopiedDraft(draft);
+    } catch {
+      setTransferError(msg("The draft could not be copied. You can download the JSON file."));
+    }
+  }
+
   function downloadReusable() {
     try {
-      const { checked, scope: _scope, ...values } = draft;
-      const content = {
-        format: "rolefoundry-interview-warmup" as const,
-        locale,
-        question: contextualQuestion ?? questionText,
-        role: roleContext
-          ? { title: roleContext.job.title, company: roleContext.job.company }
-          : null,
-        fields: values,
-        checked,
-      };
-      const text = serializeWarmupDraft(
-        course
-          ? {
-              ...content,
-              version: 2,
-              course: { title: course.title, lesson: lesson && courseLessons[lesson].title },
-            }
-          : { ...content, version: 1 },
-      );
+      const text = reusableDraftText();
       const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" })),
         link = document.createElement("a");
       link.href = url;
@@ -629,6 +643,14 @@ function WarmupPractice() {
           >
             {t("Download reusable draft (JSON)")}
           </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!hasText}
+            onClick={() => void copyReusable()}
+          >
+            {t("Copy reusable draft (JSON)")}
+          </button>
           <Link
             className="button secondary"
             href="/review/"
@@ -687,6 +709,11 @@ function WarmupPractice() {
             "For a second opinion, download the reusable JSON and share it with someone you trust. They can use the reader feedback tool and return a review file.",
           )}
         </p>
+        {copiedDraft === draft && (
+          <p role="status">
+            {t("Draft copied. Paste it into the reader feedback tool or private practice notes.")}
+          </p>
+        )}
         {transferError && (
           <p role="alert" className="notice">
             {t(transferError)}
