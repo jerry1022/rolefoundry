@@ -64,7 +64,9 @@ jobs:
         run: |
           test ! -d out/api
           test ! -d out/zh-tw
-          test ! -d out/courses
+          test ! -f out/courses/index.html
+          test -f out/courses/rag-project/index.html
+          test -f out/interviews/sample/index.html
           test ! -d out/compare
           test ! -d out/ja
           test ! -d out/roles

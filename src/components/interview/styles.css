@@ -420,6 +420,9 @@
   font-weight: 650;
   line-height: 1.5;
 }
+.interview-report-sample .interview-conversation {
+  margin-block-end: 1rem;
+}
 .interview-retake-answers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

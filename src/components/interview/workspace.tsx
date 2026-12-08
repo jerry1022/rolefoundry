@@ -39,6 +39,7 @@ import { careerDailyHref, dailyMinutesFromSearch } from "@/modules/outcomes/dail
 import {
   interviewPracticeTaskId,
   interviewReflectionId,
+  interviewReportSampleHref,
   practicePortfolioHref,
   type PracticeSource,
 } from "@/modules/interview/practice-portfolio";
@@ -590,6 +591,13 @@ export function InterviewWorkspace() {
         description={t(
           "Turn your answers into a focused practice plan. Five core questions, optional follow-ups, and evidence-linked AI feedback.",
         )}
+        action={
+          !session && (
+            <Link className="button secondary" href={interviewReportSampleHref} prefetch={false}>
+              {t("View sample feedback")}
+            </Link>
+          )
+        }
       />
       <div className="interview-intro panel">
         <div className="interview-orb">
@@ -1098,7 +1106,19 @@ export function InterviewWorkspace() {
                     <p>
                       {t("AI recipients")}: {recipients.join(", ") || t("Not configured")}
                     </p>
-                    <Link href="/account/">{t("Review interview consent and allowance")}</Link>
+                    <div className="interview-actions">
+                      <Link href="/account/">{t("Review interview consent and allowance")}</Link>
+                      <Link
+                        className="text-link"
+                        href={interviewReportSampleHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        prefetch={false}
+                      >
+                        {t("View sample feedback")}
+                        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                      </Link>
+                    </div>
                     {generating && <ReportProgress />}
                     <button
                       className="button primary"

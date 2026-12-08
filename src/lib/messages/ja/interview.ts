@@ -121,6 +121,24 @@ export const interview = {
     "提供状況、授業の言語、料金はコース提供者が決定します。",
   "No matching published DeepLearning.AI resource is available yet. Use the original practice tasks above.":
     "該当する公開済みの DeepLearning.AI 教材はありません。上記の練習課題に取り組んでください。",
+  "View sample feedback": "フィードバック例を見る",
+  "Sample interview feedback": "面接フィードバックの例",
+  "Read a fictional interview answer, the feedback it supports, and a practice task you could do next.":
+    "架空の面接回答を読み、回答の根拠に基づくフィードバックと次の練習課題を確認できます。",
+  "How would you debug a RAG answer with the wrong citation?":
+    "RAG の回答に誤った引用がある場合、どう原因を調べますか？",
+  "Fictional answer": "架空の回答",
+  "I would compare each citation with the chunks the model saw. If the supporting passage is missing, I would investigate retrieval. If it is already in the context, I would check how the answer used it.":
+    "各引用を、モデルに渡された文書の断片と照合します。根拠となる箇所がなければ検索を調べます。文脈に含まれている場合は、回答がその箇所をどう使ったかを確認します。",
+  "Checking which chunks reached the model helps separate a retrieval failure from an answer-generation failure.":
+    "モデルに渡った断片を確認すると、検索の失敗と回答生成の失敗を切り分けられます。",
+  "The answer names two possible causes. Add a fixed set of questions, a baseline, and a way to decide if each citation supports the answer.":
+    "回答は二つの原因を挙げています。固定の質問セットと比較基準を用意し、各引用が回答の根拠になるかを判定する方法を示しましょう。",
+  "Practice this improvement": "改善点を練習する",
+  "Run the same six questions before and after reranking. Keep the retrieved passages and mark whether each citation supports the answer. Bring one failure back to your next answer.":
+    "再ランキングの前後で同じ六つの質問を試し、検索結果を保存しましょう。各引用が回答を裏付けるかを記録し、次の回答で失敗例を一つ説明してください。",
+  "Open the RAG benchmark worksheet": "RAG ベンチマークのワークシートを開く",
+  "Start a guest warm-up": "ゲストでウォームアップを始める",
   "Retake reflection": "再練習の振り返り",
   "Use your work sample in this answer": "練習の成果をこの回答に活かす",
   "Open original practice task": "元の練習課題を開く",
