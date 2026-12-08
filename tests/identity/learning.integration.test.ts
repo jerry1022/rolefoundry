@@ -2499,7 +2499,7 @@ it("opens the reviewed course exercise for a named, untagged requirement", async
     await section.getByText("Courses for required skills", { exact: true }).click();
     await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
     await webExpect(
-      section.getByRole("link", { name: /Fast & Efficient LLM Inference with vLLM/ }),
+      section.getByRole("link", { name: /^Fast & Efficient LLM Inference with vLLM/ }),
     ).toHaveAttribute("href", matching.draft.url);
     await section.getByRole("link", { name: /^Practice with this course/ }).click();
     await webExpect(page).toHaveURL(/\/warmup\/\?/);
