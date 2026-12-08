@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { publicationFields } from "../../src/modules/jobs/model";
+import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
 import AxeBuilder from "@axe-core/playwright";
 let stack: LocalFixtures,
   admin: LocalMember,
@@ -16,7 +16,12 @@ async function create(
   isDemo = false,
   publish = true,
   extraRequirement?: string,
-  details: { publisher?: string; title?: string; location?: string } = {},
+  details: {
+    publisher?: string;
+    title?: string;
+    location?: string;
+    requirements?: JobDraft["requirements"];
+  } = {},
 ) {
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-${crypto.randomUUID()}`,
@@ -43,7 +48,7 @@ async function create(
       salary: null,
       summary: "An authored local fixture for independent public job pages.",
       responsibilities: ["Build a documented evaluation"],
-      requirements: [
+      requirements: details.requirements ?? [
         {
           text: "Authored Python requirement with failure analysis",
           priority: "mandatory",
@@ -1241,4 +1246,62 @@ it("publishes the AI product pilot scenario and worksheet route", async () => {
   expect(html).toContain("AI suggestions with human confirmation");
   const sitemap = await fetch(`${stack.origin}/sitemap.xml`);
   expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
+});
+
+it("lets guests choose exact requirements when a published job is too long to copy in full", async () => {
+  const title = "Authored role with a long posting";
+  const requirements: JobDraft["requirements"] = Array.from({ length: 20 }, (_, index) => ({
+    text: (`Requirement ${index + 1} says: ` + "Review the evidence before publishing. ".repeat(29))
+      .slice(0, 999)
+      .trim(),
+    priority: index === 1 ? "preferred" : "mandatory",
+    skills: index === 0 ? ["python"] : [],
+  }));
+  const id = await create(false, true, undefined, { title, requirements });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/")) {
+        writes.push(request.url());
+      }
+    });
+    await page.goto(`${stack.origin}/roles/${id}/`);
+    await page.getByRole("link", { name: "Prepare for this role", exact: true }).click();
+    const selection = page.getByRole("group", { name: "Choose published requirements" });
+    const use = selection.getByRole("button", { name: "Use selected requirements" });
+    const description = page.getByLabel("Job description", { exact: true });
+    await description.fill("Preserve my current draft until I confirm.");
+    await webExpect(use).toBeDisabled();
+    await selection.getByRole("checkbox", { name: /^Mandatory · Requirement 1 says/ }).check();
+    await selection.getByRole("checkbox", { name: /^Preferred · Requirement 2 says/ }).check();
+    await webExpect(use).toBeEnabled();
+    await webExpect(description).toHaveValue("Preserve my current draft until I confirm.");
+    for (const [language, legend] of [
+      ["中文 繁體中文", "選擇職缺公告中的要求"],
+      ["日本語 日本語", "公開されている要件を選ぶ"],
+    ]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      await webExpect(page.getByRole("group", { name: legend })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        320,
+      );
+    }
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await use.click();
+    await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(title);
+    const copied = await description.inputValue();
+    expect(copied).toContain(`Mandatory: ${requirements[0].text}`);
+    expect(copied).toContain(`Preferred: ${requirements[1].text}`);
+    expect(copied).not.toContain("Requirement 3 says");
+    expect(copied).toContain("Scope: selected published requirements");
+    expect(copied).toContain("Original source: https://jobs.test.invalid/authored");
+    expect(copied).toContain(`RoleFoundry reference: /roles/${id}/ (version 1)`);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    await webExpect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
 });

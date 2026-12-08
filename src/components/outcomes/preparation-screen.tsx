@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { useSearchParams } from "next/navigation";
 import { PageHeading } from "../ui/page-heading";
@@ -36,6 +36,7 @@ import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
 import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
 import { PreparationLearning } from "./preparation-learning";
+import { PreparationRequirements } from "./preparation-requirements";
 import "./preparation.css";
 
 const checkLabels = {
@@ -258,24 +259,25 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     }
     setLinkedRole(value);
   }, []);
-  function useLinkedRole() {
-    if (linkedRole?.status !== "ready" || locked.current) return;
-    const next = preparationFromJob(linkedRole.job, locale);
-    if (!next) {
-      setRoleNotice(
-        msg(
-          "This role is too long for a preparation draft. Paste the relevant requirements instead.",
-        ),
-      );
-      return;
-    }
+  const fullRoleInput = useMemo(
+    () => (linkedRole?.status === "ready" ? preparationFromJob(linkedRole.job, locale) : null),
+    [linkedRole, locale],
+  );
+  function useLinkedRole(next: PacketInput, selected = false) {
+    if (
+      linkedRole?.status !== "ready" ||
+      locked.current ||
+      preparationJobId(location.search) !== linkedRole.job.id
+    ) return;
     resetForTarget(next);
     if (linkedRole.job.sources.some((source) => !source.isDemo)) setDraftRoleId(linkedRole.job.id);
     setLinkedRole(null);
     setRoleNotice(
-      msg(
-        "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
-      ),
+      selected
+        ? msg("Selected requirements copied into your draft. Review the full posting before applying.")
+        : msg(
+            "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
+          ),
     );
   }
   const ownedTrackedRole =
@@ -563,15 +565,30 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
             <>
               <h3 lang="en">{linkedRole.job.title}</h3>
               <p>{linkedRole.job.company}</p>
-              <p>
-                {t(
-                  "Use this published role to replace your current draft? The original text and source links will be copied for review. Resume links, letter and checklist selections will be reset.",
-                )}
-              </p>
+              {fullRoleInput ? (
+                <p>
+                  {t(
+                    "Use this published role to replace your current draft? The original text and source links will be copied for review. Resume links, letter and checklist selections will be reset.",
+                  )}
+                </p>
+              ) : (
+                <PreparationRequirements
+                  key={linkedRole.job.versionId}
+                  job={linkedRole.job}
+                  busy={busy}
+                  onUse={(next) => useLinkedRole(next, true)}
+                />
+              )}
               <div className="button-row">
-                <button className="button secondary" disabled={busy} onClick={useLinkedRole}>
-                  {t("Use this role")}
-                </button>
+                {fullRoleInput && (
+                  <button
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => useLinkedRole(fullRoleInput)}
+                  >
+                    {t("Use this role")}
+                  </button>
+                )}
                 <Link className="text-link" prefetch={false} href={`/roles/${linkedRole.job.id}/`}>
                   {t("Review public role")}
                 </Link>
