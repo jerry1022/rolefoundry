@@ -67,6 +67,12 @@ export const learningWorkspace = {
   "Choose a vLLM summary JSON file with first-token p95 and output throughput.":
     "最初のトークンまでの p95 と出力スループットを含む vLLM の概要 JSON を選択してください。",
   "Enter a percentage from 0 to 100.": "0〜100 の割合を入力してください。",
+  "Run a repeatable local benchmark": "再現可能なローカルベンチマークを実行する",
+  "Start your own vLLM server first. Run the same workload against each configuration, one at a time. The script saves two separate summaries if you run it once per configuration.":
+    "先に自分の vLLM サーバーを起動し、同じ負荷で各構成を一つずつ測定します。各構成で一度ずつ実行すると、概要を別々に保存できます。",
+  "Download local benchmark script (.sh)": "ローカルベンチマークスクリプトをダウンロード（.sh）",
+  "Replace MODEL_NAME with your served model name and adjust the port if needed. If you use aliases or different model variants, pass the same tokenizer ID as the fourth argument to both runs. Use a separate labeled dataset for quality checks.":
+    "MODEL_NAME を稼働中のモデル名に置き換え、必要に応じてポートを変更します。別名や異なるモデルの派生版を使う場合は、どちらの実行にも同じトークナイザー ID を第4引数として渡します。品質チェックには別のラベル付きデータセットを使ってください。",
   "Find recent roles mentioning vLLM": "vLLM に言及する最近の求人を探す",
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":

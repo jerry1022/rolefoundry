@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { downloadFile } from "@/lib/download-file";
+import { vllmBenchmarkRunner } from "@/lib/vllm-benchmark-runner";
 import { msg, useI18n } from "@/lib/i18n";
 import {
   type VllmRun,
@@ -104,6 +106,40 @@ export function VllmLocalBenchmarkComparison({
       <p>
         <code>--save-result --percentile-metrics ttft --metric-percentiles 95</code>
       </p>
+      <details className="learning-rag-checkpoint">
+        <summary>{t("Run a repeatable local benchmark")}</summary>
+        <p>
+          {t(
+            "Start your own vLLM server first. Run the same workload against each configuration, one at a time. The script saves two separate summaries if you run it once per configuration.",
+          )}
+        </p>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() =>
+            downloadFile(
+              "rolefoundry-vllm-benchmark.sh",
+              vllmBenchmarkRunner,
+              "text/plain;charset=utf-8",
+            )
+          }
+        >
+          {t("Download local benchmark script (.sh)")}
+        </button>
+        <ul className="detail-list">
+          <li>
+            <code>bash rolefoundry-vllm-benchmark.sh baseline 8000 MODEL_NAME</code>
+          </li>
+          <li>
+            <code>bash rolefoundry-vllm-benchmark.sh candidate 8000 MODEL_NAME</code>
+          </li>
+        </ul>
+        <p>
+          {t(
+            "Replace MODEL_NAME with your served model name and adjust the port if needed. If you use aliases or different model variants, pass the same tokenizer ID as the fourth argument to both runs. Use a separate labeled dataset for quality checks.",
+          )}
+        </p>
+      </details>
       <p>{limitsLabel}</p>
       {kinds.map((kind) => {
         const result = results[kind];
