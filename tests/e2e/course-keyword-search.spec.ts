@@ -598,6 +598,15 @@ test("reviews agent traces and downloads their rubric from the public learning w
   await expect(
     worksheet.getByText("The final answer contradicts the result.", { exact: false }),
   ).toBeVisible();
+  await expect(worksheet.getByRole("link", { name: "Back to interview practice task" })).toHaveCount(0);
+  const reviewDownload = page.waitForEvent("download");
+  await worksheet.getByRole("button", { name: "Download your trace review" }).click();
+  const savedReview = await reviewDownload;
+  expect(savedReview.suggestedFilename()).toBe("rolefoundry-agent-trace-review.txt");
+  const reviewText = await readFile((await savedReview.path())!, "utf8");
+  expect(reviewText).toContain("Fictional agent trace review");
+  expect(reviewText).toContain("3 of 4 trace labels match the rubric.");
+  expect(reviewText).toContain("Your selection: Meets the requirement\nRubric: Unsupported final answer");
   await trace(3).selectOption("claim");
   await expect(worksheet.getByRole("status")).toBeEmpty();
   await check.click();

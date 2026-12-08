@@ -575,4 +575,8 @@ export const learningWorkspace = {
   "Simulated results added to your evidence.": "已將模擬結果加入你的佐證欄位。",
   "Shorten your evidence before appending the simulated results.":
     "請先縮短目前的佐證內容，再加入模擬結果。",
+  "Check four fictional agent traces and take one regression test idea back to this question.": "檢查四筆模擬的代理執行紀錄，帶著一項迴歸測試構想回到原題。",
+  "Fictional agent trace review": "模擬代理執行紀錄檢討",
+  "Your selection: {label}": "你的選擇：{label}",
+  "Download your trace review": "下載你的執行紀錄檢討",
 } satisfies Messages;

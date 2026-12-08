@@ -733,9 +733,34 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       page.getByRole("article", { name: "Record a disagreement as a regression case." }),
     ).toBeFocused();
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
+    const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
+    const agentPractice = lesson.getByRole("link", { name: /^Practice evaluating AI agents/ });
+    await webExpect(agentPractice).toHaveAttribute(
+      "href",
+      `/courses/agent-evaluation/${returnFragment}`,
+    );
+    const worksheetPopup = page.waitForEvent("popup");
+    await agentPractice.click();
+    const worksheet = await worksheetPopup;
+    await webExpect(worksheet).toHaveURL(`${stack.origin}/courses/agent-evaluation/${returnFragment}`);
+    expect(await worksheet.evaluate(() => document.referrer)).toBe("");
+    const backToTask = worksheet.getByRole("link", { name: "Back to interview practice task" });
+    await webExpect(backToTask).toHaveCount(0);
+    for (const [index, choice] of ["route", "argument", "pass", "pass"].entries()) {
+      await worksheet.getByLabel(`First issue in trace ${index + 1}`).selectOption(choice);
+    }
+    await worksheet.getByRole("button", { name: "Check trace labels" }).click();
+    await webExpect(backToTask).toHaveAttribute(
+      "href",
+      `/interviews/?session=${sessionId}#interview-practice-1`,
+    );
+    await backToTask.click();
+    const originalTask = worksheet.getByRole("article", { name: "Run a held-out evaluation." });
+    await webExpect(originalTask).toBeFocused();
     await webExpect(
-      lesson.getByRole("link", { name: /^Practice evaluating AI agents/ }),
-    ).toHaveAttribute("href", "/courses/agent-evaluation/");
+      originalTask.getByRole("button", { name: "Repeat the original core question" }),
+    ).toBeEnabled();
+    await worksheet.close();
     await webExpect(
       lesson.getByText("Adding structure to your evaluations", { exact: false }),
     ).toBeVisible();
@@ -760,7 +785,6 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await forum.close();
     const exerciseLink = lesson.getByRole("link", { name: /^Practice with this course/ });
     const coursePath = `/warmup/?course=${courseId}&courseVersion=${report.courses[0].versionId}`;
-    const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
     await webExpect(exerciseLink).toHaveAttribute(
       "href",
       `${coursePath}&lesson=agent-evaluation${returnFragment}`,

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { agentEvaluationCases, agentEvaluationLabels } from "@/lib/agent-evaluation-cases";
 import { downloadFile } from "@/lib/download-file";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
+import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
@@ -13,15 +14,53 @@ type CaseId = (typeof agentEvaluationCases)[number]["id"];
 type Choice = keyof typeof agentEvaluationLabels;
 const labels = Object.entries(agentEvaluationLabels) as [Choice, string][];
 const lesson = courseLessons["agent-evaluation"];
+const interviewPrompt = msg(
+  "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.",
+);
 
 export function AgentEvaluationPractice() {
   const { t, fmt, locale } = useI18n();
   const [answers, setAnswers] = useState<Partial<Record<CaseId, Choice>>>({});
   const [review, setReview] = useState(false);
+  const [returnToPractice, setReturnToPractice] = useState<string>();
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
+    const read = () => setReturnToPractice(warmupPracticeReturnHref(window.location.hash));
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const complete = agentEvaluationCases.every(({ id }) => answers[id]);
   const correct = agentEvaluationCases.filter(
     ({ id, expected }) => answers[id] === expected,
   ).length;
+
+  function downloadReview() {
+    const lines = [
+      t("Fictional agent trace review"),
+      t("{correct} of {total} trace labels match the rubric.", {
+        correct: fmt.number(correct),
+        total: fmt.number(agentEvaluationCases.length),
+      }),
+      ...agentEvaluationCases.flatMap(({ id, trace, answer, expected, explanation }, index) => {
+        const choice = answers[id];
+        return [
+          "",
+          t("Trace {number}", { number: fmt.number(index + 1) }),
+          `${t("Tool trace")}: ${t(trace)}`,
+          `${t("Agent answer")}: ${t(answer)}`,
+          ...(choice
+            ? [t("Your selection: {label}", { label: t(agentEvaluationLabels[choice]) })]
+            : []),
+          t("Rubric: {decision}", { decision: t(agentEvaluationLabels[expected]) }),
+          t(explanation),
+        ];
+      }),
+      "",
+      t(interviewPrompt),
+    ];
+    downloadFile("rolefoundry-agent-trace-review.txt", lines.join("\n"), "text/plain;charset=utf-8");
+  }
 
   function download() {
     const dataset = {
@@ -148,11 +187,19 @@ export function AgentEvaluationPractice() {
             </p>
           )}
         </div>
-        <p>
-          {t(
-            "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.",
-          )}
-        </p>
+        <p>{t(interviewPrompt)}</p>
+        {review && (
+          <div className="learning-actions">
+            <button className="button secondary" type="button" onClick={downloadReview}>
+              {t("Download your trace review")}
+            </button>
+            {returnToPractice && (
+              <Link className="button primary" href={returnToPractice} prefetch={false}>
+                {t("Back to interview practice task")}
+              </Link>
+            )}
+          </div>
+        )}
       </section>
       <PracticeRelatedRoles skill="evaluation" />
     </div>
