@@ -4,22 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n } from "@/lib/i18n";
+import { llmRegressionCases as cases, llmRegressionScript } from "@/lib/llm-regression-work";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
-
-const cases = [
-  { name: msg("Returns the promised JSON fields"), baseline: true, candidate: true },
-  { name: msg("Cites the correct help article"), baseline: false, candidate: true },
-  { name: msg("Asks for the missing order number"), baseline: false, candidate: true },
-  {
-    name: msg("Escalates a billing dispute instead of approving it"),
-    baseline: true,
-    candidate: false,
-  },
-] as const;
 
 const decisions = {
   release: msg("Release the candidate"),
@@ -111,7 +101,7 @@ export function LlmRegressionPractice() {
         <p>{t(decisionRule)}</p>
         <ul className="detail-list">
           {cases.map((item) => (
-            <li key={item.name}>
+            <li key={item.id}>
               <strong>{t(item.name)}</strong>
               <p>
                 {t("Baseline {baseline} · Candidate {candidate}", {
@@ -159,6 +149,30 @@ export function LlmRegressionPractice() {
             </Link>
           )}
         </div>
+        <details>
+          <summary>{t("Run the release checks in Node.js")}</summary>
+          <p>
+            {t(
+              "The default example fails the release check. Edit the sample candidate responses to test a fix locally.",
+            )}
+          </p>
+          <code>node rolefoundry-llm-regression.mjs</code>
+          <div className="learning-actions">
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() =>
+                downloadFile(
+                  "rolefoundry-llm-regression.mjs",
+                  llmRegressionScript(),
+                  "text/javascript;charset=utf-8",
+                )
+              }
+            >
+              {t("Download runnable regression checks")}
+            </button>
+          </div>
+        </details>
         <div role="status">
           {reviewed && (
             <>

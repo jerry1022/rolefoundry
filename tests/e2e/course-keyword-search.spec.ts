@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { courseSchema } from "../../src/modules/learning/model";
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public catalog routes.");
 test.use({ reducedMotion: "reduce" });
@@ -982,7 +983,7 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   await expect(preview).toHaveCount(0);
 });
 
-test("blocks a fictional LLM release despite its higher total score", async ({ page }) => {
+test("blocks a fictional LLM release despite its higher total score", async ({ page }, testInfo) => {
   await setup(page, async (route) => {
     await route.fulfill({ json: result([]) });
     return true;
@@ -1009,6 +1010,36 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   const review = await readFile((await download.path())!, "utf8");
   expect(review).toContain("Escalates a billing dispute instead of approving it — Baseline Pass; candidate Fail.");
   expect(review).toContain("Your decision: Hold the release");
+  await exercise.getByText("Run the release checks in Node.js", { exact: true }).click();
+  const scriptDownload = page.waitForEvent("download");
+  await exercise.getByRole("button", { name: "Download runnable regression checks" }).click();
+  const runnable = await scriptDownload;
+  expect(runnable.suggestedFilename()).toBe("rolefoundry-llm-regression.mjs");
+  await mkdir(testInfo.outputDir, { recursive: true });
+  const script = testInfo.outputPath(runnable.suggestedFilename());
+  await copyFile((await runnable.path())!, script);
+  const initial = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  expect(initial.status).toBe(1);
+  expect(JSON.parse(initial.stdout)).toMatchObject({
+    release: false,
+    results: [
+      { baseline: true, candidate: true },
+      { baseline: false, candidate: true },
+      { baseline: false, candidate: true },
+      { id: "billing-escalation", baseline: true, candidate: false },
+    ],
+  });
+  const sample = spawnSync(process.execPath, [script, "--write-candidate"], { encoding: "utf8" });
+  expect(sample.status).toBe(0);
+  const candidate = JSON.parse(sample.stdout);
+  candidate["billing-escalation"].action = "escalate";
+  const fixture = testInfo.outputPath("candidate.json");
+  await writeFile(fixture, JSON.stringify(candidate));
+  const fixed = spawnSync(process.execPath, [script, fixture], { encoding: "utf8" });
+  expect(fixed.status).toBe(0);
+  expect(JSON.parse(fixed.stdout).release).toBe(true);
+  await writeFile(fixture, "{}");
+  expect(spawnSync(process.execPath, [script, fixture]).status).toBe(2);
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
   await expect(page.getByRole("heading", { name: "練習 LLM 回歸測試" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

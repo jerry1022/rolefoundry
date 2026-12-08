@@ -610,4 +610,7 @@ export const learningWorkspace = {
   "Check release decision": "檢查發布決策",
   "Download regression review": "下載回歸測試檢討",
   "Compare two prompt versions and bring one release check back to this question.": "比較兩個提示詞版本，帶著一項發布前檢查回到原題。",
+  "Run the release checks in Node.js": "用 Node.js 執行發布檢查",
+  "The default example fails the release check. Edit the sample candidate responses to test a fix locally.": "預設範例會在發布檢查失敗。編輯範例的候選版本回應，就能在本機測試修正。",
+  "Download runnable regression checks": "下載可執行的回歸測試",
 } satisfies Messages;
