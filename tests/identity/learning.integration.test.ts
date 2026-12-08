@@ -2596,6 +2596,7 @@ it.each([
     },
   },
 ])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
+  if (entry.topic === "structured-llm-outputs") await publishedAgentEvaluationCourse();
   const role = await job([], false, entry.requirement);
   const resource =
     entry.topic === "agent-evaluation"
@@ -2615,6 +2616,13 @@ it.each([
     await webExpect(plan).toContainText(entry.lessonName);
     await webExpect(plan).toContainText(entry.prompt);
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    if (entry.topic === "structured-llm-outputs") {
+      const allCourses = page.locator(".public-role-learning .role-learning-topic");
+      await webExpect(allCourses.getByRole("link", { name: /^Evaluating AI Agents/ })).toBeVisible();
+      await webExpect(
+        allCourses.getByRole("link", { name: /^Pydantic for LLM Workflows/ }),
+      ).toBeVisible();
+    }
     if (entry.topic === "agent-evaluation" || entry.topic === "llm-regression-testing") {
       const expectedCase = entry.topic === "agent-evaluation" ? "support-agent" : "coding-agent";
       const otherCase = expectedCase === "support-agent" ? "coding-agent" : "support-agent";

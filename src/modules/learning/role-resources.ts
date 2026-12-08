@@ -78,20 +78,20 @@ const requirementCourseTopics = [
     path: "/courses/agent-memory-building-memory-aware-agents",
   },
   {
-    key: "agent-evaluation",
-    pattern:
-      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?|agents?(?: loops?| workflows?)?,\s*(?:and\s+)?(?:evals?|evaluation))\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
-    query: "Evaluating AI Agents",
-    path: "/courses/evaluating-ai-agents",
-    lessonSkill: "evaluation",
-  },
-  {
     key: "structured-llm-outputs",
     pattern:
       /\b(?:pydantic|structured (?:llm |model )?outputs?|(?:llm|model) (?:response|output) validation)\b|(?:結構化輸出|结构化输出)|構造化(?:出力|アウトプット)/i,
     query: pydanticWorkflowsCourse.title,
     path: pydanticWorkflowsCourse.path,
     lessonSkill: "agents",
+  },
+  {
+    key: "agent-evaluation",
+    pattern:
+      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?|agents?(?: loops?| workflows?)?,\s*(?:and\s+)?(?:evals?|evaluation))\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
+    query: "Evaluating AI Agents",
+    path: "/courses/evaluating-ai-agents",
+    lessonSkill: "evaluation",
   },
   {
     key: "production-ml-monitoring",
