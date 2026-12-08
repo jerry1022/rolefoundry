@@ -12,6 +12,10 @@ import {
 import { sessionQuestions } from "./questions";
 import type { LearningCourse } from "../learning/model";
 import { courseLessons, matchingCourseLesson } from "../learning/course-lessons";
+import {
+  isReviewedDeepLearningCourse,
+  reviewedCourseMatchesTopicText,
+} from "../learning/role-resources";
 
 export const interviewTemplate = {
   purpose: "interview.report" as const,
@@ -81,23 +85,8 @@ export function reportRequest(
     allowedRefs: answers.map(([ref]) => ref),
   };
 }
-const officialHosts = new Set(["www.deeplearning.ai", "deeplearning.ai", "learn.deeplearning.ai"]);
 const courseLevels = { Beginner: 0, Intermediate: 1, Advanced: 2, Unknown: 3 };
 const interviewLevels = { junior: 0, mid: 1, senior: 2 };
-
-function isEligible(course: LearningCourse) {
-  const url = new URL(course.url);
-  return (
-    course.availability === "available" &&
-    !course.source.isDemo &&
-    course.providerId === "deeplearning-ai" &&
-    url.protocol === "https:" &&
-    !url.username &&
-    !url.password &&
-    !url.port &&
-    officialHosts.has(url.hostname)
-  );
-}
 
 function lessonWithinBudget(course: LearningCourse, skill: string, studyMinutes: number) {
   const lesson = matchingCourseLesson(course.url, skill);
@@ -109,6 +98,7 @@ function chooseCourse(
   skill: string,
   level: number,
   studyMinutes: number,
+  topicClues: readonly string[],
 ) {
   function rank(course: LearningCourse) {
     const difficulty = courseLevels[course.difficulty];
@@ -116,8 +106,11 @@ function chooseCourse(
     const lessonFit = lessonWithinBudget(course, skill, studyMinutes) ? 0 : 1;
     const depthFit = difficulty === 3 ? 2 : difficulty > level ? 1 : 0;
     const budgetFit = minutes === null ? 2 : minutes > studyMinutes * 2 ? 1 : 0;
+    const clueMatch = topicClues.findIndex((text) => reviewedCourseMatchesTopicText(course, text));
+    const topicFit = clueMatch < 0 ? topicClues.length : clueMatch;
     return [
       depthFit,
+      topicFit,
       lessonFit,
       budgetFit,
       Math.abs(difficulty - level),
@@ -126,24 +119,29 @@ function chooseCourse(
   }
   return courses
     .filter((course) => course.skills.includes(skill))
+    .map((course) => ({ course, rank: rank(course) }))
     .sort((left, right) => {
-      const a = rank(left);
-      const b = rank(right);
+      const a = left.rank;
+      const b = right.rank;
       for (let index = 0; index < a.length; index++) {
         if (a[index] !== b[index]) return a[index] - b[index];
       }
-      return left.id.localeCompare(right.id);
-    })[0];
+      return left.course.id.localeCompare(right.course.id);
+    })[0]?.course;
 }
 
 function practicePriorities(session: InterviewSession, feedback: Feedback) {
-  const skills = new Map(
-    sessionQuestions(session).map((question) => [String(question.id), question.skill]),
+  const questions = new Map(
+    sessionQuestions(session).map((question) => [String(question.id), question]),
   );
   return feedback.reviews
     .filter((review) => review.improvement && review.practice)
     .slice(0, 3)
-    .map((review) => ({ review, skill: skills.get(review.answerRef.replace(/-followup$/, "")) }));
+    .map((review) => {
+      const question = questions.get(review.answerRef.replace(/-followup$/, ""));
+      const prompt = review.answerRef.endsWith("-followup") ? question?.followup : question?.prompt;
+      return { review, skill: question?.skill, prompt };
+    });
 }
 
 export function interviewCourseSkills(session: InterviewSession, feedback: Feedback) {
@@ -164,7 +162,7 @@ export function buildReport(
   courseCoverage?: CourseCoverage,
 ): InterviewReport {
   const priorities = practicePriorities(session, feedback);
-  const eligibleCourses = courses.filter(isEligible);
+  const eligibleCourses = courses.filter(isReviewedDeepLearningCourse);
   const selected = new Map<string, InterviewReport["courses"][number]>();
   const studyAssigned = new Map<string, number>();
   const lessonsAssigned = new Set<NonNullable<InterviewReport["plan"][number]["lesson"]>>();
@@ -172,10 +170,14 @@ export function buildReport(
   const weekly = Math.floor(session.weekly_hours * 60);
   const perTask = Math.floor(weekly / Math.max(1, priorities.length));
   const studyPerTask = Math.floor(perTask / 2);
-  const choices = priorities.map(({ review, skill }) => {
+  const choices = priorities.map(({ review, skill, prompt }) => {
     const course =
       skill && studyPerTask >= 10
-        ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask)
+        ? chooseCourse(eligibleCourses, skill, interviewLevels[session.level], studyPerTask, [
+            review.improvement ?? "",
+            review.practice ?? "",
+            prompt ?? "",
+          ])
         : undefined;
     return {
       review,
