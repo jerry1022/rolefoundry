@@ -380,4 +380,32 @@ export const learningWorkspace = {
   "Practice {skill}": "練習 {skill}",
   "Create a small example demonstrating {skill}; describe its limits and one test.":
     "建立一個展示 {skill} 的小範例，說明它的限制並附上一個測試。",
+  "Try the RAG starter dataset": "試用 RAG 入門資料集",
+  "Use three fictional equipment-desk documents and six fixed questions. Index only the documents and keep the same questions before and after reranking.":
+    "用三份虛構的器材櫃台文件與六道固定題目。只將文件加入索引，並在重新排序前後使用相同題目。",
+  "Download RAG starter dataset (JSON)": "下載 RAG 入門資料集（JSON）",
+  "Preview documents and questions": "預覽文件與題目",
+  "Expected source · {title}": "預期引用來源 · {title}",
+  "This question should go unanswered.": "這一題應該拒答。",
+  "Loan periods": "借用期限",
+  "Visitors can borrow one camera kit for three days.": "訪客可借用一組相機套件，期限為三天。",
+  "Audio kits can be borrowed for seven days.": "錄音套件可借用七天。",
+  "A loan can be renewed once before it is due if nobody else has reserved the kit.":
+    "如果沒有其他人預約，可以在到期前續借一次。",
+  "Collecting a reservation": "領取預約器材",
+  "Collect reserved kits from the second-floor equipment desk.": "請到二樓器材櫃台領取預約的套件。",
+  "Bring your confirmation code and a photo ID.": "請攜帶確認代碼及附照片的身分證件。",
+  "Unclaimed reservations are released after 24 hours.": "未領取的預約會在 24 小時後取消。",
+  "Returning a kit": "歸還器材套件",
+  "Return kits to the equipment desk during opening hours.": "請在開放時間內將套件歸還至器材櫃台。",
+  "Put all lenses and cables back in the labelled case.": "請將所有鏡頭與線材放回有標籤的收納盒。",
+  "If the desk is closed, keep the kit until the next open day and email the equipment desk within one day of the due time.":
+    "如果櫃台未開放，請保管套件至下次開放日，並在到期時間後一天內寄信給器材櫃台。",
+  "How long can a visitor borrow one camera kit?": "訪客可以借用一組相機套件多久？",
+  "How long can someone borrow an audio kit?": "錄音套件可以借用多久？",
+  "Where should someone collect a reserved kit?": "預約的器材套件要去哪裡領取？",
+  "What should someone bring to collect their reservation?": "領取預約的器材時要帶什麼？",
+  "What should a borrower do if the equipment desk is closed when the kit is due?":
+    "套件到期時器材櫃台未開放，借用人該怎麼做？",
+  "How much does it cost to replace a missing camera?": "相機遺失的賠償費用是多少？",
 } satisfies Messages;

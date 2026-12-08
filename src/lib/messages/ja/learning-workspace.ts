@@ -372,4 +372,40 @@ export const learningWorkspace = {
   "Practice {skill}": "{skill}を実践",
   "Create a small example demonstrating {skill}; describe its limits and one test.":
     "{skill}を示す小さな例を作り、限界とひとつのテストを説明しましょう。",
+  "Try the RAG starter dataset": "RAG の入門用データセットを試す",
+  "Use three fictional equipment-desk documents and six fixed questions. Index only the documents and keep the same questions before and after reranking.":
+    "架空の機材貸出窓口の文書3件と固定の質問6問を使います。インデックスに登録するのは文書だけで、再ランキングの前後で同じ質問を使ってください。",
+  "Download RAG starter dataset (JSON)": "RAG の入門用データセットをダウンロード（JSON）",
+  "Preview documents and questions": "文書と質問をプレビュー",
+  "Expected source · {title}": "参照すべき文書 · {title}",
+  "This question should go unanswered.": "この質問には回答を控えます。",
+  "Loan periods": "貸出期間",
+  "Visitors can borrow one camera kit for three days.":
+    "来訪者はカメラセットを1組、3日間借りられます。",
+  "Audio kits can be borrowed for seven days.": "録音機材セットは7日間借りられます。",
+  "A loan can be renewed once before it is due if nobody else has reserved the kit.":
+    "ほかに予約がなければ、返却期限前に1回延長できます。",
+  "Collecting a reservation": "予約した機材の受け取り",
+  "Collect reserved kits from the second-floor equipment desk.":
+    "予約した機材セットは2階の機材貸出窓口で受け取ってください。",
+  "Bring your confirmation code and a photo ID.":
+    "確認コードと顔写真付きの身分証明書を持参してください。",
+  "Unclaimed reservations are released after 24 hours.":
+    "受け取りのない予約は24時間後に取り消されます。",
+  "Returning a kit": "機材セットの返却",
+  "Return kits to the equipment desk during opening hours.":
+    "受付時間内に機材セットを機材貸出窓口へ返却してください。",
+  "Put all lenses and cables back in the labelled case.":
+    "レンズとケーブルはすべてラベル付きケースに戻してください。",
+  "If the desk is closed, keep the kit until the next open day and email the equipment desk within one day of the due time.":
+    "窓口が閉まっている場合は次の開設日まで機材を保管し、返却期限から1日以内に機材貸出窓口へメールしてください。",
+  "How long can a visitor borrow one camera kit?":
+    "来訪者はカメラセット1組を何日間借りられますか？",
+  "How long can someone borrow an audio kit?": "録音機材セットは何日間借りられますか？",
+  "Where should someone collect a reserved kit?": "予約した機材セットはどこで受け取りますか？",
+  "What should someone bring to collect their reservation?":
+    "予約した機材の受け取りには何を持参しますか？",
+  "What should a borrower do if the equipment desk is closed when the kit is due?":
+    "返却期限に機材貸出窓口が閉まっていたら、どうすればよいですか？",
+  "How much does it cost to replace a missing camera?": "紛失したカメラの弁償費用はいくらですか？",
 } satisfies Messages;
