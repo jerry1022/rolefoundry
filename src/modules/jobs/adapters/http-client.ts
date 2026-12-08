@@ -26,8 +26,8 @@ export function createCatalogClient(fetcher: typeof fetch = fetch): CatalogClien
   return {
     list: async (query, signal) =>
       catalogPageSchema.parse(await request(`jobs?${params(query)}`, { signal })),
-    find: async (id) =>
-      publishedJobSchema.parse((await request(`jobs/${encodeURIComponent(id)}`)).data),
+    find: async (id, signal) =>
+      publishedJobSchema.parse((await request(`jobs/${encodeURIComponent(id)}`, { signal })).data),
   };
 }
 export function createBookmarkClient(fetcher: typeof fetch = fetch): BookmarkClient {

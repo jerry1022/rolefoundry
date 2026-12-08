@@ -2570,12 +2570,36 @@ it.each([
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
     if (entry.topic === "rag-evaluation") {
       const path = plan.getByRole("link", { name: "Build a RAG portfolio project" });
-      await webExpect(path).toHaveAttribute("href", "/courses/rag-project/");
+      await webExpect(path).toHaveAttribute("href", /^\/courses\/rag-project\/\?job=/);
       await path.click();
       await webExpect(page.locator("#rag-portfolio-path")).toBeVisible();
       await webExpect(page.locator("#rag-portfolio-path")).toContainText(entry.lessonName);
-      await page.goBack();
+      const project = new URL(page.url());
+      expect(project.searchParams.get("job")).toBe(role);
+      const roleContext = page.getByRole("region", { name: "Prepare for this job requirement" });
+      await webExpect(roleContext).toContainText(entry.requirement);
+      const practice = roleContext.getByRole("link", { name: "Practice this requirement" });
+      await webExpect(practice).toHaveAttribute(
+        "href",
+        `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`,
+      );
+      await practice.click();
+      await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
+      await page.getByRole("button", { name: "Use this role for practice" }).click();
+      await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+      await page.goto(project.href);
+      await roleContext.getByRole("link", { name: "Return to this role" }).click();
+      await webExpect(page).toHaveURL(`${stack.origin}/roles/${role}/#role-weekly-study`);
       await webExpect(plan).toHaveAttribute("open", "");
+
+      const stale = new URL(project);
+      stale.searchParams.set("version", crypto.randomUUID());
+      await page.goto(stale.href);
+      await webExpect(page.locator("#rag-portfolio-path")).toBeVisible();
+      await webExpect(page.getByText(/This job requirement is no longer available/)).toBeVisible();
+      await webExpect(roleContext).toHaveCount(0);
+      await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+      await webExpect(plan).toContainText(entry.lessonName);
     }
     await plan.getByRole("link", { name: "Practice this requirement" }).click();
     await webExpect(page).toHaveURL(/\/warmup\//);
