@@ -21,11 +21,18 @@ export const interviewCreditHistorySchema = sandboxResponse.extend({
     .max(20),
 });
 export const interviewCreditConfirmation = z.enum(["unknown", "pending", "confirmed", "refunded"]);
+export const interviewCreditOfferSchema = bundle
+  .extend({ subtotalMinor: amount.shape.subtotalMinor.max(999999999) })
+  .strict();
+type InterviewCreditOffer = z.infer<typeof interviewCreditOfferSchema>;
+export function sameInterviewCreditOffer(a: InterviewCreditOffer, b: InterviewCreditOffer) {
+  return a.credits === b.credits && a.currency === b.currency && a.subtotalMinor === b.subtotalMinor;
+}
 export const interviewWalletSchema = sandboxResponse.extend({
   clientToken: paddleSandboxToken,
   available: z.number().int().nonnegative(),
   confirmation: interviewCreditConfirmation.optional(),
-  offer: bundle.extend({ subtotalMinor: amount.shape.subtotalMinor.max(999999999) }),
+  offer: interviewCreditOfferSchema,
 });
 export const interviewCheckoutSchema = sandboxResponse.extend({
   transactionId: paddleTransactionId,

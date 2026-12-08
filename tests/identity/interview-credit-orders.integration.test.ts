@@ -498,15 +498,25 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
       )
     ).status,
   ).toBe(403);
-  const checkout = (expectedOwnerId: string) =>
+  const expectedOffer = { credits: 3, currency: "USD", subtotalMinor: 1200 };
+  const checkout = (expectedOwnerId: string, offer = expectedOffer, key = crypto.randomUUID()) =>
     stack.request(
       "interviews/credit-checkout",
       buyer,
       "POST",
-      { expectedOwnerId },
-      { "Idempotency-Key": crypto.randomUUID() },
+      { expectedOwnerId, expectedOffer: offer },
+      { "Idempotency-Key": key },
     );
   expect((await checkout(crypto.randomUUID())).status).toBe(403);
+  const staleKey = crypto.randomUUID();
+  const stale = await checkout(buyer.id, { ...expectedOffer, subtotalMinor: 1100 }, staleKey);
+  expect(stale.status).toBe(409);
+  expect((await stale.json()).error.code).toBe("RF_CONFLICT");
+  const orders = await stack.sql.query(
+    "select id from public.interview_credit_orders where user_id=$1 and request_key=$2",
+    [buyer.id, staleKey],
+  );
+  expect(orders.rows).toEqual([]);
   // The fixture server has no approved AI report gateway. It cannot create a chargeable draft.
   expect((await checkout(buyer.id)).status).toBe(503);
   const refund = await stack.privileged.rpc("interview_credit_record_order", {

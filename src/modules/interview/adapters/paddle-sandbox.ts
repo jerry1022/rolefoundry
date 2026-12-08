@@ -62,11 +62,9 @@ const transaction = z.object({
   id: paddleTransactionId,
   custom_data: z.object({ rolefoundry_intent: z.uuid().optional() }).nullish(),
 });
-const completedOrder = transaction.extend({
-  status: z.literal("completed"),
+const creditTransaction = transaction.extend({
   collection_mode: z.literal("automatic"),
   currency_code: currency,
-  billed_at: dateTime,
   items: z.tuple([
     z.object({
       quantity: z.literal(1),
@@ -77,6 +75,17 @@ const completedOrder = transaction.extend({
       }),
     }),
   ]),
+});
+const checkoutOrder = creditTransaction.extend({
+  status: z.enum(["draft", "ready"]),
+  discount_id: z.null(),
+  details: z.object({
+    totals: z.object({ subtotal: minor, discount: z.literal("0"), currency_code: currency }),
+  }),
+});
+const completedOrder = creditTransaction.extend({
+  status: z.literal("completed"),
+  billed_at: dateTime,
   details: z.object({
     totals: z.object({ discount: z.literal("0"), total: minor.refine((amount) => amount > 0) }),
   }),
@@ -128,7 +137,7 @@ export class PaddleSandbox {
   }
 
   async create(intent: string, signal: AbortSignal) {
-    const result = transaction.safeParse(
+    const result = checkoutOrder.safeParse(
       await this.request("/transactions", signal, {
         collection_mode: "automatic",
         items: [{ price_id: this.config.price, quantity: 1 }],
@@ -138,7 +147,19 @@ export class PaddleSandbox {
     );
     if (!result.success || result.data.custom_data?.rolefoundry_intent !== intent)
       throw unavailable();
-    return result.data.id;
+    const { id, items, currency_code, details } = result.data;
+    const [{ price }] = items;
+    const { totals } = details;
+    if (
+      price.id !== this.config.price ||
+      price.unit_price.amount !== this.config.subtotal ||
+      price.unit_price.currency_code !== this.config.currency ||
+      currency_code !== this.config.currency ||
+      totals.currency_code !== this.config.currency ||
+      totals.subtotal !== this.config.subtotal
+    )
+      throw unavailable();
+    return id;
   }
 
   async readNotification(body: Uint8Array, header: string | null, signal: AbortSignal) {

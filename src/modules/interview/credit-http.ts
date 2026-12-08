@@ -9,8 +9,10 @@ import { PaddleSandbox, paddleSandboxConfig } from "./adapters/paddle-sandbox";
 import {
   interviewCreditConfirmation,
   interviewCreditHistorySchema,
+  interviewCreditOfferSchema,
   paddleSandboxToken,
   paddleTransactionId,
+  sameInterviewCreditOffer,
 } from "./credit-checkout";
 
 const notConfigured = () =>
@@ -85,6 +87,11 @@ export async function interviewCreditAction(
   const clientToken = sandboxClientToken();
   if (!clientToken || !actorContext) throw notConfigured();
   const { identity, ownerId } = actorContext;
+  const offer = {
+    credits: config.credits,
+    currency: config.currency,
+    subtotalMinor: config.subtotal,
+  };
   if (action === "credit-wallet") {
     const query = new URL(request.url).searchParams.getAll("transactionId");
     const [transaction] = z.array(paddleTransactionId).max(1).parse(query);
@@ -103,15 +110,21 @@ export async function interviewCreditAction(
       clientToken,
       available: balance.sandbox,
       ...(confirmation && { confirmation }),
-      offer: { credits: config.credits, currency: config.currency, subtotalMinor: config.subtotal },
+      offer,
     };
   }
-  const { expectedOwnerId } = await readJsonBody(
+  const { expectedOwnerId, expectedOffer } = await readJsonBody(
     request,
-    z.object({ expectedOwnerId: z.uuid() }).strict(),
+    z.object({ expectedOwnerId: z.uuid(), expectedOffer: interviewCreditOfferSchema }).strict(),
   );
   if (expectedOwnerId !== ownerId)
     throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
+  if (!sameInterviewCreditOffer(expectedOffer, offer))
+    throw new ApplicationError(
+      "RF_CONFLICT",
+      409,
+      "The credit offer changed. Review the updated bundle before opening checkout again.",
+    );
   const key = z.uuid().parse(request.headers.get("idempotency-key"));
   if (!(await actorContext.reportEnabled?.())) throw notConfigured();
   const client = identity.privileged();

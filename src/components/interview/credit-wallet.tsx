@@ -7,6 +7,7 @@ import {
   interviewCheckoutSchema,
   interviewWalletSchema,
   paddleTransactionId,
+  sameInterviewCreditOffer,
 } from "@/modules/interview/credit-checkout";
 import { ApplicationError } from "@/modules/platform/errors";
 import { z } from "zod";
@@ -15,7 +16,7 @@ import type { useInterviewOwnerScope } from "./use-owner-scope";
 
 type Scope = ReturnType<typeof useInterviewOwnerScope>;
 type Wallet = z.infer<typeof interviewWalletSchema>;
-type Notice = "wallet" | "checkout" | "confirming" | "confirmed" | "refunded";
+type Notice = "wallet" | "checkout" | "offer" | "confirming" | "confirmed" | "refunded";
 
 const pendingCheckoutKey = (ownerId: string) => `rolefoundry:sandbox-credit-pending:${ownerId}`;
 
@@ -154,7 +155,7 @@ export function InterviewCreditWallet({
       } else {
         setNotice((previous) => (previous === "wallet" ? null : previous));
       }
-      return true;
+      return result;
     } catch (error) {
       if (!current() || failed(error)) return;
       setWallet(null);
@@ -205,7 +206,7 @@ export function InterviewCreditWallet({
         (
           await request("interviews/credit-checkout", {
             method: "POST",
-            body: { expectedOwnerId: ownerId },
+            body: { expectedOwnerId: ownerId, expectedOffer: wallet.offer },
             idempotencyKey: attempt.key,
             signal,
           })
@@ -246,9 +247,10 @@ export function InterviewCreditWallet({
       else close?.();
     } catch (error) {
       if (!attemptIsCurrent() || failed(error)) return;
+      let changedOffer = false;
       if (error instanceof ApplicationError && error.code === "RF_CONFLICT") {
-        // A server-rejected key is no longer reusable. Check the bound receipt before clearing it.
-        const checked = attempt.transactionId ? await refresh() : true;
+        // Refresh the offer and check any bound receipt before clearing the attempt.
+        const checked = await refresh();
         if (!current()) return;
         if (!checked || checkoutAttempt.current?.key !== attempt.key) {
           unlock();
@@ -256,9 +258,10 @@ export function InterviewCreditWallet({
         }
         checkoutAttempt.current = null;
         writeCheckoutAttempt(ownerId, null);
+        changedOffer = !sameInterviewCreditOffer(wallet.offer, checked.offer);
       }
       unlock();
-      setNotice("checkout");
+      setNotice(changedOffer ? "offer" : "checkout");
     }
   }
 
@@ -299,6 +302,8 @@ export function InterviewCreditWallet({
           {notice === "refunded" && t("Your test purchase was fully refunded.")}
           {notice === "wallet" && t("Credits could not be loaded. Refresh to try again.")}
           {notice === "checkout" && t("Test checkout could not open. Try again.")}
+          {notice === "offer" &&
+            t("The credit offer changed. Review the updated bundle before opening checkout again.")}
         </p>
       )}
       <div className="interview-actions">
