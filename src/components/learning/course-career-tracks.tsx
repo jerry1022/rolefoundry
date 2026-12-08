@@ -7,6 +7,7 @@ import {
   dataPipelineReplayHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
+  vllmBenchmarkPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
@@ -107,6 +108,11 @@ export function CourseCareerTracks({
         <li>
           <Link className="text-link" href={dataPipelineReplayHref}>
             {t("Practice replaying a data pipeline")}
+          </Link>
+        </li>
+        <li>
+          <Link className="text-link" href={vllmBenchmarkPracticeHref}>
+            {t("Compare LLM inference configurations")}
           </Link>
         </li>
         <li>

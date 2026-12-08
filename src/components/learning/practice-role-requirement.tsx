@@ -22,7 +22,8 @@ type ProjectTopic =
   | "agent-evaluation"
   | "data-engineering"
   | "production-ml-monitoring"
-  | "llm-regression-testing";
+  | "llm-regression-testing"
+  | "vllm";
 
 type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string };
 
