@@ -121,6 +121,8 @@ export const ingestionAdmin = {
   "Checking the review queue…": "レビュー待ち件数を確認中…",
   "The review queue count is unavailable.": "レビュー待ち件数を取得できませんでした。",
   "{count} new openings waiting for review": "新着求人 {count} 件がレビュー待ち",
+  "Review openings from {name}": "{name} の求人をレビュー",
+  "This job source is unavailable for review.": "この求人ソースはレビューできません。",
   "Open the review queue": "レビュー待ち一覧を開く",
   "Scheduled retrieval is off": "定期取得は無効",
   "Retrieval paused for review": "確認のため取得を一時停止中",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
 import { localizedSkillName, skillLabel } from "@/modules/skills/model";
@@ -12,6 +12,7 @@ import {
   type PendingOpeningsPage,
   type PendingOpeningsQuery,
 } from "@/modules/ingestion/model";
+import { pendingOpeningsSectionId, pendingSourceFromSearch } from "@/modules/ingestion/review-link";
 import { ImportReviewPanel } from "./review-panel";
 import { LocationShortcuts } from "../jobs/location-shortcuts";
 
@@ -46,6 +47,8 @@ export function PendingOpeningQueue({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const reviewRegion = useRef<HTMLDivElement>(null);
+  const queueRegion = useRef<HTMLElement>(null);
+  const checkedSourceLink = useRef(false);
   const lock = useRef(false);
   const searchEpoch = useRef(0);
   const deferred = useRef(new Set<string>());
@@ -56,41 +59,74 @@ export function PendingOpeningQueue({
     if (review) reviewRegion.current?.focus();
   }, [review]);
 
-  async function perform(action: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await action();
-    } catch (error) {
-      setError(
-        error instanceof ApplicationError ? error.message : msg("Unable to load pending openings."),
-      );
-      if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
+  const perform = useCallback(
+    async (action: () => Promise<void>) => {
+      if (lock.current) return;
+      lock.current = true;
+      setBusy(true);
+      setError("");
+      setNotice("");
+      try {
+        await action();
+      } catch (error) {
+        setError(
+          error instanceof ApplicationError
+            ? error.message
+            : msg("Unable to load pending openings."),
+        );
+        if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
+    },
+    [onDenied],
+  );
 
-  async function openReview(id: string) {
-    setReview(await client.review(id));
-    setNextPosition(null);
-  }
-
-  function findOpenings(query: PendingOpeningsQuery, openFirst = false) {
-    return perform(async () => {
-      const found = await client.pendingOpenings(query);
-      searchEpoch.current++;
-      deferred.current.clear();
+  const openReview = useCallback(
+    async (id: string) => {
+      setReview(await client.review(id));
       setNextPosition(null);
-      setPage(found);
-      setApplied(query);
-      if (openFirst && found.data[0]) await openReview(found.data[0].id);
-    });
-  }
+    },
+    [client],
+  );
+
+  const findOpenings = useCallback(
+    (query: PendingOpeningsQuery, openFirst = false) => {
+      return perform(async () => {
+        const found = await client.pendingOpenings(query);
+        searchEpoch.current++;
+        deferred.current.clear();
+        setNextPosition(null);
+        setPage(found);
+        setApplied(query);
+        if (openFirst && found.data[0]) await openReview(found.data[0].id);
+      });
+    },
+    [client, openReview, perform],
+  );
+
+  useEffect(() => {
+    if (checkedSourceLink.current) return;
+    checkedSourceLink.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("openingSource") || params.has("review")) return;
+    const sourceId = pendingSourceFromSearch(params);
+    queueRegion.current?.focus({ preventScroll: true });
+    queueRegion.current?.scrollIntoView({ block: "start" });
+    if (
+      !sourceId ||
+      !sources.some(
+        (item) => item.id === sourceId && item.kind === "jobs" && item.sourceStatus === "active",
+      )
+    ) {
+      setError(msg("This job source is unavailable for review."));
+      return;
+    }
+    setSource(sourceId);
+    setOrder("ready");
+    void findOpenings({ source: sourceId, location: "", order: "ready" });
+  }, [findOpenings, sources]);
 
   function startUnflaggedReview() {
     setClearOnly(true);
@@ -189,7 +225,8 @@ export function PendingOpeningQueue({
   return (
     <section
       className="panel section-block"
-      id="pending-new-openings"
+      id={pendingOpeningsSectionId}
+      ref={queueRegion}
       tabIndex={-1}
       aria-label={t("Pending new openings")}
     >

@@ -123,6 +123,8 @@ export const ingestionAdmin = {
   "Checking the review queue…": "正在查詢審核佇列…",
   "The review queue count is unavailable.": "目前無法取得待審核件數。",
   "{count} new openings waiting for review": "{count} 筆新職缺待審核",
+  "Review openings from {name}": "審核來自 {name} 的職缺",
+  "This job source is unavailable for review.": "目前無法審核這個職缺來源。",
   "Open the review queue": "前往審核佇列",
   "Scheduled retrieval is off": "排程抓取已停用",
   "Retrieval paused for review": "已暫停抓取，等待管理員確認",
