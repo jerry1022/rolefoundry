@@ -10,14 +10,14 @@ APT
 
 mirrors=/etc/apt/apt-mirrors.txt
 if [ -f "$mirrors" ]; then
-  # The runner's regional archive can be reachable but too slow to finish.
-  # Keep its other mirrors available after the primary and secondary archives.
+  # A reachable regional mirror can serve package downloads too slowly to finish.
+  # Prefer the public archive and preserve the regional mirror as a fallback.
   updated_mirrors=$(mktemp)
   trap 'rm -f "$updated_mirrors"' EXIT
   awk '
     BEGIN {
-      print "https://azure.archive.ubuntu.com/ubuntu/\tpriority:1"
-      print "https://archive.ubuntu.com/ubuntu/\tpriority:2"
+      print "https://archive.ubuntu.com/ubuntu/\tpriority:1"
+      print "https://azure.archive.ubuntu.com/ubuntu/\tpriority:2"
     }
     $1 ~ /^https?:\/\/(azure\.archive|archive)\.ubuntu\.com\/ubuntu\/?$/ { next }
     $1 ~ /^https?:\/\// {

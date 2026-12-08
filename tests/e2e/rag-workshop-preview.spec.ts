@@ -94,7 +94,8 @@ test("downloads a RAG README without a connected catalog", async ({ page }) => {
   expect(notesText).toContain("Added a reranker.");
   expect(notesText).toContain("Check more than one case.");
 
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-12-05T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-05T00:01:00Z"));
   const timer = rehearsal.getByRole("timer", { name: "Rehearsal time remaining" });
   const start = rehearsal.getByRole("button", { name: "Start the one-minute timer" });
   await start.click();
