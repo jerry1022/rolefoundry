@@ -29,7 +29,13 @@ function relatedRoleQuery(skill: string) {
   });
 }
 
-export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
+export function PracticeRelatedRoles({
+  skill,
+  topicalSearch,
+}: {
+  skill: LearningRadarSkill;
+  topicalSearch?: { query: string; label: string };
+}) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -118,6 +124,20 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
           <p role="status">{t("No recently validated roles require this skill right now.")}</p>
         ))}
       <div className="learning-actions">
+        {topicalSearch && (
+          <Link
+            className="button secondary"
+            href={jobSearchHref({
+              q: topicalSearch.query,
+              freshness: "recent-validation",
+              sort: "newest",
+              limit: previewLimit,
+            })}
+            prefetch={false}
+          >
+            {t(topicalSearch.label)}
+          </Link>
+        )}
         {Array.isArray(result) && result.length > 0 && (
           <Link
             className="button secondary"
