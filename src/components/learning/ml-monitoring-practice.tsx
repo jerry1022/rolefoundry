@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n } from "@/lib/i18n";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 import { PageHeading } from "../ui/page-heading";
 
 const actions = {
@@ -173,6 +174,7 @@ export function MlMonitoringPractice() {
           )}
         </p>
       </section>
+      <PracticeRoleRequirement topic="production-ml-monitoring" />
     </div>
   );
 }

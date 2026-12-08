@@ -64,8 +64,8 @@ export const learningWorkspace = {
   "This job requirement is no longer available for the project. You can still use the worksheet.":
     "この求人要件はプロジェクトで参照できなくなりました。ワークシートは引き続き利用できます。",
   "Prepare for this job requirement": "この求人要件に備える",
-  "After the benchmark, rehearse how your results address this requirement.":
-    "ベンチマークの後に、結果がこの要件にどう応えるかを説明する練習をしましょう。",
+  "Use your exercise results to rehearse how you would meet this requirement.":
+    "練習結果を使い、この求人要件にどう応えるかを説明する練習をしましょう。",
   "What to show in the interview": "面接で見せるもの",
   "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
     "README、変更前後の結果、説明できる失敗例を1つ残します。変更点、測り方、再ランキングを省く条件を説明できるようにしておきます。",

@@ -11,6 +11,7 @@ import {
   replayEvents,
   type ReplayStrategy,
 } from "@/modules/learning/pipeline-replay";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 import { PageHeading } from "../ui/page-heading";
 
 const strategies = [
@@ -155,6 +156,7 @@ export function DataPipelineReplay() {
           )}
         </p>
       </section>
+      <PracticeRoleRequirement topic="data-engineering" />
     </div>
   );
 }

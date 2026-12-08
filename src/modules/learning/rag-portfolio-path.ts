@@ -1,6 +1,6 @@
 import { courseLessons, matchingCourseLesson, type CourseLessonId } from "./course-lessons";
 import type { CourseCatalog } from "./ports";
-import { z } from "zod";
+import { requirementExerciseHref } from "../jobs/requirement-focus";
 import type { PublishedJob } from "../jobs/model";
 import {
   isReviewedDeepLearningCourse,
@@ -26,28 +26,9 @@ export function ragPortfolioRoleHref(job: Pick<PublishedJob, "id" | "versionId" 
   );
   const requirement =
     mandatory < 0 ? job.requirements.findIndex(isRagProjectRequirement) : mandatory;
-  if (requirement < 0) return undefined;
-  const params = new URLSearchParams({
-    job: job.id,
-    version: job.versionId,
-    requirement: String(requirement),
-  });
-  return `${ragPortfolioPathHref}?${params}`;
-}
-
-export function ragPortfolioRoleId(params: URLSearchParams) {
-  const ids = params.getAll("job");
-  const versions = params.getAll("version");
-  const indexes = params.getAll("requirement");
-  if (
-    ids.length !== 1 ||
-    versions.length !== 1 ||
-    indexes.length !== 1 ||
-    !z.uuid().safeParse(versions[0]).success ||
-    !/^(?:0|[1-9][0-9]{0,2})$/.test(indexes[0])
-  )
-    return;
-  return z.uuid().safeParse(ids[0]).data;
+  return requirement < 0
+    ? undefined
+    : requirementExerciseHref(ragPortfolioPathHref, job, requirement);
 }
 
 export const ragPortfolioStages = [
