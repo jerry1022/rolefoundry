@@ -811,6 +811,14 @@ test("reviews a fictional ML rollout and downloads the decision record", async (
     return true;
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto("/warmup/?rollout=continue,hold,unknown");
+  await expect(page.getByRole("heading", { name: "Interview warm-up" })).toBeVisible();
+  await expect(page.getByText("Preview simulated rollout results", { exact: true })).toHaveCount(0);
   await page.goto("/courses/");
   await page.getByRole("link", { name: "Practice monitoring a model rollout" }).click();
   await expect(page).toHaveURL(/\/courses\/ml-monitoring\/$/);
@@ -849,6 +857,21 @@ test("reviews a fictional ML rollout and downloads the decision record", async (
   expect(file).toContain("Rubric: Hold the rollout and investigate");
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
   await expect(page.getByRole("heading", { name: "モデルリリースの監視を練習する" })).toBeVisible();
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await worksheet.getByRole("link", { name: "Practice explaining your rollout decisions" }).click();
+  await expect(page).toHaveURL(/\/warmup\//);
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await expect(evidence).toHaveValue("");
+  await evidence.fill("My independently recorded test result.");
+  await page.getByText("Preview simulated rollout results", { exact: true }).click();
+  const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+  await append.click();
+  await expect(evidence).toHaveValue(
+    /^My independently recorded test result\.\n\nFictional model rollout/,
+  );
+  await expect(evidence).toHaveValue(/Your decision: Roll back to the baseline/);
+  await expect(append).toBeDisabled();
+  expect(writes).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

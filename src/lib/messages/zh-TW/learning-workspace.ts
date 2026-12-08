@@ -569,4 +569,10 @@ export const learningWorkspace = {
   "In an interview, explain why a stable row count can hide stale data, and how you would test both the replay and the final values.":
     "面試時，說明資料列數為何可能掩蓋過時的值，以及你會如何測試重跑與最後的資料內容。",
   "Inspect the final rows": "查看重跑後的資料列",
+  "Practice explaining your rollout decisions": "練習說明你的上線決策",
+  "Preview simulated rollout results": "預覽模擬上線結果",
+  "Add simulated results to this answer": "將模擬結果加入這則回答",
+  "Simulated results added to your evidence.": "已將模擬結果加入你的佐證欄位。",
+  "Shorten your evidence before appending the simulated results.":
+    "請先縮短目前的佐證內容，再加入模擬結果。",
 } satisfies Messages;

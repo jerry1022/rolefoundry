@@ -1,4 +1,6 @@
 "use client";
+import { useSearchParams } from "next/navigation";
+import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -106,7 +108,8 @@ function WarmupIntro() {
 }
 
 function WarmupPractice() {
-  const { t, locale } = useI18n();
+  const { t, locale, fmt } = useI18n();
+  const rollout = monitoringWarmupChoices(useSearchParams());
   const publicCourse = useWarmupPublicCourse();
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
@@ -179,6 +182,12 @@ function WarmupPractice() {
       : draftKey;
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
+  const rolloutEvidence = rollout ? monitoringEvidence(rollout, t, fmt.number) : null;
+  const mergedEvidence = rolloutEvidence
+    ? [draft.evidence, rolloutEvidence].filter(Boolean).join("\n\n")
+    : null;
+  const rolloutAlreadyAdded = Boolean(rolloutEvidence && draft.evidence.includes(rolloutEvidence));
+  const rolloutFits = mergedEvidence !== null && mergedEvidence.length <= 4000;
   function change(value: Partial<Draft>) {
     setTransferError("");
     const previous = draftSource.current;
@@ -360,6 +369,28 @@ function WarmupPractice() {
             </p>
             <h2>{t(question)}</h2>
           </>
+        )}
+        {rolloutEvidence && (
+          <details className="notice">
+            <summary>{t("Preview simulated rollout results")}</summary>
+            <p className="interview-transcript">{rolloutEvidence}</p>
+            <button
+              className="button secondary"
+              type="button"
+              disabled={rolloutAlreadyAdded || !rolloutFits}
+              onClick={() => {
+                if (rolloutFits) change({ evidence: mergedEvidence });
+              }}
+            >
+              {t("Add simulated results to this answer")}
+            </button>
+            {rolloutAlreadyAdded && (
+              <p role="status">{t("Simulated results added to your evidence.")}</p>
+            )}
+            {!rolloutAlreadyAdded && !rolloutFits && (
+              <p>{t("Shorten your evidence before appending the simulated results.")}</p>
+            )}
+          </details>
         )}
         <VoiceRehearsal
           ref={voiceControl}
