@@ -130,6 +130,7 @@ export function CourseCatalog({
   return (
     <section className="section-block">
       <CourseCareerTracks
+        catalog={client}
         ready={filterReady}
         onChoose={(next) => {
           setSearch(next.q ?? "");

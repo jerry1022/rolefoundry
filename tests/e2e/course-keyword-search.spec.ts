@@ -296,3 +296,92 @@ test("a late failed initial search cannot replace newer results or display its e
   await expect(input).toHaveValue("beta");
   expect(new URL(page.url()).searchParams.get("q")).toBe("beta");
 });
+
+test("guides a single RAG portfolio project through reviewed lessons", async ({ page }) => {
+  const baseline = {
+    ...alpha,
+    title: "Building and Evaluating Advanced RAG",
+    url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+    source: { ...alpha.source, isDemo: false },
+  };
+  const rerank = {
+    ...later,
+    title: "Advanced Retrieval for AI with Chroma",
+    url: "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+    source: { ...later.source, isDemo: false },
+  };
+  const evals = {
+    ...beta,
+    title: "Automated Testing for LLMOps",
+    url: "https://www.deeplearning.ai/courses/automated-testing-llmops",
+    skills: ["evaluation"],
+    source: { ...beta.source, isDemo: false },
+  };
+  const searches: string[] = [];
+  let evalLookupFailed = true;
+  await setup(page, async (route, url) => {
+    if (url.pathname.replace(/\/$/, "").endsWith(baseline.id)) {
+      await route.fulfill({ json: { data: baseline } });
+      return true;
+    }
+    const query = url.searchParams.get("q");
+    if (!query) {
+      await route.fulfill({ json: result([]) });
+      return true;
+    }
+    searches.push(query);
+    if (query === evals.title && evalLookupFailed) {
+      await route.fulfill({
+        status: 503,
+        json: { error: { code: "RF_UNAVAILABLE", message: "Unavailable" } },
+      });
+      return true;
+    }
+    const matches = [baseline, rerank, evals].filter((course) => course.title === query);
+    if (query === rerank.title) {
+      // A similarly named demo and a different official course must never win the exact match.
+      matches.unshift(
+        { ...rerank, id: beta.id, source: beta.source },
+        { ...baseline, title: "Wrong retrieval course" },
+      );
+    }
+    await route.fulfill({ json: result(matches) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  const path = page.locator("#rag-portfolio-path");
+  const summary = path.locator("summary");
+  await expect(summary).toHaveText("Build a RAG portfolio project");
+  await expect(path).not.toHaveAttribute("open", "");
+  expect(searches).toEqual([]);
+  await summary.click();
+  const stages = path.locator("ol > li");
+  await expect(stages).toHaveCount(3);
+  await expect(stages.nth(0)).toContainText("Advanced RAG Pipeline");
+  await expect(stages.nth(0)).toContainText("Hands-on practice · 15 min");
+  await expect(stages.nth(1)).toContainText("Cross-encoder re-ranking");
+  await expect(stages.nth(1)).toContainText("Hands-on practice · 24 min");
+  await expect(stages.nth(1)).not.toContainText("Wrong retrieval course");
+  await expect(stages.nth(2)).toContainText("The reviewed lesson is unavailable");
+  await expect(stages.nth(2)).toContainText("or the hardest case if they agree");
+  evalLookupFailed = false;
+  await path.getByRole("button", { name: "Retry course suggestions" }).click();
+  await expect(stages.nth(2)).toContainText("Automating Model-Graded Evals");
+  await expect(stages.nth(2)).toContainText("Hands-on practice · 23 min");
+  await expect(stages.nth(2).getByRole("link")).toHaveAttribute("href", evals.url);
+
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(summary).toHaveText("做一個 RAG 作品集專案");
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(summary).toHaveText("RAG のポートフォリオ作品を作る");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+
+  await path.getByRole("link", { name: "Open the RAG work sample template" }).click();
+  await expect(page).toHaveURL(/\/warmup\/.*workSample=1/);
+  await expect(page.getByRole("heading", { name: "Build a RAG evaluation report" })).toBeVisible();
+  await page.goto("/courses/#rag-portfolio-path");
+  await expect(path).toHaveAttribute("open", "");
+  await expect(stages.nth(2)).toContainText("Automating Model-Graded Evals");
+});

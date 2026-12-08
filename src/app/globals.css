@@ -3417,6 +3417,23 @@ tr:last-child td {
   margin: 16px 0 0;
   list-style: none;
 }
+.learning-portfolio-path {
+  margin-top: 16px;
+  scroll-margin-top: 5rem;
+}
+.learning-portfolio-path summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.learning-portfolio-path p,
+.learning-portfolio-path h4 {
+  margin-block: 0.65rem;
+}
+.learning-portfolio-steps {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+}
 .learning-card,
 .learning-career-track {
   min-width: 0;

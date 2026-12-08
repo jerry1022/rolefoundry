@@ -1,6 +1,25 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Build a RAG portfolio project": "RAG のポートフォリオ作品を作る",
+  "Build a baseline with citations": "引用付きのベースラインを作る",
+  "Use a small set of public documents. Write six questions, including one the documents cannot answer. Save each expected source and run your baseline on all six.":
+    "少数の公開文書を用意し、文書で答えられない質問を1つ含めて6問作ります。各問の想定出典を記録し、ベースラインで6問すべてを試します。",
+  "Measure what reranking changes": "再ランキングで何が変わるかを測る",
+  "Keep the documents and six questions fixed. Compare the baseline and reranked results for source relevance and response time. Save the case that benefited least and note any regressions.":
+    "同じ文書と6問を使い、ベースラインと再ランキング後の出典の関連性と応答時間を比較します。改善幅が最も小さい例を残し、悪化した結果があれば記録します。",
+  "Turn a failure into a regression check": "失敗例を回帰チェックにする",
+  "Manually label whether each answer is supported by its cited source. Compare those labels with an automated check. Keep a disagreement, or the hardest case if they agree, as a regression test.":
+    "各回答が引用元に裏付けられているかを手作業で判定します。自動チェックの結果と比べます。判定が異なる例を回帰テストにし、すべて一致した場合は最も判定が難しい例を使います。",
+  "Start with a document Q&A prototype and keep the same six questions across three sessions. Aim for 30 minutes per session if you already have a Python environment. A full build may take longer.":
+    "文書 Q&A の試作から始め、3回の練習で同じ6問を使います。Python 環境があれば各回30分が目安です。完成までにはさらに時間がかかる場合があります。",
+  "The reviewed lesson is unavailable. You can still do this exercise.":
+    "確認済みのレッスンを取得できません。演習は続けられます。",
+  "Checking reviewed lessons…": "確認済みのレッスンを取得しています…",
+  "What to show in the interview": "面接で見せるもの",
+  "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
+    "README、変更前後の結果、説明できる失敗例を1つ残します。変更点、測り方、再ランキングを省く条件を説明できるようにしておきます。",
+  "Open the RAG work sample template": "RAG の制作物テンプレートを開く",
   "Prepare portfolio draft": "ポートフォリオの下書きを作成",
   "Describe what you made, how you measured the result, and a limitation you found.":
     "何を作ったか、成果をどう測ったか、見つかった制約を一つ記録しましょう。",
