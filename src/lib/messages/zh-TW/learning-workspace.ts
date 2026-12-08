@@ -579,4 +579,7 @@ export const learningWorkspace = {
   "Fictional agent trace review": "模擬代理執行紀錄檢討",
   "Your selection: {label}": "你的選擇：{label}",
   "Download your trace review": "下載你的執行紀錄檢討",
+  "Fictional order replay": "模擬訂單重跑",
+  "Rehearse this replay result": "練習說明重跑結果",
+  "Preview simulated replay results": "預覽模擬重跑結果",
 } satisfies Messages;

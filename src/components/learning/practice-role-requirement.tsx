@@ -19,20 +19,28 @@ const catalog = createCatalogClient();
 
 type ProjectTopic = "rag" | "agent-evaluation" | "data-engineering" | "production-ml-monitoring";
 
-export function PracticeRoleRequirement({ topic }: { topic: ProjectTopic }) {
+type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string };
+
+export function PracticeRoleRequirement(props: PracticeRoleOptions) {
   return (
     <Suspense fallback={null}>
-      <LinkedRequirement topic={topic} />
+      <LinkedRequirement {...props} />
     </Suspense>
   );
 }
 
-function LinkedRequirement({ topic }: { topic: ProjectTopic }) {
+function LinkedRequirement({ topic, warmupParams }: PracticeRoleOptions) {
   const params = useSearchParams();
   const jobId = requirementTargetJobId(params);
   const query = params.toString();
   return jobId ? (
-    <RoleContext key={`${topic}:${query}`} jobId={jobId} query={query} topic={topic} />
+    <RoleContext
+      key={`${topic}:${query}`}
+      jobId={jobId}
+      query={query}
+      topic={topic}
+      warmupParams={warmupParams}
+    />
   ) : null;
 }
 
@@ -40,10 +48,10 @@ function RoleContext({
   jobId,
   query,
   topic,
-}: {
+  warmupParams,
+}: PracticeRoleOptions & {
   jobId: string;
   query: string;
-  topic: ProjectTopic;
 }) {
   const { t, locale } = useI18n();
   const heading = useId();
@@ -85,6 +93,7 @@ function RoleContext({
   }
   const { job, index } = role;
   const { title, lang } = localizedJobText(job, locale);
+  const warmupHref = requirementPracticeHref(job, index);
   return (
     <section className="panel learning-career-track" aria-labelledby={heading}>
       <h2 id={heading}>{t("Prepare for this job requirement")}</h2>
@@ -96,7 +105,7 @@ function RoleContext({
       <div className="role-learning-actions">
         <Link
           className="button secondary"
-          href={requirementPracticeHref(job, index)}
+          href={warmupParams ? `${warmupHref}&${warmupParams}` : warmupHref}
           prefetch={false}
         >
           {t("Practice this requirement")}

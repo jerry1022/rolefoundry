@@ -2942,6 +2942,7 @@ it.each([
     link: "Practice replaying a data pipeline",
     exercisePath: "/courses/data-pipeline-replay/",
     worksheet: "Data pipeline replay worksheet",
+    chooseReplay: true,
   },
   {
     requirement: "Evaluate AI agents against held-out traces before release.",
@@ -2982,14 +2983,31 @@ it.each([
       `/roles/${role}/#role-weekly-study`,
     );
     const warmup = context.getByRole("link", { name: "Practice this requirement" });
-    await webExpect(warmup).toHaveAttribute(
-      "href",
-      `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`,
-    );
+    const warmupHref =
+      `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`;
+    await webExpect(warmup).toHaveAttribute("href", warmupHref);
+    if (entry.chooseReplay) {
+      await worksheet.getByRole("radio", { name: "Upsert only a newer version" }).check();
+      await webExpect(warmup).toHaveAttribute("href", `${warmupHref}&replay=versioned`);
+    }
     await warmup.click();
     await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
     await page.getByRole("button", { name: "Use this role for practice" }).click();
     await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+    if (entry.chooseReplay) {
+      const evidence = page.getByLabel("Outcome and supporting evidence");
+      await webExpect(evidence).toHaveValue("");
+      await evidence.fill("I tested the retry behavior of our import independently.");
+      await page.getByText("Preview simulated replay results", { exact: true }).click();
+      const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+      await append.click();
+      await webExpect(evidence).toHaveValue(
+        /^I tested the retry behavior of our import independently\.\n\nFictional order replay/,
+      );
+      await webExpect(evidence).toHaveValue(/After retry: 3 rows, 29 units\./);
+      await webExpect(append).toBeDisabled();
+      page.once("dialog", (dialog) => void dialog.accept());
+    }
 
     project.searchParams.set("version", crypto.randomUUID());
     await page.goto(project.href);

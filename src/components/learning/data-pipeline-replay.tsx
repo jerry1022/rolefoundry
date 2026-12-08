@@ -3,9 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
-import { msg, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import {
-  applyReplayBatch,
+  replayResults,
+  replayStrategies,
+  replayTotals,
+  replayWarmupSearch,
+} from "@/lib/pipeline-replay-work";
+import {
   existingOrders,
   pipelineReplaySql,
   replayEvents,
@@ -14,34 +19,13 @@ import {
 import { PracticeRoleRequirement } from "./practice-role-requirement";
 import { PageHeading } from "../ui/page-heading";
 
-const strategies = [
-  {
-    id: "append",
-    label: msg("Append every event"),
-    outcome: msg("The replay grows the table and inflates the unit total."),
-  },
-  {
-    id: "overwrite",
-    label: msg("Overwrite by order ID"),
-    outcome: msg("The row count stays stable, but late older events replace newer versions."),
-  },
-  {
-    id: "versioned",
-    label: msg("Upsert only a newer version"),
-    outcome: msg(
-      "The replay keeps the same rows and units, and older events cannot replace newer versions.",
-    ),
-  },
-] as const;
-
 export function DataPipelineReplay() {
   const { t, fmt } = useI18n();
   const [strategy, setStrategy] = useState<ReplayStrategy | null>(null);
-  const result = strategies.find(({ id }) => id === strategy);
-  const first = result ? applyReplayBatch(existingOrders, result.id) : [];
-  const retried = result ? applyReplayBatch(first, result.id) : [];
-  const units = (orders: typeof first) =>
-    fmt.number(orders.reduce((total, order) => total + order.units, 0));
+  const result = replayStrategies.find(({ id }) => id === strategy);
+  const rows = result ? replayResults(result.id) : null;
+  const totals = rows ? replayTotals(rows, t, fmt.number) : [];
+  const warmupParams = result ? replayWarmupSearch(result.id) : undefined;
 
   return (
     <div className="learning-workspace">
@@ -94,7 +78,7 @@ export function DataPipelineReplay() {
         </details>
         <fieldset>
           <legend>{t("Choose how to load the batch")}</legend>
-          {strategies.map(({ id, label }) => (
+          {replayStrategies.map(({ id, label }) => (
             <label key={id}>
               <input
                 type="radio"
@@ -109,27 +93,18 @@ export function DataPipelineReplay() {
         <div role="status">
           {result && (
             <>
-              <p>
-                {t("First delivery: {rows} rows, {units} units.", {
-                  rows: fmt.number(first.length),
-                  units: units(first),
-                })}
-              </p>
-              <p>
-                {t("After retry: {rows} rows, {units} units.", {
-                  rows: fmt.number(retried.length),
-                  units: units(retried),
-                })}
-              </p>
+              {totals.map((total) => (
+                <p key={total}>{total}</p>
+              ))}
               <p>{t(result.outcome)}</p>
             </>
           )}
         </div>
-        {result && (
+        {rows && (
           <details>
             <summary>{t("Inspect the final rows")}</summary>
             <ul>
-              {retried.map((order, index) => (
+              {rows.retried.map((order, index) => (
                 <li key={index}>{t("{id} · v{version} · {units} units", order)}</li>
               ))}
             </ul>
@@ -149,6 +124,11 @@ export function DataPipelineReplay() {
           >
             {t("Download runnable SQLite example")}
           </button>
+          {warmupParams && (
+            <Link className="button secondary" href={`/warmup/?${warmupParams}`} prefetch={false}>
+              {t("Rehearse this replay result")}
+            </Link>
+          )}
         </div>
         <p>
           {t(
@@ -156,7 +136,7 @@ export function DataPipelineReplay() {
           )}
         </p>
       </section>
-      <PracticeRoleRequirement topic="data-engineering" />
+      <PracticeRoleRequirement topic="data-engineering" warmupParams={warmupParams} />
     </div>
   );
 }
