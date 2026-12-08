@@ -63,7 +63,8 @@ export function InterviewPracticeTask({
       : undefined;
   const lesson = lessonId ? courseLessons[lessonId] : undefined;
   const showAgentPractice =
-    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && lessonId === "agent-evaluation";
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+    (skill === "evaluation" || lesson?.skill === "evaluation");
   const showRagProject =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
     (skill === "rag" || lesson?.skill === "rag");
@@ -89,18 +90,6 @@ export function InterviewPracticeTask({
             · {lesson.title} · {t("{minutes} minutes", { minutes: lesson.minutes })}
           </p>
           <p>{t(lessonPractice[lessonId])}</p>
-          {showAgentPractice && (
-            <Link
-              className="text-link"
-              href={agentEvaluationPracticeHref}
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("Practice evaluating AI agents")}
-              <span className="sr-only"> · {t("Opens in a new tab")}</span>
-            </Link>
-          )}
         </div>
       ) : item.studyMinutes && course ? (
         <p className="muted">
@@ -114,6 +103,25 @@ export function InterviewPracticeTask({
         </p>
       ) : null}
       <p id={`${id}-description`}>{item.practice}</p>
+      {showAgentPractice && (
+        <div className="interview-lesson">
+          <p>
+            {t(
+              "Check four fictional agent traces and take one regression test idea back to this question.",
+            )}
+          </p>
+          <Link
+            className="text-link"
+            href={`${agentEvaluationPracticeHref}#${returnFragment}`}
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Practice evaluating AI agents")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
+        </div>
+      )}
       {showRagProject && (
         <div className="interview-lesson">
           <p>

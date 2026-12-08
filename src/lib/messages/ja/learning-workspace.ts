@@ -581,4 +581,8 @@ export const learningWorkspace = {
   "Simulated results added to your evidence.": "シミュレーション結果を根拠欄に追加しました。",
   "Shorten your evidence before appending the simulated results.":
     "シミュレーション結果を追加するには、先に根拠欄の文章を短くしてください。",
+  "Check four fictional agent traces and take one regression test idea back to this question.": "架空のエージェント実行記録を4件確認し、回帰テストの案を1つ持って元の質問に戻りましょう。",
+  "Fictional agent trace review": "架空のエージェント実行記録のレビュー",
+  "Your selection: {label}": "あなたの選択：{label}",
+  "Download your trace review": "実行記録のレビューをダウンロード",
 } satisfies Messages;
