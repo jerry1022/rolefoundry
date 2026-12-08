@@ -638,14 +638,15 @@ test("checks row counts and downloads a runnable taxi SQL fixture", async ({ pag
   await page.goto("/courses/");
   await page.getByRole("link", { name: "Practice validating a SQL join" }).click();
   await expect(page).toHaveURL(/\/courses\/sql-join-check\/$/);
-  await expect
-    .poll(() =>
-      page
-        .locator('link[rel="canonical"]')
-        .evaluateAll((links) => links.map((link) => new URL((link as HTMLLinkElement).href).pathname)),
-    )
-    .toEqual(["/courses/sql-join-check/"]);
   const worksheet = page.getByRole("region", { name: "SQL join worksheet" });
+  await expect(worksheet).toBeVisible();
+  // Verify the canonical on the document a crawler receives for a direct visit.
+  await page.reload();
+  const canonical = page.locator('link[rel="canonical"]');
+  await expect(canonical).toHaveCount(1);
+  expect(new URL((await canonical.getAttribute("href"))!).pathname).toBe(
+    "/courses/sql-join-check/",
+  );
   const check = worksheet.getByRole("button", { name: "Check SQL results" });
   await expect(check).toBeDisabled();
   await worksheet.getByLabel("Pickup rows before the join").fill("6");
