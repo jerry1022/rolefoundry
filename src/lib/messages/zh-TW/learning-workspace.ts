@@ -479,6 +479,11 @@ export const learningWorkspace = {
   "Recently validated roles could not be loaded.": "暫時無法載入近期已驗證的職缺。",
   "No recently validated roles require this skill right now.":
     "目前沒有近期已驗證、且將此技能列為必須條件的職缺。",
+  "No recently validated roles are tagged with this skill as a requirement.":
+    "近期已驗證的職缺中，沒有標記這項技能為必備條件的職缺。",
+  "Related results from the public job search": "公開職缺搜尋的相關結果",
+  "No recent related job results were found.": "找不到近期驗證的相關職缺。",
+  "Related job results could not be loaded.": "無法載入相關職缺搜尋結果。",
   "See all recently validated matches": "查看所有近期已驗證的符合職缺",
   "Browse all roles requiring {skill}": "瀏覽所有需要 {skill} 的職缺",
   "Use this skill in job radar": "用這項技能建立求職雷達",

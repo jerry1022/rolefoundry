@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import { localizedJobText, querySchema, type PublishedJob } from "@/modules/jobs/model";
+import {
+  localizedJobText,
+  querySchema,
+  type JobQuery,
+  type PublishedJob,
+} from "@/modules/jobs/model";
 import {
   publishedSkillRequirementIndex,
   requirementPracticeHref,
@@ -18,14 +23,19 @@ import {
   type LearningRadarSkill,
   type LearningRadarTopic,
 } from "@/modules/jobs/search-link";
+import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import { skillLabel } from "@/modules/skills/model";
 
 const catalog = createCatalogClient();
 const previewLimit = 3;
 
-function relatedRoleQuery(skill: string) {
+type RolePreview =
+  | { kind: "required" | "related"; jobs: PublishedJob[] }
+  | { kind: "required-error" | "related-error" };
+
+function recentRoleQuery(filters: Partial<Pick<JobQuery, "requiredSkill" | "q">>) {
   return querySchema.parse({
-    requiredSkill: skill,
+    ...filters,
     freshness: "recent-validation",
     sort: "newest",
     limit: previewLimit,
@@ -39,29 +49,45 @@ export function PracticeRelatedRoles({
   warmupHint,
 }: {
   skill: LearningRadarSkill;
-  topicalSearch?: { topic: LearningRadarTopic; label: string };
+  topicalSearch?: { topic: LearningRadarTopic; label: string; requirementTopic: string };
   warmupParams?: string;
   warmupHint?: string;
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [result, setResult] = useState<PublishedJob[] | "error" | null>(null);
+  const [result, setResult] = useState<RolePreview | null>(null);
+  const topicTerm = topicalSearch && learningRadarTopics[topicalSearch.topic];
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    void catalog
-      .list(relatedRoleQuery(skill), signal)
-      .then(({ data }) => {
-        if (!controller.signal.aborted) setResult(data);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setResult("error");
-      });
+    async function load(): Promise<RolePreview> {
+      const required = await catalog.list(recentRoleQuery({ requiredSkill: skill }), signal);
+      if (required.data.length || !topicTerm) return { kind: "required", jobs: required.data };
+      try {
+        const related = await catalog.list(recentRoleQuery({ q: topicTerm }), signal);
+        return { kind: "related", jobs: related.data };
+      } catch {
+        return { kind: "related-error" };
+      }
+    }
+    void load().then(
+      (preview) => {
+        if (!controller.signal.aborted) setResult(preview);
+      },
+      () => {
+        if (!controller.signal.aborted) setResult({ kind: "required-error" });
+      },
+    );
     return () => controller.abort();
-  }, [open, retry, skill]);
+  }, [open, retry, skill, topicTerm]);
   const label = t(skillLabel(skill));
+  const roles = result && "jobs" in result ? result.jobs : [];
+  const related = result?.kind === "related";
+  const required = result?.kind === "required" && roles.length > 0;
+  const requirementTopic = topicalSearch?.requirementTopic;
+  const failed = result?.kind === "required-error" || result?.kind === "related-error";
 
   return (
     <details
@@ -82,9 +108,27 @@ export function PracticeRelatedRoles({
         </p>
       )}
       {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
-      {result === "error" && (
+      {result && result.kind !== "required-error" && !required && (
+        <p role="status">
+          {topicTerm
+            ? t("No recently validated roles are tagged with this skill as a requirement.")
+            : t("No recently validated roles require this skill right now.")}
+        </p>
+      )}
+      {related && (
+        <p className="muted">
+          {roles.length
+            ? t("Related results from the public job search")
+            : t("No recent related job results were found.")}
+        </p>
+      )}
+      {failed && (
         <>
-          <p role="status">{t("Recently validated roles could not be loaded.")}</p>
+          <p role="status">
+            {result.kind === "related-error"
+              ? t("Related job results could not be loaded.")
+              : t("Recently validated roles could not be loaded.")}
+          </p>
           <button
             type="button"
             className="button secondary"
@@ -97,63 +141,62 @@ export function PracticeRelatedRoles({
           </button>
         </>
       )}
-      {Array.isArray(result) &&
-        (result.length ? (
-          <ul className="detail-list">
-            {result.map((job) => {
-              const index = publishedSkillRequirementIndex(job, skill, "mandatory");
-              const requirement = index !== null ? job.requirements[index] : null;
-              const text = localizedJobText(job, locale);
-              return (
-                <li key={job.id}>
+      {roles.length > 0 && (
+        <ul className="detail-list">
+          {roles.map((job) => {
+            const index =
+              related && requirementTopic
+                ? job.requirements.findIndex(
+                    (entry) =>
+                      entry.priority === "mandatory" &&
+                      requirementMatchesCourseTopic(entry, requirementTopic),
+                  )
+                : (publishedSkillRequirementIndex(job, skill, "mandatory") ?? -1);
+            const requirement = job.requirements[index];
+            const text = localizedJobText(job, locale);
+            return (
+              <li key={job.id}>
+                <Link
+                  className="text-link"
+                  href={`/roles/${job.id}/`}
+                  prefetch={false}
+                  lang={text.lang}
+                >
+                  {text.title}
+                </Link>
+                <div className="muted">
+                  {job.company} · {job.location || t("Location not specified")}
+                </div>
+                {requirement && <p lang="en">{requirement.text}</p>}
+                {requirement && job.sources.some((source) => !source.isDemo) && (
                   <Link
                     className="text-link"
-                    href={`/roles/${job.id}/`}
+                    href={requirementPracticeHref(job, index, warmupParams)}
                     prefetch={false}
-                    lang={text.lang}
                   >
-                    {text.title}
+                    {t("Practice this requirement")}
+                    <span className="sr-only"> · {text.title}</span>
                   </Link>
-                  <div className="muted">
-                    {job.company} · {job.location || t("Location not specified")}
-                  </div>
-                  {requirement && <p lang="en">{requirement.text}</p>}
-                  {index !== null && job.sources.some((source) => !source.isDemo) && (
-                    <Link
-                      className="text-link"
-                      href={requirementPracticeHref(job, index, warmupParams)}
-                      prefetch={false}
-                    >
-                      {t("Practice this requirement")}
-                      <span className="sr-only"> · {text.title}</span>
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p role="status">{t("No recently validated roles require this skill right now.")}</p>
-        ))}
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <div className="learning-actions">
         {topicalSearch && (
           <Link
             className="button secondary"
-            href={jobSearchHref({
-              q: learningRadarTopics[topicalSearch.topic],
-              freshness: "recent-validation",
-              sort: "newest",
-              limit: previewLimit,
-            })}
+            href={jobSearchHref(recentRoleQuery({ q: learningRadarTopics[topicalSearch.topic] }))}
             prefetch={false}
           >
             {t(topicalSearch.label)}
           </Link>
         )}
-        {Array.isArray(result) && result.length > 0 && (
+        {required && (
           <Link
             className="button secondary"
-            href={jobSearchHref(relatedRoleQuery(skill))}
+            href={jobSearchHref(recentRoleQuery({ requiredSkill: skill }))}
             prefetch={false}
           >
             {t("See all recently validated matches")}
@@ -161,7 +204,9 @@ export function PracticeRelatedRoles({
         )}
         <Link
           className="button secondary"
-          href={topicalSearch ? learningRadarTopicHref(topicalSearch.topic) : learningRadarHref(skill)}
+          href={
+            topicalSearch ? learningRadarTopicHref(topicalSearch.topic) : learningRadarHref(skill)
+          }
           prefetch={false}
         >
           {topicalSearch ? t("Use this topic in job radar") : t("Use this skill in job radar")}

@@ -187,6 +187,7 @@ export function LlmRegressionPractice() {
         warmupHint={msg("You can open your local regression result when you practice a requirement.")}
         topicalSearch={{
           topic: "llm-evaluation",
+          requirementTopic: "llm-regression-testing",
           label: msg("Find recent roles mentioning LLM evaluation"),
         }}
       />

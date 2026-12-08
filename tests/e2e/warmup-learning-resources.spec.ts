@@ -391,3 +391,73 @@ test("guides local LLM regression evidence into the selected role requirement no
   expect(notes).not.toContain("Explain an evaluation");
   expect(writes).toEqual([]);
 });
+
+test("shows topical jobs after an empty required-skill search and checks each practice link", async ({
+  page,
+}) => {
+  const topicId = "00000000-0000-4000-8000-0000000000b2";
+  const topicJob = publishedJobSchema.parse({
+    ...job,
+    id: topicId,
+    versionId: topicId,
+    title: "Authored LLM testing role",
+    requirements: [
+      ...job.requirements,
+      {
+        text: "Run LLM regression tests in CI",
+        priority: "mandatory",
+        skills: [],
+        sourceSkills: [],
+        skillLabels: {},
+      },
+    ],
+  });
+  const lookups: URL[] = [];
+  await page.route("**/api/v1/jobs?**", async (route) => {
+    const url = new URL(route.request().url());
+    lookups.push(url);
+    if (lookups.length === 2) {
+      await route.fulfill({
+        status: 503,
+        json: { error: { code: "RF_UNAVAILABLE", message: "Local test outage" } },
+      });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        data: url.searchParams.get("q") === "llm evaluation" ? [job, topicJob] : [],
+        nextCursor: null,
+        revision: 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/llm-regression/");
+  const matches = page.locator(".learning-role-matches");
+  await expect(matches.locator(":scope > summary")).toBeVisible();
+  expect(lookups).toHaveLength(0);
+  await matches.locator(":scope > summary").click();
+  await expect(matches.getByText("No recently validated roles are tagged with this skill as a requirement.")).toBeVisible();
+  await expect(matches.getByText("Related job results could not be loaded.")).toBeVisible();
+  await matches.getByRole("button", { name: "Try again" }).click();
+  await expect(matches.getByText("Related results from the public job search")).toBeVisible();
+  const topicOnly = matches.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "Authored role", exact: true }),
+  });
+  await expect(topicOnly).toBeVisible();
+  await expect(topicOnly.getByRole("link", { name: /^Practice this requirement/ })).toHaveCount(0);
+  const exact = matches.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "Authored LLM testing role", exact: true }),
+  });
+  await expect(exact.getByText("Run LLM regression tests in CI")).toBeVisible();
+  await expect(exact.getByRole("link", { name: /^Practice this requirement/ })).toHaveAttribute(
+    "href",
+    `/warmup/?job=${topicId}&version=${topicId}&requirement=2&llmRegression=local`,
+  );
+  expect(lookups.map((url) => url.searchParams.get("requiredSkill") ?? url.searchParams.get("q")))
+    .toEqual(["evaluation", "llm evaluation", "evaluation", "llm evaluation"]);
+  expect(lookups.every((url) => url.searchParams.get("freshness") === "recent-validation")).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

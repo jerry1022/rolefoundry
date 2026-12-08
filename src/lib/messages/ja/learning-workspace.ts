@@ -483,6 +483,11 @@ export const learningWorkspace = {
   "Recently validated roles could not be loaded.": "最近確認された求人を読み込めませんでした。",
   "No recently validated roles require this skill right now.":
     "現在、このスキルを必須としている最近確認済みの求人はありません。",
+  "No recently validated roles are tagged with this skill as a requirement.":
+    "最近確認された求人のうち、このスキルが必須として登録されている求人はありません。",
+  "Related results from the public job search": "公開求人検索の関連結果",
+  "No recent related job results were found.": "最近確認された関連求人は見つかりませんでした。",
+  "Related job results could not be loaded.": "関連求人の検索結果を読み込めませんでした。",
   "See all recently validated matches": "最近確認された一致求人をすべて見る",
   "Browse all roles requiring {skill}": "{skill} が必須の求人をすべて見る",
   "Use this skill in job radar": "このスキルを求人レーダーで検索する",
