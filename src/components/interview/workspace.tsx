@@ -2,8 +2,11 @@
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
+import { InterviewWorkshopLink } from "./workshop-link";
 import {
+  interviewPracticeWorkshop,
   nextPracticeActions,
+  practiceLessonId,
   reportPracticeSchedule,
   reportStudyForAnswer,
 } from "@/modules/interview/next-actions";
@@ -444,6 +447,18 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  const nextPracticeItem = nextReportPractice?.item;
+  const nextPracticeCourse = nextPracticeItem?.courseId
+    ? report?.courses.find(({ id }) => id === nextPracticeItem.courseId)
+    : undefined;
+  const nextLessonId = nextPracticeItem && practiceLessonId(nextPracticeItem, nextPracticeCourse);
+  const nextWorkshop =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && nextPracticeItem
+      ? interviewPracticeWorkshop(
+          qs.find(({ id }) => id === nextPracticeItem.answerRef.replace(/-followup$/, ""))?.skill,
+          nextLessonId,
+        )
+      : undefined;
   const listedSession = session && sessions.find((item) => item.id === session.id);
   const applicationId = (listedSession ?? session)?.application_id;
   const applicationReturn = applicationId && (
@@ -1077,13 +1092,41 @@ export function InterviewWorkspace() {
                       </>
                     )}
                   </p>
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() => focusPractice(nextReportPractice.index)}
-                  >
-                    {t("Open next practice")}
-                  </button>
+                  {nextPracticeCourse && (
+                    <p>
+                      <a
+                        className="text-link"
+                        href={nextPracticeCourse.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {nextPracticeCourse.title}
+                        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                      </a>
+                      {nextLessonId && (
+                        <>
+                          {" "}
+                          · <span lang="en">{courseLessons[nextLessonId].title}</span>
+                        </>
+                      )}
+                    </p>
+                  )}
+                  <div className="interview-actions">
+                    <button
+                      type="button"
+                      className="button primary"
+                      onClick={() => focusPractice(nextReportPractice.index)}
+                    >
+                      {t("Open next practice")}
+                    </button>
+                    {nextWorkshop && (
+                      <InterviewWorkshopLink
+                        className="button secondary"
+                        workshop={nextWorkshop}
+                        source={{ sessionId: session.id, taskIndex: nextReportPractice.index }}
+                      />
+                    )}
+                  </div>
                 </section>
               )}
               {previous?.report && session.retake_mode === "same" && (

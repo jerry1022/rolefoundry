@@ -2,19 +2,18 @@
 import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
+import { InterviewWorkshopLink } from "./workshop-link";
+import { interviewPracticeWorkshop, practiceLessonId } from "@/modules/interview/next-actions";
 import { msg, useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import {
-  agentEvaluationPracticeHref,
-  llmRegressionPracticeHref,
   courseWorkSampleHref,
   publicCoursePracticeHref,
   skillCoursesHref,
 } from "@/modules/learning/course-links";
-import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import { matchingCourseWorkSample } from "@/modules/learning/course-work-samples";
-import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { skillLabel } from "@/modules/skills/model";
 import {
   warmupPracticeReturnFragment,
@@ -56,20 +55,12 @@ export function InterviewPracticeTask({
   const [url, setUrl] = useState(progress?.evidenceUrl ?? "");
   const valid = practiceUpdateSchema.shape.evidenceUrl.safeParse(url).success;
   const due = !progress?.nextDue || Date.parse(progress.nextDue) <= Date.now();
-  const lessonId =
-    course &&
-    item.lesson &&
-    item.lesson === matchingCourseLesson(course.url, courseLessons[item.lesson].skill)
-      ? item.lesson
+  const lessonId = practiceLessonId(item, course);
+  const lesson = lessonId && courseLessons[lessonId];
+  const workshop =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+      ? interviewPracticeWorkshop(skill, lessonId)
       : undefined;
-  const lesson = lessonId ? courseLessons[lessonId] : undefined;
-  const showEvaluationPractice =
-    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
-    (skill === "evaluation" || lesson?.skill === "evaluation");
-  const regressionPractice = lessonId === "model-graded-evals";
-  const showRagProject =
-    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
-    (skill === "rag" || lesson?.skill === "rag");
   const workSample =
     course &&
     matchingCourseWorkSample(course.url, [course.skill, ...(lesson ? [lesson.skill] : [])]);
@@ -105,43 +96,23 @@ export function InterviewPracticeTask({
         </p>
       ) : null}
       <p id={`${id}-description`}>{item.practice}</p>
-      {showEvaluationPractice && (
+      {workshop && (
         <div className="interview-lesson">
           <p>
-            {regressionPractice
-              ? t("Compare two prompt versions and bring one release check back to this question.")
-              : t("Check four fictional agent traces and take one regression test idea back to this question.")}
+            {workshop === "rag"
+              ? t(
+                  "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.",
+                )
+              : workshop === "regression"
+                ? t(
+                    "Compare two prompt versions and bring one release check back to this question.",
+                  )
+                : t(
+                    "Check four fictional agent traces and take one regression test idea back to this question.",
+                  )}
           </p>
-          <Link
-            className="text-link"
-            href={`${regressionPractice ? llmRegressionPracticeHref : agentEvaluationPracticeHref}#${returnFragment}`}
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {regressionPractice ? t("Practice LLM regression testing") : t("Practice evaluating AI agents")}
-            <span className="sr-only"> · {t("Opens in a new tab")}</span>
-          </Link>
-        </div>
-      )}
-      {showRagProject && (
-        <div className="interview-lesson">
-          <p>
-            {t(
-              "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.",
-            )}
-          </p>
-          <Link
-            className="text-link"
-            href={ragPortfolioPathHref}
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("Build a RAG portfolio project")}
-            <span className="sr-only"> · {t("Opens in a new tab")}</span>
-          </Link>
-          {onRetake && (
+          <InterviewWorkshopLink workshop={workshop} source={practiceSource} />
+          {workshop === "rag" && onRetake && (
             <p className="muted">
               {t(
                 "Download a worksheet checkpoint to have your results handy when you repeat the question.",

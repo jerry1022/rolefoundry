@@ -1,0 +1,46 @@
+import { msg, useI18n } from "@/lib/i18n";
+import {
+  agentEvaluationPracticeHref,
+  llmRegressionPracticeHref,
+} from "@/modules/learning/course-links";
+import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
+import type { interviewPracticeWorkshop } from "@/modules/interview/next-actions";
+import {
+  warmupPracticeReturnFragment,
+  type PracticeSource,
+} from "@/modules/interview/practice-portfolio";
+import { GuardedLink as Link } from "../ui/navigation-guard";
+
+const workshops = {
+  rag: { path: ragPortfolioPathHref, label: msg("Build a RAG portfolio project") },
+  regression: {
+    path: llmRegressionPracticeHref,
+    label: msg("Practice LLM regression testing"),
+  },
+  agent: { path: agentEvaluationPracticeHref, label: msg("Practice evaluating AI agents") },
+};
+
+export function InterviewWorkshopLink({
+  workshop,
+  source,
+  className = "text-link",
+}: {
+  workshop: NonNullable<ReturnType<typeof interviewPracticeWorkshop>>;
+  source: PracticeSource;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  const { path, label } = workshops[workshop];
+  return (
+    <Link
+      className={className}
+      href={`${path}#${warmupPracticeReturnFragment(source)}`}
+      prefetch={false}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {t(label)}
+      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+    </Link>
+  );
+}
