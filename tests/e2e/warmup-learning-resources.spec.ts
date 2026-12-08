@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { publishedJobSchema } from "../../src/modules/jobs/model";
+import { fakeVoice } from "../support/voice-rehearsal";
 
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public course routes.");
 test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
@@ -184,6 +185,7 @@ test("can retain separate drafts for two requirements and return to the shared d
   context,
   page,
 }) => {
+  await fakeVoice(page);
   const requests = await setup(context, page);
   await useRole(page);
   const action = page.locator("#warmup-action");
@@ -192,11 +194,19 @@ test("can retain separate drafts for two requirements and return to the shared d
   const shared = "Shared example for the original practice question.";
   const first = "My holdout evaluation script.";
   const second = "I reviewed a design with two teams.";
+  const requirementsQuestion = /What have you done that demonstrates this requirement/;
+  const questions = page.getByLabel("Choose a practice question", { exact: true });
+  await expect(page.getByRole("heading", { name: requirementsQuestion })).toBeVisible();
   await expect(scope).not.toBeChecked();
   await action.fill(shared);
   await scope.check();
   await expect(action).toHaveValue("");
   await action.fill(first);
+  await questions.selectOption("2");
+  await expect(page.getByRole("heading", { name: /^If this requirement is new to you/ })).toBeVisible();
+  await expect(action).toHaveValue("");
+  await questions.selectOption("0");
+  await expect(action).toHaveValue(first);
   const notes = page.getByRole("button", { name: "Download role preparation notes" });
   await expect(notes).toHaveCount(0);
   await requirement.selectOption("1");
@@ -214,6 +224,7 @@ test("can retain separate drafts for two requirements and return to the shared d
   await page.getByRole("button", { name: "Download this practice", exact: true }).click();
   const saved = await readFile((await (await download).path())!, "utf8");
   expect(saved).toContain("Explain collaboration");
+  expect(saved).toMatch(requirementsQuestion);
   expect(saved).toContain(second);
   expect(saved).not.toContain(first);
   expect(saved).not.toContain(shared);
@@ -231,9 +242,39 @@ test("can retain separate drafts for two requirements and return to the shared d
 
   const reusable = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
-  const reloaded = JSON.parse(await readFile((await (await reusable).path())!, "utf8"));
+  const draftFile = (await (await reusable).path())!;
+  const reloaded = JSON.parse(await readFile(draftFile, "utf8"));
   expect(reloaded.fields.action).toBe(second);
+  expect(reloaded.question).toMatch(requirementsQuestion);
+  expect(reloaded.question).toContain("Explain collaboration");
   expect(reloaded.fields).not.toHaveProperty("scope");
+  const reader = await context.newPage();
+  await reader.goto("/review/");
+  await reader.getByLabel("Practice answer file (JSON)").setInputFiles({
+    name: "rolefoundry-warmup.json",
+    mimeType: "application/json",
+    buffer: await readFile(draftFile),
+  });
+  const readerQuestion = reader.locator(".practice-review-source blockquote").first();
+  await expect(readerQuestion).toContainText(requirementsQuestion);
+  await expect(readerQuestion).toContainText("Explain collaboration");
+  await reader.close();
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /^你有哪些經驗能展現這項要求/ })).toBeVisible();
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /^この要件を満たす力を/ })).toBeVisible();
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await scope.uncheck();
+  const voice = page.getByRole("region", { name: "Spoken rehearsal" });
+  await voice.getByRole("button", { name: "Record my answer", exact: true }).click();
+  await expect(voice.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  await requirement.selectOption("0");
+  await expect(voice.getByRole("button", { name: "Record the selected question" })).toBeVisible();
+  await expect(voice.locator(".warmup-voice-clip")).toContainText("Explain collaboration");
+  await expect(action).toHaveValue(shared);
+  await page.getByRole("button", { name: "Remove role context" }).click();
+  await expect(page.getByRole("heading", { name: /^Describe a project where your own contribution/ })).toBeVisible();
+  await expect(action).toHaveValue(shared);
   expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
 });
 
