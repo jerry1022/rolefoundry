@@ -1093,6 +1093,36 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   await page.goto("/warmup/?llmRegression=hold&llmRegression=release");
   await expect(evidence).toHaveValue("");
   await expect(preview).toHaveCount(0);
+  await page.goto("/courses/llm-regression/");
+  await exercise.getByText("Run the release checks in Node.js", { exact: true }).click();
+  await exercise.getByRole("link", { name: "Rehearse with a local result file" }).click();
+  await expect(page).toHaveURL(/\/warmup\/\?llmRegression=local$/);
+  await page.getByText("Rehearse with a local result file", { exact: true }).click();
+  const resultFile = page.getByLabel("Local regression result file (JSON)");
+  const appendLocal = page.getByRole("button", { name: "Add local results to this answer" });
+  await resultFile.setInputFiles({
+    name: "results.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(fixed.stdout),
+  });
+  await expect(appendLocal).toBeEnabled();
+  await expect(evidence).toHaveValue("");
+  const longAnswer = "a".repeat(3999);
+  await evidence.fill(longAnswer);
+  await expect(appendLocal).toBeDisabled();
+  await expect(evidence).toHaveValue(longAnswer);
+  await evidence.fill("I corrected how the candidate handles billing disputes.");
+  await appendLocal.click();
+  await expect(evidence).toHaveValue(/^I corrected how the candidate handles billing disputes\.\n\nLocal LLM regression result/);
+  await expect(evidence).toHaveValue(/Release gate passed for this local run/);
+  await expect(appendLocal).toBeDisabled();
+  const question = page.getByLabel("Choose a practice question");
+  await question.selectOption("1");
+  await expect(evidence).toHaveValue("");
+  await expect(appendLocal).toBeEnabled();
+  await question.selectOption("0");
+  await expect(appendLocal).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(writes).toEqual([]);
 });
 

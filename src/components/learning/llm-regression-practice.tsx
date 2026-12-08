@@ -159,6 +159,13 @@ export function LlmRegressionPractice() {
             >
               {t("Download runnable regression checks")}
             </button>
+            <Link
+              className="button secondary"
+              href={`/warmup/?${llmRegressionWarmupSearch("local")}${returnToPractice ? returnHash : ""}`}
+              prefetch={false}
+            >
+              {t("Rehearse with a local result file")}
+            </Link>
           </div>
           <LlmRegressionLocalResults />
         </details>

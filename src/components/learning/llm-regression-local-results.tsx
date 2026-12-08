@@ -12,8 +12,9 @@ import {
 
 type Run = NonNullable<ReturnType<typeof parseLocalLlmRegressionRun>>;
 type ResultState = { status: "empty" | "reading" | "invalid" } | { status: "ready"; run: Run };
+type Answer = { evidence: string; limit: number; onAppend: (evidence: string) => void };
 
-export function LlmRegressionLocalResults() {
+export function LlmRegressionLocalResults({ answer }: { answer?: Answer }) {
   const { t, fmt } = useI18n();
   const [state, setState] = useState<ResultState>({ status: "empty" });
   const request = useRef(0);
@@ -52,6 +53,10 @@ export function LlmRegressionLocalResults() {
       baseline: llmRegressionStatus(row.baseline, t),
       candidate: llmRegressionStatus(row.candidate, t),
     });
+  const notes = run ? [title, summary, verdict, ...run.results.map(outcome)].join("\n") : "";
+  const appended = Boolean(notes && answer?.evidence.includes(notes));
+  const updatedEvidence = answer && [answer.evidence, notes].filter(Boolean).join("\n\n");
+  const fits = Boolean(answer && updatedEvidence && updatedEvidence.length <= answer.limit);
 
   return (
     <section className="section-block" aria-label={title}>
@@ -84,19 +89,38 @@ export function LlmRegressionLocalResults() {
               <li key={row.id}>{outcome(row)}</li>
             ))}
           </ul>
-          <button
-            className="button secondary"
-            type="button"
-            onClick={() =>
-              downloadFile(
-                "rolefoundry-local-llm-regression.txt",
-                [title, summary, verdict, ...run.results.map(outcome)].join("\n"),
-                "text/plain;charset=utf-8",
-              )
-            }
-          >
-            {t("Download local regression notes")}
-          </button>
+          {answer ? (
+            <>
+              <button
+                className="button secondary"
+                type="button"
+                disabled={appended || !fits}
+                onClick={() => {
+                  if (!appended && fits && updatedEvidence) answer.onAppend(updatedEvidence);
+                }}
+              >
+                {t("Add local results to this answer")}
+              </button>
+              {appended && <p role="status">{t("Local results added to your evidence.")}</p>}
+              {!appended && !fits && (
+                <p>{t("Shorten your evidence before appending the local results.")}</p>
+              )}
+            </>
+          ) : (
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() =>
+                downloadFile(
+                  "rolefoundry-local-llm-regression.txt",
+                  notes,
+                  "text/plain;charset=utf-8",
+                )
+              }
+            >
+              {t("Download local regression notes")}
+            </button>
+          )}
         </>
       )}
     </section>
