@@ -265,6 +265,11 @@ export function LearningWorkspaceScreen({
         description={t(
           "Explore curated course metadata, plan two manageable weeks and keep your own practice references. Learning progress stays separate from capability evidence.",
         )}
+        action={
+          <Link className="button secondary" href="/courses/" prefetch={false}>
+            {t("Course resources")}
+          </Link>
+        }
       />
       {!privateEnabled && (
         <p className="panel">

@@ -9,6 +9,8 @@ export const shell = {
   "My skill profile": "スキルプロフィール",
   "Skill check": "スキルチェック",
   "Matching & gaps": "マッチングと課題",
+  Learning: "学習",
+  "My learning plan": "自分の学習プラン",
   "Learning path": "学習プラン",
   "Course resources": "コース資料",
   "Resume studio": "履歴書スタジオ",

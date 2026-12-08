@@ -37,16 +37,33 @@ test("public course navigation works in three languages on desktop and mobile", 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/learning/");
   const courseLink = page.locator("#workspace-navigation a[href$='/courses/']");
-  await expect(courseLink).toHaveAccessibleName("Course resources");
+  await expect(courseLink).toHaveAccessibleName("Learning");
+  await expect(courseLink).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("#workspace-navigation a[href='/learning/']")).toHaveCount(0);
   await courseLink.click();
   await expect(page).toHaveURL(/\/courses\/$/);
   await expect(courseLink).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".breadcrumb strong")).toHaveText("Course resources");
-  for (const [language, label, quick, close, open] of [
-    ["EN English", "Course resources", "Quick navigation", "Close navigation", "Open navigation"],
-    ["中文 繁體中文", "課程資源", "快速導覽", "關閉導覽", "開啟導覽"],
+  if (process.env.ROLEFOUNDRY_IDENTITY_ENABLED === "true") {
+    await page.getByRole("link", { name: "My learning plan", exact: true }).click();
+    await expect(page).toHaveURL(/\/learning\/$/);
+    await expect(courseLink).toHaveAttribute("aria-current", "location");
+    await page.getByRole("link", { name: "Course resources", exact: true }).click();
+    await expect(page).toHaveURL(/\/courses\/$/);
+  }
+  for (const [language, navLabel, label, quick, close, open] of [
+    [
+      "EN English",
+      "Learning",
+      "Course resources",
+      "Quick navigation",
+      "Close navigation",
+      "Open navigation",
+    ],
+    ["中文 繁體中文", "學習", "課程資源", "快速導覽", "關閉導覽", "開啟導覽"],
     [
       "日本語 日本語",
+      "学習",
       "コース資料",
       "クイックナビゲーション",
       "ナビゲーションを閉じる",
@@ -54,7 +71,7 @@ test("public course navigation works in three languages on desktop and mobile", 
     ],
   ]) {
     await page.getByRole("button", { name: language, exact: true }).click();
-    await expect(courseLink).toHaveAccessibleName(label);
+    await expect(courseLink).toHaveAccessibleName(navLabel);
     await expect(page.locator(".breadcrumb strong")).toHaveText(label);
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: quick, exact: true });

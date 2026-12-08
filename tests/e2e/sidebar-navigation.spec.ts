@@ -72,11 +72,10 @@ test("mobile navigation exposes localized groups without horizontal overflow", a
     "aria-expanded",
     "true",
   );
-  await expect(sidebar.getByRole("link", { name: "學習路徑" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(sidebar.getByRole("link", { name: "學習路徑" })).toBeFocused();
+  const live = process.env.ROLEFOUNDRY_CATALOG_ENABLED === "true";
+  const link = sidebar.getByRole("link", { name: live ? "學習" : "學習路徑", exact: true });
+  await expect(link).toHaveAttribute("aria-current", live ? "location" : "page");
+  await expect(link).toBeFocused();
   await sidebar.getByRole("button", { name: "技能與學習" }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "開啟導覽", exact: true }).click();

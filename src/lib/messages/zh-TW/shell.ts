@@ -10,6 +10,8 @@ export const shell = {
   "My skill profile": "我的技能檔案",
   "Skill check": "技能檢測",
   "Matching & gaps": "配對與落差",
+  Learning: "學習",
+  "My learning plan": "我的學習計畫",
   "Learning path": "學習路徑",
   "Course resources": "課程資源",
   "Resume studio": "履歷工作室",
