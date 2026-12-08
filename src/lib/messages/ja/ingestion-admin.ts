@@ -257,4 +257,5 @@ export const ingestionAdmin = {
   "Edits to the source proposal": "情報源の提案への編集",
   "Reviewed value": "レビュー後の値",
   "No editorial edits to this proposal yet.": "この提案への編集はまだありません。",
+  "Start reviewing unflagged openings": "問題フラグのない求人のレビューを始める",
 } satisfies Messages;

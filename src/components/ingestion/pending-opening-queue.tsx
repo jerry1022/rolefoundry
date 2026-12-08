@@ -76,13 +76,30 @@ export function PendingOpeningQueue({
     setNextPosition(null);
   }
 
-  function findOpenings(query: PendingOpeningsQuery) {
+  function findOpenings(query: PendingOpeningsQuery, openFirst = false) {
     return perform(async () => {
+      const found = await client.pendingOpenings(query);
       searchEpoch.current++;
       setNextPosition(null);
-      setPage(await client.pendingOpenings(query));
+      setPage(found);
       setApplied(query);
+      if (openFirst && found.data[0]) await openReview(found.data[0].id);
     });
+  }
+
+  function startUnflaggedReview() {
+    setClearOnly(true);
+    setOrder("ready");
+    void findOpenings(
+      {
+        source: source || undefined,
+        location: location.trim(),
+        clearOnly: "true",
+        skill: applied.skill,
+        order: "ready",
+      },
+      true,
+    );
   }
 
   function searchLocation(value: string) {
@@ -183,9 +200,16 @@ export function PendingOpeningQueue({
               ))}
             </select>
           </label>
-          <button className="button secondary" type="submit">
-            {t("Find pending openings")}
-          </button>
+          <div className="button-row">
+            <button className="button secondary" type="submit">
+              {t("Find pending openings")}
+            </button>
+            {!review && (
+              <button className="button secondary" type="button" onClick={startUnflaggedReview}>
+                {t("Start reviewing unflagged openings")}
+              </button>
+            )}
+          </div>
         </fieldset>
       </form>
       {error && (
