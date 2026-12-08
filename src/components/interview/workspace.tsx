@@ -2,7 +2,7 @@
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
-import { InterviewCreditWallet } from "./credit-wallet";
+import { InterviewCreditWallet, readCheckoutReport } from "./credit-wallet";
 import { InterviewCreditHistory } from "./credit-history";
 import { nextPracticeActions, reportPracticeSchedule } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
@@ -45,6 +45,7 @@ import {
   type InterviewLocale,
 } from "@/modules/interview/model";
 import { z } from "zod";
+const checkoutReportHeading = "interview-checkout-report";
 const listing = z.object({
   ownerId: z.uuid(),
   sessions: z.array(sessionSchema),
@@ -94,6 +95,17 @@ export function InterviewWorkspace() {
   const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
   const [creditCheckoutEnabled, setCreditCheckoutEnabled] = useState(false);
+  const [checkoutReport, setCheckoutReport] = useState<{
+    ownerId: string;
+    sessionId: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!ownerId || !creditCheckoutEnabled) return;
+    const sessionId = readCheckoutReport(ownerId);
+    setCheckoutReport((current) =>
+      current?.ownerId === ownerId ? current : sessionId ? { ownerId, sessionId } : null,
+    );
+  }, [ownerId, creditCheckoutEnabled]);
   const [creditHistoryEnabled, setCreditHistoryEnabled] = useState(false);
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
@@ -126,6 +138,7 @@ export function InterviewWorkspace() {
     setOwnerId(null);
     setEnabled(false);
     setCreditCheckoutEnabled(false);
+    setCheckoutReport(null);
     setCreditHistoryEnabled(false);
     setCoachingEnabled(false);
     setRecipients([]);
@@ -455,6 +468,17 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  const originalCheckoutInterview =
+    enabled &&
+    creditCheckoutEnabled &&
+    ownerId &&
+    checkoutReport?.ownerId === ownerId &&
+    sessions.find(
+      (item) =>
+        item.id === checkoutReport.sessionId &&
+        (item.state === "sealed" || item.state === "generating") &&
+        item.id !== session?.id,
+    );
   const reportBlocked =
     busy ||
     !enabled ||
@@ -530,6 +554,31 @@ export function InterviewWorkspace() {
       )}
       {creditHistoryEnabled && ownerId && (
         <InterviewCreditHistory key={ownerId} ownerId={ownerId} scope={{ request, isCurrent }} />
+      )}
+      {originalCheckoutInterview && (
+        <div className="notice">
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() =>
+              void work(async () => {
+                await flush();
+                await flush();
+                if (!isCurrent()) return;
+                open(originalCheckoutInterview, undefined, checkoutReportHeading);
+                const url = new URL(window.location.href);
+                url.search = new URLSearchParams({
+                  session: originalCheckoutInterview.id,
+                }).toString();
+                url.hash = "";
+                window.history.replaceState(null, "", url);
+              })
+            }
+          >
+            {t("Return to the interview from test checkout")}
+          </button>
+        </div>
       )}
       {!session && sessions.length > 0 && <InterviewGrowth sessions={sessions} onOpen={open} />}
       {!connected && (
@@ -975,7 +1024,9 @@ export function InterviewWorkspace() {
                 {!report && (
                   <div className="interview-report-empty">
                     <Sparkles size={28} />
-                    <h3>{t("Your transcript is ready")}</h3>
+                    <h3 id={checkoutReportHeading} tabIndex={-1}>
+                      {t("Your transcript is ready")}
+                    </h3>
                     <p>
                       {t(
                         "AI feedback uses your submitted answers and may be inaccurate. It is not a hiring prediction or a certified skill score.",
@@ -997,8 +1048,10 @@ export function InterviewWorkspace() {
                       <InterviewCreditWallet
                         key={`${ownerId}:${session.id}`}
                         ownerId={ownerId}
+                        sessionId={session.id}
                         scope={{ request, isCurrent }}
                         busy={reportBlocked}
+                        onCheckoutLinked={(sessionId) => setCheckoutReport({ ownerId, sessionId })}
                         onUseCredit={() => void work(() => generate(true))}
                       />
                     )}

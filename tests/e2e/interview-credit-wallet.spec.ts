@@ -20,6 +20,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
 }) => {
   const completed = offlineReportFixture();
   const sealed = { ...completed, state: "sealed", report: null };
+  const anotherInterview = { ...sealed, id: "00000000-0000-4000-8000-0000000000c3" };
   let available = 0;
   let confirmation = "pending";
   let walletReads = 0;
@@ -105,7 +106,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
         data: path.endsWith("/interviews")
           ? {
               ownerId,
-              sessions: [sealed],
+              sessions: [sealed, anotherInterview],
               recipients: ["Fixture provider"],
               reportEnabled: true,
               creditCheckoutEnabled: true,
@@ -190,7 +191,15 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(checkout).toBeDisabled();
   await expect(wallet.getByText("Your test purchase is confirmed.")).toHaveCount(0);
   const confirmedBeforeReload = confirmations.length;
-  await page.reload();
+  await page.goto(`/interviews/?session=${anotherInterview.id}`);
+  const returnToOriginal = page.getByRole("button", {
+    name: "Return to the interview from test checkout",
+  });
+  await expect(returnToOriginal).toBeVisible();
+  await returnToOriginal.click();
+  await expect(page).toHaveURL(new RegExp(`/interviews/\\?session=${sealed.id}$`));
+  await expect(page.getByRole("heading", { name: "Your transcript is ready" })).toBeFocused();
+  await expect(returnToOriginal).toHaveCount(0);
   await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
   await expect(checkout).toBeDisabled();
   await expect.poll(() => confirmations.length).toBeGreaterThan(confirmedBeforeReload);
@@ -272,10 +281,11 @@ test("does not display a wallet for a different authenticated owner", async ({ p
   const original = offlineReportFixture();
   const sealed = { ...original, state: "sealed", report: null };
   await page.addInitScript(
-    ({ other, transaction }) => {
+    ({ other, transaction, report }) => {
       sessionStorage.setItem(`rolefoundry:sandbox-credit-pending:${other}`, transaction);
+      sessionStorage.setItem(`rolefoundry:sandbox-credit-report:${other}`, report);
     },
-    { other: anotherOwner, transaction: transactionId },
+    { other: anotherOwner, transaction: transactionId, report: sealed.id },
   );
   let walletReads = 0;
   let scriptLoads = 0;
@@ -314,6 +324,9 @@ test("does not display a wallet for a different authenticated owner", async ({ p
       },
     });
   });
+  await page.goto("/interviews/");
+  await expect(page.getByRole("heading", { name: "Interview history" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Return to the interview from test checkout" })).toHaveCount(0);
   await page.goto(`/interviews/?session=${sealed.id}`);
   await expect.poll(() => walletReads).toBeGreaterThan(0);
   await expect(page.getByRole("region", { name: "Sandbox report credits" })).toHaveCount(0);

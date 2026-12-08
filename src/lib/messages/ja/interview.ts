@@ -27,6 +27,7 @@ export const interview = {
     "クレジットを読み込めませんでした。更新して再試行してください。",
   "Test checkout could not open. Try again.": "テスト決済を開けませんでした。再試行してください。",
   "Open test checkout": "テスト決済を開く",
+  "Return to the interview from test checkout": "テスト決済時の面接に戻る",
   "Refresh credits": "クレジット残高を更新",
   "Generate with credit backup": "クレジットを予備としてレポートを作成",
   "Your interview setup is unsaved. Leave this page?":

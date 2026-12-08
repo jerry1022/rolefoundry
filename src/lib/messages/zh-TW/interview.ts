@@ -24,6 +24,7 @@ export const interview = {
   "Credits could not be loaded. Refresh to try again.": "無法讀取點數。請重新整理再試。",
   "Test checkout could not open. Try again.": "無法開啟測試結帳。請再試一次。",
   "Open test checkout": "開啟測試結帳",
+  "Return to the interview from test checkout": "返回測試結帳時的面試",
   "Refresh credits": "更新點數餘額",
   "Generate with credit backup": "產生報告，點數備用",
   "Your interview setup is unsaved. Leave this page?": "模擬面試設定尚未儲存。要離開此頁嗎？",
