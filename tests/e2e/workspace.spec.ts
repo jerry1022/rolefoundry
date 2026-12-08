@@ -388,8 +388,10 @@ test("mobile navigation is keyboard operable and hidden from Tab while closed", 
   await expect(page.locator("#workspace-navigation")).toHaveAttribute("inert", "");
   await menu.focus();
   await page.keyboard.press("Enter");
-  const toggle = page.getByRole("button", { name: "Close navigation" }).last();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const drawer = page.getByRole("dialog", { name: "Main navigation", exact: true });
+  await expect(drawer).toHaveAttribute("aria-modal", "true");
+  await expect(page.locator("button.mobile-menu")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".main-shell")).toHaveAttribute("inert", "");
   await expect(page.locator("#workspace-navigation")).not.toHaveAttribute("inert", "");
   const current = page.locator("#workspace-navigation").getByRole("link", {
     name: "Discover roles",

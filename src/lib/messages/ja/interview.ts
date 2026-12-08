@@ -1,4 +1,41 @@
 export const interview = {
+  "Sandbox purchase history": "テスト購入履歴",
+  "The most recent 20 confirmed test purchases, including recorded full refunds.":
+    "直近20件の確認済みテスト購入を表示します。記録済みの全額返金も含まれます。",
+  "Checking purchase history…": "購入履歴を確認しています…",
+  "Purchase history is temporarily unavailable.": "購入履歴を一時的に取得できません。",
+  "{count} report credits": "レポートクレジット {count} 件",
+  "Fully refunded": "全額返金済み",
+  "Confirmed purchase": "購入確認済み",
+  "Purchase date": "購入日",
+  "Bundle subtotal": "クレジットパック小計",
+  "Refund date": "返金日",
+  "No confirmed sandbox purchases yet.": "確認済みのテスト購入はまだありません。",
+  "Refresh purchase history": "購入履歴を更新",
+  "Sandbox report credits": "テスト用レポートクレジット",
+  "Available credits: {count}": "利用可能なクレジット：{count}",
+  "{count} credits for {amount} before any added tax":
+    "{count} クレジットで {amount}（追加税がある場合は別途）",
+  "This is a test checkout. Use a Paddle test card.":
+    "これはテスト決済です。Paddle のテストカードを使用してください。",
+  "Your weekly interview allowance has been used. Your answers are saved.":
+    "今週の面接分析の利用枠を使い切りました。回答は保存されています。",
+  "A test credit was unavailable. Refresh credits before trying again.":
+    "利用できるテストクレジットがありませんでした。残高を更新してから再試行してください。",
+  "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.":
+    "テストクレジットがある場合は、下の「クレジットを予備としてレポートを作成」を選択してください。テスト決済は自分で選択した場合にだけ開きます。",
+  "Your free allowance applies first. If it is exhausted, this report uses one test credit.":
+    "無料枠が先に適用されます。無料枠を使い切った場合、このレポートにはテストクレジットを1つ使用します。",
+  "Checking report credits…": "レポートクレジットを確認しています…",
+  "Paddle finished checkout. This balance updates when the payment is confirmed.":
+    "Paddle の決済手続きが完了しました。支払いの確認後に残高が更新されます。",
+  "Credits could not be loaded. Refresh to try again.":
+    "クレジットを読み込めませんでした。更新して再試行してください。",
+  "Test checkout could not open. Try again.": "テスト決済を開けませんでした。再試行してください。",
+  "Open test checkout": "テスト決済を開く",
+  "Return to the interview from test checkout": "テスト決済時の面接に戻る",
+  "Refresh credits": "クレジット残高を更新",
+  "Generate with credit backup": "クレジットを予備としてレポートを作成",
   "Your interview setup is unsaved. Leave this page?":
     "模擬面接の設定が保存されていません。このページを離れますか？",
   "Interview setup and latest answers are unsaved. Leave this page?":
@@ -72,6 +109,7 @@ export const interview = {
   "Coverage and limits": "対象範囲と限界",
   "Your next two weeks": "これからの2週間",
   "Next practice": "次の練習",
+  "Interview question for this practice": "この練習に対応する面接の質問",
   "Open next practice": "次の練習を開く",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間には教材の確認を含みます。コース全体の修了を保証するものではありません。",
@@ -221,6 +259,7 @@ export const interview = {
   "Interview practice work sample": "面接練習の成果物",
   "Practice resource: {course}": "練習の参考コース：{course}",
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",
+  "Study recommended for this answer": "この回答におすすめの学習",
   "Open the practice for this answer": "この回答に対応する練習を開く",
   "Recommended lesson": "おすすめのレッスン",
   "DeepLearning.AI course Q&A": "DeepLearning.AI コース Q&A",
@@ -264,6 +303,8 @@ export const interview = {
     "何が変わったか、制約を1つ、次に実施するテストを説明してください。",
   "Rate at least one question in both versions to compare results.":
     "結果を比較するには、少なくとも1問を両方のバージョンで評価してください。",
+  "Your test purchase is confirmed.": "テスト購入が確認されました。",
+  "Your test purchase was fully refunded.": "テスト購入の全額が返金されました。",
   "Separate drafts by role requirement": "求人要件ごとに下書きを分ける",
   "Each requirement gets its own draft. Turn this off to return to the shared draft.": "要件ごとに下書きを作成します。オフにすると共通の下書きに戻ります。",
   "Role preparation notes": "求人別の面接準備メモ",

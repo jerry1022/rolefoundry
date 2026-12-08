@@ -130,6 +130,7 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
+  const description = "Preferred: Python for automation.\nMandatory: SQL for data analysis.";
   try {
     const page = await context.newPage();
     await page.route("**/api/v1/outcomes/packets**", async (route) => {
@@ -142,7 +143,7 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
       page.getByRole("button", { name: "Build preparation packet", exact: true }),
     ).toBeEnabled();
     await page.getByLabel("Role title", { exact: true }).fill("Anonymous authored role");
-    await page.getByLabel("Job description", { exact: true }).fill(input.description);
+    await page.getByLabel("Job description", { exact: true }).fill(description);
     release();
     await webExpect(
       page.getByRole("status").filter({
@@ -154,13 +155,20 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
       "Anonymous authored role",
     );
-    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
-      input.description,
-    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     await webExpect(
       page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
     ).toBeVisible();
+    await webExpect(
+      page.getByRole("heading", { name: "Required topics without a completed resume example" }),
+    ).toBeVisible();
+    await webExpect(page.getByRole("link", { name: /^Explore SQL resources/ })).toHaveAttribute(
+      "href",
+      "/courses/?skill=sql",
+    );
+    await page.getByText("Find a 30-minute practice", { exact: true }).click();
+    await webExpect(page.getByLabel("Practice topic")).toHaveValue("sql");
     await webExpect(
       page.getByRole("button", { name: "Save preparation", exact: true }),
     ).toBeDisabled();
@@ -190,25 +198,21 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(popup.getByLabel("Course skill filter", { exact: true })).toHaveValue("python");
     expect(new URL(popup.url()).search).toBe("?skill=python");
     await popup.close();
-    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
-      input.description,
-    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
     await page.getByRole("button", { name: /繁體中文/ }).click();
     await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
     expect(new URL(page.url()).pathname).toBe("/prepare/");
     await webExpect(page.locator(".preparation-input input").first()).toHaveValue(
       "Anonymous authored role",
     );
-    await webExpect(page.locator(".preparation-input textarea").first()).toHaveValue(
-      input.description,
-    );
+    await webExpect(page.locator(".preparation-input textarea").first()).toHaveValue(description);
   } finally {
     release();
     await context.close();
     await browser.close();
   }
 });
-it("turns a pasted JD into reviewed practice with only skill identifiers in the course lookup", async () => {
+it("turns a pasted JD into reviewed practice using only public identifiers and course titles", async () => {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -251,13 +255,32 @@ it("turns a pasted JD into reviewed practice with only skill identifiers in the 
         isDemo: false,
       },
     };
+    const evaluation = {
+      ...course,
+      id: crypto.randomUUID(),
+      versionId: crypto.randomUUID(),
+      title: "Evaluating AI Agents",
+      url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+      skills: ["evaluation", "agents"],
+    };
     const searches: string[] = [];
     let sqlUnavailable = true;
     await context.route("**/api/v1/courses**", (route) => {
       const url = new URL(route.request().url());
       if (url.pathname.replace(/\/$/, "").endsWith(courseId))
         return route.fulfill({ json: { data: course } });
+      if (url.pathname.replace(/\/$/, "").endsWith(evaluation.id))
+        return route.fulfill({ json: { data: evaluation } });
       searches.push(url.search);
+      if (url.searchParams.get("q") === evaluation.title)
+        return route.fulfill({
+          json: {
+            data: [{ ...evaluation, url: course.url }, evaluation],
+            nextCursor: null,
+            revision: 1,
+            dictionaryVersion: 1,
+          },
+        });
       if (sqlUnavailable && url.searchParams.get("skill") === "sql")
         return route.fulfill({
           status: 503,
@@ -276,7 +299,8 @@ it("turns a pasted JD into reviewed practice with only skill identifiers in the 
     });
     await page.goto(`${stack.origin}/prepare/`);
     await page.getByLabel("Role title", { exact: true }).fill("Authored external role");
-    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience. ${marker}`;
+    const requirement = `Preferred: Evaluate AI agents. ${marker}`;
+    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience.\n${requirement}`;
     await page.getByLabel("Job description", { exact: true }).fill(description);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     const practice = page.locator(".preparation-quick-practice");
@@ -313,6 +337,7 @@ it("turns a pasted JD into reviewed practice with only skill identifiers in the 
     expect(searches).toEqual(["?skill=python", "?skill=sql", "?skill=sql"]);
 
     await topic.selectOption("rag");
+    await webExpect(practice.getByRole("status")).toHaveCount(0);
     const linkToPortfolio = practice.getByRole("link", { name: /^Build a RAG portfolio project/ });
     await webExpect(linkToPortfolio).toHaveAttribute("href", "/courses/rag-project/");
     const nextTab = page.waitForEvent("popup");
@@ -322,6 +347,36 @@ it("turns a pasted JD into reviewed practice with only skill identifiers in the 
     await webExpect(portfolio.locator("#rag-portfolio-path")).toBeVisible();
     await webExpect(portfolio.getByText("RAG benchmark worksheet", { exact: true })).toBeVisible();
     await portfolio.close();
+
+    const mapped = page.locator(".preparation-requirement-practice");
+    await mapped.locator("summary").click();
+    await webExpect(mapped.getByRole("blockquote")).toHaveText(requirement);
+    await webExpect(mapped.getByRole("link", { name: /^Evaluating AI Agents/ })).toHaveAttribute(
+      "href",
+      evaluation.url,
+    );
+    await webExpect(mapped).toContainText("Adding structure to your evaluations");
+    await webExpect(mapped).toContainText("Hands-on practice · 23 min");
+    const evaluationTab = page.waitForEvent("popup");
+    await mapped.getByRole("link", { name: /^Practice with this course/ }).click();
+    const evaluationPractice = await evaluationTab;
+    const params = new URL(evaluationPractice.url()).searchParams;
+    expect(Object.fromEntries(params)).toEqual({
+      course: evaluation.id,
+      courseVersion: evaluation.versionId,
+      lesson: "agent-evaluation",
+    });
+    await webExpect(evaluationPractice.locator(".warmup-course-exercise")).toContainText(
+      "Adding structure to your evaluations",
+    );
+    await evaluationPractice.close();
+    expect(searches.map((search) => Object.fromEntries(new URLSearchParams(search)))).toEqual([
+      { skill: "python" },
+      { skill: "sql" },
+      { skill: "sql" },
+      { skill: "rag" },
+      { q: evaluation.title },
+    ]);
     await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
     expect(
       searches.every((search) => !search.includes("Private") && !search.includes("marker")),

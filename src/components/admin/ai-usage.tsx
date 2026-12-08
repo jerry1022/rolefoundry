@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   summarizeUsage,
   usageWindows,
@@ -16,6 +16,12 @@ const windowLabels: Record<UsageWindow, string> = {
   7: msg("7 days"),
   30: msg("30 days"),
 };
+const interviewStages = {
+  started: msg("Started sessions"),
+  answered: msg("Sessions with an answer"),
+  submitted: msg("Submitted for feedback"),
+  reported: msg("Reports ready"),
+} satisfies Record<keyof NonNullable<UsageReport["interviews"]>, string>;
 const purposeLabels: Record<UsageReport["purposes"][number]["purpose"], string> = {
   "interview.coach": msg("Interview coaching"),
   "interview.report": msg("Mock interview feedback"),
@@ -36,11 +42,11 @@ function formatSpend(micros: number, locale: string) {
 }
 
 /**
- * Content-free AI usage for administrators: calls, outcomes, tokens, latency and estimated spend
- * from configured pricing. It reads recorded attempts only and never shows request or output text.
+ * Aggregate AI usage and saved interview progress for administrators.
  */
 export function AiUsageReport({ client }: { client: UsageClient }) {
   const { t, fmt, locale } = useI18n();
+  const progressHeading = useId();
   const [windowDays, setWindowDays] = useState<UsageWindow>(7);
   const [report, setReport] = useState<UsageReport>();
   const [error, setError] = useState("");
@@ -50,6 +56,7 @@ export function AiUsageReport({ client }: { client: UsageClient }) {
     client
       .report(windowDays, controller.signal)
       .then((value) => {
+        if (controller.signal.aborted) return;
         setReport(value);
         setError("");
       })
@@ -66,6 +73,7 @@ export function AiUsageReport({ client }: { client: UsageClient }) {
   }, [client, windowDays]);
 
   const summary = report && summarizeUsage(report);
+  const interviews = report?.interviews;
   // One unit per chart: spend when every successful call was priced, tokens otherwise.
   const byCost = summary?.spendComplete ?? false;
   const amount = (day: UsageReport["daily"][number]) => (byCost ? day.costMicros : day.tokens);
@@ -139,6 +147,24 @@ export function AiUsageReport({ client }: { client: UsageClient }) {
               </dd>
             </div>
           </dl>
+          {interviews && (
+            <section aria-labelledby={progressHeading}>
+              <h3 id={progressHeading}>{t("Mock interview progress")}</h3>
+              <p className="muted">
+                {t(
+                  "Current stages of saved sessions started in this window. Each later stage also counts in the stages before it.",
+                )}
+              </p>
+              <dl className="ai-usage-tiles">
+                {(Object.keys(interviewStages) as (keyof typeof interviewStages)[]).map((stage) => (
+                  <div key={stage}>
+                    <dt>{t(interviewStages[stage])}</dt>
+                    <dd>{fmt.number(interviews[stage])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
           {report.daily.length > 0 && (
             <figure className="ai-usage-daily">
               <figcaption>

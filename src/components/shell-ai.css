@@ -12,6 +12,20 @@
   box-shadow: 8px 0 32px rgb(3 12 25 / 6%);
   scrollbar-color: #33465f transparent;
 }
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+:root .app-shell.ai-shell .sidebar-dismiss {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--shell-ink);
+  background: #142c44;
+  border: 1px solid #345670;
+}
 :root .app-shell.ai-shell .brand {
   color: var(--shell-ink);
   gap: 9px;

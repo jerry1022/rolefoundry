@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import { OpeningLinks, OpeningSource } from "./opening-source";
+import { OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import type { PublicRolePreview } from "@/modules/jobs/preview";
 export function CareerOpenings({
   roles = [],
@@ -62,6 +62,7 @@ export function CareerOpenings({
                   {text.summary}
                 </p>
                 <OpeningSource job={job} locale={locale} t={t} />
+                <OpeningPractice job={job} title={text.title} lang={text.lang} t={t} />
               </article>
             );
           })}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { preparePacket } from "../../src/modules/outcomes/planner";
-import { preparationPracticeSkills } from "../../src/modules/outcomes/preparation-practice";
+import { preparationPracticeTopics } from "../../src/modules/outcomes/preparation-practice";
 import { packetInputSchema } from "../../src/modules/outcomes/model";
 import type { SkillDictionary } from "../../src/modules/skills/model";
 import type { ResumeVersion } from "../../src/modules/resume/model";
@@ -73,10 +73,45 @@ describe("application preparation", () => {
     candidate.content.facts[0].skillIds = ["old-python"];
     const target = { ...input, description: "Build Python services.\nAdd SQL for analysis." };
     const completed = preparePacket(target, candidate, revised);
-    expect(preparationPracticeSkills(completed, revised)).toEqual(["sql", "python"]);
+    expect(preparationPracticeTopics(completed).map(({ id }) => id)).toEqual(["sql", "python"]);
     candidate.content.facts[0].state = "learning";
     const learningOnly = preparePacket(target, candidate, revised);
-    expect(preparationPracticeSkills(learningOnly, revised)).toEqual(["python", "sql"]);
+    expect(preparationPracticeTopics(learningOnly).map(({ id }) => id)).toEqual(["python", "sql"]);
+  });
+
+  it("starts with explicitly required topics without completed evidence, even with a capped display", () => {
+    const revised = structuredClone(dictionary);
+    revised.skills.push(
+      { ...dictionary.skills[0], id: "sql", nameEn: "SQL", nameZhTw: "SQL" },
+      { ...dictionary.skills[0], id: "docker", nameEn: "Docker", nameZhTw: "Docker" },
+    );
+    const candidate = structuredClone(resume);
+    const [completed] = candidate.content.facts;
+    candidate.content.facts = [
+      ...Array.from({ length: 5 }, () => ({
+        ...completed,
+        id: crypto.randomUUID(),
+        text: "Learning Python",
+        state: "learning" as const,
+      })),
+      completed,
+    ];
+    const description =
+      "Preferred: Docker.\n必須要件：SQL.\nMandatory: Python.\nPython familiarity helps.";
+    const plan = preparePacket({ ...input, description }, candidate, revised);
+    expect(plan.requirements.map(({ priority }) => priority)).toEqual([
+      "preferred",
+      "mandatory",
+      "mandatory",
+      null,
+    ]);
+    expect(plan.relevantFacts.some(({ state }) => state === "completed")).toBe(false);
+    expect(plan.completedSkillIds).toEqual(["python"]);
+    expect(preparationPracticeTopics(plan)).toEqual([
+      { id: "sql", missingRequired: true },
+      { id: "docker", missingRequired: false },
+      { id: "python", missingRequired: false },
+    ]);
   });
 
   it("quotes exact JD spans and links only confirmed relevant facts", () => {

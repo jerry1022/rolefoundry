@@ -17,6 +17,7 @@ import {
   type PortablePracticeReview,
 } from "@/modules/outcomes/portable-review";
 import "./practice-review.css";
+import { PastePracticeJson } from "./paste-practice-json";
 
 const empty = () => ({ clarity: "", evidence: "", next: "" });
 export function PracticeReview() {
@@ -24,6 +25,7 @@ export function PracticeReview() {
   const [source, setSource] = useState<PortableWarmup | null>(null),
     [comments, setComments] = useState(empty),
     [reading, setReading] = useState(false),
+    [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [downloaded, setDownloaded] = useState(false);
   const live = useRef(true),
@@ -42,6 +44,7 @@ export function PracticeReview() {
   useNavigationCheck(confirmLeave);
   useLayoutEffect(() => {
     live.current = true;
+    setReady(true);
     return () => {
       live.current = false;
       epoch.current++;
@@ -56,6 +59,17 @@ export function PracticeReview() {
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, []);
+  const invalidDraft = msg("Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less.");
+  function showDraft(draft: PortableWarmup) {
+    setSource(draft);
+    const next = empty();
+    setComments(next);
+    currentComments.current = next;
+    work.current = true;
+    setDownloaded(false);
+    setError("");
+  }
+
   function clear() {
     if (!confirmLeave()) return;
     epoch.current++;
@@ -162,7 +176,7 @@ export function PracticeReview() {
           <input
             type="file"
             accept=".json,application/json"
-            disabled={reading}
+            disabled={!ready || reading}
             onChange={async (e) => {
               const file = e.currentTarget.files?.[0];
               e.currentTarget.value = "";
@@ -175,20 +189,29 @@ export function PracticeReview() {
                 if (file.size > warmupDraftMaxBytes) throw Error();
                 const parsed = parseWarmupDraft(new Uint8Array(await file.arrayBuffer()));
                 if (!live.current || epoch.current !== stamp) return;
-                setSource(parsed);
-                setComments(empty());
-                currentComments.current = empty();
-                work.current = true;
-                setDownloaded(false);
+                showDraft(parsed);
               } catch {
-                if (live.current && epoch.current === stamp)
-                  setError(msg("Choose a valid RoleFoundry warm-up JSON file of 64 KiB or less."));
+                if (live.current && epoch.current === stamp) setError(invalidDraft);
               } finally {
                 if (live.current && epoch.current === stamp) setReading(false);
               }
             }}
           />
         </label>
+        <PastePracticeJson
+          disabled={!ready || reading}
+          onPreview={(bytes) => {
+            try {
+              const draft = parseWarmupDraft(bytes);
+              if (work.current && !confirmLeave()) return false;
+              showDraft(draft);
+              return true;
+            } catch {
+              setError(invalidDraft);
+              return false;
+            }
+          }}
+        />
         {reading && <p role="status">{t("Reading your warm-up draft…")}</p>}
         {(source || reading) && (
           <button type="button" className="button secondary" onClick={clear}>

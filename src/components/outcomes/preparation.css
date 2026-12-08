@@ -62,6 +62,25 @@
   align-items: start;
   gap: 0.7rem;
 }
+.preparation-workspace .preparation-requirements {
+  min-inline-size: 0;
+}
+.preparation-requirement-options {
+  max-block-size: min(55vh, 24rem);
+  overflow-y: auto;
+  margin-block: 1rem;
+  padding-inline-end: 0.5rem;
+}
+.preparation-requirement-options > label:first-child {
+  margin-block-start: 0;
+}
+.preparation-requirements .preparation-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preparation-requirements .preparation-check input {
+  flex-shrink: 0;
+}
 .preparation-result .button-row {
   display: flex;
   flex-wrap: wrap;
@@ -99,10 +118,18 @@
   flex: 1 1 15rem;
 }
 
-.preparation-quick-practice {
+:is(.preparation-quick-practice, .preparation-requirement-practice) {
   margin-top: 1rem;
 }
-.preparation-quick-practice summary {
+:is(.preparation-quick-practice, .preparation-requirement-practice) summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+.preparation-requirement-practice blockquote {
+  border-inline-start: 2px solid var(--line);
+  margin: 0.65rem 0;
+  padding-inline-start: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }

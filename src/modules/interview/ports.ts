@@ -13,6 +13,7 @@ export interface InterviewRepository {
   claim(
     id: string,
     owner: string,
+    creditMode?: "sandbox" | "live",
   ): Promise<{ completed: true } | { session: InterviewSession; taskId: string; token: string }>;
   settle(
     id: string,

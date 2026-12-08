@@ -111,18 +111,25 @@ const requirementCourseTopics = [
 type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
 type RoleRequirement = PublishedJob["requirements"][number];
 
-function matchesRequirement(requirement: RoleRequirement, topic: RequirementCourseTopic) {
+function matchesRequirement(
+  requirement: Pick<RoleRequirement, "text">,
+  topic: RequirementCourseTopic,
+) {
   const text = requirement.text.normalize("NFKC");
   return topic.pattern.test(
     topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
   );
 }
 
-export function requirementCourseMatches(requirements: PublishedJob["requirements"]) {
+export function requirementCourseMatches(
+  requirements: readonly { text: string; priority: RoleRequirement["priority"] | null }[],
+) {
   const matches: { topic: RequirementCourseTopic; requirementIndex: number }[] = [];
   const priority = { mandatory: 0, preferred: 1 };
   const ordered = [...requirements.entries()].sort(
-    ([, first], [, second]) => priority[first.priority] - priority[second.priority],
+    ([, first], [, second]) =>
+      (first.priority === null ? 2 : priority[first.priority]) -
+      (second.priority === null ? 2 : priority[second.priority]),
   );
   for (const [requirementIndex, requirement] of ordered) {
     for (const topic of requirementCourseTopics) {

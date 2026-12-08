@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
+import { sessionSchema } from "../../src/modules/interview/model";
 import { offlineLessonReportFixture, offlineReportFixture } from "../support/offline-report";
 test.skip(
   process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true",
@@ -170,6 +171,94 @@ test("shows and exports practice when the course lookup is unavailable", async (
   expect(text).toContain(unavailable);
   expect(text).toContain("Practice with one concrete failure case.");
   expect(text).not.toContain("No matching published DeepLearning.AI resource");
+});
+
+test("links the next RAG practice to its feedback, course, and focused retake", async ({
+  page,
+}) => {
+  const source = offlineReportFixture();
+  const { report } = source;
+  const course = report!.courses[0];
+  Object.assign(course, {
+    title: "Building and Evaluating Advanced RAG",
+    url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag/",
+    skill: "rag",
+  });
+  Object.assign(report!.plan[0], {
+    answerRef: "retrieval-followup",
+    courseId: course.id,
+    studyMinutes: 15,
+    lesson: "advanced-rag-pipeline",
+  });
+  const prompt = "How would you show a reranker improved retrieval?";
+  const followup = "Which failure would you keep in your evaluation set?";
+  const improvement = "Show a comparable baseline before changing the retriever.";
+  const quote = "I changed the ranking order.";
+  Object.assign(report!.feedback.reviews[0], {
+    answerRef: "retrieval-followup",
+    improvement,
+    quote,
+  });
+  source.answers = { "retrieval-followup": quote };
+  source.custom_questions.retrieval = { prompt, hint: "", quote: "" };
+  source.coaching.retrieval = { prompt: followup, hint: "", quote: "" };
+
+  const session = sessionSchema.parse(source);
+  const retake = sessionSchema.parse({
+    ...session,
+    id: "00000000-0000-4000-8000-000000000007",
+    state: "active",
+    retake_of: session.id,
+    retake_mode: "same",
+    report: null,
+    answers: {},
+    practice: {},
+    coaching: {},
+  });
+  let created = false;
+  await page.route("**/api/v1/interviews**", (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      expect(request.postDataJSON()).toMatchObject({ retakeOf: session.id, retakeMode: "same" });
+      created = true;
+      return route.fulfill({ json: { data: retake } });
+    }
+    return route.fulfill({
+      json: {
+        data: new URL(request.url()).pathname.includes(session.id)
+          ? session
+          : {
+              ownerId: ownerA,
+              sessions: created ? [session, retake] : [session],
+              reportEnabled: false,
+              recipients: [],
+            },
+      },
+    });
+  });
+  await page.goto("/interviews/?session=" + session.id);
+  const card = page.getByRole("region", { name: "Next practice", exact: true });
+  await expect(card.getByText(improvement, { exact: true })).toBeVisible();
+  await expect(card.getByText("Study 15 min · Practice 15 min", { exact: false })).toBeVisible();
+  await expect(
+    card.getByRole("link", { name: /Building and Evaluating Advanced RAG/ }),
+  ).toHaveAttribute("href", course.url);
+  await expect(card.getByText("Advanced RAG Pipeline", { exact: true })).toBeVisible();
+  await expect(card.getByText(quote, { exact: true })).toHaveCount(0);
+  await card.getByText("Interview question for this practice", { exact: true }).click();
+  await expect(card.getByText(followup, { exact: true })).toBeVisible();
+  if (process.env.ROLEFOUNDRY_CATALOG_ENABLED === "true") {
+    await expect(card.getByRole("link", { name: /Build a RAG portfolio project/ })).toHaveAttribute(
+      "href",
+      new RegExp(session.id),
+    );
+  }
+  await card
+    .getByRole("button", { name: "Repeat the original core question", exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`session=${retake.id}&focus=retrieval`));
+  await expect(page.getByRole("heading", { name: prompt, exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Your answer", exact: true })).toHaveValue("");
 });
 
 for (const status of [401, 404])

@@ -20,6 +20,7 @@ export function ImportReviewPanel({
   onChanged,
   onDenied,
   onNext,
+  onDefer,
   nextBusy = false,
 }: {
   initial: ImportReview;
@@ -27,6 +28,7 @@ export function ImportReviewPanel({
   onChanged: () => Promise<void>;
   onDenied: () => void;
   onNext?: () => void;
+  onDefer?: () => void;
   nextBusy?: boolean;
 }) {
   const { t } = useI18n();
@@ -55,7 +57,7 @@ export function ImportReviewPanel({
     setAllowNew(false);
   }
   async function perform(work: () => Promise<void>) {
-    if (lock.current) return;
+    if (lock.current || nextBusy) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -242,7 +244,7 @@ export function ImportReviewPanel({
         </p>
       )}
       {editable && (
-        <fieldset disabled={busy} className="profile-form-fields">
+        <fieldset disabled={busy || nextBusy} className="profile-form-fields">
           <label>
             {t("Catalog target")}
             <select
@@ -383,10 +385,28 @@ export function ImportReviewPanel({
             {t("Review next opening")}
           </button>
         )}
+        {editable && onDefer && (
+          <button
+            className="button secondary"
+            type="button"
+            disabled={busy || nextBusy}
+            onClick={() => {
+              const edited =
+                draft !== row.candidate || targetId !== (row.targetId || "") || reason.trim() || allowNew;
+              if (
+                edited &&
+                !window.confirm(t("Review this opening later and discard its unsaved edits?"))
+              ) return;
+              onDefer();
+            }}
+          >
+            {t("Review this opening later")}
+          </button>
+        )}
         <button
           type="button"
           className="button secondary"
-          disabled={busy}
+          disabled={busy || nextBusy}
           onClick={() =>
             void perform(async () => {
               accept(await client.review(review.id));

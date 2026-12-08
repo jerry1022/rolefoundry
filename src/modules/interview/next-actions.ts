@@ -1,9 +1,46 @@
+import {
+  courseLessons,
+  matchingCourseLesson,
+  type CourseLessonId,
+} from "../learning/course-lessons";
+
 import type { InterviewReport, InterviewSession } from "./model";
+
+export function practiceLessonId(
+  item: InterviewReport["plan"][number],
+  course?: InterviewReport["courses"][number],
+) {
+  const { lesson } = item;
+  if (course && lesson && matchingCourseLesson(course.url, courseLessons[lesson].skill) === lesson)
+    return lesson;
+  return undefined;
+}
+
+export function interviewPracticeWorkshop(skill?: string, lessonId?: CourseLessonId) {
+  if (lessonId === "model-graded-evals") return "regression";
+  const lessonSkill = lessonId && courseLessons[lessonId].skill;
+  if (lessonSkill === "rag") return "rag";
+  if (lessonSkill === "evaluation") return "agent";
+  if (skill === "rag") return "rag";
+  if (skill === "evaluation") return "agent";
+  return undefined;
+}
 
 export type PracticeAction = { session: InterviewSession; due: number } & (
   | { kind: "continue" | "report"; index?: never }
   | { kind: "practice"; index: number; item: InterviewReport["plan"][number] }
 );
+
+export function reportStudyForAnswer(report: InterviewReport, answerRef: string) {
+  for (const [index, item] of report.plan.entries()) {
+    if (item.answerRef !== answerRef || !item.studyMinutes || !item.courseId) continue;
+    const course = report.courses.find(({ id }) => id === item.courseId);
+    if (!course) continue;
+    const lessonId = practiceLessonId(item, course);
+    const lesson = lessonId && courseLessons[lessonId];
+    return { index, course, lesson, minutes: item.studyMinutes };
+  }
+}
 
 export function reportPracticeSchedule(session: InterviewSession) {
   const { report } = session;

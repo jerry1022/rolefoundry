@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
@@ -13,9 +13,15 @@ import {
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
 import { localizedCourseText } from "@/modules/learning/model";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
-import { loadRoleCourses, studyCoursePreviewLimit } from "@/modules/learning/role-resources";
+import {
+  loadRequirementCourses,
+  loadRoleCourses,
+  requirementCourseMatches,
+  requirementCourseTeachingSkill,
+  studyCoursePreviewLimit,
+} from "@/modules/learning/role-resources";
 import type { preparePacket } from "@/modules/outcomes/planner";
-import { preparationPracticeSkills } from "@/modules/outcomes/preparation-practice";
+import { preparationPracticeTopics } from "@/modules/outcomes/preparation-practice";
 import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
@@ -29,13 +35,32 @@ export function PreparationLearning({
   dictionary: SkillDictionary;
 }) {
   const { t, locale } = useI18n();
-  const topics = preparationPracticeSkills(plan, dictionary);
-  if (!topics.length) return null;
+  const topics = preparationPracticeTopics(plan);
+  const matches = useMemo(() => requirementCourseMatches(plan.requirements), [plan.requirements]);
+  if (!topics.length && !matches.length) return null;
 
-  const options = topics.map((id) => {
+  const options = topics.map(({ id, missingRequired }) => {
     const skill = dictionary.skills.find((item) => item.id === id);
-    return { id, label: skill ? localizedSkillName(skill, locale) : id };
+    return { id, label: skill ? localizedSkillName(skill, locale) : id, missingRequired };
   });
+  const required = options.filter((option) => option.missingRequired);
+  const other = options.filter((option) => !option.missingRequired);
+  const links = (list: typeof options) => (
+    <div className="tags">
+      {list.map(({ id, label }) => (
+        <Link
+          key={id}
+          className="button secondary"
+          href={skillCoursesHref(id)}
+          prefetch={false}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Explore {skill} resources ↗", { skill: label })}
+        </Link>
+      ))}
+    </div>
+  );
   return (
     <section className="panel">
       <h3>{t("Resources for detected JD topics")}</h3>
@@ -44,27 +69,95 @@ export function PreparationLearning({
           "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.",
         )}
       </p>
-      <div className="tags">
-        {options.map(({ id, label }) => (
-          <Link
-            key={id}
-            className="button secondary"
-            href={skillCoursesHref(id)}
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("Explore {skill} resources ↗", { skill: label })}
-          </Link>
-        ))}
-      </div>
-      <PreparationQuickPractice key={topics.join(",")} options={options} />
+      {!!required.length && (
+        <>
+          <h4>{t("Required topics without a completed resume example")}</h4>
+          {links(required)}
+          {!!other.length && <h4>{t("Other detected topics")}</h4>}
+        </>
+      )}
+      {!!other.length && links(other)}
+      {!!matches.length && (
+        <PreparationRequirementPractice
+          key={matches
+            .map(({ topic, requirementIndex }) => `${topic.key}:${requirementIndex}`)
+            .join(",")}
+          requirements={plan.requirements}
+          matches={matches}
+        />
+      )}
+      {!!options.length && (
+        <PreparationQuickPractice key={topics.map(({ id }) => id).join(",")} options={options} />
+      )}
     </section>
   );
 }
 
+function PreparationRequirementPractice({
+  requirements,
+  matches,
+}: {
+  requirements: ReturnType<typeof preparePacket>["requirements"];
+  matches: ReturnType<typeof requirementCourseMatches>;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [results, setResults] = useState<Awaited<ReturnType<typeof loadRequirementCourses>> | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!open || results) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
+    // The catalog request uses the vetted topic's public course title as its query.
+    void loadRequirementCourses(catalog, matches, signal).then((courses) => {
+      if (!controller.signal.aborted) setResults(courses);
+    });
+    return () => controller.abort();
+  }, [matches, open, results]);
+
+  const hasCourse = results?.some(({ course }) => course);
+  return (
+    <details
+      className="preparation-requirement-practice"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("Find a course for a specific requirement")}</summary>
+      {!results && <p role="status">{t("Checking courses for this role…")}</p>}
+      {results && !hasCourse && (
+        <>
+          <p role="status">{t("No reviewed course could be loaded for these requirements.")}</p>
+          <button type="button" className="button secondary" onClick={() => setResults(null)}>
+            {t("Retry course suggestions")}
+          </button>
+        </>
+      )}
+      {results?.map(({ key, requirementIndex, course }) => {
+        if (!course) return null;
+        const [step] = planComparisonWeek(
+          [
+            {
+              skill: requirementCourseTeachingSkill(key) ?? "",
+              label: course.title,
+              practiceHref: "/warmup/",
+              course,
+            },
+          ],
+          30,
+        );
+        return (
+          <div key={key}>
+            <blockquote>{requirements[requirementIndex].text}</blockquote>
+            <PreparationCoursePractice course={course} step={step} />
+          </div>
+        );
+      })}
+    </details>
+  );
+}
+
 function PreparationQuickPractice({ options }: { options: { id: string; label: string }[] }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [activeSkill, setActiveSkill] = useState(options[0].id);
@@ -90,12 +183,6 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
     30,
   );
   const course = step.course;
-  const courseText = course && localizedCourseText(course, locale);
-  const practiceHref = course && publicCoursePracticeHref(course, undefined, step.lessonId);
-  const sampleHref =
-    course && courseWorkSample(course)
-      ? courseWorkSampleHref(publicCoursePracticeHref(course))
-      : undefined;
 
   return (
     <details
@@ -103,7 +190,11 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>{t("Find a 30-minute practice")}</summary>
-      <p className="muted">{t("Topics without a completed resume example appear first.")}</p>
+      <p className="muted">
+        {t(
+          "Required topics without a completed resume example come first, then other topics still missing an example.",
+        )}
+      </p>
       <label htmlFor={id}>{t("Practice topic")}</label>
       <select
         id={id}
@@ -125,56 +216,7 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
           {t("Course suggestions could not be loaded. You can still do the practice below.")}
         </p>
       )}
-      {result && course && courseText && practiceHref && (
-        <>
-          <p>
-            {step.lesson ? (
-              <>
-                <span lang="en">{step.lesson.title}</span> ·{" "}
-                {t("{minutes} minutes", { minutes: step.studyMinutes })}
-              </>
-            ) : (
-              t("Study a section · {minutes} min", { minutes: step.studyMinutes })
-            )}
-            {" · "}
-            <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
-              <span lang="en">{course.title}</span>
-              <span className="sr-only"> · {t("Opens in a new tab")}</span>
-            </a>
-          </p>
-          <p>{t("Hands-on practice · {minutes} min", { minutes: step.practiceMinutes })}</p>
-          <p lang={step.lessonId ? locale : courseText.lang}>
-            {step.lessonId ? t(lessonPractice[step.lessonId]) : courseText.practicePrompt}
-          </p>
-          <p lang={step.lessonId ? locale : courseText.lang}>
-            {step.lessonId ? t(lessonPracticeCriteria) : courseText.completionCriteria}
-          </p>
-          <div className="button-row">
-            <Link
-              className="button secondary"
-              href={practiceHref}
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("Practice with this course")}
-              <span className="sr-only"> · {t("Opens in a new tab")}</span>
-            </Link>
-            {sampleHref && (
-              <Link
-                className="button secondary"
-                href={sampleHref}
-                prefetch={false}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("Build an interview work sample")}
-                <span className="sr-only"> · {t("Opens in a new tab")}</span>
-              </Link>
-            )}
-          </div>
-        </>
-      )}
+      {course && <PreparationCoursePractice course={course} step={step} />}
       {result && !course && (
         <>
           <p>
@@ -205,5 +247,70 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
         </p>
       )}
     </details>
+  );
+}
+
+function PreparationCoursePractice({
+  course,
+  step,
+}: {
+  course: NonNullable<ReturnType<typeof planComparisonWeek>[number]["course"]>;
+  step: ReturnType<typeof planComparisonWeek>[number];
+}) {
+  const { t, locale } = useI18n();
+  const courseText = localizedCourseText(course, locale);
+  const practiceHref = publicCoursePracticeHref(course, undefined, step.lessonId);
+  const sampleHref = courseWorkSample(course)
+    ? courseWorkSampleHref(publicCoursePracticeHref(course))
+    : undefined;
+  return (
+    <>
+      <p>
+        {step.lesson ? (
+          <>
+            <span lang="en">{step.lesson.title}</span> ·{" "}
+            {t("{minutes} minutes", { minutes: step.studyMinutes })}
+          </>
+        ) : (
+          t("Study a section · {minutes} min", { minutes: step.studyMinutes })
+        )}
+        {" · "}
+        <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+          <span lang="en">{course.title}</span>
+          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+        </a>
+      </p>
+      <p>{t("Hands-on practice · {minutes} min", { minutes: step.practiceMinutes })}</p>
+      <p lang={step.lessonId ? locale : courseText.lang}>
+        {step.lessonId ? t(lessonPractice[step.lessonId]) : courseText.practicePrompt}
+      </p>
+      <p lang={step.lessonId ? locale : courseText.lang}>
+        {step.lessonId ? t(lessonPracticeCriteria) : courseText.completionCriteria}
+      </p>
+      <div className="button-row">
+        <Link
+          className="button secondary"
+          href={practiceHref}
+          prefetch={false}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Practice with this course")}
+          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+        </Link>
+        {sampleHref && (
+          <Link
+            className="button secondary"
+            href={sampleHref}
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Build an interview work sample")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
+        )}
+      </div>
+    </>
   );
 }

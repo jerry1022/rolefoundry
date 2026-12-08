@@ -28,9 +28,66 @@ export const learningWorkspace = {
   "How did reranking affect the answers, and what would you test next?":
     "重排序如何影響回答？下一步你會測試什麼？",
   "Self-recorded practice ratings for a RAG benchmark.": "自行記錄的 RAG 基準練習評分。",
+  "Interactive chat": "即時對話",
+  "Batch processing": "批次處理",
+  "Strict quality target": "高品質門檻",
+  "Larger batches": "較大的批次",
+  "Aggressive quantization": "高強度量化",
+  "Fictional inference benchmark": "模擬推論基準測試",
+  "p95 time to first token (ms)": "首個 Token 延遲 p95（毫秒）",
+  "Output tokens per second": "每秒輸出的 Token 數",
+  "Quality checks passed (%)": "品質檢查通過率（%）",
+  "For your own benchmark, hold the prompts, hardware, and output limits fixed. Change one setting, repeat the run, and record the quality check that would block release.":
+    "自行做基準測試時，固定提示詞、硬體和輸出限制。每次只改一項設定，重複測試，並記錄哪個品質檢查失敗時應停止上線。",
+  "Which configuration would you ship for this workload, and how would you validate that choice on real traffic?":
+    "你會為這種工作負載選擇哪個設定？如何用實際流量驗證這個選擇？",
+  "First-token p95 ≤ {latency} ms · Quality ≥ {quality}":
+    "首個 Token 延遲 p95 ≤ {latency} 毫秒・品質通過率 ≥ {quality}",
+  "Best fit for these limits: {configuration}": "符合門檻且吞吐量最高：{configuration}",
+  "No configuration meets both limits.": "沒有設定能同時達到兩項門檻。",
+  "Serving configuration": "推論服務設定",
+  "Compare LLM inference configurations": "比較 LLM 推論設定",
+  "Choose a workload and compare fictional serving results. Select the highest throughput that meets both the latency and quality limits.":
+    "選擇工作負載，比較模擬的部署結果，找出同時符合延遲與品質門檻、吞吐量最高的設定。",
+  "Target workload": "目標工作負載",
+  Yes: "是",
+  No: "否",
+  "Meets both limits": "符合兩項門檻",
+  "Baseline run": "基準測試",
+  "Candidate run": "變更後測試",
+  "Compare your vLLM benchmark files": "比較自己的 vLLM 測試檔",
+  "First-token p95 {latency} ms · Output {throughput} tokens/s · Completed {completed} · Failed {failed}":
+    "首個 Token 延遲 p95 {latency} 毫秒・每秒輸出 {throughput} 個 Token・成功 {completed} 筆・失敗 {failed} 筆",
+  "Self-reported vLLM benchmark comparison": "自行記錄的 vLLM 測試比較",
+  "Quality checks passed: {quality}": "品質檢查通過率：{quality}",
+  "Check failed requests and comparability before releasing a configuration.":
+    "部署前請檢查失敗的請求，並確認兩次測試條件可比較。",
+  "Save one summary JSON file per run. Keep the same workload and score both runs with the same quality checks. Files stay in this tab.":
+    "每次測試各儲存一份 JSON 摘要，固定工作負載並用同一套品質檢查評估。檔案只留在此分頁。",
+  "Benchmark result (JSON)": "基準測試結果（JSON）",
+  "Reading benchmark results…": "正在讀取基準測試結果…",
+  "Choose a vLLM summary JSON file with first-token p95 and output throughput.":
+    "請選擇包含首個 Token 延遲 p95 與輸出吞吐量的 vLLM JSON 摘要。",
+  "Enter a percentage from 0 to 100.": "請輸入 0 到 100 之間的百分比。",
+  "Run a repeatable local benchmark": "執行可重現的本機基準測試",
+  "Start your own vLLM server first. Run the same workload against each configuration, one at a time. The script saves two separate summaries if you run it once per configuration.":
+    "請先啟動自己的 vLLM 伺服器，再用相同工作負載依序測試兩個設定。各跑一次，指令碼會分別產生兩份摘要。",
+  "Download local benchmark script (.sh)": "下載本機基準測試指令碼（.sh）",
+  "Replace MODEL_NAME with your served model name and adjust the port if needed. If you use aliases or different model variants, pass the same tokenizer ID as the fourth argument to both runs. Use a separate labeled dataset for quality checks.":
+    "請將 MODEL_NAME 換成服務上的模型名稱，並視需要調整連接埠。若使用別名或不同模型版本，兩次執行時請將相同的 tokenizer ID 放在第四個參數。品質檢查請使用另外準備的標註資料集。",
+  "Find recent roles mentioning vLLM": "找近期提到 vLLM 的職缺",
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
-  "In the evidence form, review the JSON draft and add what you did before saving.":
-    "在佐證表單中檢視 JSON 草稿，補上你實際做了什麼再儲存。",
+  "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
+    "請在佐證表單檢視評分結果，補上你實際做了什麼，再儲存。你也可以匯入下載的 JSON。",
+  "RAG reranking benchmark": "RAG 重排序基準測試",
+  "What changed between the runs?": "兩次測試之間改了什麼？",
+  "What failed or remains uncertain? What will you test next?": "哪裡失敗或還無法確定？下一步要驗證什麼？",
+  "Paired benchmark results": "兩組設定都已評分的結果",
+  "Benchmark question": "測試題目",
+  "Prepare a GitHub README": "準備 GitHub README",
+  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.":
+    "記錄你實際使用的設定，以及測試中的一項限制。README 只會收錄兩個版本都已評分的題目。你的筆記也會帶入作品集草稿。",
+  "Download GitHub README (.md)": "下載 GitHub README（.md）",
   "RAG benchmark worksheet": "RAG 基準測試紀錄表",
   "Supported answer": "回答有來源支持",
   "Unsupported answer": "回答缺乏來源支持",
@@ -74,8 +131,8 @@ export const learningWorkspace = {
     "保留 README、前後比較結果，以及一個你能解釋的失敗案例。準備說明你改了什麼、怎麼衡量，以及什麼情況下會略過重排序。",
   "Open the RAG work sample template": "開啟 RAG 作品範本",
   "Find a 30-minute practice": "找一個 30 分鐘練習",
-  "Topics without a completed resume example appear first.":
-    "履歷中缺少已完成實例的主題會排在前面。",
+  "Required topics without a completed resume example come first, then other topics still missing an example.":
+    "履歷中缺少已完成範例的必備主題會排在最前面，接著是同樣缺少範例的其他主題。",
   "Practice topic": "練習主題",
   "Course suggestions could not be loaded. You can still do the practice below.":
     "課程建議暫時無法載入。你仍可完成下方練習。",
@@ -476,6 +533,7 @@ export const learningWorkspace = {
   "Use an employer’s requirement to decide what to highlight in your work sample.":
     "參考雇主的要求，決定作品中應該強調什麼。",
   "Checking recently validated roles…": "正在查詢近期已驗證的職缺…",
+  "Requirements matching this practice topic appear first.": "符合這項練習主題的職缺要求會排在前面。",
   "Recently validated roles could not be loaded.": "暫時無法載入近期已驗證的職缺。",
   "No recently validated roles require this skill right now.":
     "目前沒有近期已驗證、且將此技能列為必須條件的職缺。",

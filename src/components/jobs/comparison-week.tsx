@@ -2,10 +2,11 @@
 
 import "./study-week.css";
 import { GuardedLink as Link } from "../ui/navigation-guard";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import {
+  comparisonDeadlinePlan,
   comparisonWeekBudgets,
   planComparisonWeek,
   type ComparisonStudyTopic,
@@ -68,20 +69,23 @@ export function WeeklyStudyPlan({
   const [localBudget, setLocalBudget] = useState<ComparisonWeekBudget>(60);
   const [deadlineId, setDeadlineId] = useState(progress?.initialDeadlineId ?? "");
   const budget = progress?.value?.budgetMinutes ?? localBudget;
-  const now = Date.now();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!deadlineId || open === false) return;
+    const refresh = () => setNow(Date.now());
+    refresh();
+    const timer = window.setInterval(refresh, 15_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [deadlineId, open]);
   const deadlines = progress?.followUps
     .filter((item) => !item.completed && Date.parse(item.dueAt) > now)
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
   const deadline = deadlines?.find((item) => item.id === deadlineId);
-  const hoursUntilDeadline = deadline ? (Date.parse(deadline.dueAt) - now) / 3_600_000 : null;
-  const suggestedBudget =
-    hoursUntilDeadline === null
-      ? null
-      : hoursUntilDeadline <= 24
-        ? 30
-        : hoursUntilDeadline <= 72
-          ? 60
-          : 90;
+  const suggestion = deadline ? comparisonDeadlinePlan(deadline.dueAt, now) : null;
   const takeaway = t(
     "Save one example, its test result and a trade-off you can explain in an interview.",
   );
@@ -126,6 +130,7 @@ export function WeeklyStudyPlan({
   const tracked = plan.filter((step) => step.exerciseKey !== null);
   const remaining = tracked.filter((step) => !step.completed);
   const next = remaining[0];
+  const rehearsal = next ?? plan[0];
 
   function download() {
     const lines = [
@@ -227,7 +232,10 @@ export function WeeklyStudyPlan({
           <select
             id={`${id}-deadline`}
             value={deadline?.id ?? ""}
-            onChange={(event) => setDeadlineId(event.target.value)}
+            onChange={(event) => {
+              setNow(Date.now());
+              setDeadlineId(event.target.value);
+            }}
           >
             <option value="">{t("Choose a preparation deadline")}</option>
             {deadlines.map((item) => (
@@ -240,16 +248,38 @@ export function WeeklyStudyPlan({
               </option>
             ))}
           </select>
-          {suggestedBudget !== null && (
+          {suggestion?.kind === "weekly" && (
             <button
               type="button"
               className="button secondary"
-              disabled={progress.busy || suggestedBudget === budget}
-              onClick={() => progress.update({ budgetMinutes: suggestedBudget })}
+              disabled={progress.busy || suggestion.budget === budget}
+              onClick={() => progress.update({ budgetMinutes: suggestion.budget })}
             >
-              {t("Use the suggested {minutes}-minute plan", { minutes: suggestedBudget })}
+              {t("Use the suggested {minutes}-minute plan", { minutes: suggestion.budget })}
             </button>
           )}
+        </div>
+      )}
+      {suggestion?.kind === "imminent" && (
+        <p className="notice">
+          {t("Your follow-up is less than five minutes away. Review one result you can explain.")}
+        </p>
+      )}
+      {progress && suggestion?.kind === "rehearsal" && rehearsal && (
+        <div className="notice">
+          <p>
+            {t(
+              "Pick one example. Say what you did, what happened, and one thing you would change.",
+            )}
+          </p>
+          <Link
+            className="button secondary"
+            href={trackedStudyPracticeHref(rehearsal.practiceOnlyHref, progress.applicationId)}
+            prefetch={false}
+          >
+            {t("Start a {minutes}-minute rehearsal", { minutes: suggestion.minutes })} ·{" "}
+            {rehearsal.label}
+          </Link>
         </div>
       )}
       {progress && tracked.length > 0 && (

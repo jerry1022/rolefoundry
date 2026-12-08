@@ -13,21 +13,25 @@ import {
   practiceReviewLabels,
   type PracticeFile,
 } from "@/modules/outcomes/portable-review";
+import { PastePracticeJson } from "./paste-practice-json";
 
 /** The owner key unmounts this local preview when identity changes; async file reads are fenced too. */
 export function WarmupDraftImport({
   ownerId,
+  initialPreview,
   busy,
   onApply,
 }: {
   ownerId: string;
+  initialPreview?: PracticeFile;
   busy: boolean;
   onApply: (draft: PracticeFile, ownerId: string) => boolean;
 }) {
   const { t } = useI18n(),
     epoch = useRef(0),
     live = useRef(true);
-  const [preview, setPreview] = useState<PracticeFile | null>(null),
+  const [startOpen] = useState(Boolean(initialPreview));
+  const [preview, setPreview] = useState<PracticeFile | null>(initialPreview ?? null),
     [error, setError] = useState(""),
     [reading, setReading] = useState(false),
     [notice, setNotice] = useState(false);
@@ -38,10 +42,29 @@ export function WarmupDraftImport({
       epoch.current++;
     };
   }, []);
+  const invalidDraft = msg(
+    "Choose a valid RoleFoundry warm-up or reader-review JSON file of 64 KiB or less.",
+  );
+  function previewBytes(bytes: Uint8Array) {
+    setError("");
+    setNotice(false);
+    try {
+      setPreview(parsePracticeFile(bytes));
+      return true;
+    } catch {
+      setPreview(null);
+      setError(invalidDraft);
+      return false;
+    }
+  }
   const warmup = preview ? practiceFileWarmup(preview) : null;
   const course = warmup && warmupCourseReference(warmup);
   return (
-    <details className="panel" aria-label={t("Review a saved warm-up draft")}>
+    <details
+      className="panel"
+      open={startOpen || undefined}
+      aria-label={t("Review a saved warm-up draft")}
+    >
       <summary>
         <strong>{t("Review a saved warm-up draft")}</strong>
       </summary>
@@ -72,21 +95,17 @@ export function WarmupDraftImport({
             setReading(true);
             try {
               if (file.size > warmupDraftMaxBytes) throw Error();
-              const draft = parsePracticeFile(new Uint8Array(await file.arrayBuffer()));
-              if (live.current && stamp === epoch.current) setPreview(draft);
+              const bytes = new Uint8Array(await file.arrayBuffer());
+              if (live.current && stamp === epoch.current) previewBytes(bytes);
             } catch {
-              if (live.current && stamp === epoch.current)
-                setError(
-                  msg(
-                    "Choose a valid RoleFoundry warm-up or reader-review JSON file of 64 KiB or less.",
-                  ),
-                );
+              if (live.current && stamp === epoch.current) setError(invalidDraft);
             } finally {
               if (live.current && stamp === epoch.current) setReading(false);
             }
           }}
         />
       </label>
+      <PastePracticeJson disabled={busy || reading} onPreview={previewBytes} />
       {reading && <p role="status">{t("Reading your warm-up draft…")}</p>}
       {error && (
         <p className="notice" role="alert">

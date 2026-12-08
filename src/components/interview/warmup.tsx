@@ -39,6 +39,17 @@ const questions = [
     "Describe a setback in your work. How did you diagnose it, what did you change, and what would you do differently now?",
   ),
 ] as const;
+const requirementQuestions = [
+  msg(
+    "What have you done that demonstrates this requirement? Describe your contribution and one result you can support.",
+  ),
+  msg(
+    "What trade-off did you make in work related to this requirement? Explain the constraint, your decision, and how you checked it.",
+  ),
+  msg(
+    "If this requirement is new to you, what small exercise would demonstrate it? Name an observable result and one limitation.",
+  ),
+] as const;
 const fields = [
   {
     key: "context",
@@ -177,6 +188,7 @@ function WarmupPractice() {
   const returnToPractice = warmupPracticeReturnHref(returnHash);
   const returnToProject = projectPracticeReturnHref(returnHash);
   const [transferError, setTransferError] = useState("");
+  const [copiedDraft, setCopiedDraft] = useState<Draft | null>(null);
   const [selected, setSelected] = useState(0),
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
     [confirmReset, setConfirmReset] = useState<string | null>(null);
@@ -219,10 +231,17 @@ function WarmupPractice() {
   const lesson =
     (workSample ? courseWorkSamples[workSample].lesson : undefined) ??
     (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
+  const roleRequirement =
+    roleContext?.focus != null ? roleContext.job.requirements[roleContext.focus] : null;
+  const practiceQuestions = roleRequirement ? requirementQuestions : questions;
   const question =
     sample?.question ??
-    (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? questions[selected]));
+    (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? practiceQuestions[selected]));
   const questionText = sample || lesson || !courseText ? t(question) : question;
+  const contextualQuestion =
+    roleRequirement && !sample && !lesson
+      ? `${questionText}\n\n${t("Requirement from the job posting")}\n${roleRequirement.text}`
+      : null;
   const waitingForCourse = publicCourse.status === "loading";
   const sharedDraftKey =
     workSample && course
@@ -246,11 +265,15 @@ function WarmupPractice() {
     ? `requirement:${roleScope.jobId}:${roleScope.versionId}:${roleScope.requirement}:${course?.versionId ?? ""}:${lesson ?? sharedDraftKey}`
     : undefined;
   const draftKey = scopedDraftKey ?? sharedDraftKey;
+  const roleRequirementVoiceId =
+    roleContext?.focus != null && !sample && !lesson
+      ? `role:${roleContext.job.versionId}:${roleContext.focus}:${selected}`
+      : undefined;
   const voiceQuestionId =
     scopedDraftKey ??
     (!sample && lesson && roleContext?.course
       ? `lesson:${roleContext.course.id}:${roleContext.course.versionId}:${lesson}`
-      : draftKey);
+      : (roleRequirementVoiceId ?? draftKey));
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
   const roleDrafts = roleContext
@@ -287,28 +310,41 @@ function WarmupPractice() {
     setDrafts(next);
     setConfirmReset(null);
   }
+  function reusableDraftText() {
+    const { checked, scope: _scope, ...values } = draft;
+    const content = {
+      format: "rolefoundry-interview-warmup" as const,
+      locale,
+      question: contextualQuestion ?? questionText,
+      role: roleContext ? { title: roleContext.job.title, company: roleContext.job.company } : null,
+      fields: values,
+      checked,
+    };
+    return serializeWarmupDraft(
+      course
+        ? {
+            ...content,
+            version: 2,
+            course: { title: course.title, lesson: lesson && courseLessons[lesson].title },
+          }
+        : { ...content, version: 1 },
+    );
+  }
+
+  async function copyReusable() {
+    setTransferError("");
+    setCopiedDraft(null);
+    try {
+      await navigator.clipboard.writeText(reusableDraftText());
+      setCopiedDraft(draft);
+    } catch {
+      setTransferError(msg("The draft could not be copied. You can download the JSON file."));
+    }
+  }
+
   function downloadReusable() {
     try {
-      const { checked, scope: _scope, ...values } = draft;
-      const content = {
-        format: "rolefoundry-interview-warmup" as const,
-        locale,
-        question: questionText,
-        role: roleContext
-          ? { title: roleContext.job.title, company: roleContext.job.company }
-          : null,
-        fields: values,
-        checked,
-      };
-      const text = serializeWarmupDraft(
-        course
-          ? {
-              ...content,
-              version: 2,
-              course: { title: course.title, lesson: lesson && courseLessons[lesson].title },
-            }
-          : { ...content, version: 1 },
-      );
+      const text = reusableDraftText();
       const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" })),
         link = document.createElement("a");
       link.href = url;
@@ -349,13 +385,9 @@ function WarmupPractice() {
   }
 
   function download() {
-    const requirement =
-      roleContext?.focus === null || !roleContext
-        ? null
-        : roleContext.job.requirements[roleContext.focus];
     const resources =
-      requirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
-        ? warmupResources(requirement, locale)
+      roleRequirement && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+        ? warmupResources(roleRequirement, locale)
         : [];
     const exercise = course && localizedCourseText(course, locale);
     const text = [
@@ -471,7 +503,7 @@ function WarmupPractice() {
                 setConfirmReset(null);
               }}
             >
-              {questions.map((question, i) => (
+              {practiceQuestions.map((question, i) => (
                 <option key={question} value={i}>
                   {t(question)}
                 </option>
@@ -482,7 +514,7 @@ function WarmupPractice() {
                 "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
               )}
             </p>
-            <h2>{t(question)}</h2>
+            <h2>{questionText}</h2>
           </>
         )}
         {roleContext && !sample && (
@@ -542,7 +574,7 @@ function WarmupPractice() {
         <VoiceRehearsal
           ref={voiceControl}
           questionId={voiceQuestionId}
-          question={question}
+          question={contextualQuestion ?? question}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;
           }}
@@ -611,6 +643,14 @@ function WarmupPractice() {
           >
             {t("Download reusable draft (JSON)")}
           </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!hasText}
+            onClick={() => void copyReusable()}
+          >
+            {t("Copy reusable draft (JSON)")}
+          </button>
           <Link
             className="button secondary"
             href="/review/"
@@ -669,6 +709,11 @@ function WarmupPractice() {
             "For a second opinion, download the reusable JSON and share it with someone you trust. They can use the reader feedback tool and return a review file.",
           )}
         </p>
+        {copiedDraft === draft && (
+          <p role="status">
+            {t("Draft copied. Paste it into the reader feedback tool or private practice notes.")}
+          </p>
+        )}
         {transferError && (
           <p role="alert" className="notice">
             {t(transferError)}

@@ -20,7 +20,11 @@ export const outcomes = {
     "既知のテンプレート入力欄が {n} 件残っています。送信前に置き換えてください。",
   "Copy draft letter": "応募文の下書きをコピー",
   "Download letter only": "応募文のみダウンロード",
+  "Find a course for a specific requirement": "求人要件に合うコースを探す",
+  "No reviewed course could be loaded for these requirements.": "これらの要件に合う確認済みコースを読み込めませんでした。",
   "Resources for detected JD topics": "求人票から検出したテーマの学習リソース",
+  "Required topics without a completed resume example": "完了した実績例が職務経歴書にない必須テーマ",
+  "Other detected topics": "その他の検出テーマ",
   "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
     "求人票から検出したテーマです。リソースのリンクは能力評価ではなく、完了状態も変更しません。",
   "Explore {skill} resources ↗": "{skill} のリソースを見る ↗",
@@ -115,6 +119,11 @@ export const outcomes = {
   "Title and company copied. Paste the job description to continue.":
     "職種名と会社名を入力しました。続けるには仕事内容を貼り付けてください。",
   "Prepare from a public role": "公開求人から応募準備を始める",
+  "Choose published requirements": "公開されている要件を選ぶ",
+  "The full posting is too long for one draft. Choose the requirements to use in place of your current draft. This resets resume links, the letter and checklist selections.":
+    "求人票の全文は一つの下書きに収まりません。今の下書きに代えて使う要件を選んでください。履歴書との紐付け、応募文、チェック項目はリセットされます。",
+  "This selection is too long. Choose fewer requirements to continue.": "選んだ要件が長すぎます。数を減らしてから続けてください。",
+  "Selected requirements copied into your draft. Review the full posting before applying.": "選んだ要件を下書きにコピーしました。応募前に求人票の全文を確認してください。",
   "Loading the current public role…": "現在公開されている求人を読み込み中…",
   "This public role could not be loaded. You can paste a JD instead. Your current draft is unchanged.":
     "この公開求人を読み込めませんでした。求人票を貼り付けて準備できます。現在の下書きは変更されていません。",
@@ -122,8 +131,6 @@ export const outcomes = {
     "この公開求人で現在の下書きを置き換えますか？確認用に原文と出典リンクを取り込みます。職務経歴書のリンク、応募文、チェック項目の選択はリセットされます。",
   "Use this role": "この求人を使う",
   "Review public role": "公開求人を確認",
-  "This role is too long for a preparation draft. Paste the relevant requirements instead.":
-    "この求人は下書きの文字数上限を超えています。関連する要件を貼り付けてください。",
   "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.":
     "確認用に公開求人の原文を取り込みました。職務経歴書のリンク、応募文、チェック項目の選択はリセットされました。保存・送信は行われていません。",
   "Sign in to keep this radar search": "サインインしてこのレーダー検索を保存する",

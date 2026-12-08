@@ -1250,6 +1250,20 @@ it("finds the latest new openings across batches and publishes through the exist
     await queue.getByLabel("Review order", { exact: true }).selectOption("oldest");
     await queue.getByRole("button", { name: "Find pending openings", exact: true }).click();
     await webExpect(queue.getByRole("listitem").first()).toContainText("Older Bangkok opening");
+    const lastLoaded = queue.getByRole("listitem").last();
+    await webExpect(lastLoaded).toContainText(oldest.data.at(-1)!.title!);
+    await lastLoaded.getByRole("button", { name: "Review opening" }).click();
+    const boundaryEditor = queue.getByRole("region", { name: "Import record review", exact: true });
+    await webExpect(boundaryEditor.getByRole("heading")).toContainText(oldest.data.at(-1)!.externalId);
+    const nextPage = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname.includes("/pending-openings") && url.searchParams.has("cursor");
+    });
+    await boundaryEditor.getByRole("button", { name: "Review this opening later", exact: true }).click();
+    expect(new URL((await nextPage).url()).searchParams.get("cursor")).toBe(oldest.nextCursor);
+    await webExpect(boundaryEditor.getByRole("heading")).toContainText(oldestLast.data[0].externalId);
+    await page.reload();
+    await queue.getByLabel("Authorized source", { exact: true }).selectOption(sourceId);
     await queue.getByLabel("Review order", { exact: true }).selectOption("ready");
     await queue
       .getByRole("checkbox", { name: "Exclude blocking issues and possible duplicates" })
@@ -1311,6 +1325,30 @@ it("finds the latest new openings across batches and publishes through the exist
     await webExpect(
       editor.getByRole("heading", { name: "Review source record queue-superseded" }),
     ).toBeVisible();
+    const defer = editor.getByRole("button", { name: "Review this opening later", exact: true });
+    const decisionReason = editor.getByLabel("Import decision reason");
+    await decisionReason.fill("Notes on this opening still need evidence.");
+    page.once("dialog", async (dialog) => {
+      expect(dialog.message()).toMatch(/discard its unsaved edits/);
+      await dialog.dismiss();
+    });
+    await defer.click();
+    await webExpect(decisionReason).toHaveValue("Notes on this opening still need evidence.");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await defer.click();
+    await webExpect(
+      editor.getByRole("heading", { name: "Review source record queue-next-tokyo" }),
+    ).toBeVisible();
+    await webExpect(queue.getByText("Opening left pending. You can return to it from the queue.")).toBeVisible();
+    await webExpect(row).toBeVisible();
+    expect((await (await stack.request(`admin/imports/reviews/${currentId}`, admin)).json()).data.state)
+      .toBe("pending");
+    expect(queueWrites).toEqual([]);
+    await row.getByRole("button", { name: "Review opening" }).click();
+    await webExpect(
+      editor.getByRole("heading", { name: "Review source record queue-superseded" }),
+    ).toBeVisible();
+    await webExpect(decisionReason).toHaveValue("");
     const link = editor.getByRole("link", { name: "Open direct review link", exact: true });
     const expectedPath = `/admin/?review=${currentId}#publication-review`;
     await webExpect(link).toHaveAttribute("href", expectedPath);

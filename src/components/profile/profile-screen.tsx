@@ -31,19 +31,25 @@ import {
 import { EvidenceCard } from "./evidence-card";
 import { DemoImport } from "./demo-import";
 import {
-  workSamplePortfolioRequested,
+  workshopPortfolioRoutes,
+  workSamplePortfolioKind,
   workSamplePortfolioSignInHref,
 } from "@/modules/outcomes/work-sample-portfolio";
+
+import { takeWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
+import type { PortableWarmup } from "@/modules/outcomes/portable-warmup";
 
 type DraftKind = "preferences" | "evidence";
 type EvidenceEditor =
   | CapabilityEvidence
   | { portfolio: PracticePortfolio | LearningPracticePortfolio }
+  | { warmupPreview: PortableWarmup }
   | "new"
   | "new-portfolio"
   | null;
 function editorKey(editor: EvidenceEditor) {
   if (!editor || typeof editor === "string") return editor;
+  if ("warmupPreview" in editor) return "new-portfolio";
   if (!("portfolio" in editor)) return editor.versionId;
   const { portfolio } = editor;
   return "planId" in portfolio
@@ -84,6 +90,12 @@ export function ProfileScreen({
   const drafts = useRef(new Map<DraftKind, { ownerId: string; source: string }>());
   const snapshot = useRef<{ ownerId: string; revision: number } | null>(null);
   const editorSource = editorKey(editor);
+  const existingEvidence =
+    editor && typeof editor === "object" && "versionId" in editor ? editor : undefined;
+  const warmupPreview =
+    editor && typeof editor === "object" && "warmupPreview" in editor
+      ? editor.warmupPreview
+      : undefined;
   const practiceDraft =
     editor && typeof editor === "object" && "portfolio" in editor ? editor.portfolio : null;
   const learningDraft = practiceDraft && "planId" in practiceDraft ? practiceDraft : null;
@@ -230,9 +242,13 @@ export function ProfileScreen({
   }, [client, dictionary, reportError, hasDraft]);
   useEffect(() => {
     live.current = true;
-    if (workSamplePortfolioRequested(window.location.search)) {
-      setSignInHref(workSamplePortfolioSignInHref);
-    }
+    const draftKind = workSamplePortfolioKind(window.location.search);
+    if (draftKind)
+      setSignInHref(
+        draftKind === "work-sample"
+          ? workSamplePortfolioSignInHref
+          : workshopPortfolioRoutes[draftKind].signIn,
+      );
     void read().finally(() => {
       if (live.current) setLoading(false);
     });
@@ -250,9 +266,11 @@ export function ProfileScreen({
   useEffect(() => {
     if (!profileOwner || practiceAttempted.current) return;
     const search = window.location.search;
-    if (workSamplePortfolioRequested(search)) {
+    const draftKind = workSamplePortfolioKind(search);
+    if (draftKind) {
       practiceAttempted.current = true;
-      setEditor((current) => current ?? "new-portfolio");
+      const draft = draftKind === "work-sample" ? null : takeWorkshopPortfolioDraft(draftKind);
+      setEditor((current) => current ?? (draft ? { warmupPreview: draft } : "new-portfolio"));
       return;
     }
     const interview = practiceSourceFromSearch(search);
@@ -300,7 +318,7 @@ export function ProfileScreen({
   const practiceTarget =
     learningDraft?.referenceId ??
     interviewDraft?.sessionId ??
-    (editor === "new-portfolio" ? editor : null);
+    (editorSource === "new-portfolio" ? editorSource : null);
   useEffect(() => {
     if (!practiceTarget) return;
     const section = document.getElementById("capability-evidence");
@@ -377,12 +395,12 @@ export function ProfileScreen({
     if (!profile) return;
     await mutate(
       () =>
-        editor && typeof editor === "object" && !("portfolio" in editor)
+        existingEvidence
           ? client.edit(
-              editor.id,
+              existingEvidence.id,
               {
                 expectedRevision: profile.revision,
-                expectedVersion: editor.version,
+                expectedVersion: existingEvidence.version,
                 evidence: input,
               },
               profile.ownerId,
@@ -559,9 +577,10 @@ export function ProfileScreen({
             {editor && (
               <EvidenceForm
                 key={editorSource}
-                initial={typeof editor === "string" || "portfolio" in editor ? undefined : editor}
+                initial={existingEvidence}
                 ownerId={profile.ownerId}
-                startPortfolio={editor === "new-portfolio"}
+                startPortfolio={editorSource === "new-portfolio"}
+                warmupPreview={warmupPreview}
                 draft={
                   learningDraft
                     ? {
@@ -637,11 +656,7 @@ export function ProfileScreen({
                         "Evidence and its history deleted. Dependent recommendations need refreshing.",
                       ),
                       {
-                        closeEvidence:
-                          editor !== null &&
-                          typeof editor === "object" &&
-                          !("portfolio" in editor) &&
-                          editor.id === evidence.id,
+                        closeEvidence: existingEvidence?.id === evidence.id,
                       },
                     )
                   }

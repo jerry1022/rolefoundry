@@ -1,4 +1,38 @@
 export const interview = {
+  "Sandbox purchase history": "測試購買紀錄",
+  "The most recent 20 confirmed test purchases, including recorded full refunds.":
+    "顯示最近 20 筆已確認的測試購買，包含已記錄的全額退款。",
+  "Checking purchase history…": "正在確認購買紀錄…",
+  "Purchase history is temporarily unavailable.": "目前無法讀取購買紀錄。",
+  "{count} report credits": "{count} 點報告點數",
+  "Fully refunded": "已全額退款",
+  "Confirmed purchase": "已確認購買",
+  "Purchase date": "購買日期",
+  "Bundle subtotal": "點數組合小計",
+  "Refund date": "退款日期",
+  "No confirmed sandbox purchases yet.": "目前沒有已確認的測試購買。",
+  "Refresh purchase history": "更新購買紀錄",
+  "Sandbox report credits": "測試環境報告點數",
+  "Available credits: {count}": "可用點數：{count}",
+  "{count} credits for {amount} before any added tax": "{count} 點共 {amount}，未計可能加收的稅額",
+  "This is a test checkout. Use a Paddle test card.": "這是測試結帳。請使用 Paddle 測試卡。",
+  "Your weekly interview allowance has been used. Your answers are saved.":
+    "本週的面試分析額度已用完，你的回答已儲存。",
+  "A test credit was unavailable. Refresh credits before trying again.":
+    "這次沒有可用的測試點數。重新整理點數餘額後再試一次。",
+  "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.":
+    "如果還有測試點數，請在下方選擇「產生報告，點數備用」。測試結帳只會在你主動選擇時開啟。",
+  "Your free allowance applies first. If it is exhausted, this report uses one test credit.":
+    "會先使用免費額度。免費額度用完時，這份報告會扣除 1 點測試點數。",
+  "Checking report credits…": "正在確認報告點數…",
+  "Paddle finished checkout. This balance updates when the payment is confirmed.":
+    "Paddle 已完成結帳。付款確認後會更新點數餘額。",
+  "Credits could not be loaded. Refresh to try again.": "無法讀取點數。請重新整理再試。",
+  "Test checkout could not open. Try again.": "無法開啟測試結帳。請再試一次。",
+  "Open test checkout": "開啟測試結帳",
+  "Return to the interview from test checkout": "返回測試結帳時的面試",
+  "Refresh credits": "更新點數餘額",
+  "Generate with credit backup": "產生報告，點數備用",
   "Your interview setup is unsaved. Leave this page?": "模擬面試設定尚未儲存。要離開此頁嗎？",
   "Interview setup and latest answers are unsaved. Leave this page?":
     "模擬面試設定和最新回答尚未儲存。要離開此頁嗎？",
@@ -70,6 +104,7 @@ export const interview = {
   "Coverage and limits": "涵蓋範圍與限制",
   "Your next two weeks": "接下來兩週",
   "Next practice": "下一個練習",
+  "Interview question for this practice": "這項練習對應的面試題目",
   "Open next practice": "開啟下一個練習",
   "Practice time includes resource exploration, not a promise to complete an entire course.":
     "練習時間包含探索資源，不代表能完成整門課程。",
@@ -211,6 +246,7 @@ export const interview = {
   "Interview practice work sample": "面試練習作品",
   "Practice resource: {course}": "練習參考課程：{course}",
   "Draft a portfolio reference": "建立作品連結草稿",
+  "Study recommended for this answer": "這個回答的補強課程",
   "Open the practice for this answer": "開啟這個回答的練習",
   "Recommended lesson": "推薦章節",
   "DeepLearning.AI course Q&A": "DeepLearning.AI 課程問答",
@@ -254,6 +290,8 @@ export const interview = {
     "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",
   "Rate at least one question in both versions to compare results.":
     "至少要有一題在兩個版本都完成評分，才能比較結果。",
+  "Your test purchase is confirmed.": "你的測試購買已確認。",
+  "Your test purchase was fully refunded.": "你的測試購買已全額退款。",
   "Separate drafts by role requirement": "依職缺要求分開草稿",
   "Each requirement gets its own draft. Turn this off to return to the shared draft.": "每項要求各有一份草稿。關閉此選項即可回到共用草稿。",
   "Role preparation notes": "職缺面試準備筆記",

@@ -1,0 +1,213 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { ApplicationError } from "../../platform/errors";
+
+import { paddleTransactionId } from "../credit-checkout";
+
+const priceId = z.string().regex(/^pri_[a-z0-9]{26}$/);
+const currency = z.string().regex(/^[A-Z]{3}$/);
+const minor = z
+  .string()
+  .regex(/^\d{1,9}$/)
+  .transform(Number);
+const dateTime = z.iso.datetime({ offset: true });
+const configSchema = z.object({
+  apiKey: z.string().min(16).max(300),
+  webhookSecret: z.string().min(16).max(300),
+  merchant: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
+  price: priceId,
+  credits: z.coerce.number().int().min(1).max(20),
+  currency,
+  subtotal: z.coerce.number().int().positive().max(999999999),
+});
+type Config = z.infer<typeof configSchema>;
+
+export function paddleSandboxConfig(env: Readonly<Record<string, string | undefined>>) {
+  if (env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE !== "sandbox") return null;
+  return (
+    configSchema.safeParse({
+      apiKey: env.ROLEFOUNDRY_PADDLE_SANDBOX_API_KEY,
+      webhookSecret: env.ROLEFOUNDRY_PADDLE_SANDBOX_WEBHOOK_SECRET,
+      merchant: env.ROLEFOUNDRY_PADDLE_SANDBOX_MERCHANT,
+      price: env.ROLEFOUNDRY_PADDLE_SANDBOX_PRICE,
+      credits: env.ROLEFOUNDRY_PADDLE_SANDBOX_CREDITS,
+      currency: env.ROLEFOUNDRY_PADDLE_SANDBOX_CURRENCY,
+      subtotal: env.ROLEFOUNDRY_PADDLE_SANDBOX_SUBTOTAL,
+    }).data ?? null
+  );
+}
+
+export function verifyPaddleSignature(
+  body: Uint8Array,
+  header: string | null,
+  secret: string,
+  now = Date.now(),
+) {
+  if (!header || header.length > 512) return false;
+  const parts = header.split(";").map((part) => part.trim());
+  const timestamps = parts.filter((part) => /^ts=\d{10,12}$/.test(part));
+  if (timestamps.length !== 1) return false;
+  const stamp = timestamps[0].slice(3);
+  if (Math.abs(now - Number(stamp) * 1000) > 5000) return false;
+  const expected = createHmac("sha256", secret).update(`${stamp}:`).update(body).digest();
+  return parts.some(
+    (part) =>
+      /^h1=[0-9a-f]{64}$/i.test(part) &&
+      timingSafeEqual(expected, Buffer.from(part.slice(3), "hex")),
+  );
+}
+
+const transaction = z.object({
+  id: paddleTransactionId,
+  custom_data: z.object({ rolefoundry_intent: z.uuid().optional() }).nullish(),
+});
+const creditTransaction = transaction.extend({
+  collection_mode: z.literal("automatic"),
+  currency_code: currency,
+  items: z.tuple([
+    z.object({
+      quantity: z.literal(1),
+      price: z.object({
+        id: priceId,
+        billing_cycle: z.null(),
+        unit_price: z.object({ amount: minor, currency_code: currency }),
+      }),
+    }),
+  ]),
+});
+const checkoutOrder = creditTransaction.extend({
+  status: z.enum(["draft", "ready"]),
+  discount_id: z.null(),
+  details: z.object({
+    totals: z.object({ subtotal: minor, discount: z.literal("0"), currency_code: currency }),
+  }),
+});
+const completedOrder = creditTransaction.extend({
+  status: z.literal("completed"),
+  billed_at: dateTime,
+  details: z.object({
+    totals: z.object({ discount: z.literal("0"), total: minor.refine((amount) => amount > 0) }),
+  }),
+});
+const notification = z.object({
+  event_type: z.string().max(64),
+  occurred_at: dateTime,
+  data: z.unknown(),
+});
+const adjustment = z.object({
+  transaction_id: paddleTransactionId,
+  action: z.string(),
+  status: z.string(),
+  type: z.string().nullable(),
+});
+
+function unavailable() {
+  return new ApplicationError("RF_UNAVAILABLE", 503, "The service is temporarily unavailable.");
+}
+function invalid() {
+  return new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
+}
+
+export class PaddleSandbox {
+  constructor(
+    private readonly config: Config,
+    private readonly fetcher: typeof fetch = fetch,
+  ) {}
+
+  private async request(path: string, signal: AbortSignal, body?: object) {
+    try {
+      const result = await this.fetcher(`https://sandbox-api.paddle.com${path}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          Authorization: `Bearer ${this.config.apiKey}`,
+          Accept: "application/json",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+        redirect: "error",
+        cache: "no-store",
+      });
+      if (!result.ok) throw unavailable();
+      return z.object({ data: z.unknown() }).parse(await result.json()).data;
+    } catch {
+      throw unavailable();
+    }
+  }
+
+  async create(intent: string, signal: AbortSignal) {
+    const result = checkoutOrder.safeParse(
+      await this.request("/transactions", signal, {
+        collection_mode: "automatic",
+        items: [{ price_id: this.config.price, quantity: 1 }],
+        currency_code: this.config.currency,
+        custom_data: { rolefoundry_intent: intent },
+      }),
+    );
+    if (!result.success || result.data.custom_data?.rolefoundry_intent !== intent)
+      throw unavailable();
+    const { id, items, currency_code, details } = result.data;
+    const [{ price }] = items;
+    const { totals } = details;
+    if (
+      price.id !== this.config.price ||
+      price.unit_price.amount !== this.config.subtotal ||
+      price.unit_price.currency_code !== this.config.currency ||
+      currency_code !== this.config.currency ||
+      totals.currency_code !== this.config.currency ||
+      totals.subtotal !== this.config.subtotal
+    )
+      throw unavailable();
+    return id;
+  }
+
+  async readNotification(body: Uint8Array, header: string | null, signal: AbortSignal) {
+    if (!verifyPaddleSignature(body, header, this.config.webhookSecret))
+      throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
+    let event: z.infer<typeof notification>;
+    try {
+      event = notification.parse(
+        JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body)),
+      );
+    } catch {
+      throw invalid();
+    }
+    let data = event.data;
+    let refundedAt: string | null = null;
+    if (event.event_type === "adjustment.created" || event.event_type === "adjustment.updated") {
+      const change = adjustment.safeParse(data);
+      if (!change.success) throw invalid();
+      if (
+        change.data.status !== "approved" ||
+        change.data.type !== "full" ||
+        !["refund", "chargeback"].includes(change.data.action)
+      )
+        return null;
+      data = await this.request(`/transactions/${change.data.transaction_id}`, signal);
+      if (transaction.safeParse(data).data?.id !== change.data.transaction_id) throw unavailable();
+      refundedAt = event.occurred_at;
+    } else if (event.event_type !== "transaction.completed") return null;
+
+    const source = transaction.safeParse(data);
+    if (!source.success) throw invalid();
+    const intent = source.data.custom_data?.rolefoundry_intent;
+    if (!intent) return null;
+    const purchase = completedOrder.safeParse(data);
+    if (!purchase.success) throw invalid();
+    const order = purchase.data;
+    const price = order.items[0].price;
+    if (price.unit_price.currency_code !== order.currency_code) throw invalid();
+    return {
+      p_intent: intent,
+      p_merchant: this.config.merchant,
+      p_price: price.id,
+      p_test: true,
+      p_transaction: order.id,
+      p_currency: order.currency_code,
+      p_subtotal: price.unit_price.amount,
+      p_ordered_at: order.billed_at,
+      p_refunded_at: refundedAt,
+    };
+  }
+}

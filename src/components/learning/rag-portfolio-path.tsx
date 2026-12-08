@@ -42,9 +42,11 @@ const exercises = {
 export function RagPortfolioPath({
   catalog,
   standalone = false,
+  practiceReturn,
 }: {
-  catalog: Pick<CourseCatalog, "list">;
+  catalog?: Pick<CourseCatalog, "list">;
   standalone?: boolean;
+  practiceReturn?: { href: string; hash: string };
 }) {
   const { t } = useI18n();
   const details = useRef<HTMLDetailsElement>(null);
@@ -52,6 +54,7 @@ export function RagPortfolioPath({
   const [stages, setStages] = useState<Awaited<ReturnType<typeof loadRagPortfolioStages>> | null>(
     null,
   );
+  const checkingLessons = Boolean(catalog && open && !stages);
 
   useEffect(() => {
     if (standalone) return;
@@ -69,16 +72,20 @@ export function RagPortfolioPath({
     return () => window.removeEventListener("hashchange", followHash);
   }, [standalone]);
   useEffect(() => {
-    if (!open || stages) return;
+    if (!catalog || !checkingLessons) return;
     const controller = new AbortController();
     const deadline = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
     void loadRagPortfolioStages(catalog, deadline).then((result) => {
       if (!controller.signal.aborted) setStages(result);
     });
     return () => controller.abort();
-  }, [catalog, open, stages]);
+  }, [catalog, checkingLessons]);
 
   const starter = stages?.find(({ lessonId }) => lessonId === "advanced-rag-pipeline")?.course;
+  const templateHref =
+    starter && courseWorkSample(starter) === "advanced-rag-pipeline"
+      ? courseWorkSampleHref(publicCoursePracticeHref(starter)) + (practiceReturn?.hash ?? "")
+      : undefined;
   const StepTitle = standalone ? "h3" : "h4";
   const content = (
     <>
@@ -88,23 +95,28 @@ export function RagPortfolioPath({
         )}
       </p>
       <RagStarterDataset />
-      <ol className="learning-portfolio-steps" aria-busy={open && !stages}>
-        {ragPortfolioStages.map(({ lessonId }) => {
+      <ol className="learning-portfolio-steps" aria-busy={checkingLessons}>
+        {ragPortfolioStages.map(({ lessonId, search }) => {
           const lesson = courseLessons[lessonId];
           const course = stages?.find((stage) => stage.lessonId === lessonId)?.course;
+          const courseLink =
+            course ??
+            (!catalog
+              ? { title: search, url: new URL(lesson.path, "https://www.deeplearning.ai").href }
+              : undefined);
           const exercise = exercises[lessonId];
           return (
             <li key={lessonId}>
               <StepTitle>{t(exercise.title)}</StepTitle>
-              {course && (
+              {courseLink && (
                 <p>
                   <a
                     className="text-link"
-                    href={course.url}
+                    href={courseLink.url}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <span lang="en">{course.title}</span>
+                    <span lang="en">{courseLink.title}</span>
                     <span className="sr-only"> · {t("Opens in a new tab")}</span>
                   </a>
                   {" · "}
@@ -129,7 +141,7 @@ export function RagPortfolioPath({
           );
         })}
       </ol>
-      {open && !stages && <p role="status">{t("Checking reviewed lessons…")}</p>}
+      {checkingLessons && <p role="status">{t("Checking reviewed lessons…")}</p>}
       {stages?.some((stage) => stage.failed) && (
         <button className="button secondary" type="button" onClick={() => setStages(null)}>
           {t("Retry course suggestions")}
@@ -142,14 +154,19 @@ export function RagPortfolioPath({
           "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.",
         )}
       </p>
-      {starter && courseWorkSample(starter) === "advanced-rag-pipeline" && (
-        <Link
-          className="button secondary"
-          href={courseWorkSampleHref(publicCoursePracticeHref(starter))}
-          prefetch={false}
-        >
-          {t("Open the RAG work sample template")}
-        </Link>
+      {(templateHref || practiceReturn) && (
+        <div className="learning-actions">
+          {templateHref && (
+            <Link className="button secondary" href={templateHref} prefetch={false}>
+              {t("Open the RAG work sample template")}
+            </Link>
+          )}
+          {practiceReturn && (
+            <Link className="button primary" href={practiceReturn.href} prefetch={false}>
+              {t("Back to interview practice task")}
+            </Link>
+          )}
+        </div>
       )}
     </>
   );
@@ -158,8 +175,9 @@ export function RagPortfolioPath({
       <section
         className="panel learning-career-track learning-portfolio-path"
         id={ragPortfolioPathId}
+        aria-labelledby={`${ragPortfolioPathId}-heading`}
       >
-        <h2>{t("RAG project steps")}</h2>
+        <h2 id={`${ragPortfolioPathId}-heading`}>{t("RAG project steps")}</h2>
         {content}
       </section>
     );

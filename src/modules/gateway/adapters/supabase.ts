@@ -89,7 +89,13 @@ export class SupabaseUsageReportStore implements UsageReportStore {
   constructor(private readonly client: SupabaseClient) {}
 
   async report(windowDays: UsageWindow) {
-    const { data, error } = await this.client.rpc("gateway_usage_report", { p_days: windowDays });
+    const args = { p_days: windowDays };
+    const result = await this.client.rpc("gateway_usage_report_with_interviews", args);
+    // The app can deploy before the additive RPC appears in the database schema cache.
+    const { data, error } =
+      result.error?.code === "PGRST202"
+        ? await this.client.rpc("gateway_usage_report", args)
+        : result;
     if (error) throw safeDatabaseError(error);
     return usageReportSchema.parse(data);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
 import { localizedSkillName, skillLabel } from "@/modules/skills/model";
@@ -12,6 +12,7 @@ import {
   type PendingOpeningsPage,
   type PendingOpeningsQuery,
 } from "@/modules/ingestion/model";
+import { pendingOpeningsSectionId, pendingSourceFromSearch } from "@/modules/ingestion/review-link";
 import { ImportReviewPanel } from "./review-panel";
 import { LocationShortcuts } from "../jobs/location-shortcuts";
 
@@ -20,6 +21,7 @@ const orderLabels = {
   ready: msg("Unflagged openings first"),
   oldest: msg("Oldest observations first"),
 };
+type Opening = PendingOpeningsPage["data"][number];
 
 export function PendingOpeningQueue({
   client,
@@ -45,8 +47,11 @@ export function PendingOpeningQueue({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const reviewRegion = useRef<HTMLDivElement>(null);
+  const queueRegion = useRef<HTMLElement>(null);
+  const checkedSourceLink = useRef(false);
   const lock = useRef(false);
   const searchEpoch = useRef(0);
+  const deferred = useRef(new Set<string>());
   const currentSearch = searchEpoch.current;
   const filteredSkill = page?.facets?.skills.find((facet) => facet.id === applied.skill);
 
@@ -54,40 +59,74 @@ export function PendingOpeningQueue({
     if (review) reviewRegion.current?.focus();
   }, [review]);
 
-  async function perform(action: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await action();
-    } catch (error) {
-      setError(
-        error instanceof ApplicationError ? error.message : msg("Unable to load pending openings."),
-      );
-      if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
+  const perform = useCallback(
+    async (action: () => Promise<void>) => {
+      if (lock.current) return;
+      lock.current = true;
+      setBusy(true);
+      setError("");
+      setNotice("");
+      try {
+        await action();
+      } catch (error) {
+        setError(
+          error instanceof ApplicationError
+            ? error.message
+            : msg("Unable to load pending openings."),
+        );
+        if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
+    },
+    [onDenied],
+  );
 
-  async function openReview(id: string) {
-    setReview(await client.review(id));
-    setNextPosition(null);
-  }
-
-  function findOpenings(query: PendingOpeningsQuery, openFirst = false) {
-    return perform(async () => {
-      const found = await client.pendingOpenings(query);
-      searchEpoch.current++;
+  const openReview = useCallback(
+    async (id: string) => {
+      setReview(await client.review(id));
       setNextPosition(null);
-      setPage(found);
-      setApplied(query);
-      if (openFirst && found.data[0]) await openReview(found.data[0].id);
-    });
-  }
+    },
+    [client],
+  );
+
+  const findOpenings = useCallback(
+    (query: PendingOpeningsQuery, openFirst = false) => {
+      return perform(async () => {
+        const found = await client.pendingOpenings(query);
+        searchEpoch.current++;
+        deferred.current.clear();
+        setNextPosition(null);
+        setPage(found);
+        setApplied(query);
+        if (openFirst && found.data[0]) await openReview(found.data[0].id);
+      });
+    },
+    [client, openReview, perform],
+  );
+
+  useEffect(() => {
+    if (checkedSourceLink.current) return;
+    checkedSourceLink.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("openingSource") || params.has("review")) return;
+    const sourceId = pendingSourceFromSearch(params);
+    queueRegion.current?.focus({ preventScroll: true });
+    queueRegion.current?.scrollIntoView({ block: "start" });
+    if (
+      !sourceId ||
+      !sources.some(
+        (item) => item.id === sourceId && item.kind === "jobs" && item.sourceStatus === "active",
+      )
+    ) {
+      setError(msg("This job source is unavailable for review."));
+      return;
+    }
+    setSource(sourceId);
+    setOrder("ready");
+    void findOpenings({ source: sourceId, location: "", order: "ready" });
+  }, [findOpenings, sources]);
 
   function startUnflaggedReview() {
     setClearOnly(true);
@@ -124,39 +163,73 @@ export function PendingOpeningQueue({
     }
   }
 
-  async function openNext() {
-    if (!page || nextPosition === null) return;
-    let next = page.data[nextPosition];
-    if (!next && page.nextCursor) {
-      const loaded = await client.pendingOpenings({ ...applied, cursor: page.nextCursor });
-      const seen = new Set(page.data.map((item) => item.id));
+  async function nextOpening(
+    start: PendingOpeningsPage,
+    position: number,
+    available: (item: Opening) => boolean,
+  ) {
+    let snapshot = start;
+    let next = start.data.slice(position).find(available);
+    const cursors = new Set<string>();
+    while (!next && snapshot.nextCursor && !cursors.has(snapshot.nextCursor)) {
+      const cursor = snapshot.nextCursor;
+      cursors.add(cursor);
+      const loaded = await client.pendingOpenings({ ...applied, cursor });
+      const seen = new Set(snapshot.data.map((item) => item.id));
       const remaining = loaded.data.filter((item) => !seen.has(item.id));
-      setPage({ ...loaded, facets: page.facets, data: [...page.data, ...remaining] });
-      next = remaining[0];
+      snapshot = { ...loaded, facets: start.facets, data: [...snapshot.data, ...remaining] };
+      next = remaining.find(available);
     }
-    if (!next) return;
+    return { snapshot, next };
+  }
 
-    const candidate = await nextPendingReview(next.id);
-    if (candidate) {
-      setReview(candidate);
-      setNextPosition(null);
+  async function openNext(position: number, deferId?: string) {
+    if (!page) return;
+    const available = (item: Opening) => item.id !== deferId && !deferred.current.has(item.id);
+    const { snapshot, next } = await nextOpening(page, position, available);
+    setPage(snapshot);
+    if (!next) {
+      setNotice(msg("There are no more openings in this review pass."));
       return;
     }
 
-    const refreshed = await client.pendingOpenings(applied);
-    setPage(refreshed);
-    setNextPosition(refreshed.data.length || refreshed.nextCursor ? 0 : null);
-    setNotice(msg("The next opening changed. The queue was refreshed."));
-    const first = refreshed.data.find((item) => item.id !== next.id);
-    const replacement = first && (await nextPendingReview(first.id));
-    if (replacement) {
-      setReview(replacement);
-      setNextPosition(null);
+    let candidate = await nextPendingReview(next.id);
+    if (!candidate) {
+      const refreshed = await client.pendingOpenings(applied);
+      const replacement = await nextOpening(
+        refreshed,
+        0,
+        (item) => item.id !== next.id && available(item),
+      );
+      setPage(replacement.snapshot);
+      setNextPosition(replacement.snapshot.data.length || replacement.snapshot.nextCursor ? 0 : null);
+      setNotice(msg("The next opening changed. The queue was refreshed."));
+      candidate = replacement.next && (await nextPendingReview(replacement.next.id));
     }
+    if (!candidate) return;
+    if (deferId) {
+      deferred.current.add(deferId);
+      setNotice(msg("Opening left pending. You can return to it from the queue."));
+    }
+    setReview(candidate);
+    setNextPosition(null);
+  }
+
+  const currentPosition = page?.data.findIndex((item) => item.id === review?.id) ?? -1;
+  function canAdvance(position: number) {
+    return Boolean(
+      page?.nextCursor || page?.data.slice(position).some((item) => !deferred.current.has(item.id)),
+    );
   }
 
   return (
-    <section className="panel section-block" aria-label={t("Pending new openings")}>
+    <section
+      className="panel section-block"
+      id={pendingOpeningsSectionId}
+      ref={queueRegion}
+      tabIndex={-1}
+      aria-label={t("Pending new openings")}
+    >
       <h3>{t("Pending new openings")}</h3>
       <form
         onSubmit={(event) => {
@@ -367,8 +440,13 @@ export function PendingOpeningQueue({
             initial={review}
             client={client}
             onNext={
-              nextPosition !== null && (page?.data[nextPosition] || page?.nextCursor)
-                ? () => void perform(openNext)
+              nextPosition !== null && canAdvance(nextPosition)
+                ? () => void perform(() => openNext(nextPosition))
+                : undefined
+            }
+            onDefer={
+              review.state === "pending" && currentPosition >= 0 && canAdvance(currentPosition + 1)
+                ? () => void perform(() => openNext(currentPosition + 1, review.id))
                 : undefined
             }
             nextBusy={busy}

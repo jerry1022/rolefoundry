@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useId, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import {
   ragOutcomes,
   serializeRagCheckpoint,
@@ -12,8 +13,9 @@ import {
   type RagResult,
   type RagResults,
 } from "@/modules/learning/rag-benchmark";
-import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
-import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
+import { stageWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
+import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
+import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
 
 import { RagBenchmarkCheckpoint } from "./rag-benchmark-checkpoint";
 
@@ -27,10 +29,36 @@ const versions = {
   reranked: msg("Reranked"),
 };
 
+const readmeLabels = {
+  title: msg("RAG reranking benchmark"),
+  setup: msg("What changed between the runs?"),
+  next: msg("What failed or remains uncertain? What will you test next?"),
+  outcome: msg("Paired benchmark results"),
+};
+
+function practiceNote(value: string) {
+  return value
+    .replace(/[\p{Cc}\p{Cs}]/gu, (character) =>
+      character === "\n" || character === "\t" ? character : "",
+    )
+    .trim();
+}
+
+function markdownNote(value: string) {
+  return value
+    .split("\n")
+    .map((line) => "> " + line.replace(/[\\`*_\[\]<>#|~&]/g, "\\$&"))
+    .join("\n");
+}
+
 export function RagBenchmark() {
   const id = useId();
   const { t, fmt, locale } = useI18n();
   const [results, setResults] = useState<RagResults>({});
+  const [setupNote, setSetupNote] = useState("");
+  const [nextNote, setNextNote] = useState("");
+  const setupDraft = practiceNote(setupNote);
+  const nextDraft = practiceNote(nextNote);
   const { cases, paired, baselinePassed, rerankedPassed, regressions } =
     summarizeRagBenchmark(results);
   const caseLabel = (number: number) => t("Question {number}", { number: fmt.number(number) });
@@ -78,8 +106,46 @@ export function RagBenchmark() {
     downloadFile("rolefoundry-rag-benchmark.txt", text.join("\n"), "text/plain;charset=utf-8");
   }
 
-  function downloadPortfolioDraft() {
-    if (!paired) return;
+  function downloadReadme() {
+    const table = cases
+      .filter(({ baseline, reranked }) => baseline && reranked)
+      .map(
+        ({ id, expected, baseline, reranked }) =>
+          `| ${caseLabel(id)} | ${outcomeLabel(expected)} | ${outcomeLabel(baseline)} | ${outcomeLabel(reranked)} |`,
+      );
+    const lessonUrl = new URL(
+      courseLessons["advanced-rag-pipeline"].path,
+      "https://www.deeplearning.ai",
+    ).href;
+    const markdown = [
+      `# ${t(readmeLabels.title)}`,
+      "",
+      t("Self-recorded practice ratings for a RAG benchmark."),
+      "",
+      `## ${t(readmeLabels.setup)}`,
+      "",
+      markdownNote(setupDraft),
+      "",
+      `## ${t(readmeLabels.outcome)}`,
+      "",
+      pairedLabel,
+      comparison,
+      "",
+      `| ${t("Benchmark question")} | ${t("Expected outcome")} | ${t(versions.baseline)} | ${t(versions.reranked)} |`,
+      "| --- | --- | --- | --- |",
+      ...table,
+      "",
+      `## ${t(readmeLabels.next)}`,
+      "",
+      markdownNote(nextDraft),
+      "",
+      `[DeepLearning.AI · Building and Evaluating Advanced RAG](${lessonUrl})`,
+      "",
+    ].join("\n");
+    downloadFile("README.md", markdown, "text/markdown;charset=utf-8");
+  }
+
+  function portfolioDraft(): PortableWarmup {
     const evidence = [
       pairedLabel,
       comparison,
@@ -88,7 +154,7 @@ export function RagBenchmark() {
     ]
       .join("\n")
       .trimEnd();
-    const file = serializeWarmupDraft({
+    return {
       format: "rolefoundry-interview-warmup",
       version: 1,
       locale,
@@ -96,13 +162,12 @@ export function RagBenchmark() {
       question: t("How did reranking affect the answers, and what would you test next?"),
       fields: {
         context: t("Self-recorded practice ratings for a RAG benchmark."),
-        action: "",
+        action: setupDraft,
         evidence,
-        next: "",
+        next: nextDraft,
       },
       checked: [],
-    });
-    downloadFile("rolefoundry-rag-portfolio-draft.json", file, "application/json;charset=utf-8");
+    };
   }
 
   return (
@@ -160,23 +225,63 @@ export function RagBenchmark() {
           className="button secondary"
           type="button"
           disabled={!paired}
-          onClick={downloadPortfolioDraft}
+          onClick={() =>
+            downloadFile(
+              "rolefoundry-rag-portfolio-draft.json",
+              serializeWarmupDraft(portfolioDraft()),
+              "application/json;charset=utf-8",
+            )
+          }
         >
           {t("Download portfolio draft (JSON)")}
         </button>
         {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
           <Link
             className="button secondary"
-            href={workSamplePortfolioHref}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={workshopPortfolioRoutes["rag-benchmark"].href}
+            onNavigate={() => stageWorkshopPortfolioDraft("rag-benchmark", portfolioDraft())}
             prefetch={false}
           >
             {t("Prepare portfolio draft")}
-            <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
         )}
       </div>
+      <details className="learning-rag-readme">
+        <summary>{t("Prepare a GitHub README")}</summary>
+        <p>
+          {t(
+            "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.",
+          )}
+        </p>
+        <label>
+          {t(readmeLabels.setup)}
+          <textarea
+            className="text-input"
+            rows={3}
+            maxLength={1000}
+            value={setupNote}
+            onChange={(event) => setSetupNote(event.target.value)}
+          />
+        </label>
+        <label>
+          {t(readmeLabels.next)}
+          <textarea
+            className="text-input"
+            rows={3}
+            maxLength={1000}
+            value={nextNote}
+            onChange={(event) => setNextNote(event.target.value)}
+          />
+        </label>
+        <button
+          className="button secondary"
+          type="button"
+          disabled={!paired || !setupDraft || !nextDraft}
+          onClick={downloadReadme}
+        >
+          {t("Download GitHub README (.md)")}
+        </button>
+      </details>
       <RagBenchmarkCheckpoint
         hasRatings={cases.some(({ baseline, reranked }) => baseline || reranked)}
         onApply={setResults}
@@ -190,7 +295,9 @@ export function RagBenchmark() {
       />
       {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
         <p className="muted">
-          {t("In the evidence form, review the JSON draft and add what you did before saving.")}
+          {t(
+            "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.",
+          )}
         </p>
       )}
     </details>

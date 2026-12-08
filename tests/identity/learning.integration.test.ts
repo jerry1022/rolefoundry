@@ -2987,6 +2987,15 @@ it.each([
     chooseReplay: true,
   },
   {
+    requirement: "Benchmark vLLM under representative platform traffic.",
+    title: "Fast & Efficient LLM Inference with vLLM",
+    sitePath: "/courses/fast-and-efficient-llm-inference-with-vllm",
+    skills: ["evaluation"],
+    link: "Compare LLM inference configurations",
+    exercisePath: "/courses/vllm-benchmark/",
+    worksheet: "Fictional inference benchmark",
+  },
+  {
     requirement: "Evaluate AI agents against held-out traces before release.",
     title: "Evaluating AI Agents",
     sitePath: "/courses/evaluating-ai-agents",

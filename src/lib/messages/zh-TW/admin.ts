@@ -66,6 +66,13 @@ export const admin = {
   "Spend is estimated from the pricing configured for each route, not taken from provider invoices.":
     "費用依各路由設定的價格估算，並非取自服務供應商帳單。",
   "Usage window": "統計區間",
+  "Mock interview progress": "模擬面試進度",
+  "Started sessions": "已開始的場次",
+  "Sessions with an answer": "已作答的場次",
+  "Submitted for feedback": "已提交作答",
+  "Reports ready": "報告已完成",
+  "Current stages of saved sessions started in this window. Each later stage also counts in the stages before it.":
+    "統計此區間內開始且已儲存的場次。達到後續階段的場次也會計入先前各階段。",
   "Loading AI usage…": "正在載入 AI 使用量…",
   "Provider calls": "供應商呼叫",
   "Failure rate": "失敗率",

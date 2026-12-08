@@ -2,7 +2,10 @@
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
-import { nextPracticeActions, reportPracticeSchedule } from "@/modules/interview/next-actions";
+import { InterviewCreditWallet, readCheckoutReport } from "./credit-wallet";
+import { InterviewCreditHistory } from "./credit-history";
+import { InterviewNextPractice } from "./next-practice";
+import { nextPracticeActions, reportStudyForAnswer } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
@@ -43,10 +46,13 @@ import {
   type InterviewLocale,
 } from "@/modules/interview/model";
 import { z } from "zod";
+const checkoutReportHeading = "interview-checkout-report";
 const listing = z.object({
   ownerId: z.uuid(),
   sessions: z.array(sessionSchema),
   reportEnabled: z.boolean(),
+  creditCheckoutEnabled: z.boolean().default(false),
+  creditHistoryEnabled: z.boolean().default(false),
   coachingEnabled: z.boolean().default(false),
   recipients: z.array(z.string()),
 });
@@ -83,12 +89,26 @@ export function InterviewWorkspace() {
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [reportQuota, setReportQuota] = useState<"allowance" | "credit" | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
+  const [creditCheckoutEnabled, setCreditCheckoutEnabled] = useState(false);
+  const [checkoutReport, setCheckoutReport] = useState<{
+    ownerId: string;
+    sessionId: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!ownerId || !creditCheckoutEnabled) return;
+    const sessionId = readCheckoutReport(ownerId);
+    setCheckoutReport((current) =>
+      current?.ownerId === ownerId ? current : sessionId ? { ownerId, sessionId } : null,
+    );
+  }, [ownerId, creditCheckoutEnabled]);
+  const [creditHistoryEnabled, setCreditHistoryEnabled] = useState(false);
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -119,12 +139,16 @@ export function InterviewWorkspace() {
     setPracticeTarget(null);
     setOwnerId(null);
     setEnabled(false);
+    setCreditCheckoutEnabled(false);
+    setCheckoutReport(null);
+    setCreditHistoryEnabled(false);
     setCoachingEnabled(false);
     setRecipients([]);
     setDeleteConfirm(false);
     setSaveBlocked(false);
     setSaving(false);
     setGenerating(false);
+    setReportQuota(null);
     setBusy(false);
     setCreateKey(crypto.randomUUID());
     setError("");
@@ -169,6 +193,8 @@ export function InterviewWorkspace() {
       accessReady.current = true;
       setSessions(data.sessions);
       setEnabled(data.reportEnabled);
+      setCreditCheckoutEnabled(data.creditCheckoutEnabled);
+      setCreditHistoryEnabled(data.creditHistoryEnabled);
       setCoachingEnabled(data.coachingEnabled);
       setRecipients(data.recipients);
       setOwnerId(data.ownerId);
@@ -208,6 +234,7 @@ export function InterviewWorkspace() {
         sessionQuestions(value).findIndex((question) => question.id === startQuestion),
       ),
     );
+    setReportQuota(null);
     setDeleteConfirm(false);
     setSaveBlocked(false);
     setError("");
@@ -389,14 +416,31 @@ export function InterviewWorkspace() {
     );
     await refresh();
   };
-  const generate = async () => {
+  const generate = async (usePurchasedCredit = false) => {
+    const sessionId = latest.current.session?.id;
+    if (!sessionId) return;
+    const reportIsCurrent = () => isCurrent() && latest.current.session?.id === sessionId;
+    setReportQuota(null);
     setGenerating(true);
     try {
       const value = sessionSchema.parse(
-        (await request(`interviews/${session!.id}/report`, { method: "POST", body: {} })).data,
+        (
+          await request(`interviews/${sessionId}/report`, {
+            method: "POST",
+            body: usePurchasedCredit ? { usePurchasedCredit: true } : {},
+          })
+        ).data,
       );
+      if (!reportIsCurrent()) return;
       open(value);
       await refresh();
+    } catch (error) {
+      if (!reportIsCurrent()) return;
+      if (error instanceof ApplicationError && error.code === "RF_QUOTA_EXCEEDED") {
+        setReportQuota(usePurchasedCredit ? "credit" : "allowance");
+        return;
+      }
+      throw error;
     } finally {
       if (isCurrent()) setGenerating(false);
     }
@@ -418,7 +462,6 @@ export function InterviewWorkspace() {
   };
   const now = Date.now();
   const nextActions = nextPracticeActions(sessions, now);
-  const nextReportPractice = session ? reportPracticeSchedule(session)[0] : undefined;
   const qs = session ? sessionQuestions(session) : questions(language);
   const coach = async (kind: "questions" | "followup") => {
     await flush();
@@ -440,6 +483,22 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  const originalCheckoutInterview =
+    enabled &&
+    creditCheckoutEnabled &&
+    ownerId &&
+    checkoutReport?.ownerId === ownerId &&
+    sessions.find(
+      (item) =>
+        item.id === checkoutReport.sessionId &&
+        (item.state === "sealed" || item.state === "generating") &&
+        item.id !== session?.id,
+    );
+  const reportBlocked =
+    busy ||
+    !enabled ||
+    (session?.attempts ?? 0) >= 3 ||
+    (session?.state === "generating" && Date.parse(session.lease_until ?? "") > now);
   const listedSession = session && sessions.find((item) => item.id === session.id);
   const applicationId = (listedSession ?? session)?.application_id;
   const applicationReturn = applicationId && (
@@ -505,6 +564,34 @@ export function InterviewWorkspace() {
           <Link href="/account/">{t("Account & privacy")}</Link>{" "}
           <button className="button secondary" onClick={() => void work(refresh)}>
             {t("Reload")}
+          </button>
+        </div>
+      )}
+      {creditHistoryEnabled && ownerId && (
+        <InterviewCreditHistory key={ownerId} ownerId={ownerId} scope={{ request, isCurrent }} />
+      )}
+      {originalCheckoutInterview && (
+        <div className="notice">
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() =>
+              void work(async () => {
+                await flush();
+                await flush();
+                if (!isCurrent()) return;
+                open(originalCheckoutInterview, undefined, checkoutReportHeading);
+                const url = new URL(window.location.href);
+                url.search = new URLSearchParams({
+                  session: originalCheckoutInterview.id,
+                }).toString();
+                url.hash = "";
+                window.history.replaceState(null, "", url);
+              })
+            }
+          >
+            {t("Return to the interview from test checkout")}
           </button>
         </div>
       )}
@@ -952,7 +1039,9 @@ export function InterviewWorkspace() {
                 {!report && (
                   <div className="interview-report-empty">
                     <Sparkles size={28} />
-                    <h3>{t("Your transcript is ready")}</h3>
+                    <h3 id={checkoutReportHeading} tabIndex={-1}>
+                      {t("Your transcript is ready")}
+                    </h3>
                     <p>
                       {t(
                         "AI feedback uses your submitted answers and may be inaccurate. It is not a hiring prediction or a certified skill score.",
@@ -965,17 +1054,54 @@ export function InterviewWorkspace() {
                     {generating && <ReportProgress />}
                     <button
                       className="button primary"
-                      disabled={
-                        busy ||
-                        !enabled ||
-                        session.attempts >= 3 ||
-                        (session.state === "generating" &&
-                          Date.parse(session.lease_until ?? "") > Date.now())
-                      }
+                      disabled={reportBlocked}
                       onClick={() => void work(generate)}
                     >
                       {busy ? t("Analyzing your answers…") : t("Generate feedback")}
                     </button>
+                    {reportQuota && (
+                      <div className="notice">
+                        <div role="alert">
+                          <p>
+                            {t(
+                              "Your weekly interview allowance has been used. Your answers are saved.",
+                            )}
+                          </p>
+                          {creditCheckoutEnabled && (
+                            <p>
+                              {reportQuota === "credit"
+                                ? t(
+                                  "A test credit was unavailable. Refresh credits before trying again.",
+                                )
+                                : t(
+                                    "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.",
+                                  )}
+                            </p>
+                          )}
+                        </div>
+                        <Link
+                          className="text-link"
+                          href="/warmup/"
+                          prefetch={false}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("Open interview warm-up")}
+                          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                        </Link>
+                      </div>
+                    )}
+                    {enabled && creditCheckoutEnabled && ownerId && (
+                      <InterviewCreditWallet
+                        key={`${ownerId}:${session.id}`}
+                        ownerId={ownerId}
+                        sessionId={session.id}
+                        scope={{ request, isCurrent }}
+                        busy={reportBlocked}
+                        onCheckoutLinked={(sessionId) => setCheckoutReport({ ownerId, sessionId })}
+                        onUseCredit={() => void work(() => generate(true))}
+                      />
+                    )}
                     {!enabled && (
                       <p>{t("AI reporting is not configured. Your transcript remains saved.")}</p>
                     )}
@@ -1023,6 +1149,13 @@ export function InterviewWorkspace() {
               <p className="muted">
                 {report.provider} · {report.model} · {fmt.date(report.generatedAt)}
               </p>
+              <InterviewNextPractice
+                session={session}
+                now={now}
+                busy={busy}
+                onFocus={focusPractice}
+                onRetake={(questionId) => void work(() => start(session, "same", questionId))}
+              />
               <button
                 className="button secondary"
                 disabled={busy}
@@ -1058,30 +1191,6 @@ export function InterviewWorkspace() {
                 )}
               </p>
               {applicationReturn}
-              {nextReportPractice && (
-                <section className="interview-next-practice" aria-labelledby="next-report-practice">
-                  <h3 id="next-report-practice">{t("Next practice")}</h3>
-                  <p>{nextReportPractice.item.practice}</p>
-                  <p className="muted">
-                    {t("{minutes} minutes", { minutes: nextReportPractice.item.minutes })}
-                    {nextReportPractice.due > now && (
-                      <>
-                        {" · "}
-                        {t("Next review: {date}", {
-                          date: fmt.date(new Date(nextReportPractice.due).toISOString()),
-                        })}
-                      </>
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() => focusPractice(nextReportPractice.index)}
-                  >
-                    {t("Open next practice")}
-                  </button>
-                </section>
-              )}
               {previous?.report && session.retake_mode === "same" && (
                 <InterviewRetakeReflection
                   key={session.id}
@@ -1095,9 +1204,10 @@ export function InterviewWorkspace() {
                 const question = qs.find(
                   (item) => item.id === review.answerRef.replace(/-followup$/, ""),
                 );
-                const taskIndex = report.plan.findIndex(
-                  (item) => item.answerRef === review.answerRef,
-                );
+                const study = reportStudyForAnswer(report, review.answerRef);
+                const taskIndex =
+                  study?.index ??
+                  report.plan.findIndex((item) => item.answerRef === review.answerRef);
                 return (
                   <article className="interview-feedback" key={review.answerRef}>
                     <h3>{followingUp ? question?.followup : question?.prompt}</h3>
@@ -1121,6 +1231,21 @@ export function InterviewWorkspace() {
                         <strong>{t("Try this next")}</strong>
                         <br />
                         {review.practice}
+                      </p>
+                    )}
+                    {study && (
+                      <p>
+                        <strong>{t("Study recommended for this answer")}</strong>
+                        <br />
+                        {study.course.title}
+                        {study.lesson && (
+                          <>
+                            {" "}
+                            · <span lang="en">{study.lesson.title}</span>
+                          </>
+                        )}
+                        {" · "}
+                        {t("{minutes} minutes", { minutes: study.minutes })}
                       </p>
                     )}
                     {taskIndex >= 0 && (

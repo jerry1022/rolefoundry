@@ -113,3 +113,41 @@ test("mobile navigation stays open when the visitor keeps an unsaved exercise", 
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
+
+test("mobile navigation keeps keyboard focus inside the menu and resumes focus on dismissal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/jobs/");
+  const open = page.getByRole("button", { name: "Open navigation", exact: true });
+  await open.click();
+  const drawer = page.getByRole("dialog", { name: "Main navigation", exact: true });
+  const brand = drawer.locator(".brand");
+  const last = drawer.getByRole("button", { name: "Site & tools", exact: true });
+  await expect(drawer).toBeVisible();
+  await expect(page.locator(".main-shell")).toHaveAttribute("inert", "");
+
+  await last.focus();
+  await page.locator("button.mobile-menu").evaluate((button: HTMLButtonElement) => button.focus());
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(brand).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+
+  const quick = drawer.getByRole("button", { name: "Quick navigation", exact: true });
+  await quick.focus();
+  await page.keyboard.press("Enter");
+  const palette = page.getByRole("dialog", { name: "Quick navigation", exact: true });
+  await expect(palette.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  await expect(drawer).toBeVisible();
+  await expect(quick).toBeFocused();
+
+  await drawer.getByRole("button", { name: "Close navigation", exact: true }).click();
+  await expect(drawer).toBeHidden();
+  await expect(open).toBeFocused();
+  await expect(page.getByRole("main")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

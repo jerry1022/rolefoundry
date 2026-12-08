@@ -25,9 +25,67 @@ export const learningWorkspace = {
     "再ランキングは回答にどう影響し、次に何をテストしますか？",
   "Self-recorded practice ratings for a RAG benchmark.":
     "自分で記録した RAG ベンチマークの練習評価です。",
+  "Interactive chat": "リアルタイムチャット",
+  "Batch processing": "バッチ処理",
+  "Strict quality target": "厳格な品質基準",
+  "Larger batches": "大きめのバッチ",
+  "Aggressive quantization": "高圧縮の量子化",
+  "Fictional inference benchmark": "架空の推論ベンチマーク",
+  "p95 time to first token (ms)": "最初のトークンまでの p95（ms）",
+  "Output tokens per second": "秒あたりの出力トークン数",
+  "Quality checks passed (%)": "品質チェック合格率（%）",
+  "For your own benchmark, hold the prompts, hardware, and output limits fixed. Change one setting, repeat the run, and record the quality check that would block release.":
+    "自分で比較するときは、プロンプト、ハードウェア、出力上限を固定します。設定を一つだけ変えて再測定し、どの品質チェックに失敗したら公開を止めるか記録します。",
+  "Which configuration would you ship for this workload, and how would you validate that choice on real traffic?":
+    "この負荷ではどの構成を本番に出しますか。実トラフィックでどう確認しますか？",
+  "First-token p95 ≤ {latency} ms · Quality ≥ {quality}":
+    "最初のトークンまでの p95 ≤ {latency} ms・品質合格率 ≥ {quality}",
+  "Best fit for these limits: {configuration}":
+    "基準を満たす中で最も高いスループット：{configuration}",
+  "No configuration meets both limits.": "両方の基準を満たす構成はありません。",
+  "Serving configuration": "推論サーバーの構成",
+  "Compare LLM inference configurations": "LLM の推論構成を比較する",
+  "Choose a workload and compare fictional serving results. Select the highest throughput that meets both the latency and quality limits.":
+    "負荷を選び、架空の推論結果を比較します。遅延と品質の基準を両方満たす中で、最もスループットの高い構成を探しましょう。",
+  "Target workload": "想定する負荷",
+  Yes: "はい",
+  No: "いいえ",
+  "Meets both limits": "両方の基準を満たす",
+  "Baseline run": "ベースラインの測定",
+  "Candidate run": "候補構成の測定",
+  "Compare your vLLM benchmark files": "自分の vLLM ベンチマーク結果を比較する",
+  "First-token p95 {latency} ms · Output {throughput} tokens/s · Completed {completed} · Failed {failed}":
+    "最初のトークンまでの p95 {latency} ms・出力 {throughput} トークン/秒・成功 {completed} 件・失敗 {failed} 件",
+  "Self-reported vLLM benchmark comparison": "自己申告の vLLM ベンチマーク比較",
+  "Quality checks passed: {quality}": "品質チェック合格率：{quality}",
+  "Check failed requests and comparability before releasing a configuration.":
+    "公開前に、失敗したリクエストと測定条件を比較できるかを確認してください。",
+  "Save one summary JSON file per run. Keep the same workload and score both runs with the same quality checks. Files stay in this tab.":
+    "測定ごとに概要 JSON を一つ保存し、同じ負荷と品質チェックで比較してください。ファイルはこのタブ内に留まります。",
+  "Benchmark result (JSON)": "ベンチマーク結果（JSON）",
+  "Reading benchmark results…": "ベンチマーク結果を読み込み中…",
+  "Choose a vLLM summary JSON file with first-token p95 and output throughput.":
+    "最初のトークンまでの p95 と出力スループットを含む vLLM の概要 JSON を選択してください。",
+  "Enter a percentage from 0 to 100.": "0〜100 の割合を入力してください。",
+  "Run a repeatable local benchmark": "再現可能なローカルベンチマークを実行する",
+  "Start your own vLLM server first. Run the same workload against each configuration, one at a time. The script saves two separate summaries if you run it once per configuration.":
+    "先に自分の vLLM サーバーを起動し、同じ負荷で各構成を一つずつ測定します。各構成で一度ずつ実行すると、概要を別々に保存できます。",
+  "Download local benchmark script (.sh)": "ローカルベンチマークスクリプトをダウンロード（.sh）",
+  "Replace MODEL_NAME with your served model name and adjust the port if needed. If you use aliases or different model variants, pass the same tokenizer ID as the fourth argument to both runs. Use a separate labeled dataset for quality checks.":
+    "MODEL_NAME を稼働中のモデル名に置き換え、必要に応じてポートを変更します。別名や異なるモデルの派生版を使う場合は、どちらの実行にも同じトークナイザー ID を第4引数として渡します。品質チェックには別のラベル付きデータセットを使ってください。",
+  "Find recent roles mentioning vLLM": "vLLM に言及する最近の求人を探す",
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
-  "In the evidence form, review the JSON draft and add what you did before saving.":
-    "証拠フォームで JSON の下書きを確認し、自分が行った作業を追記してから保存してください。",
+  "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
+    "エビデンスのフォームで評価結果を確認し、自分が行ったことを追記してから保存します。ダウンロードした JSON も読み込めます。",
+  "RAG reranking benchmark": "RAG リランキングのベンチマーク",
+  "What changed between the runs?": "2 回の実行で何を変更しましたか？",
+  "What failed or remains uncertain? What will you test next?": "失敗した点や、まだ不明な点は何ですか？次に何を検証しますか？",
+  "Paired benchmark results": "両方を採点したベンチマーク結果",
+  "Benchmark question": "ベンチマークの質問",
+  "Prepare a GitHub README": "GitHub README を作成する",
+  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.":
+    "実際に使った設定と、結果を解釈するうえでの制約を記録します。README には両方の構成で採点した質問のみが含まれます。メモはポートフォリオの下書きにも反映されます。",
+  "Download GitHub README (.md)": "GitHub README（.md）をダウンロード",
   "RAG benchmark worksheet": "RAG ベンチマーク記録表",
   "Supported answer": "出典に裏付けられた回答",
   "Unsupported answer": "出典の裏付けがない回答",
@@ -71,8 +129,8 @@ export const learningWorkspace = {
     "README、変更前後の結果、説明できる失敗例を1つ残します。変更点、測り方、再ランキングを省く条件を説明できるようにしておきます。",
   "Open the RAG work sample template": "RAG の制作物テンプレートを開く",
   "Find a 30-minute practice": "30分の練習を探す",
-  "Topics without a completed resume example appear first.":
-    "履歴書に完了した実例がないテーマを先に表示します。",
+  "Required topics without a completed resume example come first, then other topics still missing an example.":
+    "職務経歴書に完了した実績例がない必須テーマを先に、その後に実績例がないほかのテーマを表示します。",
   "Practice topic": "練習テーマ",
   "Course suggestions could not be loaded. You can still do the practice below.":
     "おすすめのコースを読み込めませんでした。下の練習は続けられます。",
@@ -480,6 +538,7 @@ export const learningWorkspace = {
   "Use an employer’s requirement to decide what to highlight in your work sample.":
     "企業の必須条件を確認し、作品のどこを強調するか考えましょう。",
   "Checking recently validated roles…": "最近確認された求人を検索しています…",
+  "Requirements matching this practice topic appear first.": "この練習のテーマに合う求人要件を先に表示しています。",
   "Recently validated roles could not be loaded.": "最近確認された求人を読み込めませんでした。",
   "No recently validated roles require this skill right now.":
     "現在、このスキルを必須としている最近確認済みの求人はありません。",

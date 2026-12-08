@@ -8,6 +8,7 @@ import {
   dataPipelineReplayHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
+  vllmBenchmarkPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
@@ -26,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: origin + mlMonitoringPracticeHref },
       { url: origin + dataPipelineReplayHref },
       { url: origin + llmRegressionPracticeHref },
+      { url: origin + vllmBenchmarkPracticeHref },
     );
   }
   return entries;

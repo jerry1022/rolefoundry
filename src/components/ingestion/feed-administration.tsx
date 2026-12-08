@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FeedAdminClient } from "@/modules/ingestion/ports";
 import type {
@@ -10,6 +11,113 @@ import type {
 } from "@/modules/ingestion/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
+import {
+  pendingOpeningsSectionId,
+  pendingSourceOpeningsHref,
+} from "@/modules/ingestion/review-link";
+const runLabels = {
+  queued: msg("Retrieval queued"),
+  running: msg("Retrieval in progress"),
+  succeeded: msg("Retrieval succeeded"),
+  failed: msg("Retrieval failed"),
+};
+
+function FeedActivity({
+  settings,
+  runs,
+  pending,
+}: {
+  settings: FeedSetting[];
+  runs: FeedRun[];
+  pending: number | null | undefined;
+}) {
+  const { t, fmt, locale } = useI18n();
+  const timestamp = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const latest = new Map<string, FeedRun>();
+  for (const run of runs) {
+    const previous = latest.get(run.sourceId);
+    if (!previous || Date.parse(run.createdAt) > Date.parse(previous.createdAt))
+      latest.set(run.sourceId, run);
+  }
+
+  return (
+    <section className="panel section-block" aria-label={t("Crawler activity")}>
+      <h3>{t("Crawler activity")}</h3>
+      <p>
+        {pending === undefined
+          ? t("Checking the review queue…")
+          : pending === null
+            ? t("The review queue count is unavailable.")
+            : t("{count} new openings waiting for review", { count: fmt.number(pending) })}
+        {" · "}
+        <a className="text-link" href={`#${pendingOpeningsSectionId}`}>
+          {t("Open the review queue")}
+        </a>
+      </p>
+      <ul className="detail-list">
+        {settings
+          .filter(({ feedId }) => feedId)
+          .map((setting) => {
+            const run = latest.get(setting.sourceId);
+            const created = run ? Date.parse(run.createdAt) : NaN;
+            const schedule =
+              setting.sourceStatus !== "active" || !setting.enabled
+                ? t("Scheduled retrieval is off")
+                : setting.manualPause
+                  ? t("Retrieval paused for review")
+                  : t("Scheduled retrieval enabled");
+            return (
+              <li key={setting.sourceId}>
+                <strong>{setting.name}</strong>
+                <p className="muted">
+                  {schedule}
+                  {setting.kind === "jobs" && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {setting.autoPublish
+                        ? t("Automatic publication enabled")
+                        : t("Manual publication review")}
+                    </>
+                  )}
+                </p>
+                {run ? (
+                  <p>
+                    {t(runLabels[run.status])}
+                    {Number.isFinite(created) && (
+                      <>
+                        {" "}
+                        · <time dateTime={run.createdAt}>{timestamp.format(created)}</time>
+                      </>
+                    )}
+                    {run.errorCode && <> · {run.errorCode}</>}
+                  </p>
+                ) : (
+                  <p className="muted">{t("No run in the recent history for this source.")}</p>
+                )}
+                {setting.kind === "jobs" && setting.sourceStatus === "active" && (
+                  <Link
+                    className="text-link ingestion-source-review"
+                    href={pendingSourceOpeningsHref(setting.sourceId)}
+                    prefetch={false}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Review openings from {name}", { name: setting.name })}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+    </section>
+  );
+}
+
 function FeedSettingsForm({
   setting,
   definitions,
@@ -223,11 +331,13 @@ export function FeedAdministration({
   client,
   onOpenBatch,
   onSettingsChanged,
+  readPendingOpenings,
   onDenied,
 }: {
   client: FeedAdminClient;
   onOpenBatch: (id: string) => Promise<void>;
   onSettingsChanged: () => Promise<void>;
+  readPendingOpenings: () => Promise<number | null>;
   onDenied: () => void;
 }) {
   const { t } = useI18n();
@@ -240,6 +350,28 @@ export function FeedAdministration({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [polling, setPolling] = useState(true);
+  const [showActivity, setShowActivity] = useState(false);
+  const [countRefresh, setCountRefresh] = useState(0);
+  const [pendingOpenings, setPendingOpenings] = useState<number | null>();
+  useEffect(() => {
+    if (!showActivity) return;
+    let present = true;
+    setPendingOpenings(undefined);
+    void readPendingOpenings().then(
+      (count) => {
+        if (present) setPendingOpenings(count);
+      },
+      (error) => {
+        if (!present) return;
+        setPendingOpenings(null);
+        if (error instanceof ApplicationError && [401, 403].includes(error.status)) onDenied();
+      },
+    );
+    return () => {
+      present = false;
+    };
+  }, [countRefresh, onDenied, readPendingOpenings, showActivity]);
+
   const lock = useRef(false),
     pending = useRef(new Map<string, string>()),
     epoch = useRef(0);
@@ -323,7 +455,11 @@ export function FeedAdministration({
     setPolling(true);
   }
   return (
-    <details className="panel section-block" aria-label={t("Approved feed administration")}>
+    <details
+      className="panel section-block"
+      aria-label={t("Approved feed administration")}
+      onToggle={(event) => setShowActivity(event.currentTarget.open)}
+    >
       <summary>{t("Approved remote feeds and schedules")}</summary>
       <p>
         {t(
@@ -348,13 +484,16 @@ export function FeedAdministration({
         disabled={busy}
         onClick={() =>
           void perform(async () => {
-            setData(await client.settings());
-            setRuns(await client.list());
+            setCountRefresh((count) => count + 1);
+            const [settings, latestRuns] = await Promise.all([client.settings(), client.list()]);
+            setData(settings);
+            setRuns(latestRuns);
           })
         }
       >
         {t("Refresh approved feeds and runs")}
       </button>
+      {data && <FeedActivity settings={data.settings} runs={runs} pending={pendingOpenings} />}
       {data?.settings.map((setting) => (
         <div key={setting.sourceId}>
           <FeedSettingsForm

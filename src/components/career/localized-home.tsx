@@ -8,7 +8,7 @@ import { ja } from "@/lib/messages/ja/index";
 import type { Locale } from "@/lib/i18n";
 import { homeLocalePaths } from "@/lib/home-locales";
 import { homeRolePreviews } from "@/modules/jobs/home-preview";
-import { OpeningLinks, OpeningSource } from "./opening-source";
+import { OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import { LocaleHomeLinks } from "./locale-home-links";
 import { LandingPractice } from "./landing-practice";
 import "./landing.css";
@@ -185,6 +185,12 @@ async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
                   </p>
                 )}
                 <OpeningSource job={job} locale={locale} t={t} />
+                <OpeningPractice
+                  job={job}
+                  title={reviewed?.title ?? job.title}
+                  lang={reviewed ? "zh-Hant" : "en"}
+                  t={t}
+                />
               </article>
             );
           })}

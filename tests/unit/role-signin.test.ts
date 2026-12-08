@@ -13,10 +13,18 @@ import {
   externalTrackerSignIn,
 } from "../../src/modules/applications/external-entry";
 const id = "00000000-0000-4000-8000-0000000000a1";
-it("uses only a fixed, empty work-sample draft destination", () => {
+it("uses only fixed work-sample draft destinations", () => {
   expect(accountReturnTarget("?returnWorkSample=1")).toEqual({
     kind: "work-sample",
     href: "/skills/?draft=work-sample#capability-evidence",
+  });
+  expect(accountReturnTarget("?returnWorkSample=rag-benchmark")).toEqual({
+    kind: "work-sample",
+    href: "/skills/?draft=rag-benchmark#capability-evidence",
+  });
+  expect(accountReturnTarget("?returnWorkSample=agent-evaluation")).toEqual({
+    kind: "work-sample",
+    href: "/skills/?draft=agent-evaluation#capability-evidence",
   });
   for (const search of [
     "?returnWorkSample=1&returnWorkSample=1",

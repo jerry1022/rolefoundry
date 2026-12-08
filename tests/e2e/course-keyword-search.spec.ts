@@ -2,6 +2,8 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { courseSchema } from "../../src/modules/learning/model";
+import { parseWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
+import { evidenceContextLimit } from "../../src/modules/profile/model";
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public catalog routes.");
 test.use({ reducedMotion: "reduce" });
 const resource = (n: number, title: string) =>
@@ -437,6 +439,35 @@ test("compares paired benchmark outcomes and exports the observed evidence", asy
   expect(payload.fields.evidence).toContain("Baseline passed 1 of 2. Reranked passed 1 of 2.");
   expect(payload.fields.evidence).not.toContain("Question 3");
   expect(payload.fields.evidence).toContain("Question 6");
+  await worksheet.getByText("Prepare a GitHub README", { exact: true }).click();
+  const readmeButton = worksheet.getByRole("button", { name: "Download GitHub README (.md)" });
+  await expect(readmeButton).toBeDisabled();
+  const setupNote = "Kept the corpus fixed and added a <reranker>.";
+  const nextNote = "Check the regression on Question 1 with a larger evaluation set.";
+  await worksheet.getByLabel("What changed between the runs?", { exact: true }).fill(setupNote);
+  await expect(readmeButton).toBeDisabled();
+  await worksheet
+    .getByLabel("What failed or remains uncertain? What will you test next?", { exact: true })
+    .fill(nextNote);
+  const readmeWait = page.waitForEvent("download");
+  await readmeButton.click();
+  const readme = await readmeWait;
+  expect(readme.suggestedFilename()).toBe("README.md");
+  const markdown = await readFile((await readme.path())!, "utf8");
+  expect(markdown).toContain("# RAG reranking benchmark");
+  expect(markdown).toContain("Self-recorded practice ratings");
+  expect(markdown).toContain("2 of 6 questions scored in both versions");
+  expect(markdown).toContain("Regressions: 1");
+  expect(markdown).toContain("| Question 6 | Abstained | Supported answer | Abstained |");
+  expect(markdown).not.toContain("Question 3");
+  expect(markdown).toContain(String.raw`Kept the corpus fixed and added a \<reranker\>.`);
+  expect(markdown).toContain(nextNote);
+  expect(markdown).toContain("https://www.deeplearning.ai/courses/building-evaluating-advanced-rag");
+  const authoredDraftWait = page.waitForEvent("download");
+  await portfolioDraft.click();
+  const authoredDraft = JSON.parse(await readFile((await (await authoredDraftWait).path())!, "utf8"));
+  expect(authoredDraft.fields).toMatchObject({ action: setupNote, next: nextNote });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await score(1, "Reranked").selectOption("");
   await expect(worksheet.getByRole("status")).toContainText(
     "Baseline passed 0 of 1. Reranked passed 1 of 1. Regressions: 0.",
@@ -569,6 +600,44 @@ test("opens and shares a standalone RAG project in the public course workspace",
   );
 });
 
+test("compares inference workloads and exports the selected benchmark plan", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Compare LLM inference configurations" }).click();
+  await expect(page).toHaveURL(/\/courses\/vllm-benchmark\/$/);
+  const benchmark = page.getByRole("region", { name: "Fictional inference benchmark", exact: true });
+  await expect(benchmark.getByRole("link", { name: /^Fast & Efficient LLM Inference/ })).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm/",
+  );
+  const decision = benchmark.getByRole("status");
+  await expect(decision).toContainText("Best fit for these limits: Baseline");
+  const workload = benchmark.getByLabel("Target workload");
+  await workload.selectOption("quality");
+  await expect(decision).toContainText("No configuration meets both limits.");
+  await workload.selectOption("batch");
+  await expect(decision).toContainText("Best fit for these limits: Larger batches");
+  await expect(benchmark.getByRole("row", { name: /Aggressive quantization/ })).toContainText("No");
+  const downloading = page.waitForEvent("download");
+  await benchmark.getByRole("button", { name: "Download portfolio draft (JSON)" }).click();
+  const draft = parseWarmupDraft(await readFile((await (await downloading).path())!));
+  expect(draft).toMatchObject({
+    course: { title: "Fast & Efficient LLM Inference with vLLM" },
+    fields: {
+      evidence: expect.stringContaining("Best fit for these limits: Larger batches"),
+      next: expect.stringContaining("Change one setting"),
+    },
+  });
+  expect(draft.fields.evidence).toContain("Fictional inference benchmark");
+  await expect(page.getByRole("link", { name: "Find recent roles mentioning vLLM" }))
+    .toHaveAttribute("href", "/jobs/?q=vllm&freshness=recent-validation");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("reviews agent traces and downloads their rubric from the public learning workspace", async ({
   page,
 }) => {
@@ -636,6 +705,16 @@ test("reviews agent traces and downloads their rubric from the public learning w
     "pass",
   ]);
   expect(JSON.stringify(dataset)).not.toContain("selected");
+  const exportingDraft = page.waitForEvent("download");
+  await page.getByRole("button", { name: "ポートフォリオの下書きをダウンロード（JSON）", exact: true }).click();
+  const draft = parseWarmupDraft(await readFile((await (await exportingDraft).path())!));
+  expect(draft).toMatchObject({
+    locale: "ja",
+    version: 2,
+    course: { title: "Evaluating AI Agents", lesson: "Adding structure to your evaluations" },
+  });
+  expect(draft.fields.evidence).toContain("架空のエージェント実行記録のレビュー");
+  expect(draft.fields.evidence.length).toBeLessThan(evidenceContextLimit - 150);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "EN English", exact: true }).click();
   const warmup = worksheet.getByRole("link", { name: "Rehearse these trace results" });

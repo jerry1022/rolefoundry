@@ -65,6 +65,13 @@ export const admin = {
   "Spend is estimated from the pricing configured for each route, not taken from provider invoices.":
     "費用はルートごとに設定された単価からの推定です。プロバイダーの請求額ではありません。",
   "Usage window": "集計期間",
+  "Mock interview progress": "模擬面接の進捗",
+  "Started sessions": "開始したセッション",
+  "Sessions with an answer": "回答済みのセッション",
+  "Submitted for feedback": "フィードバック提出済み",
+  "Reports ready": "レポート作成済み",
+  "Current stages of saved sessions started in this window. Each later stage also counts in the stages before it.":
+    "この期間に開始した保存済みセッションの現在の進捗です。後の段階に進んだセッションは、それ以前の段階にも含まれます。",
   "Loading AI usage…": "AI利用状況を読み込み中…",
   "Provider calls": "プロバイダー呼び出し",
   "Failure rate": "失敗率",
