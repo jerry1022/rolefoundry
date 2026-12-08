@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, querySchema, type PublishedJob } from "@/modules/jobs/model";
-import { jobSearchHref, requiredSkillJobsHref } from "@/modules/jobs/search-link";
+import {
+  jobSearchHref,
+  learningRadarHref,
+  requiredSkillJobsHref,
+  type LearningRadarSkill,
+} from "@/modules/jobs/search-link";
 import { skillLabel } from "@/modules/skills/model";
 
 const catalog = createCatalogClient();
@@ -20,7 +25,7 @@ function relatedRoleQuery(skill: string) {
   });
 }
 
-export function PracticeRelatedRoles({ skill }: { skill: "rag" | "evaluation" | "sql" }) {
+export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -109,6 +114,9 @@ export function PracticeRelatedRoles({ skill }: { skill: "rag" | "evaluation" | 
             {t("See all recently validated matches")}
           </Link>
         )}
+        <Link className="button secondary" href={learningRadarHref(skill)} prefetch={false}>
+          {t("Use this skill in job radar")}
+        </Link>
         <Link className="text-link" href={requiredSkillJobsHref(skill)} prefetch={false}>
           {t("Browse all roles requiring {skill}", { skill: label })}
         </Link>

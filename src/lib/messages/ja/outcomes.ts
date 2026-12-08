@@ -126,4 +126,6 @@ export const outcomes = {
     "この求人は下書きの文字数上限を超えています。関連する要件を貼り付けてください。",
   "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.":
     "確認用に公開求人の原文を取り込みました。職務経歴書のリンク、応募文、チェック項目の選択はリセットされました。保存・送信は行われていません。",
+  "Sign in to keep this radar search": "サインインしてこのレーダー検索を保存する",
+  "Filters from your practice": "実践課題から引き継いだ検索条件",
 };

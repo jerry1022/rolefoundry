@@ -120,4 +120,6 @@ export const outcomes = {
     "此職缺內容超過準備草稿的長度上限，請改為貼上相關要求。",
   "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.":
     "已帶入公開職缺原文供你核對。履歷連結、求職信與檢查表選項已重設，尚未儲存或送出任何內容。",
+  "Sign in to keep this radar search": "登入以保留這個雷達搜尋",
+  "Filters from your practice": "來自實作練習的搜尋條件",
 };

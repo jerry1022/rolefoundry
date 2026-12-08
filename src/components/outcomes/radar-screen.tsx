@@ -6,7 +6,7 @@ import { PageHeading } from "../ui/page-heading";
 import { JobCard, levelLabels } from "../jobs/job-card";
 import { JobDetails } from "../jobs/job-details";
 import { RadarSavedSearches } from "./radar-saved-searches";
-import { RadarSearchOffer } from "./radar-search-offer";
+import { RadarGuestSignIn, RadarSearchOffer } from "./radar-search-offer";
 import type { RadarCatalogSearch } from "@/modules/jobs/search-link";
 import type { CatalogClient, BookmarkClient } from "@/modules/jobs/ports";
 import { jobLevels, workplaces, type PublishedJob } from "@/modules/jobs/model";
@@ -508,7 +508,9 @@ export function RadarScreen({
       {!state && (
         <p className="notice">
           {t("Try the radar without an account. Sign in to keep your preferences and save roles.")}{" "}
-          <Link href="/account/">{t("Account & privacy")}</Link>
+          <Suspense fallback={<Link href="/account/">{t("Account & privacy")}</Link>}>
+            <RadarGuestSignIn />
+          </Suspense>
         </p>
       )}
       <div id="saved-radar-searches" ref={savedSearchAnchor}>

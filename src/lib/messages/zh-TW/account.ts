@@ -177,4 +177,7 @@ export const account = {
   "Approved recipients: {recipients}": "已核准的接收方：{recipients}",
   "No AI recipient is approved for this version, so nothing is sent.":
     "此版本尚未核准任何 AI 接收方，因此不會傳送任何資料。",
+  "Return to your radar search": "返回你的求職雷達搜尋",
+  "After signing in, you can preview this skill in your job radar.":
+    "登入後即可在求職雷達預覽這項技能的搜尋結果。",
 } satisfies Messages;

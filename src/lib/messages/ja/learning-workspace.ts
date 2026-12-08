@@ -480,4 +480,5 @@ export const learningWorkspace = {
     "現在、このスキルを必須としている最近確認済みの求人はありません。",
   "See all recently validated matches": "最近確認された一致求人をすべて見る",
   "Browse all roles requiring {skill}": "{skill} が必須の求人をすべて見る",
+  "Use this skill in job radar": "このスキルを求人レーダーで検索する",
 } satisfies Messages;
