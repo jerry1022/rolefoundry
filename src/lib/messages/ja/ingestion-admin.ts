@@ -258,4 +258,5 @@ export const ingestionAdmin = {
   "Reviewed value": "レビュー後の値",
   "No editorial edits to this proposal yet.": "この提案への編集はまだありません。",
   "Start reviewing unflagged openings": "問題フラグのない求人のレビューを始める",
+  "The next opening changed. The queue was refreshed.": "次の求人の状態が変わったため、レビュー一覧を更新しました。",
 } satisfies Messages;
