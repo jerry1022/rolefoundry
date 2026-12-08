@@ -29,10 +29,11 @@ async function rpc(client: SupabaseClient, procedure: string, input?: Record<str
   return result.data;
 }
 
-const intentSchema = z.object({
-  intentId: z.uuid(),
-  transactionId: paddleTransactionId.nullable(),
-});
+const intentSchema = z.object({ intentId: z.uuid() });
+const providerClaim = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("bound"), transactionId: paddleTransactionId }),
+  z.object({ state: z.literal("claimed"), claim: z.uuid() }),
+]);
 const walletSchema = z.object({ sandbox: z.number().int().nonnegative() });
 
 export async function interviewCreditAction(
@@ -94,24 +95,21 @@ export async function interviewCreditAction(
     p_currency: config.currency,
     p_subtotal: config.subtotal,
   };
-  const prepare = async () =>
-    intentSchema.parse(await rpc(client, "interview_credit_checkout_intent", input));
-  const intent = await prepare();
-  if (intent.transactionId)
-    return { mode: "sandbox", ownerId, transactionId: intent.transactionId };
-  const transaction = await paddle.create(intent.intentId, request.signal);
-  try {
-    const bound = await rpc(client, "interview_credit_bind_transaction", {
-      p_user: ownerId,
-      p_intent: intent.intentId,
-      p_transaction: transaction,
-    });
-    return { mode: "sandbox", ownerId, transactionId: paddleTransactionId.parse(bound) };
-  } catch (error) {
-    // Concurrent requests may both create a draft. Only the bound transaction is exposed.
-    if (!(error instanceof ApplicationError) || error.code !== "RF_CONFLICT") throw error;
-    const winner = await prepare();
-    if (!winner.transactionId) throw error;
-    return { mode: "sandbox", ownerId, transactionId: winner.transactionId };
-  }
+  const { intentId } = intentSchema.parse(
+    await rpc(client, "interview_credit_checkout_intent", input),
+  );
+  const scope = { p_user: ownerId, p_intent: intentId };
+  const checkout = providerClaim.parse(
+    await rpc(client, "interview_credit_begin_provider_checkout", scope),
+  );
+  if (checkout.state === "bound")
+    return { mode: "sandbox", ownerId, transactionId: checkout.transactionId };
+
+  const transaction = await paddle.create(intentId, request.signal);
+  const bound = await rpc(client, "interview_credit_finish_provider_checkout", {
+    ...scope,
+    p_claim: checkout.claim,
+    p_transaction: transaction,
+  });
+  return { mode: "sandbox", ownerId, transactionId: paddleTransactionId.parse(bound) };
 }

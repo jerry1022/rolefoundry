@@ -79,6 +79,63 @@ it("keeps checkout identifiers opaque and issues one intent for concurrent retri
   expect((await owner.client.rpc("interview_credit_checkout_intent", request)).error).toBeTruthy();
 });
 
+it("leases checkout creation to one request and rejects a stale Paddle response", async () => {
+  const buyer = await stack.member();
+  const intent = await openIntent(buyer);
+  const scope = { p_user: buyer.id, p_intent: intent };
+  const begin = () => stack.privileged.rpc("interview_credit_begin_provider_checkout", scope);
+  const finish = (claim: string, transaction: string) =>
+    stack.privileged.rpc("interview_credit_finish_provider_checkout", {
+      ...scope,
+      p_claim: claim,
+      p_transaction: transaction,
+    });
+  const attempts = await Promise.all([begin(), begin()]);
+  const first = attempts.find((result) => result.error === null)!;
+  const busy = attempts.find((result) => result.error !== null)!;
+  expect(first.data).toMatchObject({ state: "claimed", claim: expect.any(String) });
+  expect(busy.error?.message).toBe("RF_UNAVAILABLE");
+  expect(
+    (await buyer.client.rpc("interview_credit_begin_provider_checkout", scope)).error,
+  ).toBeTruthy();
+  expect(
+    (
+      await stack.privileged.rpc("interview_credit_begin_provider_checkout", {
+        ...scope,
+        p_user: other.id,
+      })
+    ).error?.message,
+  ).toBe("RF_NOT_FOUND");
+
+  await stack.sql.query(
+    "update public.interview_credit_orders set provider_claim_until=now()-interval '1 second' where id=$1",
+    [intent],
+  );
+  const second = await begin();
+  expect(second.error).toBeNull();
+  expect(second.data.claim).not.toBe(first.data.claim);
+  const oldTransaction = transactionId();
+  const transaction = transactionId();
+  expect((await finish(first.data.claim, oldTransaction)).error?.message).toBe("RF_CONFLICT");
+  expect((await finish(second.data.claim, transaction)).data).toBe(transaction);
+  expect((await finish(second.data.claim, transaction)).data).toBe(transaction);
+  expect((await finish(second.data.claim, oldTransaction)).error?.message).toBe("RF_CONFLICT");
+  expect((await begin()).data).toEqual({ state: "bound", transactionId: transaction });
+  const oldReceipt = await stack.privileged.rpc("interview_credit_record_order", {
+    ...orderArgs(intent),
+    p_transaction: oldTransaction,
+  });
+  expect(oldReceipt.error?.message).toBe("RF_CONFLICT");
+  await balance(buyer, 0);
+  const boundReceipt = await stack.privileged.rpc("interview_credit_record_order", {
+    ...orderArgs(intent),
+    p_transaction: transaction,
+  });
+  expect(boundReceipt.data).toBe("paid");
+  await balance(buyer, 3);
+  expect((await begin()).error?.message).toBe("RF_CONFLICT");
+});
+
 async function buySandboxCredit(user: LocalMember) {
   const order = orderArgs(await openIntent(user, 1));
   expect((await bind(user, order.p_intent, order.p_transaction)).error).toBeNull();
