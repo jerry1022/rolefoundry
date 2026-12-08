@@ -938,6 +938,18 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
   await expect(page.getByRole("heading", { name: "練習重跑資料管線" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const rehearse = worksheet.getByRole("link", { name: "Rehearse this replay result" });
+  await expect(rehearse).toHaveAttribute("href", "/warmup/?replay=versioned");
+  await rehearse.click();
+  const preview = page.getByText("Preview simulated replay results", { exact: true });
+  await expect(preview).toBeVisible();
+  await preview.click();
+  await expect(page.getByText(/First delivery: 3 rows, 29 units\./)).toBeVisible();
+  await expect(page.getByLabel("Outcome and supporting evidence")).toHaveValue("");
+  await page.goto("/warmup/?replay=append&replay=versioned");
+  await expect(page.getByLabel("Outcome and supporting evidence")).toBeVisible();
+  await expect(preview).toHaveCount(0);
 });
 
 test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {

@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
+import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -109,7 +110,9 @@ function WarmupIntro() {
 
 function WarmupPractice() {
   const { t, locale, fmt } = useI18n();
-  const rollout = monitoringWarmupChoices(useSearchParams());
+  const params = useSearchParams();
+  const rollout = monitoringWarmupChoices(params);
+  const replay = replayWarmupChoice(params);
   const publicCourse = useWarmupPublicCourse();
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
@@ -182,12 +185,18 @@ function WarmupPractice() {
       : draftKey;
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
-  const rolloutEvidence = rollout ? monitoringEvidence(rollout, t, fmt.number) : null;
-  const mergedEvidence = rolloutEvidence
-    ? [draft.evidence, rolloutEvidence].filter(Boolean).join("\n\n")
+  const simulatedEvidence = replay
+    ? replayEvidence(replay, t, fmt.number)
+    : rollout
+      ? monitoringEvidence(rollout, t, fmt.number)
+      : null;
+  const mergedEvidence = simulatedEvidence
+    ? [draft.evidence, simulatedEvidence].filter(Boolean).join("\n\n")
     : null;
-  const rolloutAlreadyAdded = Boolean(rolloutEvidence && draft.evidence.includes(rolloutEvidence));
-  const rolloutFits = mergedEvidence !== null && mergedEvidence.length <= 4000;
+  const simulatedEvidenceAdded = Boolean(
+    simulatedEvidence && draft.evidence.includes(simulatedEvidence),
+  );
+  const simulatedEvidenceFits = mergedEvidence !== null && mergedEvidence.length <= 4000;
   function change(value: Partial<Draft>) {
     setTransferError("");
     const previous = draftSource.current;
@@ -370,24 +379,26 @@ function WarmupPractice() {
             <h2>{t(question)}</h2>
           </>
         )}
-        {rolloutEvidence && (
+        {simulatedEvidence && (
           <details className="notice">
-            <summary>{t("Preview simulated rollout results")}</summary>
-            <p className="interview-transcript">{rolloutEvidence}</p>
+            <summary>
+              {replay ? t("Preview simulated replay results") : t("Preview simulated rollout results")}
+            </summary>
+            <p className="interview-transcript">{simulatedEvidence}</p>
             <button
               className="button secondary"
               type="button"
-              disabled={rolloutAlreadyAdded || !rolloutFits}
+              disabled={simulatedEvidenceAdded || !simulatedEvidenceFits}
               onClick={() => {
-                if (rolloutFits) change({ evidence: mergedEvidence });
+                if (simulatedEvidenceFits) change({ evidence: mergedEvidence });
               }}
             >
               {t("Add simulated results to this answer")}
             </button>
-            {rolloutAlreadyAdded && (
+            {simulatedEvidenceAdded && (
               <p role="status">{t("Simulated results added to your evidence.")}</p>
             )}
-            {!rolloutAlreadyAdded && !rolloutFits && (
+            {!simulatedEvidenceAdded && !simulatedEvidenceFits && (
               <p>{t("Shorten your evidence before appending the simulated results.")}</p>
             )}
           </details>
