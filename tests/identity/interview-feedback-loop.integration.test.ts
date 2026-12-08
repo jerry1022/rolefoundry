@@ -743,7 +743,18 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     const regression = await regressionPopup;
     await regression.getByRole("radio", { name: "Hold the release" }).check();
     await regression.getByRole("button", { name: "Check release decision" }).click();
-    await regression.getByRole("link", { name: "Back to interview practice task" }).click();
+    const rehearseRegression = regression.getByRole("link", { name: "Rehearse your release decision" });
+    await webExpect(rehearseRegression).toHaveAttribute(
+      "href",
+      `/warmup/?llmRegression=hold#practiceSession=${sessionId}&practiceTask=2`,
+    );
+    await rehearseRegression.click();
+    const regressionBack = regression.getByRole("link", { name: "Back to interview practice task" });
+    await webExpect(regressionBack).toHaveAttribute(
+      "href",
+      `/interviews/?session=${sessionId}#interview-practice-2`,
+    );
+    await regressionBack.click();
     await webExpect(regression.getByRole("article", {
       name: "Record a disagreement as a regression case.",
     })).toBeFocused();

@@ -1043,6 +1043,22 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
   await expect(page.getByRole("heading", { name: "練習 LLM 回歸測試" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await exercise.getByRole("link", { name: "Rehearse your release decision" }).click();
+  const preview = page.getByText("Preview simulated LLM regression results", { exact: true });
+  await preview.click();
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await expect(evidence).toHaveValue("");
+  await evidence.fill("I added a CI regression test for our workflow.");
+  const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+  await append.click();
+  await expect(evidence).toHaveValue(/^I added a CI regression test for our workflow\.\n\nFictional LLM regression review/);
+  await expect(evidence).toHaveValue(/Your decision: Hold the release/);
+  await expect(append).toBeDisabled();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.goto("/warmup/?llmRegression=hold&llmRegression=release");
+  await expect(evidence).toHaveValue("");
+  await expect(preview).toHaveCount(0);
 });
 
 test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {

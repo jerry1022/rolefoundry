@@ -613,4 +613,6 @@ export const learningWorkspace = {
   "Run the release checks in Node.js": "用 Node.js 執行發布檢查",
   "The default example fails the release check. Edit the sample candidate responses to test a fix locally.": "預設範例會在發布檢查失敗。編輯範例的候選版本回應，就能在本機測試修正。",
   "Download runnable regression checks": "下載可執行的回歸測試",
+  "Rehearse your release decision": "練習說明你的發布決策",
+  "Preview simulated LLM regression results": "預覽模擬 LLM 回歸測試結果",
 } satisfies Messages;

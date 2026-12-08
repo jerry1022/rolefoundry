@@ -50,6 +50,70 @@ export const llmRegressionCases = fixtures.map(({ id, name, expected, baseline, 
   candidate: matches(expected, candidate),
 }));
 
+export const llmRegressionDecisions = {
+  release: msg("Release the candidate"),
+  hold: msg("Hold the release"),
+} as const;
+export type LlmRegressionDecision = keyof typeof llmRegressionDecisions;
+export const llmRegressionRule = msg(
+  "Release only if the candidate does not break a check that the baseline passed.",
+);
+export const llmRegressionExplanation = msg(
+  "Hold the release. The candidate passes more checks overall, but it stopped escalating billing disputes.",
+);
+export const llmRegressionPrompt = msg(
+  "Which fixed test would you put in CI before trying another prompt change?",
+);
+
+type Translate = (message: string, values?: Record<string, string | number>) => string;
+const baseline = llmRegressionCases.filter((item) => item.baseline).length;
+const candidate = llmRegressionCases.filter((item) => item.candidate).length;
+
+export function llmRegressionStatus(passed: boolean, t: Translate) {
+  return t(passed ? msg("Pass") : msg("Fail"));
+}
+
+export function llmRegressionSummary(t: Translate, number: (value: number) => string) {
+  return t("Baseline: {baseline} of {total} pass. Candidate: {candidate} of {total} pass.", {
+    baseline: number(baseline),
+    candidate: number(candidate),
+    total: number(llmRegressionCases.length),
+  });
+}
+
+export function llmRegressionEvidence(
+  decision: LlmRegressionDecision,
+  t: Translate,
+  number: (value: number) => string,
+) {
+  return [
+    t("Fictional LLM regression review"),
+    llmRegressionSummary(t, number),
+    t(llmRegressionRule),
+    ...llmRegressionCases.map((item) =>
+      t("{check} — Baseline {baseline}; candidate {candidate}.", {
+        check: t(item.name),
+        baseline: llmRegressionStatus(item.baseline, t),
+        candidate: llmRegressionStatus(item.candidate, t),
+      }),
+    ),
+    t("Your decision: {decision}", { decision: t(llmRegressionDecisions[decision]) }),
+    t(llmRegressionExplanation),
+    t(llmRegressionPrompt),
+  ].join("\n");
+}
+
+export function llmRegressionWarmupSearch(decision: LlmRegressionDecision) {
+  return new URLSearchParams({ llmRegression: decision }).toString();
+}
+
+export function llmRegressionWarmupDecision(params: Pick<URLSearchParams, "getAll">) {
+  const decisions = params.getAll("llmRegression");
+  if (decisions.length !== 1) return;
+  const [value] = decisions;
+  if (value === "release" || value === "hold") return value;
+}
+
 export function llmRegressionScript() {
   const cases = fixtures.map(({ id, expected, baseline }) => ({ id, expected, baseline }));
   const sample = Object.fromEntries(fixtures.map(({ id, candidate }) => [id, candidate]));

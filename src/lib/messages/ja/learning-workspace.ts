@@ -619,4 +619,6 @@ export const learningWorkspace = {
   "Run the release checks in Node.js": "Node.js でリリースチェックを実行する",
   "The default example fails the release check. Edit the sample candidate responses to test a fix locally.": "初期サンプルはリリースチェックに失敗します。候補版の回答例を編集し、修正をローカルで試せます。",
   "Download runnable regression checks": "実行可能な回帰チェックをダウンロード",
+  "Rehearse your release decision": "リリースの判断を説明する練習",
+  "Preview simulated LLM regression results": "架空の LLM 回帰テスト結果を確認",
 } satisfies Messages;

@@ -2598,8 +2598,14 @@ it.each([
       await webExpect(worksheet).toContainText("Baseline: 2 of 4 pass. Candidate: 3 of 4 pass.");
       const context = page.getByRole("region", { name: "Prepare for this job requirement" });
       await webExpect(context).toContainText(entry.requirement);
+      await worksheet.getByRole("radio", { name: "Hold the release" }).check();
+      await worksheet.getByRole("button", { name: "Check release decision" }).click();
+      await webExpect(context.getByRole("link", { name: "Practice this requirement" }))
+        .toHaveAttribute("href", /&requirement=0&llmRegression=hold$/);
       await context.getByRole("link", { name: "Practice this requirement" }).click();
       await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
+      await page.getByText("Preview simulated LLM regression results", { exact: true }).click();
+      await webExpect(page.getByText(/Your decision: Hold the release/)).toBeVisible();
       await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
       await webExpect(plan).toContainText(entry.lessonName);
     }
