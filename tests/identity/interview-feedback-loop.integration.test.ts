@@ -688,6 +688,9 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     ).toBeFocused();
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
     await webExpect(
+      lesson.getByRole("link", { name: /^Practice evaluating AI agents/ }),
+    ).toHaveAttribute("href", "/courses/agent-evaluation/");
+    await webExpect(
       lesson.getByText("Adding structure to your evaluations", { exact: false }),
     ).toBeVisible();
     await webExpect(

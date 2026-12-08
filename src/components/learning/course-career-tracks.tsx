@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import { agentEvaluationPracticeHref } from "@/modules/learning/course-links";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import type { CourseQuery } from "@/modules/learning/model";
 import type { CourseCatalog } from "@/modules/learning/ports";
@@ -79,6 +81,11 @@ export function CourseCareerTracks({
       </div>
       <RagPortfolioPath catalog={catalog} />
       <h3>{t("Guided work samples")}</h3>
+      <p>
+        <Link className="text-link" href={agentEvaluationPracticeHref}>
+          {t("Practice evaluating AI agents")}
+        </Link>
+      </p>
       <ul className="learning-track-topics">
         {(Object.keys(courseWorkSamples) as CourseWorkSample[]).map((id) => (
           <li key={id}>

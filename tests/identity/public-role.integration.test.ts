@@ -1185,3 +1185,15 @@ it("publishes a canonical standalone RAG project with all three steps before Jav
   expect(sitemap.status).toBe(200);
   expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
 });
+
+it("publishes the standalone agent worksheet and lists it in the sitemap", async () => {
+  const canonical = "https://rolefoundry.vercel.app/courses/agent-evaluation/";
+  const response = await fetch(`${stack.origin}/courses/agent-evaluation/`);
+  expect(response.status).toBe(200);
+  const html = await response.text();
+  expect(html).toContain(`rel="canonical" href="${canonical}"`);
+  expect(html).toContain("Practice evaluating AI agents");
+  expect(html).toContain("The agent should report opening hours only when a lookup confirms them.");
+  const sitemap = await fetch(`${stack.origin}/sitemap.xml`);
+  expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
+});

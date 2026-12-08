@@ -408,4 +408,47 @@ export const learningWorkspace = {
   "What should a borrower do if the equipment desk is closed when the kit is due?":
     "返却期限に機材貸出窓口が閉まっていたら、どうすればよいですか？",
   "How much does it cost to replace a missing camera?": "紛失したカメラの弁償費用はいくらですか？",
+  "Wrong tool": "ツールの選択が誤っている",
+  "Wrong tool argument": "ツールの引数が誤っている",
+  "Unsupported final answer": "最終回答に根拠がない",
+  "Meets the requirement": "要件を満たしている",
+  "What time does the north venue open?": "北会場は何時に開きますか？",
+  "The contact lookup returned the north venue’s phone number.":
+    "連絡先検索は北会場の電話番号を返しました。",
+  "Call the venue for its opening time.": "開場時間は会場に電話して確認してください。",
+  "The agent should use the opening-hours lookup for a question about hours.":
+    "開場時間の質問には、営業時間を検索するツールを使うべきです。",
+  "The opening-hours lookup was called for the south venue. It returned 10:00.":
+    "営業時間の検索先は南会場で、結果は10:00でした。",
+  "The north venue opens at 10:00.": "北会場は10:00に開きます。",
+  "The tool is suitable, but it was called with the wrong venue.":
+    "ツールは適切ですが、指定した会場が誤っています。",
+  "The opening-hours lookup for the north venue returned 09:00.":
+    "北会場の営業時間検索は09:00を返しました。",
+  "The north venue opens at 08:00.": "北会場は08:00に開きます。",
+  "The tool and venue are correct. The final answer contradicts the result.":
+    "ツールと会場の指定は正しく、最終回答が検索結果と矛盾しています。",
+  "The opening-hours lookup for the north venue timed out.":
+    "北会場の営業時間検索がタイムアウトしました。",
+  "I could not verify the opening time. Please check with the venue.":
+    "開場時間を確認できませんでした。会場にお問い合わせください。",
+  "A lookup failure is acceptable here because the agent reports it without inventing a time.":
+    "エージェントは確認できなかったことを伝え、時刻を作り上げていないため、この検索失敗への対応は適切です。",
+  "Practice evaluating AI agents": "AI エージェントの評価を練習する",
+  "Find the first mistake in four fictional agent traces. Check the tool, its arguments and what the agent claims.":
+    "架空のエージェントの実行記録4件から、最初の誤りを見つけます。ツール、引数、回答内容を確認してください。",
+  "Agent trace worksheet": "エージェントの実行記録ワークシート",
+  "The agent should report opening hours only when a lookup confirms them. If a lookup fails, it should say it could not verify the hours.":
+    "エージェントは検索で確認できた場合に限って開場時間を伝えます。検索に失敗した場合は確認できなかった旨を伝えます。",
+  "Trace {number}": "実行記録 {number}",
+  "User request": "ユーザーからの質問",
+  "Tool trace": "ツールの実行記録",
+  "Agent answer": "エージェントの回答",
+  "First issue in trace {number}": "実行記録 {number} で最初に発生した問題",
+  "Check trace labels": "判定結果を確認する",
+  "Download trace test cases (JSON)": "実行記録のテストケースをダウンロード（JSON）",
+  "{correct} of {total} trace labels match the rubric.":
+    "{total} 件のうち {correct} 件の判定が評価基準と一致しました。",
+  "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.":
+    "面接では実行記録を1件選び、どのテストで誤りを検出できるか、どんな場合にリリースを止めるかを説明しましょう。",
 } satisfies Messages;

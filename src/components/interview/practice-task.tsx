@@ -6,6 +6,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import {
+  agentEvaluationPracticeHref,
   courseWorkSampleHref,
   publicCoursePracticeHref,
   skillCoursesHref,
@@ -61,6 +62,8 @@ export function InterviewPracticeTask({
       ? item.lesson
       : undefined;
   const lesson = lessonId ? courseLessons[lessonId] : undefined;
+  const showAgentPractice =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && lessonId === "agent-evaluation";
   const showRagProject =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
     (skill === "rag" || lesson?.skill === "rag");
@@ -86,6 +89,18 @@ export function InterviewPracticeTask({
             · {lesson.title} · {t("{minutes} minutes", { minutes: lesson.minutes })}
           </p>
           <p>{t(lessonPractice[lessonId])}</p>
+          {showAgentPractice && (
+            <Link
+              className="text-link"
+              href={agentEvaluationPracticeHref}
+              prefetch={false}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Practice evaluating AI agents")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
         </div>
       ) : item.studyMinutes && course ? (
         <p className="muted">
