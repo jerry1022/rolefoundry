@@ -977,7 +977,7 @@ export function InterviewWorkspace() {
                     </button>
                     {enabled && creditCheckoutEnabled && ownerId && (
                       <InterviewCreditWallet
-                        key={session.id}
+                        key={`${ownerId}:${session.id}`}
                         ownerId={ownerId}
                         scope={{ request, isCurrent }}
                         busy={reportBlocked}
