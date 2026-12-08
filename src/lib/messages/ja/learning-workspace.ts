@@ -575,4 +575,10 @@ export const learningWorkspace = {
   "In an interview, explain why a stable row count can hide stale data, and how you would test both the replay and the final values.":
     "面接では、行数が変わらなくても古い値が残る理由と、再処理と最終値をどうテストするかを説明しましょう。",
   "Inspect the final rows": "再処理後の行を確認する",
+  "Practice explaining your rollout decisions": "リリース判断の説明を練習する",
+  "Preview simulated rollout results": "リリースのシミュレーション結果を確認する",
+  "Add simulated results to this answer": "シミュレーション結果をこの回答に追加する",
+  "Simulated results added to your evidence.": "シミュレーション結果を根拠欄に追加しました。",
+  "Shorten your evidence before appending the simulated results.":
+    "シミュレーション結果を追加するには、先に根拠欄の文章を短くしてください。",
 } satisfies Messages;
