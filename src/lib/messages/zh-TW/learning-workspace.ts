@@ -5,6 +5,13 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "Copy project link": "複製專案連結",
+  "Project link copied.": "已複製專案連結。",
+  "Project link": "專案連結",
+  "RAG project steps": "RAG 專案步驟",
+  "Open the RAG project guide": "開啟 RAG 專案指南",
+  "Build a document Q&A demo with citations. Use the same questions before and after reranking, then explain one failure in an interview.":
+    "做出附來源引用的文件問答示範。重排序前後使用相同題目，再準備一個能在面試中解釋的失敗案例。",
   "Resume this worksheet later": "稍後繼續填寫評估表",
   "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
     "下載目前的評分紀錄，其中包含只評了一個版本的題目。下次在這裡開啟檔案即可繼續。",

@@ -1169,3 +1169,19 @@ it("keeps long published role metadata inside mobile landing and catalog cards",
     await browser.close();
   }
 });
+
+it("publishes a canonical standalone RAG project with all three steps before JavaScript", async () => {
+  const response = await fetch(`${stack.origin}/courses/rag-project/`);
+  const html = await response.text();
+  expect(response.status).toBe(200);
+  const canonical = "https://rolefoundry.vercel.app/courses/rag-project/";
+  expect(html).toContain(`rel="canonical" href="${canonical}"`);
+  expect(html).toContain(`property="og:url" content="${canonical}"`);
+  expect(html).toContain("Build a baseline with citations");
+  expect(html).toContain("Measure what reranking changes");
+  expect(html).toContain("Turn a failure into a regression check");
+  expect(html).not.toContain('name="robots" content="noindex');
+  const sitemap = await fetch(`${stack.origin}/sitemap.xml`);
+  expect(sitemap.status).toBe(200);
+  expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
+});
