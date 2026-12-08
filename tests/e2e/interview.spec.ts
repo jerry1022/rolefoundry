@@ -9,6 +9,9 @@ test("interview preview is honest and command navigation is keyboard accessible"
   await expect(
     page.getByText("This preview does not save answers or generate a report.", { exact: false }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Quick navigation", exact: true }),
+  ).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Quick navigation" });
   await expect(dialog).toBeVisible();

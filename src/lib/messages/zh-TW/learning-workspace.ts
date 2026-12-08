@@ -584,4 +584,6 @@ export const learningWorkspace = {
   "Preview simulated replay results": "預覽模擬重跑結果",
   "Rehearse these trace results": "練習說明執行紀錄的結果",
   "Preview simulated agent trace results": "預覽模擬代理執行紀錄的結果",
+  "Find recent roles mentioning data pipelines": "找近期提到資料管線的職缺",
+  "Find recent roles mentioning model monitoring": "找近期提到模型監控的職缺",
 } satisfies Messages;

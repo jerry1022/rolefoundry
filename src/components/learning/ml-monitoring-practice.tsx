@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import {
   monitoringEvidence,
   monitoringWarmupHref,
@@ -14,6 +14,7 @@ import {
   type RolloutChoices,
 } from "@/lib/ml-monitoring-work";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PageHeading } from "../ui/page-heading";
 
 export function MlMonitoringPractice() {
@@ -131,6 +132,10 @@ export function MlMonitoringPractice() {
         </p>
       </section>
       <PracticeRoleRequirement topic="production-ml-monitoring" />
+      <PracticeRelatedRoles
+        skill="evaluation"
+        topicalSearch={{ query: "model monitoring", label: msg("Find recent roles mentioning model monitoring") }}
+      />
     </div>
   );
 }

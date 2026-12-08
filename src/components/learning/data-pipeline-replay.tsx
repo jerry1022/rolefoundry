@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import {
   replayResults,
   replayStrategies,
@@ -17,6 +17,7 @@ import {
   type ReplayStrategy,
 } from "@/modules/learning/pipeline-replay";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PageHeading } from "../ui/page-heading";
 
 export function DataPipelineReplay() {
@@ -137,6 +138,10 @@ export function DataPipelineReplay() {
         </p>
       </section>
       <PracticeRoleRequirement topic="data-engineering" warmupParams={warmupParams} />
+      <PracticeRelatedRoles
+        skill="sql"
+        topicalSearch={{ query: "data pipeline", label: msg("Find recent roles mentioning data pipelines") }}
+      />
     </div>
   );
 }

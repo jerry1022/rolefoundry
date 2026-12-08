@@ -878,6 +878,14 @@ test("reviews a fictional ML rollout and downloads the decision record", async (
   expect(file).toContain("Fictional model rollout and sample observations.");
   expect(file).toContain("Your decision: Roll back to the baseline");
   expect(file).toContain("Rubric: Hold the rollout and investigate");
+  const recommendations = page.locator(".learning-role-matches");
+  await recommendations.getByText("Find roles requiring AI evaluation", { exact: true }).click();
+  await expect(
+    recommendations.getByRole("link", { name: "Use this skill in job radar" }),
+  ).toHaveAttribute("href", "/radar/?from=learning&requiredSkill=evaluation");
+  await expect(
+    recommendations.getByRole("link", { name: "Find recent roles mentioning model monitoring" }),
+  ).toHaveAttribute("href", "/jobs/?q=model+monitoring&sort=newest&freshness=recent-validation");
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
   await expect(page.getByRole("heading", { name: "モデルリリースの監視を練習する" })).toBeVisible();
   await page.getByRole("button", { name: "EN English", exact: true }).click();
@@ -949,6 +957,14 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   } finally {
     db.close();
   }
+  const recommendations = page.locator(".learning-role-matches");
+  await recommendations.getByText("Find roles requiring SQL", { exact: true }).click();
+  await expect(
+    recommendations.getByRole("link", { name: "Use this skill in job radar" }),
+  ).toHaveAttribute("href", "/radar/?from=learning&requiredSkill=sql");
+  await expect(
+    recommendations.getByRole("link", { name: "Find recent roles mentioning data pipelines" }),
+  ).toHaveAttribute("href", "/jobs/?q=data+pipeline&sort=newest&freshness=recent-validation");
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
   await expect(page.getByRole("heading", { name: "練習重跑資料管線" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
