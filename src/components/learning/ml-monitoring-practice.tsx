@@ -135,7 +135,11 @@ export function MlMonitoringPractice() {
       <PracticeRelatedRoles
         skill="evaluation"
         warmupParams={warmupParams}
-        topicalSearch={{ topic: "model-monitoring", label: msg("Find recent roles mentioning model monitoring") }}
+        topicalSearch={{
+          topic: "model-monitoring",
+          requirementTopic: "production-ml-monitoring",
+          label: msg("Find recent roles mentioning model monitoring"),
+        }}
       />
     </div>
   );
