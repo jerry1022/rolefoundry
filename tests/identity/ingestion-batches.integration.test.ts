@@ -1340,8 +1340,24 @@ it("finds the latest new openings across batches and publishes through the exist
     await webExpect(applyDraft).toBeVisible();
     const editableSummary = linkedEditor.getByLabel("Editorial summary", { exact: true });
     await webExpect(editableSummary).toHaveValue("Synthetic source text");
+    const summaryToggle = linkedEditor
+      .locator("summary")
+      .filter({ hasText: /^Edits to the source proposal/ });
+    const editSummary = summaryToggle.locator("..");
+    await webExpect(summaryToggle).toHaveText("Edits to the source proposal (0)");
+    await summaryToggle.click();
+    await webExpect(
+      editSummary.getByText("No editorial edits to this proposal yet."),
+    ).toBeVisible();
     await applyDraft.click();
     await webExpect(editableSummary).toHaveValue(editorialSummary);
+    await webExpect(summaryToggle).toHaveText("Edits to the source proposal (1)");
+    const change = editSummary.getByRole("row").filter({ hasText: "Editorial summary" });
+    await webExpect(change.getByRole("cell", { name: "Synthetic source text" })).toBeVisible();
+    await webExpect(change.getByRole("cell", { name: editorialSummary })).toBeVisible();
+    await editableSummary.fill("Synthetic source text");
+    await webExpect(summaryToggle).toHaveText("Edits to the source proposal (0)");
+    await webExpect(change).toHaveCount(0);
     await webExpect(linkedEditor.getByLabel("Import decision reason")).toHaveValue("");
     expect(editorWriteRequests).toEqual([]);
     expect((await (await stack.request(reviewRoute, admin)).json()).data.state).toBe("pending");

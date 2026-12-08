@@ -253,4 +253,8 @@ export const ingestionAdmin = {
     "このソースには架空のデモ情報が含まれます",
   "Register job source with uploads disabled": "アップロード無効で求人ソースを登録",
   "Source changes": "ソースの変更",
+  "Edits to the source proposal ({count})": "情報源の提案への編集（{count}件）",
+  "Edits to the source proposal": "情報源の提案への編集",
+  "Reviewed value": "レビュー後の値",
+  "No editorial edits to this proposal yet.": "この提案への編集はまだありません。",
 } satisfies Messages;

@@ -6,6 +6,8 @@ import { jobLevels, workplaces } from "@/modules/jobs/model";
 import { tracks } from "@/modules/skills/catalog";
 import { careerPaths } from "@/modules/jobs/specializations";
 import type { ImportKind } from "@/modules/ingestion/model";
+import { equalJson } from "@/modules/ingestion/json-value";
+import { TableScroll } from "../ui/table-scroll";
 type Field = {
   key: string;
   label: string;
@@ -259,13 +261,21 @@ function FieldEditor({
 export function ImportDraftEditor({
   kind,
   draft,
+  proposal,
   onChange,
 }: {
   kind: ImportKind;
   draft: Record<string, unknown>;
+  proposal: Record<string, unknown>;
   onChange: (draft: Record<string, unknown>) => void;
 }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
+  const fields = kind === "jobs" ? jobs : courses;
+  const edited = fields.filter(({ key }) => !equalJson(proposal[key], draft[key]));
+  const display = (value: unknown) => {
+    if (value === undefined || value === null) return t("Unknown / absent");
+    return typeof value === "string" ? value : JSON.stringify(value);
+  };
   const countries =
     kind === "jobs" && typeof draft.location === "string"
       ? missingReviewCountries(draft.location)
@@ -278,7 +288,7 @@ export function ImportDraftEditor({
     : undefined;
   return (
     <div className="profile-form-fields">
-      {(kind === "jobs" ? jobs : courses).map((field) => (
+      {fields.map((field) => (
         <FieldEditor
           key={field.key}
           field={field}
@@ -288,6 +298,35 @@ export function ImportDraftEditor({
           onChange={(value) => onChange({ ...draft, [field.key]: value })}
         />
       ))}
+      <details>
+        <summary>
+          {t("Edits to the source proposal ({count})", { count: fmt.number(edited.length) })}
+        </summary>
+        {edited.length ? (
+          <TableScroll label={t("Edits to the source proposal")}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{t("Field")}</th>
+                  <th scope="col">{t("Source proposal")}</th>
+                  <th scope="col">{t("Reviewed value")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {edited.map(({ key, label }) => (
+                  <tr key={key}>
+                    <th scope="row">{t(label)}</th>
+                    <td style={{ overflowWrap: "anywhere" }}>{display(proposal[key])}</td>
+                    <td style={{ overflowWrap: "anywhere" }}>{display(draft[key])}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        ) : (
+          <p className="muted">{t("No editorial edits to this proposal yet.")}</p>
+        )}
+      </details>
     </div>
   );
 }

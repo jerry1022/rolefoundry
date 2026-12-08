@@ -303,7 +303,12 @@ export function ImportReviewPanel({
                     onApply={setDraft}
                   />
                 )}
-              <ImportDraftEditor kind={review.kind} draft={draft} onChange={setDraft} />
+              <ImportDraftEditor
+                kind={review.kind}
+                draft={draft}
+                proposal={row.candidate}
+                onChange={setDraft}
+              />
             </details>
           )}
           {row.candidateIds.length > 0 && row.targetId === null && (
