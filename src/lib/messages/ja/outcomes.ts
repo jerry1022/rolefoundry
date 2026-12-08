@@ -20,6 +20,8 @@ export const outcomes = {
     "既知のテンプレート入力欄が {n} 件残っています。送信前に置き換えてください。",
   "Copy draft letter": "応募文の下書きをコピー",
   "Download letter only": "応募文のみダウンロード",
+  "Find a course for a specific requirement": "求人要件に合うコースを探す",
+  "No reviewed course could be loaded for these requirements.": "これらの要件に合う確認済みコースを読み込めませんでした。",
   "Resources for detected JD topics": "求人票から検出したテーマの学習リソース",
   "Required topics without a completed resume example": "完了した実績例が職務経歴書にない必須テーマ",
   "Other detected topics": "その他の検出テーマ",

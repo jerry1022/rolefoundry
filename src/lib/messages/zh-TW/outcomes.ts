@@ -20,6 +20,8 @@ export const outcomes = {
     "仍有 {n} 處已知範本待填文字，寄出前請替換。",
   "Copy draft letter": "複製求職信草稿",
   "Download letter only": "只下載求職信",
+  "Find a course for a specific requirement": "依職缺要求找課程",
+  "No reviewed course could be loaded for these requirements.": "目前無法載入符合這些要求的已審核課程。",
   "Resources for detected JD topics": "職缺描述中出現主題的相關資源",
   "Required topics without a completed resume example": "履歷中還沒有已完成範例的必備主題",
   "Other detected topics": "其他在職缺中偵測到的主題",

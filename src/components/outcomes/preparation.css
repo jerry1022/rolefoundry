@@ -118,10 +118,18 @@
   flex: 1 1 15rem;
 }
 
-.preparation-quick-practice {
+:is(.preparation-quick-practice, .preparation-requirement-practice) {
   margin-top: 1rem;
 }
-.preparation-quick-practice summary {
+:is(.preparation-quick-practice, .preparation-requirement-practice) summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+.preparation-requirement-practice blockquote {
+  border-inline-start: 2px solid var(--line);
+  margin: 0.65rem 0;
+  padding-inline-start: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
