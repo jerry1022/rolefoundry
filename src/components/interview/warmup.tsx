@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { agentTraceEvidence, agentTraceWarmupAnswers } from "@/lib/agent-evaluation-cases";
+import { llmRegressionEvidence, llmRegressionWarmupDecision } from "@/lib/llm-regression-work";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
 import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
@@ -114,6 +115,12 @@ function warmupSimulation(
   t: ReturnType<typeof useI18n>["t"],
   number: ReturnType<typeof useI18n>["fmt"]["number"],
 ) {
+  const regression = llmRegressionWarmupDecision(params);
+  if (regression)
+    return {
+      preview: msg("Preview simulated LLM regression results"),
+      evidence: llmRegressionEvidence(regression, t, number),
+    };
   const traces = agentTraceWarmupAnswers(params);
   if (traces)
     return {
@@ -526,7 +533,7 @@ function WarmupPractice() {
           >
             {t("Clear this answer")}
           </button>
-          {returnToPractice && publicCourse.status !== "general" && (
+          {returnToPractice && (publicCourse.status !== "general" || simulation) && (
             <Link className="button secondary" href={returnToPractice} prefetch={false}>
               {t("Back to interview practice task")}
             </Link>
