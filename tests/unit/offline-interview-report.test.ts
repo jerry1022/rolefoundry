@@ -23,6 +23,7 @@ it("keeps the original quoted feedback and plan, excluding full answers and unre
   ])
     expect(text).not.toContain(value);
   expect(text).toContain("no ability score is assigned");
+  expect(text).not.toContain("Study recommended for this answer");
 });
 it("uses the snapshotted follow-up for a follow-up review and accepts minimized contact quotes", () => {
   const session = offlineReportFixture();
@@ -61,6 +62,10 @@ it("exports the verified lesson and exercise, keeping the official Q&A outside t
   const session = offlineLessonReportFixture();
   const text = offlineInterviewReport(session, t)!;
   const [plan, resources] = text.split("Resources for your gaps");
+  const [feedback] = plan.split("Coverage and limits");
+  expect(feedback).toContain(
+    "Study recommended for this answer\nAuthored public resource · Adding structure to your evaluations · 7 minutes",
+  );
   expect(plan).toContain("Study 7 min · Practice 23 min");
   expect(plan).toContain("Recommended lesson · Adding structure to your evaluations");
   expect(plan).toContain("Evaluate two versions of one agent step on five fixed cases.");
@@ -76,6 +81,9 @@ it("exports the verified lesson and exercise, keeping the official Q&A outside t
   session.report!.plan[0].lesson = "model-graded-evals";
   const mismatched = offlineInterviewReport(session, t)!;
   expect(mismatched).not.toContain("Recommended lesson");
+  expect(mismatched).toContain(
+    "Study recommended for this answer\nAuthored public resource · 7 minutes",
+  );
   expect(mismatched).toContain("Study 7 min · Practice 23 min");
   expect(mismatched).toContain("Practice with one concrete failure case.");
 

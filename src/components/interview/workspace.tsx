@@ -2,7 +2,11 @@
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { InterviewPracticeTask } from "./practice-task";
-import { nextPracticeActions, reportPracticeSchedule } from "@/modules/interview/next-actions";
+import {
+  nextPracticeActions,
+  reportPracticeSchedule,
+  reportStudyForAnswer,
+} from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
@@ -1095,9 +1099,10 @@ export function InterviewWorkspace() {
                 const question = qs.find(
                   (item) => item.id === review.answerRef.replace(/-followup$/, ""),
                 );
-                const taskIndex = report.plan.findIndex(
-                  (item) => item.answerRef === review.answerRef,
-                );
+                const study = reportStudyForAnswer(report, review.answerRef);
+                const taskIndex =
+                  study?.index ??
+                  report.plan.findIndex((item) => item.answerRef === review.answerRef);
                 return (
                   <article className="interview-feedback" key={review.answerRef}>
                     <h3>{followingUp ? question?.followup : question?.prompt}</h3>
@@ -1121,6 +1126,21 @@ export function InterviewWorkspace() {
                         <strong>{t("Try this next")}</strong>
                         <br />
                         {review.practice}
+                      </p>
+                    )}
+                    {study && (
+                      <p>
+                        <strong>{t("Study recommended for this answer")}</strong>
+                        <br />
+                        {study.course.title}
+                        {study.lesson && (
+                          <>
+                            {" "}
+                            · <span lang="en">{study.lesson.title}</span>
+                          </>
+                        )}
+                        {" · "}
+                        {t("{minutes} minutes", { minutes: study.minutes })}
                       </p>
                     )}
                     {taskIndex >= 0 && (

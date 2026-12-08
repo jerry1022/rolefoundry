@@ -221,6 +221,7 @@ export const interview = {
   "Interview practice work sample": "面接練習の成果物",
   "Practice resource: {course}": "練習の参考コース：{course}",
   "Draft a portfolio reference": "ポートフォリオ参照の下書き",
+  "Study recommended for this answer": "この回答におすすめの学習",
   "Open the practice for this answer": "この回答に対応する練習を開く",
   "Recommended lesson": "おすすめのレッスン",
   "DeepLearning.AI course Q&A": "DeepLearning.AI コース Q&A",

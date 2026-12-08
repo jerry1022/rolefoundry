@@ -211,6 +211,7 @@ export const interview = {
   "Interview practice work sample": "面試練習作品",
   "Practice resource: {course}": "練習參考課程：{course}",
   "Draft a portfolio reference": "建立作品連結草稿",
+  "Study recommended for this answer": "這個回答的補強課程",
   "Open the practice for this answer": "開啟這個回答的練習",
   "Recommended lesson": "推薦章節",
   "DeepLearning.AI course Q&A": "DeepLearning.AI 課程問答",

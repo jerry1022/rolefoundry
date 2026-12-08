@@ -1,9 +1,24 @@
+import { courseLessons, matchingCourseLesson } from "../learning/course-lessons";
 import type { InterviewReport, InterviewSession } from "./model";
 
 export type PracticeAction = { session: InterviewSession; due: number } & (
   | { kind: "continue" | "report"; index?: never }
   | { kind: "practice"; index: number; item: InterviewReport["plan"][number] }
 );
+
+export function reportStudyForAnswer(report: InterviewReport, answerRef: string) {
+  for (const [index, item] of report.plan.entries()) {
+    if (item.answerRef !== answerRef || !item.studyMinutes || !item.courseId) continue;
+    const course = report.courses.find(({ id }) => id === item.courseId);
+    if (!course) continue;
+    const lesson =
+      item.lesson &&
+      matchingCourseLesson(course.url, courseLessons[item.lesson].skill) === item.lesson
+        ? courseLessons[item.lesson]
+        : undefined;
+    return { index, course, lesson, minutes: item.studyMinutes };
+  }
+}
 
 export function reportPracticeSchedule(session: InterviewSession) {
   const { report } = session;

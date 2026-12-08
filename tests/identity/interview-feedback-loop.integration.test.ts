@@ -728,6 +728,19 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     const followupReview = page.getByRole("article").filter({
       has: page.getByRole("heading", { name: originalEvaluationFollowup, exact: true }),
     });
+    await webExpect(followupReview).toContainText("Study recommended for this answer");
+    await webExpect(followupReview).toContainText("Authored model grader fixture");
+    await webExpect(followupReview).toContainText("Automating Model-Graded Evals · 7 minutes");
+    await webExpect(followupReview).not.toContainText("Authored evaluation course fixture");
+    const originalEvaluationPrompt = sessionQuestions(saved).find(
+      (question) => question.id === "evaluation",
+    )!.prompt;
+    const coreReview = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: originalEvaluationPrompt, exact: true }),
+    });
+    await webExpect(coreReview).toContainText("Authored evaluation course fixture");
+    await webExpect(coreReview).toContainText("Adding structure to your evaluations · 7 minutes");
+    await webExpect(coreReview).not.toContainText("Authored model grader fixture");
     await followupReview.getByRole("button", { name: "Open the practice for this answer" }).click();
     await webExpect(
       page.getByRole("article", { name: "Record a disagreement as a regression case." }),
