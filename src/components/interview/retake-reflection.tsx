@@ -1,3 +1,4 @@
+import { InterviewAgentRetakeEvidence, type AgentRetakeEvidence } from "./agent-retake-evidence";
 import { lessonRetakeCriteria } from "@/lib/course-lesson-practice";
 import { InterviewRagRetakeEvidence, type RagRetakeEvidence } from "./rag-retake-evidence";
 import { courseLessons } from "@/modules/learning/course-lessons";
@@ -15,14 +16,21 @@ export function InterviewRetakeReflection({
   previous,
   current,
   ragEvidence,
+  agentEvidence,
 }: {
   previous: InterviewSession;
   current: InterviewSession;
   ragEvidence?: RagRetakeEvidence;
+  agentEvidence?: AgentRetakeEvidence;
 }) {
   const { t } = useI18n();
   const pairs = sameQuestionReflections(previous, current);
   const ragPair = ragEvidence ? pairs.findIndex(({ skill }) => skill === "rag") : -1;
+  const agentPair = agentEvidence
+    ? pairs.findIndex(
+        ({ skill, lesson }) => skill === "evaluation" && lesson === "agent-evaluation",
+      )
+    : -1;
   return (
     <section
       className="notice interview-retake"
@@ -90,6 +98,9 @@ export function InterviewRetakeReflection({
                   </article>
                 ))}
               </div>
+              {agentEvidence && index === agentPair && (
+                <InterviewAgentRetakeEvidence {...agentEvidence} reflection />
+              )}
               {ragEvidence && index === ragPair && (
                 <InterviewRagRetakeEvidence {...ragEvidence} reflection />
               )}

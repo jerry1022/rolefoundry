@@ -840,6 +840,19 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       await worksheet.getByLabel(`First issue in trace ${index + 1}`).selectOption(choice);
     }
     await worksheet.getByRole("button", { name: "Check trace labels" }).click();
+    const traceDownload = worksheet.waitForEvent("download");
+    await worksheet.getByRole("button", { name: "Download trace checkpoint (JSON)" }).click();
+    const traceBytes = await readFile(await (await traceDownload).path());
+    expect(JSON.parse(traceBytes.toString())).toEqual({
+      format: "rolefoundry-agent-trace-checkpoint",
+      version: 1,
+      answers: {
+        "tool-choice": "route",
+        "tool-argument": "argument",
+        "final-claim": "pass",
+        "preserves-uncertainty": "pass",
+      },
+    });
     await webExpect(backToTask).toHaveAttribute(
       "href",
       `/interviews/?session=${sessionId}#interview-practice-1`,
@@ -1079,6 +1092,36 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       followupTask.getByRole("link", { name: /^Open saved work sample/ }),
     ).toHaveCount(0);
     await webExpect(page.getByRole("textbox", { name: "Your answer" })).toHaveValue("");
+    const reference = page.locator("details").filter({
+      has: page.getByText("Refer to your agent trace results", { exact: true }),
+    });
+    await reference.locator("summary").click();
+    const picker = reference.getByLabel("Worksheet checkpoint file");
+    await picker.setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        '{"format":"rolefoundry-agent-trace-checkpoint","version":1,"answers":{}}',
+      ),
+    });
+    await webExpect(reference.getByRole("alert")).toBeVisible();
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/")) {
+        requests.push(request.postData() ?? "");
+      }
+    });
+    await picker.setInputFiles({
+      name: "rolefoundry-agent-trace-checkpoint.json",
+      mimeType: "application/json",
+      buffer: traceBytes,
+    });
+    await webExpect(reference.getByRole("status")).toHaveText(
+      "3 of 4 trace labels match the rubric.",
+    );
+    await webExpect(reference.getByText(/Rubric: Unsupported final answer/)).toBeVisible();
+    await webExpect(page.getByRole("textbox", { name: "Your answer" })).toHaveValue("");
+    expect(requests).toEqual([]);
     const retakeAnswer =
       "I compare 4 of 5 passing cases against the previous 3 of 5. One severe routing failure blocks release.";
     const retakeReport = {
@@ -1100,20 +1143,39 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
         ],
       },
     };
-    await stack.sql.query(
-      "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
-      [
-        retakeId,
-        retakeReport,
-        {
-          evaluation: retakeAnswer,
-          "evaluation-followup": "I recorded one disputed human label and reran that case.",
-        },
-      ],
-    );
+    await page.route(`**/api/v1/interviews/${retakeId}/finish`, async (route) => {
+      const finished = await route.fetch();
+      if (!finished.ok()) return route.fulfill({ response: finished });
+      await stack.sql.query(
+        "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+        [
+          retakeId,
+          retakeReport,
+          {
+            evaluation: retakeAnswer,
+            "evaluation-followup": "I recorded one disputed human label and reran that case.",
+          },
+        ],
+      );
+      const completed = await stack.request(`interviews/${retakeId}`, owner);
+      await route.fulfill({ response: finished, json: await completed.json() });
+    });
+    await page.getByRole("textbox", { name: "Your answer" }).fill(retakeAnswer);
+    await page.getByRole("button", { name: "Finish and review" }).click();
     expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
-    await page.reload();
     const reflection = page.getByRole("region", { name: "Retake reflection" });
+    const reportReference = reflection.locator("details.learning-rag-checkpoint");
+    await webExpect(reportReference.getByRole("status")).toHaveText(
+      "3 of 4 trace labels match the rubric.",
+    );
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests.join("\n")).not.toContain("preserves-uncertainty");
+    expect(await (await stack.request(`interviews/${retakeId}`, owner)).text()).not.toContain(
+      "preserves-uncertainty",
+    );
+    await page.reload();
+    await webExpect(reflection).toBeVisible();
+    await webExpect(reportReference.getByRole("status")).toHaveCount(0);
     await webExpect(
       reflection.getByRole("heading", { name: "First answer" }).first(),
     ).toBeVisible();

@@ -18,6 +18,7 @@ import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { InterviewRetakeReflection } from "./retake-reflection";
 import { InterviewRetakePractice } from "./retake-practice";
+import type { AgentTraceAnswers } from "@/lib/agent-evaluation-cases";
 import type { RagWorksheetCheckpoint } from "@/modules/learning/rag-benchmark";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
@@ -64,6 +65,10 @@ export function InterviewWorkspace() {
   const [ragCheckpoint, setRagCheckpoint] = useState<{
     sessionId: string;
     value: RagWorksheetCheckpoint;
+  } | null>(null);
+  const [agentTraceCheckpoint, setAgentTraceCheckpoint] = useState<{
+    sessionId: string;
+    value: AgentTraceAnswers;
   } | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [setup, setSetup] = useState<{
@@ -518,6 +523,17 @@ export function InterviewWorkspace() {
           },
         }
       : undefined;
+  const agentEvidence =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && session?.retake_mode === "same"
+      ? {
+          checkpoint:
+            agentTraceCheckpoint?.sessionId === session.id ? agentTraceCheckpoint.value : null,
+          onRead: (value: AgentTraceAnswers | null) => {
+            if (!isCurrent() || latest.current.session?.id !== session.id) return;
+            setAgentTraceCheckpoint(value ? { sessionId: session.id, value } : null);
+          },
+        }
+      : undefined;
   const dirty = JSON.stringify(answers) !== saved.current;
   useNavigationCheck(() => {
     if (!isCurrent()) return true;
@@ -839,6 +855,7 @@ export function InterviewWorkspace() {
                 current={session}
                 questionId={q.id}
                 ragEvidence={ragEvidence}
+                agentEvidence={agentEvidence}
               />
             )}
             {session.role_context && (
@@ -1197,6 +1214,7 @@ export function InterviewWorkspace() {
                   previous={previous}
                   current={session}
                   ragEvidence={ragEvidence}
+                  agentEvidence={agentEvidence}
                 />
               )}
               {report.feedback.reviews.map((review) => {

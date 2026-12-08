@@ -281,6 +281,12 @@ export const interview = {
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "下載評估表存檔，重答原題時就能查看實測結果。",
   "Worksheet notes in this tab": "本分頁的工作表筆記",
+  "Download trace checkpoint (JSON)": "下載追蹤檢查點（JSON）",
+  "Refer to your agent trace results": "查看你的 Agent 追蹤評估結果",
+  "Compare the trace review with both answers. The file stays in this tab.":
+    "用追蹤評估對照兩次回答。檔案只在這個分頁使用。",
+  "Open the trace checkpoint to refer to your results while you answer. The file stays in this tab.":
+    "開啟追蹤檢查點，回答時即可參考結果。檔案只在這個分頁使用。",
   "Clear worksheet reference": "清除工作表參考資料",
   "Refer to your RAG benchmark results": "查看你的 RAG 評估結果",
   "Open the worksheet checkpoint to refer to your results and notes while you answer. The file stays in this tab.":

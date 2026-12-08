@@ -9,6 +9,7 @@ import {
   agentTraceEvidence,
   agentTraceScore,
   agentTraceWarmupSearch,
+  serializeAgentTraceCheckpoint,
   type AgentTraceAnswers,
   type AgentTraceChoice,
 } from "@/lib/agent-evaluation-cases";
@@ -200,6 +201,19 @@ export function AgentEvaluationPractice() {
           <div className="learning-actions">
             <button className="button secondary" type="button" onClick={downloadReview}>
               {t("Download your trace review")}
+            </button>
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() =>
+                downloadFile(
+                  "rolefoundry-agent-trace-checkpoint.json",
+                  serializeAgentTraceCheckpoint(answers),
+                  "application/json;charset=utf-8",
+                )
+              }
+            >
+              {t("Download trace checkpoint (JSON)")}
             </button>
             <button
               className="button secondary"
