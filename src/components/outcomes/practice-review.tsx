@@ -25,6 +25,7 @@ export function PracticeReview() {
   const [source, setSource] = useState<PortableWarmup | null>(null),
     [comments, setComments] = useState(empty),
     [reading, setReading] = useState(false),
+    [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [downloaded, setDownloaded] = useState(false);
   const live = useRef(true),
@@ -43,6 +44,7 @@ export function PracticeReview() {
   useNavigationCheck(confirmLeave);
   useLayoutEffect(() => {
     live.current = true;
+    setReady(true);
     return () => {
       live.current = false;
       epoch.current++;
@@ -174,7 +176,7 @@ export function PracticeReview() {
           <input
             type="file"
             accept=".json,application/json"
-            disabled={reading}
+            disabled={!ready || reading}
             onChange={async (e) => {
               const file = e.currentTarget.files?.[0];
               e.currentTarget.value = "";
@@ -197,7 +199,7 @@ export function PracticeReview() {
           />
         </label>
         <PastePracticeJson
-          disabled={reading}
+          disabled={!ready || reading}
           onPreview={(bytes) => {
             try {
               const draft = parseWarmupDraft(bytes);

@@ -21,12 +21,15 @@ const sample = (): PortableWarmup => ({
   },
   checked: [0, 2],
 });
-const upload = (page: Page, raw = serializeWarmupDraft(sample())) =>
-  page.getByLabel("Practice answer file (JSON)", { exact: true }).setInputFiles({
+const upload = async (page: Page, raw = serializeWarmupDraft(sample())) => {
+  const input = page.getByLabel("Practice answer file (JSON)", { exact: true });
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
     name: "practice.json",
     mimeType: "application/json",
     buffer: Buffer.from(raw),
   });
+};
 test("guest reads, comments and downloads a complete review without requests or answer storage", async ({
   page,
 }, info) => {
