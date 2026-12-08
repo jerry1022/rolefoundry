@@ -29,4 +29,8 @@ export const landing = {
   "See what the role asks for, which confirmed facts support it, and what you still need to prepare.":
     "求人の要件、根拠にできる確認済みの経歴、これから準備することを整理できます。",
   "Build my preparation plan": "応募準備の計画を作る",
+  "Try a hands-on exercise": "実践課題に取り組む",
+  "Compare retrieval results and explain one failure.": "検索結果を比較し、失敗例を1つ説明します。",
+  "Find the first error in a tool trace.": "ツールの実行トレースで最初の誤りを見つけます。",
+  "Catch duplicate rows and unmatched keys.": "重複行と一致しないキーを見つけます。",
 };

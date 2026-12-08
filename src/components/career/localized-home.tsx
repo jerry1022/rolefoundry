@@ -10,6 +10,7 @@ import { homeLocalePaths } from "@/lib/home-locales";
 import { homeRolePreviews } from "@/modules/jobs/home-preview";
 import { OpeningLinks, OpeningSource } from "./opening-source";
 import { LocaleHomeLinks } from "./locale-home-links";
+import { LandingPractice } from "./landing-practice";
 import "./landing.css";
 type HomeLocale = Exclude<Locale, "en">;
 function translator(locale: HomeLocale) {
@@ -93,6 +94,7 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
           </ol>
         </aside>
       </section>
+      <LandingPractice t={t} />
       <div id="openings">
         <Suspense
           fallback={

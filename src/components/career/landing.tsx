@@ -4,6 +4,7 @@ import { Radar, FileText, MessageSquare, ArrowUpRight } from "lucide-react";
 import { useI18n, msg } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { CareerOpenings } from "./openings";
+import { LandingPractice } from "./landing-practice";
 import "./landing.css";
 const steps = [
   {
@@ -93,6 +94,7 @@ export function CareerLanding({ children }: { children?: ReactNode }) {
           </ol>
         </aside>
       </section>
+      <LandingPractice t={t} />
       <div id="openings">{children ?? <CareerOpenings />}</div>
       <section className="panel landing-next">
         <div>

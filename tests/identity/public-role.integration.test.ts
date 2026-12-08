@@ -614,6 +614,16 @@ it("serves localized landing content and reciprocal metadata before JavaScript r
         const response = await page.goto(stack.origin + path);
         expect(response?.status()).toBe(200);
         await webExpect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+        const exercises = page.getByRole("region", {
+          name: path === "/ja/" ? "実践課題に取り組む" : "動手做一項練習",
+        });
+        await webExpect(exercises).toBeVisible();
+        for (const href of [
+          "/courses/rag-project/",
+          "/courses/agent-evaluation/",
+          "/courses/sql-join-check/",
+        ])
+          await webExpect(exercises.locator(`a[href="${href}"]`)).toBeVisible();
         await webExpect(page.locator(".career-landing")).toHaveAttribute("lang", lang);
         await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute(
           "href",

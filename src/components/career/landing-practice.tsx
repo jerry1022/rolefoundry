@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { agentEvaluationPracticeHref, sqlJoinPracticeHref } from "@/modules/learning/course-links";
+import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
+
+export function LandingPractice({ t }: { t: (message: string) => string }) {
+  if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return null;
+  const exercises = [
+    {
+      path: ragPortfolioPathHref,
+      title: t("Build a RAG portfolio project"),
+      description: t("Compare retrieval results and explain one failure."),
+    },
+    {
+      path: agentEvaluationPracticeHref,
+      title: t("Practice evaluating AI agents"),
+      description: t("Find the first error in a tool trace."),
+    },
+    {
+      path: sqlJoinPracticeHref,
+      title: t("Practice validating a SQL join"),
+      description: t("Catch duplicate rows and unmatched keys."),
+    },
+  ];
+  return (
+    <section className="landing-practice" aria-labelledby="landing-practice-heading">
+      <div className="section-heading">
+        <h2 id="landing-practice-heading">{t("Try a hands-on exercise")}</h2>
+        <Link className="text-link" href="/courses/" prefetch={false}>
+          {t("Course resources")}
+        </Link>
+      </div>
+      <ul className="landing-role-grid">
+        {exercises.map(({ path, title, description }) => (
+          <li key={path}>
+            <Link className="panel landing-practice-link" href={path} prefetch={false}>
+              <strong>{title}</strong>
+              <ArrowUpRight size={17} aria-hidden="true" />
+              <span className="muted">{description}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
