@@ -427,11 +427,22 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     const second = worksheet.locator("ol > li").nth(1).getByRole("combobox");
     await second.nth(0).selectOption("supported");
     await second.nth(1).selectOption("unsupported");
+    const setupNote = "Local-only note: switched to the reranker on the same corpus.";
+    const nextNote = "Local-only note: check a second retrieval failure.";
+    await worksheet.getByText("Prepare a GitHub README", { exact: true }).click();
+    await worksheet.getByRole("textbox", { name: "What changed between the runs?" }).fill(setupNote);
+    await worksheet
+      .getByRole("textbox", { name: "What failed or remains uncertain? What will you test next?" })
+      .fill(nextNote);
     const checkpoint = worksheet.locator(".learning-rag-checkpoint");
     await checkpoint.getByText("Resume this worksheet later", { exact: true }).click();
     const checkpointDownload = guide.waitForEvent("download");
     await checkpoint.getByRole("button", { name: "Download worksheet checkpoint (JSON)" }).click();
     const checkpointBytes = await readFile(await (await checkpointDownload).path());
+    expect(JSON.parse(checkpointBytes.toString())).toMatchObject({
+      version: 2,
+      notes: { setup: setupNote, next: nextNote },
+    });
 
     const backToTask = guide.getByRole("link", { name: "Back to interview practice task" });
     await webExpect(backToTask).toHaveAttribute(
@@ -454,9 +465,13 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     const original = sessionQuestions(restored).find(({ id }) => id === "retrieval")!.prompt;
     await webExpect(page.getByText(original, { exact: true }).first()).toBeVisible();
     const writes: string[] = [];
+    const submittedBodies: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
-      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+      if (request.method() !== "GET" && path.startsWith("/api/v1/")) {
+        writes.push(path);
+        submittedBodies.push(request.postData() ?? "");
+      }
     });
     const reference = page.locator("details.learning-rag-checkpoint");
     await reference.getByText("Refer to your RAG benchmark results", { exact: true }).click();
@@ -478,6 +493,9 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     await webExpect(reference.getByRole("status")).toContainText(
       "Reranked cases to investigate: 2.",
     );
+    const noteRegion = reference.getByRole("region", { name: "Worksheet notes in this tab" });
+    await webExpect(noteRegion).toContainText(setupNote);
+    await webExpect(noteRegion).toContainText(nextNote);
     await webExpect(page.getByLabel("Your answer")).toHaveValue("");
     expect(writes).toEqual([]);
     const retakeAnswer = "I used two paired questions and found one regression.";
@@ -512,10 +530,20 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     const reportReference = reflection.locator("details.learning-rag-checkpoint");
     const comparison = "Baseline passed 1 of 2. Reranked passed 1 of 2. Regressions: 1.";
     await webExpect(reportReference.getByRole("status")).toContainText(comparison);
+    await webExpect(reportReference.getByRole("region", { name: "Worksheet notes in this tab" }))
+      .toContainText(nextNote);
 
+    expect(writes).toContain(`/api/v1/interviews/${retakeId}/finish`);
+    expect(submittedBodies.join("\n")).not.toContain(setupNote);
+    expect(submittedBodies.join("\n")).not.toContain(nextNote);
+    const stored = await (await stack.request(`interviews/${retakeId}`, owner)).text();
+    expect(stored).not.toContain(setupNote);
+    expect(stored).not.toContain(nextNote);
     await page.reload();
     await webExpect(reflection).toBeVisible();
     await webExpect(reportReference.getByRole("status")).toHaveCount(0);
+    await webExpect(reportReference.getByRole("region", { name: "Worksheet notes in this tab" }))
+      .toHaveCount(0);
     writes.length = 0;
     await reportReference.getByText("Refer to your RAG benchmark results", { exact: true }).click();
     await reportReference.getByLabel("Worksheet checkpoint file").setInputFiles({
@@ -524,7 +552,13 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
       buffer: checkpointBytes,
     });
     await webExpect(reportReference.getByRole("status")).toContainText(comparison);
+    await webExpect(reportReference.getByRole("region", { name: "Worksheet notes in this tab" }))
+      .toContainText(nextNote);
     expect(writes).toEqual([]);
+    await reportReference.getByRole("button", { name: "Clear worksheet reference" }).click();
+    await webExpect(reportReference.getByRole("status")).toHaveCount(0);
+    await webExpect(reportReference.getByText("Refer to your RAG benchmark results", { exact: true }))
+      .toBeFocused();
     expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

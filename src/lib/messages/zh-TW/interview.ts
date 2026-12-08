@@ -280,11 +280,13 @@ export const interview = {
     "暫時無法查詢課程目錄，你仍可使用練習任務。",
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "下載評估表存檔，重答原題時就能查看實測結果。",
+  "Worksheet notes in this tab": "本分頁的工作表筆記",
+  "Clear worksheet reference": "清除工作表參考資料",
   "Refer to your RAG benchmark results": "查看你的 RAG 評估結果",
-  "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
-    "開啟評估表存檔，答題時就能查看先前記錄的結果。檔案只在這個分頁使用。",
-  "Compare your recorded results with both answers. The file stays in this tab.":
-    "對照兩次回答與你記錄的結果。檔案只會在這個分頁讀取。",
+  "Open the worksheet checkpoint to refer to your results and notes while you answer. The file stays in this tab.":
+    "開啟工作表進度檔，作答時就能參考結果和筆記。檔案只會留在這個分頁。",
+  "Compare your recorded results and notes with both answers. The file stays in this tab.":
+    "把你記錄的結果和筆記與兩次回答一起對照。檔案只會留在這個分頁。",
   "Reranked cases to investigate: {cases}.": "重新排序後仍需調查的題目：{cases}。",
   "Explain what changed, one limitation, and the next test you would run.":
     "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",
