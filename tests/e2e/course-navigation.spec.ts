@@ -7,6 +7,9 @@ test("demo navigation omits the unavailable public catalog", async ({ page }) =>
   test.skip(catalogEnabled, "Checks the catalog-disabled demo.");
   await page.goto("/learning/");
   await expect(page.locator("#workspace-navigation a[href$='/courses/']")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Quick navigation", exact: true }),
+  ).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Quick navigation", exact: true });
   await expect(dialog).toBeVisible();
