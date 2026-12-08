@@ -26,8 +26,8 @@ export const learningWorkspace = {
   "Self-recorded practice ratings for a RAG benchmark.":
     "自分で記録した RAG ベンチマークの練習評価です。",
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
-  "In the evidence form, review the JSON draft and add what you did before saving.":
-    "証拠フォームで JSON の下書きを確認し、自分が行った作業を追記してから保存してください。",
+  "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
+    "エビデンスのフォームで評価結果を確認し、自分が行ったことを追記してから保存します。ダウンロードした JSON も読み込めます。",
   "RAG benchmark worksheet": "RAG ベンチマーク記録表",
   "Supported answer": "出典に裏付けられた回答",
   "Unsupported answer": "出典の裏付けがない回答",

@@ -29,8 +29,8 @@ export const learningWorkspace = {
     "重排序如何影響回答？下一步你會測試什麼？",
   "Self-recorded practice ratings for a RAG benchmark.": "自行記錄的 RAG 基準練習評分。",
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
-  "In the evidence form, review the JSON draft and add what you did before saving.":
-    "在佐證表單中檢視 JSON 草稿，補上你實際做了什麼再儲存。",
+  "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
+    "請在佐證表單檢視評分結果，補上你實際做了什麼，再儲存。你也可以匯入下載的 JSON。",
   "RAG benchmark worksheet": "RAG 基準測試紀錄表",
   "Supported answer": "回答有來源支持",
   "Unsupported answer": "回答缺乏來源支持",

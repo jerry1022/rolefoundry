@@ -8,7 +8,11 @@ import {
   type PublicEvidenceInput,
 } from "@/modules/profile/model";
 import { practiceFileWarmup } from "@/modules/outcomes/portable-review";
-import { warmupCourseReference, warmupPracticeNotes } from "@/modules/outcomes/portable-warmup";
+import {
+  warmupCourseReference,
+  warmupPracticeNotes,
+  type PortableWarmup,
+} from "@/modules/outcomes/portable-warmup";
 import { WarmupDraftImport } from "../outcomes/warmup-draft-import";
 import { useDraftFields } from "../ui/use-draft-fields";
 import { msg, useI18n } from "@/lib/i18n";
@@ -17,6 +21,7 @@ export function EvidenceForm({
   initial,
   ownerId,
   startPortfolio = false,
+  warmupPreview,
   draft,
   busy,
   onSave,
@@ -27,6 +32,7 @@ export function EvidenceForm({
   initial?: CapabilityEvidence;
   ownerId?: string;
   startPortfolio?: boolean;
+  warmupPreview?: PortableWarmup;
   draft?: Extract<PublicEvidenceInput, { source: "portfolio-reference" }>;
   onDirtyChange?: (dirty: boolean) => void;
   skillOptions: SkillEntry[];
@@ -53,6 +59,7 @@ export function EvidenceForm({
   );
   const { source, label, context, date, skills, level, url } = fields;
   const [error, setError] = useState("");
+  const [pendingPreview, setPendingPreview] = useState(warmupPreview);
   const contextTooLong = context.trim().length > evidenceContextLimit;
   return (
     <section className="panel">
@@ -138,6 +145,7 @@ export function EvidenceForm({
           {ownerId && !initial && source === "portfolio-reference" && (
             <WarmupDraftImport
               ownerId={ownerId}
+              initialPreview={pendingPreview}
               busy={busy}
               onApply={(file, expectedOwner) => {
                 if (busy || expectedOwner !== ownerId) return false;
@@ -150,6 +158,7 @@ export function EvidenceForm({
                 const course = warmupCourseReference(warmup);
                 const resource = course && t("Practice resource: {course}", { course });
                 edit({ context: [context.trim(), resource, notes].filter(Boolean).join("\n\n") });
+                setPendingPreview(undefined);
                 setError("");
                 return true;
               }}

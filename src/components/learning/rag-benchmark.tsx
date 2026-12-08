@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useId, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
@@ -12,8 +12,9 @@ import {
   type RagResult,
   type RagResults,
 } from "@/modules/learning/rag-benchmark";
-import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
-import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
+import { stageRagPortfolioDraft } from "@/lib/rag-portfolio-transfer";
+import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
+import { ragBenchmarkPortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
 
 import { RagBenchmarkCheckpoint } from "./rag-benchmark-checkpoint";
 
@@ -78,8 +79,7 @@ export function RagBenchmark() {
     downloadFile("rolefoundry-rag-benchmark.txt", text.join("\n"), "text/plain;charset=utf-8");
   }
 
-  function downloadPortfolioDraft() {
-    if (!paired) return;
+  function portfolioDraft(): PortableWarmup {
     const evidence = [
       pairedLabel,
       comparison,
@@ -88,7 +88,7 @@ export function RagBenchmark() {
     ]
       .join("\n")
       .trimEnd();
-    const file = serializeWarmupDraft({
+    return {
       format: "rolefoundry-interview-warmup",
       version: 1,
       locale,
@@ -101,8 +101,7 @@ export function RagBenchmark() {
         next: "",
       },
       checked: [],
-    });
-    downloadFile("rolefoundry-rag-portfolio-draft.json", file, "application/json;charset=utf-8");
+    };
   }
 
   return (
@@ -160,20 +159,24 @@ export function RagBenchmark() {
           className="button secondary"
           type="button"
           disabled={!paired}
-          onClick={downloadPortfolioDraft}
+          onClick={() =>
+            downloadFile(
+              "rolefoundry-rag-portfolio-draft.json",
+              serializeWarmupDraft(portfolioDraft()),
+              "application/json;charset=utf-8",
+            )
+          }
         >
           {t("Download portfolio draft (JSON)")}
         </button>
         {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
           <Link
             className="button secondary"
-            href={workSamplePortfolioHref}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={ragBenchmarkPortfolioHref}
+            onNavigate={() => stageRagPortfolioDraft(portfolioDraft())}
             prefetch={false}
           >
             {t("Prepare portfolio draft")}
-            <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
         )}
       </div>
@@ -190,7 +193,9 @@ export function RagBenchmark() {
       />
       {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
         <p className="muted">
-          {t("In the evidence form, review the JSON draft and add what you did before saving.")}
+          {t(
+            "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.",
+          )}
         </p>
       )}
     </details>

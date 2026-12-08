@@ -205,28 +205,21 @@ it("rejects a stale expected owner before creating a note while retaining legacy
   ).toBe(200);
 });
 
-it("uses a downloaded RAG benchmark as an editable portfolio draft before saving evidence", async () => {
+it("previews RAG results after signing in on the same tab and saves them only on request", async () => {
+  const learner = await stack.member();
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     context.setDefaultTimeout(6000);
-    await context.addCookies(
-      owner.cookie.split("; ").map((cookie) => {
-        const at = cookie.indexOf("=");
-        return {
-          name: cookie.slice(0, at),
-          value: cookie.slice(at + 1),
-          url: stack.origin,
-          httpOnly: true,
-          sameSite: "Lax" as const,
-        };
-      }),
-    );
     const writes: string[] = [];
     context.on("request", (request) => {
       const path = new URL(request.url()).pathname;
-      if (request.method() !== "GET" && path.startsWith("/api/v1/") && !request.redirectedFrom())
-        writes.push(path);
+      if (
+        request.method() !== "GET" &&
+        path.startsWith("/api/v1/") &&
+        !path.startsWith("/api/v1/identity/") &&
+        !request.redirectedFrom()
+      ) writes.push(path);
     });
     const page = await context.newPage();
     await page.goto(stack.origin + "/courses/#rag-portfolio-path");
@@ -243,16 +236,39 @@ it("uses a downloaded RAG benchmark as an editable portfolio draft before saving
     const bytes = await readFile((await (await waiting).path())!);
     expect(parseWarmupDraft(bytes).fields.evidence).toContain("Reranked passed 1 of 1");
 
-    const opening = page.waitForEvent("popup");
-    await worksheet.getByRole("link", { name: /^Prepare portfolio draft/ }).click();
-    const evidence = await opening;
+    await worksheet.getByRole("link", { name: "Prepare portfolio draft", exact: true }).click();
+    const portfolioUrl = stack.origin + "/skills/?draft=rag-benchmark#capability-evidence";
+    await webExpect(page).toHaveURL(portfolioUrl);
+    const signIn = page.getByRole("link", { name: "Sign in to your account" });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnWorkSample=rag-benchmark");
+    await signIn.click();
+    await page.getByLabel("Email address").fill(learner.email);
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
+    await page.getByLabel("Sign-in code").fill(await stack.mailCode(learner));
+    await page.getByRole("button", { name: "Verify and sign in" }).click();
+    await webExpect(page).toHaveURL(portfolioUrl);
+
+    const evidence = page;
     await webExpect(evidence.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
-    await evidence.getByText("Review a saved warm-up draft", { exact: true }).click();
-    await evidence.getByLabel("Warm-up draft file").setInputFiles({
+    await webExpect(evidence.getByLabel("Context", { exact: true })).toHaveValue("");
+    await webExpect(evidence.getByText("Review warm-up contents", { exact: true })).toBeVisible();
+    await webExpect(evidence.getByText(/Self-recorded practice ratings for a RAG benchmark/))
+      .toBeVisible();
+    expect(writes).toEqual([]);
+
+    const separateTab = await context.newPage();
+    await separateTab.goto(portfolioUrl);
+    await webExpect(separateTab.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
+    await webExpect(separateTab.getByText("Review warm-up contents", { exact: true })).toHaveCount(0);
+    await separateTab.getByText("Review a saved warm-up draft", { exact: true }).click();
+    await separateTab.getByLabel("Warm-up draft file").setInputFiles({
       name: "rolefoundry-rag-portfolio-draft.json",
       mimeType: "application/json",
       buffer: bytes,
     });
+    await webExpect(separateTab.getByText("Review warm-up contents", { exact: true })).toBeVisible();
+    await separateTab.close();
+
     await evidence.getByRole("button", { name: "Use this warm-up draft" }).click();
     await webExpect(evidence.getByLabel("Context", { exact: true })).toHaveValue(
       /Self-recorded practice ratings.*Reranked passed 1 of 1/s,
@@ -283,6 +299,9 @@ it("uses a downloaded RAG benchmark as an editable portfolio draft before saving
     ).toBeVisible();
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatch(/\/api\/v1\/evidence\/?$/);
+    await evidence.reload();
+    await webExpect(evidence.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
+    await webExpect(evidence.getByText("Review warm-up contents", { exact: true })).toHaveCount(0);
     await context.close();
   } finally {
     await browser.close();
