@@ -907,3 +907,24 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   await expect(page.getByRole("heading", { name: "練習重跑資料管線" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto("/");
+  const exercises = page.getByRole("region", { name: "Try a hands-on exercise" });
+  await expect(
+    exercises.getByRole("link", { name: /^Build a RAG portfolio project/ }),
+  ).toHaveAttribute("href", "/courses/rag-project/");
+  await expect(
+    exercises.getByRole("link", { name: /^Practice evaluating AI agents/ }),
+  ).toHaveAttribute("href", "/courses/agent-evaluation/");
+  await exercises.getByRole("link", { name: /^Practice validating a SQL join/ }).click();
+  await expect(page.getByRole("region", { name: "SQL join worksheet" })).toBeVisible();
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

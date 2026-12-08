@@ -106,7 +106,9 @@ try {
     decoder = new TextDecoder();
   let html = "",
     firstHeroMs = null,
-    heroBeforeCatalogReply = false;
+    firstExercisesMs = null,
+    heroBeforeCatalogReply = false,
+    exercisesBeforeCatalogReply = false;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -115,17 +117,23 @@ try {
       firstHeroMs = performance.now() - start;
       heroBeforeCatalogReply = replied === 0;
     }
+    if (firstExercisesMs === null && html.includes('id="landing-practice-heading"')) {
+      firstExercisesMs = performance.now() - start;
+      exercisesBeforeCatalogReply = replied === 0;
+    }
   }
   html += decoder.decode();
   if (
     firstHeroMs === null ||
     !heroBeforeCatalogReply ||
+    firstExercisesMs === null ||
+    !exercisesBeforeCatalogReply ||
     !delayed ||
     !replied ||
     !html.includes("Loading published openings") ||
     !html.includes("Start with an opening.")
   )
-    throw Error("The hero waited for the delayed catalog instead of streaming");
+    throw Error("The hero or guest exercises waited for the delayed catalog instead of streaming");
   const streamCompletedMs = performance.now() - start;
   failCatalog = true;
   const unavailable = await fetch(origin + "/", { signal: AbortSignal.timeout(15000) });
@@ -134,6 +142,7 @@ try {
     !unavailable.ok ||
     !failedCatalogRequests ||
     !recovery.includes("Find AI roles worth your time.") ||
+    !recovery.includes('id="landing-practice-heading"') ||
     !recovery.includes("Published roles could not load. Please try again.") ||
     !recovery.includes("Reload catalog")
   )
@@ -142,8 +151,10 @@ try {
     observedAt: new Date().toISOString(),
     simulatedCatalogDelayMs: 1500,
     firstHeroMs: Math.round(firstHeroMs),
+    firstExercisesMs: Math.round(firstExercisesMs),
     totalMs: Math.round(streamCompletedMs),
     heroBeforeCatalogReply,
+    exercisesBeforeCatalogReply,
     delayedCatalogRequests: delayed,
     failedCatalogRecovery: true,
   };

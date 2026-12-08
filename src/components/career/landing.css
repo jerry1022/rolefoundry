@@ -127,6 +127,35 @@
   max-inline-size: 100%;
   white-space: normal;
 }
+.landing-practice ul {
+  list-style: none;
+  padding: 0;
+}
+
+.landing-practice-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.55rem 0.75rem;
+  height: 100%;
+  padding: 1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.landing-practice-link:hover,
+.landing-practice-link:focus-visible {
+  border-color: var(--green);
+}
+
+.landing-practice-link svg {
+  color: var(--green);
+}
+
+.landing-practice-link .muted {
+  grid-column: 1 / -1;
+}
+
 .landing-next {
   display: flex;
   align-items: center;

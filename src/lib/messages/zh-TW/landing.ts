@@ -28,4 +28,8 @@ export const landing = {
   "See what the role asks for, which confirmed facts support it, and what you still need to prepare.":
     "看清楚職缺要求、哪些已確認經歷能支持申請，以及還有哪些準備待完成。",
   "Build my preparation plan": "建立我的申請準備計畫",
+  "Try a hands-on exercise": "動手做一項練習",
+  "Compare retrieval results and explain one failure.": "比較檢索結果，並說明一個失敗案例。",
+  "Find the first error in a tool trace.": "找出工具執行紀錄中的第一個錯誤。",
+  "Catch duplicate rows and unmatched keys.": "找出重複資料列和沒有配對的鍵值。",
 };
