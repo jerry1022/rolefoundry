@@ -23,6 +23,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   let available = 0;
   let walletReads = 0;
   let scriptLoads = 0;
+  let rejectInitialCheckout = true;
   const checkouts: { key: string | undefined; owner: unknown }[] = [];
   const reports: unknown[] = [];
   await page.setViewportSize({ width: 390, height: 844 });
@@ -68,6 +69,13 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
         key: route.request().headers()["idempotency-key"],
         owner: route.request().postDataJSON(),
       });
+      if (rejectInitialCheckout) {
+        rejectInitialCheckout = false;
+        return route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Temporarily unavailable" } },
+        });
+      }
       return route.fulfill({ json: { data: { mode: "sandbox", ownerId, transactionId } } });
     }
     if (path.endsWith("/report")) {
@@ -114,6 +122,9 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   expect(reports).toEqual([{}]);
 
   await checkout.click();
+  await expect(wallet.getByText("Test checkout could not open. Try again.")).toBeVisible();
+  expect(scriptLoads).toBe(0);
+  await checkout.click();
   const browser = page.locator("body");
   await expect(browser).toHaveAttribute("data-paddle-env", "sandbox");
   await expect(browser).toHaveAttribute("data-paddle-token", token);
@@ -134,8 +145,10 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await emit("checkout.closed");
   await expect(checkout).toBeEnabled();
   await checkout.click();
-  await expect.poll(() => checkouts.length).toBe(2);
-  expect(checkouts[1].key).toBe(checkouts[0].key);
+  await expect.poll(() => checkouts.length).toBe(3);
+  expect(checkouts.map((attempt) => attempt.key)).toEqual(
+    Array.from({ length: 3 }, () => checkouts[0].key),
+  );
   await expect(browser).toHaveAttribute("data-paddle-opens", "2");
   const beforeCompletion = walletReads;
   await emit("checkout.completed");
