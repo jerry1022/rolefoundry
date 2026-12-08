@@ -71,8 +71,8 @@ export const learningWorkspace = {
     "README、変更前後の結果、説明できる失敗例を1つ残します。変更点、測り方、再ランキングを省く条件を説明できるようにしておきます。",
   "Open the RAG work sample template": "RAG の制作物テンプレートを開く",
   "Find a 30-minute practice": "30分の練習を探す",
-  "Topics without a completed resume example appear first.":
-    "履歴書に完了した実例がないテーマを先に表示します。",
+  "Required topics without a completed resume example come first, then other topics still missing an example.":
+    "職務経歴書に完了した実績例がない必須テーマを先に、その後に実績例がないほかのテーマを表示します。",
   "Practice topic": "練習テーマ",
   "Course suggestions could not be loaded. You can still do the practice below.":
     "おすすめのコースを読み込めませんでした。下の練習は続けられます。",

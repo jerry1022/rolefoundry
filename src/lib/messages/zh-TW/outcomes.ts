@@ -21,6 +21,8 @@ export const outcomes = {
   "Copy draft letter": "複製求職信草稿",
   "Download letter only": "只下載求職信",
   "Resources for detected JD topics": "職缺描述中出現主題的相關資源",
+  "Required topics without a completed resume example": "履歷中還沒有已完成範例的必備主題",
+  "Other detected topics": "其他在職缺中偵測到的主題",
   "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
     "這些主題來自職缺描述。資源連結不代表能力評估，也不會將任何項目標示為完成。",
   "Explore {skill} resources ↗": "探索 {skill} 相關資源 ↗",

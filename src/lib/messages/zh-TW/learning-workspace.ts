@@ -74,8 +74,8 @@ export const learningWorkspace = {
     "保留 README、前後比較結果，以及一個你能解釋的失敗案例。準備說明你改了什麼、怎麼衡量，以及什麼情況下會略過重排序。",
   "Open the RAG work sample template": "開啟 RAG 作品範本",
   "Find a 30-minute practice": "找一個 30 分鐘練習",
-  "Topics without a completed resume example appear first.":
-    "履歷中缺少已完成實例的主題會排在前面。",
+  "Required topics without a completed resume example come first, then other topics still missing an example.":
+    "履歷中缺少已完成範例的必備主題會排在最前面，接著是同樣缺少範例的其他主題。",
   "Practice topic": "練習主題",
   "Course suggestions could not be loaded. You can still do the practice below.":
     "課程建議暫時無法載入。你仍可完成下方練習。",
