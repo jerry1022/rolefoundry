@@ -83,6 +83,7 @@ export function learningRadarHref(skill: LearningRadarSkill) {
 export const learningRadarTopics = {
   "data-pipelines": "data pipeline",
   "model-monitoring": "model monitoring",
+  "llm-evaluation": "llm evaluation",
 } as const;
 export type LearningRadarTopic = keyof typeof learningRadarTopics;
 

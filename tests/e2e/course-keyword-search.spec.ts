@@ -1044,6 +1044,12 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   await expect(page.getByRole("heading", { name: "練習 LLM 回歸測試" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const roles = page.locator(".learning-role-matches");
+  await roles.getByText("Find roles requiring AI evaluation", { exact: true }).click();
+  await expect(roles.getByRole("link", { name: "Find recent roles mentioning LLM evaluation" }))
+    .toHaveAttribute("href", "/jobs/?q=llm+evaluation&sort=newest&freshness=recent-validation");
+  await expect(roles.getByRole("link", { name: "Use this topic in job radar" }))
+    .toHaveAttribute("href", "/radar/?from=learning&topic=llm-evaluation");
   await exercise.getByRole("link", { name: "Rehearse your release decision" }).click();
   const preview = page.getByText("Preview simulated LLM regression results", { exact: true });
   await preview.click();

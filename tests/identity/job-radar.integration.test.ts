@@ -639,6 +639,15 @@ it.each([
     query: "model monitoring",
     skill: "",
   },
+  {
+    path: "llm-regression",
+    link: "Use this topic in job radar",
+    parameter: "topic=llm-evaluation",
+    returnValue: "llm-evaluation",
+    summary: "llm evaluation",
+    query: "llm evaluation",
+    skill: "",
+  },
 ])("keeps the $path search through guest sign-in and saves only on request", async (entry) => {
   const learner = await stack.member();
   const browser = await chromium.launch();
