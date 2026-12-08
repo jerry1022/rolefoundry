@@ -6,6 +6,7 @@ export const courseJobLocationKey = "jobLocation";
 export const courseWorkSampleKey = "workSample";
 export const agentEvaluationPracticeHref = "/courses/agent-evaluation/";
 export const aiProductPilotHref = "/courses/ai-product-pilot/";
+export const mlMonitoringPracticeHref = "/courses/ml-monitoring/";
 export const sqlJoinPracticeHref = "/courses/sql-join-check/";
 
 export function courseWorkSampleHref(href: string) {

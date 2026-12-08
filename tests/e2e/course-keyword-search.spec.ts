@@ -804,3 +804,50 @@ test("turns an AI pilot decision into a reusable interview brief", async ({ page
   await expect(page.getByRole("heading", { name: "AI の試験導入を判断する" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("reviews a fictional ML rollout and downloads the decision record", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Practice monitoring a model rollout" }).click();
+  await expect(page).toHaveURL(/\/courses\/ml-monitoring\/$/);
+  const worksheet = page.getByRole("region", { name: "ML monitoring worksheet" });
+  await expect(worksheet).toBeVisible();
+  await page.reload();
+  const canonical = page.locator('link[rel="canonical"]');
+  await expect(canonical).toHaveCount(1);
+  expect(new URL((await canonical.getAttribute("href"))!).pathname).toBe("/courses/ml-monitoring/");
+  await expect(
+    worksheet.getByRole("link", { name: /^Machine Learning in Production/ }),
+  ).toHaveAttribute("href", "https://www.deeplearning.ai/courses/machine-learning-in-production");
+
+  const check = worksheet.getByRole("button", { name: "Check rollout decisions" });
+  const download = worksheet.getByRole("button", { name: "Download monitoring review" });
+  await expect(check).toBeDisabled();
+  await expect(download).toBeDisabled();
+  await worksheet.getByLabel("Decision for window 1").selectOption("continue");
+  await worksheet.getByLabel("Decision for window 2").selectOption("rollback");
+  await worksheet.getByLabel("Decision for window 3").selectOption("rollback");
+  await check.click();
+  await expect(worksheet.getByRole("status")).toHaveText(
+    "2 of 3 rollout decisions match the rubric.",
+  );
+  await worksheet.getByLabel("Decision for window 2").selectOption("hold");
+  await expect(download).toBeDisabled();
+  await check.click();
+  await expect(worksheet.getByRole("status")).toHaveText(
+    "3 of 3 rollout decisions match the rubric.",
+  );
+  const downloaded = page.waitForEvent("download");
+  await download.click();
+  const file = await readFile((await (await downloaded).path())!, "utf8");
+  expect(file).toContain("Fictional model rollout and sample observations.");
+  expect(file).toContain("Your decision: Roll back to the baseline");
+  expect(file).toContain("Rubric: Hold the rollout and investigate");
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "モデルリリースの監視を練習する" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

@@ -507,4 +507,36 @@ export const learningWorkspace = {
   "Write your interview brief": "撰寫面試用的決策摘要",
   "Review a decision and fill all four prompts to download a reusable draft. Your notes stay in this tab until you download them.":
     "檢查決策並填完四個問題，就能下載可重用的草稿。下載前筆記只保留在這個分頁。",
+  "Keep the current rollout": "維持目前的分批上線",
+  "Hold the rollout and investigate": "暫停擴大上線並調查",
+  "Roll back to the baseline": "回滾至基準模型",
+  "200 labeled packages. Baseline 94% correct, candidate 93%. The input mix is stable.":
+    "有 200 筆已標註的包裹。基準模型準確率為 94%，候選模型為 93%。輸入組成穩定。",
+  "The sample is large enough and the drop is below the rollback threshold.":
+    "樣本數足夠，準確率降幅也低於回滾門檻。",
+  "20 labeled packages. Baseline 95% correct, candidate 90%. Overnight volume doubled.":
+    "有 20 筆已標註的包裹。基準模型準確率為 95%，候選模型為 90%。夜間包裹量翻倍。",
+  "Investigate the input change and gather labels. The sample cannot support a performance decision.":
+    "調查輸入變化並蒐集標註。現有樣本不足以判斷表現。",
+  "140 labeled overnight packages. Baseline 92% correct, candidate 84%. Overall accuracy looks stable.":
+    "有 140 筆已標註的夜間包裹。基準模型準確率為 92%，候選模型為 84%。整體準確率看起來穩定。",
+  "The overnight group exceeds the rollback threshold even though the overall average looks stable.":
+    "整體平均值看似穩定，夜間組別的降幅已超過回滾門檻。",
+  "Use this exercise’s rollout rule. With at least 100 labeled examples, roll back if accuracy drops by 5 percentage points or more for any tracked group. Hold and investigate when the input mix shifts and too few labels are available. Otherwise keep the current rollout.":
+    "依照本練習的上線規則判斷。任一監測組別至少有 100 筆標註資料，且準確率下降 5 個百分點以上時，就回滾。輸入組成改變且標註過少時，暫停擴大上線並調查。其餘情況維持目前的分批上線。",
+  "ML monitoring worksheet": "機器學習監控練習表",
+  "Monitoring window {number}": "監控時段 {number}",
+  "Your decision: {decision}": "你的決策：{decision}",
+  "Rubric: {decision}": "判斷準則：{decision}",
+  "Fictional model rollout and sample observations.": "虛構的模型上線情境與觀測資料。",
+  "Practice monitoring a model rollout": "練習監控模型上線",
+  "Decide when to keep, hold, or roll back a package-routing model in three fictional monitoring windows.":
+    "在三段虛構的監控時段中，判斷包裹分流模型應維持、暫停擴大上線或回滾。",
+  "Decision for window {number}": "時段 {number} 的決策",
+  "Check rollout decisions": "核對上線決策",
+  "Download monitoring review": "下載監控檢討紀錄",
+  "{correct} of {total} rollout decisions match the rubric.":
+    "{total} 項上線決策中有 {correct} 項符合準則。",
+  "In an interview, name the baseline, the group that triggered the decision, and the evidence you would collect next.":
+    "面試時，說明作為比較的基準、觸發決策的組別，以及接下來會蒐集哪些證據。",
 } satisfies Messages;
