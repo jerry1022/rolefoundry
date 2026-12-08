@@ -9,6 +9,7 @@ import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 
 type CaseId = (typeof agentEvaluationCases)[number]["id"];
 type Choice = keyof typeof agentEvaluationLabels;
@@ -201,6 +202,7 @@ export function AgentEvaluationPractice() {
           </div>
         )}
       </section>
+      <PracticeRoleRequirement topic="agent-evaluation" />
       <PracticeRelatedRoles skill="evaluation" />
     </div>
   );
