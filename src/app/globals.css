@@ -3600,6 +3600,17 @@ tr:last-child td {
   gap: 0.35rem;
   margin-block: 0.75rem;
 }
+.learning-rag-rehearsal {
+  margin-block: 1rem;
+}
+.learning-rag-rehearsal-timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.learning-rag-rehearsal li > p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .learning-rag-readme textarea {
   width: 100%;
   min-width: 0;
