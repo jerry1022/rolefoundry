@@ -26,6 +26,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   let walletReads = 0;
   let scriptLoads = 0;
   let rejectInitialCheckout = true;
+  let rejectFirstCreditReport = true;
   let activeTransaction = transactionId;
   let offer = { credits: 3, currency: "USD", subtotalMinor: 1200 };
   const checkouts: { key: string | undefined; owner: unknown }[] = [];
@@ -99,7 +100,22 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
     if (path.endsWith("/report")) {
       const input = route.request().postDataJSON();
       reports.push(input);
-      return route.fulfill({ json: { data: input.usePurchasedCredit ? completed : sealed } });
+      if (!input.usePurchasedCredit || rejectFirstCreditReport) {
+        if (input.usePurchasedCredit) {
+          rejectFirstCreditReport = false;
+          available = 0;
+        }
+        return route.fulfill({
+          status: 429,
+          json: {
+            error: {
+              code: "RF_QUOTA_EXCEEDED",
+              message: "The weekly analysis limit has been reached.",
+            },
+          },
+        });
+      }
+      return route.fulfill({ json: { data: completed } });
     }
     return route.fulfill({
       json: {
@@ -136,8 +152,14 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   expect(scriptLoads).toBe(0);
 
   await free.click();
+  const quotaMessage = page.getByText("Your weekly interview allowance has been used. Your answers are saved.");
+  await expect(quotaMessage).toBeVisible();
+  await expect(page.getByText("If you have a test credit", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Open interview warm-up/ })).toHaveAttribute("href", "/warmup/");
   await expect(free).toBeEnabled();
   expect(reports).toEqual([{}]);
+  expect(checkouts).toHaveLength(0);
+  expect(scriptLoads).toBe(0);
 
   await checkout.click();
   await expect(wallet.getByText("Test checkout could not open. Try again.")).toBeVisible();
@@ -272,9 +294,66 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(paid).toBeEnabled();
   expect(reports).toEqual([{}]);
   await paid.click();
+  await expect(page.getByText("A test credit was unavailable. Refresh credits before trying again.")).toBeVisible();
+  await wallet.getByRole("button", { name: "Refresh credits" }).click();
+  await expect(wallet.getByText("Available credits: 0")).toBeVisible();
+  await expect(paid).toHaveCount(0);
+  expect(checkouts).toHaveLength(7);
+  available = 9;
+  await wallet.getByRole("button", { name: "Refresh credits" }).click();
+  await expect(paid).toBeEnabled();
+  await paid.click();
   await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
-  expect(reports).toEqual([{}, { usePurchasedCredit: true }]);
+  await expect(quotaMessage).toHaveCount(0);
+  expect(reports).toEqual([{}, { usePurchasedCredit: true }, { usePurchasedCredit: true }]);
   expect(scriptLoads).toBe(4);
+});
+
+test("keeps free warm-up available when the interview allowance is exhausted without checkout", async ({
+  page,
+}) => {
+  const sealed = { ...offlineReportFixture(), state: "sealed", report: null };
+  const requests: { path: string; method: string }[] = [];
+  await page.route("**/api/v1/interviews**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/\/$/, "");
+    requests.push({ path, method: request.method() });
+    if (path.endsWith("/report")) {
+      return route.fulfill({
+        status: 429,
+        json: {
+          error: {
+            code: "RF_QUOTA_EXCEEDED",
+            message: "The weekly analysis limit has been reached.",
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          ownerId,
+          sessions: [sealed],
+          recipients: ["Fixture provider"],
+          reportEnabled: true,
+          creditCheckoutEnabled: false,
+        },
+      },
+    });
+  });
+
+  await page.goto(`/interviews/?session=${sealed.id}`);
+  await page.getByRole("button", { name: "Generate feedback", exact: true }).click();
+  const notice = page.getByRole("alert").filter({ hasText: "Your weekly interview allowance" });
+  await expect(notice).toContainText("Your answers are saved.");
+  await expect(page.getByRole("link", { name: /Open interview warm-up/ })).toHaveAttribute(
+    "href",
+    "/warmup/",
+  );
+  await expect(page.getByRole("region", { name: "Sandbox report credits" })).toHaveCount(0);
+  expect(requests.filter(({ method }) => method === "POST")).toEqual([
+    { path: `/api/v1/interviews/${sealed.id}/report`, method: "POST" },
+  ]);
 });
 
 test("does not display a wallet for a different authenticated owner", async ({ page }) => {

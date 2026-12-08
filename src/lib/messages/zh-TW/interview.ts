@@ -16,6 +16,12 @@ export const interview = {
   "Available credits: {count}": "可用點數：{count}",
   "{count} credits for {amount} before any added tax": "{count} 點共 {amount}，未計可能加收的稅額",
   "This is a test checkout. Use a Paddle test card.": "這是測試結帳。請使用 Paddle 測試卡。",
+  "Your weekly interview allowance has been used. Your answers are saved.":
+    "本週的面試分析額度已用完，你的回答已儲存。",
+  "A test credit was unavailable. Refresh credits before trying again.":
+    "這次沒有可用的測試點數。重新整理點數餘額後再試一次。",
+  "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.":
+    "如果還有測試點數，請在下方選擇「產生報告，點數備用」。測試結帳只會在你主動選擇時開啟。",
   "Your free allowance applies first. If it is exhausted, this report uses one test credit.":
     "會先使用免費額度。免費額度用完時，這份報告會扣除 1 點測試點數。",
   "Checking report credits…": "正在確認報告點數…",

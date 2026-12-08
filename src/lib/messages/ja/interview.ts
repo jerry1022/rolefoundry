@@ -18,6 +18,12 @@ export const interview = {
     "{count} クレジットで {amount}（追加税がある場合は別途）",
   "This is a test checkout. Use a Paddle test card.":
     "これはテスト決済です。Paddle のテストカードを使用してください。",
+  "Your weekly interview allowance has been used. Your answers are saved.":
+    "今週の面接分析の利用枠を使い切りました。回答は保存されています。",
+  "A test credit was unavailable. Refresh credits before trying again.":
+    "利用できるテストクレジットがありませんでした。残高を更新してから再試行してください。",
+  "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.":
+    "テストクレジットがある場合は、下の「クレジットを予備としてレポートを作成」を選択してください。テスト決済は自分で選択した場合にだけ開きます。",
   "Your free allowance applies first. If it is exhausted, this report uses one test credit.":
     "無料枠が先に適用されます。無料枠を使い切った場合、このレポートにはテストクレジットを1つ使用します。",
   "Checking report credits…": "レポートクレジットを確認しています…",
