@@ -393,14 +393,20 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     const reportUrl = `${stack.origin}/interviews/?session=${id}`;
     await page.goto(reportUrl);
     const task = page.getByRole("article", { name: practice, exact: true });
-    const guideLink = task.getByRole("link", { name: /^Build a RAG portfolio project/ });
-    await webExpect(guideLink).toHaveAttribute("href", "/courses/rag-project/");
+    const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
+    const guideLink = nextPractice.getByRole("link", { name: /^Build a RAG portfolio project/ });
+    const guidePath = `/courses/rag-project/#practiceSession=${id}&practiceTask=0`;
+    await webExpect(nextPractice.getByRole("link", { name: /^Authored retrieval course fixture/ }))
+      .toHaveAttribute("href", report.courses[0].url);
+    await webExpect(guideLink).toHaveAttribute("href", guidePath);
     await webExpect(guideLink).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(task.getByRole("link", { name: /^Build a RAG portfolio project/ }))
+      .toHaveAttribute("href", guidePath);
     await webExpect(task.getByLabel("Private evidence link (optional)")).toHaveValue(evidenceUrl);
     const popup = page.waitForEvent("popup");
     await guideLink.click();
     const guide = await popup;
-    await webExpect(guide).toHaveURL(`${stack.origin}/courses/rag-project/`);
+    await webExpect(guide).toHaveURL(`${stack.origin}${guidePath}`);
     await webExpect(guide.getByText("Try the RAG starter dataset", { exact: true })).toBeVisible();
     expect(await guide.evaluate(() => document.referrer)).toBe("");
     const worksheet = guide.locator(".learning-rag-benchmark");
@@ -427,6 +433,13 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     await checkpoint.getByRole("button", { name: "Download worksheet checkpoint (JSON)" }).click();
     const checkpointBytes = await readFile(await (await checkpointDownload).path());
 
+    const backToTask = guide.getByRole("link", { name: "Back to interview practice task" });
+    await webExpect(backToTask).toHaveAttribute(
+      "href",
+      `/interviews/?session=${id}#interview-practice-0`,
+    );
+    await backToTask.click();
+    await webExpect(guide.getByRole("article", { name: practice, exact: true })).toBeFocused();
     await guide.close();
     await webExpect(page).toHaveURL(reportUrl);
     await task.getByRole("button", { name: "Repeat the original core question" }).click();
@@ -774,11 +787,14 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await regression.close();
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
     const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
-    const agentPractice = lesson.getByRole("link", { name: /^Practice evaluating AI agents/ });
-    await webExpect(agentPractice).toHaveAttribute(
-      "href",
-      `/courses/agent-evaluation/${returnFragment}`,
-    );
+    const agentPractice = nextPractice.getByRole("link", { name: /^Practice evaluating AI agents/ });
+    const agentPath = `/courses/agent-evaluation/${returnFragment}`;
+    await webExpect(nextPractice.getByRole("link", { name: /^Authored evaluation course fixture/ }))
+      .toHaveAttribute("href", report.courses[0].url);
+    await webExpect(nextPractice).toContainText("Adding structure to your evaluations");
+    await webExpect(agentPractice).toHaveAttribute("href", agentPath);
+    await webExpect(lesson.getByRole("link", { name: /^Practice evaluating AI agents/ }))
+      .toHaveAttribute("href", agentPath);
     const worksheetPopup = page.waitForEvent("popup");
     await agentPractice.click();
     const worksheet = await worksheetPopup;

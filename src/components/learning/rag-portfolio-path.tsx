@@ -42,9 +42,11 @@ const exercises = {
 export function RagPortfolioPath({
   catalog,
   standalone = false,
+  practiceReturn,
 }: {
   catalog: Pick<CourseCatalog, "list">;
   standalone?: boolean;
+  practiceReturn?: { href: string; hash: string };
 }) {
   const { t } = useI18n();
   const details = useRef<HTMLDetailsElement>(null);
@@ -79,6 +81,10 @@ export function RagPortfolioPath({
   }, [catalog, open, stages]);
 
   const starter = stages?.find(({ lessonId }) => lessonId === "advanced-rag-pipeline")?.course;
+  const templateHref =
+    starter && courseWorkSample(starter) === "advanced-rag-pipeline"
+      ? courseWorkSampleHref(publicCoursePracticeHref(starter)) + (practiceReturn?.hash ?? "")
+      : undefined;
   const StepTitle = standalone ? "h3" : "h4";
   const content = (
     <>
@@ -142,14 +148,19 @@ export function RagPortfolioPath({
           "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.",
         )}
       </p>
-      {starter && courseWorkSample(starter) === "advanced-rag-pipeline" && (
-        <Link
-          className="button secondary"
-          href={courseWorkSampleHref(publicCoursePracticeHref(starter))}
-          prefetch={false}
-        >
-          {t("Open the RAG work sample template")}
-        </Link>
+      {(templateHref || practiceReturn) && (
+        <div className="learning-actions">
+          {templateHref && (
+            <Link className="button secondary" href={templateHref} prefetch={false}>
+              {t("Open the RAG work sample template")}
+            </Link>
+          )}
+          {practiceReturn && (
+            <Link className="button primary" href={practiceReturn.href} prefetch={false}>
+              {t("Back to interview practice task")}
+            </Link>
+          )}
+        </div>
       )}
     </>
   );
