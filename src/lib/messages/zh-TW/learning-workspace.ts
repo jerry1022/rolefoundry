@@ -587,4 +587,5 @@ export const learningWorkspace = {
   "Find recent roles mentioning data pipelines": "找近期提到資料管線的職缺",
   "Find recent roles mentioning model monitoring": "找近期提到模型監控的職缺",
   "Use this topic in job radar": "在求職雷達中追蹤此主題",
+  "Your simulated results will be available to preview in warm-up.": "你可以在面試暖身中預覽這次的模擬結果。",
 } satisfies Messages;

@@ -197,7 +197,7 @@ export function AgentEvaluationPractice() {
         )}
       </section>
       <PracticeRoleRequirement topic="agent-evaluation" warmupParams={warmupParams} />
-      <PracticeRelatedRoles skill="evaluation" />
+      <PracticeRelatedRoles skill="evaluation" warmupParams={warmupParams} />
     </div>
   );
 }
