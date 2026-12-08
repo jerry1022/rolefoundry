@@ -95,6 +95,10 @@ export async function openSandboxCheckout(
   return () => {
     if (active !== checkout) return;
     active = undefined;
-    paddle.Checkout.close();
+    try {
+      paddle.Checkout.close();
+    } catch {
+      // The provider can remove its overlay before the wallet dismisses it.
+    }
   };
 }
