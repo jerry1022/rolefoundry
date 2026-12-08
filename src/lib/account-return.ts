@@ -5,15 +5,21 @@ import {
   learningRadarTopicHref,
 } from "../modules/jobs/search-link";
 import { roleReturnTarget } from "../modules/jobs/role-signin";
-import { workSamplePortfolioHref } from "../modules/outcomes/work-sample-portfolio";
+import {
+  ragBenchmarkPortfolioHref,
+  workSamplePortfolioHref,
+} from "../modules/outcomes/work-sample-portfolio";
 
 export function accountReturnTarget(search: string, hash = "") {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search);
   if (params.has("returnWorkSample")) {
-    return params.size === 1 && params.get("returnWorkSample") === "1" && !hash
-      ? { kind: "work-sample" as const, href: workSamplePortfolioHref }
-      : null;
+    if (params.size !== 1 || hash) return null;
+    const kind = params.get("returnWorkSample");
+    if (kind === "1") return { kind: "work-sample" as const, href: workSamplePortfolioHref };
+    if (kind === "rag-benchmark")
+      return { kind: "work-sample" as const, href: ragBenchmarkPortfolioHref };
+    return null;
   }
   if (params.has("returnLearningRadar")) {
     if (params.size !== 1 || hash) return null;

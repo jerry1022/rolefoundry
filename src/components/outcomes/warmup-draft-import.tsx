@@ -18,17 +18,20 @@ import { PastePracticeJson } from "./paste-practice-json";
 /** The owner key unmounts this local preview when identity changes; async file reads are fenced too. */
 export function WarmupDraftImport({
   ownerId,
+  initialPreview,
   busy,
   onApply,
 }: {
   ownerId: string;
+  initialPreview?: PracticeFile;
   busy: boolean;
   onApply: (draft: PracticeFile, ownerId: string) => boolean;
 }) {
   const { t } = useI18n(),
     epoch = useRef(0),
     live = useRef(true);
-  const [preview, setPreview] = useState<PracticeFile | null>(null),
+  const [startOpen] = useState(Boolean(initialPreview));
+  const [preview, setPreview] = useState<PracticeFile | null>(initialPreview ?? null),
     [error, setError] = useState(""),
     [reading, setReading] = useState(false),
     [notice, setNotice] = useState(false);
@@ -57,7 +60,11 @@ export function WarmupDraftImport({
   const warmup = preview ? practiceFileWarmup(preview) : null;
   const course = warmup && warmupCourseReference(warmup);
   return (
-    <details className="panel" aria-label={t("Review a saved warm-up draft")}>
+    <details
+      className="panel"
+      open={startOpen || undefined}
+      aria-label={t("Review a saved warm-up draft")}
+    >
       <summary>
         <strong>{t("Review a saved warm-up draft")}</strong>
       </summary>
