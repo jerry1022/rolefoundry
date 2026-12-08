@@ -25,7 +25,7 @@ type ProjectTopic =
   | "llm-regression-testing"
   | "vllm";
 
-type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string };
+type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string; showWarmup?: boolean };
 
 export function PracticeRoleRequirement(props: PracticeRoleOptions) {
   return (
@@ -35,7 +35,7 @@ export function PracticeRoleRequirement(props: PracticeRoleOptions) {
   );
 }
 
-function LinkedRequirement({ topic, warmupParams }: PracticeRoleOptions) {
+function LinkedRequirement({ topic, warmupParams, showWarmup }: PracticeRoleOptions) {
   const params = useSearchParams();
   const jobId = requirementTargetJobId(params);
   const query = params.toString();
@@ -46,6 +46,7 @@ function LinkedRequirement({ topic, warmupParams }: PracticeRoleOptions) {
       query={query}
       topic={topic}
       warmupParams={warmupParams}
+      showWarmup={showWarmup}
     />
   ) : null;
 }
@@ -55,6 +56,7 @@ function RoleContext({
   query,
   topic,
   warmupParams,
+  showWarmup = true,
 }: PracticeRoleOptions & {
   jobId: string;
   query: string;
@@ -108,13 +110,15 @@ function RoleContext({
       <blockquote className="role-learning-requirement">{job.requirements[index].text}</blockquote>
       <p>{t("Use your exercise results to rehearse how you would meet this requirement.")}</p>
       <div className="role-learning-actions">
-        <Link
-          className="button secondary"
-          href={requirementPracticeHref(job, index, warmupParams)}
-          prefetch={false}
-        >
-          {t("Practice this requirement")}
-        </Link>
+        {showWarmup && (
+          <Link
+            className="button secondary"
+            href={requirementPracticeHref(job, index, warmupParams)}
+            prefetch={false}
+          >
+            {t("Practice this requirement")}
+          </Link>
+        )}
         <Link className="text-link" href={`/roles/${job.id}/#${roleStudyPlanId}`} prefetch={false}>
           {t("Return to this role")}
         </Link>

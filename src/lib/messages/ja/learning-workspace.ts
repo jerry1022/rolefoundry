@@ -94,6 +94,7 @@ export const learningWorkspace = {
   "Rehearsal time remaining": "練習の残り時間",
   "{seconds} seconds remaining": "残り {seconds} 秒",
   "Time is up. Check that your answer explains one limitation.": "時間です。制約をひとつ説明できたか確認しましょう。",
+  "Rehearse this skill with an interview briefing": "ニュースを題材にこのスキルを面接で練習する",
   "AI interview briefings": "AI ニュースで面接練習",
   "Read an article from DeepLearning.AI’s The Batch, then rehearse an engineering decision using an original interview case.":
     "DeepLearning.AI の The Batch の記事を読み、オリジナルの面接ケースで技術判断を説明する練習をします。",

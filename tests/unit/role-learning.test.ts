@@ -170,3 +170,20 @@ it.each([
     ).toBe("agent-evaluation");
   },
 );
+
+it("matches adjacent agent and evaluation skills in a requirement without matching unrelated evaluation", () => {
+  for (const text of [
+    "Practical GenAI experience with retrieval, agents, evaluation and orchestration.",
+    "Hands-on experience with agent loops, and evals.",
+  ]) {
+    expect(
+      requirementCourseMatches([{ text, priority: "mandatory" }]).map(({ topic }) => topic.key),
+    ).toContain("agent-evaluation");
+  }
+  const unrelated = "Deploy LLM agents and independently evaluate ASR quality.";
+  expect(
+    requirementCourseMatches([{ text: unrelated, priority: "mandatory" }]).map(
+      ({ topic }) => topic.key,
+    ),
+  ).not.toContain("agent-evaluation");
+});

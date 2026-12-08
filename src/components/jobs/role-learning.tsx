@@ -16,6 +16,7 @@ import {
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
   vllmBenchmarkPracticeHref,
+  requirementBriefingHref,
   skillCoursesHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
@@ -232,6 +233,7 @@ export function RoleLearning({
       />
       {namedCourses.map(({ key, requirementIndex, course }) => {
         const workshop = workshops[key];
+        const briefingHref = requirementBriefingHref(key, job, requirementIndex);
         const practice = localizedCourseText(course, locale);
         const requirement = job.requirements[requirementIndex];
         const warmup = practiceHrefFor(requirementIndex);
@@ -263,6 +265,11 @@ export function RoleLearning({
                   href={requirementExerciseHref(workshop.path, job, requirementIndex)}
                 >
                   {t(workshop.label)}
+                </Link>
+              )}
+              {briefingHref && (
+                <Link className="text-link" href={briefingHref} prefetch={false}>
+                  {t("Rehearse this skill with an interview briefing")}
                 </Link>
               )}
               {courseWorkSample(course) && (

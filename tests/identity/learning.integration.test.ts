@@ -2562,7 +2562,7 @@ it.each([
     },
   },
   {
-    requirement: "Evaluate AI agents with a repeatable benchmark.",
+    requirement: "Develop LLM products with agent loops, and evals for service changes.",
     topic: "agent-evaluation",
     title: "Evaluating AI Agents",
     path: "evaluating-ai-agents",
@@ -2598,6 +2598,38 @@ it.each([
     await webExpect(plan).toContainText(entry.lessonName);
     await webExpect(plan).toContainText(entry.prompt);
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    if (entry.topic === "agent-evaluation" || entry.topic === "llm-regression-testing") {
+      const expectedCase = entry.topic === "agent-evaluation" ? "support-agent" : "coding-agent";
+      const otherCase = expectedCase === "support-agent" ? "coding-agent" : "support-agent";
+      const link = page.getByRole("link", { name: "Rehearse this skill with an interview briefing" });
+      await link.click();
+      await webExpect(page).toHaveURL(/\/courses\/interview-briefing\/\?/);
+      const briefing = new URL(page.url());
+      expect(briefing.pathname).toBe("/courses/interview-briefing/");
+      expect(briefing.searchParams.get("job")).toBe(role);
+      expect(briefing.searchParams.get("case")).toBe(expectedCase);
+      const selection = page.getByLabel("Choose an interview case");
+      const requirement = page.getByRole("region", { name: "Prepare for this job requirement" });
+      await webExpect(selection).toHaveValue(expectedCase);
+      await webExpect(requirement).toContainText(entry.requirement);
+      await webExpect(
+        requirement.getByRole("link", { name: "Practice this requirement" }),
+      ).toHaveCount(0);
+      await selection.selectOption(otherCase);
+      await webExpect(requirement).toHaveCount(0);
+      await selection.selectOption(expectedCase);
+      await webExpect(requirement).toContainText(entry.requirement);
+      const stale = new URL(briefing);
+      stale.searchParams.set("version", crypto.randomUUID());
+      await page.goto(stale.href);
+      await webExpect(page.getByText(/This job requirement is no longer available/)).toBeVisible();
+      await webExpect(requirement).toHaveCount(0);
+      await webExpect(selection).toHaveValue(expectedCase);
+      await page.goto(briefing.href);
+      await requirement.getByRole("link", { name: "Return to this role" }).click();
+      await webExpect(page).toHaveURL(`${stack.origin}/roles/${role}/#role-weekly-study`);
+      await webExpect(plan).toContainText(entry.lessonName);
+    }
     if (entry.topic === "llm-regression-testing") {
       await page.getByRole("link", { name: "Practice LLM regression testing" }).click();
       const worksheet = page.getByRole("region", { name: "LLM regression worksheet" });

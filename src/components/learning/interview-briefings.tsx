@@ -9,11 +9,17 @@ import {
   serializeWarmupDraft,
   type PortableWarmup,
 } from "@/modules/outcomes/portable-warmup";
+import {
+  interviewBriefingCaseId,
+  type InterviewBriefingCaseId,
+} from "@/modules/learning/course-links";
 import { PageHeading } from "../ui/page-heading";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 
 const briefings = [
   {
     id: "support-agent",
+    topic: "agent-evaluation",
     title: msg("Evaluate a support agent on real work"),
     article:
       "https://www.deeplearning.ai/the-batch/toward-agent-benchmarks-that-reflect-human-work",
@@ -30,6 +36,7 @@ const briefings = [
   },
   {
     id: "coding-agent",
+    topic: "llm-regression-testing",
     title: msg("Decide whether to release a coding agent"),
     article: "https://www.deeplearning.ai/the-batch/agentic-tests-beyond-the-bug-hunt",
     course: {
@@ -41,7 +48,7 @@ const briefings = [
     ),
     question: msg("What evidence would justify rolling out the coding agent to one team?"),
   },
-];
+] as const;
 
 const prompts = {
   action: msg("Choose a baseline and name two cases to test"),
@@ -50,9 +57,9 @@ const prompts = {
 } as const;
 const fields = Object.keys(prompts) as (keyof typeof prompts)[];
 
-export function InterviewBriefings() {
+export function InterviewBriefings({ initialCase }: { initialCase?: InterviewBriefingCaseId }) {
   const { t, locale } = useI18n();
-  const [selected, setSelected] = useState(briefings[0].id);
+  const [selected, setSelected] = useState(initialCase ?? briefings[0].id);
   const [answers, setAnswers] = useState<
     Record<string, Partial<Record<keyof typeof prompts, string>>>
   >({});
@@ -92,13 +99,18 @@ export function InterviewBriefings() {
           ) : undefined
         }
       />
+      {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && selected === initialCase && (
+        <PracticeRoleRequirement topic={briefing.topic} showWarmup={false} />
+      )}
       <section className="panel learning-interview-briefing" aria-labelledby="briefing-question">
         <label className="learning-briefing-field">
           {t("Choose an interview case")}
           <select
             className="text-input"
             value={selected}
-            onChange={(event) => setSelected(event.target.value)}
+            onChange={(event) =>
+              setSelected(interviewBriefingCaseId(event.target.value) ?? briefings[0].id)
+            }
           >
             {briefings.map(({ id, title }) => (
               <option value={id} key={id}>
