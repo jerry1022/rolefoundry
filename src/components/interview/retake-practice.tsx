@@ -5,16 +5,18 @@ import { interviewPracticeHref } from "@/modules/interview/practice-portfolio";
 import { sessionQuestions } from "@/modules/interview/questions";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { GuardedLink as Link } from "../ui/navigation-guard";
-import { InterviewRagRetakeEvidence } from "./rag-retake-evidence";
+import { InterviewRagRetakeEvidence, type RagRetakeEvidence } from "./rag-retake-evidence";
 
 export function InterviewRetakePractice({
   previous,
   current,
   questionId,
+  ragEvidence,
 }: {
   previous: InterviewSession;
   current: InterviewSession;
   questionId: QuestionId;
+  ragEvidence?: RagRetakeEvidence;
 }) {
   const { t } = useI18n();
   if (
@@ -44,8 +46,7 @@ export function InterviewRetakePractice({
     const evidenceUrl = previous.practice[String(index)]?.evidenceUrl;
     return lesson || evidenceUrl ? [{ index, task, lesson, evidenceUrl }] : [];
   });
-  const showBenchmark =
-    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && question.skill === "rag";
+  const showBenchmark = ragEvidence && question.skill === "rag";
   if (!tasks.length && !showBenchmark) return null;
   return (
     <>
@@ -85,7 +86,7 @@ export function InterviewRetakePractice({
           </ul>
         </details>
       )}
-      {showBenchmark && <InterviewRagRetakeEvidence key={current.id} />}
+      {showBenchmark && <InterviewRagRetakeEvidence key={current.id} {...ragEvidence} />}
     </>
   );
 }

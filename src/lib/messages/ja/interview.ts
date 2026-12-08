@@ -257,6 +257,8 @@ export const interview = {
   "Refer to your RAG benchmark results": "RAG ベンチマークの結果を参照する",
   "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
     "ワークシートのチェックポイントを開くと、回答中に記録済みの結果を参照できます。ファイルはこのタブ内でのみ読み込まれます。",
+  "Compare your recorded results with both answers. The file stays in this tab.":
+    "記録した結果を2回の回答と照らし合わせて確認します。ファイルはこのタブ内でのみ読み込まれます。",
   "Reranked cases to investigate: {cases}.": "再ランキング後に調べるべき質問：{cases}。",
   "Explain what changed, one limitation, and the next test you would run.":
     "何が変わったか、制約を1つ、次に実施するテストを説明してください。",

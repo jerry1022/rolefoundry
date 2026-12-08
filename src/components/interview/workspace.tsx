@@ -15,6 +15,7 @@ import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { InterviewRetakeReflection } from "./retake-reflection";
 import { InterviewRetakePractice } from "./retake-practice";
+import type { RagResults } from "@/modules/learning/rag-benchmark";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -54,6 +55,10 @@ export function InterviewWorkspace() {
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [session, setSession] = useState<InterviewSession | null>(null);
+  const [ragCheckpoint, setRagCheckpoint] = useState<{
+    sessionId: string;
+    results: RagResults;
+  } | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [setup, setSetup] = useState<{
     language: InterviewLocale;
@@ -103,6 +108,7 @@ export function InterviewWorkspace() {
     saved.current = "{}";
     inFlight.current = null;
     retakeKeys.current.clear();
+    setRagCheckpoint(null);
     deepLinkOpened.current = false;
     setSessions([]);
     setSession(null);
@@ -443,6 +449,16 @@ export function InterviewWorkspace() {
   );
 
   const previous = sessions.find((s) => s.id === session?.retake_of);
+  const ragEvidence =
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && session?.retake_mode === "same"
+      ? {
+          results: ragCheckpoint?.sessionId === session.id ? ragCheckpoint.results : null,
+          onRead: (results: RagResults | null) => {
+            if (!isCurrent() || latest.current.session?.id !== session.id) return;
+            setRagCheckpoint(results ? { sessionId: session.id, results } : null);
+          },
+        }
+      : undefined;
   const dirty = JSON.stringify(answers) !== saved.current;
   useNavigationCheck(() => {
     if (!isCurrent()) return true;
@@ -731,7 +747,12 @@ export function InterviewWorkspace() {
               </p>
             )}
             {previous && (
-              <InterviewRetakePractice previous={previous} current={session} questionId={q.id} />
+              <InterviewRetakePractice
+                previous={previous}
+                current={session}
+                questionId={q.id}
+                ragEvidence={ragEvidence}
+              />
             )}
             {session.role_context && (
               <details>
@@ -1062,7 +1083,12 @@ export function InterviewWorkspace() {
                 </section>
               )}
               {previous?.report && session.retake_mode === "same" && (
-                <InterviewRetakeReflection previous={previous} current={session} />
+                <InterviewRetakeReflection
+                  key={session.id}
+                  previous={previous}
+                  current={session}
+                  ragEvidence={ragEvidence}
+                />
               )}
               {report.feedback.reviews.map((review) => {
                 const followingUp = review.answerRef.endsWith("-followup");
@@ -1278,6 +1304,9 @@ export function InterviewWorkspace() {
                     void work(async () => {
                       await request(`interviews/${session.id}`, { method: "DELETE" });
                       if (!isCurrent()) return;
+                      setRagCheckpoint((checkpoint) =>
+                        checkpoint?.sessionId === session.id ? null : checkpoint,
+                      );
                       setSession(null);
                       setPracticeTarget(null);
                       setAnswers({});

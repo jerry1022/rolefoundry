@@ -247,6 +247,8 @@ export const interview = {
   "Refer to your RAG benchmark results": "查看你的 RAG 評估結果",
   "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
     "開啟評估表存檔，答題時就能查看先前記錄的結果。檔案只在這個分頁使用。",
+  "Compare your recorded results with both answers. The file stays in this tab.":
+    "對照兩次回答與你記錄的結果。檔案只會在這個分頁讀取。",
   "Reranked cases to investigate: {cases}.": "重新排序後仍需調查的題目：{cases}。",
   "Explain what changed, one limitation, and the next test you would run.":
     "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",

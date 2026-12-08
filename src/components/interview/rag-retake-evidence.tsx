@@ -5,23 +5,34 @@ import { useI18n } from "@/lib/i18n";
 import { summarizeRagBenchmark, type RagResults } from "@/modules/learning/rag-benchmark";
 import { RagCheckpointFile } from "../learning/rag-checkpoint-file";
 
-export function InterviewRagRetakeEvidence() {
+export type RagRetakeEvidence = {
+  results: RagResults | null;
+  onRead: (results: RagResults | null) => void;
+};
+
+export function InterviewRagRetakeEvidence({
+  results,
+  onRead,
+  reflection = false,
+}: RagRetakeEvidence & { reflection?: boolean }) {
   const { t, fmt } = useI18n();
-  const [results, setResults] = useState<RagResults | null>(null);
+  const [initiallyOpen] = useState(() => reflection && Boolean(results));
   const summary = results && summarizeRagBenchmark(results);
   const failures = summary?.cases.filter(
     ({ baseline, reranked, expected }) => baseline && reranked && reranked !== expected,
   );
 
   return (
-    <details className="learning-rag-checkpoint">
+    <details className="learning-rag-checkpoint" open={initiallyOpen}>
       <summary>{t("Refer to your RAG benchmark results")}</summary>
       <p>
-        {t(
-          "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.",
-        )}
+        {reflection
+          ? t("Compare your recorded results with both answers. The file stays in this tab.")
+          : t(
+              "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.",
+            )}
       </p>
-      <RagCheckpointFile onRead={setResults} />
+      <RagCheckpointFile onRead={onRead} />
       {summary && (
         <div role="status">
           <p>

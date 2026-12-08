@@ -53,7 +53,19 @@ export function sameQuestionReflections(previous: InterviewSession, current: Int
       const exactLesson = plan.findIndex((task) => task.lesson && task.answerRef === ref);
       const lessonIndex = exactLesson >= 0 ? exactLesson : firstLessonForQuestion;
       const lesson = plan[lessonIndex]?.lesson;
-      return [{ ref, prompt, first, second, firstAnswer, secondAnswer, lesson, lessonIndex }];
+      return [
+        {
+          ref,
+          prompt,
+          skill: question.skill,
+          first,
+          second,
+          firstAnswer,
+          secondAnswer,
+          lesson,
+          lessonIndex,
+        },
+      ];
     });
   });
   return pairs.sort((a, b) => Number(Boolean(b.lesson)) - Number(Boolean(a.lesson)));
