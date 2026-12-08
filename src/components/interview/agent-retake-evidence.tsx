@@ -25,7 +25,7 @@ export function InterviewAgentRetakeEvidence({
 }: AgentRetakeEvidence & { reflection?: boolean }) {
   const { t, fmt } = useI18n();
   const summary = useRef<HTMLElement>(null);
-  const [initiallyOpen] = useState(() => reflection && Boolean(checkpoint));
+  const [initiallyOpen] = useState(() => Boolean(checkpoint));
   return (
     <details className="learning-rag-checkpoint" open={initiallyOpen}>
       <summary ref={summary}>{t("Refer to your agent trace results")}</summary>

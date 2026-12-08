@@ -5,7 +5,11 @@ import { InterviewPracticeTask } from "./practice-task";
 import { InterviewCreditWallet, readCheckoutReport } from "./credit-wallet";
 import { InterviewCreditHistory } from "./credit-history";
 import { InterviewNextPractice } from "./next-practice";
-import { nextPracticeActions, reportStudyForAnswer } from "@/modules/interview/next-actions";
+import {
+  nextPracticeActions,
+  practiceLessonId,
+  reportStudyForAnswer,
+} from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
@@ -18,6 +22,7 @@ import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
 import { InterviewRetakeReflection } from "./retake-reflection";
 import { InterviewRetakePractice } from "./retake-practice";
+import { takeAgentTracePractice } from "@/lib/agent-trace-practice-transfer";
 import type { AgentTraceAnswers } from "@/lib/agent-evaluation-cases";
 import type { RagWorksheetCheckpoint } from "@/modules/learning/rag-benchmark";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -35,6 +40,7 @@ import {
   interviewPracticeTaskId,
   interviewReflectionId,
   practicePortfolioHref,
+  type PracticeSource,
 } from "@/modules/interview/practice-portfolio";
 import { offlineInterviewReport } from "@/modules/interview/offline-report";
 import { questions, sessionQuestions } from "@/modules/interview/questions";
@@ -70,6 +76,9 @@ export function InterviewWorkspace() {
     sessionId: string;
     value: AgentTraceAnswers;
   } | null>(null);
+  const [agentTraceReturn, setAgentTraceReturn] = useState<
+    (PracticeSource & { checkpoint: AgentTraceAnswers }) | null
+  >(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [setup, setSetup] = useState<{
     language: InterviewLocale;
@@ -134,6 +143,8 @@ export function InterviewWorkspace() {
     inFlight.current = null;
     retakeKeys.current.clear();
     setRagCheckpoint(null);
+    setAgentTraceCheckpoint(null);
+    setAgentTraceReturn(null);
     deepLinkOpened.current = false;
     setSessions([]);
     setSession(null);
@@ -261,6 +272,21 @@ export function InterviewWorkspace() {
           : taskIndex !== undefined && taskIndex >= 0
             ? interviewPracticeTaskId(taskIndex)
             : undefined;
+      if (
+        process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+        value.state === "completed" &&
+        taskIndex !== undefined &&
+        taskIndex >= 0
+      ) {
+        const report = value.report;
+        const task = report?.plan[taskIndex];
+        const course = report?.courses.find(({ id }) => id === task?.courseId);
+        if (task && practiceLessonId(task, course) === "agent-evaluation") {
+          const practiceSource = { sessionId: value.id, taskIndex };
+          const checkpoint = takeAgentTracePractice(practiceSource);
+          if (checkpoint) setAgentTraceReturn({ ...practiceSource, checkpoint });
+        }
+      }
       const returnMinutes =
         value.state === "completed" && taskIndex !== undefined && taskIndex >= 0
           ? dailyMinutesFromSearch(search, "returnDailyMinutes")
@@ -361,6 +387,7 @@ export function InterviewWorkspace() {
     retake?: InterviewSession,
     retakeMode: "same" | "alternate" = "alternate",
     focus?: QuestionId,
+    checkpoint?: AgentTraceAnswers,
   ) => {
     const target = retake ? null : trackedRoleTarget(location.search);
     let applicationId: string | undefined;
@@ -391,6 +418,10 @@ export function InterviewWorkspace() {
     );
     if (!isCurrent()) return;
     if (!retake) savedSetup.current = setup;
+    if (checkpoint && created.retake_mode === "same" && created.retake_of === retake?.id) {
+      setAgentTraceCheckpoint({ sessionId: created.id, value: checkpoint });
+      setAgentTraceReturn(null);
+    }
     open(created, focus);
     if (focus) {
       const url = new URL(window.location.href);
@@ -1308,6 +1339,12 @@ export function InterviewWorkspace() {
                   (question) => question.id === item.answerRef.replace(/-followup$/, ""),
                 );
                 const skill = skillIdSchema.safeParse(question?.skill).data;
+                const traceCheckpoint =
+                  question?.skill === "evaluation" &&
+                  agentTraceReturn?.sessionId === session.id &&
+                  agentTraceReturn.taskIndex === i
+                    ? agentTraceReturn.checkpoint
+                    : undefined;
                 return (
                   <InterviewPracticeTask
                     key={`${session.id}:${i}:${session.revision}`}
@@ -1336,9 +1373,11 @@ export function InterviewWorkspace() {
                         ? practicePortfolioHref(session.id, i)
                         : undefined
                     }
+                    hasTraceCheckpoint={Boolean(traceCheckpoint)}
                     onRetake={
                       question
-                        ? () => void work(() => start(session, "same", question.id))
+                        ? () =>
+                            void work(() => start(session, "same", question.id, traceCheckpoint))
                         : undefined
                     }
                     progress={progress}

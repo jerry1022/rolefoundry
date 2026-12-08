@@ -34,6 +34,7 @@ export function InterviewPracticeTask({
   roleStudyHref,
   returnToDailyHref,
   onRetake,
+  hasTraceCheckpoint = false,
   progress,
   busy,
   onSave,
@@ -47,6 +48,7 @@ export function InterviewPracticeTask({
   roleStudyHref?: string;
   returnToDailyHref?: string;
   onRetake?: () => void;
+  hasTraceCheckpoint?: boolean;
   progress: InterviewSession["practice"][string] | undefined;
   busy: boolean;
   onSave: (evidenceUrl: string, reviewed: boolean) => void;
@@ -114,9 +116,11 @@ export function InterviewPracticeTask({
           <InterviewWorkshopLink workshop={workshop} source={practiceSource} />
           {(workshop === "rag" || lessonId === "agent-evaluation") && onRetake && (
             <p className="muted">
-              {t(
-                "Download a worksheet checkpoint to have your results handy when you repeat the question.",
-              )}
+              {hasTraceCheckpoint
+                ? t("Your agent trace results are ready to use when you repeat this question.")
+                : t(
+                    "Download a worksheet checkpoint to have your results handy when you repeat the question.",
+                  )}
             </p>
           )}
         </div>

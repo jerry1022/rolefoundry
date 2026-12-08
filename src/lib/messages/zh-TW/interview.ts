@@ -281,6 +281,8 @@ export const interview = {
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "下載評估表存檔，重答原題時就能查看實測結果。",
   "Worksheet notes in this tab": "本分頁的工作表筆記",
+  "Your agent trace results are ready to use when you repeat this question.":
+    "再次作答時，就能參考你的 Agent 追蹤評估結果。",
   "Download trace checkpoint (JSON)": "下載追蹤檢查點（JSON）",
   "Refer to your agent trace results": "查看你的 Agent 追蹤評估結果",
   "Compare the trace review with both answers. The file stays in this tab.":
