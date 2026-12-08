@@ -8,6 +8,7 @@ import { courseDraftSchema } from "@/modules/learning/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
 import { ImportDraftEditor } from "./draft-editor";
+import { EditorialDraftFile } from "./editorial-draft-file";
 import { TableScroll } from "../ui/table-scroll";
 function display(value: unknown, absent: string) {
   if (value === null || value === undefined) return absent;
@@ -287,6 +288,21 @@ export function ImportReviewPanel({
           {row.state === "active" && (
             <details open>
               <summary>{t("Reviewed publication metadata")}</summary>
+              {current &&
+                review.kind === "jobs" &&
+                typeof row.candidate?.canonicalKey === "string" &&
+                review.sourceUrl && (
+                  <EditorialDraftFile
+                    key={review.previewId}
+                    review={{
+                      id: review.id,
+                      previewVersion: review.previewVersion,
+                      sourceUrl: review.sourceUrl,
+                      canonicalKey: row.candidate.canonicalKey,
+                    }}
+                    onApply={setDraft}
+                  />
+                )}
               <ImportDraftEditor kind={review.kind} draft={draft} onChange={setDraft} />
             </details>
           )}

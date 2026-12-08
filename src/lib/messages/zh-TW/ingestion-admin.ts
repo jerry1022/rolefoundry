@@ -177,6 +177,17 @@ export const ingestionAdmin = {
   "Rebuilt preview. Review the new differences before deciding.":
     "已重建預覽。做決定前請先檢視新的差異。",
   "Rebuild preview and discard unsaved edits": "重建預覽並捨棄未儲存的編輯",
+  "Load reviewed job metadata": "載入已審核的職缺資料",
+  "Choose the JSON package for this review and preview version.":
+    "選擇對應這筆審核及預覽版本的 JSON 檔案。",
+  "Reviewed job draft package (JSON)": "已審核的職缺草稿（JSON）",
+  "Reading the job draft\u2026": "正在讀取職缺草稿…",
+  "This file does not contain a valid draft for the current review and source.":
+    "這個檔案沒有符合目前審核和來源的有效草稿。",
+  "Replace the editable metadata for {title}.": "用草稿取代「{title}」的可編輯資料。",
+  "Use this job draft": "套用此職缺草稿",
+  "Editorial draft loaded. Review the fields before publishing.":
+    "已載入編輯草稿。請確認各欄位後再發布。",
   "Reviewed publication metadata": "審核後的發布中繼資料",
   "I reviewed the possible duplicates and intend to create a separate record.":
     "我已檢查可能重複的紀錄，並確定要建立獨立紀錄。",
