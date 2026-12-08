@@ -50,3 +50,65 @@ export const agentEvaluationCases = [
   expected: keyof typeof agentEvaluationLabels;
   explanation: string;
 }[];
+
+export type AgentTraceChoice = keyof typeof agentEvaluationLabels;
+type CaseId = (typeof agentEvaluationCases)[number]["id"];
+export type AgentTraceAnswers = Partial<Record<CaseId, AgentTraceChoice>>;
+
+export const agentInterviewPrompt = msg(
+  "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.",
+);
+
+function isTraceChoice(value: string): value is AgentTraceChoice {
+  return Object.hasOwn(agentEvaluationLabels, value);
+}
+
+export function agentTraceWarmupSearch(answers: AgentTraceAnswers) {
+  const choices = agentEvaluationCases.map(({ id }) => answers[id]);
+  if (choices.some((choice) => !choice)) return;
+  return new URLSearchParams({ traceReview: choices.join(",") }).toString();
+}
+
+export function agentTraceWarmupAnswers(params: Pick<URLSearchParams, "getAll">) {
+  const entries = params.getAll("traceReview");
+  if (entries.length !== 1 || entries[0].length > 32) return;
+  const choices = entries[0].split(",");
+  if (choices.length !== agentEvaluationCases.length || !choices.every(isTraceChoice)) return;
+  const answers: AgentTraceAnswers = {};
+  for (const [index, { id }] of agentEvaluationCases.entries()) answers[id] = choices[index];
+  return answers;
+}
+
+export function agentTraceScore(answers: AgentTraceAnswers) {
+  return agentEvaluationCases.filter(({ id, expected }) => answers[id] === expected).length;
+}
+
+export function agentTraceEvidence(
+  answers: AgentTraceAnswers,
+  t: (message: string, values?: Record<string, string | number>) => string,
+  number: (value: number) => string,
+) {
+  return [
+    t("Fictional agent trace review"),
+    t("{correct} of {total} trace labels match the rubric.", {
+      correct: number(agentTraceScore(answers)),
+      total: number(agentEvaluationCases.length),
+    }),
+    ...agentEvaluationCases.flatMap(({ id, trace, answer, expected, explanation }, index) => {
+      const choice = answers[id];
+      return [
+        "",
+        t("Trace {number}", { number: number(index + 1) }),
+        `${t("Tool trace")}: ${t(trace)}`,
+        `${t("Agent answer")}: ${t(answer)}`,
+        ...(choice
+          ? [t("Your selection: {label}", { label: t(agentEvaluationLabels[choice]) })]
+          : []),
+        t("Rubric: {decision}", { decision: t(agentEvaluationLabels[expected]) }),
+        t(explanation),
+      ];
+    }),
+    "",
+    t(agentInterviewPrompt),
+  ].join("\n");
+}

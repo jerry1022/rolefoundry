@@ -49,10 +49,10 @@ function isChoice(value: string): value is RolloutChoice {
   return Object.hasOwn(rolloutActions, value);
 }
 
-export function monitoringWarmupHref(choices: RolloutChoices) {
+export function monitoringWarmupSearch(choices: RolloutChoices) {
   const selected = rolloutWindows.map(({ id }) => choices[id]);
   if (selected.some((choice) => !choice)) return undefined;
-  return `/warmup/?${new URLSearchParams({ rollout: selected.join(",") })}`;
+  return new URLSearchParams({ rollout: selected.join(",") }).toString();
 }
 
 export function monitoringWarmupChoices(params: Pick<URLSearchParams, "getAll">) {

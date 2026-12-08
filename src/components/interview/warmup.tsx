@@ -1,6 +1,8 @@
 "use client";
 import { useSearchParams } from "next/navigation";
+import { agentTraceEvidence, agentTraceWarmupAnswers } from "@/lib/agent-evaluation-cases";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
+import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
@@ -107,9 +109,35 @@ function WarmupIntro() {
   );
 }
 
+function warmupSimulation(
+  params: Pick<URLSearchParams, "getAll">,
+  t: ReturnType<typeof useI18n>["t"],
+  number: ReturnType<typeof useI18n>["fmt"]["number"],
+) {
+  const traces = agentTraceWarmupAnswers(params);
+  if (traces)
+    return {
+      preview: msg("Preview simulated agent trace results"),
+      evidence: agentTraceEvidence(traces, t, number),
+    };
+  const replay = replayWarmupChoice(params);
+  if (replay)
+    return {
+      preview: msg("Preview simulated replay results"),
+      evidence: replayEvidence(replay, t, number),
+    };
+  const rollout = monitoringWarmupChoices(params);
+  if (rollout)
+    return {
+      preview: msg("Preview simulated rollout results"),
+      evidence: monitoringEvidence(rollout, t, number),
+    };
+  return null;
+}
+
 function WarmupPractice() {
   const { t, locale, fmt } = useI18n();
-  const rollout = monitoringWarmupChoices(useSearchParams());
+  const simulation = warmupSimulation(useSearchParams(), t, fmt.number);
   const publicCourse = useWarmupPublicCourse();
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
@@ -182,12 +210,14 @@ function WarmupPractice() {
       : draftKey;
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
-  const rolloutEvidence = rollout ? monitoringEvidence(rollout, t, fmt.number) : null;
-  const mergedEvidence = rolloutEvidence
-    ? [draft.evidence, rolloutEvidence].filter(Boolean).join("\n\n")
+  const simulatedEvidence = simulation?.evidence;
+  const mergedEvidence = simulatedEvidence
+    ? [draft.evidence, simulatedEvidence].filter(Boolean).join("\n\n")
     : null;
-  const rolloutAlreadyAdded = Boolean(rolloutEvidence && draft.evidence.includes(rolloutEvidence));
-  const rolloutFits = mergedEvidence !== null && mergedEvidence.length <= 4000;
+  const simulatedEvidenceAdded = Boolean(
+    simulatedEvidence && draft.evidence.includes(simulatedEvidence),
+  );
+  const simulatedEvidenceFits = mergedEvidence !== null && mergedEvidence.length <= 4000;
   function change(value: Partial<Draft>) {
     setTransferError("");
     const previous = draftSource.current;
@@ -370,24 +400,24 @@ function WarmupPractice() {
             <h2>{t(question)}</h2>
           </>
         )}
-        {rolloutEvidence && (
+        {simulation && (
           <details className="notice">
-            <summary>{t("Preview simulated rollout results")}</summary>
-            <p className="interview-transcript">{rolloutEvidence}</p>
+            <summary>{t(simulation.preview)}</summary>
+            <p className="interview-transcript">{simulation.evidence}</p>
             <button
               className="button secondary"
               type="button"
-              disabled={rolloutAlreadyAdded || !rolloutFits}
+              disabled={simulatedEvidenceAdded || !simulatedEvidenceFits}
               onClick={() => {
-                if (rolloutFits) change({ evidence: mergedEvidence });
+                if (simulatedEvidenceFits) change({ evidence: mergedEvidence });
               }}
             >
               {t("Add simulated results to this answer")}
             </button>
-            {rolloutAlreadyAdded && (
+            {simulatedEvidenceAdded && (
               <p role="status">{t("Simulated results added to your evidence.")}</p>
             )}
-            {!rolloutAlreadyAdded && !rolloutFits && (
+            {!simulatedEvidenceAdded && !simulatedEvidenceFits && (
               <p>{t("Shorten your evidence before appending the simulated results.")}</p>
             )}
           </details>

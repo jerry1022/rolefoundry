@@ -17,22 +17,30 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
 
-type ProjectTopic = "rag" | "data-engineering" | "production-ml-monitoring";
+type ProjectTopic = "rag" | "agent-evaluation" | "data-engineering" | "production-ml-monitoring";
 
-export function PracticeRoleRequirement({ topic }: { topic: ProjectTopic }) {
+type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string };
+
+export function PracticeRoleRequirement(props: PracticeRoleOptions) {
   return (
     <Suspense fallback={null}>
-      <LinkedRequirement topic={topic} />
+      <LinkedRequirement {...props} />
     </Suspense>
   );
 }
 
-function LinkedRequirement({ topic }: { topic: ProjectTopic }) {
+function LinkedRequirement({ topic, warmupParams }: PracticeRoleOptions) {
   const params = useSearchParams();
   const jobId = requirementTargetJobId(params);
   const query = params.toString();
   return jobId ? (
-    <RoleContext key={`${topic}:${query}`} jobId={jobId} query={query} topic={topic} />
+    <RoleContext
+      key={`${topic}:${query}`}
+      jobId={jobId}
+      query={query}
+      topic={topic}
+      warmupParams={warmupParams}
+    />
   ) : null;
 }
 
@@ -40,10 +48,10 @@ function RoleContext({
   jobId,
   query,
   topic,
-}: {
+  warmupParams,
+}: PracticeRoleOptions & {
   jobId: string;
   query: string;
-  topic: ProjectTopic;
 }) {
   const { t, locale } = useI18n();
   const heading = useId();
@@ -96,7 +104,7 @@ function RoleContext({
       <div className="role-learning-actions">
         <Link
           className="button secondary"
-          href={requirementPracticeHref(job, index)}
+          href={requirementPracticeHref(job, index, warmupParams)}
           prefetch={false}
         >
           {t("Practice this requirement")}

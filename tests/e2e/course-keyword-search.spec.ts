@@ -636,6 +636,20 @@ test("reviews agent traces and downloads their rubric from the public learning w
   ]);
   expect(JSON.stringify(dataset)).not.toContain("selected");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const warmup = worksheet.getByRole("link", { name: "Rehearse these trace results" });
+  await expect(warmup).toHaveAttribute("href", "/warmup/?traceReview=route%2Cargument%2Cclaim%2Cpass");
+  await warmup.click();
+  const preview = page.getByText("Preview simulated agent trace results", { exact: true });
+  await preview.click();
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await expect(evidence).toHaveValue("");
+  await evidence.fill("My own tests verified the fallback response.");
+  const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+  await append.click();
+  await expect(evidence).toHaveValue(/^My own tests verified the fallback response\.\n\nFictional agent trace review/);
+  await expect(evidence).toHaveValue(/4 of 4 trace labels match the rubric\./);
+  await expect(append).toBeDisabled();
 });
 
 test("checks row counts and downloads a runnable taxi SQL fixture", async ({ page }) => {
@@ -864,6 +878,14 @@ test("reviews a fictional ML rollout and downloads the decision record", async (
   expect(file).toContain("Fictional model rollout and sample observations.");
   expect(file).toContain("Your decision: Roll back to the baseline");
   expect(file).toContain("Rubric: Hold the rollout and investigate");
+  const recommendations = page.locator(".learning-role-matches");
+  await recommendations.getByText("Find roles requiring AI evaluation", { exact: true }).click();
+  await expect(
+    recommendations.getByRole("link", { name: "Use this topic in job radar" }),
+  ).toHaveAttribute("href", "/radar/?from=learning&topic=model-monitoring");
+  await expect(
+    recommendations.getByRole("link", { name: "Find recent roles mentioning model monitoring" }),
+  ).toHaveAttribute("href", "/jobs/?q=model+monitoring&sort=newest&freshness=recent-validation");
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
   await expect(page.getByRole("heading", { name: "モデルリリースの監視を練習する" })).toBeVisible();
   await page.getByRole("button", { name: "EN English", exact: true }).click();
@@ -935,9 +957,29 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   } finally {
     db.close();
   }
+  const recommendations = page.locator(".learning-role-matches");
+  await recommendations.getByText("Find roles requiring SQL", { exact: true }).click();
+  await expect(
+    recommendations.getByRole("link", { name: "Use this topic in job radar" }),
+  ).toHaveAttribute("href", "/radar/?from=learning&topic=data-pipelines");
+  await expect(
+    recommendations.getByRole("link", { name: "Find recent roles mentioning data pipelines" }),
+  ).toHaveAttribute("href", "/jobs/?q=data+pipeline&sort=newest&freshness=recent-validation");
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
   await expect(page.getByRole("heading", { name: "練習重跑資料管線" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  const rehearse = worksheet.getByRole("link", { name: "Rehearse this replay result" });
+  await expect(rehearse).toHaveAttribute("href", "/warmup/?replay=versioned");
+  await rehearse.click();
+  const preview = page.getByText("Preview simulated replay results", { exact: true });
+  await expect(preview).toBeVisible();
+  await preview.click();
+  await expect(page.getByText(/First delivery: 3 rows, 29 units\./)).toBeVisible();
+  await expect(page.getByLabel("Outcome and supporting evidence")).toHaveValue("");
+  await page.goto("/warmup/?replay=append&replay=versioned");
+  await expect(page.getByLabel("Outcome and supporting evidence")).toBeVisible();
+  await expect(preview).toHaveCount(0);
 });
 
 test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {

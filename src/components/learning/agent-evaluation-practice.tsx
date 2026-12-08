@@ -2,64 +2,50 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { agentEvaluationCases, agentEvaluationLabels } from "@/lib/agent-evaluation-cases";
+import {
+  agentEvaluationCases,
+  agentEvaluationLabels,
+  agentInterviewPrompt,
+  agentTraceEvidence,
+  agentTraceScore,
+  agentTraceWarmupSearch,
+  type AgentTraceAnswers,
+  type AgentTraceChoice,
+} from "@/lib/agent-evaluation-cases";
 import { downloadFile } from "@/lib/download-file";
-import { msg, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 
-type CaseId = (typeof agentEvaluationCases)[number]["id"];
-type Choice = keyof typeof agentEvaluationLabels;
-const labels = Object.entries(agentEvaluationLabels) as [Choice, string][];
+const labels = Object.entries(agentEvaluationLabels) as [AgentTraceChoice, string][];
 const lesson = courseLessons["agent-evaluation"];
-const interviewPrompt = msg(
-  "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.",
-);
 
 export function AgentEvaluationPractice() {
   const { t, fmt, locale } = useI18n();
-  const [answers, setAnswers] = useState<Partial<Record<CaseId, Choice>>>({});
+  const [answers, setAnswers] = useState<AgentTraceAnswers>({});
   const [review, setReview] = useState(false);
-  const [returnToPractice, setReturnToPractice] = useState<string>();
+  const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnToPractice(warmupPracticeReturnHref(window.location.hash));
+    const read = () => setReturnHash(window.location.hash);
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
   const complete = agentEvaluationCases.every(({ id }) => answers[id]);
-  const correct = agentEvaluationCases.filter(
-    ({ id, expected }) => answers[id] === expected,
-  ).length;
+  const correct = agentTraceScore(answers);
+  const returnToPractice = warmupPracticeReturnHref(returnHash);
+  const warmupParams = review ? agentTraceWarmupSearch(answers) : undefined;
 
   function downloadReview() {
-    const lines = [
-      t("Fictional agent trace review"),
-      t("{correct} of {total} trace labels match the rubric.", {
-        correct: fmt.number(correct),
-        total: fmt.number(agentEvaluationCases.length),
-      }),
-      ...agentEvaluationCases.flatMap(({ id, trace, answer, expected, explanation }, index) => {
-        const choice = answers[id];
-        return [
-          "",
-          t("Trace {number}", { number: fmt.number(index + 1) }),
-          `${t("Tool trace")}: ${t(trace)}`,
-          `${t("Agent answer")}: ${t(answer)}`,
-          ...(choice
-            ? [t("Your selection: {label}", { label: t(agentEvaluationLabels[choice]) })]
-            : []),
-          t("Rubric: {decision}", { decision: t(agentEvaluationLabels[expected]) }),
-          t(explanation),
-        ];
-      }),
-      "",
-      t(interviewPrompt),
-    ];
-    downloadFile("rolefoundry-agent-trace-review.txt", lines.join("\n"), "text/plain;charset=utf-8");
+    downloadFile(
+      "rolefoundry-agent-trace-review.txt",
+      agentTraceEvidence(answers, t, fmt.number),
+      "text/plain;charset=utf-8",
+    );
   }
 
   function download() {
@@ -187,12 +173,21 @@ export function AgentEvaluationPractice() {
             </p>
           )}
         </div>
-        <p>{t(interviewPrompt)}</p>
+        <p>{t(agentInterviewPrompt)}</p>
         {review && (
           <div className="learning-actions">
             <button className="button secondary" type="button" onClick={downloadReview}>
               {t("Download your trace review")}
             </button>
+            {warmupParams && (
+              <Link
+                className="button secondary"
+                href={`/warmup/?${warmupParams}${returnToPractice ? returnHash : ""}`}
+                prefetch={false}
+              >
+                {t("Rehearse these trace results")}
+              </Link>
+            )}
             {returnToPractice && (
               <Link className="button primary" href={returnToPractice} prefetch={false}>
                 {t("Back to interview practice task")}
@@ -201,7 +196,8 @@ export function AgentEvaluationPractice() {
           </div>
         )}
       </section>
-      <PracticeRelatedRoles skill="evaluation" />
+      <PracticeRoleRequirement topic="agent-evaluation" warmupParams={warmupParams} />
+      <PracticeRelatedRoles skill="evaluation" warmupParams={warmupParams} />
     </div>
   );
 }

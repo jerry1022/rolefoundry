@@ -107,11 +107,20 @@ it("carries a single learning skill and source freshness into the radar", () => 
     freshness: "recent-validation",
   });
   expect(radarCatalogSearch("?from=learning&requiredSkill=product")?.requiredSkill).toBe("product");
+  expect(radarCatalogSearch("?from=learning&topic=data-pipelines")).toEqual({
+    q: "data pipeline",
+    freshness: "recent-validation",
+  });
+  expect(radarCatalogSearch("?from=learning&topic=model-monitoring")?.q).toBe("model monitoring");
   for (const search of [
     "?from=learning&requiredSkill=python",
     "?from=learning&requiredSkill=sql&requiredSkill=rag",
     "?from=learning&requiredSkill=sql&freshness=employer-confirmed",
     "?from=learning&requiredSkill=sql&location=Taipei",
+    "?from=learning&topic=data-pipelines&topic=model-monitoring",
+    "?from=learning&topic=model-monitoring&requiredSkill=sql",
+    "?from=learning&topic=data-pipelines&q=unknown",
+    "?from=learning&topic=outside",
   ]) {
     expect(radarCatalogSearch(search)).toBeNull();
   }

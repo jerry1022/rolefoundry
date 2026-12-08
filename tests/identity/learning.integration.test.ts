@@ -31,7 +31,7 @@ const courseIds: string[] = [],
   sourceIds: string[] = [],
   jobIds: string[] = [];
 type CourseRecord = { id: string; revision: number; draft: CourseDraft };
-let foundation: CourseRecord, target: CourseRecord;
+let foundation: CourseRecord, target: CourseRecord, agentEvaluationCourse: CourseRecord | undefined;
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
 }
@@ -85,6 +85,15 @@ async function course(overrides: Partial<CourseDraft> = {}, publish = true) {
   }
   return record;
 }
+async function publishedAgentEvaluationCourse() {
+  return (agentEvaluationCourse ??= await course({
+    sourceId: await source(false),
+    title: "Evaluating AI Agents",
+    url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+    skills: ["evaluation"],
+  }));
+}
+
 async function transition(record: CourseRecord, action: string) {
   const response = await stack.request(`admin/courses/${record.id}/transition`, admin, "POST", {
     expectedRevision: record.revision,
@@ -2091,6 +2100,18 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     await webExpect(
       matches.getByRole("link", { name: "See all recently validated matches" }),
     ).toHaveAttribute("href", "/jobs/?requiredSkill=sql&sort=newest&freshness=recent-validation");
+    const matchingItem = matches.getByRole("listitem").filter({
+      has: join.locator(`a[href="/roles/${matchingRole}/"]`),
+    });
+    const relatedWarmup = matchingItem.getByRole("link", { name: /^Practice this requirement/ });
+    await webExpect(relatedWarmup).toHaveAttribute(
+      "href",
+      new RegExp(`^/warmup/\\?job=${matchingRole}&version=[a-f0-9-]+&requirement=0$`),
+    );
+    await relatedWarmup.click();
+    await webExpect(join.locator(".warmup-role-offer")).toContainText(matchingRequirement);
+    await join.getByRole("button", { name: "Use this role for practice" }).click();
+    await webExpect(join.getByLabel("Focus on one published requirement")).toHaveValue("0");
     await join.close();
     const sqlDownload = page.waitForEvent("download");
     await guide.getByRole("link", { name: "Download SQL starter" }).click();
@@ -2553,12 +2574,15 @@ it.each([
   },
 ])("hands off a reviewed lesson for $topic even without skill tags", async (entry) => {
   const role = await job([], false, entry.requirement);
-  const resource = await course({
-    sourceId: await source(false),
-    title: entry.title,
-    url: `https://www.deeplearning.ai/courses/${entry.path}`,
-    skills: [entry.skill],
-  });
+  const resource =
+    entry.topic === "agent-evaluation"
+      ? await publishedAgentEvaluationCourse()
+      : await course({
+          sourceId: await source(false),
+          title: entry.title,
+          url: `https://www.deeplearning.ai/courses/${entry.path}`,
+          skills: [entry.skill],
+        });
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -2933,6 +2957,7 @@ it.each([
     link: "Practice monitoring a model rollout",
     exercisePath: "/courses/ml-monitoring/",
     worksheet: "ML monitoring worksheet",
+    chooseRollout: true,
   },
   {
     requirement: "Build and maintain reliable batch data pipelines.",
@@ -2942,15 +2967,40 @@ it.each([
     link: "Practice replaying a data pipeline",
     exercisePath: "/courses/data-pipeline-replay/",
     worksheet: "Data pipeline replay worksheet",
+    chooseReplay: true,
+  },
+  {
+    requirement: "Evaluate AI agents against held-out traces before release.",
+    title: "Evaluating AI Agents",
+    sitePath: "/courses/evaluating-ai-agents",
+    skills: ["evaluation", "agents"],
+    link: "Practice evaluating AI agents",
+    exercisePath: "/courses/agent-evaluation/",
+    worksheet: "Agent trace worksheet",
+    chooseTraceLabels: true,
   },
 ])("connects $title to the exact requirement and focused warm-up", async (entry) => {
   const role = await job([], false, entry.requirement);
-  await course({
-    sourceId: await source(false),
-    title: entry.title,
-    url: `https://www.deeplearning.ai${entry.sitePath}`,
-    skills: entry.skills,
-  });
+  if (entry.chooseTraceLabels) {
+    await publishedAgentEvaluationCourse();
+  } else {
+    await course({
+      sourceId: await source(false),
+      title: entry.title,
+      url: `https://www.deeplearning.ai${entry.sitePath}`,
+      skills: entry.skills,
+    });
+  }
+  const alternateRequirement = "Audit SQL event counts after retries.";
+  const alternateRole = entry.chooseReplay
+    ? await job(["sql"], false, alternateRequirement, "mandatory", "Toronto")
+    : undefined;
+  if (alternateRole) {
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now(), freshness='current' where job_id=$1",
+      [alternateRole],
+    );
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -2973,14 +3023,81 @@ it.each([
       `/roles/${role}/#role-weekly-study`,
     );
     const warmup = context.getByRole("link", { name: "Practice this requirement" });
-    await webExpect(warmup).toHaveAttribute(
-      "href",
-      `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`,
-    );
+    const warmupHref =
+      `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`;
+    await webExpect(warmup).toHaveAttribute("href", warmupHref);
+    if (entry.chooseRollout) {
+      for (const [index, choice] of ["continue", "hold", "rollback"].entries()) {
+        await worksheet.getByLabel(`Decision for window ${index + 1}`).selectOption(choice);
+      }
+      await worksheet.getByRole("button", { name: "Check rollout decisions" }).click();
+      await webExpect(warmup).toHaveAttribute(
+        "href",
+        `${warmupHref}&rollout=continue%2Chold%2Crollback`,
+      );
+    }
+    if (entry.chooseReplay) {
+      await worksheet.getByRole("radio", { name: "Upsert only a newer version" }).check();
+      await webExpect(warmup).toHaveAttribute("href", `${warmupHref}&replay=versioned`);
+    }
+    if (alternateRole) {
+      const matches = page.locator("details.learning-role-matches");
+      await matches.locator(":scope > summary").click();
+      const matchingItem = matches.getByRole("listitem").filter({
+        has: page.locator(`a[href="/roles/${alternateRole}/"]`),
+      });
+      const matchedWarmup = matchingItem.getByRole("link", { name: /^Practice this requirement/ });
+      const alternateHref = (await matchedWarmup.getAttribute("href"))!;
+      expect(new URL(alternateHref, stack.origin).searchParams.get("replay")).toBe("versioned");
+      const matched = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        await matched.goto(stack.origin + alternateHref);
+        await webExpect(matched.locator(".warmup-role-offer")).toContainText(alternateRequirement);
+        await matched.getByRole("button", { name: "Use this role for practice" }).click();
+        await matched.getByText("Preview simulated replay results", { exact: true }).click();
+        await webExpect(matched.getByText(/After retry: 3 rows, 29 units/)).toBeVisible();
+      } finally {
+        await matched.close();
+      }
+    }
+    if (entry.chooseTraceLabels) {
+      for (const [index, choice] of ["route", "argument", "pass", "pass"].entries()) {
+        await worksheet.getByLabel(`First issue in trace ${index + 1}`).selectOption(choice);
+      }
+      await worksheet.getByRole("button", { name: "Check trace labels" }).click();
+      await webExpect(warmup).toHaveAttribute(
+        "href",
+        `${warmupHref}&traceReview=route%2Cargument%2Cpass%2Cpass`,
+      );
+    }
     await warmup.click();
     await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
     await page.getByRole("button", { name: "Use this role for practice" }).click();
     await webExpect(page.getByLabel("Focus on one published requirement")).toHaveValue("0");
+    if (entry.chooseReplay) {
+      const evidence = page.getByLabel("Outcome and supporting evidence");
+      await webExpect(evidence).toHaveValue("");
+      await evidence.fill("I tested the retry behavior of our import independently.");
+      await page.getByText("Preview simulated replay results", { exact: true }).click();
+      const append = page.getByRole("button", { name: "Add simulated results to this answer" });
+      await append.click();
+      await webExpect(evidence).toHaveValue(
+        /^I tested the retry behavior of our import independently\.\n\nFictional order replay/,
+      );
+      await webExpect(evidence).toHaveValue(/After retry: 3 rows, 29 units\./);
+      await webExpect(append).toBeDisabled();
+      page.once("dialog", (dialog) => void dialog.accept());
+    }
+
+    if (entry.chooseRollout) {
+      await page.getByText("Preview simulated rollout results", { exact: true }).click();
+      await webExpect(page.getByText(/Your decision: Roll back to the baseline/)).toBeVisible();
+    }
+
+    if (entry.chooseTraceLabels) {
+      await page.getByText("Preview simulated agent trace results", { exact: true }).click();
+      await webExpect(page.getByText(/3 of 4 trace labels match the rubric/)).toBeVisible();
+    }
 
     project.searchParams.set("version", crypto.randomUUID());
     await page.goto(project.href);

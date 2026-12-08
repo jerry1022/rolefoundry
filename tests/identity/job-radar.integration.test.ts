@@ -620,7 +620,26 @@ it("opens named search snapshots on mobile without replacing the active radar pr
   }
 });
 
-it("keeps a workshop skill through guest sign-in and saves the radar only on request", async () => {
+it.each([
+  {
+    path: "rag-project",
+    link: "Use this skill in job radar",
+    parameter: "requiredSkill=rag",
+    returnValue: "rag",
+    summary: "Required skill · RAG & retrieval",
+    query: "",
+    skill: "rag",
+  },
+  {
+    path: "ml-monitoring",
+    link: "Use this topic in job radar",
+    parameter: "topic=model-monitoring",
+    returnValue: "model-monitoring",
+    summary: "model monitoring",
+    query: "model monitoring",
+    skill: "",
+  },
+])("keeps the $path search through guest sign-in and saves only on request", async (entry) => {
   const learner = await stack.member();
   const browser = await chromium.launch();
   try {
@@ -631,18 +650,18 @@ it("keeps a workshop skill through guest sign-in and saves the radar only on req
         writes.push(request.url());
       }
     });
-    await page.goto(`${stack.origin}/courses/rag-project/`);
+    await page.goto(`${stack.origin}/courses/${entry.path}/`);
     const matches = page.locator("details.learning-role-matches");
     await matches.locator(":scope > summary").click();
-    await matches.getByRole("link", { name: "Use this skill in job radar" }).click();
-    const destination = `${stack.origin}/radar/?from=learning&requiredSkill=rag`;
+    await matches.getByRole("link", { name: entry.link }).click();
+    const destination = `${stack.origin}/radar/?from=learning&${entry.parameter}`;
     await webExpect(page).toHaveURL(destination);
     await webExpect(page.getByRole("region", { name: "Filters from your practice" })).toBeVisible();
     const signIn = page.getByRole("link", { name: "Sign in to keep this radar search" });
-    await webExpect(signIn).toHaveAttribute("href", "/account/?returnLearningRadar=rag");
+    await webExpect(signIn).toHaveAttribute("href", `/account/?returnLearningRadar=${entry.returnValue}`);
     await signIn.click();
     await webExpect(
-      page.getByText("After signing in, you can preview this skill in your job radar."),
+      page.getByText("After signing in, you can preview these practice filters in your job radar."),
     ).toBeVisible();
     await page.getByLabel("Email address").fill(learner.email);
     await page.getByRole("button", { name: "Send sign-in code" }).click();
@@ -651,9 +670,10 @@ it("keeps a workshop skill through guest sign-in and saves the radar only on req
 
     await webExpect(page).toHaveURL(destination);
     const offer = page.getByRole("region", { name: "Filters from your practice" });
-    await webExpect(offer).toContainText("Required skill · RAG & retrieval");
+    await webExpect(offer).toContainText(entry.summary);
     await offer.getByRole("button", { name: "Use these filters" }).click();
-    await webExpect(page.getByLabel("Skill to match")).toHaveValue("rag");
+    await webExpect(page.getByLabel("Skill to match")).toHaveValue(entry.skill);
+    await webExpect(page.getByLabel("Search jobs", { exact: true })).toHaveValue(entry.query);
     await webExpect(
       page.getByRole("checkbox", { name: "Source verified in the past 7 days" }),
     ).toBeChecked();
@@ -667,7 +687,8 @@ it("keeps a workshop skill through guest sign-in and saves the radar only on req
     expect(
       (await (await stack.request("outcomes/radar", learner)).json()).data.preferences,
     ).toMatchObject({
-      requiredSkill: "rag",
+      query: entry.query,
+      ...(entry.skill ? { requiredSkill: entry.skill } : {}),
       recentValidation: true,
     });
   } finally {

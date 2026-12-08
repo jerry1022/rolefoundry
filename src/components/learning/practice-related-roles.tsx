@@ -6,10 +6,17 @@ import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, querySchema, type PublishedJob } from "@/modules/jobs/model";
 import {
+  publishedSkillRequirementIndex,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
+import {
   jobSearchHref,
   learningRadarHref,
+  learningRadarTopicHref,
+  learningRadarTopics,
   requiredSkillJobsHref,
   type LearningRadarSkill,
+  type LearningRadarTopic,
 } from "@/modules/jobs/search-link";
 import { skillLabel } from "@/modules/skills/model";
 
@@ -25,7 +32,15 @@ function relatedRoleQuery(skill: string) {
   });
 }
 
-export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
+export function PracticeRelatedRoles({
+  skill,
+  topicalSearch,
+  warmupParams,
+}: {
+  skill: LearningRadarSkill;
+  topicalSearch?: { topic: LearningRadarTopic; label: string };
+  warmupParams?: string;
+}) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -59,6 +74,9 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
       <p className="muted">
         {t("Use an employer’s requirement to decide what to highlight in your work sample.")}
       </p>
+      {warmupParams && (
+        <p className="muted">{t("Your simulated results will be available to preview in warm-up.")}</p>
+      )}
       {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
       {result === "error" && (
         <>
@@ -79,9 +97,8 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
         (result.length ? (
           <ul className="detail-list">
             {result.map((job) => {
-              const requirement = job.requirements.find(
-                ({ priority, skills }) => priority === "mandatory" && skills.includes(skill),
-              );
+              const index = publishedSkillRequirementIndex(job, skill, "mandatory");
+              const requirement = index !== null ? job.requirements[index] : null;
               const text = localizedJobText(job, locale);
               return (
                 <li key={job.id}>
@@ -97,6 +114,16 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
                     {job.company} · {job.location || t("Location not specified")}
                   </div>
                   {requirement && <p lang="en">{requirement.text}</p>}
+                  {index !== null && job.sources.some((source) => !source.isDemo) && (
+                    <Link
+                      className="text-link"
+                      href={requirementPracticeHref(job, index, warmupParams)}
+                      prefetch={false}
+                    >
+                      {t("Practice this requirement")}
+                      <span className="sr-only"> · {text.title}</span>
+                    </Link>
+                  )}
                 </li>
               );
             })}
@@ -105,6 +132,20 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
           <p role="status">{t("No recently validated roles require this skill right now.")}</p>
         ))}
       <div className="learning-actions">
+        {topicalSearch && (
+          <Link
+            className="button secondary"
+            href={jobSearchHref({
+              q: learningRadarTopics[topicalSearch.topic],
+              freshness: "recent-validation",
+              sort: "newest",
+              limit: previewLimit,
+            })}
+            prefetch={false}
+          >
+            {t(topicalSearch.label)}
+          </Link>
+        )}
         {Array.isArray(result) && result.length > 0 && (
           <Link
             className="button secondary"
@@ -114,8 +155,12 @@ export function PracticeRelatedRoles({ skill }: { skill: LearningRadarSkill }) {
             {t("See all recently validated matches")}
           </Link>
         )}
-        <Link className="button secondary" href={learningRadarHref(skill)} prefetch={false}>
-          {t("Use this skill in job radar")}
+        <Link
+          className="button secondary"
+          href={topicalSearch ? learningRadarTopicHref(topicalSearch.topic) : learningRadarHref(skill)}
+          prefetch={false}
+        >
+          {topicalSearch ? t("Use this topic in job radar") : t("Use this skill in job radar")}
         </Link>
         <Link className="text-link" href={requiredSkillJobsHref(skill)} prefetch={false}>
           {t("Browse all roles requiring {skill}", { skill: label })}

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import {
   monitoringEvidence,
-  monitoringWarmupHref,
+  monitoringWarmupSearch,
   rolloutActions as actions,
   rolloutRule,
   rolloutWindows as windows,
@@ -14,13 +14,14 @@ import {
   type RolloutChoices,
 } from "@/lib/ml-monitoring-work";
 import { PracticeRoleRequirement } from "./practice-role-requirement";
+import { PracticeRelatedRoles } from "./practice-related-roles";
 import { PageHeading } from "../ui/page-heading";
 
 export function MlMonitoringPractice() {
   const { t, fmt } = useI18n();
   const [choices, setChoices] = useState<RolloutChoices>({});
   const [reviewed, setReviewed] = useState(false);
-  const warmup = reviewed ? monitoringWarmupHref(choices) : undefined;
+  const warmupParams = reviewed ? monitoringWarmupSearch(choices) : undefined;
   const complete = windows.every(({ id }) => choices[id]);
   const correct = windows.filter(({ id, expected }) => choices[id] === expected).length;
 
@@ -111,8 +112,8 @@ export function MlMonitoringPractice() {
           >
             {t("Download monitoring review")}
           </button>
-          {warmup && (
-            <Link className="button secondary" prefetch={false} href={warmup}>
+          {warmupParams && (
+            <Link className="button secondary" prefetch={false} href={`/warmup/?${warmupParams}`}>
               {t("Practice explaining your rollout decisions")}
             </Link>
           )}
@@ -130,7 +131,12 @@ export function MlMonitoringPractice() {
           )}
         </p>
       </section>
-      <PracticeRoleRequirement topic="production-ml-monitoring" />
+      <PracticeRoleRequirement topic="production-ml-monitoring" warmupParams={warmupParams} />
+      <PracticeRelatedRoles
+        skill="evaluation"
+        warmupParams={warmupParams}
+        topicalSearch={{ topic: "model-monitoring", label: msg("Find recent roles mentioning model monitoring") }}
+      />
     </div>
   );
 }

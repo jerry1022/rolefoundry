@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import {
   learningRadarSearchSkill,
+  learningRadarSearchTopic,
   learningRadarSignInHref,
   radarCatalogSearch,
   type RadarCatalogSearch,
@@ -24,7 +25,7 @@ export function RadarSearchOffer({
   const search = useSearchParams().toString();
   const [handled, setHandled] = useState<string | null>(null);
   const fields = radarCatalogSearch(search);
-  const heading = learningRadarSearchSkill(search)
+  const heading = learningRadarSearchSkill(search) || learningRadarSearchTopic(search)
     ? t("Filters from your practice")
     : t("Filters from your job search");
   if (!fields || search === handled) return null;
@@ -83,9 +84,9 @@ export function RadarSearchOffer({
 export function RadarGuestSignIn() {
   const { t } = useI18n();
   const search = useSearchParams().toString();
-  const skill = learningRadarSearchSkill(search);
-  return skill ? (
-    <Link href={learningRadarSignInHref(skill)} prefetch={false}>
+  const practice = learningRadarSearchSkill(search) ?? learningRadarSearchTopic(search);
+  return practice ? (
+    <Link href={learningRadarSignInHref(practice)} prefetch={false}>
       {t("Sign in to keep this radar search")}
     </Link>
   ) : (

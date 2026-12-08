@@ -170,6 +170,6 @@ export const account = {
   "No AI recipient is approved for this version, so nothing is sent.":
     "このバージョンではAI送信先が承認されていないため、何も送信されません。",
   "Return to your radar search": "求人レーダーの検索に戻る",
-  "After signing in, you can preview this skill in your job radar.":
-    "サインイン後、求人レーダーでこのスキルの検索をプレビューできます。",
+  "After signing in, you can preview these practice filters in your job radar.":
+    "ログイン後、求人レーダーでこの練習に関連する条件を確認できます。",
 } satisfies Messages;

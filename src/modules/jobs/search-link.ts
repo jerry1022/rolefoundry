@@ -80,21 +80,44 @@ export function learningRadarHref(skill: LearningRadarSkill) {
   return `/radar/?from=learning&requiredSkill=${skill}`;
 }
 
-export function learningRadarSearchSkill(search: string) {
-  if (search.length > 4096) return undefined;
-  const params = new URLSearchParams(search);
-  if (params.size !== 2 || params.get("from") !== "learning") return undefined;
-  return learningRadarSkill(params.get("requiredSkill"));
+export const learningRadarTopics = {
+  "data-pipelines": "data pipeline",
+  "model-monitoring": "model monitoring",
+} as const;
+export type LearningRadarTopic = keyof typeof learningRadarTopics;
+
+export function learningRadarTopic(value: string | null): LearningRadarTopic | undefined {
+  if (value && Object.hasOwn(learningRadarTopics, value)) return value as LearningRadarTopic;
 }
 
-export function learningRadarSignInHref(skill: LearningRadarSkill) {
-  return `/account/?returnLearningRadar=${skill}`;
+export function learningRadarTopicHref(topic: LearningRadarTopic) {
+  return `/radar/?from=learning&topic=${topic}`;
+}
+
+function learningRadarParams(search: string) {
+  if (search.length > 4096) return undefined;
+  const params = new URLSearchParams(search);
+  if (params.size === 2 && params.get("from") === "learning") return params;
+}
+
+export function learningRadarSearchSkill(search: string) {
+  return learningRadarSkill(learningRadarParams(search)?.get("requiredSkill") ?? null);
+}
+
+export function learningRadarSearchTopic(search: string) {
+  return learningRadarTopic(learningRadarParams(search)?.get("topic") ?? null);
+}
+
+export function learningRadarSignInHref(value: LearningRadarSkill | LearningRadarTopic) {
+  return `/account/?returnLearningRadar=${value}`;
 }
 
 export function radarCatalogSearch(search: string): RadarCatalogSearch | null {
   if (search.length > 4096) return null;
   const learningSkill = learningRadarSearchSkill(search);
   if (learningSkill) return { q: "", requiredSkill: learningSkill, freshness: "recent-validation" };
+  const topic = learningRadarSearchTopic(search);
+  if (topic) return { q: learningRadarTopics[topic], freshness: "recent-validation" };
   const params = new URLSearchParams(search);
   if (params.getAll("from").length !== 1 || params.get("from") !== "job-search") return null;
   const allowed = new URLSearchParams();

@@ -585,4 +585,13 @@ export const learningWorkspace = {
   "Fictional agent trace review": "架空のエージェント実行記録のレビュー",
   "Your selection: {label}": "あなたの選択：{label}",
   "Download your trace review": "実行記録のレビューをダウンロード",
+  "Fictional order replay": "架空の注文データの再処理",
+  "Rehearse this replay result": "再処理の結果を説明する練習",
+  "Preview simulated replay results": "再処理のシミュレーション結果を確認",
+  "Rehearse these trace results": "実行記録の結果を説明する練習",
+  "Preview simulated agent trace results": "架空のエージェント実行記録の結果を確認",
+  "Find recent roles mentioning data pipelines": "データパイプラインに言及する最近の求人を探す",
+  "Find recent roles mentioning model monitoring": "モデル監視に言及する最近の求人を探す",
+  "Use this topic in job radar": "このテーマを求人レーダーで追跡する",
+  "Your simulated results will be available to preview in warm-up.": "面接のウォームアップで今回のシミュレーション結果を確認できます。",
 } satisfies Messages;

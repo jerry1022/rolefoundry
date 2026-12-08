@@ -137,6 +137,7 @@ function ShellContent({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [groupChoice, setGroupChoice] = useState<{ path: string; id: string | null }>();
   const [command, setCommand] = useState(false);
+  const [shortcutReady, setShortcutReady] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const commandDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -155,6 +156,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("keydown", shortcut);
+    setShortcutReady(true);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   useEffect(() => {
@@ -332,7 +334,11 @@ function ShellContent({ children }: { children: ReactNode }) {
             rolefoundry<span className="brand-dot">.</span>
           </span>
         </Link>
-        <button className="button secondary command-trigger" onClick={() => setCommand(true)}>
+        <button
+          className="button secondary command-trigger"
+          aria-keyshortcuts={shortcutReady ? "Control+K Meta+K" : undefined}
+          onClick={() => setCommand(true)}
+        >
           <Search size={16} aria-hidden="true" />
           <span>{t("Quick navigation")}</span>
           <kbd aria-hidden="true" title="⌘K / Ctrl K">
