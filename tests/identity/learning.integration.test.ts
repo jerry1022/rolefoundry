@@ -2949,3 +2949,28 @@ it("offers the ML monitoring worksheet for a role with a reviewed production cou
     await browser.close();
   }
 });
+
+it("offers the pipeline replay exercise for a role with a reviewed Data Engineering course", async () => {
+  const requirement = "Build and maintain reliable batch data pipelines.";
+  const role = await job([], false, requirement);
+  await course({
+    sourceId: await source(false),
+    title: "Data Engineering",
+    url: "https://www.deeplearning.ai/specializations/data-engineering",
+    skills: ["python", "sql"],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+    const suggestion = page.locator(".role-learning-topic").filter({ hasText: requirement });
+    await webExpect(suggestion.getByRole("link", { name: /^Data Engineering/ })).toBeVisible();
+    const worksheet = suggestion.getByRole("link", { name: "Practice replaying a data pipeline" });
+    await worksheet.click();
+    await webExpect(
+      page.getByRole("region", { name: "Data pipeline replay worksheet" }),
+    ).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});

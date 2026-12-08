@@ -5,6 +5,7 @@ import { publicRoleSitemap } from "@/modules/jobs/sitemap";
 import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
+  dataPipelineReplayHref,
   mlMonitoringPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
@@ -22,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: origin + sqlJoinPracticeHref },
       { url: origin + aiProductPilotHref },
       { url: origin + mlMonitoringPracticeHref },
+      { url: origin + dataPipelineReplayHref },
     );
   }
   return entries;
