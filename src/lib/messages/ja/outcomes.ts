@@ -21,6 +21,8 @@ export const outcomes = {
   "Copy draft letter": "応募文の下書きをコピー",
   "Download letter only": "応募文のみダウンロード",
   "Resources for detected JD topics": "求人票から検出したテーマの学習リソース",
+  "Required topics without a completed resume example": "完了した実績例が職務経歴書にない必須テーマ",
+  "Other detected topics": "その他の検出テーマ",
   "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.":
     "求人票から検出したテーマです。リソースのリンクは能力評価ではなく、完了状態も変更しません。",
   "Explore {skill} resources ↗": "{skill} のリソースを見る ↗",

@@ -15,7 +15,7 @@ import { localizedCourseText } from "@/modules/learning/model";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { loadRoleCourses, studyCoursePreviewLimit } from "@/modules/learning/role-resources";
 import type { preparePacket } from "@/modules/outcomes/planner";
-import { preparationPracticeSkills } from "@/modules/outcomes/preparation-practice";
+import { preparationPracticeTopics } from "@/modules/outcomes/preparation-practice";
 import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
@@ -29,13 +29,31 @@ export function PreparationLearning({
   dictionary: SkillDictionary;
 }) {
   const { t, locale } = useI18n();
-  const topics = preparationPracticeSkills(plan, dictionary);
+  const topics = preparationPracticeTopics(plan);
   if (!topics.length) return null;
 
-  const options = topics.map((id) => {
+  const options = topics.map(({ id, missingRequired }) => {
     const skill = dictionary.skills.find((item) => item.id === id);
-    return { id, label: skill ? localizedSkillName(skill, locale) : id };
+    return { id, label: skill ? localizedSkillName(skill, locale) : id, missingRequired };
   });
+  const required = options.filter((option) => option.missingRequired);
+  const other = options.filter((option) => !option.missingRequired);
+  const links = (list: typeof options) => (
+    <div className="tags">
+      {list.map(({ id, label }) => (
+        <Link
+          key={id}
+          className="button secondary"
+          href={skillCoursesHref(id)}
+          prefetch={false}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Explore {skill} resources ↗", { skill: label })}
+        </Link>
+      ))}
+    </div>
+  );
   return (
     <section className="panel">
       <h3>{t("Resources for detected JD topics")}</h3>
@@ -44,21 +62,15 @@ export function PreparationLearning({
           "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.",
         )}
       </p>
-      <div className="tags">
-        {options.map(({ id, label }) => (
-          <Link
-            key={id}
-            className="button secondary"
-            href={skillCoursesHref(id)}
-            prefetch={false}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t("Explore {skill} resources ↗", { skill: label })}
-          </Link>
-        ))}
-      </div>
-      <PreparationQuickPractice key={topics.join(",")} options={options} />
+      {!!required.length && (
+        <>
+          <h4>{t("Required topics without a completed resume example")}</h4>
+          {links(required)}
+          {!!other.length && <h4>{t("Other detected topics")}</h4>}
+        </>
+      )}
+      {!!other.length && links(other)}
+      <PreparationQuickPractice key={topics.map(({ id }) => id).join(",")} options={options} />
     </section>
   );
 }
@@ -103,7 +115,11 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>{t("Find a 30-minute practice")}</summary>
-      <p className="muted">{t("Topics without a completed resume example appear first.")}</p>
+      <p className="muted">
+        {t(
+          "Required topics without a completed resume example come first, then other topics still missing an example.",
+        )}
+      </p>
       <label htmlFor={id}>{t("Practice topic")}</label>
       <select
         id={id}

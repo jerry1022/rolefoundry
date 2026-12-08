@@ -130,6 +130,7 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
+  const description = "Preferred: Python for automation.\nMandatory: SQL for data analysis.";
   try {
     const page = await context.newPage();
     await page.route("**/api/v1/outcomes/packets**", async (route) => {
@@ -142,7 +143,7 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
       page.getByRole("button", { name: "Build preparation packet", exact: true }),
     ).toBeEnabled();
     await page.getByLabel("Role title", { exact: true }).fill("Anonymous authored role");
-    await page.getByLabel("Job description", { exact: true }).fill(input.description);
+    await page.getByLabel("Job description", { exact: true }).fill(description);
     release();
     await webExpect(
       page.getByRole("status").filter({
@@ -154,13 +155,20 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(page.getByLabel("Role title", { exact: true })).toHaveValue(
       "Anonymous authored role",
     );
-    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
-      input.description,
-    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     await webExpect(
       page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
     ).toBeVisible();
+    await webExpect(
+      page.getByRole("heading", { name: "Required topics without a completed resume example" }),
+    ).toBeVisible();
+    await webExpect(page.getByRole("link", { name: /^Explore SQL resources/ })).toHaveAttribute(
+      "href",
+      "/courses/?skill=sql",
+    );
+    await page.getByText("Find a 30-minute practice", { exact: true }).click();
+    await webExpect(page.getByLabel("Practice topic")).toHaveValue("sql");
     await webExpect(
       page.getByRole("button", { name: "Save preparation", exact: true }),
     ).toBeDisabled();
@@ -190,18 +198,14 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(popup.getByLabel("Course skill filter", { exact: true })).toHaveValue("python");
     expect(new URL(popup.url()).search).toBe("?skill=python");
     await popup.close();
-    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(
-      input.description,
-    );
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
     await page.getByRole("button", { name: /繁體中文/ }).click();
     await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
     expect(new URL(page.url()).pathname).toBe("/prepare/");
     await webExpect(page.locator(".preparation-input input").first()).toHaveValue(
       "Anonymous authored role",
     );
-    await webExpect(page.locator(".preparation-input textarea").first()).toHaveValue(
-      input.description,
-    );
+    await webExpect(page.locator(".preparation-input textarea").first()).toHaveValue(description);
   } finally {
     release();
     await context.close();
