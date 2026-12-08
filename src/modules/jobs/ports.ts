@@ -71,6 +71,6 @@ export interface CatalogTranslationClient {
 }
 export interface CatalogClient {
   list(query: JobQuery, signal?: AbortSignal): Promise<CatalogPage>;
-  find(id: string): Promise<PublishedJob>;
+  find(id: string, signal?: AbortSignal): Promise<PublishedJob>;
 }
 export interface BookmarkClient extends BookmarkRepository {}
