@@ -4,14 +4,8 @@ import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard"
 import { InterviewPracticeTask } from "./practice-task";
 import { InterviewCreditWallet, readCheckoutReport } from "./credit-wallet";
 import { InterviewCreditHistory } from "./credit-history";
-import { InterviewWorkshopLink } from "./workshop-link";
-import {
-  interviewPracticeWorkshop,
-  nextPracticeActions,
-  practiceLessonId,
-  reportPracticeSchedule,
-  reportStudyForAnswer,
-} from "@/modules/interview/next-actions";
+import { InterviewNextPractice } from "./next-practice";
+import { nextPracticeActions, reportStudyForAnswer } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
 import { InterviewRoleOffer } from "./role-offer";
@@ -453,7 +447,6 @@ export function InterviewWorkspace() {
   };
   const now = Date.now();
   const nextActions = nextPracticeActions(sessions, now);
-  const nextReportPractice = session ? reportPracticeSchedule(session)[0] : undefined;
   const qs = session ? sessionQuestions(session) : questions(language);
   const coach = async (kind: "questions" | "followup") => {
     await flush();
@@ -475,18 +468,6 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
-  const nextPracticeItem = nextReportPractice?.item;
-  const nextPracticeCourse = nextPracticeItem?.courseId
-    ? report?.courses.find(({ id }) => id === nextPracticeItem.courseId)
-    : undefined;
-  const nextLessonId = nextPracticeItem && practiceLessonId(nextPracticeItem, nextPracticeCourse);
-  const nextWorkshop =
-    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && nextPracticeItem
-      ? interviewPracticeWorkshop(
-          qs.find(({ id }) => id === nextPracticeItem.answerRef.replace(/-followup$/, ""))?.skill,
-          nextLessonId,
-        )
-      : undefined;
   const originalCheckoutInterview =
     enabled &&
     creditCheckoutEnabled &&
@@ -1121,6 +1102,13 @@ export function InterviewWorkspace() {
               <p className="muted">
                 {report.provider} · {report.model} · {fmt.date(report.generatedAt)}
               </p>
+              <InterviewNextPractice
+                session={session}
+                now={now}
+                busy={busy}
+                onFocus={focusPractice}
+                onRetake={(questionId) => void work(() => start(session, "same", questionId))}
+              />
               <button
                 className="button secondary"
                 disabled={busy}
@@ -1156,58 +1144,6 @@ export function InterviewWorkspace() {
                 )}
               </p>
               {applicationReturn}
-              {nextReportPractice && (
-                <section className="interview-next-practice" aria-labelledby="next-report-practice">
-                  <h3 id="next-report-practice">{t("Next practice")}</h3>
-                  <p>{nextReportPractice.item.practice}</p>
-                  <p className="muted">
-                    {t("{minutes} minutes", { minutes: nextReportPractice.item.minutes })}
-                    {nextReportPractice.due > now && (
-                      <>
-                        {" · "}
-                        {t("Next review: {date}", {
-                          date: fmt.date(new Date(nextReportPractice.due).toISOString()),
-                        })}
-                      </>
-                    )}
-                  </p>
-                  {nextPracticeCourse && (
-                    <p>
-                      <a
-                        className="text-link"
-                        href={nextPracticeCourse.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {nextPracticeCourse.title}
-                        <span className="sr-only"> · {t("Opens in a new tab")}</span>
-                      </a>
-                      {nextLessonId && (
-                        <>
-                          {" "}
-                          · <span lang="en">{courseLessons[nextLessonId].title}</span>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  <div className="interview-actions">
-                    <button
-                      type="button"
-                      className="button primary"
-                      onClick={() => focusPractice(nextReportPractice.index)}
-                    >
-                      {t("Open next practice")}
-                    </button>
-                    {nextWorkshop && (
-                      <InterviewWorkshopLink
-                        className="button secondary"
-                        workshop={nextWorkshop}
-                        source={{ sessionId: session.id, taskIndex: nextReportPractice.index }}
-                      />
-                    )}
-                  </div>
-                </section>
-              )}
               {previous?.report && session.retake_mode === "same" && (
                 <InterviewRetakeReflection
                   key={session.id}

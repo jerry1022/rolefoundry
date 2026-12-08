@@ -377,6 +377,16 @@
   margin: 0.75rem 0;
   background: var(--surface);
 }
+.interview-next-practice {
+  border-inline-start: 3px solid var(--accent);
+}
+.interview-next-practice h4 {
+  color: var(--accent-strong);
+  margin-block-end: 0.25rem;
+}
+.interview-next-practice summary {
+  cursor: pointer;
+}
 .interview-next-practice > p,
 .interview-plan > p {
   line-height: 1.7;
