@@ -225,6 +225,8 @@ export const interview = {
     "用三個模擬請求測試語音代理，包含一次打斷，記錄它能否停下發話並處理新的請求。",
   "Keep the example and the observed result for each case in a short README.":
     "用一份簡短的 README 保留範例，以及每個案例的實際結果。",
+  "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.":
+    "用相同的六道題目比較重新排序前後的表現。下次回答時，用實測結果和一個失敗案例來說明。",
   "Repeat the original core question": "重答原本的核心題目",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",

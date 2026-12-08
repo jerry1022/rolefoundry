@@ -235,6 +235,8 @@ export const interview = {
     "音声エージェントを3つの模擬リクエストで試します。途中で一度話しかけ、発話を止めて新しい依頼に対応できたか記録してください。",
   "Keep the example and the observed result for each case in a short README.":
     "短い README に例と各ケースで確認した結果を記録してください。",
+  "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.":
+    "同じ6問で再ランキングの前後を比較します。次の回答では、測定結果と失敗例を1つ使って説明してください。",
   "Repeat the original core question": "元の質問にもう一度答える",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
