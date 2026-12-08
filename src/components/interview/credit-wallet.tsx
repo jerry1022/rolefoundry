@@ -6,6 +6,7 @@ import {
   formatCreditSubtotal,
   interviewCheckoutSchema,
   interviewWalletSchema,
+  paddleTransactionId,
 } from "@/modules/interview/credit-checkout";
 import { ApplicationError } from "@/modules/platform/errors";
 import type { z } from "zod";
@@ -15,6 +16,26 @@ import type { useInterviewOwnerScope } from "./use-owner-scope";
 type Scope = ReturnType<typeof useInterviewOwnerScope>;
 type Wallet = z.infer<typeof interviewWalletSchema>;
 type Notice = "wallet" | "checkout" | "confirming" | "confirmed" | "refunded";
+
+const pendingCheckoutKey = (ownerId: string) => `rolefoundry:sandbox-credit-pending:${ownerId}`;
+
+function readPendingCheckout(ownerId: string) {
+  try {
+    return paddleTransactionId.safeParse(sessionStorage.getItem(pendingCheckoutKey(ownerId))).data;
+  } catch {
+    return undefined;
+  }
+}
+
+function writePendingCheckout(ownerId: string, transactionId: string | null) {
+  try {
+    const key = pendingCheckoutKey(ownerId);
+    if (transactionId) sessionStorage.setItem(key, transactionId);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // The open wallet can still confirm a purchase with its in-memory transaction.
+  }
+}
 
 export function InterviewCreditWallet({
   ownerId,
@@ -89,6 +110,7 @@ export function InterviewCreditWallet({
         (result.confirmation === "confirmed" || result.confirmation === "refunded")
       ) {
         pendingTransaction.current = null;
+        writePendingCheckout(ownerId, null);
         checkoutKey.current = null;
         for (const timer of timers.current) window.clearTimeout(timer);
         timers.current = [];
@@ -110,6 +132,7 @@ export function InterviewCreditWallet({
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
+    pendingTransaction.current ??= readPendingCheckout(ownerId) ?? null;
     const read = () => void refresh();
     read();
     window.addEventListener("focus", read);
@@ -117,7 +140,7 @@ export function InterviewCreditWallet({
       window.removeEventListener("focus", read);
       stop();
     };
-  }, [refresh, stop]);
+  }, [ownerId, refresh, stop]);
 
   async function checkout() {
     const signal = lifetime.current?.signal;
@@ -163,6 +186,7 @@ export function InterviewCreditWallet({
           if (event === "checkout.completed") {
             if (pendingTransaction.current === result.transactionId) return;
             pendingTransaction.current = result.transactionId;
+            writePendingCheckout(ownerId, result.transactionId);
             setNotice("confirming");
             void refresh();
             for (const timer of timers.current) window.clearTimeout(timer);

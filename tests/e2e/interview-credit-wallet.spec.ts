@@ -26,6 +26,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   let scriptLoads = 0;
   let rejectInitialCheckout = true;
   const checkouts: { key: string | undefined; owner: unknown }[] = [];
+  const confirmations: string[] = [];
   const reports: unknown[] = [];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(sdkUrl, (route) => {
@@ -54,6 +55,8 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
     const path = url.pathname.replace(/\/$/, "");
     if (path.endsWith("/credit-wallet")) {
       walletReads++;
+      const confirmationTarget = url.searchParams.get("transactionId");
+      if (confirmationTarget) confirmations.push(confirmationTarget);
       return route.fulfill({
         json: {
           data: {
@@ -166,12 +169,26 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(wallet.getByText("Available credits: 1")).toBeVisible();
   await expect(checkout).toBeDisabled();
   await expect(wallet.getByText("Your test purchase is confirmed.")).toHaveCount(0);
+  const confirmedBeforeReload = confirmations.length;
+  await page.reload();
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
+  await expect(checkout).toBeDisabled();
+  await expect.poll(() => confirmations.length).toBeGreaterThan(confirmedBeforeReload);
+  expect(new Set(confirmations)).toEqual(new Set([transactionId]));
+  expect(checkouts).toHaveLength(3);
+  expect(scriptLoads).toBe(1);
   confirmation = "confirmed";
   available = 3;
   await wallet.getByRole("button", { name: "Refresh credits" }).click();
   await expect(wallet.getByText("Available credits: 3")).toBeVisible();
   await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
   await expect(checkout).toBeEnabled();
+  const confirmedBeforeSecondReload = confirmations.length;
+  await page.reload();
+  await expect(checkout).toBeEnabled();
+  await expect(wallet.getByText("Available credits: 3")).toBeVisible();
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
+  expect(confirmations).toHaveLength(confirmedBeforeSecondReload);
   await paid.click();
   await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
   expect(reports).toEqual([{}, { usePurchasedCredit: true }]);
@@ -181,6 +198,12 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
 test("does not display a wallet for a different authenticated owner", async ({ page }) => {
   const original = offlineReportFixture();
   const sealed = { ...original, state: "sealed", report: null };
+  await page.addInitScript(
+    ({ other, transaction }) => {
+      sessionStorage.setItem(`rolefoundry:sandbox-credit-pending:${other}`, transaction);
+    },
+    { other: anotherOwner, transaction: transactionId },
+  );
   let walletReads = 0;
   let scriptLoads = 0;
   await page.route(sdkUrl, (route) => {
@@ -190,6 +213,7 @@ test("does not display a wallet for a different authenticated owner", async ({ p
   await page.route("**/api/v1/interviews**", (route) => {
     const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
     if (path.endsWith("/credit-wallet")) {
+      expect(new URL(route.request().url()).searchParams.has("transactionId")).toBe(false);
       walletReads++;
       return route.fulfill({
         json: {
