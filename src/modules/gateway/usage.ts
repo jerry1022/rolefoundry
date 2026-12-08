@@ -3,8 +3,8 @@ import { ApplicationError } from "../platform/errors";
 import { gatewayPurposes } from "./model";
 
 /**
- * Administrator AI usage built from content-free gateway records: counts, tokens, latency and
- * estimated spend only. Spend is an estimate from deployment-configured pricing, not an invoice.
+ * Administrator AI usage and saved interview stage counts. Spend is estimated from the
+ * deployment's configured pricing.
  */
 export const usageWindows = [1, 7, 30] as const;
 export type UsageWindow = (typeof usageWindows)[number];
@@ -19,6 +19,10 @@ export const usageReportSchema = z
   .object({
     windowDays: usageWindowSchema,
     since: z.iso.datetime({ offset: true }),
+    interviews: z
+      .object({ started: count, answered: count, submitted: count, reported: count })
+      .strict()
+      .optional(),
     providers: z
       .array(
         z

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
+import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { AIGateway } from "../../src/modules/gateway/service";
 import { FakeAdapter } from "../../src/modules/gateway/adapters/fake";
@@ -775,5 +776,80 @@ it("records estimated cost from configured pricing and reports provider spend", 
     await stack.sql.query("delete from public.ai_recipient_approvals where recipient=$1", [
       recipient,
     ]);
+  }
+});
+
+it("counts stages of saved interview sessions within the requested admin window", async () => {
+  const path = "identity/admin/ai-usage";
+  const getReport = async (days: number) => {
+    const response = await stack.request(`${path}?days=${days}`, admin);
+    expect(response.status).toBe(200);
+    return usageReportSchema.parse((await response.json()).data);
+  };
+  const beforeDay = (await getReport(1)).interviews!;
+  const beforeWeek = (await getReport(7)).interviews!;
+  const participant = await stack.member();
+  const marker = `fixture-private-answer-${suffix}`;
+  await stack.sql.query(
+    `insert into public.interview_sessions
+      (user_id, request_key, locale, level, weekly_hours, state, answers, report, created_at)
+    select $1, gen_random_uuid()::text, 'en', 'mid', 1, state, answers, report,
+      now() - make_interval(days => age_days)
+    from (values
+      ('active', '{}'::jsonb, null::jsonb, 0),
+      ('active', '{"retrieval":" a "}'::jsonb, null::jsonb, 0),
+      ('active', jsonb_build_object('retrieval', $2::text), null::jsonb, 0),
+      ('sealed', jsonb_build_object('retrieval', $2::text), null::jsonb, 0),
+      ('generating', jsonb_build_object('retrieval', $2::text), null::jsonb, 0),
+      ('completed', jsonb_build_object('retrieval', $2::text), '{}'::jsonb, 0),
+      ('completed', jsonb_build_object('retrieval', $2::text), '{}'::jsonb, 3)
+    ) as fixtures(state, answers, report, age_days)`,
+    [participant.id, marker],
+  );
+  const day = await getReport(1);
+  const week = await getReport(7);
+  expect(day.interviews).toEqual({
+    started: beforeDay.started + 6,
+    answered: beforeDay.answered + 4,
+    submitted: beforeDay.submitted + 3,
+    reported: beforeDay.reported + 1,
+  });
+  expect(week.interviews).toEqual({
+    started: beforeWeek.started + 7,
+    answered: beforeWeek.answered + 5,
+    submitted: beforeWeek.submitted + 4,
+    reported: beforeWeek.reported + 2,
+  });
+  expect(JSON.stringify(week)).not.toContain(marker);
+  expect(JSON.stringify(week)).not.toContain(participant.id);
+  expect((await stack.request(path)).status).toBe(401);
+  expect((await stack.request(path, participant)).status).toBe(403);
+  expect(
+    (await participant.client.rpc("gateway_usage_report_with_interviews", { p_days: 1 })).error
+      ?.message,
+  ).toBe("RF_FORBIDDEN");
+  const legacy = await admin.client.rpc("gateway_usage_report", { p_days: 1 });
+  expect(legacy.error).toBeNull();
+  expect(usageReportSchema.parse(legacy.data).interviews).toBeUndefined();
+
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.context().addCookies(
+      admin.cookie.split("; ").map((value) => {
+        const at = value.indexOf("=");
+        return { name: value.slice(0, at), value: value.slice(at + 1), url: stack.origin };
+      }),
+    );
+    await page.goto(`${stack.origin}/admin/`);
+    await page.locator('details[aria-label="AI usage and estimated spend"] > summary').click();
+    const progress = page.getByRole("region", { name: "Mock interview progress" });
+    const counts = progress.locator("dd");
+    await webExpect(counts).toHaveText(Object.values(week.interviews!).map(String));
+    await page.getByRole("button", { name: "24 hours", exact: true }).click();
+    await webExpect(counts).toHaveText(Object.values(day.interviews!).map(String));
+    await webExpect(progress).not.toContainText(marker);
+  } finally {
+    await browser.close();
   }
 });
