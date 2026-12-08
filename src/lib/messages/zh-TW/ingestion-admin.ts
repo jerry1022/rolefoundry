@@ -263,4 +263,8 @@ export const ingestionAdmin = {
   "No editorial edits to this proposal yet.": "目前尚未對這份提案做編輯。",
   "Start reviewing unflagged openings": "開始審核無標記的職缺",
   "The next opening changed. The queue was refreshed.": "下一筆職缺已變更，審核清單已更新。",
+  "There are no more openings in this review pass.": "這一輪已沒有下一筆待審職缺。",
+  "Opening left pending. You can return to it from the queue.": "這筆職缺仍待審，你可從清單回到這筆。",
+  "Review this opening later": "稍後審查這筆職缺",
+  "Review this opening later and discard its unsaved edits?": "要放棄這筆尚未儲存的修改，稍後再審查嗎？",
 } satisfies Messages;

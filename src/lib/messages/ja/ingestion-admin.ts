@@ -259,4 +259,8 @@ export const ingestionAdmin = {
   "No editorial edits to this proposal yet.": "この提案への編集はまだありません。",
   "Start reviewing unflagged openings": "問題フラグのない求人のレビューを始める",
   "The next opening changed. The queue was refreshed.": "次の求人の状態が変わったため、レビュー一覧を更新しました。",
+  "There are no more openings in this review pass.": "今回の確認で次に進める求人はありません。",
+  "Opening left pending. You can return to it from the queue.": "未審査のまま残しました。一覧から再開できます。",
+  "Review this opening later": "この求人は後で審査する",
+  "Review this opening later and discard its unsaved edits?": "未保存の変更を破棄して、この求人を後で審査しますか？",
 } satisfies Messages;
