@@ -280,4 +280,6 @@ export const interview = {
     "このレポートでは、確認済みのコースの一部を参照しました。",
   "The course catalog could not be checked. Your practice tasks are still available.":
     "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
+  "Your test purchase is confirmed.": "テスト購入が確認されました。",
+  "Your test purchase was fully refunded.": "テスト購入の全額が返金されました。",
 };

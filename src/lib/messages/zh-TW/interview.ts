@@ -267,4 +267,6 @@ export const interview = {
     "這份報告只能參考部分已審閱的課程。",
   "The course catalog could not be checked. Your practice tasks are still available.":
     "暫時無法查詢課程目錄，你仍可使用練習任務。",
+  "Your test purchase is confirmed.": "你的測試購買已確認。",
+  "Your test purchase was fully refunded.": "你的測試購買已全額退款。",
 };

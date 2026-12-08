@@ -7,6 +7,7 @@ import { ApplicationError } from "../platform/errors";
 import { readJsonBody, readJsonBytes } from "../platform/http";
 import { PaddleSandbox, paddleSandboxConfig } from "./adapters/paddle-sandbox";
 import {
+  interviewCreditConfirmation,
   interviewCreditHistorySchema,
   paddleSandboxToken,
   paddleTransactionId,
@@ -85,12 +86,23 @@ export async function interviewCreditAction(
   if (!clientToken || !actorContext) throw notConfigured();
   const { identity, ownerId } = actorContext;
   if (action === "credit-wallet") {
+    const query = new URL(request.url).searchParams.getAll("transactionId");
+    const [transaction] = z.array(paddleTransactionId).max(1).parse(query);
+    const confirmation = transaction
+      ? interviewCreditConfirmation.parse(
+          await rpc(identity.client, "interview_credit_sandbox_confirmation", {
+            p_merchant: config.merchant,
+            p_transaction: transaction,
+          }),
+        )
+      : undefined;
     const balance = walletSchema.parse(await rpc(identity.client, "interview_credit_balance"));
     return {
       mode: "sandbox",
       ownerId,
       clientToken,
       available: balance.sandbox,
+      ...(confirmation && { confirmation }),
       offer: { credits: config.credits, currency: config.currency, subtotalMinor: config.subtotal },
     };
   }

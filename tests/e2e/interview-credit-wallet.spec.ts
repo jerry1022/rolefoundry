@@ -21,6 +21,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   const completed = offlineReportFixture();
   const sealed = { ...completed, state: "sealed", report: null };
   let available = 0;
+  let confirmation = "pending";
   let walletReads = 0;
   let scriptLoads = 0;
   let rejectInitialCheckout = true;
@@ -49,7 +50,8 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
     });
   });
   await page.route("**/api/v1/interviews**", async (route) => {
-    const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace(/\/$/, "");
     if (path.endsWith("/credit-wallet")) {
       walletReads++;
       return route.fulfill({
@@ -58,6 +60,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
             mode: "sandbox",
             ownerId,
             available,
+            ...(url.searchParams.get("transactionId") === transactionId && { confirmation }),
             clientToken: token,
             offer: { credits: 3, currency: "USD", subtotalMinor: 1200 },
           },
@@ -157,9 +160,18 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(wallet.getByText("Available credits: 0")).toBeVisible();
   await expect(paid).toHaveCount(0);
 
-  available = 3;
+  // A balance change elsewhere cannot confirm this checkout.
+  available = 1;
   await emit("checkout.closed");
+  await expect(wallet.getByText("Available credits: 1")).toBeVisible();
+  await expect(checkout).toBeDisabled();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toHaveCount(0);
+  confirmation = "confirmed";
+  available = 3;
+  await wallet.getByRole("button", { name: "Refresh credits" }).click();
   await expect(wallet.getByText("Available credits: 3")).toBeVisible();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  await expect(checkout).toBeEnabled();
   await paid.click();
   await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
   expect(reports).toEqual([{}, { usePurchasedCredit: true }]);
