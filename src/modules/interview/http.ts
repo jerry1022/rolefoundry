@@ -15,14 +15,26 @@ import { startSchema, saveSchema, practiceUpdateSchema } from "./model";
 import { portfolioFromPractice } from "./practice-portfolio";
 import { coachingInput } from "./coaching";
 import { coachInterview } from "./adapters/coaching";
+import {
+  interviewCreditAction,
+  interviewCreditCheckoutEnabled,
+  interviewCreditHistoryEnabled,
+} from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
   const send = (data: unknown, status = 200) =>
     Response.json({ data }, { status, headers: privateHeaders(requestId) });
   try {
+    if (action.length === 1 && action[0] === "paddle-webhook")
+      return send(await interviewCreditAction(request, "paddle-webhook"));
     const identity = await identityContext();
     requireSameOrigin(request, identity.config.appOrigin);
     const actor = await identity.service.currentActor();
+    if (action.length === 1 && action[0] === "credit-history")
+      return send(
+        await interviewCreditAction(request, "credit-history", { identity, ownerId: actor.userId }),
+      );
+
     const privileged = identity.privileged();
     const runtime = gatewayRuntimeFromEnvironment(privileged);
     const policy = parseGatewayPolicy(process.env.ROLEFOUNDRY_AI_POLICY);
@@ -40,12 +52,25 @@ export async function interviewHttp(request: Request, action: string[]) {
       new GatewayInterviewAnalyzer(runtime),
       new PublishedInterviewCourses(identity.client),
     );
+    const reportEnabled = async () =>
+      service.enabled() && (await approvedRecipients("interview.report"));
+    if (action.length === 1 && (action[0] === "credit-wallet" || action[0] === "credit-checkout"))
+      return send(
+        await interviewCreditAction(request, action[0], {
+          identity,
+          ownerId: actor.userId,
+          reportEnabled,
+        }),
+      );
     if (action.length === 0 && request.method === "GET") {
       const route = policy.routes["interview.report"];
+      const canReport = await reportEnabled();
       return send({
         ownerId: actor.userId,
         sessions: await service.list(),
-        reportEnabled: service.enabled() && (await approvedRecipients("interview.report")),
+        reportEnabled: canReport,
+        creditCheckoutEnabled: canReport && interviewCreditCheckoutEnabled(),
+        creditHistoryEnabled: interviewCreditHistoryEnabled(),
         coachingEnabled: await approvedRecipients("interview.coach"),
         recipients: route ? routeRecipients(route) : [],
       });
@@ -118,12 +143,24 @@ export async function interviewHttp(request: Request, action: string[]) {
           503,
           "This service is not configured for this deployment.",
         );
-      await readJsonBody(request, z.object({}).strict());
+      const input = await readJsonBody(
+        request,
+        z.object({ usePurchasedCredit: z.literal(true).optional() }).strict(),
+      );
+      const useSandboxCredit =
+        input.usePurchasedCredit && process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox";
+      if (input.usePurchasedCredit && !useSandboxCredit)
+        throw new ApplicationError(
+          "RF_NOT_CONFIGURED",
+          503,
+          "This service is not configured for this deployment.",
+        );
       return send(
         await service.report(
           action[0],
           actor.userId,
           AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
+          useSandboxCredit ? "sandbox" : undefined,
         ),
       );
     }

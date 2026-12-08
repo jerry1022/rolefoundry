@@ -1,0 +1,336 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import {
+  formatCreditSubtotal,
+  interviewCheckoutSchema,
+  interviewWalletSchema,
+  paddleTransactionId,
+} from "@/modules/interview/credit-checkout";
+import { ApplicationError } from "@/modules/platform/errors";
+import { z } from "zod";
+import { openSandboxCheckout } from "./paddle-checkout";
+import type { useInterviewOwnerScope } from "./use-owner-scope";
+
+type Scope = ReturnType<typeof useInterviewOwnerScope>;
+type Wallet = z.infer<typeof interviewWalletSchema>;
+type Notice = "wallet" | "checkout" | "confirming" | "confirmed" | "refunded";
+
+const pendingCheckoutKey = (ownerId: string) => `rolefoundry:sandbox-credit-pending:${ownerId}`;
+
+function readPendingCheckout(ownerId: string) {
+  try {
+    return paddleTransactionId.safeParse(sessionStorage.getItem(pendingCheckoutKey(ownerId))).data;
+  } catch {
+    return undefined;
+  }
+}
+
+function writePendingCheckout(ownerId: string, transactionId: string | null) {
+  try {
+    const key = pendingCheckoutKey(ownerId);
+    if (transactionId) sessionStorage.setItem(key, transactionId);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // The open wallet can still confirm a purchase with its in-memory transaction.
+  }
+}
+
+const checkoutAttemptSchema = z.object({
+  key: z.uuid(),
+  transactionId: paddleTransactionId.optional(),
+});
+type CheckoutAttempt = z.infer<typeof checkoutAttemptSchema>;
+const checkoutAttemptKey = (ownerId: string) => `rolefoundry:sandbox-credit-attempt:${ownerId}`;
+
+function readCheckoutAttempt(ownerId: string) {
+  try {
+    const value = sessionStorage.getItem(checkoutAttemptKey(ownerId));
+    return value ? checkoutAttemptSchema.safeParse(JSON.parse(value)).data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCheckoutAttempt(ownerId: string, attempt: CheckoutAttempt | null) {
+  try {
+    const key = checkoutAttemptKey(ownerId);
+    if (attempt) sessionStorage.setItem(key, JSON.stringify(attempt));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // The wallet still retains the key for retries while it is open.
+  }
+}
+
+export function InterviewCreditWallet({
+  ownerId,
+  scope,
+  busy,
+  onUseCredit,
+}: {
+  ownerId: string;
+  scope: Pick<Scope, "request" | "isCurrent">;
+  busy: boolean;
+  onUseCredit: () => void;
+}) {
+  const { request, isCurrent } = scope;
+  const { locale, t } = useI18n();
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const lifetime = useRef<AbortController | null>(null);
+  const cleanupCheckout = useRef<(() => void) | undefined>(undefined);
+  const checkoutAttempt = useRef<CheckoutAttempt | null>(null);
+  const pendingTransaction = useRef<string | null>(null);
+  const checkoutInFlight = useRef(false);
+  const sequence = useRef(0);
+  const timers = useRef<number[]>([]);
+
+  const releaseCheckout = useCallback(() => {
+    checkoutInFlight.current = false;
+    const close = cleanupCheckout.current;
+    cleanupCheckout.current = undefined;
+    close?.();
+  }, []);
+  const stop = useCallback(() => {
+    lifetime.current?.abort();
+    for (const timer of timers.current) window.clearTimeout(timer);
+    timers.current = [];
+    releaseCheckout();
+  }, [releaseCheckout]);
+  const denyAccess = useCallback(() => {
+    stop();
+    setWallet(null);
+    setAccessDenied(true);
+  }, [stop]);
+  const failed = useCallback(
+    (error: unknown) => {
+      if (error instanceof ApplicationError && [401, 403].includes(error.status)) {
+        denyAccess();
+        return true;
+      }
+      return false;
+    },
+    [denyAccess],
+  );
+  const refresh = useCallback(async () => {
+    const signal = lifetime.current?.signal;
+    if (!signal || signal.aborted || !isCurrent()) return;
+    const generation = ++sequence.current;
+    const current = () => !signal.aborted && isCurrent() && generation === sequence.current;
+    const transaction = pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
+    const path = transaction
+      ? `interviews/credit-wallet?transactionId=${transaction}`
+      : "interviews/credit-wallet";
+    setLoading(true);
+    try {
+      const result = interviewWalletSchema.parse((await request(path, { signal })).data);
+      if (!current()) return;
+      if (result.ownerId !== ownerId) {
+        denyAccess();
+        return;
+      }
+      setWallet(result);
+      if (
+        transaction &&
+        (pendingTransaction.current === transaction ||
+          checkoutAttempt.current?.transactionId === transaction) &&
+        (result.confirmation === "confirmed" || result.confirmation === "refunded")
+      ) {
+        pendingTransaction.current = null;
+        writePendingCheckout(ownerId, null);
+        checkoutAttempt.current = null;
+        writeCheckoutAttempt(ownerId, null);
+        for (const timer of timers.current) window.clearTimeout(timer);
+        timers.current = [];
+        releaseCheckout();
+        setOpening(false);
+        setNotice(result.confirmation);
+      } else if (transaction && pendingTransaction.current === transaction) {
+        setNotice("confirming");
+      } else {
+        setNotice((previous) => (previous === "wallet" ? null : previous));
+      }
+      return true;
+    } catch (error) {
+      if (!current() || failed(error)) return;
+      setWallet(null);
+      setNotice("wallet");
+    } finally {
+      if (current()) setLoading(false);
+    }
+  }, [denyAccess, failed, isCurrent, ownerId, releaseCheckout, request]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    pendingTransaction.current ??= readPendingCheckout(ownerId) ?? null;
+    checkoutAttempt.current ??= readCheckoutAttempt(ownerId) ?? null;
+    const read = () => void refresh();
+    read();
+    window.addEventListener("focus", read);
+    return () => {
+      window.removeEventListener("focus", read);
+      stop();
+    };
+  }, [ownerId, refresh, stop]);
+
+  async function checkout() {
+    const signal = lifetime.current?.signal;
+    if (
+      !wallet ||
+      !signal ||
+      signal.aborted ||
+      !isCurrent() ||
+      checkoutInFlight.current ||
+      pendingTransaction.current
+    )
+      return;
+    const current = () => !signal.aborted && isCurrent();
+    checkoutInFlight.current = true;
+    const unlock = () => {
+      checkoutInFlight.current = false;
+      setOpening(false);
+    };
+    setOpening(true);
+    setNotice(null);
+    const attempt = (checkoutAttempt.current ??= { key: crypto.randomUUID() });
+    writeCheckoutAttempt(ownerId, attempt);
+    const attemptIsCurrent = () => current() && checkoutAttempt.current?.key === attempt.key;
+    try {
+      const result = interviewCheckoutSchema.parse(
+        (
+          await request("interviews/credit-checkout", {
+            method: "POST",
+            body: { expectedOwnerId: ownerId },
+            idempotencyKey: attempt.key,
+            signal,
+          })
+        ).data,
+      );
+      if (!attemptIsCurrent()) return;
+      if (result.ownerId !== ownerId) {
+        denyAccess();
+        return;
+      }
+      const boundAttempt = { ...attempt, transactionId: result.transactionId };
+      checkoutAttempt.current = boundAttempt;
+      writeCheckoutAttempt(ownerId, boundAttempt);
+      const close = await openSandboxCheckout(
+        wallet.clientToken,
+        result.transactionId,
+        attemptIsCurrent,
+        (event) => {
+          if (!attemptIsCurrent()) return;
+          if (event === "checkout.completed") {
+            if (pendingTransaction.current === result.transactionId) return;
+            pendingTransaction.current = result.transactionId;
+            writePendingCheckout(ownerId, result.transactionId);
+            setNotice("confirming");
+            void refresh();
+            for (const timer of timers.current) window.clearTimeout(timer);
+            timers.current = [1_500, 4_000].map((delay) =>
+              window.setTimeout(() => void refresh(), delay),
+            );
+            return;
+          }
+          unlock();
+          if (event === "checkout.error" && !pendingTransaction.current) setNotice("checkout");
+          else void refresh();
+        },
+      );
+      if (attemptIsCurrent()) cleanupCheckout.current = close;
+      else close?.();
+    } catch (error) {
+      if (!attemptIsCurrent() || failed(error)) return;
+      if (error instanceof ApplicationError && error.code === "RF_CONFLICT") {
+        // A server-rejected key is no longer reusable. Check the bound receipt before clearing it.
+        const checked = attempt.transactionId ? await refresh() : true;
+        if (!current()) return;
+        if (!checked || checkoutAttempt.current?.key !== attempt.key) {
+          unlock();
+          return;
+        }
+        checkoutAttempt.current = null;
+        writeCheckoutAttempt(ownerId, null);
+      }
+      unlock();
+      setNotice("checkout");
+    }
+  }
+
+  if (accessDenied) return null;
+
+  const amount = wallet
+    ? formatCreditSubtotal(locale, wallet.offer.currency, wallet.offer.subtotalMinor)
+    : "";
+
+  return (
+    <section className="notice interview-credit-wallet" aria-label={t("Sandbox report credits")}>
+      <h4>{t("Sandbox report credits")}</h4>
+      {wallet && (
+        <>
+          <p aria-live="polite">{t("Available credits: {count}", { count: wallet.available })}</p>
+          <p>
+            {t("{count} credits for {amount} before any added tax", {
+              count: wallet.offer.credits,
+              amount,
+            })}
+          </p>
+          <p className="muted">{t("This is a test checkout. Use a Paddle test card.")}</p>
+          {wallet.available > 0 && (
+            <p className="muted">
+              {t(
+                "Your free allowance applies first. If it is exhausted, this report uses one test credit.",
+              )}
+            </p>
+          )}
+        </>
+      )}
+      {loading && !wallet && <p role="status">{t("Checking report credits…")}</p>}
+      {notice && (
+        <p role="status">
+          {notice === "confirming" &&
+            t("Paddle finished checkout. This balance updates when the payment is confirmed.")}
+          {notice === "confirmed" && t("Your test purchase is confirmed.")}
+          {notice === "refunded" && t("Your test purchase was fully refunded.")}
+          {notice === "wallet" && t("Credits could not be loaded. Refresh to try again.")}
+          {notice === "checkout" && t("Test checkout could not open. Try again.")}
+        </p>
+      )}
+      <div className="interview-actions">
+        {wallet && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy || opening || loading || notice === "confirming"}
+            onClick={() => void checkout()}
+          >
+            {t("Open test checkout")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="button secondary"
+          disabled={loading || busy}
+          onClick={() => void refresh()}
+        >
+          {t("Refresh credits")}
+        </button>
+        {!!wallet?.available && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy || opening || loading}
+            onClick={onUseCredit}
+          >
+            {t("Generate with credit backup")}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

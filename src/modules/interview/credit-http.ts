@@ -1,0 +1,145 @@
+import "server-only";
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { identityContext } from "../identity/server";
+import { safeDatabaseError } from "../platform/database-errors";
+import { ApplicationError } from "../platform/errors";
+import { readJsonBody, readJsonBytes } from "../platform/http";
+import { PaddleSandbox, paddleSandboxConfig } from "./adapters/paddle-sandbox";
+import {
+  interviewCreditConfirmation,
+  interviewCreditHistorySchema,
+  paddleSandboxToken,
+  paddleTransactionId,
+} from "./credit-checkout";
+
+const notConfigured = () =>
+  new ApplicationError(
+    "RF_NOT_CONFIGURED",
+    503,
+    "This service is not configured for this deployment.",
+  );
+
+function sandboxClientToken() {
+  return paddleSandboxToken.safeParse(process.env.ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN).data;
+}
+
+export function interviewCreditHistoryEnabled() {
+  return process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox";
+}
+
+export function interviewCreditCheckoutEnabled() {
+  return Boolean(sandboxClientToken() && paddleSandboxConfig(process.env));
+}
+
+async function rpc(client: SupabaseClient, procedure: string, input?: Record<string, unknown>) {
+  const result = await client.rpc(procedure, input);
+  if (result.error) throw safeDatabaseError(result.error);
+  return result.data;
+}
+
+const intentSchema = z.object({ intentId: z.uuid() });
+const providerClaim = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("bound"), transactionId: paddleTransactionId }),
+  z.object({ state: z.literal("claimed"), claim: z.uuid() }),
+]);
+const walletSchema = z.object({ sandbox: z.number().int().nonnegative() });
+
+export async function interviewCreditAction(
+  request: Request,
+  action: "credit-wallet" | "credit-checkout" | "credit-history" | "paddle-webhook",
+  actorContext?: {
+    identity: Awaited<ReturnType<typeof identityContext>>;
+    ownerId: string;
+    reportEnabled?: () => Promise<boolean>;
+  },
+) {
+  const get = action === "credit-wallet" || action === "credit-history";
+  if (request.method !== (get ? "GET" : "POST"))
+    throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+  if (action === "credit-history") {
+    if (!interviewCreditHistoryEnabled() || !actorContext) throw notConfigured();
+    const { identity, ownerId } = actorContext;
+    return interviewCreditHistorySchema.parse({
+      mode: "sandbox",
+      ownerId,
+      orders: await rpc(identity.client, "interview_credit_sandbox_history"),
+    });
+  }
+  const config = paddleSandboxConfig(process.env);
+  if (!config) throw notConfigured();
+  const paddle = new PaddleSandbox(config);
+  if (action === "paddle-webhook") {
+    const bytes = await readJsonBytes(request, 64 * 1024);
+    const receipt = await paddle.readNotification(
+      bytes,
+      request.headers.get("paddle-signature"),
+      request.signal,
+    );
+    if (receipt) {
+      const identity = await identityContext();
+      await rpc(identity.privileged(), "interview_credit_record_order", receipt);
+    }
+    return { received: true };
+  }
+  const clientToken = sandboxClientToken();
+  if (!clientToken || !actorContext) throw notConfigured();
+  const { identity, ownerId } = actorContext;
+  if (action === "credit-wallet") {
+    const query = new URL(request.url).searchParams.getAll("transactionId");
+    const [transaction] = z.array(paddleTransactionId).max(1).parse(query);
+    const confirmation = transaction
+      ? interviewCreditConfirmation.parse(
+          await rpc(identity.client, "interview_credit_sandbox_confirmation", {
+            p_merchant: config.merchant,
+            p_transaction: transaction,
+          }),
+        )
+      : undefined;
+    const balance = walletSchema.parse(await rpc(identity.client, "interview_credit_balance"));
+    return {
+      mode: "sandbox",
+      ownerId,
+      clientToken,
+      available: balance.sandbox,
+      ...(confirmation && { confirmation }),
+      offer: { credits: config.credits, currency: config.currency, subtotalMinor: config.subtotal },
+    };
+  }
+  const { expectedOwnerId } = await readJsonBody(
+    request,
+    z.object({ expectedOwnerId: z.uuid() }).strict(),
+  );
+  if (expectedOwnerId !== ownerId)
+    throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
+  const key = z.uuid().parse(request.headers.get("idempotency-key"));
+  if (!(await actorContext.reportEnabled?.())) throw notConfigured();
+  const client = identity.privileged();
+  const input = {
+    p_user: ownerId,
+    p_key: key,
+    p_merchant: config.merchant,
+    p_price: config.price,
+    p_test: true,
+    p_credits: config.credits,
+    p_currency: config.currency,
+    p_subtotal: config.subtotal,
+  };
+  const { intentId } = intentSchema.parse(
+    await rpc(client, "interview_credit_checkout_intent", input),
+  );
+  const scope = { p_user: ownerId, p_intent: intentId };
+  const checkout = providerClaim.parse(
+    await rpc(client, "interview_credit_begin_provider_checkout", scope),
+  );
+  if (checkout.state === "bound")
+    return { mode: "sandbox", ownerId, transactionId: checkout.transactionId };
+
+  const transaction = await paddle.create(intentId, request.signal);
+  const bound = await rpc(client, "interview_credit_finish_provider_checkout", {
+    ...scope,
+    p_claim: checkout.claim,
+    p_transaction: transaction,
+  });
+  return { mode: "sandbox", ownerId, transactionId: paddleTransactionId.parse(bound) };
+}
