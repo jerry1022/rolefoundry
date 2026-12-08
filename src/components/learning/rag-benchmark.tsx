@@ -12,9 +12,9 @@ import {
   type RagResult,
   type RagResults,
 } from "@/modules/learning/rag-benchmark";
-import { stageRagPortfolioDraft } from "@/lib/rag-portfolio-transfer";
+import { stageWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
 import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
-import { ragBenchmarkPortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
+import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
 
 import { RagBenchmarkCheckpoint } from "./rag-benchmark-checkpoint";
 
@@ -172,8 +172,8 @@ export function RagBenchmark() {
         {paired > 0 && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
           <Link
             className="button secondary"
-            href={ragBenchmarkPortfolioHref}
-            onNavigate={() => stageRagPortfolioDraft(portfolioDraft())}
+            href={workshopPortfolioRoutes["rag-benchmark"].href}
+            onNavigate={() => stageWorkshopPortfolioDraft("rag-benchmark", portfolioDraft())}
             prefetch={false}
           >
             {t("Prepare portfolio draft")}

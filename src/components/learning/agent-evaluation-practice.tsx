@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useState } from "react";
 import {
   agentEvaluationCases,
@@ -14,6 +14,9 @@ import {
 } from "@/lib/agent-evaluation-cases";
 import { downloadFile } from "@/lib/download-file";
 import { useI18n } from "@/lib/i18n";
+import { stageWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
+import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
+import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
@@ -22,6 +25,7 @@ import { PracticeRoleRequirement } from "./practice-role-requirement";
 
 const labels = Object.entries(agentEvaluationLabels) as [AgentTraceChoice, string][];
 const lesson = courseLessons["agent-evaluation"];
+const courseTitle = "Evaluating AI Agents";
 
 export function AgentEvaluationPractice() {
   const { t, fmt, locale } = useI18n();
@@ -46,6 +50,24 @@ export function AgentEvaluationPractice() {
       agentTraceEvidence(answers, t, fmt.number),
       "text/plain;charset=utf-8",
     );
+  }
+
+  function portfolioDraft(): PortableWarmup {
+    return {
+      format: "rolefoundry-interview-warmup",
+      version: 2,
+      course: { title: courseTitle, lesson: lesson.title },
+      locale,
+      role: null,
+      question: t(agentInterviewPrompt),
+      fields: {
+        context: "",
+        action: "",
+        evidence: agentTraceEvidence(answers, t, fmt.number),
+        next: "",
+      },
+      checked: [],
+    };
   }
 
   function download() {
@@ -92,7 +114,7 @@ export function AgentEvaluationPractice() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Evaluating AI Agents
+            {courseTitle}
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </a>{" "}
           · <span lang="en">{lesson.title}</span>
@@ -179,6 +201,29 @@ export function AgentEvaluationPractice() {
             <button className="button secondary" type="button" onClick={downloadReview}>
               {t("Download your trace review")}
             </button>
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() =>
+                downloadFile(
+                  "rolefoundry-agent-evaluation-portfolio.json",
+                  serializeWarmupDraft(portfolioDraft()),
+                  "application/json;charset=utf-8",
+                )
+              }
+            >
+              {t("Download portfolio draft (JSON)")}
+            </button>
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+              <Link
+                className="button secondary"
+                href={workshopPortfolioRoutes["agent-evaluation"].href}
+                onNavigate={() => stageWorkshopPortfolioDraft("agent-evaluation", portfolioDraft())}
+                prefetch={false}
+              >
+                {t("Prepare portfolio draft")}
+              </Link>
+            )}
             {warmupParams && (
               <Link
                 className="button secondary"

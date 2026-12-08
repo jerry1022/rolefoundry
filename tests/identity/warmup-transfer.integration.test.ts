@@ -307,3 +307,60 @@ it("previews RAG results after signing in on the same tab and saves them only on
     await browser.close();
   }
 });
+
+
+it("previews Agent evaluation as editable evidence with its DeepLearning.AI lesson", async () => {
+  const learner = await stack.member();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.context().addCookies(
+      learner.cookie.split("; ").map((value) => {
+        const at = value.indexOf("=");
+        return { name: value.slice(0, at), value: value.slice(at + 1), url: stack.origin };
+      }),
+    );
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (/\/api\/v1\/evidence\/?$/.test(path) && request.method() === "POST" && !request.redirectedFrom())
+        writes.push(path);
+    });
+    await page.goto(stack.origin + "/courses/agent-evaluation/");
+    const worksheet = page.getByRole("region", { name: "Agent trace worksheet" });
+    const portfolio = worksheet.getByRole("link", { name: "Prepare portfolio draft", exact: true });
+    await webExpect(portfolio).toHaveCount(0);
+    for (const [index, choice] of ["route", "argument", "pass", "pass"].entries()) {
+      await worksheet.getByLabel(`First issue in trace ${index + 1}`).selectOption(choice);
+    }
+    await worksheet.getByRole("button", { name: "Check trace labels" }).click();
+    await portfolio.click();
+    await webExpect(page).toHaveURL(stack.origin + "/skills/?draft=agent-evaluation#capability-evidence");
+    await webExpect(page.getByText("Practice resource: Evaluating AI Agents · Adding structure to your evaluations", { exact: true })).toBeVisible();
+    const notes = page.getByLabel("Context", { exact: true });
+    await webExpect(notes).toHaveValue("");
+    await page.getByRole("button", { name: "Use this warm-up draft" }).click();
+    await webExpect(notes).toHaveValue(/Fictional agent trace review.*3 of 4 trace labels match the rubric.*Unsupported final answer/s);
+    const work = await notes.inputValue();
+    const contribution = "I would add an assertion that the final time matches the lookup result.";
+    await notes.fill(work + "\n\n" + contribution);
+    await page.getByLabel("Evidence label").fill("Agent tool-call regression test");
+    await page.getByLabel("Portfolio URL").fill("https://example.com/agent-regression");
+    await page.getByRole("checkbox", { name: "AI evaluation", exact: true }).check();
+    expect(writes).toEqual([]);
+    const saving = page.waitForResponse(
+      (response) => response.status() === 201 && /\/api\/v1\/evidence\/?$/.test(new URL(response.url()).pathname),
+    );
+    await page.getByRole("button", { name: "Add evidence", exact: true }).click();
+    const receipt = (await (await saving).json()).data;
+    expect(receipt.evidence).toMatchObject({
+      source: "portfolio-reference",
+      reviewState: "unreviewed",
+      canonicalSkills: ["evaluation"],
+      context: expect.stringContaining(contribution),
+    });
+    expect(writes).toHaveLength(1);
+  } finally {
+    await browser.close();
+  }
+});
