@@ -3,6 +3,7 @@ import type { PublishedJob } from "../../src/modules/jobs/model";
 import {
   preparationApplicationId,
   preparationFromJob,
+  preparationFromSelectedRequirements,
   preparationJobId,
   preparationTrackerTarget,
 } from "../../src/modules/outcomes/job-draft";
@@ -84,17 +85,32 @@ it("preserves public source facts and priorities without carrying resume or prio
   ]);
 });
 it("refuses overlong public text instead of silently dropping requirements", () => {
+  const oversized = {
+    ...job,
+    summary: "s".repeat(3000),
+    requirements: Array.from({ length: 20 }, (_, i) => ({
+      ...job.requirements[0],
+      text: `${i}:` + "x".repeat(995),
+    })),
+  };
+  expect(preparationFromJob(oversized, "en")).toBeNull();
+  expect(preparationFromSelectedRequirements(oversized, "en", [])).toBeNull();
+  expect(preparationFromSelectedRequirements(oversized, "en", [99])).toBeNull();
+  expect(preparationFromSelectedRequirements(oversized, "en", [0, -1])).toBeNull();
   expect(
-    preparationFromJob(
-      {
-        ...job,
-        summary: "s".repeat(3000),
-        requirements: Array.from({ length: 20 }, (_, i) => ({
-          ...job.requirements[0],
-          text: `${i}:` + "x".repeat(995),
-        })),
-      },
+    preparationFromSelectedRequirements(
+      oversized,
       "en",
+      Array.from({ length: 20 }, (_, i) => i),
     ),
   ).toBeNull();
+  const selected = preparationFromSelectedRequirements(oversized, "ja", [19, 0])!;
+  expect(selected.locale).toBe("ja");
+  expect(selected.description).toContain("Scope: selected published requirements");
+  expect(selected.description).toContain(oversized.requirements[19].text);
+  expect(selected.description).toContain(oversized.requirements[0].text);
+  expect(selected.description).not.toContain("Preferred: 1:");
+  expect(selected.description).not.toContain(oversized.summary);
+  expect(selected.description).toContain("Location: Taipei");
+  expect(selected.description).toContain("Original source: https://jobs.test.invalid/original");
 });

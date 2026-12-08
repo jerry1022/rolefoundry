@@ -109,6 +109,11 @@ export const outcomes = {
   "Title and company copied. Paste the job description to continue.":
     "已帶入職稱和公司。貼上職務說明以繼續。",
   "Prepare from a public role": "從公開職缺開始準備",
+  "Choose published requirements": "選擇職缺公告中的要求",
+  "The full posting is too long for one draft. Choose the requirements to use in place of your current draft. This resets resume links, the letter and checklist selections.":
+    "完整職缺公告太長，無法放進一份草稿。請選擇要放進草稿的要求。這會取代目前的草稿，並重設履歷連結、求職信和清單勾選。",
+  "This selection is too long. Choose fewer requirements to continue.": "選取的內容太長，請減少選取的要求再繼續。",
+  "Selected requirements copied into your draft. Review the full posting before applying.": "已將選取的要求帶入草稿。投遞前請查看完整職缺公告。",
   "Loading the current public role…": "正在載入目前公開的職缺…",
   "This public role could not be loaded. You can paste a JD instead. Your current draft is unchanged.":
     "無法載入此公開職缺。你仍可貼上職缺描述，目前草稿未變更。",
@@ -116,8 +121,6 @@ export const outcomes = {
     "要用此已發布職缺替換目前草稿嗎？原文與來源連結將帶入供你核對，履歷連結、求職信與檢查表選項會重設。",
   "Use this role": "使用此職缺",
   "Review public role": "核對公開職缺",
-  "This role is too long for a preparation draft. Paste the relevant requirements instead.":
-    "此職缺內容超過準備草稿的長度上限，請改為貼上相關要求。",
   "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.":
     "已帶入公開職缺原文供你核對。履歷連結、求職信與檢查表選項已重設，尚未儲存或送出任何內容。",
   "Sign in to keep this radar search": "登入以保留這個雷達搜尋",

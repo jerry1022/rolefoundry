@@ -38,21 +38,15 @@ export function preparationTrackerTarget(search: string) {
   return id.success ? { id: id.data.toLowerCase(), jobId } : null;
 }
 
-/** Preserve all published text; refuse oversized input instead of silently losing requirements. */
-export function preparationFromJob(
-  job: PublishedJob,
-  locale: PacketInput["locale"],
-): PacketInput | null {
+function requirementLines(requirements: PublishedJob["requirements"]) {
+  return [...requirements]
+    .sort((a, b) => Number(b.priority === "mandatory") - Number(a.priority === "mandatory"))
+    .map((r) => `${r.priority === "mandatory" ? "Mandatory" : "Preferred"}: ${r.text}`);
+}
+
+function roleFacts(job: PublishedJob) {
   const unknown = "Not supplied by the source";
-  const requirements = [...job.requirements].sort(
-    (a, b) => Number(b.priority === "mandatory") - Number(a.priority === "mandatory"),
-  );
-  const description = [
-    ...requirements.map(
-      (r) => `${r.priority === "mandatory" ? "Mandatory" : "Preferred"}: ${r.text}`,
-    ),
-    `Summary: ${job.summary}`,
-    ...job.responsibilities.map((r) => `Responsibility: ${r}`),
+  return [
     `Location: ${job.location ?? unknown}`,
     `Workplace: ${job.workplace ?? unknown}`,
     `Level: ${job.level ?? unknown}`,
@@ -61,14 +55,45 @@ export function preparationFromJob(
     `Education: ${job.conditions.education ?? unknown}`,
     `Experience: ${job.conditions.experienceYears === null ? unknown : `${job.conditions.experienceYears} years stated by the source`}`,
     `RoleFoundry reference: /roles/${job.id}/ (version ${job.version})`,
-    ...job.sources.map((s) => `Original source: ${s.url}`),
-  ].join("\n");
+  ];
+}
+
+function preparationInput(job: PublishedJob, locale: PacketInput["locale"], description: string[]) {
   const result = packetInputSchema.safeParse({
     title: job.title,
     company: job.company,
-    description,
+    description: description.join("\n"),
     resumeVersionId: null,
     locale,
   });
   return result.success ? result.data : null;
+}
+
+/** Preserve all published text; refuse oversized input instead of silently losing requirements. */
+export function preparationFromJob(job: PublishedJob, locale: PacketInput["locale"]) {
+  return preparationInput(job, locale, [
+    ...requirementLines(job.requirements),
+    `Summary: ${job.summary}`,
+    ...job.responsibilities.map((r) => `Responsibility: ${r}`),
+    ...roleFacts(job),
+    ...job.sources.map((s) => `Original source: ${s.url}`),
+  ]);
+}
+
+/** A deliberate subset keeps requirement wording, role constraints and a public reference. */
+export function preparationFromSelectedRequirements(
+  job: PublishedJob,
+  locale: PacketInput["locale"],
+  indexes: readonly number[],
+) {
+  const selected = new Set(indexes);
+  const requirements = job.requirements.filter((_, index) => selected.has(index));
+  if (!requirements.length || requirements.length !== selected.size) return null;
+  const source = job.sources.find((source) => !source.isDemo) ?? job.sources[0];
+  return preparationInput(job, locale, [
+    "Scope: selected published requirements. Review the full posting before applying.",
+    ...requirementLines(requirements),
+    ...roleFacts(job),
+    ...(source ? [`Original source: ${source.url}`] : []),
+  ]);
 }
