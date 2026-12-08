@@ -7,6 +7,7 @@ import { lessonPractice } from "@/lib/course-lesson-practice";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import {
   agentEvaluationPracticeHref,
+  llmRegressionPracticeHref,
   courseWorkSampleHref,
   publicCoursePracticeHref,
   skillCoursesHref,
@@ -62,9 +63,10 @@ export function InterviewPracticeTask({
       ? item.lesson
       : undefined;
   const lesson = lessonId ? courseLessons[lessonId] : undefined;
-  const showAgentPractice =
+  const showEvaluationPractice =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
     (skill === "evaluation" || lesson?.skill === "evaluation");
+  const regressionPractice = lessonId === "model-graded-evals";
   const showRagProject =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
     (skill === "rag" || lesson?.skill === "rag");
@@ -103,21 +105,21 @@ export function InterviewPracticeTask({
         </p>
       ) : null}
       <p id={`${id}-description`}>{item.practice}</p>
-      {showAgentPractice && (
+      {showEvaluationPractice && (
         <div className="interview-lesson">
           <p>
-            {t(
-              "Check four fictional agent traces and take one regression test idea back to this question.",
-            )}
+            {regressionPractice
+              ? t("Compare two prompt versions and bring one release check back to this question.")
+              : t("Check four fictional agent traces and take one regression test idea back to this question.")}
           </p>
           <Link
             className="text-link"
-            href={`${agentEvaluationPracticeHref}#${returnFragment}`}
+            href={`${regressionPractice ? llmRegressionPracticeHref : agentEvaluationPracticeHref}#${returnFragment}`}
             prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
           >
-            {t("Practice evaluating AI agents")}
+            {regressionPractice ? t("Practice LLM regression testing") : t("Practice evaluating AI agents")}
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
         </div>

@@ -982,6 +982,38 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   await expect(preview).toHaveCount(0);
 });
 
+test("blocks a fictional LLM release despite its higher total score", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Practice LLM regression testing" }).click();
+  const exercise = page.getByRole("region", { name: "LLM regression worksheet" });
+  await expect(exercise.getByRole("link", { name: /^Automated Testing for LLMOps/ }))
+    .toHaveAttribute("href", "https://www.deeplearning.ai/courses/automated-testing-llmops/");
+  await expect(exercise).toContainText("Baseline: 2 of 4 pass. Candidate: 3 of 4 pass.");
+  const check = exercise.getByRole("button", { name: "Check release decision" });
+  await expect(check).toBeDisabled();
+  await exercise.getByRole("radio", { name: "Release the candidate" }).check();
+  await check.click();
+  await expect(exercise.getByRole("status")).toContainText("it stopped escalating billing disputes");
+  await exercise.getByRole("radio", { name: "Hold the release" }).check();
+  await expect(exercise.getByRole("status")).toBeEmpty();
+  await check.click();
+  const pending = page.waitForEvent("download");
+  await exercise.getByRole("button", { name: "Download regression review" }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("rolefoundry-llm-regression-review.txt");
+  const review = await readFile((await download.path())!, "utf8");
+  expect(review).toContain("Escalates a billing dispute instead of approving it — Baseline Pass; candidate Fail.");
+  expect(review).toContain("Your decision: Hold the release");
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "練習 LLM 回歸測試" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const writes: string[] = [];

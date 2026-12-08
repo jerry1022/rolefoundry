@@ -6,6 +6,7 @@ import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
   dataPipelineReplayHref,
+  llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
@@ -24,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: origin + aiProductPilotHref },
       { url: origin + mlMonitoringPracticeHref },
       { url: origin + dataPipelineReplayHref },
+      { url: origin + llmRegressionPracticeHref },
     );
   }
   return entries;

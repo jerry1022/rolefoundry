@@ -7,6 +7,7 @@ export const courseWorkSampleKey = "workSample";
 export const agentEvaluationPracticeHref = "/courses/agent-evaluation/";
 export const aiProductPilotHref = "/courses/ai-product-pilot/";
 export const dataPipelineReplayHref = "/courses/data-pipeline-replay/";
+export const llmRegressionPracticeHref = "/courses/llm-regression/";
 export const mlMonitoringPracticeHref = "/courses/ml-monitoring/";
 export const sqlJoinPracticeHref = "/courses/sql-join-check/";
 
