@@ -15,8 +15,12 @@ await new Promise((resolve, reject) => {
 });
 const origin = `http://127.0.0.1:${port}`;
 const fixtureFeeds = await readFile("tests/support/approved-feeds.json", "utf8");
+const fixturePayments = JSON.parse(
+  await readFile("tests/support/paddle-sandbox-fixture.json", "utf8"),
+);
 const runtimeEnv = {
   ...process.env,
+  ...fixturePayments,
   ROLEFOUNDRY_APPROVED_FEEDS: fixtureFeeds,
   STATIC_EXPORT: "0",
   ROLEFOUNDRY_SCHEDULED_WORKER_ENABLED: "true",

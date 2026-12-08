@@ -45,6 +45,8 @@ export const errors = {
   "The invitation identifier is invalid.": "招待IDが無効です。",
   "Sign in to continue.": "続けるにはログインしてください。",
   "This operation is not permitted.": "この操作は許可されていません。",
+  "The credit offer changed. Review the updated bundle before opening checkout again.":
+    "クレジットの内容が変更されました。決済を再開する前に、新しい内容を確認してください。",
   "A valid invitation is required.": "有効な招待が必要です。",
   "Review the current consent policy before continuing.":
     "続ける前に現在の同意ポリシーを確認してください。",

@@ -1,0 +1,410 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { offlineReportFixture } from "../support/offline-report";
+
+test.skip(
+  process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true",
+  "The interview wallet needs the connected application shell.",
+);
+
+const ownerId = "00000000-0000-4000-8000-0000000000a1";
+const anotherOwner = "00000000-0000-4000-8000-0000000000b2";
+const transactionId = "txn_01234567890123456789012345";
+const token: string = JSON.parse(
+  readFileSync(new URL("../support/paddle-sandbox-fixture.json", import.meta.url), "utf8"),
+).ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN;
+const sdkUrl = "https://cdn.paddle.com/paddle/v2/paddle.js";
+
+test("opens sandbox checkout explicitly and uses only server-confirmed credits", async ({
+  page,
+}) => {
+  const completed = offlineReportFixture();
+  const sealed = { ...completed, state: "sealed", report: null };
+  const anotherInterview = { ...sealed, id: "00000000-0000-4000-8000-0000000000c3" };
+  let available = 0;
+  let confirmation = "pending";
+  let walletReads = 0;
+  let scriptLoads = 0;
+  let rejectInitialCheckout = true;
+  let activeTransaction = transactionId;
+  let offer = { credits: 3, currency: "USD", subtotalMinor: 1200 };
+  const checkouts: { key: string | undefined; owner: unknown }[] = [];
+  const confirmations: string[] = [];
+  const reports: unknown[] = [];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(sdkUrl, (route) => {
+    scriptLoads++;
+    return route.fulfill({
+      contentType: "application/javascript",
+      body: `window.Paddle = {
+        Environment: { set(env) { document.body.dataset.paddleEnv = env; } },
+        Initialize({ token, eventCallback }) {
+          document.body.dataset.paddleToken = token;
+          addEventListener("mock-paddle", (event) => eventCallback(event.detail));
+        },
+        Checkout: {
+          open(input) {
+            const data = document.body.dataset;
+            data.paddleOpens = String(Number(data.paddleOpens || 0) + 1);
+            data.paddleCheckout = JSON.stringify(input);
+          },
+          close() { delete document.body.dataset.paddleCheckout; }
+        }
+      };`,
+    });
+  });
+  await page.route("**/api/v1/interviews**", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace(/\/$/, "");
+    if (path.endsWith("/credit-wallet")) {
+      walletReads++;
+      const confirmationTarget = url.searchParams.get("transactionId");
+      if (confirmationTarget) confirmations.push(confirmationTarget);
+      return route.fulfill({
+        json: {
+          data: {
+            mode: "sandbox",
+            ownerId,
+            available,
+            ...(confirmationTarget === activeTransaction && { confirmation }),
+            clientToken: token,
+            offer,
+          },
+        },
+      });
+    }
+    if (path.endsWith("/credit-checkout")) {
+      const body = route.request().postDataJSON();
+      checkouts.push({
+        key: route.request().headers()["idempotency-key"],
+        owner: body,
+      });
+      if (body.expectedOffer?.subtotalMinor !== offer.subtotalMinor) {
+        return route.fulfill({
+          status: 409,
+          json: { error: { code: "RF_CONFLICT", message: "The credit offer changed." } },
+        });
+      }
+      if (rejectInitialCheckout) {
+        rejectInitialCheckout = false;
+        return route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Temporarily unavailable" } },
+        });
+      }
+      return route.fulfill({
+        json: { data: { mode: "sandbox", ownerId, transactionId: activeTransaction } },
+      });
+    }
+    if (path.endsWith("/report")) {
+      const input = route.request().postDataJSON();
+      reports.push(input);
+      return route.fulfill({ json: { data: input.usePurchasedCredit ? completed : sealed } });
+    }
+    return route.fulfill({
+      json: {
+        data: path.endsWith("/interviews")
+          ? {
+              ownerId,
+              sessions: [sealed, anotherInterview],
+              recipients: ["Fixture provider"],
+              reportEnabled: true,
+              creditCheckoutEnabled: true,
+            }
+          : sealed,
+      },
+    });
+  });
+
+  const emit = (name: string, id = transactionId) =>
+    page.evaluate(
+      ({ name, id }) =>
+        dispatchEvent(
+          new CustomEvent("mock-paddle", { detail: { name, data: { transaction_id: id } } }),
+        ),
+      { name, id },
+    );
+
+  await page.goto(`/interviews/?session=${sealed.id}`);
+  const wallet = page.getByRole("region", { name: "Sandbox report credits" });
+  const checkout = wallet.getByRole("button", { name: "Open test checkout" });
+  const paid = wallet.getByRole("button", { name: "Generate with credit backup" });
+  const free = page.getByRole("button", { name: "Generate feedback", exact: true });
+  await expect(wallet.getByText("Available credits: 0")).toBeVisible();
+  await expect(wallet.getByText("3 credits for $12.00 before any added tax")).toBeVisible();
+  await expect(paid).toHaveCount(0);
+  expect(scriptLoads).toBe(0);
+
+  await free.click();
+  await expect(free).toBeEnabled();
+  expect(reports).toEqual([{}]);
+
+  await checkout.click();
+  await expect(wallet.getByText("Test checkout could not open. Try again.")).toBeVisible();
+  expect(scriptLoads).toBe(0);
+  await page.reload();
+  await expect(checkout).toBeEnabled();
+  expect(checkouts).toHaveLength(1);
+  await checkout.click();
+  const browser = page.locator("body");
+  await expect(browser).toHaveAttribute("data-paddle-env", "sandbox");
+  await expect(browser).toHaveAttribute("data-paddle-token", token);
+  await expect(browser).toHaveAttribute(
+    "data-paddle-checkout",
+    JSON.stringify({
+      transactionId,
+      settings: { displayMode: "overlay", showAddDiscounts: false },
+    }),
+  );
+  expect(checkouts[0].owner).toEqual({ expectedOwnerId: ownerId, expectedOffer: offer });
+  expect(checkouts[0].key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(scriptLoads).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await emit("checkout.completed", "txn_11234567890123456789012345");
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
+  await emit("checkout.closed");
+  await expect(checkout).toBeEnabled();
+  const readsBeforeReopen = confirmations.length;
+  await page.reload();
+  await expect(checkout).toBeEnabled();
+  await expect.poll(() => confirmations.length).toBeGreaterThan(readsBeforeReopen);
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
+  expect(scriptLoads).toBe(1);
+  await checkout.click();
+  await expect.poll(() => checkouts.length).toBe(3);
+  expect(checkouts.map((attempt) => attempt.key)).toEqual(
+    Array.from({ length: 3 }, () => checkouts[0].key),
+  );
+  await expect(browser).toHaveAttribute("data-paddle-opens", "1");
+  const beforeCompletion = walletReads;
+  await emit("checkout.completed");
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
+  await expect.poll(() => walletReads).toBeGreaterThan(beforeCompletion);
+  await expect(wallet.getByText("Available credits: 0")).toBeVisible();
+  await expect(paid).toHaveCount(0);
+
+  // A balance change elsewhere cannot confirm this checkout.
+  available = 1;
+  await emit("checkout.closed");
+  await expect(wallet.getByText("Available credits: 1")).toBeVisible();
+  await expect(checkout).toBeDisabled();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toHaveCount(0);
+  const confirmedBeforeReload = confirmations.length;
+  await page.goto(`/interviews/?session=${anotherInterview.id}`);
+  const returnToOriginal = page.getByRole("button", {
+    name: "Return to the interview from test checkout",
+  });
+  await expect(returnToOriginal).toBeVisible();
+  await returnToOriginal.click();
+  await expect(page).toHaveURL(new RegExp(`/interviews/\\?session=${sealed.id}$`));
+  await expect(page.getByRole("heading", { name: "Your transcript is ready" })).toBeFocused();
+  await expect(returnToOriginal).toHaveCount(0);
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
+  await expect(checkout).toBeDisabled();
+  await expect.poll(() => confirmations.length).toBeGreaterThan(confirmedBeforeReload);
+  expect(new Set(confirmations)).toEqual(new Set([transactionId]));
+  expect(checkouts).toHaveLength(3);
+  expect(scriptLoads).toBe(2);
+  confirmation = "confirmed";
+  available = 3;
+  await expect(wallet.getByText("Available credits: 3")).toBeVisible();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  await expect(checkout).toBeEnabled();
+  const confirmedBeforeSecondReload = confirmations.length;
+  await page.reload();
+  await expect(checkout).toBeEnabled();
+  await expect(wallet.getByText("Available credits: 3")).toBeVisible();
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
+  expect(confirmations).toHaveLength(confirmedBeforeSecondReload);
+
+  // A reload can lose the SDK event after payment. The last opened transaction still lives
+  // in the tab, so its exact server receipt is recovered without another checkout request.
+  confirmation = "pending";
+  activeTransaction = "txn_21234567890123456789012345";
+  await checkout.click();
+  await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
+  expect(checkouts[3].key).not.toBe(checkouts[0].key);
+  const readsBeforeMissingEvent = confirmations.length;
+  await page.reload();
+  await expect.poll(() => confirmations.length).toBeGreaterThan(readsBeforeMissingEvent);
+  await expect(wallet.getByText("Available credits: 3")).toBeVisible();
+  confirmation = "confirmed";
+  available = 6;
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  await expect(wallet.getByText("Available credits: 6")).toBeVisible();
+  await expect(checkout).toBeEnabled();
+  expect(confirmations).toContain(activeTransaction);
+  expect(checkouts).toHaveLength(4);
+
+  // The exact receipt also unlocks the same sealed transcript when the SDK never emits close.
+  confirmation = "pending";
+  activeTransaction = "txn_31234567890123456789012345";
+  await checkout.click();
+  await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
+  await emit("checkout.completed", activeTransaction);
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
+  await expect(paid).toBeDisabled();
+  confirmation = "confirmed";
+  available = 9;
+  await wallet.getByRole("button", { name: "Refresh credits" }).click();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  await expect(wallet.getByText("Available credits: 9")).toBeVisible();
+  await expect(browser).not.toHaveAttribute("data-paddle-checkout", /.+/);
+  await expect(paid).toBeEnabled();
+  await expect(checkout).toBeEnabled();
+  expect(checkouts).toHaveLength(5);
+
+  offer = { ...offer, subtotalMinor: 1400 };
+  confirmation = "pending";
+  activeTransaction = "txn_41234567890123456789012345";
+  await checkout.click();
+  await expect(wallet.getByText("3 credits for $14.00 before any added tax")).toBeVisible();
+  await expect(wallet.getByText("The credit offer changed. Review the updated bundle before opening checkout again.")).toBeVisible();
+  await expect(browser).not.toHaveAttribute("data-paddle-checkout", /.+/);
+  await expect(checkout).toBeEnabled();
+  expect(checkouts).toHaveLength(6);
+  await checkout.click();
+  await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
+  expect(checkouts[6].owner).toEqual({ expectedOwnerId: ownerId, expectedOffer: offer });
+  expect(checkouts[6].key).not.toBe(checkouts[5].key);
+  await emit("checkout.closed", activeTransaction);
+  await expect(paid).toBeEnabled();
+  expect(reports).toEqual([{}]);
+  await paid.click();
+  await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
+  expect(reports).toEqual([{}, { usePurchasedCredit: true }]);
+  expect(scriptLoads).toBe(4);
+});
+
+test("does not display a wallet for a different authenticated owner", async ({ page }) => {
+  const original = offlineReportFixture();
+  const sealed = { ...original, state: "sealed", report: null };
+  await page.addInitScript(
+    ({ other, transaction, report }) => {
+      sessionStorage.setItem(`rolefoundry:sandbox-credit-pending:${other}`, transaction);
+      sessionStorage.setItem(`rolefoundry:sandbox-credit-report:${other}`, report);
+    },
+    { other: anotherOwner, transaction: transactionId, report: sealed.id },
+  );
+  let walletReads = 0;
+  let scriptLoads = 0;
+  await page.route(sdkUrl, (route) => {
+    scriptLoads++;
+    return route.abort();
+  });
+  await page.route("**/api/v1/interviews**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+    if (path.endsWith("/credit-wallet")) {
+      expect(new URL(route.request().url()).searchParams.has("transactionId")).toBe(false);
+      walletReads++;
+      return route.fulfill({
+        json: {
+          data: {
+            mode: "sandbox",
+            ownerId: anotherOwner,
+            available: 19,
+            clientToken: token,
+            offer: { credits: 3, currency: "USD", subtotalMinor: 1200 },
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        data: path.endsWith("/interviews")
+          ? {
+              ownerId,
+              sessions: [sealed],
+              recipients: [],
+              reportEnabled: true,
+              creditCheckoutEnabled: true,
+            }
+          : sealed,
+      },
+    });
+  });
+  await page.goto("/interviews/");
+  await expect(page.getByRole("heading", { name: "Interview history" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Return to the interview from test checkout" })).toHaveCount(0);
+  await page.goto(`/interviews/?session=${sealed.id}`);
+  await expect.poll(() => walletReads).toBeGreaterThan(0);
+  await expect(page.getByRole("region", { name: "Sandbox report credits" })).toHaveCount(0);
+  await expect(page.getByText("Available credits: 19")).toHaveCount(0);
+  const readsAfterDenial = walletReads;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  expect(walletReads).toBe(readsAfterDenial);
+  expect(scriptLoads).toBe(0);
+});
+
+test("opens purchase history without checkout and refreshes confirmed refunds", async ({
+  page,
+}) => {
+  let refundedAt: string | null = null;
+  let responseOwner = ownerId;
+  let reads = 0;
+  let scriptLoads = 0;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(sdkUrl, (route) => {
+    scriptLoads++;
+    return route.abort();
+  });
+  await page.route("**/api/v1/interviews**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+    if (path.endsWith("/credit-history")) {
+      reads++;
+      return route.fulfill({
+        json: {
+          data: {
+            mode: "sandbox",
+            ownerId: responseOwner,
+            orders: [
+              {
+                credits: 3,
+                currency: "JPY",
+                subtotalMinor: 1200,
+                orderedAt: "2026-12-06T09:00:00Z",
+                refundedAt,
+              },
+            ],
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          ownerId,
+          sessions: [],
+          recipients: [],
+          reportEnabled: false,
+          creditCheckoutEnabled: false,
+          creditHistoryEnabled: true,
+        },
+      },
+    });
+  });
+  await page.goto("/interviews/");
+  const history = page.locator("details.interview-credit-history");
+  await expect(history.locator("summary")).toHaveText("Sandbox purchase history");
+  expect(reads).toBe(0);
+  await history.locator("summary").click();
+  await expect(history.getByText("Confirmed purchase", { exact: true })).toBeVisible();
+  await expect(history.getByText("¥1,200", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open test checkout" })).toHaveCount(0);
+  await expect(history.getByText("Refund date", { exact: true })).toHaveCount(0);
+  refundedAt = "2026-12-07T10:00:00Z";
+  const refresh = history.getByRole("button", { name: "Refresh purchase history" });
+  await refresh.click();
+  await expect(history.getByText("Fully refunded", { exact: true })).toBeVisible();
+  await expect(history.locator(`time[datetime="${refundedAt}"]`)).toBeVisible();
+
+  responseOwner = anotherOwner;
+  await refresh.click();
+  await expect(history.getByRole("status")).toHaveText(
+    "Purchase history is temporarily unavailable.",
+  );
+  await expect(history.getByText("¥1,200", { exact: true })).toHaveCount(0);
+  expect(scriptLoads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

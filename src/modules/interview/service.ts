@@ -35,14 +35,22 @@ export class InterviewService {
   enabled() {
     return this.analyzer.enabled();
   }
-  async report(id: string, owner: string, signal: AbortSignal): Promise<InterviewSession> {
+  async report(
+    id: string,
+    owner: string,
+    signal: AbortSignal,
+    creditMode?: "sandbox" | "live",
+  ): Promise<InterviewSession> {
     if (!this.enabled())
       throw new ApplicationError(
         "RF_NOT_CONFIGURED",
         503,
         "This service is not configured for this deployment.",
       );
-    const claim = await this.store.claim(z.uuid().parse(id), owner);
+    const sessionId = z.uuid().parse(id);
+    const claim = creditMode
+      ? await this.store.claim(sessionId, owner, creditMode)
+      : await this.store.claim(sessionId, owner);
     if ("completed" in claim) return this.store.find(id);
     const { session, taskId, token } = claim;
     let settled = false;
