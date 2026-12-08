@@ -28,6 +28,32 @@ export const learningWorkspace = {
   "How did reranking affect the answers, and what would you test next?":
     "重排序如何影響回答？下一步你會測試什麼？",
   "Self-recorded practice ratings for a RAG benchmark.": "自行記錄的 RAG 基準練習評分。",
+  "Interactive chat": "即時對話",
+  "Batch processing": "批次處理",
+  "Strict quality target": "高品質門檻",
+  "Larger batches": "較大的批次",
+  "Aggressive quantization": "高強度量化",
+  "Fictional inference benchmark": "模擬推論基準測試",
+  "p95 time to first token (ms)": "首個 Token 延遲 p95（毫秒）",
+  "Output tokens per second": "每秒輸出的 Token 數",
+  "Quality checks passed (%)": "品質檢查通過率（%）",
+  "For your own benchmark, hold the prompts, hardware, and output limits fixed. Change one setting, repeat the run, and record the quality check that would block release.":
+    "自行做基準測試時，固定提示詞、硬體和輸出限制。每次只改一項設定，重複測試，並記錄哪個品質檢查失敗時應停止上線。",
+  "Which configuration would you ship for this workload, and how would you validate that choice on real traffic?":
+    "你會為這種工作負載選擇哪個設定？如何用實際流量驗證這個選擇？",
+  "First-token p95 ≤ {latency} ms · Quality ≥ {quality}":
+    "首個 Token 延遲 p95 ≤ {latency} 毫秒・品質通過率 ≥ {quality}",
+  "Best fit for these limits: {configuration}": "符合門檻且吞吐量最高：{configuration}",
+  "No configuration meets both limits.": "沒有設定能同時達到兩項門檻。",
+  "Serving configuration": "推論服務設定",
+  "Compare LLM inference configurations": "比較 LLM 推論設定",
+  "Choose a workload and compare fictional serving results. Select the highest throughput that meets both the latency and quality limits.":
+    "選擇工作負載，比較模擬的部署結果，找出同時符合延遲與品質門檻、吞吐量最高的設定。",
+  "Target workload": "目標工作負載",
+  Yes: "是",
+  No: "否",
+  "Meets both limits": "符合兩項門檻",
+  "Find recent roles mentioning vLLM": "找近期提到 vLLM 的職缺",
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
     "請在佐證表單檢視評分結果，補上你實際做了什麼，再儲存。你也可以匯入下載的 JSON。",

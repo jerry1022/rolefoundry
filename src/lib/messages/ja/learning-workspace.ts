@@ -25,6 +25,33 @@ export const learningWorkspace = {
     "再ランキングは回答にどう影響し、次に何をテストしますか？",
   "Self-recorded practice ratings for a RAG benchmark.":
     "自分で記録した RAG ベンチマークの練習評価です。",
+  "Interactive chat": "リアルタイムチャット",
+  "Batch processing": "バッチ処理",
+  "Strict quality target": "厳格な品質基準",
+  "Larger batches": "大きめのバッチ",
+  "Aggressive quantization": "高圧縮の量子化",
+  "Fictional inference benchmark": "架空の推論ベンチマーク",
+  "p95 time to first token (ms)": "最初のトークンまでの p95（ms）",
+  "Output tokens per second": "秒あたりの出力トークン数",
+  "Quality checks passed (%)": "品質チェック合格率（%）",
+  "For your own benchmark, hold the prompts, hardware, and output limits fixed. Change one setting, repeat the run, and record the quality check that would block release.":
+    "自分で比較するときは、プロンプト、ハードウェア、出力上限を固定します。設定を一つだけ変えて再測定し、どの品質チェックに失敗したら公開を止めるか記録します。",
+  "Which configuration would you ship for this workload, and how would you validate that choice on real traffic?":
+    "この負荷ではどの構成を本番に出しますか。実トラフィックでどう確認しますか？",
+  "First-token p95 ≤ {latency} ms · Quality ≥ {quality}":
+    "最初のトークンまでの p95 ≤ {latency} ms・品質合格率 ≥ {quality}",
+  "Best fit for these limits: {configuration}":
+    "基準を満たす中で最も高いスループット：{configuration}",
+  "No configuration meets both limits.": "両方の基準を満たす構成はありません。",
+  "Serving configuration": "推論サーバーの構成",
+  "Compare LLM inference configurations": "LLM の推論構成を比較する",
+  "Choose a workload and compare fictional serving results. Select the highest throughput that meets both the latency and quality limits.":
+    "負荷を選び、架空の推論結果を比較します。遅延と品質の基準を両方満たす中で、最もスループットの高い構成を探しましょう。",
+  "Target workload": "想定する負荷",
+  Yes: "はい",
+  No: "いいえ",
+  "Meets both limits": "両方の基準を満たす",
+  "Find recent roles mentioning vLLM": "vLLM に言及する最近の求人を探す",
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
     "エビデンスのフォームで評価結果を確認し、自分が行ったことを追記してから保存します。ダウンロードした JSON も読み込めます。",

@@ -10,6 +10,10 @@ export const workshopPortfolioRoutes = {
     href: "/skills/?draft=agent-evaluation#capability-evidence",
     signIn: "/account/?returnWorkSample=agent-evaluation",
   },
+  "vllm-benchmark": {
+    href: "/skills/?draft=vllm-benchmark#capability-evidence",
+    signIn: "/account/?returnWorkSample=vllm-benchmark",
+  },
 } as const;
 export type WorkshopPortfolioKind = keyof typeof workshopPortfolioRoutes;
 

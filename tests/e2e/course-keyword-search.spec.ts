@@ -571,6 +571,44 @@ test("opens and shares a standalone RAG project in the public course workspace",
   );
 });
 
+test("compares inference workloads and exports the selected benchmark plan", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Compare LLM inference configurations" }).click();
+  await expect(page).toHaveURL(/\/courses\/vllm-benchmark\/$/);
+  const benchmark = page.getByRole("region", { name: "Fictional inference benchmark", exact: true });
+  await expect(benchmark.getByRole("link", { name: /^Fast & Efficient LLM Inference/ })).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm/",
+  );
+  const decision = benchmark.getByRole("status");
+  await expect(decision).toContainText("Best fit for these limits: Baseline");
+  const workload = benchmark.getByLabel("Target workload");
+  await workload.selectOption("quality");
+  await expect(decision).toContainText("No configuration meets both limits.");
+  await workload.selectOption("batch");
+  await expect(decision).toContainText("Best fit for these limits: Larger batches");
+  await expect(benchmark.getByRole("row", { name: /Aggressive quantization/ })).toContainText("No");
+  const downloading = page.waitForEvent("download");
+  await benchmark.getByRole("button", { name: "Download portfolio draft (JSON)" }).click();
+  const draft = parseWarmupDraft(await readFile((await (await downloading).path())!));
+  expect(draft).toMatchObject({
+    course: { title: "Fast & Efficient LLM Inference with vLLM" },
+    fields: {
+      evidence: expect.stringContaining("Best fit for these limits: Larger batches"),
+      next: expect.stringContaining("Change one setting"),
+    },
+  });
+  expect(draft.fields.evidence).toContain("Fictional inference benchmark");
+  await expect(page.getByRole("link", { name: "Find recent roles mentioning vLLM" }))
+    .toHaveAttribute("href", "/jobs/?q=vllm&freshness=recent-validation");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("reviews agent traces and downloads their rubric from the public learning workspace", async ({
   page,
 }) => {

@@ -10,6 +10,7 @@ export const dataPipelineReplayHref = "/courses/data-pipeline-replay/";
 export const llmRegressionPracticeHref = "/courses/llm-regression/";
 export const mlMonitoringPracticeHref = "/courses/ml-monitoring/";
 export const sqlJoinPracticeHref = "/courses/sql-join-check/";
+export const vllmBenchmarkPracticeHref = "/courses/vllm-benchmark/";
 
 export function courseWorkSampleHref(href: string) {
   return `${href}&${courseWorkSampleKey}=1`;

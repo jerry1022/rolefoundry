@@ -15,6 +15,7 @@ import {
   dataPipelineReplayHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
+  vllmBenchmarkPracticeHref,
   skillCoursesHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
@@ -45,6 +46,10 @@ const workshops: Record<string, { path: string; label: string } | undefined> = {
   "data-engineering": {
     path: dataPipelineReplayHref,
     label: msg("Practice replaying a data pipeline"),
+  },
+  "vllm": {
+    path: vllmBenchmarkPracticeHref,
+    label: msg("Compare LLM inference configurations"),
   },
   "production-ml-monitoring": {
     path: mlMonitoringPracticeHref,
