@@ -29,10 +29,14 @@ it("uses only a fixed, empty work-sample draft destination", () => {
   expect(accountReturnTarget("?returnWorkSample=1", "#text")).toBeNull();
   expect(accountReturnTarget(`?returnRole=${id}`)).toEqual(roleReturnTarget(`?returnRole=${id}`));
 });
-it("keeps only a known practice skill after radar sign-in", () => {
+it("keeps only a known practice skill or topic after radar sign-in", () => {
   expect(accountReturnTarget("?returnLearningRadar=rag")).toEqual({
     kind: "learning-radar",
     href: "/radar/?from=learning&requiredSkill=rag",
+  });
+  expect(accountReturnTarget("?returnLearningRadar=model-monitoring")).toEqual({
+    kind: "learning-radar",
+    href: "/radar/?from=learning&topic=model-monitoring",
   });
   for (const search of [
     "?returnLearningRadar=python",

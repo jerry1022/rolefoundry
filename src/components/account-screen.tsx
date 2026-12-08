@@ -107,7 +107,7 @@ function AccountReturnNotice({ signedIn }: { signedIn: boolean }) {
             {t("Return to your radar search")}
           </Link>
         ) : (
-          t("After signing in, you can preview this skill in your job radar.")
+          t("After signing in, you can preview these practice filters in your job radar.")
         )}
       </div>
     );

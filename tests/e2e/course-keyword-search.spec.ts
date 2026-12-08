@@ -881,8 +881,8 @@ test("reviews a fictional ML rollout and downloads the decision record", async (
   const recommendations = page.locator(".learning-role-matches");
   await recommendations.getByText("Find roles requiring AI evaluation", { exact: true }).click();
   await expect(
-    recommendations.getByRole("link", { name: "Use this skill in job radar" }),
-  ).toHaveAttribute("href", "/radar/?from=learning&requiredSkill=evaluation");
+    recommendations.getByRole("link", { name: "Use this topic in job radar" }),
+  ).toHaveAttribute("href", "/radar/?from=learning&topic=model-monitoring");
   await expect(
     recommendations.getByRole("link", { name: "Find recent roles mentioning model monitoring" }),
   ).toHaveAttribute("href", "/jobs/?q=model+monitoring&sort=newest&freshness=recent-validation");
@@ -960,8 +960,8 @@ test("compares batch retries and executes the downloaded SQLite example", async 
   const recommendations = page.locator(".learning-role-matches");
   await recommendations.getByText("Find roles requiring SQL", { exact: true }).click();
   await expect(
-    recommendations.getByRole("link", { name: "Use this skill in job radar" }),
-  ).toHaveAttribute("href", "/radar/?from=learning&requiredSkill=sql");
+    recommendations.getByRole("link", { name: "Use this topic in job radar" }),
+  ).toHaveAttribute("href", "/radar/?from=learning&topic=data-pipelines");
   await expect(
     recommendations.getByRole("link", { name: "Find recent roles mentioning data pipelines" }),
   ).toHaveAttribute("href", "/jobs/?q=data+pipeline&sort=newest&freshness=recent-validation");
