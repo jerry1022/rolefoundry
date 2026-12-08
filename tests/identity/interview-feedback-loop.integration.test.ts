@@ -467,6 +467,52 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     );
     await webExpect(page.getByLabel("Your answer")).toHaveValue("");
     expect(writes).toEqual([]);
+    const retakeAnswer = "I used two paired questions and found one regression.";
+    const retakeReport = {
+      ...report,
+      courses: [],
+      plan: [],
+      feedback: {
+        reviews: [{ ...report.feedback.reviews[0], quote: "two paired questions" }],
+      },
+    };
+    await page.route(`**/api/v1/interviews/${retakeId}/finish`, async (route) => {
+      const finished = await route.fetch();
+      if (!finished.ok()) return route.fulfill({ response: finished });
+      // Complete the real sealed session with a local fixture in place of a paid report.
+      await stack.sql.query(
+        "update public.interview_sessions set state='completed',report=$2 where id=$1",
+        [retakeId, retakeReport],
+      );
+      const completed = await stack.request(`interviews/${retakeId}`, owner);
+      await route.fulfill({ response: finished, json: await completed.json() });
+    });
+    await page.getByLabel("Your answer").fill(retakeAnswer);
+    await page.getByRole("button", { name: "Finish and review" }).click();
+    const reflection = page.getByRole("region", { name: "Retake reflection" });
+    await webExpect(
+      reflection.getByRole("blockquote").filter({ hasText: "I compare cited passages." }),
+    ).toBeVisible();
+    await webExpect(
+      reflection.getByRole("blockquote").filter({ hasText: "two paired questions" }),
+    ).toBeVisible();
+    const reportReference = reflection.locator("details.learning-rag-checkpoint");
+    const comparison = "Baseline passed 1 of 2. Reranked passed 1 of 2. Regressions: 1.";
+    await webExpect(reportReference.getByRole("status")).toContainText(comparison);
+
+    await page.reload();
+    await webExpect(reflection).toBeVisible();
+    await webExpect(reportReference.getByRole("status")).toHaveCount(0);
+    writes.length = 0;
+    await reportReference.getByText("Refer to your RAG benchmark results", { exact: true }).click();
+    await reportReference.getByLabel("Worksheet checkpoint file").setInputFiles({
+      name: "rolefoundry-rag-checkpoint.json",
+      mimeType: "application/json",
+      buffer: checkpointBytes,
+    });
+    await webExpect(reportReference.getByRole("status")).toContainText(comparison);
+    expect(writes).toEqual([]);
+    expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

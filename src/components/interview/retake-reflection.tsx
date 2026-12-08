@@ -1,4 +1,5 @@
 import { lessonRetakeCriteria } from "@/lib/course-lesson-practice";
+import { InterviewRagRetakeEvidence, type RagRetakeEvidence } from "./rag-retake-evidence";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { useI18n } from "@/lib/i18n";
 import { GuardedLink as Link } from "../ui/navigation-guard";
@@ -13,12 +14,15 @@ import {
 export function InterviewRetakeReflection({
   previous,
   current,
+  ragEvidence,
 }: {
   previous: InterviewSession;
   current: InterviewSession;
+  ragEvidence?: RagRetakeEvidence;
 }) {
   const { t } = useI18n();
   const pairs = sameQuestionReflections(previous, current);
+  const ragPair = ragEvidence ? pairs.findIndex(({ skill }) => skill === "rag") : -1;
   return (
     <section
       className="notice interview-retake"
@@ -86,6 +90,9 @@ export function InterviewRetakeReflection({
                   </article>
                 ))}
               </div>
+              {ragEvidence && index === ragPair && (
+                <InterviewRagRetakeEvidence {...ragEvidence} reflection />
+              )}
               {lesson && (
                 <div className="interview-actions">
                   {previous.practice[String(lessonIndex)]?.evidenceUrl ? (
