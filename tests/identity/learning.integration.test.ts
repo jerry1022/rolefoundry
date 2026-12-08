@@ -2592,6 +2592,17 @@ it.each([
     await webExpect(plan).toContainText(entry.lessonName);
     await webExpect(plan).toContainText(entry.prompt);
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    if (entry.topic === "llm-regression-testing") {
+      await page.getByRole("link", { name: "Practice LLM regression testing" }).click();
+      const worksheet = page.getByRole("region", { name: "LLM regression worksheet" });
+      await webExpect(worksheet).toContainText("Baseline: 2 of 4 pass. Candidate: 3 of 4 pass.");
+      const context = page.getByRole("region", { name: "Prepare for this job requirement" });
+      await webExpect(context).toContainText(entry.requirement);
+      await context.getByRole("link", { name: "Practice this requirement" }).click();
+      await webExpect(page.locator(".warmup-role-offer")).toContainText(entry.requirement);
+      await page.goto(`${stack.origin}/roles/${role}/#role-weekly-study`);
+      await webExpect(plan).toContainText(entry.lessonName);
+    }
     if (entry.topic === "rag-evaluation") {
       const path = plan.getByRole("link", { name: "Build a RAG portfolio project" });
       await webExpect(path).toHaveAttribute("href", /^\/courses\/rag-project\/\?job=/);
