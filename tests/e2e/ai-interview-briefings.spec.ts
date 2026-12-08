@@ -79,3 +79,27 @@ test("opens the briefings from the connected course workspace", async ({ page })
     "/courses/",
   );
 });
+
+test("opens a public agent worksheet from the support-agent briefing", async ({ page }) => {
+  await page.goto("/courses/interview-briefing/?case=support-agent");
+  const link = page.getByRole("link", { name: /^Practice evaluating AI agents/ });
+  await expect(link).toHaveAttribute("href", "/courses/agent-evaluation/");
+  const opened = page.waitForEvent("popup");
+  await link.click();
+  const workshop = await opened;
+  await expect(
+    workshop.getByRole("heading", { name: "Practice evaluating AI agents" }),
+  ).toBeVisible();
+  for (const [index, choice] of ["route", "argument", "claim", "pass"].entries()) {
+    await workshop.getByLabel(`First issue in trace ${index + 1}`).selectOption(choice);
+  }
+  await workshop.getByRole("button", { name: "Check trace labels" }).click();
+  await expect(workshop.getByRole("status")).toContainText("4 of 4 trace labels match the rubric.");
+  const waiting = workshop.waitForEvent("download");
+  await workshop.getByRole("button", { name: "Download trace checkpoint (JSON)" }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-agent-trace-checkpoint.json");
+  await expect(workshop.getByRole("link", { name: "Back to interview practice task" })).toHaveCount(
+    0,
+  );
+});

@@ -294,6 +294,8 @@ export const interview = {
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "ワークシートのチェックポイントをダウンロードすると、元の質問に回答し直すときに結果を参照できます。",
   "Worksheet notes in this tab": "このタブのワークシートメモ",
+  "Your agent trace results are ready to use when you repeat this question.":
+    "この質問に回答し直すときに、エージェントの実行記録の評価結果を参照できます。",
   "Download trace checkpoint (JSON)": "実行記録のチェックポイントをダウンロード（JSON）",
   "Refer to your agent trace results": "エージェントの実行記録の評価結果を参照する",
   "Compare the trace review with both answers. The file stays in this tab.":

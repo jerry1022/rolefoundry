@@ -396,12 +396,14 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
     const guideLink = nextPractice.getByRole("link", { name: /^Build a RAG portfolio project/ });
     const guidePath = `/courses/rag-project/#practiceSession=${id}&practiceTask=0`;
-    await webExpect(nextPractice.getByRole("link", { name: /^Authored retrieval course fixture/ }))
-      .toHaveAttribute("href", report.courses[0].url);
+    await webExpect(
+      nextPractice.getByRole("link", { name: /^Authored retrieval course fixture/ }),
+    ).toHaveAttribute("href", report.courses[0].url);
     await webExpect(guideLink).toHaveAttribute("href", guidePath);
     await webExpect(guideLink).toHaveAttribute("rel", "noopener noreferrer");
-    await webExpect(task.getByRole("link", { name: /^Build a RAG portfolio project/ }))
-      .toHaveAttribute("href", guidePath);
+    await webExpect(
+      task.getByRole("link", { name: /^Build a RAG portfolio project/ }),
+    ).toHaveAttribute("href", guidePath);
     await webExpect(task.getByLabel("Private evidence link (optional)")).toHaveValue(evidenceUrl);
     const popup = page.waitForEvent("popup");
     await guideLink.click();
@@ -530,8 +532,9 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     const reportReference = reflection.locator("details.learning-rag-checkpoint");
     const comparison = "Baseline passed 1 of 2. Reranked passed 1 of 2. Regressions: 1.";
     await webExpect(reportReference.getByRole("status")).toContainText(comparison);
-    await webExpect(reportReference.getByRole("region", { name: "Worksheet notes in this tab" }))
-      .toContainText(nextNote);
+    await webExpect(
+      reportReference.getByRole("region", { name: "Worksheet notes in this tab" }),
+    ).toContainText(nextNote);
 
     expect(writes).toContain(`/api/v1/interviews/${retakeId}/finish`);
     expect(submittedBodies.join("\n")).not.toContain(setupNote);
@@ -542,8 +545,9 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
     await page.reload();
     await webExpect(reflection).toBeVisible();
     await webExpect(reportReference.getByRole("status")).toHaveCount(0);
-    await webExpect(reportReference.getByRole("region", { name: "Worksheet notes in this tab" }))
-      .toHaveCount(0);
+    await webExpect(
+      reportReference.getByRole("region", { name: "Worksheet notes in this tab" }),
+    ).toHaveCount(0);
     writes.length = 0;
     await reportReference.getByText("Refer to your RAG benchmark results", { exact: true }).click();
     await reportReference.getByLabel("Worksheet checkpoint file").setInputFiles({
@@ -552,13 +556,15 @@ it("opens a legacy RAG report, runs the public benchmark and repeats the origina
       buffer: checkpointBytes,
     });
     await webExpect(reportReference.getByRole("status")).toContainText(comparison);
-    await webExpect(reportReference.getByRole("region", { name: "Worksheet notes in this tab" }))
-      .toContainText(nextNote);
+    await webExpect(
+      reportReference.getByRole("region", { name: "Worksheet notes in this tab" }),
+    ).toContainText(nextNote);
     expect(writes).toEqual([]);
     await reportReference.getByRole("button", { name: "Clear worksheet reference" }).click();
     await webExpect(reportReference.getByRole("status")).toHaveCount(0);
-    await webExpect(reportReference.getByText("Refer to your RAG benchmark results", { exact: true }))
-      .toBeFocused();
+    await webExpect(
+      reportReference.getByText("Refer to your RAG benchmark results", { exact: true }),
+    ).toBeFocused();
     expect((await stack.request(`interviews/${retakeId}`, other)).status).toBe(404);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -702,7 +708,7 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
           return { name: part.slice(0, i), value: part.slice(i + 1), url: stack.origin };
         }),
     );
-    const page = await context.newPage();
+    let page = await context.newPage();
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
     const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
     const openNext = nextPractice.getByRole("button", { name: "Open next practice", exact: true });
@@ -792,8 +798,12 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await webExpect(
       page.getByRole("article", { name: "Record a disagreement as a regression case." }),
     ).toBeFocused();
-    const regressionTask = page.getByRole("article", { name: "Record a disagreement as a regression case." });
-    const regressionLink = regressionTask.getByRole("link", { name: /^Practice LLM regression testing/ });
+    const regressionTask = page.getByRole("article", {
+      name: "Record a disagreement as a regression case.",
+    });
+    const regressionLink = regressionTask.getByRole("link", {
+      name: /^Practice LLM regression testing/,
+    });
     await webExpect(regressionLink).toHaveAttribute(
       "href",
       `/courses/llm-regression/#practiceSession=${sessionId}&practiceTask=2`,
@@ -803,36 +813,48 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     const regression = await regressionPopup;
     await regression.getByRole("radio", { name: "Hold the release" }).check();
     await regression.getByRole("button", { name: "Check release decision" }).click();
-    const rehearseRegression = regression.getByRole("link", { name: "Rehearse your release decision" });
+    const rehearseRegression = regression.getByRole("link", {
+      name: "Rehearse your release decision",
+    });
     await webExpect(rehearseRegression).toHaveAttribute(
       "href",
       `/warmup/?llmRegression=hold#practiceSession=${sessionId}&practiceTask=2`,
     );
     await rehearseRegression.click();
-    const regressionBack = regression.getByRole("link", { name: "Back to interview practice task" });
+    const regressionBack = regression.getByRole("link", {
+      name: "Back to interview practice task",
+    });
     await webExpect(regressionBack).toHaveAttribute(
       "href",
       `/interviews/?session=${sessionId}#interview-practice-2`,
     );
     await regressionBack.click();
-    await webExpect(regression.getByRole("article", {
-      name: "Record a disagreement as a regression case.",
-    })).toBeFocused();
+    await webExpect(
+      regression.getByRole("article", {
+        name: "Record a disagreement as a regression case.",
+      }),
+    ).toBeFocused();
     await regression.close();
     await webExpect(lesson.getByRole("heading", { name: "Recommended lesson" })).toBeVisible();
     const returnFragment = `#practiceSession=${sessionId}&practiceTask=1`;
-    const agentPractice = nextPractice.getByRole("link", { name: /^Practice evaluating AI agents/ });
+    const agentPractice = nextPractice.getByRole("link", {
+      name: /^Practice evaluating AI agents/,
+    });
     const agentPath = `/courses/agent-evaluation/${returnFragment}`;
-    await webExpect(nextPractice.getByRole("link", { name: /^Authored evaluation course fixture/ }))
-      .toHaveAttribute("href", report.courses[0].url);
+    await webExpect(
+      nextPractice.getByRole("link", { name: /^Authored evaluation course fixture/ }),
+    ).toHaveAttribute("href", report.courses[0].url);
     await webExpect(nextPractice).toContainText("Adding structure to your evaluations");
     await webExpect(agentPractice).toHaveAttribute("href", agentPath);
-    await webExpect(lesson.getByRole("link", { name: /^Practice evaluating AI agents/ }))
-      .toHaveAttribute("href", agentPath);
+    await webExpect(
+      lesson.getByRole("link", { name: /^Practice evaluating AI agents/ }),
+    ).toHaveAttribute("href", agentPath);
     const worksheetPopup = page.waitForEvent("popup");
     await agentPractice.click();
     const worksheet = await worksheetPopup;
-    await webExpect(worksheet).toHaveURL(`${stack.origin}/courses/agent-evaluation/${returnFragment}`);
+    await webExpect(worksheet).toHaveURL(
+      `${stack.origin}/courses/agent-evaluation/${returnFragment}`,
+    );
     expect(await worksheet.evaluate(() => document.referrer)).toBe("");
     const backToTask = worksheet.getByRole("link", { name: "Back to interview practice task" });
     await webExpect(backToTask).toHaveCount(0);
@@ -857,15 +879,25 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       "href",
       `/interviews/?session=${sessionId}#interview-practice-1`,
     );
-    await webExpect(worksheet.getByRole("link", { name: "Rehearse these trace results" }))
-      .toHaveAttribute("href", `/warmup/?traceReview=route%2Cargument%2Cpass%2Cpass${returnFragment}`);
+    await webExpect(
+      worksheet.getByRole("link", { name: "Rehearse these trace results" }),
+    ).toHaveAttribute(
+      "href",
+      `/warmup/?traceReview=route%2Cargument%2Cpass%2Cpass${returnFragment}`,
+    );
     await backToTask.click();
     const originalTask = worksheet.getByRole("article", { name: "Run a held-out evaluation." });
     await webExpect(originalTask).toBeFocused();
     await webExpect(
       originalTask.getByRole("button", { name: "Repeat the original core question" }),
     ).toBeEnabled();
-    await worksheet.close();
+    const carriedMessage =
+      "Your agent trace results are ready to use when you repeat this question.";
+    await webExpect(originalTask).toContainText(carriedMessage);
+    await webExpect(
+      worksheet.getByRole("article", { name: "Record a disagreement as a regression case." }),
+    ).not.toContainText(carriedMessage);
+    await webExpect(lesson).not.toContainText(carriedMessage);
     await webExpect(
       lesson.getByText("Adding structure to your evaluations", { exact: false }),
     ).toBeVisible();
@@ -1047,9 +1079,17 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
 
     await page.getByRole("link", { name: "Back to interview practice task" }).click();
     await webExpect(page).toHaveURL(/#interview-practice-1$/);
-    const task = page.getByRole("article", { name: "Run a held-out evaluation." });
-    await webExpect(task).toBeFocused();
-    await task.getByRole("button", { name: "Repeat the original core question" }).click();
+    await webExpect(
+      page.getByRole("article", { name: "Run a held-out evaluation." }),
+    ).toBeFocused();
+    const posted: string[] = [];
+    page = worksheet;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/interviews") {
+        posted.push(request.postData() ?? "");
+      }
+    });
+    await originalTask.getByRole("button", { name: "Repeat the original core question" }).click();
     await webExpect(page).toHaveURL(/focus=evaluation/);
     expect(new URL(page.url()).hash).toBe("");
     const retakeId = new URL(page.url()).searchParams.get("session");
@@ -1064,7 +1104,12 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       (question) => question.id === "evaluation",
     )!.prompt;
     await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
+    await webExpect(page.getByText("3 of 4 trace labels match the rubric.")).toBeVisible();
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).not.toContain("preserves-uncertainty");
+    expect(page.url()).not.toContain("traceReview");
     await page.reload();
+    await webExpect(page.getByText("3 of 4 trace labels match the rubric.")).toHaveCount(0);
     await webExpect(page.getByText(prompt, { exact: true }).first()).toBeVisible();
     const prep = page.locator("details").filter({
       has: page.getByText("Use your work sample in this answer", { exact: true }),
@@ -1252,8 +1297,8 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       .first()
       .click({ timeout: 5000 });
     await webExpect(page).toHaveURL(new RegExp(`session=${sessionId}#interview-practice-1$`));
-    await webExpect(task).toBeFocused();
-    await webExpect(task.getByLabel("Private evidence link (optional)")).toHaveValue("");
+    await webExpect(originalTask).toBeFocused();
+    await webExpect(originalTask.getByLabel("Private evidence link (optional)")).toHaveValue("");
   } finally {
     await browser.close();
   }

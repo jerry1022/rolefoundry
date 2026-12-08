@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { createElement } from "react";
 import { AgentEvaluationPractice } from "@/components/learning/agent-evaluation-practice";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
@@ -16,6 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function AgentEvaluationPage() {
-  if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
   return createElement(AgentEvaluationPractice);
 }

@@ -10,6 +10,7 @@ import {
   type PortableWarmup,
 } from "@/modules/outcomes/portable-warmup";
 import {
+  agentEvaluationPracticeHref,
   interviewBriefingCaseId,
   type InterviewBriefingCaseId,
 } from "@/modules/learning/course-links";
@@ -138,6 +139,17 @@ export function InterviewBriefings({ initialCase }: { initialCase?: InterviewBri
             <span lang="en">{briefing.course.title}</span>
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </a>
+          {selected === "support-agent" && (
+            <Link
+              href={agentEvaluationPracticeHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-link"
+            >
+              {t("Practice evaluating AI agents")}
+              <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            </Link>
+          )}
         </div>
         <h2 id="briefing-question">{t(briefing.question)}</h2>
         <p>{t(briefing.context)}</p>
