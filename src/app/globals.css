@@ -3457,6 +3457,18 @@ tr:last-child td {
   width: 100%;
   min-width: 0;
 }
+.learning-rag-checkpoint {
+  margin-block: 1rem;
+}
+.learning-rag-checkpoint label {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.75rem;
+}
+.learning-rag-checkpoint input {
+  min-width: 0;
+  max-width: 100%;
+}
 .learning-card,
 .learning-career-track {
   min-width: 0;

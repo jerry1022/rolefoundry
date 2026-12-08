@@ -395,7 +395,7 @@ test("compares paired benchmark outcomes and exports the observed evidence", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/courses/#rag-portfolio-path");
   const worksheet = page.locator("details.learning-rag-benchmark");
-  await worksheet.locator("summary").click();
+  await worksheet.locator(":scope > summary").click();
   const score = (question: number, version: string) =>
     worksheet.getByRole("combobox", { name: `Question ${question} ${version}`, exact: true });
   await score(1, "Baseline").selectOption("supported");
@@ -440,4 +440,65 @@ test("compares paired benchmark outcomes and exports the observed evidence", asy
   await expect(worksheet.getByRole("status")).toContainText(
     "Baseline passed 0 of 1. Reranked passed 1 of 1. Regressions: 0.",
   );
+});
+
+test("resumes a benchmark from a local checkpoint without replacing work until confirmed", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+  });
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const worksheet = page.locator("details.learning-rag-benchmark");
+  const checkpoint = worksheet.locator("details.learning-rag-checkpoint");
+  const score = (question: number, version: string) =>
+    worksheet.getByRole("combobox", { name: `Question ${question} ${version}`, exact: true });
+
+  await page.goto("/courses/#rag-portfolio-path");
+  await worksheet.locator(":scope > summary").click();
+  await checkpoint.locator("summary").click();
+  const save = checkpoint.getByRole("button", { name: "Download worksheet checkpoint (JSON)" });
+  await expect(save).toBeDisabled();
+  await score(1, "Baseline").selectOption("unsupported");
+  await score(1, "Reranked").selectOption("supported");
+  await score(6, "Baseline").selectOption("abstained");
+  const waiting = page.waitForEvent("download");
+  await save.click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-rag-checkpoint.json");
+  const draft = await readFile((await download.path())!);
+  expect(JSON.parse(draft.toString()).results["6"]).toEqual({ baseline: "abstained" });
+
+  await page.reload();
+  await worksheet.locator(":scope > summary").click();
+  await checkpoint.locator("summary").click();
+  await expect(score(1, "Baseline")).toHaveValue("");
+  await score(2, "Baseline").selectOption("supported");
+  const picker = checkpoint.getByLabel("Worksheet checkpoint file");
+  await picker.setInputFiles({
+    name: "portfolio.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ version: 1, format: "rolefoundry-interview-warmup" })),
+  });
+  await expect(checkpoint.getByRole("alert")).toBeVisible();
+  await expect(score(2, "Baseline")).toHaveValue("supported");
+  await picker.setInputFiles({
+    name: "rolefoundry-rag-checkpoint.json",
+    mimeType: "application/json",
+    buffer: draft,
+  });
+  await expect(checkpoint.getByRole("status")).toContainText("1 fully scored · 1 partially scored");
+  await expect(score(2, "Baseline")).toHaveValue("supported");
+  await checkpoint.getByRole("button", { name: "Replace ratings with checkpoint" }).click();
+  await expect(score(1, "Reranked")).toHaveValue("supported");
+  await expect(score(2, "Baseline")).toHaveValue("");
+  await expect(score(6, "Baseline")).toHaveValue("abstained");
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
