@@ -45,6 +45,7 @@ export function WeeklyStudyPlan({
   loading,
   interviewHref,
   trackerHref,
+  ragProjectHref,
   focusSkill,
   anchorId,
   open,
@@ -55,6 +56,7 @@ export function WeeklyStudyPlan({
   loading: boolean;
   interviewHref?: string;
   trackerHref?: string;
+  ragProjectHref?: string;
   focusSkill?: string;
   anchorId?: string;
   open?: boolean;
@@ -394,8 +396,12 @@ export function WeeklyStudyPlan({
           </Link>
         )}
         {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
-          topics.some(({ skill }) => skill === "rag") && (
-            <Link className="text-link" href={ragPortfolioPathHref} prefetch={false}>
+          (ragProjectHref || topics.some(({ skill }) => skill === "rag")) && (
+            <Link
+              className="text-link"
+              href={ragProjectHref ?? ragPortfolioPathHref}
+              prefetch={false}
+            >
               {t("Build a RAG portfolio project")}
             </Link>
           )}

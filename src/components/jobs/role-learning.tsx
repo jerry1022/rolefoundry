@@ -14,6 +14,7 @@ import {
   skillCoursesHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
+import { ragPortfolioRoleHref } from "@/modules/learning/rag-portfolio-path";
 import { roleStudyPlanId } from "@/modules/learning/role-study-link";
 import { localizedCourseText } from "@/modules/learning/model";
 import {
@@ -156,6 +157,7 @@ export function RoleLearning({
         <WeeklyStudyPlan
           topics={studyTopics}
           focusSkill={focusSkill}
+          ragProjectHref={ragPortfolioRoleHref(job)}
           loading={!results}
           open={open}
           onToggle={setOpen}
@@ -188,6 +190,7 @@ export function RoleLearning({
       <WeeklyStudyPlan
         anchorId={roleStudyPlanId}
         topics={studyTopics}
+        ragProjectHref={ragPortfolioRoleHref(job)}
         loading={!results}
         interviewHref={
           process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true"
