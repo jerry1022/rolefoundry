@@ -40,6 +40,7 @@ const prompt = msg(
 
 export function VllmBenchmarkPractice() {
   const { t, fmt, locale } = useI18n();
+  const catalogEnabled = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
   const [workloadId, setWorkloadId] = useState(workloads[0].id);
   const workload = workloads.find(({ id }) => id === workloadId) ?? workloads[0];
   const meetsLimits = ({ latency, quality }: (typeof configurations)[number]) =>
@@ -94,9 +95,11 @@ export function VllmBenchmarkPractice() {
           "Choose a workload and compare fictional serving results. Select the highest throughput that meets both the latency and quality limits.",
         )}
         action={
-          <Link className="button secondary" href="/courses/">
-            {t("Course resources")}
-          </Link>
+          catalogEnabled ? (
+            <Link className="button secondary" href="/courses/">
+              {t("Course resources")}
+            </Link>
+          ) : undefined
         }
       />
       <section className="panel learning-agent-practice" aria-label={t(dataLabel)}>
@@ -186,16 +189,20 @@ export function VllmBenchmarkPractice() {
           )}
         </div>
       </section>
-      <PracticeRoleRequirement topic="vllm" />
-      <p>
-        <Link
-          className="text-link"
-          href={jobSearchHref(querySchema.parse({ q: "vLLM", freshness: "recent-validation" }))}
-          prefetch={false}
-        >
-          {t("Find recent roles mentioning vLLM")}
-        </Link>
-      </p>
+      {catalogEnabled && (
+        <>
+          <PracticeRoleRequirement topic="vllm" />
+          <p>
+            <Link
+              className="text-link"
+              href={jobSearchHref(querySchema.parse({ q: "vLLM", freshness: "recent-validation" }))}
+              prefetch={false}
+            >
+              {t("Find recent roles mentioning vLLM")}
+            </Link>
+          </p>
+        </>
+      )}
     </div>
   );
 }

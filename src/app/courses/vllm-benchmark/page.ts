@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { createElement } from "react";
 import { VllmBenchmarkPractice } from "@/components/learning/vllm-benchmark-practice";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
@@ -13,6 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function VllmBenchmarkPage() {
-  if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
   return createElement(VllmBenchmarkPractice);
 }
