@@ -25,6 +25,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   let walletReads = 0;
   let scriptLoads = 0;
   let rejectInitialCheckout = true;
+  let activeTransaction = transactionId;
   const checkouts: { key: string | undefined; owner: unknown }[] = [];
   const confirmations: string[] = [];
   const reports: unknown[] = [];
@@ -63,7 +64,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
             mode: "sandbox",
             ownerId,
             available,
-            ...(url.searchParams.get("transactionId") === transactionId && { confirmation }),
+            ...(confirmationTarget === activeTransaction && { confirmation }),
             clientToken: token,
             offer: { credits: 3, currency: "USD", subtotalMinor: 1200 },
           },
@@ -82,7 +83,9 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
           json: { error: { code: "RF_UNAVAILABLE", message: "Temporarily unavailable" } },
         });
       }
-      return route.fulfill({ json: { data: { mode: "sandbox", ownerId, transactionId } } });
+      return route.fulfill({
+        json: { data: { mode: "sandbox", ownerId, transactionId: activeTransaction } },
+      });
     }
     if (path.endsWith("/report")) {
       const input = route.request().postDataJSON();
@@ -130,6 +133,9 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await checkout.click();
   await expect(wallet.getByText("Test checkout could not open. Try again.")).toBeVisible();
   expect(scriptLoads).toBe(0);
+  await page.reload();
+  await expect(checkout).toBeEnabled();
+  expect(checkouts).toHaveLength(1);
   await checkout.click();
   const browser = page.locator("body");
   await expect(browser).toHaveAttribute("data-paddle-env", "sandbox");
@@ -150,12 +156,18 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
   await emit("checkout.closed");
   await expect(checkout).toBeEnabled();
+  const readsBeforeReopen = confirmations.length;
+  await page.reload();
+  await expect(checkout).toBeEnabled();
+  await expect.poll(() => confirmations.length).toBeGreaterThan(readsBeforeReopen);
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
+  expect(scriptLoads).toBe(1);
   await checkout.click();
   await expect.poll(() => checkouts.length).toBe(3);
   expect(checkouts.map((attempt) => attempt.key)).toEqual(
     Array.from({ length: 3 }, () => checkouts[0].key),
   );
-  await expect(browser).toHaveAttribute("data-paddle-opens", "2");
+  await expect(browser).toHaveAttribute("data-paddle-opens", "1");
   const beforeCompletion = walletReads;
   await emit("checkout.completed");
   await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
@@ -176,7 +188,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect.poll(() => confirmations.length).toBeGreaterThan(confirmedBeforeReload);
   expect(new Set(confirmations)).toEqual(new Set([transactionId]));
   expect(checkouts).toHaveLength(3);
-  expect(scriptLoads).toBe(1);
+  expect(scriptLoads).toBe(2);
   confirmation = "confirmed";
   available = 3;
   await wallet.getByRole("button", { name: "Refresh credits" }).click();
@@ -189,10 +201,26 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(wallet.getByText("Available credits: 3")).toBeVisible();
   await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toHaveCount(0);
   expect(confirmations).toHaveLength(confirmedBeforeSecondReload);
+
+  // A reload can lose the SDK event after payment. The last opened transaction still lives
+  // in the tab, so its exact server receipt is recovered without another checkout request.
+  confirmation = "pending";
+  activeTransaction = "txn_21234567890123456789012345";
+  await checkout.click();
+  await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
+  expect(checkouts[3].key).not.toBe(checkouts[0].key);
+  confirmation = "confirmed";
+  available = 6;
+  await page.reload();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  await expect(wallet.getByText("Available credits: 6")).toBeVisible();
+  await expect(checkout).toBeEnabled();
+  expect(confirmations).toContain(activeTransaction);
+  expect(checkouts).toHaveLength(4);
   await paid.click();
   await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
   expect(reports).toEqual([{}, { usePurchasedCredit: true }]);
-  expect(scriptLoads).toBe(1);
+  expect(scriptLoads).toBe(3);
 });
 
 test("does not display a wallet for a different authenticated owner", async ({ page }) => {

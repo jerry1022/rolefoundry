@@ -9,7 +9,7 @@ import {
   paddleTransactionId,
 } from "@/modules/interview/credit-checkout";
 import { ApplicationError } from "@/modules/platform/errors";
-import type { z } from "zod";
+import { z } from "zod";
 import { openSandboxCheckout } from "./paddle-checkout";
 import type { useInterviewOwnerScope } from "./use-owner-scope";
 
@@ -37,6 +37,32 @@ function writePendingCheckout(ownerId: string, transactionId: string | null) {
   }
 }
 
+const checkoutAttemptSchema = z.object({
+  key: z.uuid(),
+  transactionId: paddleTransactionId.optional(),
+});
+type CheckoutAttempt = z.infer<typeof checkoutAttemptSchema>;
+const checkoutAttemptKey = (ownerId: string) => `rolefoundry:sandbox-credit-attempt:${ownerId}`;
+
+function readCheckoutAttempt(ownerId: string) {
+  try {
+    const value = sessionStorage.getItem(checkoutAttemptKey(ownerId));
+    return value ? checkoutAttemptSchema.safeParse(JSON.parse(value)).data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeCheckoutAttempt(ownerId: string, attempt: CheckoutAttempt | null) {
+  try {
+    const key = checkoutAttemptKey(ownerId);
+    if (attempt) sessionStorage.setItem(key, JSON.stringify(attempt));
+    else sessionStorage.removeItem(key);
+  } catch {
+    // The wallet still retains the key for retries while it is open.
+  }
+}
+
 export function InterviewCreditWallet({
   ownerId,
   scope,
@@ -57,7 +83,7 @@ export function InterviewCreditWallet({
   const [notice, setNotice] = useState<Notice | null>(null);
   const lifetime = useRef<AbortController | null>(null);
   const cleanupCheckout = useRef<(() => void) | undefined>(undefined);
-  const checkoutKey = useRef<string | null>(null);
+  const checkoutAttempt = useRef<CheckoutAttempt | null>(null);
   const pendingTransaction = useRef<string | null>(null);
   const checkoutInFlight = useRef(false);
   const sequence = useRef(0);
@@ -91,7 +117,7 @@ export function InterviewCreditWallet({
     if (!signal || signal.aborted || !isCurrent()) return;
     const generation = ++sequence.current;
     const current = () => !signal.aborted && isCurrent() && generation === sequence.current;
-    const transaction = pendingTransaction.current;
+    const transaction = pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
     const path = transaction
       ? `interviews/credit-wallet?transactionId=${transaction}`
       : "interviews/credit-wallet";
@@ -106,20 +132,23 @@ export function InterviewCreditWallet({
       setWallet(result);
       if (
         transaction &&
-        pendingTransaction.current === transaction &&
+        (pendingTransaction.current === transaction ||
+          checkoutAttempt.current?.transactionId === transaction) &&
         (result.confirmation === "confirmed" || result.confirmation === "refunded")
       ) {
         pendingTransaction.current = null;
         writePendingCheckout(ownerId, null);
-        checkoutKey.current = null;
+        checkoutAttempt.current = null;
+        writeCheckoutAttempt(ownerId, null);
         for (const timer of timers.current) window.clearTimeout(timer);
         timers.current = [];
         setNotice(result.confirmation);
-      } else if (transaction) {
+      } else if (transaction && pendingTransaction.current === transaction) {
         setNotice("confirming");
       } else {
         setNotice((previous) => (previous === "wallet" ? null : previous));
       }
+      return true;
     } catch (error) {
       if (!current() || failed(error)) return;
       setWallet(null);
@@ -133,6 +162,7 @@ export function InterviewCreditWallet({
     const controller = new AbortController();
     lifetime.current = controller;
     pendingTransaction.current ??= readPendingCheckout(ownerId) ?? null;
+    checkoutAttempt.current ??= readCheckoutAttempt(ownerId) ?? null;
     const read = () => void refresh();
     read();
     window.addEventListener("focus", read);
@@ -161,13 +191,15 @@ export function InterviewCreditWallet({
     };
     setOpening(true);
     setNotice(null);
+    const attempt = (checkoutAttempt.current ??= { key: crypto.randomUUID() });
+    writeCheckoutAttempt(ownerId, attempt);
     try {
       const result = interviewCheckoutSchema.parse(
         (
           await request("interviews/credit-checkout", {
             method: "POST",
             body: { expectedOwnerId: ownerId },
-            idempotencyKey: (checkoutKey.current ??= crypto.randomUUID()),
+            idempotencyKey: attempt.key,
             signal,
           })
         ).data,
@@ -177,6 +209,9 @@ export function InterviewCreditWallet({
         denyAccess();
         return;
       }
+      const boundAttempt = { ...attempt, transactionId: result.transactionId };
+      checkoutAttempt.current = boundAttempt;
+      writeCheckoutAttempt(ownerId, boundAttempt);
       const close = await openSandboxCheckout(
         wallet.clientToken,
         result.transactionId,
@@ -204,6 +239,17 @@ export function InterviewCreditWallet({
       else close?.();
     } catch (error) {
       if (!current() || failed(error)) return;
+      if (error instanceof ApplicationError && error.code === "RF_CONFLICT") {
+        // A server-rejected key is no longer reusable. Check the bound receipt before clearing it.
+        const checked = attempt.transactionId ? await refresh() : true;
+        if (!current()) return;
+        if (!checked || checkoutAttempt.current?.key !== attempt.key) {
+          unlock();
+          return;
+        }
+        checkoutAttempt.current = null;
+        writeCheckoutAttempt(ownerId, null);
+      }
       unlock();
       setNotice("checkout");
     }
