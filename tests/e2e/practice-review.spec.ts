@@ -21,12 +21,15 @@ const sample = (): PortableWarmup => ({
   },
   checked: [0, 2],
 });
-const upload = (page: Page, raw = serializeWarmupDraft(sample())) =>
-  page.getByLabel("Practice answer file (JSON)", { exact: true }).setInputFiles({
+const upload = async (page: Page, raw = serializeWarmupDraft(sample())) => {
+  const input = page.getByLabel("Practice answer file (JSON)", { exact: true });
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
     name: "practice.json",
     mimeType: "application/json",
     buffer: Buffer.from(raw),
   });
+};
 test("guest reads, comments and downloads a complete review without requests or answer storage", async ({
   page,
 }, info) => {
@@ -204,9 +207,8 @@ test("reload warns before discarding and never restores the review from storage"
 }) => {
   await page.goto("/review/");
   await upload(page);
-  await page
-    .getByLabel("What should the next attempt improve?", { exact: true })
-    .fill("Private transient comment.");
+  const comment = page.getByLabel("What should the next attempt improve?", { exact: true });
+  await comment.fill("Private transient comment.");
   let warnings = 0;
   page.once("dialog", async (dialog) => {
     expect(dialog.type()).toBe("beforeunload");
@@ -216,7 +218,9 @@ test("reload warns before discarding and never restores the review from storage"
   await page.reload();
   expect(warnings).toBe(1);
   await expect(page.locator(".practice-review-source")).toHaveCount(0);
-  await expect(page.locator(".practice-review textarea")).toHaveCount(0);
+  await expect(comment).toHaveCount(0);
+  await page.getByText("Paste a reusable draft (JSON)", { exact: true }).click();
+  await expect(page.getByLabel("Practice draft JSON", { exact: true })).toHaveValue("");
 });
 test("warm-up links to the reader tool in a new tab without transferring answers", async ({
   page,
