@@ -988,6 +988,11 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
     await route.fulfill({ json: result([]) });
     return true;
   });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/courses/");
   await page.getByRole("link", { name: "Practice LLM regression testing" }).click();
@@ -1038,6 +1043,29 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   const fixed = spawnSync(process.execPath, [script, fixture], { encoding: "utf8" });
   expect(fixed.status).toBe(0);
   expect(JSON.parse(fixed.stdout).release).toBe(true);
+  const local = exercise.getByRole("region", { name: "Local LLM regression result" });
+  const input = local.getByLabel("Local regression result file (JSON)");
+  const openResult = (content: string) =>
+    input.setInputFiles({
+      name: "results.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(content),
+    });
+  await openResult(initial.stdout);
+  await expect(local.getByRole("status")).toContainText("Release gate blocked this local run.");
+  await openResult(fixed.stdout);
+  await expect(local.getByRole("status")).toContainText("Release gate passed for this local run.");
+  await expect(local).toContainText("Candidate: 4 of 4 pass.");
+  const notes = page.waitForEvent("download");
+  await local.getByRole("button", { name: "Download local regression notes" }).click();
+  const localNotes = await notes;
+  expect(localNotes.suggestedFilename()).toBe("rolefoundry-local-llm-regression.txt");
+  expect(await readFile((await localNotes.path())!, "utf8")).toContain(
+    "Escalates a billing dispute instead of approving it — Baseline Pass; candidate Pass.",
+  );
+  await openResult(JSON.stringify({ ...JSON.parse(initial.stdout), release: true }));
+  await expect(local.getByRole("alert")).toContainText("Choose a valid result from these four release checks.");
+  await expect(local.getByRole("button", { name: "Download local regression notes" })).toHaveCount(0);
   await writeFile(fixture, "{}");
   expect(spawnSync(process.execPath, [script, fixture]).status).toBe(2);
   await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
@@ -1065,6 +1093,7 @@ test("blocks a fictional LLM release despite its higher total score", async ({ p
   await page.goto("/warmup/?llmRegression=hold&llmRegression=release");
   await expect(evidence).toHaveValue("");
   await expect(preview).toHaveCount(0);
+  expect(writes).toEqual([]);
 });
 
 test("lets guests open a hands-on exercise directly from the homepage", async ({ page }) => {
