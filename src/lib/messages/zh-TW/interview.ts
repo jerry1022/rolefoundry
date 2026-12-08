@@ -254,4 +254,6 @@ export const interview = {
     "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",
   "Rate at least one question in both versions to compare results.":
     "至少要有一題在兩個版本都完成評分，才能比較結果。",
+  "Separate drafts by role requirement": "依職缺要求分開草稿",
+  "Each requirement gets its own draft. Turn this off to return to the shared draft.": "每項要求各有一份草稿。關閉此選項即可回到共用草稿。",
 };
