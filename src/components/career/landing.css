@@ -127,6 +127,17 @@
   max-inline-size: 100%;
   white-space: normal;
 }
+.landing-open-practice {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  padding-block: 0.25rem;
+  font-size: 0.9rem;
+}
+.landing-open-practice svg {
+  flex-shrink: 0;
+}
 .landing-practice ul {
   list-style: none;
   padding: 0;
