@@ -109,6 +109,9 @@ export const interview = {
   "Coverage and limits": "対象範囲と限界",
   "Your next two weeks": "これからの2週間",
   "Next practice": "次の練習",
+  "Review the course": "コースで復習する",
+  "Apply it in practice": "実践する",
+  "Rehearse this answer": "この質問を練習する",
   "Interview question for this practice": "この練習に対応する面接の質問",
   "Open next practice": "次の練習を開く",
   "Practice time includes resource exploration, not a promise to complete an entire course.":

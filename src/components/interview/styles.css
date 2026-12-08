@@ -384,6 +384,18 @@
   color: var(--accent-strong);
   margin-block-end: 0.25rem;
 }
+.interview-next-practice-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.interview-next-practice-steps > section {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--line);
+}
+.interview-next-practice-steps p {
+  overflow-wrap: anywhere;
+}
 .interview-next-practice summary {
   cursor: pointer;
 }

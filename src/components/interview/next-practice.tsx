@@ -7,7 +7,13 @@ import {
 import type { InterviewSession, QuestionId } from "@/modules/interview/model";
 import { sessionQuestions } from "@/modules/interview/questions";
 import { courseLessons } from "@/modules/learning/course-lessons";
-import { InterviewWorkshopLink } from "./workshop-link";
+import { publicCoursePracticeHref } from "@/modules/learning/course-links";
+import {
+  practicePortfolioHref,
+  warmupPracticeReturnFragment,
+} from "@/modules/interview/practice-portfolio";
+import { GuardedLink as Link } from "../ui/navigation-guard";
+import { InterviewWorkshopLink, workshopPracticePrompts } from "./workshop-link";
 
 export function InterviewNextPractice({
   session,
@@ -20,7 +26,7 @@ export function InterviewNextPractice({
   now: number;
   busy: boolean;
   onFocus: (index: number) => void;
-  onRetake: (questionId: QuestionId) => void;
+  onRetake: (questionId: QuestionId, index: number) => void;
 }) {
   const { t, fmt } = useI18n();
   const report = session.report;
@@ -42,6 +48,7 @@ export function InterviewNextPractice({
       ? interviewPracticeWorkshop(question?.skill, lessonId)
       : undefined;
   const progress = session.practice[String(index)];
+  const source = { sessionId: session.id, taskIndex: index };
 
   return (
     <section className="interview-next-practice" aria-labelledby="next-report-practice">
@@ -52,7 +59,6 @@ export function InterviewNextPractice({
           <p>{improvement}</p>
         </div>
       )}
-      <p>{item.practice}</p>
       <p className="muted">
         {course && item.studyMinutes
           ? t("Study {study} min · Practice {practice} min", {
@@ -64,47 +70,78 @@ export function InterviewNextPractice({
           <> · {t("Next review: {date}", { date: fmt.date(new Date(due).toISOString()) })}</>
         )}
       </p>
-      {course && (
-        <p>
-          <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
-            {course.title}
-            <span className="sr-only"> · {t("Opens in a new tab")}</span>
-          </a>
-          {lessonId && (
-            <>
-              {" "}
-              · <span lang="en">{courseLessons[lessonId].title}</span>
-            </>
-          )}
-        </p>
-      )}
-      {prompt && (
-        <details>
-          <summary>{t("Interview question for this practice")}</summary>
-          <p>{prompt}</p>
-        </details>
-      )}
-      <div className="interview-actions">
-        <button type="button" className="button primary" onClick={() => onFocus(index)}>
-          {t("Open next practice")}
-        </button>
-        {workshop && (
-          <InterviewWorkshopLink
-            className="button secondary"
-            workshop={workshop}
-            source={{ sessionId: session.id, taskIndex: index }}
-          />
+      <div className="interview-next-practice-steps">
+        {course && (
+          <section>
+            <h4>{t("Review the course")}</h4>
+            <p>
+              <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+                {course.title}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </a>
+              {lessonId && (
+                <>
+                  {" "}
+                  · <span lang="en">{courseLessons[lessonId].title}</span>
+                </>
+              )}
+            </p>
+          </section>
         )}
-        {question && (progress?.reviews || progress?.evidenceUrl) ? (
-          <button
-            type="button"
-            className="button secondary"
-            disabled={busy}
-            onClick={() => onRetake(question.id)}
-          >
-            {t("Repeat the original core question")}
-          </button>
-        ) : null}
+        <section>
+          <h4>{t("Apply it in practice")}</h4>
+          <p>{item.practice}</p>
+          {workshop && <p>{t(workshopPracticePrompts[workshop])}</p>}
+          <div className="interview-actions">
+            <button type="button" className="button primary" onClick={() => onFocus(index)}>
+              {t("Open next practice")}
+            </button>
+            {workshop ? (
+              <InterviewWorkshopLink
+                className="button secondary"
+                workshop={workshop}
+                source={source}
+              />
+            ) : course && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? (
+              <Link
+                className="button secondary"
+                href={`${publicCoursePracticeHref(course, undefined, lessonId)}#${warmupPracticeReturnFragment(source)}`}
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Practice with this course")}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </Link>
+            ) : null}
+            {course && progress?.evidenceUrl && (
+              <Link className="button secondary" href={practicePortfolioHref(session.id, index)}>
+                {t("Draft a portfolio reference")}
+              </Link>
+            )}
+          </div>
+        </section>
+        {prompt && (
+          <section>
+            <h4>{t("Rehearse this answer")}</h4>
+            <details>
+              <summary>{t("Interview question for this practice")}</summary>
+              <p>{prompt}</p>
+            </details>
+            {question && (progress?.reviews || progress?.evidenceUrl) ? (
+              <div className="interview-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => onRetake(question.id, index)}
+                >
+                  {t("Repeat the original core question")}
+                </button>
+              </div>
+            ) : null}
+          </section>
+        )}
       </div>
     </section>
   );

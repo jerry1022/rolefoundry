@@ -1060,7 +1060,7 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
       page.getByText("Use your work sample in this answer", { exact: true }),
     ).toHaveCount(0);
     await page.goto(`${stack.origin}/interviews/?session=${sessionId}`);
-    await page.getByRole("link", { name: "Draft a portfolio reference" }).click();
+    await nextPractice.getByRole("link", { name: "Draft a portfolio reference" }).click();
     await webExpect(page).toHaveURL(/\/skills\/\?practiceSession=/);
     await webExpect(page.getByLabel("Evidence type")).toHaveValue("portfolio-reference");
     await webExpect(page.getByLabel("Portfolio URL")).toHaveValue(evidenceUrl);
@@ -1089,7 +1089,10 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
         posted.push(request.postData() ?? "");
       }
     });
-    await originalTask.getByRole("button", { name: "Repeat the original core question" }).click();
+    await worksheet
+      .getByRole("region", { name: "Next practice", exact: true })
+      .getByRole("button", { name: "Repeat the original core question" })
+      .click();
     await webExpect(page).toHaveURL(/focus=evaluation/);
     expect(new URL(page.url()).hash).toBe("");
     const retakeId = new URL(page.url()).searchParams.get("session");

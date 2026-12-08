@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
-import { InterviewWorkshopLink } from "./workshop-link";
+import { InterviewWorkshopLink, workshopPracticePrompts } from "./workshop-link";
 import { interviewPracticeWorkshop, practiceLessonId } from "@/modules/interview/next-actions";
 import { msg, useI18n } from "@/lib/i18n";
 import { lessonPractice } from "@/lib/course-lesson-practice";
@@ -100,19 +100,7 @@ export function InterviewPracticeTask({
       <p id={`${id}-description`}>{item.practice}</p>
       {workshop && (
         <div className="interview-lesson">
-          <p>
-            {workshop === "rag"
-              ? t(
-                  "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.",
-                )
-              : workshop === "regression"
-                ? t(
-                    "Compare two prompt versions and bring one release check back to this question.",
-                  )
-                : t(
-                    "Check four fictional agent traces and take one regression test idea back to this question.",
-                  )}
-          </p>
+          <p>{t(workshopPracticePrompts[workshop])}</p>
           <InterviewWorkshopLink workshop={workshop} source={practiceSource} />
           {(workshop === "rag" || lessonId === "agent-evaluation") && onRetake && (
             <p className="muted">

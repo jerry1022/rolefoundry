@@ -20,6 +20,16 @@ const workshops = {
   agent: { path: agentEvaluationPracticeHref, label: msg("Practice evaluating AI agents") },
 };
 
+export const workshopPracticePrompts = {
+  rag: msg(
+    "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.",
+  ),
+  regression: msg("Compare two prompt versions and bring one release check back to this question."),
+  agent: msg(
+    "Check four fictional agent traces and take one regression test idea back to this question.",
+  ),
+};
+
 export function InterviewWorkshopLink({
   workshop,
   source,

@@ -435,6 +435,12 @@ export function InterviewWorkspace() {
     setCreateKey(crypto.randomUUID());
     await refresh();
   };
+  const traceCheckpointForTask = (sessionId: string, index: number, skill?: string) =>
+    skill === "evaluation" &&
+    agentTraceReturn?.sessionId === sessionId &&
+    agentTraceReturn.taskIndex === index
+      ? agentTraceReturn.checkpoint
+      : undefined;
   const finish = async () => {
     await flush();
     // Flush any edit that arrived while the previous autosave was in flight.
@@ -1139,8 +1145,8 @@ export function InterviewWorkspace() {
                             <p>
                               {reportQuota === "credit"
                                 ? t(
-                                  "A test credit was unavailable. Refresh credits before trying again.",
-                                )
+                                    "A test credit was unavailable. Refresh credits before trying again.",
+                                  )
                                 : t(
                                     "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.",
                                   )}
@@ -1222,7 +1228,11 @@ export function InterviewWorkspace() {
                 now={now}
                 busy={busy}
                 onFocus={focusPractice}
-                onRetake={(questionId) => void work(() => start(session, "same", questionId))}
+                onRetake={(questionId, index) => {
+                  const skill = qs.find(({ id }) => id === questionId)?.skill;
+                  const checkpoint = traceCheckpointForTask(session.id, index, skill);
+                  void work(() => start(session, "same", questionId, checkpoint));
+                }}
               />
               <button
                 className="button secondary"
@@ -1359,12 +1369,7 @@ export function InterviewWorkspace() {
                   (question) => question.id === item.answerRef.replace(/-followup$/, ""),
                 );
                 const skill = skillIdSchema.safeParse(question?.skill).data;
-                const traceCheckpoint =
-                  question?.skill === "evaluation" &&
-                  agentTraceReturn?.sessionId === session.id &&
-                  agentTraceReturn.taskIndex === i
-                    ? agentTraceReturn.checkpoint
-                    : undefined;
+                const traceCheckpoint = traceCheckpointForTask(session.id, i, question?.skill);
                 return (
                   <InterviewPracticeTask
                     key={`${session.id}:${i}:${session.revision}`}

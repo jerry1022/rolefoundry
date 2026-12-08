@@ -162,6 +162,10 @@ test("shows and exports practice when the course lookup is unavailable", async (
   await expect(page.getByText(unavailable, { exact: true })).toBeVisible();
   const nextPractice = page.getByRole("region", { name: "Next practice", exact: true });
   const task = page.getByRole("article", { name: "Practice with one concrete failure case." });
+  await expect(nextPractice.getByRole("heading", { name: "Review the course" })).toHaveCount(0);
+  await expect(nextPractice.getByRole("link", { name: "Draft a portfolio reference" })).toHaveCount(
+    0,
+  );
   await expect(task).toHaveClass("interview-plan");
   await nextPractice.getByRole("button", { name: "Open next practice", exact: true }).click();
   await expect(task).toBeFocused();
@@ -244,6 +248,14 @@ test("links the next RAG practice to its feedback, course, and focused retake", 
     card.getByRole("link", { name: /Building and Evaluating Advanced RAG/ }),
   ).toHaveAttribute("href", course.url);
   await expect(card.getByText("Advanced RAG Pipeline", { exact: true })).toBeVisible();
+  await expect(card.getByRole("heading", { name: "Review the course" })).toBeVisible();
+  await expect(card.getByRole("heading", { name: "Apply it in practice" })).toBeVisible();
+  await expect(card.getByRole("heading", { name: "Rehearse this answer" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Draft a portfolio reference" })).toHaveAttribute(
+    "href",
+    `/skills/?practiceSession=${session.id}&practiceTask=0#capability-evidence`,
+  );
+  await expect(card.getByText(session.practice["0"].evidenceUrl)).toHaveCount(0);
   await expect(card.getByText(quote, { exact: true })).toHaveCount(0);
   await card.getByText("Interview question for this practice", { exact: true }).click();
   await expect(card.getByText(followup, { exact: true })).toBeVisible();
