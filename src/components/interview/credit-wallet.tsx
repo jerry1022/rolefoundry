@@ -89,14 +89,18 @@ export function InterviewCreditWallet({
   const sequence = useRef(0);
   const timers = useRef<number[]>([]);
 
+  const releaseCheckout = useCallback(() => {
+    checkoutInFlight.current = false;
+    const close = cleanupCheckout.current;
+    cleanupCheckout.current = undefined;
+    close?.();
+  }, []);
   const stop = useCallback(() => {
     lifetime.current?.abort();
-    checkoutInFlight.current = false;
     for (const timer of timers.current) window.clearTimeout(timer);
     timers.current = [];
-    cleanupCheckout.current?.();
-    cleanupCheckout.current = undefined;
-  }, []);
+    releaseCheckout();
+  }, [releaseCheckout]);
   const denyAccess = useCallback(() => {
     stop();
     setWallet(null);
@@ -142,6 +146,8 @@ export function InterviewCreditWallet({
         writeCheckoutAttempt(ownerId, null);
         for (const timer of timers.current) window.clearTimeout(timer);
         timers.current = [];
+        releaseCheckout();
+        setOpening(false);
         setNotice(result.confirmation);
       } else if (transaction && pendingTransaction.current === transaction) {
         setNotice("confirming");
@@ -156,7 +162,7 @@ export function InterviewCreditWallet({
     } finally {
       if (current()) setLoading(false);
     }
-  }, [denyAccess, failed, isCurrent, ownerId, request]);
+  }, [denyAccess, failed, isCurrent, ownerId, releaseCheckout, request]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -193,6 +199,7 @@ export function InterviewCreditWallet({
     setNotice(null);
     const attempt = (checkoutAttempt.current ??= { key: crypto.randomUUID() });
     writeCheckoutAttempt(ownerId, attempt);
+    const attemptIsCurrent = () => current() && checkoutAttempt.current?.key === attempt.key;
     try {
       const result = interviewCheckoutSchema.parse(
         (
@@ -204,7 +211,7 @@ export function InterviewCreditWallet({
           })
         ).data,
       );
-      if (!current()) return;
+      if (!attemptIsCurrent()) return;
       if (result.ownerId !== ownerId) {
         denyAccess();
         return;
@@ -215,9 +222,9 @@ export function InterviewCreditWallet({
       const close = await openSandboxCheckout(
         wallet.clientToken,
         result.transactionId,
-        current,
+        attemptIsCurrent,
         (event) => {
-          if (!current()) return;
+          if (!attemptIsCurrent()) return;
           if (event === "checkout.completed") {
             if (pendingTransaction.current === result.transactionId) return;
             pendingTransaction.current = result.transactionId;
@@ -235,10 +242,10 @@ export function InterviewCreditWallet({
           else void refresh();
         },
       );
-      if (current()) cleanupCheckout.current = close;
+      if (attemptIsCurrent()) cleanupCheckout.current = close;
       else close?.();
     } catch (error) {
-      if (!current() || failed(error)) return;
+      if (!attemptIsCurrent() || failed(error)) return;
       if (error instanceof ApplicationError && error.code === "RF_CONFLICT") {
         // A server-rejected key is no longer reusable. Check the bound receipt before clearing it.
         const checked = attempt.transactionId ? await refresh() : true;

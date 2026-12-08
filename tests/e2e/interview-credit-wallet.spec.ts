@@ -217,10 +217,29 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await expect(checkout).toBeEnabled();
   expect(confirmations).toContain(activeTransaction);
   expect(checkouts).toHaveLength(4);
+
+  // The exact receipt also unlocks the same sealed transcript when the SDK never emits close.
+  confirmation = "pending";
+  activeTransaction = "txn_31234567890123456789012345";
+  await checkout.click();
+  await expect(browser).toHaveAttribute("data-paddle-checkout", new RegExp(activeTransaction));
+  await emit("checkout.completed", activeTransaction);
+  await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
+  await expect(paid).toBeDisabled();
+  confirmation = "confirmed";
+  available = 9;
+  await wallet.getByRole("button", { name: "Refresh credits" }).click();
+  await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  await expect(wallet.getByText("Available credits: 9")).toBeVisible();
+  await expect(browser).not.toHaveAttribute("data-paddle-checkout", /.+/);
+  await expect(paid).toBeEnabled();
+  await expect(checkout).toBeEnabled();
+  expect(checkouts).toHaveLength(5);
+  expect(reports).toEqual([{}]);
   await paid.click();
   await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
   expect(reports).toEqual([{}, { usePurchasedCredit: true }]);
-  expect(scriptLoads).toBe(3);
+  expect(scriptLoads).toBe(4);
 });
 
 test("does not display a wallet for a different authenticated owner", async ({ page }) => {
