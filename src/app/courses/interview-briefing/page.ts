@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createElement } from "react";
 import { InterviewBriefings } from "@/components/learning/interview-briefings";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { interviewBriefingHref } from "@/modules/learning/course-links";
+import { interviewBriefingCaseId, interviewBriefingHref } from "@/modules/learning/course-links";
 
 export const metadata: Metadata = {
   title: "AI Interview Briefings",
@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   alternates: { canonical: publicSiteOrigin() + interviewBriefingHref },
 };
 
-export default function InterviewBriefingPage() {
-  return createElement(InterviewBriefings);
+export default async function InterviewBriefingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ case?: string | string[] }>;
+}) {
+  const initialCase = interviewBriefingCaseId((await searchParams).case);
+  return createElement(InterviewBriefings, { key: initialCase, initialCase });
 }

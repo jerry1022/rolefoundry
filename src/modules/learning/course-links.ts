@@ -1,4 +1,6 @@
 import { courseQuerySchema, type CourseQuery, type LearningCourse } from "./model";
+import type { PublishedJob } from "../jobs/model";
+import { requirementExerciseHref } from "../jobs/requirement-focus";
 import { jobSearchLocation } from "../jobs/search-link";
 import type { CourseLessonId } from "./course-lessons";
 export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
@@ -8,6 +10,29 @@ export const agentEvaluationPracticeHref = "/courses/agent-evaluation/";
 export const aiProductPilotHref = "/courses/ai-product-pilot/";
 export const dataPipelineReplayHref = "/courses/data-pipeline-replay/";
 export const interviewBriefingHref = "/courses/interview-briefing/";
+export const interviewBriefingCaseIds = ["support-agent", "coding-agent"] as const;
+export type InterviewBriefingCaseId = (typeof interviewBriefingCaseIds)[number];
+
+export function interviewBriefingCaseId(value: unknown) {
+  return interviewBriefingCaseIds.find((id) => id === value);
+}
+
+export function requirementBriefingHref(
+  topic: string,
+  job: Pick<PublishedJob, "id" | "versionId">,
+  requirementIndex: number,
+) {
+  const caseId =
+    topic === "agent-evaluation"
+      ? "support-agent"
+      : topic === "llm-regression-testing"
+        ? "coding-agent"
+        : undefined;
+  return caseId
+    ? `${requirementExerciseHref(interviewBriefingHref, job, requirementIndex)}&case=${caseId}`
+    : undefined;
+}
+
 export const llmRegressionPracticeHref = "/courses/llm-regression/";
 export const mlMonitoringPracticeHref = "/courses/ml-monitoring/";
 export const sqlJoinPracticeHref = "/courses/sql-join-check/";

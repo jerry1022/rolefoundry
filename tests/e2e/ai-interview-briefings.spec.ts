@@ -61,6 +61,10 @@ test("keeps briefing answers separate and exports the case, reading and course",
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
   await expect(page.getByRole("heading", { name: "AI ニュースで面接練習" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/courses/interview-briefing/?case=coding-agent");
+  await expect(page.locator(".learning-briefing-field select")).toHaveValue("coding-agent");
+  await page.goto("/courses/interview-briefing/?case=coding-agent&case=support-agent");
+  await expect(page.locator(".learning-briefing-field select")).toHaveValue("support-agent");
   expect(requests).toEqual([]);
 });
 

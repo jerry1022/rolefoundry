@@ -80,7 +80,7 @@ const requirementCourseTopics = [
   {
     key: "agent-evaluation",
     pattern:
-      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?)\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
+      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?|agents?(?: loops?| workflows?)?,\s*(?:and\s+)?(?:evals?|evaluation))\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
     query: "Evaluating AI Agents",
     path: "/courses/evaluating-ai-agents",
     lessonSkill: "evaluation",
