@@ -79,6 +79,15 @@ export const learningWorkspace = {
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
     "請在佐證表單檢視評分結果，補上你實際做了什麼，再儲存。你也可以匯入下載的 JSON。",
+  "RAG reranking benchmark": "RAG 重排序基準測試",
+  "What changed between the runs?": "兩次測試之間改了什麼？",
+  "What failed or remains uncertain? What will you test next?": "哪裡失敗或還無法確定？下一步要驗證什麼？",
+  "Paired benchmark results": "兩組設定都已評分的結果",
+  "Benchmark question": "測試題目",
+  "Prepare a GitHub README": "準備 GitHub README",
+  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.":
+    "記錄你實際使用的設定，以及測試中的一項限制。README 只會收錄兩個版本都已評分的題目。你的筆記也會帶入作品集草稿。",
+  "Download GitHub README (.md)": "下載 GitHub README（.md）",
   "RAG benchmark worksheet": "RAG 基準測試紀錄表",
   "Supported answer": "回答有來源支持",
   "Unsupported answer": "回答缺乏來源支持",

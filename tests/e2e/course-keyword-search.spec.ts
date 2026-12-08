@@ -439,6 +439,35 @@ test("compares paired benchmark outcomes and exports the observed evidence", asy
   expect(payload.fields.evidence).toContain("Baseline passed 1 of 2. Reranked passed 1 of 2.");
   expect(payload.fields.evidence).not.toContain("Question 3");
   expect(payload.fields.evidence).toContain("Question 6");
+  await worksheet.getByText("Prepare a GitHub README", { exact: true }).click();
+  const readmeButton = worksheet.getByRole("button", { name: "Download GitHub README (.md)" });
+  await expect(readmeButton).toBeDisabled();
+  const setupNote = "Kept the corpus fixed and added a <reranker>.";
+  const nextNote = "Check the regression on Question 1 with a larger evaluation set.";
+  await worksheet.getByLabel("What changed between the runs?", { exact: true }).fill(setupNote);
+  await expect(readmeButton).toBeDisabled();
+  await worksheet
+    .getByLabel("What failed or remains uncertain? What will you test next?", { exact: true })
+    .fill(nextNote);
+  const readmeWait = page.waitForEvent("download");
+  await readmeButton.click();
+  const readme = await readmeWait;
+  expect(readme.suggestedFilename()).toBe("README.md");
+  const markdown = await readFile((await readme.path())!, "utf8");
+  expect(markdown).toContain("# RAG reranking benchmark");
+  expect(markdown).toContain("Self-recorded practice ratings");
+  expect(markdown).toContain("2 of 6 questions scored in both versions");
+  expect(markdown).toContain("Regressions: 1");
+  expect(markdown).toContain("| Question 6 | Abstained | Supported answer | Abstained |");
+  expect(markdown).not.toContain("Question 3");
+  expect(markdown).toContain(String.raw`Kept the corpus fixed and added a \<reranker\>.`);
+  expect(markdown).toContain(nextNote);
+  expect(markdown).toContain("https://www.deeplearning.ai/courses/building-evaluating-advanced-rag");
+  const authoredDraftWait = page.waitForEvent("download");
+  await portfolioDraft.click();
+  const authoredDraft = JSON.parse(await readFile((await (await authoredDraftWait).path())!, "utf8"));
+  expect(authoredDraft.fields).toMatchObject({ action: setupNote, next: nextNote });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await score(1, "Reranked").selectOption("");
   await expect(worksheet.getByRole("status")).toContainText(
     "Baseline passed 0 of 1. Reranked passed 1 of 1. Regressions: 0.",
