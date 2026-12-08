@@ -456,10 +456,25 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
   const wrong = JSON.stringify({ ...notice, data: { ...notice.data, id: transactionId() } });
   expect((await webhook(wrong, signed(wrong))).status).toBe(409);
   await balance(buyer, 0);
+  const statusUrl = `interviews/credit-wallet?transactionId=${order.p_transaction}`;
+  expect((await stack.request(statusUrl)).status).toBe(401);
+  const check = async (examine: LocalMember, endpoint = statusUrl) => {
+    const response = await stack.request(endpoint, examine);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    return (await response.json()).data.confirmation;
+  };
+  expect(await check(buyer)).toBe("pending");
+  expect(await check(other)).toBe("unknown");
+  expect(await check(buyer, `interviews/credit-wallet?transactionId=${transactionId()}`)).toBe(
+    "unknown",
+  );
   const first = await webhook(body, signed(body));
   expect(first.status).toBe(200);
   expect(first.headers.get("cache-control")).toBe("no-store");
   expect((await webhook(body, signed(body))).status).toBe(200);
+  expect(await check(buyer)).toBe("confirmed");
+  expect(await check(other)).toBe("unknown");
   expect((await stack.request("interviews/credit-wallet")).status).toBe(401);
   const wallet = await stack.request("interviews/credit-wallet", buyer);
   expect(wallet.headers.get("cache-control")).toBe("no-store");
@@ -494,6 +509,14 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
   expect((await checkout(crypto.randomUUID())).status).toBe(403);
   // The fixture server has no approved AI report gateway. It cannot create a chargeable draft.
   expect((await checkout(buyer.id)).status).toBe(503);
+  const refund = await stack.privileged.rpc("interview_credit_record_order", {
+    ...order,
+    p_refunded_at: new Date().toISOString(),
+  });
+  expect(refund.error).toBeNull();
+  expect(await check(buyer)).toBe("refunded");
+  expect(await check(other)).toBe("unknown");
+  await balance(buyer, 0);
 });
 
 it("shows the signed-in owner's most recent confirmed sandbox purchases and full refunds", async () => {

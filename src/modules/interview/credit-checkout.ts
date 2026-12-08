@@ -20,9 +20,11 @@ export const interviewCreditHistorySchema = sandboxResponse.extend({
     )
     .max(20),
 });
+export const interviewCreditConfirmation = z.enum(["unknown", "pending", "confirmed", "refunded"]);
 export const interviewWalletSchema = sandboxResponse.extend({
   clientToken: paddleSandboxToken,
   available: z.number().int().nonnegative(),
+  confirmation: interviewCreditConfirmation.optional(),
   offer: bundle.extend({ subtotalMinor: amount.shape.subtotalMinor.max(999999999) }),
 });
 export const interviewCheckoutSchema = sandboxResponse.extend({

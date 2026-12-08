@@ -14,7 +14,7 @@ import type { useInterviewOwnerScope } from "./use-owner-scope";
 
 type Scope = ReturnType<typeof useInterviewOwnerScope>;
 type Wallet = z.infer<typeof interviewWalletSchema>;
-type Notice = "wallet" | "checkout" | "complete";
+type Notice = "wallet" | "checkout" | "confirming" | "confirmed" | "refunded";
 
 export function InterviewCreditWallet({
   ownerId,
@@ -37,6 +37,7 @@ export function InterviewCreditWallet({
   const lifetime = useRef<AbortController | null>(null);
   const cleanupCheckout = useRef<(() => void) | undefined>(undefined);
   const checkoutKey = useRef<string | null>(null);
+  const pendingTransaction = useRef<string | null>(null);
   const checkoutInFlight = useRef(false);
   const sequence = useRef(0);
   const timers = useRef<number[]>([]);
@@ -69,18 +70,34 @@ export function InterviewCreditWallet({
     if (!signal || signal.aborted || !isCurrent()) return;
     const generation = ++sequence.current;
     const current = () => !signal.aborted && isCurrent() && generation === sequence.current;
+    const transaction = pendingTransaction.current;
+    const path = transaction
+      ? `interviews/credit-wallet?transactionId=${transaction}`
+      : "interviews/credit-wallet";
     setLoading(true);
     try {
-      const result = interviewWalletSchema.parse(
-        (await request("interviews/credit-wallet", { signal })).data,
-      );
+      const result = interviewWalletSchema.parse((await request(path, { signal })).data);
       if (!current()) return;
       if (result.ownerId !== ownerId) {
         denyAccess();
         return;
       }
       setWallet(result);
-      setNotice((previous) => (previous === "wallet" ? null : previous));
+      if (
+        transaction &&
+        pendingTransaction.current === transaction &&
+        (result.confirmation === "confirmed" || result.confirmation === "refunded")
+      ) {
+        pendingTransaction.current = null;
+        checkoutKey.current = null;
+        for (const timer of timers.current) window.clearTimeout(timer);
+        timers.current = [];
+        setNotice(result.confirmation);
+      } else if (transaction) {
+        setNotice("confirming");
+      } else {
+        setNotice((previous) => (previous === "wallet" ? null : previous));
+      }
     } catch (error) {
       if (!current() || failed(error)) return;
       setWallet(null);
@@ -104,7 +121,15 @@ export function InterviewCreditWallet({
 
   async function checkout() {
     const signal = lifetime.current?.signal;
-    if (!wallet || !signal || signal.aborted || !isCurrent() || checkoutInFlight.current) return;
+    if (
+      !wallet ||
+      !signal ||
+      signal.aborted ||
+      !isCurrent() ||
+      checkoutInFlight.current ||
+      pendingTransaction.current
+    )
+      return;
     const current = () => !signal.aborted && isCurrent();
     checkoutInFlight.current = true;
     const unlock = () => {
@@ -136,8 +161,9 @@ export function InterviewCreditWallet({
         (event) => {
           if (!current()) return;
           if (event === "checkout.completed") {
-            checkoutKey.current = null;
-            setNotice("complete");
+            if (pendingTransaction.current === result.transactionId) return;
+            pendingTransaction.current = result.transactionId;
+            setNotice("confirming");
             void refresh();
             for (const timer of timers.current) window.clearTimeout(timer);
             timers.current = [1_500, 4_000].map((delay) =>
@@ -146,7 +172,7 @@ export function InterviewCreditWallet({
             return;
           }
           unlock();
-          if (event === "checkout.error") setNotice("checkout");
+          if (event === "checkout.error" && !pendingTransaction.current) setNotice("checkout");
           else void refresh();
         },
       );
@@ -190,11 +216,12 @@ export function InterviewCreditWallet({
       {loading && !wallet && <p role="status">{t("Checking report credits…")}</p>}
       {notice && (
         <p role="status">
-          {notice === "complete"
-            ? t("Paddle finished checkout. This balance updates when the payment is confirmed.")
-            : notice === "wallet"
-              ? t("Credits could not be loaded. Refresh to try again.")
-              : t("Test checkout could not open. Try again.")}
+          {notice === "confirming" &&
+            t("Paddle finished checkout. This balance updates when the payment is confirmed.")}
+          {notice === "confirmed" && t("Your test purchase is confirmed.")}
+          {notice === "refunded" && t("Your test purchase was fully refunded.")}
+          {notice === "wallet" && t("Credits could not be loaded. Refresh to try again.")}
+          {notice === "checkout" && t("Test checkout could not open. Try again.")}
         </p>
       )}
       <div className="interview-actions">
@@ -202,7 +229,7 @@ export function InterviewCreditWallet({
           <button
             type="button"
             className="button secondary"
-            disabled={busy || opening || loading}
+            disabled={busy || opening || loading || notice === "confirming"}
             onClick={() => void checkout()}
           >
             {t("Open test checkout")}
