@@ -1,5 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
+import { downloadFile } from "@/lib/download-file";
 import { agentTraceEvidence, agentTraceWarmupAnswers } from "@/lib/agent-evaluation-cases";
 import { llmRegressionEvidence, llmRegressionWarmupDecision } from "@/lib/llm-regression-work";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
@@ -71,7 +72,17 @@ const courseHints = {
   evidence: msg("Record an observed result and one limitation of your test."),
   next: msg("Choose one change you would test next and explain why."),
 };
-type Draft = Record<(typeof fields)[number]["key"], string> & { checked: number[] };
+type RoleDraftScope = {
+  jobId: string;
+  versionId: string;
+  requirement: number;
+  question: string;
+  courseTitle?: string;
+};
+type Draft = Record<(typeof fields)[number]["key"], string> & {
+  checked: number[];
+  scope?: RoleDraftScope;
+};
 const empty = (): Draft => ({ context: "", action: "", evidence: "", next: "", checked: [] });
 
 export function InterviewWarmup() {
@@ -212,10 +223,19 @@ function WarmupPractice() {
         : focusedCourse
           ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
           : String(selected);
-  const scopedDraftKey =
+  const roleScope =
     separateDrafts && roleContext && roleContext.focus !== null && !sample
-      ? `requirement:${roleContext.job.id}:${roleContext.job.versionId}:${roleContext.focus}:${course?.versionId ?? ""}:${lesson ?? sharedDraftKey}`
+      ? {
+          jobId: roleContext.job.id,
+          versionId: roleContext.job.versionId,
+          requirement: roleContext.focus,
+          question: questionText,
+          courseTitle: course?.title,
+        }
       : undefined;
+  const scopedDraftKey = roleScope
+    ? `requirement:${roleScope.jobId}:${roleScope.versionId}:${roleScope.requirement}:${course?.versionId ?? ""}:${lesson ?? sharedDraftKey}`
+    : undefined;
   const draftKey = scopedDraftKey ?? sharedDraftKey;
   const voiceQuestionId =
     scopedDraftKey ??
@@ -224,6 +244,21 @@ function WarmupPractice() {
       : draftKey);
   const draft = drafts[draftKey] ?? empty(),
     hasText = fields.some(({ key }) => draft[key].trim());
+  const roleDrafts = roleContext
+    ? Object.values(drafts)
+        .flatMap((entry) => {
+          const scope = entry.scope;
+          if (
+            !scope ||
+            scope.jobId !== roleContext.job.id ||
+            scope.versionId !== roleContext.job.versionId ||
+            !fields.some(({ key }) => entry[key].trim())
+          )
+            return [];
+          return [{ scope, draft: entry }];
+        })
+        .sort((a, b) => a.scope.requirement - b.scope.requirement)
+    : [];
   const simulatedEvidence = simulation?.evidence;
   const mergedEvidence = simulatedEvidence
     ? [draft.evidence, simulatedEvidence].filter(Boolean).join("\n\n")
@@ -235,14 +270,17 @@ function WarmupPractice() {
   function change(value: Partial<Draft>) {
     setTransferError("");
     const previous = draftSource.current;
-    const next = { ...previous, [draftKey]: { ...(previous[draftKey] ?? empty()), ...value } };
+    const next = {
+      ...previous,
+      [draftKey]: { ...(previous[draftKey] ?? empty()), ...value, scope: roleScope },
+    };
     draftSource.current = next;
     setDrafts(next);
     setConfirmReset(null);
   }
   function downloadReusable() {
     try {
-      const { checked, ...values } = draft;
+      const { checked, scope: _scope, ...values } = draft;
       const content = {
         format: "rolefoundry-interview-warmup" as const,
         locale,
@@ -277,6 +315,30 @@ function WarmupPractice() {
       );
     }
   }
+  function downloadRoleNotes() {
+    if (!roleContext || !roleDrafts.length) return;
+    const { job } = roleContext;
+    const text = [
+      t("Role preparation notes"),
+      `${job.title} · ${job.company}`,
+      t("RoleFoundry version: {version}", { version: job.version }),
+      "",
+      ...roleDrafts.flatMap(({ scope, draft }) => {
+        const requirement = job.requirements[scope.requirement];
+        return [
+          `${t(requirement.priority === "mandatory" ? msg("Mandatory") : msg("Preferred"))} · ${requirement.text}`,
+          scope.question,
+          ...(scope.courseTitle ? [scope.courseTitle] : []),
+          "",
+          ...fields.flatMap(({ key, label }) =>
+            draft[key].trim() ? [t(label), draft[key].trim(), ""] : [],
+          ),
+        ];
+      }),
+    ].join("\n");
+    downloadFile("rolefoundry-role-preparation.txt", text, "text/plain;charset=utf-8");
+  }
+
   function download() {
     const requirement =
       roleContext?.focus === null || !roleContext
@@ -514,6 +576,11 @@ function WarmupPractice() {
           <button className="button primary" disabled={!hasText} onClick={download}>
             {t("Download this practice")}
           </button>
+          {roleDrafts.length > 1 && (
+            <button className="button secondary" type="button" onClick={downloadRoleNotes}>
+              {t("Download role preparation notes")}
+            </button>
+          )}
           <button
             type="button"
             className="button secondary"

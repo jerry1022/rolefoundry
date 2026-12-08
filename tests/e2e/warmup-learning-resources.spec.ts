@@ -196,6 +196,8 @@ test("can retain separate drafts for two requirements and return to the shared d
   await scope.check();
   await expect(action).toHaveValue("");
   await action.fill(first);
+  const notes = page.getByRole("button", { name: "Download role preparation notes" });
+  await expect(notes).toHaveCount(0);
   await requirement.selectOption("1");
   await expect(action).toHaveValue("");
   await action.fill(second);
@@ -214,6 +216,23 @@ test("can retain separate drafts for two requirements and return to the shared d
   expect(saved).toContain(second);
   expect(saved).not.toContain(first);
   expect(saved).not.toContain(shared);
+  const packet = page.waitForEvent("download");
+  await notes.click();
+  const archived = await packet;
+  expect(archived.suggestedFilename()).toBe("rolefoundry-role-preparation.txt");
+  const combined = await readFile((await archived.path())!, "utf8");
+  expect(combined).toContain("Authored role · Authored local fixture");
+  expect(combined).toContain("Mandatory · Explain an evaluation");
+  expect(combined).toContain(first);
+  expect(combined).toContain("Preferred · Explain collaboration");
+  expect(combined).toContain(second);
+  expect(combined).not.toContain(shared);
+
+  const reusable = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+  const reloaded = JSON.parse(await readFile((await (await reusable).path())!, "utf8"));
+  expect(reloaded.fields.action).toBe(second);
+  expect(reloaded.fields).not.toHaveProperty("scope");
   expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
 });
 

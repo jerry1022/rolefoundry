@@ -256,4 +256,6 @@ export const interview = {
     "至少要有一題在兩個版本都完成評分，才能比較結果。",
   "Separate drafts by role requirement": "依職缺要求分開草稿",
   "Each requirement gets its own draft. Turn this off to return to the shared draft.": "每項要求各有一份草稿。關閉此選項即可回到共用草稿。",
+  "Role preparation notes": "職缺面試準備筆記",
+  "Download role preparation notes": "下載職缺面試準備筆記",
 };
