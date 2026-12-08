@@ -725,3 +725,74 @@ test("looks up required-skill roles on demand and preserves the search when vali
     "recent-validation",
   ]);
 });
+
+test("turns an AI pilot decision into a reusable interview brief", async ({ page }) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([]) });
+    return true;
+  });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/");
+  await page.getByRole("link", { name: "Decide whether to launch an AI pilot" }).click();
+  await expect(page).toHaveURL(/\/courses\/ai-product-pilot\/$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/courses\/ai-product-pilot\/$/,
+  );
+  const worksheet = page.getByRole("region", { name: "AI product pilot worksheet" });
+  await expect(worksheet.getByRole("link", { name: /^AI for Everyone/ })).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/courses/ai-for-everyone/",
+  );
+  const check = worksheet.getByRole("button", { name: "Check the pilot decision" });
+  const save = worksheet.getByRole("button", { name: "Download reusable draft (JSON)" });
+  await expect(check).toBeDisabled();
+  await expect(save).toBeDisabled();
+  await worksheet.getByRole("radio", { name: /^Automatic AI triage/ }).check();
+  await check.click();
+  await expect(worksheet.getByRole("status")).toContainText("fails the safety threshold");
+  await worksheet.getByRole("radio", { name: /^AI suggestions with human confirmation/ }).check();
+  await expect(worksheet.getByRole("status")).toBeEmpty();
+  await check.click();
+  await expect(worksheet.getByRole("status")).toContainText("saves 2.5 minutes per ticket");
+  await worksheet
+    .getByLabel("What user problem and constraint matter?")
+    .fill("Reduce queue delays.");
+  await worksheet
+    .getByLabel("Why this option, and who checks urgent tickets?")
+    .fill("A shift lead confirms urgent cases.");
+  await worksheet
+    .getByLabel("What do these 50 cases tell you, and what remains unknown?")
+    .fill("The sample does not cover overnight tickets.");
+  await worksheet
+    .getByLabel("What pilot limit and rollback trigger would you set?")
+    .fill("Stop on the first missed urgent ticket.");
+
+  const waiting = page.waitForEvent("download");
+  await save.click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-ai-product-pilot.json");
+  const draft = JSON.parse(await readFile((await download.path())!, "utf8"));
+  expect(draft).toMatchObject({
+    format: "rolefoundry-interview-warmup",
+    version: 2,
+    role: null,
+    course: { title: "AI for Everyone", lesson: "Building AI Projects" },
+    fields: {
+      evidence: "The sample does not cover overnight tickets.",
+      next: "Stop on the first missed urgent ticket.",
+    },
+    checked: [],
+  });
+  expect(draft.fields.context).toContain("Fictional pilot.");
+  expect(draft.fields.action).toContain("AI suggestions with human confirmation");
+  expect(writes).toEqual([]);
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "AI の試験導入を判断する" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

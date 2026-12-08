@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
-import { agentEvaluationPracticeHref, sqlJoinPracticeHref } from "@/modules/learning/course-links";
+import {
+  agentEvaluationPracticeHref,
+  aiProductPilotHref,
+  sqlJoinPracticeHref,
+} from "@/modules/learning/course-links";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import type { CourseQuery } from "@/modules/learning/model";
 import type { CourseCatalog } from "@/modules/learning/ports";
@@ -90,6 +94,11 @@ export function CourseCareerTracks({
         <li>
           <Link className="text-link" href={sqlJoinPracticeHref}>
             {t("Practice validating a SQL join")}
+          </Link>
+        </li>
+        <li>
+          <Link className="text-link" href={aiProductPilotHref}>
+            {t("Decide whether to launch an AI pilot")}
           </Link>
         </li>
       </ul>

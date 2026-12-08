@@ -481,4 +481,35 @@ export const learningWorkspace = {
   "See all recently validated matches": "最近確認された一致求人をすべて見る",
   "Browse all roles requiring {skill}": "{skill} が必須の求人をすべて見る",
   "Use this skill in job radar": "このスキルを求人レーダーで検索する",
+  "Fictional pilot. A support team wants to cut handling time without missing urgent tickets.":
+    "架空の試験導入です。サポートチームは緊急チケットを見落とさずに対応時間を短縮したいと考えています。",
+  "Which support triage pilot would you run, and what would make you stop it?":
+    "どのサポート振り分け案を試験導入しますか。どんな場合に中止しますか？",
+  "Manual baseline": "手動対応の比較基準",
+  "AI suggestions with human confirmation": "AI が提案し、人が確認する",
+  "Automatic AI triage": "AI による自動振り分け",
+  "What user problem and constraint matter?": "どの利用者課題と制約が重要ですか？",
+  "Why this option, and who checks urgent tickets?":
+    "なぜこの案を選びますか。緊急チケットは誰が確認しますか？",
+  "What do these 50 cases tell you, and what remains unknown?":
+    "この50件から何が分かり、何がまだ不明ですか？",
+  "What pilot limit and rollback trigger would you set?":
+    "試験導入の範囲と、元に戻す条件をどう設定しますか？",
+  "The baseline avoids missed urgent tickets and saves no time. Use it as the comparison and fallback.":
+    "基準案は緊急チケットの見落としがありませんが、時間は短縮できません。比較対象と代替手順として使えます。",
+  "This option saves 2.5 minutes per ticket with zero urgent misses in the sample. Start with a limited pilot and retain human confirmation.":
+    "この案はサンプル内で1件あたり2.5分短縮し、緊急チケットの見落としは0件です。人による確認を残して限定的に試験導入しましょう。",
+  "Automatic triage misses urgent tickets in the sample. That fails the safety threshold even though it saves more time.":
+    "自動振り分けは時間をさらに短縮しますが、サンプルで緊急チケットを見落としており、安全基準を満たしません。",
+  "Decide whether to launch an AI pilot": "AI の試験導入を判断する",
+  "AI product pilot worksheet": "AI プロダクトの試験導入ワークシート",
+  "Each option was tested on the same 50 fictional support tickets. A pilot must save at least two minutes per ticket and miss zero urgent tickets in this test.":
+    "すべての案を同じ50件の架空のサポートチケットで検証しました。試験導入の条件は、1件あたり2分以上の短縮と、緊急チケットの見落とし0件です。",
+  "Choose a pilot based on the evidence": "検証結果に基づいて試験導入案を選ぶ",
+  "Average minutes per ticket {time} · Urgent tickets missed {missed}":
+    "1件あたり平均 {time} 分 · 緊急チケットの見落とし {missed} 件",
+  "Check the pilot decision": "試験導入の判断を確認する",
+  "Write your interview brief": "面接用の判断メモを書く",
+  "Review a decision and fill all four prompts to download a reusable draft. Your notes stay in this tab until you download them.":
+    "判断を確認し、4つの項目をすべて記入すると再利用できる下書きをダウンロードできます。ダウンロードするまでは、メモはこのタブ内にのみ保持されます。",
 } satisfies Messages;

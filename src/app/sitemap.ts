@@ -2,7 +2,11 @@ import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { publicRoleSitemap } from "@/modules/jobs/sitemap";
-import { agentEvaluationPracticeHref, sqlJoinPracticeHref } from "@/modules/learning/course-links";
+import {
+  agentEvaluationPracticeHref,
+  aiProductPilotHref,
+  sqlJoinPracticeHref,
+} from "@/modules/learning/course-links";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -15,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: origin + ragPortfolioPathHref },
       { url: origin + agentEvaluationPracticeHref },
       { url: origin + sqlJoinPracticeHref },
+      { url: origin + aiProductPilotHref },
     );
   }
   return entries;
