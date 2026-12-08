@@ -36,11 +36,8 @@ export function TrackedRoleStudy({
   const [role, setRole] = useState<PublishedJob | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [focus, setFocus] = useState<{
-    applicationId: string;
-    skill?: string;
-  } | null>(null);
-  const studyFocus = focus?.applicationId === applicationId ? focus : null;
+  const [focus, setFocus] = useState<{ applicationId: string; skill: string } | null>(null);
+  const focusSkill = focus?.applicationId === applicationId ? focus.skill : undefined;
   useEffect(() => {
     let active = true;
     void catalog.find(jobId).then(
@@ -59,8 +56,8 @@ export function TrackedRoleStudy({
   }, [attempt, catalog, jobId]);
   useEffect(() => {
     const target = readApplicationStudyFocus(applicationId, location.search, location.hash);
+    setFocus(target?.skill ? { applicationId, skill: target.skill } : null);
     if (!target) return;
-    setFocus({ applicationId, skill: target.skill });
     section.current?.focus({ preventScroll: true });
     section.current?.scrollIntoView({ block: "start" });
   }, [applicationId]);
@@ -76,12 +73,12 @@ export function TrackedRoleStudy({
       <h3 id="application-study-heading">{t("DeepLearning.AI practice for this role")}</h3>
       {role?.id === jobId ? (
         <RoleLearning
-          key={`${jobId}:${studyFocus?.applicationId ?? ""}:${studyFocus?.skill ?? ""}`}
+          key={`${jobId}:${focusSkill ?? ""}`}
           job={role}
           planOnly
           progress={progress}
-          initialOpen={!!studyFocus}
-          focusSkill={studyFocus?.skill}
+          initialOpen={!!focusSkill}
+          focusSkill={focusSkill}
         />
       ) : failed ? (
         <p role="status">
