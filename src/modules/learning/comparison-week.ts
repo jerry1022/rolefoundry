@@ -14,6 +14,15 @@ export type ComparisonStudyTopic = {
   coverage?: { required: number; total: number };
 };
 
+export function comparisonDeadlinePlan(dueAt: string, now: number) {
+  const minutes = (Date.parse(dueAt) - now) / 60_000;
+  if (!(minutes > 0)) return null;
+  if (minutes < 5) return { kind: "imminent" } as const;
+  if (minutes < 30) return { kind: "rehearsal", minutes: minutes < 10 ? 5 : 10 } as const;
+  const budget: ComparisonWeekBudget = minutes <= 24 * 60 ? 30 : minutes <= 72 * 60 ? 60 : 90;
+  return { kind: "weekly", budget } as const;
+}
+
 function studyCourse(
   topic: ComparisonStudyTopic,
   studied: ReadonlySet<string>,
@@ -62,6 +71,7 @@ export function planComparisonWeek(
     return {
       ...topic,
       course,
+      practiceOnlyHref: topic.practiceHref,
       ...(chapter && lesson ? { lesson, lessonId: chapter } : {}),
       practiceHref: course
         ? coursePracticeHref(

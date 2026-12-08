@@ -2037,6 +2037,8 @@ it("opens and focuses a tracked role’s study plan without carrying private app
   const now = Date.now();
   const followUpIds: Record<string, string> = {};
   for (const [title, hours] of [
+    ["Interview in twenty minutes", 1 / 3],
+    ["Nearly due interview", 0.06],
     ["Tomorrow's technical interview", 12],
     ["Next week's panel interview", 120],
     ["Previous recruiter call", -12],
@@ -2061,6 +2063,15 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     const context = await browserContext(browser, owner);
     const page = await context.newPage();
     const privatePage = `${stack.origin}/applications/?application=${app.id}`;
+    let releaseCourses = () => {};
+    const courseGate = new Promise<void>((resolve) => {
+      releaseCourses = resolve;
+    });
+    const delayedCourses = /\/api\/v1\/courses\/?\?/;
+    await page.route(delayedCourses, async (route) => {
+      await courseGate;
+      await route.continue();
+    });
     await page.goto(privatePage);
     const trackedStudy = page.getByRole("region", {
       name: "DeepLearning.AI practice for this role",
@@ -2074,6 +2085,34 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     await webExpect(deadline.getByRole("option", { name: /^Previous recruiter call/ })).toHaveCount(
       0,
     );
+    await deadline.selectOption(followUpIds["Interview in twenty minutes"]);
+    const rehearsal = inlinePlan.getByRole("link", { name: /^Start a 10-minute rehearsal/ });
+    await webExpect(rehearsal).toBeVisible();
+    await webExpect(trackedStudy.getByText("Checking courses for this role…")).toBeVisible();
+    releaseCourses();
+    const href = await rehearsal.getAttribute("href");
+    const warmupPath = new URL(href!, stack.origin);
+    expect(warmupPath.pathname).toBe("/warmup/");
+    expect(Object.fromEntries(warmupPath.searchParams)).toMatchObject({
+      job: role,
+      requirement: "0",
+      fromApplication: app.id,
+    });
+    expect(warmupPath.searchParams.has("course")).toBe(false);
+    expect(warmupPath.searchParams.has("studyExercise")).toBe(false);
+    await webExpect(inlinePlan.getByRole("button", { name: /^Use the suggested/ })).toHaveCount(0);
+    await webExpect(studyBudget).toHaveValue("60");
+    const quickWarmup = await context.newPage();
+    await quickWarmup.goto(warmupPath.toString());
+    await webExpect(quickWarmup.locator(".warmup-role-offer")).toContainText(
+      "Authored Python requirement",
+    );
+    await quickWarmup.close();
+    await deadline.selectOption(followUpIds["Nearly due interview"]);
+    await webExpect(
+      inlinePlan.getByText("Your follow-up is less than five minutes away.", { exact: false }),
+    ).toBeVisible();
+    await webExpect(rehearsal).toHaveCount(0);
     await deadline.selectOption(followUpIds["Next week's panel interview"]);
     await webExpect(
       inlinePlan.getByRole("button", { name: "Use the suggested 90-minute plan" }),

@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { planComparisonWeek } from "../../src/modules/learning/comparison-week";
+import {
+  comparisonDeadlinePlan,
+  planComparisonWeek,
+} from "../../src/modules/learning/comparison-week";
 import {
   applicationStudyHref,
   readApplicationStudyFocus,
@@ -30,6 +33,7 @@ it("uses a small budget on the highest coverage skill with matched study and pra
   expect(planComparisonWeek(topics, 30)).toEqual([
     {
       ...topics[0],
+      practiceOnlyHref: "/rag",
       practiceHref: "/rag?course=shared&courseVersion=shared-published&skill=rag",
       studyMinutes: 15,
       practiceMinutes: 15,
@@ -154,4 +158,18 @@ it("uses a study hint only for the selected application, with one valid skill", 
   expect(readApplicationStudyFocus("app", url.search, url.hash)?.skill).toBeUndefined();
   url.searchParams.append("studySkill", "rag");
   expect(readApplicationStudyFocus("app", url.search, url.hash)?.skill).toBeUndefined();
+});
+
+it("recommends a rehearsal that fits the deadline without changing weekly budget options", () => {
+  const now = Date.parse("2026-12-08T12:00:00Z");
+  const suggestion = (minutes: number) =>
+    comparisonDeadlinePlan(new Date(now + minutes * 60_000).toISOString(), now);
+  expect(suggestion(-1)).toBeNull();
+  expect(suggestion(4)).toEqual({ kind: "imminent" });
+  expect(suggestion(5)).toEqual({ kind: "rehearsal", minutes: 5 });
+  expect(suggestion(10)).toEqual({ kind: "rehearsal", minutes: 10 });
+  expect(suggestion(29)).toEqual({ kind: "rehearsal", minutes: 10 });
+  expect(suggestion(30)).toEqual({ kind: "weekly", budget: 30 });
+  expect(suggestion(24 * 60 + 1)).toEqual({ kind: "weekly", budget: 60 });
+  expect(suggestion(72 * 60 + 1)).toEqual({ kind: "weekly", budget: 90 });
 });
