@@ -6,6 +6,7 @@ import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
   dataPipelineReplayHref,
+  interviewBriefingHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
   vllmBenchmarkPracticeHref,
@@ -21,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (catalog) {
     entries.push(
       { url: origin + ragPortfolioPathHref },
+      { url: origin + interviewBriefingHref },
       { url: origin + agentEvaluationPracticeHref },
       { url: origin + sqlJoinPracticeHref },
       { url: origin + aiProductPilotHref },

@@ -266,6 +266,8 @@ export const interview = {
   "Repeat the original core question": "重答原本的核心題目",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "用十個查詢比較重新排序前後的前五筆結果，記錄相關性、延遲和一個失敗案例。",
+  "Compare a JSON parser with a strict schema on the same fictional support tickets. Record which replies cannot be routed safely.": "用相同的虛構客服工單比較 JSON 解析器與嚴格結構驗證。記錄哪些回覆無法安全分流。",
+  "Explain one reply that parsed as JSON but failed validation, and what the workflow should do next.": "說明一筆可解析成 JSON 卻沒通過驗證的回覆，以及流程接下來該怎麼處理。",
   "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
     "用五個固定案例評估同一步驟的兩個版本。記錄通過率，並說明一個足以阻止上線的失敗案例。",
   "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":
@@ -280,11 +282,21 @@ export const interview = {
     "暫時無法查詢課程目錄，你仍可使用練習任務。",
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "下載評估表存檔，重答原題時就能查看實測結果。",
+  "Worksheet notes in this tab": "本分頁的工作表筆記",
+  "Your agent trace results are ready to use when you repeat this question.":
+    "再次作答時，就能參考你的 Agent 追蹤評估結果。",
+  "Download trace checkpoint (JSON)": "下載追蹤檢查點（JSON）",
+  "Refer to your agent trace results": "查看你的 Agent 追蹤評估結果",
+  "Compare the trace review with both answers. The file stays in this tab.":
+    "用追蹤評估對照兩次回答。檔案只在這個分頁使用。",
+  "Open the trace checkpoint to refer to your results while you answer. The file stays in this tab.":
+    "開啟追蹤檢查點，回答時即可參考結果。檔案只在這個分頁使用。",
+  "Clear worksheet reference": "清除工作表參考資料",
   "Refer to your RAG benchmark results": "查看你的 RAG 評估結果",
-  "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
-    "開啟評估表存檔，答題時就能查看先前記錄的結果。檔案只在這個分頁使用。",
-  "Compare your recorded results with both answers. The file stays in this tab.":
-    "對照兩次回答與你記錄的結果。檔案只會在這個分頁讀取。",
+  "Open the worksheet checkpoint to refer to your results and notes while you answer. The file stays in this tab.":
+    "開啟工作表進度檔，作答時就能參考結果和筆記。檔案只會留在這個分頁。",
+  "Compare your recorded results and notes with both answers. The file stays in this tab.":
+    "把你記錄的結果和筆記與兩次回答一起對照。檔案只會留在這個分頁。",
   "Reranked cases to investigate: {cases}.": "重新排序後仍需調查的題目：{cases}。",
   "Explain what changed, one limitation, and the next test you would run.":
     "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",

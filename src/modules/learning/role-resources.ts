@@ -1,7 +1,7 @@
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
-import { dataAnalyticsCourse } from "./course-lessons";
+import { dataAnalyticsCourse, pydanticWorkflowsCourse } from "./course-lessons";
 
 export type RoleSkillTopic = {
   skill: string;
@@ -80,10 +80,18 @@ const requirementCourseTopics = [
   {
     key: "agent-evaluation",
     pattern:
-      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?)\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
+      /\b(?:(?:ai |llm )?agents? evals?|(?:ai |llm )agents? evaluation|agentic (?:evaluation|evals?)|(?:evaluat(?:e|es|ing)|evaluation of|benchmark(?:ing)?) (?:ai |llm |tool[- ]using )agents?|agents?(?: loops?| workflows?)?,\s*(?:and\s+)?(?:evals?|evaluation))\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:評估|評測|评估|評価)/i,
     query: "Evaluating AI Agents",
     path: "/courses/evaluating-ai-agents",
     lessonSkill: "evaluation",
+  },
+  {
+    key: "structured-llm-outputs",
+    pattern:
+      /\b(?:pydantic|structured (?:llm |model )?outputs?|(?:llm|model) (?:response|output) validation)\b|(?:結構化輸出|结构化输出)|構造化(?:出力|アウトプット)/i,
+    query: pydanticWorkflowsCourse.title,
+    path: pydanticWorkflowsCourse.path,
+    lessonSkill: "agents",
   },
   {
     key: "production-ml-monitoring",
@@ -95,7 +103,7 @@ const requirementCourseTopics = [
   {
     key: "advanced-retrieval",
     pattern:
-      /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|semantic search|hybrid search|dense retrieval|vector search)\b/i,
+      /\b(?:retrieval systems?|retrieval architectures?|query expansion|rerank(?:ing|ers?)?|re[- ]ranking|cross[- ]encoders?|semantic search|hybrid search|dense retrieval|vector search)\b|重排序|交叉編碼器|リランキング|クロスエンコーダー/i,
     query: "Advanced Retrieval for AI with Chroma",
     path: "/courses/advanced-retrieval-for-ai",
     lessonSkill: "rag",
@@ -116,6 +124,13 @@ function matchesRequirement(
   topic: RequirementCourseTopic,
 ) {
   const text = requirement.text.normalize("NFKC");
+  if (
+    topic.key === "structured-llm-outputs" &&
+    !/\b(?:llms?|pydantic|ai agents?|language models?)\b|語言模型|语言模型|言語モデル|AI\s*(?:代理|エージェント)/i.test(
+      text,
+    )
+  )
+    return false;
   return topic.pattern.test(
     topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
   );
@@ -203,6 +218,12 @@ function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopi
     !url.search &&
     !url.hash &&
     url.pathname.replace(/\/$/, "") === topic.path
+  );
+}
+
+export function reviewedCourseMatchesTopicText(course: LearningCourse, text: string) {
+  return requirementCourseTopics.some(
+    (topic) => matchesRequirement({ text }, topic) && matchesTopicCourse(course, topic),
   );
 }
 

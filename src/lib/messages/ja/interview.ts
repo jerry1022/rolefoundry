@@ -279,6 +279,8 @@ export const interview = {
   "Repeat the original core question": "元の質問にもう一度答える",
   "Compare the top five results with and without reranking on ten queries. Record relevance, latency, and one failure.":
     "10 件のクエリで、再ランキング前後の上位 5 件を比較します。関連性、応答時間、失敗例を 1 件記録してください。",
+  "Compare a JSON parser with a strict schema on the same fictional support tickets. Record which replies cannot be routed safely.": "同じ架空のサポートチケットを JSON パーサーと厳格なスキーマで比較し、安全に振り分けられない応答を記録しましょう。",
+  "Explain one reply that parsed as JSON but failed validation, and what the workflow should do next.": "JSON として読み取れたものの検証に失敗した応答を一つ挙げ、その後の処理を説明してください。",
   "Evaluate two versions of one agent step on five fixed cases. Record the pass rate and explain a failure that would block release.":
     "エージェントの同じ処理の 2 バージョンを、固定の 5 ケースで評価します。合格率を記録し、リリースを見送るべき失敗例を説明してください。",
   "Write a Python script that summarizes a text file. Test a normal, empty, and missing file, then document the results.":
@@ -293,11 +295,21 @@ export const interview = {
     "コース一覧を確認できませんでした。練習タスクは引き続き利用できます。",
   "Download a worksheet checkpoint to have your results handy when you repeat the question.":
     "ワークシートのチェックポイントをダウンロードすると、元の質問に回答し直すときに結果を参照できます。",
+  "Worksheet notes in this tab": "このタブのワークシートメモ",
+  "Your agent trace results are ready to use when you repeat this question.":
+    "この質問に回答し直すときに、エージェントの実行記録の評価結果を参照できます。",
+  "Download trace checkpoint (JSON)": "実行記録のチェックポイントをダウンロード（JSON）",
+  "Refer to your agent trace results": "エージェントの実行記録の評価結果を参照する",
+  "Compare the trace review with both answers. The file stays in this tab.":
+    "実行記録の評価を両方の回答と照らし合わせましょう。ファイルはこのタブ内でのみ使用します。",
+  "Open the trace checkpoint to refer to your results while you answer. The file stays in this tab.":
+    "実行記録のチェックポイントを開くと、結果を見ながら回答できます。ファイルはこのタブ内でのみ使用します。",
+  "Clear worksheet reference": "ワークシートの参照を消去",
   "Refer to your RAG benchmark results": "RAG ベンチマークの結果を参照する",
-  "Open the worksheet checkpoint to see your recorded results while you answer. The file stays in this tab.":
-    "ワークシートのチェックポイントを開くと、回答中に記録済みの結果を参照できます。ファイルはこのタブ内でのみ読み込まれます。",
-  "Compare your recorded results with both answers. The file stays in this tab.":
-    "記録した結果を2回の回答と照らし合わせて確認します。ファイルはこのタブ内でのみ読み込まれます。",
+  "Open the worksheet checkpoint to refer to your results and notes while you answer. The file stays in this tab.":
+    "チェックポイントを開くと、回答しながら結果とメモを参照できます。ファイルはこのタブ内だけで使います。",
+  "Compare your recorded results and notes with both answers. The file stays in this tab.":
+    "記録した結果とメモを両方の回答と見比べます。ファイルはこのタブ内だけで使います。",
   "Reranked cases to investigate: {cases}.": "再ランキング後に調べるべき質問：{cases}。",
   "Explain what changed, one limitation, and the next test you would run.":
     "何が変わったか、制約を1つ、次に実施するテストを説明してください。",

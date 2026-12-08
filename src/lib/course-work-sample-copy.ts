@@ -36,6 +36,25 @@ export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
       "Which failure did you fix first, and what evidence showed that your change helped without introducing a regression?",
     ),
   },
+  "validate-llm-output": {
+    title: msg("Build an LLM output validation work sample"),
+    starter: {
+      path: "/resources/rolefoundry-structured-output-starter.py",
+      label: msg("Download Python validation starter"),
+      instructions: msg(
+        "Install Pydantic 2 in a Python environment, then run the starter. Add one synthetic failure and explain where you would stop the workflow.",
+      ),
+    },
+    prompt: msg(
+      "Run the same synthetic support ticket responses through JSON parsing and strict validation. Add an unseen case that would be costly to route incorrectly.",
+    ),
+    criteria: msg(
+      "Save the schema, test inputs, and observed decisions. Explain one rejected payload, the fallback, and when you would hand off to a person.",
+    ),
+    question: msg(
+      "Which response was valid JSON but unsafe to route, and how did your validation change that decision?",
+    ),
+  },
   "sql-analytics": {
     title: msg("Build a Data Analyst SQL report"),
     module: msg("Course 4, Module 4 · Preprocessing, validation, and joins with SQL"),

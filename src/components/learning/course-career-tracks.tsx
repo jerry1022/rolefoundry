@@ -5,6 +5,7 @@ import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
   dataPipelineReplayHref,
+  interviewBriefingHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
   vllmBenchmarkPracticeHref,
@@ -90,6 +91,11 @@ export function CourseCareerTracks({
       <RagPortfolioPath catalog={catalog} />
       <h3>{t("Guided work samples")}</h3>
       <ul className="learning-track-topics">
+        <li>
+          <Link className="text-link" href={interviewBriefingHref}>
+            {t("AI interview briefings")}
+          </Link>
+        </li>
         <li>
           <Link className="text-link" href={agentEvaluationPracticeHref}>
             {t("Practice evaluating AI agents")}

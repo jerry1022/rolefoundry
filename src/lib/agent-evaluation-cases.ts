@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { msg } from "./i18n";
 
 export const agentEvaluationLabels = {
@@ -54,6 +55,35 @@ export const agentEvaluationCases = [
 export type AgentTraceChoice = keyof typeof agentEvaluationLabels;
 type CaseId = (typeof agentEvaluationCases)[number]["id"];
 export type AgentTraceAnswers = Partial<Record<CaseId, AgentTraceChoice>>;
+
+export const agentTraceCheckpointMaxBytes = 8192;
+const agentTraceCheckpoint = z.strictObject({
+  format: z.literal("rolefoundry-agent-trace-checkpoint"),
+  version: z.literal(1),
+  answers: z.record(
+    z.enum(agentEvaluationCases.map(({ id }) => id)),
+    z.enum(Object.keys(agentEvaluationLabels) as AgentTraceChoice[]),
+  ),
+});
+
+export function serializeAgentTraceCheckpoint(answers: AgentTraceAnswers) {
+  return JSON.stringify(
+    agentTraceCheckpoint.parse({
+      format: "rolefoundry-agent-trace-checkpoint",
+      version: 1,
+      answers,
+    }),
+    null,
+    2,
+  );
+}
+
+export function parseAgentTraceCheckpoint(bytes: Uint8Array) {
+  if (bytes.byteLength > agentTraceCheckpointMaxBytes) throw new Error("Invalid trace checkpoint.");
+  return agentTraceCheckpoint.parse(
+    JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+  ).answers;
+}
 
 export const agentInterviewPrompt = msg(
   "For your interview, pick one trace and explain what test would catch the mistake and what you would block from release.",

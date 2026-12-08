@@ -222,6 +222,83 @@ describe("interview evidence and plan boundaries", () => {
     expect(reportSchema.parse(JSON.parse(JSON.stringify(result)))).toEqual(result);
   });
 
+  it.each(["LLM regression testing", "LLM 回歸測試", "LLM 回帰テスト"])(
+    "prefers the course for the specific feedback topic %s over a shorter course in the same skill",
+    (topic) => {
+      const agentEvals = reviewedCourse({
+        url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
+        skills: ["evaluation"],
+        officialMinutes: 40,
+      });
+      const regression = reviewedCourse({
+        url: "https://www.deeplearning.ai/courses/automated-testing-llmops/",
+        skills: ["evaluation"],
+        officialMinutes: 52,
+      });
+      const insight = {
+        ...review,
+        answerRef: "evaluation",
+        improvement: topic,
+        practice: "Evaluate AI agents with a short set of examples.",
+      };
+      const generate = (courses: LearningCourse[]) =>
+        buildReport(session, { reviews: [insight] }, courses, "lunaroute", "test", "2026-12-01");
+      const result = generate([agentEvals, regression]);
+      expect(result.courses.map(({ id }) => id)).toEqual([regression.id]);
+      expect(result.plan[0]).toMatchObject({
+        courseId: regression.id,
+        lesson: "model-graded-evals",
+        studyMinutes: 7,
+      });
+      expect(result).toEqual(generate([regression, agentEvals]));
+      expect(generate([{ ...regression, difficulty: "Advanced" }, agentEvals]).courses[0].id).toBe(
+        agentEvals.id,
+      );
+      expect(generate([{ ...regression, availability: "retired" }, agentEvals]).courses[0].id).toBe(
+        agentEvals.id,
+      );
+    },
+  );
+
+  it.each([
+    "What changes with reranking?",
+    "重排序會改善什麼？",
+    "リランキングで何が変わりますか？",
+  ])("uses the original follow-up topic %s while staying within the intended skill", (prompt) => {
+    const reranking = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+      skills: ["rag"],
+      officialMinutes: 52,
+    });
+    const ragEvaluation = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/building-evaluating-advanced-rag",
+      skills: ["rag"],
+      officialMinutes: 47,
+    });
+    const ineligible = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/advanced-retrieval-for-ai",
+      skills: ["product"],
+      officialMinutes: 30,
+    });
+    const result = buildReport(
+      {
+        ...session,
+        custom_questions: {
+          retrieval: { prompt: "Describe your RAG evaluation.", hint: "", quote: "" },
+        },
+        coaching: {
+          retrieval: { prompt, hint: "", quote: "" },
+        },
+      },
+      { reviews: [{ ...review, answerRef: "retrieval-followup" }] },
+      [ragEvaluation, reranking, ineligible],
+      "lunaroute",
+      "test",
+      "2026-12-01",
+    );
+    expect(result.plan[0]).toMatchObject({ courseId: reranking.id, lesson: "reranking" });
+  });
+
   it("allocates part of a long course without using practice time twice or guessing a course duration", () => {
     const long = reviewedCourse({ officialMinutes: 300 });
     const report = buildReport(

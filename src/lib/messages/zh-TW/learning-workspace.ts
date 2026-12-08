@@ -12,14 +12,19 @@ export const learningWorkspace = {
   "Open the RAG project guide": "開啟 RAG 專案指南",
   "Build a document Q&A demo with citations. Use the same questions before and after reranking, then explain one failure in an interview.":
     "做出附來源引用的文件問答示範。重排序前後使用相同題目，再準備一個能在面試中解釋的失敗案例。",
+  "Replace worksheet with checkpoint": "用進度檔取代目前工作表",
+  "Restore worksheet": "還原工作表",
+  "Worksheet ratings and notes restored.": "已還原工作表評分與筆記。",
+  "Includes worksheet notes": "包含工作表筆記",
+  "Restoring ratings from this file keeps your current notes.": "從這個檔案還原評分時，會保留目前的筆記。",
   "Resume this worksheet later": "稍後繼續填寫評估表",
-  "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
-    "下載目前的評分紀錄，其中包含只評了一個版本的題目。下次在這裡開啟檔案即可繼續。",
+  "Save your ratings and notes to a checkpoint file. Open it here to resume the worksheet later.":
+    "將評分與筆記儲存成進度檔，下次在這裡開啟即可繼續。",
   "Download worksheet checkpoint (JSON)": "下載評估進度檔（JSON）",
   "Worksheet checkpoint file": "評估進度檔",
   "Reading the worksheet checkpoint…": "正在讀取評估進度檔…",
-  "Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.":
-    "請選擇不超過 4 KB 的有效 RoleFoundry 評估進度檔。",
+  "Choose a valid RoleFoundry worksheet checkpoint of 8 KB or less.":
+    "請選擇大小不超過 8 KB 的有效 RoleFoundry 工作表進度檔。",
   "Worksheet ratings restored.": "已還原評估表的評分。",
   "{paired} fully scored · {partial} partially scored":
     "此檔案有 {paired} 題完成兩版本評分，另有 {partial} 題只評了一個版本。",
@@ -79,14 +84,46 @@ export const learningWorkspace = {
   "Download portfolio draft (JSON)": "下載作品集草稿（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
     "請在佐證表單檢視評分結果，補上你實際做了什麼，再儲存。你也可以匯入下載的 JSON。",
+  "Setup and change": "設定與改動",
+  "Results and coverage": "結果與涵蓋範圍",
+  "Limitation and next test": "限制與下一項測試",
+  "{title} \u00b7 {seconds} sec": "{title} · {seconds} 秒",
+  "One-minute RAG interview answer": "RAG 一分鐘面試作答稿",
+  "Practice a one-minute answer": "練習一分鐘回答",
+  "Start the one-minute timer": "開始一分鐘計時",
+  "Stop rehearsal timer": "停止練習計時",
+  "Download speaking notes (TXT)": "下載作答筆記（TXT）",
+  "Rehearsal time remaining": "練習剩餘時間",
+  "{seconds} seconds remaining": "剩餘 {seconds} 秒",
+  "Time is up. Check that your answer explains one limitation.": "時間到。確認你的回答有說明至少一項限制。",
+  "Rehearse this skill with an interview briefing": "用時事情境練習這項技能",
+  "AI interview briefings": "AI 時事面試練習",
+  "Read an article from DeepLearning.AI’s The Batch, then rehearse an engineering decision using an original interview case.":
+    "先讀 DeepLearning.AI《The Batch》的文章，再用原創面試情境練習說明你的工程決策。",
+  "Evaluate a support agent on real work": "用實際客服工作評估 AI 代理",
+  "A team wants to automate support requests. Its candidate agent performs well on coding benchmarks, but the support queue includes account changes, policy exceptions and ambiguous requests.":
+    "團隊想自動處理客服請求。候選 AI 代理在程式設計基準測試表現良好，但客服案件也包含帳戶異動、政策例外和描述不清的請求。",
+  "How would you build a representative evaluation before launching the support agent?":
+    "上線前，你會如何設計能代表實際客服工作的評估？",
+  "Decide whether to release a coding agent": "判斷是否要推出程式設計代理",
+  "A coding agent fixes more isolated bugs than your baseline. The team also needs it to implement multi-file features and preserve existing behavior under a fixed review budget.":
+    "候選程式設計代理比基準版本修好更多獨立錯誤。團隊也需要它在固定審查時間內完成跨檔案功能，並維持既有行為。",
+  "What evidence would justify rolling out the coding agent to one team?": "你需要哪些證據，才會先讓一個團隊試用程式設計代理？",
+  "Choose a baseline and name two cases to test": "選定基準，列出兩個要測試的情境",
+  "Define a pass criterion and one failure that blocks release": "訂出通過標準，以及一種會阻止上線的失敗",
+  "State a rollout decision and what would change it": "說明你是否會推出，以及什麼證據會讓你改變決定",
+  "Fictional interview case": "模擬面試情境",
+  "Choose an interview case": "選擇面試情境",
+  "Read the original article in The Batch": "閱讀《The Batch》原文",
+  "Remove unsupported characters from your answer before downloading.": "請先從回答中移除不支援的字元，再下載。",
   "RAG reranking benchmark": "RAG 重排序基準測試",
   "What changed between the runs?": "兩次測試之間改了什麼？",
   "What failed or remains uncertain? What will you test next?": "哪裡失敗或還無法確定？下一步要驗證什麼？",
   "Paired benchmark results": "兩組設定都已評分的結果",
   "Benchmark question": "測試題目",
   "Prepare a GitHub README": "準備 GitHub README",
-  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.":
-    "記錄你實際使用的設定，以及測試中的一項限制。README 只會收錄兩個版本都已評分的題目。你的筆記也會帶入作品集草稿。",
+  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft and speaking notes.":
+    "記錄你實際使用的設定，以及測試中的一項限制。README 只會收錄兩個版本都已評分的題目。你的筆記也會帶入作品集草稿與作答筆記。",
   "Download GitHub README (.md)": "下載 GitHub README（.md）",
   "RAG benchmark worksheet": "RAG 基準測試紀錄表",
   "Supported answer": "回答有來源支持",

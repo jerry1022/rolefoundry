@@ -7,6 +7,8 @@ import { downloadFile } from "@/lib/download-file";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import {
   ragOutcomes,
+  normalizeRagWorkshopNote,
+  ragCheckpointNoteMaxLength,
   serializeRagCheckpoint,
   summarizeRagBenchmark,
   type RagOutcome,
@@ -18,6 +20,7 @@ import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/po
 import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
 
 import { RagBenchmarkCheckpoint } from "./rag-benchmark-checkpoint";
+import { RagInterviewRehearsal } from "./rag-interview-rehearsal";
 
 const outcomes = {
   supported: msg("Supported answer"),
@@ -36,14 +39,6 @@ const readmeLabels = {
   outcome: msg("Paired benchmark results"),
 };
 
-function practiceNote(value: string) {
-  return value
-    .replace(/[\p{Cc}\p{Cs}]/gu, (character) =>
-      character === "\n" || character === "\t" ? character : "",
-    )
-    .trim();
-}
-
 function markdownNote(value: string) {
   return value
     .split("\n")
@@ -57,10 +52,12 @@ export function RagBenchmark() {
   const [results, setResults] = useState<RagResults>({});
   const [setupNote, setSetupNote] = useState("");
   const [nextNote, setNextNote] = useState("");
-  const setupDraft = practiceNote(setupNote);
-  const nextDraft = practiceNote(nextNote);
+  const setupDraft = normalizeRagWorkshopNote(setupNote);
+  const nextDraft = normalizeRagWorkshopNote(nextNote);
   const { cases, paired, baselinePassed, rerankedPassed, regressions } =
     summarizeRagBenchmark(results);
+  const hasNotes = Boolean(setupDraft || nextDraft);
+  const hasAuthoredEvidence = Boolean(paired && setupDraft && nextDraft);
   const caseLabel = (number: number) => t("Question {number}", { number: fmt.number(number) });
   const outcomeLabel = (outcome?: RagOutcome) => (outcome ? t(outcomes[outcome]) : "—");
   const pairedLabel = t("{paired} of {count} questions scored in both versions", {
@@ -250,7 +247,7 @@ export function RagBenchmark() {
         <summary>{t("Prepare a GitHub README")}</summary>
         <p>
           {t(
-            "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.",
+            "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft and speaking notes.",
           )}
         </p>
         <label>
@@ -258,7 +255,7 @@ export function RagBenchmark() {
           <textarea
             className="text-input"
             rows={3}
-            maxLength={1000}
+            maxLength={ragCheckpointNoteMaxLength}
             value={setupNote}
             onChange={(event) => setSetupNote(event.target.value)}
           />
@@ -268,7 +265,7 @@ export function RagBenchmark() {
           <textarea
             className="text-input"
             rows={3}
-            maxLength={1000}
+            maxLength={ragCheckpointNoteMaxLength}
             value={nextNote}
             onChange={(event) => setNextNote(event.target.value)}
           />
@@ -276,19 +273,37 @@ export function RagBenchmark() {
         <button
           className="button secondary"
           type="button"
-          disabled={!paired || !setupDraft || !nextDraft}
+          disabled={!hasAuthoredEvidence}
           onClick={downloadReadme}
         >
           {t("Download GitHub README (.md)")}
         </button>
       </details>
+      {hasAuthoredEvidence && (
+        <RagInterviewRehearsal
+          setup={setupDraft}
+          coverage={pairedLabel}
+          comparison={comparison}
+          next={nextDraft}
+        />
+      )}
       <RagBenchmarkCheckpoint
         hasRatings={cases.some(({ baseline, reranked }) => baseline || reranked)}
-        onApply={setResults}
+        hasNotes={hasNotes}
+        onApply={({ results: checkpointResults, notes }) => {
+          setResults(checkpointResults);
+          if (notes) {
+            setSetupNote(notes.setup);
+            setNextNote(notes.next);
+          }
+        }}
         onDownload={() =>
           downloadFile(
             "rolefoundry-rag-checkpoint.json",
-            serializeRagCheckpoint(results),
+            serializeRagCheckpoint(
+              results,
+              hasNotes ? { setup: setupDraft, next: nextDraft } : undefined,
+            ),
             "application/json;charset=utf-8",
           )
         }

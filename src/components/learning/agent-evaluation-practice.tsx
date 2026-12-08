@@ -9,15 +9,21 @@ import {
   agentTraceEvidence,
   agentTraceScore,
   agentTraceWarmupSearch,
+  serializeAgentTraceCheckpoint,
   type AgentTraceAnswers,
   type AgentTraceChoice,
 } from "@/lib/agent-evaluation-cases";
 import { downloadFile } from "@/lib/download-file";
 import { useI18n } from "@/lib/i18n";
+import { stageAgentTracePractice } from "@/lib/agent-trace-practice-transfer";
 import { stageWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
 import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
 import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
-import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
+import {
+  interviewPracticeHref,
+  warmupPracticeReturnSource,
+} from "@/modules/interview/practice-portfolio";
+import { interviewBriefingHref } from "@/modules/learning/course-links";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
@@ -41,7 +47,11 @@ export function AgentEvaluationPractice() {
   }, []);
   const complete = agentEvaluationCases.every(({ id }) => answers[id]);
   const correct = agentTraceScore(answers);
-  const returnToPractice = warmupPracticeReturnHref(returnHash);
+  const catalog = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
+  const practiceSource = catalog ? warmupPracticeReturnSource(returnHash) : null;
+  const returnToPractice = practiceSource
+    ? interviewPracticeHref(practiceSource.sessionId, practiceSource.taskIndex)
+    : null;
   const warmupParams = review ? agentTraceWarmupSearch(answers) : undefined;
 
   function downloadReview() {
@@ -101,8 +111,8 @@ export function AgentEvaluationPractice() {
           "Find the first mistake in four fictional agent traces. Check the tool, its arguments and what the agent claims.",
         )}
         action={
-          <Link className="button secondary" href="/courses/">
-            {t("Course resources")}
+          <Link className="button secondary" href={catalog ? "/courses/" : interviewBriefingHref}>
+            {catalog ? t("Course resources") : t("AI interview briefings")}
           </Link>
         }
       />
@@ -206,6 +216,19 @@ export function AgentEvaluationPractice() {
               type="button"
               onClick={() =>
                 downloadFile(
+                  "rolefoundry-agent-trace-checkpoint.json",
+                  serializeAgentTraceCheckpoint(answers),
+                  "application/json;charset=utf-8",
+                )
+              }
+            >
+              {t("Download trace checkpoint (JSON)")}
+            </button>
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() =>
+                downloadFile(
                   "rolefoundry-agent-evaluation-portfolio.json",
                   serializeWarmupDraft(portfolioDraft()),
                   "application/json;charset=utf-8",
@@ -233,16 +256,25 @@ export function AgentEvaluationPractice() {
                 {t("Rehearse these trace results")}
               </Link>
             )}
-            {returnToPractice && (
-              <Link className="button primary" href={returnToPractice} prefetch={false}>
+            {returnToPractice && practiceSource && (
+              <Link
+                className="button primary"
+                href={returnToPractice}
+                prefetch={false}
+                onNavigate={() => stageAgentTracePractice(practiceSource, answers)}
+              >
                 {t("Back to interview practice task")}
               </Link>
             )}
           </div>
         )}
       </section>
-      <PracticeRoleRequirement topic="agent-evaluation" warmupParams={warmupParams} />
-      <PracticeRelatedRoles skill="evaluation" warmupParams={warmupParams} />
+      {catalog && (
+        <>
+          <PracticeRoleRequirement topic="agent-evaluation" warmupParams={warmupParams} />
+          <PracticeRelatedRoles skill="evaluation" warmupParams={warmupParams} />
+        </>
+      )}
     </div>
   );
 }

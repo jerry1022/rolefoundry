@@ -8,14 +8,19 @@ export const learningWorkspace = {
   "Open the RAG project guide": "RAG プロジェクトガイドを開く",
   "Build a document Q&A demo with citations. Use the same questions before and after reranking, then explain one failure in an interview.":
     "出典を示す文書 Q&A デモを作ります。再ランキングの前後で同じ質問を使い、面接で説明できる失敗例を1つ残します。",
+  "Replace worksheet with checkpoint": "現在のワークシートをチェックポイントで置き換える",
+  "Restore worksheet": "ワークシートを復元する",
+  "Worksheet ratings and notes restored.": "ワークシートの採点とメモを復元しました。",
+  "Includes worksheet notes": "ワークシートのメモを含む",
+  "Restoring ratings from this file keeps your current notes.": "このファイルから採点を復元しても、現在のメモは保持されます。",
   "Resume this worksheet later": "ワークシートの続きを後で入力する",
-  "Save a checkpoint with your ratings, including partially scored questions. To resume, open that file here.":
-    "片方の版だけを評価した問題も含めて、記録を保存します。続きはここでファイルを開いて再開できます。",
+  "Save your ratings and notes to a checkpoint file. Open it here to resume the worksheet later.":
+    "採点とメモをチェックポイントファイルに保存できます。後でここで開くと続きを再開できます。",
   "Download worksheet checkpoint (JSON)": "ワークシートの進捗をダウンロード（JSON）",
   "Worksheet checkpoint file": "ワークシートの進捗ファイル",
   "Reading the worksheet checkpoint…": "ワークシートの進捗を読み込んでいます…",
-  "Choose a valid RoleFoundry worksheet checkpoint of 4 KB or less.":
-    "4 KB 以下の有効な RoleFoundry ワークシート進捗ファイルを選択してください。",
+  "Choose a valid RoleFoundry worksheet checkpoint of 8 KB or less.":
+    "8 KB 以下の有効な RoleFoundry ワークシートのチェックポイントを選択してください。",
   "Worksheet ratings restored.": "ワークシートの評価を復元しました。",
   "{paired} fully scored · {partial} partially scored":
     "このファイルには両方を評価済みの問題が {paired} 問、片方のみを評価済みの問題が {partial} 問あります。",
@@ -77,14 +82,48 @@ export const learningWorkspace = {
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
     "エビデンスのフォームで評価結果を確認し、自分が行ったことを追記してから保存します。ダウンロードした JSON も読み込めます。",
+  "Setup and change": "構成と変更点",
+  "Results and coverage": "結果と評価範囲",
+  "Limitation and next test": "制約と次の検証",
+  "{title} \u00b7 {seconds} sec": "{title} · {seconds} 秒",
+  "One-minute RAG interview answer": "RAG 面接の1分回答メモ",
+  "Practice a one-minute answer": "1分で答える練習",
+  "Start the one-minute timer": "1分タイマーを開始",
+  "Stop rehearsal timer": "練習タイマーを停止",
+  "Download speaking notes (TXT)": "回答メモ（TXT）をダウンロード",
+  "Rehearsal time remaining": "練習の残り時間",
+  "{seconds} seconds remaining": "残り {seconds} 秒",
+  "Time is up. Check that your answer explains one limitation.": "時間です。制約をひとつ説明できたか確認しましょう。",
+  "Rehearse this skill with an interview briefing": "ニュースを題材にこのスキルを面接で練習する",
+  "AI interview briefings": "AI ニュースで面接練習",
+  "Read an article from DeepLearning.AI’s The Batch, then rehearse an engineering decision using an original interview case.":
+    "DeepLearning.AI の The Batch の記事を読み、オリジナルの面接ケースで技術判断を説明する練習をします。",
+  "Evaluate a support agent on real work": "実際の業務でサポートエージェントを評価する",
+  "A team wants to automate support requests. Its candidate agent performs well on coding benchmarks, but the support queue includes account changes, policy exceptions and ambiguous requests.":
+    "チームは問い合わせ対応を自動化したいと考えています。候補のエージェントはコーディングのベンチマークで好成績ですが、実際の問い合わせにはアカウント変更、規約の例外、意図があいまいな依頼も含まれます。",
+  "How would you build a representative evaluation before launching the support agent?":
+    "公開前に、実際の問い合わせを代表する評価をどう設計しますか？",
+  "Decide whether to release a coding agent": "コーディングエージェントを展開するか判断する",
+  "A coding agent fixes more isolated bugs than your baseline. The team also needs it to implement multi-file features and preserve existing behavior under a fixed review budget.":
+    "候補のコーディングエージェントは基準より多くの単独のバグを修正できます。チームは、限られたレビュー時間の中で複数ファイルにまたがる機能を実装し、既存の動作も維持できることを求めています。",
+  "What evidence would justify rolling out the coding agent to one team?":
+    "1 チームへの試験導入を判断するには、どのような証拠が必要ですか？",
+  "Choose a baseline and name two cases to test": "比較基準を決め、テストするケースを 2 つ挙げる",
+  "Define a pass criterion and one failure that blocks release": "合格基準と、リリースを止める失敗を 1 つ定義する",
+  "State a rollout decision and what would change it": "展開するか判断し、どの証拠があれば判断を変えるか説明する",
+  "Fictional interview case": "架空の面接ケース",
+  "Choose an interview case": "面接ケースを選ぶ",
+  "Read the original article in The Batch": "The Batch の元記事を読む",
+  "Remove unsupported characters from your answer before downloading.":
+    "ダウンロードする前に、回答から使用できない文字を削除してください。",
   "RAG reranking benchmark": "RAG リランキングのベンチマーク",
   "What changed between the runs?": "2 回の実行で何を変更しましたか？",
   "What failed or remains uncertain? What will you test next?": "失敗した点や、まだ不明な点は何ですか？次に何を検証しますか？",
   "Paired benchmark results": "両方を採点したベンチマーク結果",
   "Benchmark question": "ベンチマークの質問",
   "Prepare a GitHub README": "GitHub README を作成する",
-  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.":
-    "実際に使った設定と、結果を解釈するうえでの制約を記録します。README には両方の構成で採点した質問のみが含まれます。メモはポートフォリオの下書きにも反映されます。",
+  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft and speaking notes.":
+    "実際に使った設定と、結果を解釈するうえでの制約を記録します。README には両方の構成で採点した質問のみが含まれます。メモはポートフォリオの下書きと回答メモにも反映されます。",
   "Download GitHub README (.md)": "GitHub README（.md）をダウンロード",
   "RAG benchmark worksheet": "RAG ベンチマーク記録表",
   "Supported answer": "出典に裏付けられた回答",

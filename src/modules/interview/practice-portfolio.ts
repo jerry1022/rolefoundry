@@ -49,10 +49,14 @@ export function warmupPracticeReturnFragment({ sessionId, taskIndex }: PracticeS
   return new URLSearchParams({ practiceSession: sessionId, practiceTask: String(taskIndex) });
 }
 
-export function warmupPracticeReturnHref(hash: string) {
+export function warmupPracticeReturnSource(hash: string): PracticeSource | null {
+  if (!hash.startsWith("#")) return null;
   const params = new URLSearchParams(hash.slice(1));
-  if (!hash.startsWith("#") || params.size !== 2) return;
-  const practice = practiceSourceFromSearch(params.toString());
+  return params.size === 2 ? practiceSourceFromSearch(params.toString()) : null;
+}
+
+export function warmupPracticeReturnHref(hash: string) {
+  const practice = warmupPracticeReturnSource(hash);
   if (practice) return interviewPracticeHref(practice.sessionId, practice.taskIndex);
 }
 

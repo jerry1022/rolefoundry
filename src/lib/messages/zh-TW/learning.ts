@@ -34,6 +34,16 @@ export const learning = {
     "保留一份簡短報告，包含測試題目、支持答案的引用、兩種方法的結果、一個失敗案例，以及重現測試的方式。",
   "When did your retrieval change help or hurt, and how did you check that the answer was supported by its citations?":
     "調整檢索方法在哪些情況改善或降低了表現？你如何確認引用資料確實支持答案？",
+  "Build an LLM output validation work sample": "製作 LLM 輸出驗證作品",
+  "Run the same synthetic support ticket responses through JSON parsing and strict validation. Add an unseen case that would be costly to route incorrectly.":
+    "用相同的虛構客服工單回覆比較 JSON 解析與嚴格驗證。新增一筆分流錯誤會造成明顯影響的案例。",
+  "Save the schema, test inputs, and observed decisions. Explain one rejected payload, the fallback, and when you would hand off to a person.":
+    "保存結構定義、測試輸入與判定結果。說明一筆遭拒的回覆、替代方案，以及何時交由人工處理。",
+  "Which response was valid JSON but unsafe to route, and how did your validation change that decision?":
+    "哪筆回覆雖然是合法 JSON，卻無法安全分流？你的驗證如何改變判定？",
+  "Download Python validation starter": "下載 Python 驗證範例",
+  "Install Pydantic 2 in a Python environment, then run the starter. Add one synthetic failure and explain where you would stop the workflow.":
+    "在 Python 環境安裝 Pydantic 2 後執行範例。新增一筆虛構失敗案例，說明什麼時候該停下流程。",
   "Build an agent evaluation report": "製作 AI Agent 評估報告",
   "Test a small agent on ten fixed tasks with a stubbed tool. Include a timeout and an invalid tool response. Compare two versions on the same tasks.":
     "用模擬工具測試一個小型 AI Agent，設定十項固定任務，包含工具逾時和回傳無效資料兩種情況。用相同的任務比較兩個版本。",
