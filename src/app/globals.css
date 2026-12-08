@@ -3590,13 +3590,20 @@ tr:last-child td {
   width: 100%;
   min-width: 0;
 }
-.learning-rag-checkpoint {
+.learning-rag-checkpoint,
+.learning-rag-readme {
   margin-block: 1rem;
 }
-.learning-rag-checkpoint label {
+.learning-rag-checkpoint label,
+.learning-rag-readme label {
   display: grid;
   gap: 0.35rem;
   margin-block: 0.75rem;
+}
+.learning-rag-readme textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
 }
 .learning-rag-checkpoint input {
   min-width: 0;

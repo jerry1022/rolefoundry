@@ -77,6 +77,15 @@ export const learningWorkspace = {
   "Download portfolio draft (JSON)": "ポートフォリオの下書きをダウンロード（JSON）",
   "Review your ratings in the evidence form and add what you did before saving. You can also import the JSON download.":
     "エビデンスのフォームで評価結果を確認し、自分が行ったことを追記してから保存します。ダウンロードした JSON も読み込めます。",
+  "RAG reranking benchmark": "RAG リランキングのベンチマーク",
+  "What changed between the runs?": "2 回の実行で何を変更しましたか？",
+  "What failed or remains uncertain? What will you test next?": "失敗した点や、まだ不明な点は何ですか？次に何を検証しますか？",
+  "Paired benchmark results": "両方を採点したベンチマーク結果",
+  "Benchmark question": "ベンチマークの質問",
+  "Prepare a GitHub README": "GitHub README を作成する",
+  "Record your setup and a limitation from your own run. The README includes only questions scored in both versions. Your notes also go into the portfolio draft.":
+    "実際に使った設定と、結果を解釈するうえでの制約を記録します。README には両方の構成で採点した質問のみが含まれます。メモはポートフォリオの下書きにも反映されます。",
+  "Download GitHub README (.md)": "GitHub README（.md）をダウンロード",
   "RAG benchmark worksheet": "RAG ベンチマーク記録表",
   "Supported answer": "出典に裏付けられた回答",
   "Unsupported answer": "出典の裏付けがない回答",
