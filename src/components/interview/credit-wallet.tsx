@@ -39,8 +39,28 @@ function writePendingCheckout(ownerId: string, transactionId: string | null) {
   }
 }
 
+const checkoutReportKey = (ownerId: string) => `rolefoundry:sandbox-credit-report:${ownerId}`;
+const savedInterviewId = z.uuid();
+
+export function readCheckoutReport(ownerId: string) {
+  try {
+    return savedInterviewId.safeParse(sessionStorage.getItem(checkoutReportKey(ownerId))).data;
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberCheckoutReport(ownerId: string, sessionId: string) {
+  try {
+    sessionStorage.setItem(checkoutReportKey(ownerId), sessionId);
+  } catch {
+    // The workspace also retains the target while it stays open.
+  }
+}
+
 const checkoutAttemptSchema = z.object({
   key: z.uuid(),
+  reportSessionId: savedInterviewId.optional(),
   transactionId: paddleTransactionId.optional(),
 });
 type CheckoutAttempt = z.infer<typeof checkoutAttemptSchema>;
@@ -67,13 +87,17 @@ function writeCheckoutAttempt(ownerId: string, attempt: CheckoutAttempt | null) 
 
 export function InterviewCreditWallet({
   ownerId,
+  sessionId,
   scope,
   busy,
+  onCheckoutLinked,
   onUseCredit,
 }: {
   ownerId: string;
+  sessionId: string;
   scope: Pick<Scope, "request" | "isCurrent">;
   busy: boolean;
+  onCheckoutLinked: (sessionId: string) => void;
   onUseCredit: () => void;
 }) {
   const { request, isCurrent } = scope;
@@ -229,7 +253,10 @@ export function InterviewCreditWallet({
     };
     setOpening(true);
     setNotice(null);
-    const attempt = (checkoutAttempt.current ??= { key: crypto.randomUUID() });
+    const attempt = (checkoutAttempt.current ??= {
+      key: crypto.randomUUID(),
+      reportSessionId: sessionId,
+    });
     writeCheckoutAttempt(ownerId, attempt);
     const attemptIsCurrent = () => current() && checkoutAttempt.current?.key === attempt.key;
     try {
@@ -248,9 +275,12 @@ export function InterviewCreditWallet({
         denyAccess();
         return;
       }
-      const boundAttempt = { ...attempt, transactionId: result.transactionId };
+      const reportSessionId = attempt.reportSessionId ?? sessionId;
+      const boundAttempt = { ...attempt, reportSessionId, transactionId: result.transactionId };
       checkoutAttempt.current = boundAttempt;
       writeCheckoutAttempt(ownerId, boundAttempt);
+      rememberCheckoutReport(ownerId, reportSessionId);
+      onCheckoutLinked(reportSessionId);
       const close = await openSandboxCheckout(
         wallet.clientToken,
         result.transactionId,
