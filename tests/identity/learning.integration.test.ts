@@ -2535,6 +2535,15 @@ it.each([
     await webExpect(plan).toContainText(entry.lessonName);
     await webExpect(plan).toContainText(entry.prompt);
     await webExpect(plan).toContainText(`Hands-on practice · ${entry.practiceMinutes} min`);
+    if (entry.topic === "rag-evaluation") {
+      const path = plan.getByRole("link", { name: "Build a RAG portfolio project" });
+      await webExpect(path).toHaveAttribute("href", "/courses/#rag-portfolio-path");
+      await path.click();
+      await webExpect(page.locator("#rag-portfolio-path")).toHaveAttribute("open", "");
+      await webExpect(page.locator("#rag-portfolio-path")).toContainText(entry.lessonName);
+      await page.goBack();
+      await webExpect(plan).toHaveAttribute("open", "");
+    }
     await plan.getByRole("link", { name: "Practice this requirement" }).click();
     await webExpect(page).toHaveURL(/\/warmup\//);
     const url = new URL(page.url());

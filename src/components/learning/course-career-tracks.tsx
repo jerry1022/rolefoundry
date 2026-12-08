@@ -2,6 +2,8 @@ import { msg, useI18n } from "@/lib/i18n";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import type { CourseQuery } from "@/modules/learning/model";
+import type { CourseCatalog } from "@/modules/learning/ports";
+import { RagPortfolioPath } from "./rag-portfolio-path";
 
 const tracks = [
   {
@@ -36,9 +38,11 @@ const tracks = [
 ];
 
 export function CourseCareerTracks({
+  catalog,
   onChoose,
   ready,
 }: {
+  catalog: Pick<CourseCatalog, "list">;
   onChoose: (query: CourseQuery) => void;
   ready: boolean;
 }) {
@@ -73,6 +77,7 @@ export function CourseCareerTracks({
           </article>
         ))}
       </div>
+      <RagPortfolioPath catalog={catalog} />
       <h3>{t("Guided work samples")}</h3>
       <ul className="learning-track-topics">
         {(Object.keys(courseWorkSamples) as CourseWorkSample[]).map((id) => (

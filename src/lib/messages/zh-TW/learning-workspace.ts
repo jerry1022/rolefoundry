@@ -5,6 +5,25 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "Build a RAG portfolio project": "做一個 RAG 作品集專案",
+  "Build a baseline with citations": "建立附來源引用的基準版本",
+  "Use a small set of public documents. Write six questions, including one the documents cannot answer. Save each expected source and run your baseline on all six.":
+    "使用一小組公開文件，寫六道問題，其中一道是文件無法回答的。記下每題預期的引用來源，再用基準版本跑完六題。",
+  "Measure what reranking changes": "衡量重排序帶來的變化",
+  "Keep the documents and six questions fixed. Compare the baseline and reranked results for source relevance and response time. Save the case that benefited least and note any regressions.":
+    "沿用同一批文件與六道問題。比較基準版本與重排序後的結果，記錄來源相關性和回應時間。保留改善最少的案例，並記下任何退步的結果。",
+  "Turn a failure into a regression check": "把一個失敗案例變成回歸測試",
+  "Manually label whether each answer is supported by its cited source. Compare those labels with an automated check. Keep a disagreement, or the hardest case if they agree, as a regression test.":
+    "逐一人工標記引用來源是否支持回答。和自動檢查的結果比較。選一個判定不同的案例做成回歸測試。如果判定一致，就用最難的案例。",
+  "Start with a document Q&A prototype and keep the same six questions across three sessions. Aim for 30 minutes per session if you already have a Python environment. A full build may take longer.":
+    "從文件問答原型開始，三次練習沿用同一組六道問題。若已有 Python 環境，每次可先安排 30 分鐘。完整實作可能需要更多時間。",
+  "The reviewed lesson is unavailable. You can still do this exercise.":
+    "目前無法取得已審核的章節。你仍可完成這項練習。",
+  "Checking reviewed lessons…": "正在確認已審核的章節…",
+  "What to show in the interview": "面試時可以展示什麼",
+  "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
+    "保留 README、前後比較結果，以及一個你能解釋的失敗案例。準備說明你改了什麼、怎麼衡量，以及什麼情況下會略過重排序。",
+  "Open the RAG work sample template": "開啟 RAG 作品範本",
   "Prepare portfolio draft": "準備作品集草稿",
   "Describe what you made, how you measured the result, and a limitation you found.":
     "說明做了什麼、如何衡量成果，以及發現的一項限制。",

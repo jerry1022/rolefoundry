@@ -19,6 +19,7 @@ import type {
 import { studyExerciseKey, trackedStudyPracticeHref } from "@/modules/learning/role-study-link";
 import { courseWorkSampleHref } from "@/modules/learning/course-links";
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
+import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { localizedCourseText } from "@/modules/learning/model";
 
 export type TrackedStudyProgress = {
@@ -392,6 +393,12 @@ export function WeeklyStudyPlan({
             {t("Mock interview for this role")}
           </Link>
         )}
+        {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+          topics.some(({ skill }) => skill === "rag") && (
+            <Link className="text-link" href={ragPortfolioPathHref} prefetch={false}>
+              {t("Build a RAG portfolio project")}
+            </Link>
+          )}
         {trackerHref && (
           <Link className="text-link" href={trackerHref} prefetch={false}>
             {t("Open in application tracker")}
