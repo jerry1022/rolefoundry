@@ -3438,6 +3438,22 @@ tr:last-child td {
 .learning-portfolio-path h4 {
   margin-block: 0.65rem;
 }
+.learning-rag-starter,
+.learning-rag-starter details {
+  margin-block: 0.75rem;
+}
+.learning-portfolio-path button.button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.learning-rag-starter dl > div + div {
+  margin-top: 0.75rem;
+}
+.learning-rag-starter dd {
+  margin: 0;
+  white-space: pre-line;
+}
 .learning-portfolio-steps {
   display: grid;
   gap: 0.5rem;

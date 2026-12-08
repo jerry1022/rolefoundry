@@ -526,6 +526,20 @@ test("opens and shares a standalone RAG project in the public course workspace",
   await expect(guide.locator(".learning-portfolio-steps > li")).toHaveCount(3);
   await expect(guide.getByText("RAG benchmark worksheet", { exact: true })).toBeVisible();
 
+  const starter = guide.locator(".learning-rag-starter");
+  await starter.getByText("Try the RAG starter dataset", { exact: true }).click();
+  await starter.getByText("Preview documents and questions", { exact: true }).click();
+  await expect(starter.getByText("This question should go unanswered.")).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await starter.getByRole("button", { name: "Download RAG starter dataset (JSON)" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("rolefoundry-rag-starter.json");
+  const dataset = JSON.parse(await readFile((await download.path())!, "utf8"));
+  expect(dataset).toMatchObject({ format: "rolefoundry-rag-starter", fictional: true, locale: "en" });
+  expect(dataset.documents).toHaveLength(3);
+  expect(dataset.cases).toHaveLength(6);
+  expect(dataset.cases[5]).toMatchObject({ id: 6, expected: "abstained", reference: null });
+
   await main.getByRole("button", { name: "Copy project link" }).click();
   const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
   expect(new URL(canonical!).pathname).toBe("/courses/rag-project/");
@@ -537,6 +551,7 @@ test("opens and shares a standalone RAG project in the public course workspace",
   await expect(
     main.getByRole("heading", { name: "RAG のポートフォリオ作品を作る", exact: true }),
   ).toBeVisible();
+  await expect(starter.getByText("RAG の入門用データセットを試す", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "EN English", exact: true }).click();
   await main.getByRole("link", { name: "Course resources", exact: true }).click();

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
+import { downloadFile } from "@/lib/download-file";
 import {
   ragOutcomes,
   serializeRagCheckpoint,
@@ -66,15 +67,6 @@ export function RagBenchmark() {
     ];
   }
 
-  function download(filename: string, content: string, type: string) {
-    const url = URL.createObjectURL(new Blob([content], { type }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-  }
-
   function downloadResults() {
     const text = [
       t("RAG benchmark worksheet"),
@@ -83,7 +75,7 @@ export function RagBenchmark() {
       "",
       ...cases.flatMap(caseLines),
     ];
-    download("rolefoundry-rag-benchmark.txt", text.join("\n"), "text/plain;charset=utf-8");
+    downloadFile("rolefoundry-rag-benchmark.txt", text.join("\n"), "text/plain;charset=utf-8");
   }
 
   function downloadPortfolioDraft() {
@@ -110,7 +102,7 @@ export function RagBenchmark() {
       },
       checked: [],
     });
-    download("rolefoundry-rag-portfolio-draft.json", file, "application/json;charset=utf-8");
+    downloadFile("rolefoundry-rag-portfolio-draft.json", file, "application/json;charset=utf-8");
   }
 
   return (
@@ -189,7 +181,7 @@ export function RagBenchmark() {
         hasRatings={cases.some(({ baseline, reranked }) => baseline || reranked)}
         onApply={setResults}
         onDownload={() =>
-          download(
+          downloadFile(
             "rolefoundry-rag-checkpoint.json",
             serializeRagCheckpoint(results),
             "application/json;charset=utf-8",

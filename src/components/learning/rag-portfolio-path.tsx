@@ -15,6 +15,7 @@ import {
 } from "@/modules/learning/rag-portfolio-path";
 
 import { RagBenchmark } from "./rag-benchmark";
+import { RagStarterDataset } from "./rag-starter-dataset";
 
 const sessionMinutes = 30;
 const exercises = {
@@ -86,6 +87,7 @@ export function RagPortfolioPath({
           "Start with a document Q&A prototype and keep the same six questions across three sessions. Aim for 30 minutes per session if you already have a Python environment. A full build may take longer.",
         )}
       </p>
+      <RagStarterDataset />
       <ol className="learning-portfolio-steps" aria-busy={open && !stages}>
         {ragPortfolioStages.map(({ lessonId }) => {
           const lesson = courseLessons[lessonId];
