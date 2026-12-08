@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { preparePacket } from "../../src/modules/outcomes/planner";
+import { preparationPracticeSkills } from "../../src/modules/outcomes/preparation-practice";
 import { packetInputSchema } from "../../src/modules/outcomes/model";
 import type { SkillDictionary } from "../../src/modules/skills/model";
 import type { ResumeVersion } from "../../src/modules/resume/model";
@@ -62,6 +63,22 @@ describe("application preparation", () => {
     expect(preparePacket(input, old, revised).requirements[0].factIds).toEqual([id]);
     expect(old.content.facts[0].skillIds).toEqual(["old-python"]);
   });
+  it("prioritizes practice for detected skills without completed evidence", () => {
+    const revised = structuredClone(dictionary);
+    revised.skills.push(
+      { ...dictionary.skills[0], id: "sql", nameEn: "SQL", nameZhTw: "SQL" },
+      { ...dictionary.skills[0], id: "old-python", status: "merged", redirectTo: "python" },
+    );
+    const candidate = structuredClone(resume);
+    candidate.content.facts[0].skillIds = ["old-python"];
+    const target = { ...input, description: "Build Python services.\nAdd SQL for analysis." };
+    const completed = preparePacket(target, candidate, revised);
+    expect(preparationPracticeSkills(completed, revised)).toEqual(["sql", "python"]);
+    candidate.content.facts[0].state = "learning";
+    const learningOnly = preparePacket(target, candidate, revised);
+    expect(preparationPracticeSkills(learningOnly, revised)).toEqual(["python", "sql"]);
+  });
+
   it("quotes exact JD spans and links only confirmed relevant facts", () => {
     const plan = preparePacket(input, resume, dictionary);
     for (const line of plan.requirements)

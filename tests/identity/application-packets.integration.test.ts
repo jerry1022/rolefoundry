@@ -208,6 +208,133 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await browser.close();
   }
 });
+it("turns a pasted JD into reviewed practice with only skill identifiers in the course lookup", async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const courseId = crypto.randomUUID();
+    const versionId = crypto.randomUUID();
+    const marker = "Private authored description marker";
+    const course = {
+      id: courseId,
+      versionId,
+      providerId: "deeplearning-ai",
+      providerName: "DeepLearning.AI",
+      title: "AI Python for Beginners",
+      url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+      summary: "A fixture course for checking reviewed practice.",
+      skills: ["python"],
+      prerequisiteSkills: [],
+      prerequisiteCourseIds: [],
+      language: "en",
+      difficulty: "Beginner",
+      format: "Course",
+      officialMinutes: 690,
+      editorialMinutes: null,
+      durationNote: "Publisher running time",
+      practice: {
+        prompt: "Authored general Python exercise",
+        completionCriteria: "Keep one test",
+        minutes: 10,
+      },
+      version: 1,
+      revision: 1,
+      availability: "available",
+      lastReviewedAt: null,
+      dictionaryVersion: 1,
+      source: {
+        id: crypto.randomUUID(),
+        name: "Course lookup fixture",
+        publisher: "DeepLearning.AI",
+        rightsSummary: "Synthetic test record",
+        isDemo: false,
+      },
+    };
+    const searches: string[] = [];
+    let sqlUnavailable = true;
+    await context.route("**/api/v1/courses**", (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.replace(/\/$/, "").endsWith(courseId))
+        return route.fulfill({ json: { data: course } });
+      searches.push(url.search);
+      if (sqlUnavailable && url.searchParams.get("skill") === "sql")
+        return route.fulfill({
+          status: 503,
+          json: {
+            error: { code: "RF_UNAVAILABLE", message: "Fixture course service unavailable." },
+          },
+        });
+      return route.fulfill({
+        json: {
+          data: url.searchParams.get("skill") === "python" ? [course] : [],
+          nextCursor: null,
+          revision: 1,
+          dictionaryVersion: 1,
+        },
+      });
+    });
+    await page.goto(`${stack.origin}/prepare/`);
+    await page.getByLabel("Role title", { exact: true }).fill("Authored external role");
+    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience. ${marker}`;
+    await page.getByLabel("Job description", { exact: true }).fill(description);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const practice = page.locator(".preparation-quick-practice");
+    await webExpect(practice.locator("summary")).toBeVisible();
+    expect(searches).toEqual([]);
+    await practice.locator("summary").click();
+    const topic = practice.getByLabel("Practice topic");
+    await webExpect(topic).toHaveValue("python");
+    await webExpect(practice).toContainText("Using files in Python");
+    await webExpect(practice).toContainText("Hands-on practice · 25 min");
+    const link = practice.getByRole("link", { name: /^Practice with this course/ });
+    const open = page.waitForEvent("popup");
+    await link.click();
+    const warmup = await open;
+    const resource = new URL(warmup.url());
+    expect([...resource.searchParams.keys()]).toEqual(["course", "courseVersion", "lesson"]);
+    expect(resource.searchParams.get("lesson")).toBe("python-file-handling");
+    await webExpect(warmup.locator(".warmup-course-exercise")).toContainText(
+      "Using files in Python",
+    );
+    await warmup.close();
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
+
+    await topic.selectOption("sql");
+    await webExpect(practice.getByRole("status")).toContainText(
+      "Course suggestions could not be loaded",
+    );
+    await webExpect(practice).not.toContainText("Using files in Python");
+    await webExpect(practice).toContainText("Write one success check and one edge case");
+    sqlUnavailable = false;
+    await practice.getByRole("button", { name: "Retry course suggestions" }).click();
+    await webExpect(practice.getByRole("status")).toHaveCount(0);
+    await webExpect(practice).toContainText("Write one success check and one edge case");
+    expect(searches).toEqual(["?skill=python", "?skill=sql", "?skill=sql"]);
+
+    await topic.selectOption("rag");
+    const linkToPortfolio = practice.getByRole("link", { name: /^Build a RAG portfolio project/ });
+    await webExpect(linkToPortfolio).toHaveAttribute("href", "/courses/#rag-portfolio-path");
+    const nextTab = page.waitForEvent("popup");
+    await linkToPortfolio.click();
+    const portfolio = await nextTab;
+    await webExpect(portfolio).toHaveURL(`${stack.origin}/courses/#rag-portfolio-path`);
+    await webExpect(portfolio.locator("#rag-portfolio-path")).toHaveAttribute("open", "");
+    await webExpect(portfolio.getByText("RAG benchmark worksheet", { exact: true })).toBeVisible();
+    await portfolio.close();
+    await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
+    expect(
+      searches.every((search) => !search.includes("Private") && !search.includes("marker")),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 it("round trips a guest private draft locally and requires confirmation before replacement", async () => {
   const browser = await chromium.launch(),
     context = await browser.newContext({

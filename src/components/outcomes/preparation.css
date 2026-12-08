@@ -98,3 +98,11 @@
   max-width: 100%;
   flex: 1 1 15rem;
 }
+
+.preparation-quick-practice {
+  margin-top: 1rem;
+}
+.preparation-quick-practice summary {
+  cursor: pointer;
+  font-weight: 600;
+}

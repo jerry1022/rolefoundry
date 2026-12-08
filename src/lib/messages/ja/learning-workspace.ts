@@ -38,6 +38,14 @@ export const learningWorkspace = {
   "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
     "README、変更前後の結果、説明できる失敗例を1つ残します。変更点、測り方、再ランキングを省く条件を説明できるようにしておきます。",
   "Open the RAG work sample template": "RAG の制作物テンプレートを開く",
+  "Find a 30-minute practice": "30分の練習を探す",
+  "Topics without a completed resume example appear first.":
+    "履歴書に完了した実例がないテーマを先に表示します。",
+  "Practice topic": "練習テーマ",
+  "Course suggestions could not be loaded. You can still do the practice below.":
+    "おすすめのコースを読み込めませんでした。下の練習は続けられます。",
+  "Design a small demo using {skill}. Write one success check and one edge case before building.":
+    "{skill} を使った小さなデモを設計します。作り始める前に、成功条件と境界ケースを1つずつ書き出します。",
   "Prepare portfolio draft": "ポートフォリオの下書きを作成",
   "Describe what you made, how you measured the result, and a limitation you found.":
     "何を作ったか、成果をどう測ったか、見つかった制約を一つ記録しましょう。",

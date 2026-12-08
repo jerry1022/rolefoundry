@@ -42,6 +42,14 @@ export const learningWorkspace = {
   "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
     "保留 README、前後比較結果，以及一個你能解釋的失敗案例。準備說明你改了什麼、怎麼衡量，以及什麼情況下會略過重排序。",
   "Open the RAG work sample template": "開啟 RAG 作品範本",
+  "Find a 30-minute practice": "找一個 30 分鐘練習",
+  "Topics without a completed resume example appear first.":
+    "履歷中缺少已完成實例的主題會排在前面。",
+  "Practice topic": "練習主題",
+  "Course suggestions could not be loaded. You can still do the practice below.":
+    "課程建議暫時無法載入。你仍可完成下方練習。",
+  "Design a small demo using {skill}. Write one success check and one edge case before building.":
+    "設計一個使用 {skill} 的小型示範。開始實作前，先寫下成功判準與一個邊界案例。",
   "Prepare portfolio draft": "準備作品集草稿",
   "Describe what you made, how you measured the result, and a limitation you found.":
     "說明做了什麼、如何衡量成果，以及發現的一項限制。",
