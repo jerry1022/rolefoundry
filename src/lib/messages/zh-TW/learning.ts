@@ -50,6 +50,18 @@ export const learning = {
   "Check the official course page for its current terms. Partner platforms may differ.":
     "最新使用條件請見官方課程頁。合作平台的條件可能不同。",
   "DeepLearning.AI membership details": "DeepLearning.AI 會員方案說明",
+  "Course shortlist ({count}/{limit})": "候選課程（{count}/{limit}）",
+  "Saved in this browser.": "已儲存在此瀏覽器。",
+  "Browser storage is unavailable. This shortlist lasts until you reload.":
+    "瀏覽器儲存空間無法使用，清單會保留到重新整理前。",
+  "Checking shortlisted courses…": "正在確認候選課程…",
+  "This course is no longer available.": "此課程目前已下架。",
+  "This course could not be checked.": "目前無法確認此課程。",
+  "Remove {course} from course shortlist": "從候選課程移除 {course}",
+  "Remove course": "移除課程",
+  "Shortlist {course}": "將 {course} 加入候選清單",
+  "Shortlist course": "加入候選課程",
+  "Shortlisted in this browser": "已加入候選課程",
   "DeepLearning.AI career tracks": "DeepLearning.AI 求職學習路線",
   "Guided work samples": "求職作品實作指南",
   "Build an interview work sample": "製作面試作品",

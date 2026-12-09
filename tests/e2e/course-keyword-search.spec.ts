@@ -92,6 +92,67 @@ test("shows official lesson duration only on the matching reviewed course", asyn
   await expect(demo.getByText("Beta fixture", { exact: true })).toBeVisible();
   await expect(demo.getByText("Connecting to a SQL Database")).toHaveCount(0);
 });
+test("keeps a guest course shortlist and launches only the current reviewed work sample", async ({
+  page,
+}) => {
+  const sample = {
+    ...alpha,
+    title: "Pydantic for LLM Workflows",
+    url: "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
+    skills: ["agents", "python"],
+    source: { ...alpha.source, isDemo: false },
+  };
+  const current = { ...sample, versionId: later.versionId, version: 2, revision: 2 };
+  let detailRequests = 0;
+  let retired = false;
+  await setup(page, async (route, url) => {
+    const detail = url.pathname.replace(/\/$/, "").endsWith(sample.id);
+    if (detail) {
+      detailRequests++;
+      await route.fulfill({
+        json: { data: retired ? { ...current, availability: "retired" } : current },
+      });
+    } else {
+      await route.fulfill({
+        json: result(url.searchParams.get("q") === "pydantic" ? [sample] : [beta]),
+      });
+    }
+    return true;
+  });
+  await page.goto("/courses/?q=Pydantic");
+  const save = page.getByRole("button", {
+    name: "Shortlist Pydantic for LLM Workflows",
+    exact: true,
+  });
+  await save.click();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
+  expect(detailRequests).toBe(0);
+
+  await page.goto("/courses/?q=Beta");
+  const list = page
+    .locator("details")
+    .filter({ has: page.getByText("Course shortlist (1/6)", { exact: true }) });
+  await list.locator(":scope > summary").click();
+  const work = list.getByRole("link", { name: "Build an interview work sample", exact: true });
+  await expect(work).toHaveAttribute(
+    "href",
+    `/warmup/?course=${sample.id}&courseVersion=${current.versionId}&workSample=1`,
+  );
+  await work.click();
+  await expect(
+    page.getByRole("heading", { name: "Compare JSON parsing and strict validation" }),
+  ).toBeVisible();
+
+  retired = true;
+  await page.goto("/courses/?q=Beta");
+  await list.locator(":scope > summary").click();
+  await expect(list.getByText("This course is no longer available.")).toBeVisible();
+  await expect(work).toHaveCount(0);
+  await list.getByRole("button", { name: /^Remove Pydantic/ }).click();
+  await expect(list).toHaveCount(0);
+  await page.reload();
+  await expect(list).toHaveCount(0);
+});
 test("shows provider access by reviewed course type", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page, async (route) => {

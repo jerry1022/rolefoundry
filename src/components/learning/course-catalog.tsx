@@ -26,6 +26,12 @@ import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-l
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { quickJobLocations } from "../jobs/location-shortcuts";
 import { CourseCareerTracks } from "./course-career-tracks";
+import {
+  CourseShortlist,
+  courseShortlistLimit,
+  toggleShortlistedCourse,
+  useCourseShortlist,
+} from "./course-shortlist";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
 const timeLabels = {
   "practice-30": msg("Practice in 30 minutes"),
@@ -50,6 +56,7 @@ export function CourseCatalog({
   privateEnabled: boolean;
 }) {
   const { t, locale } = useI18n();
+  const shortlist = useCourseShortlist();
   const locationOptionsId = useId();
   const epoch = useRef(0);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
@@ -137,6 +144,12 @@ export function CourseCatalog({
           changeFilters(next);
           resultsHeading.current?.focus();
         }}
+      />
+      <CourseShortlist
+        courses={shortlist.courses}
+        persistent={shortlist.persistent}
+        catalog={client}
+        location={jobLocation}
       />
       <h2 ref={resultsHeading} tabIndex={-1}>
         {t("Reviewed course resources")}
@@ -336,6 +349,7 @@ export function CourseCatalog({
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
           const reviewed = isReviewedDeepLearningCourse(course);
+          const shortlisted = shortlist.courses.some(({ id }) => id === course.id);
           const shortCourse = course.format.trim().toLowerCase() === "short course";
           const workSample = courseWorkSample(course);
           const practiceHref = publicCoursePracticeHref(course, jobLocation);
@@ -469,6 +483,18 @@ export function CourseCatalog({
                     {t("Build an interview work sample")}
                     <span className="sr-only"> · {course.title}</span>
                   </Link>
+                )}
+                {reviewed && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    aria-label={t("Shortlist {course}", { course: course.title })}
+                    aria-pressed={shortlisted}
+                    disabled={!shortlisted && shortlist.courses.length >= courseShortlistLimit}
+                    onClick={() => toggleShortlistedCourse(course)}
+                  >
+                    {shortlisted ? t("Shortlisted in this browser") : t("Shortlist course")}
+                  </button>
                 )}
                 <a
                   className="button secondary"
