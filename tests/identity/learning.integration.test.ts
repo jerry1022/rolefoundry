@@ -3088,7 +3088,10 @@ it.each([
       page.on("dialog", (dialog) => void dialog.accept());
 
       await page.goto(`${stack.origin}/courses/`);
-      await page.getByRole("button", { name: sample.title, exact: true }).click();
+      await page
+        .getByRole("region", { name: "Interview projects", exact: true })
+        .getByRole("button", { name: `Find the supporting course for ${sample.title}`, exact: true })
+        .click();
       expect(new URL(page.url()).searchParams.get("q")).toBe(entry.title);
       const catalogLink = page
         .locator(".learning-card")
