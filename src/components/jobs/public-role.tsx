@@ -6,7 +6,7 @@ import type { SourceReportClient } from "@/modules/jobs/source-reports";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { headlineEmployerCheck } from "@/modules/jobs/source-checks";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Copy, Compass } from "lucide-react";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
@@ -22,6 +22,23 @@ import {
   publishedRequirementAnchor,
 } from "@/modules/jobs/requirement-focus";
 import "./public-role.css";
+
+function subscribeToPostingFragment(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  window.addEventListener("pageshow", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener("pageshow", onChange);
+  };
+}
+
+function postingRequirementFromLocation() {
+  const hash = window.location.hash;
+  return isPostingRequirementHash(hash) ? hash.slice(1) : null;
+}
+
 export function PublicRolePage({
   job,
   shareUrl,
@@ -39,7 +56,11 @@ export function PublicRolePage({
     [manualCopy, setManualCopy] = useState(false);
   const requirementLabel = useId();
   const requirementsHeading = useRef<HTMLHeadingElement>(null);
-  const [requestedRequirement, setRequestedRequirement] = useState<string | null>(null);
+  const requestedRequirement = useSyncExternalStore(
+    subscribeToPostingFragment,
+    postingRequirementFromLocation,
+    () => null,
+  );
   const currentRequirement =
     requestedRequirement &&
     job.requirements.some(
@@ -53,15 +74,6 @@ export function PublicRolePage({
     [saved, setSaved] = useState(false),
     [login, setLogin] = useState(false),
     [saveError, setSaveError] = useState("");
-  useEffect(() => {
-    function readRequirement() {
-      const hash = window.location.hash;
-      setRequestedRequirement(isPostingRequirementHash(hash) ? hash.slice(1) : null);
-    }
-    readRequirement();
-    window.addEventListener("hashchange", readRequirement);
-    return () => window.removeEventListener("hashchange", readRequirement);
-  }, []);
   useEffect(() => {
     if (!requestedRequirement) return;
     const target = currentRequirement
@@ -284,6 +296,9 @@ export function PublicRolePage({
                 tabIndex={-1}
                 role="group"
                 aria-labelledby={`${requirementLabel}-${i}`}
+                aria-current={
+                  publishedRequirementAnchor(job, i) === currentRequirement ? "location" : undefined
+                }
                 key={i}
               >
                 <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
