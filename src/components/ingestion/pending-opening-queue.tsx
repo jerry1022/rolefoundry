@@ -12,7 +12,12 @@ import {
   type PendingOpeningsPage,
   type PendingOpeningsQuery,
 } from "@/modules/ingestion/model";
-import { pendingOpeningsSectionId, pendingSourceFromSearch } from "@/modules/ingestion/review-link";
+import {
+  pendingOpeningsSectionId,
+  pendingQueueFromSearch,
+  pendingQueueHref,
+  pendingSourceFromSearch,
+} from "@/modules/ingestion/review-link";
 import { ImportReviewPanel } from "./review-panel";
 import { LocationShortcuts } from "../jobs/location-shortcuts";
 
@@ -48,7 +53,7 @@ export function PendingOpeningQueue({
   const [notice, setNotice] = useState("");
   const reviewRegion = useRef<HTMLDivElement>(null);
   const queueRegion = useRef<HTMLElement>(null);
-  const checkedSourceLink = useRef(false);
+  const checkedQueueLink = useRef(false);
   const lock = useRef(false);
   const searchEpoch = useRef(0);
   const deferred = useRef(new Set<string>());
@@ -107,25 +112,32 @@ export function PendingOpeningQueue({
   );
 
   useEffect(() => {
-    if (checkedSourceLink.current) return;
-    checkedSourceLink.current = true;
+    if (checkedQueueLink.current) return;
+    checkedQueueLink.current = true;
     const params = new URLSearchParams(window.location.search);
-    if (!params.has("openingSource") || params.has("review")) return;
-    const sourceId = pendingSourceFromSearch(params);
+    const query = pendingQueueFromSearch(params);
+    if (query === undefined) return;
     queueRegion.current?.focus({ preventScroll: true });
     queueRegion.current?.scrollIntoView({ block: "start" });
-    if (
-      !sourceId ||
+    const sourceId = query?.source ?? pendingSourceFromSearch(params);
+    const invalidSource =
+      params.has("openingSource") &&
       !sources.some(
         (item) => item.id === sourceId && item.kind === "jobs" && item.sourceStatus === "active",
-      )
-    ) {
-      setError(msg("This job source is unavailable for review."));
+      );
+    if (invalidSource || !query) {
+      setError(
+        invalidSource
+          ? msg("This job source is unavailable for review.")
+          : msg("This pending openings link has invalid filters."),
+      );
       return;
     }
-    setSource(sourceId);
-    setOrder("ready");
-    void findOpenings({ source: sourceId, location: "", order: "ready" });
+    setSource(query.source ?? "");
+    setLocation(query.location);
+    setClearOnly(query.clearOnly === "true");
+    setOrder(query.order ?? "newest");
+    void findOpenings(query);
   }, [findOpenings, sources]);
 
   function startUnflaggedReview() {
@@ -319,6 +331,17 @@ export function PendingOpeningQueue({
         </p>
       )}
       {notice && <p role="status">{t(notice)}</p>}
+      {page && (
+        <a
+          className="text-link"
+          href={pendingQueueHref(applied)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Link to these pending openings")}
+          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+        </a>
+      )}
       {page?.facets && (
         <div className="section-block">
           <p role="status">
