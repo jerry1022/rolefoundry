@@ -291,8 +291,9 @@ test("shows provider access by reviewed course type", async ({ page }) => {
   await expect(card("Unavailable fixture").getByText(access)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
-test("offers another enrollment route only for exact reviewed DeepLearning.AI courses", async ({
+test("keeps verified DeepLearning.AI enrollment available from the catalog, shortlist and practice", async ({
   page,
+  context,
 }) => {
   const source = { ...alpha.source, isDemo: false };
   const machineLearning = {
@@ -351,10 +352,49 @@ test("offers another enrollment route only for exact reviewed DeepLearning.AI co
   }
   await card("Unmatched reviewed course").getByText(access, { exact: true }).click();
   await expect(page.getByRole("link", { name: enrollment })).toHaveCount(2);
-  await expect(page.locator('article.learning-card a[href^="https://www.coursera.org/"]')).toHaveCount(
-    2,
-  );
+  await expect(
+    page.locator('article.learning-card a[href^="https://www.coursera.org/"]'),
+  ).toHaveCount(2);
   expect(partnerRequests).toEqual([]);
+
+  const partnerUrl = "https://www.coursera.org/specializations/machine-learning-introduction";
+  let retired = false;
+  await page.route(new RegExp(`/api/v1/courses/${machineLearning.id}/?$`), (route) =>
+    route.fulfill({
+      json: { data: retired ? { ...machineLearning, availability: "retired" } : machineLearning },
+    }),
+  );
+  await context.route(partnerUrl, (route) => route.fulfill({ body: "Enrollment page fixture" }));
+  await card(machineLearning.title)
+    .getByRole("button", { name: `Shortlist ${machineLearning.title}` })
+    .click();
+  const shortlist = page.locator("#course-shortlist");
+  await shortlist.locator("summary").click();
+  const partner = shortlist.getByRole("link", { name: enrollment });
+  await expect(partner).toHaveAttribute("href", partnerUrl);
+  await expect(shortlist.getByRole("link", { name: /Open official resource/ })).toHaveAttribute(
+    "href",
+    machineLearning.url,
+  );
+  await shortlist.getByRole("link", { name: "Practice with this course" }).click();
+
+  const exercise = page.getByRole("region", { name: "Reviewed course exercise" });
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  const draft = "Notes I am keeping in this practice tab.";
+  await evidence.fill(draft);
+  const request = context.waitForEvent("request", (event) => event.url() === partnerUrl);
+  const opened = page.waitForEvent("popup");
+  await exercise.getByRole("link", { name: enrollment }).click();
+  const provider = await opened;
+  await expect(provider).toHaveURL(partnerUrl);
+  expect((await (await request).allHeaders()).referer).toBeUndefined();
+  await provider.close();
+  await expect(evidence).toHaveValue(draft);
+
+  retired = true;
+  await page.goto("/courses/#course-shortlist");
+  await expect(shortlist.getByText("This course is no longer available.")).toBeVisible();
+  await expect(shortlist.getByRole("link")).toHaveCount(0);
 });
 
 test("copies a blank question template from course practice", async ({ context, page }) => {
