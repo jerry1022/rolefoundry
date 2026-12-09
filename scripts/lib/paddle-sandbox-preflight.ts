@@ -3,6 +3,8 @@ import { paddleSandboxConfig } from "../../src/modules/interview/adapters/paddle
 import { paddleSandboxToken } from "../../src/modules/interview/credit-checkout";
 
 const sandboxOrigin = "https://sandbox-api.paddle.com";
+const liveOrigin = "https://api.paddle.com";
+const webhookPath = "/api/v1/interviews/paddle-webhook/";
 const webhookEvents = ["transaction.completed", "adjustment.created", "adjustment.updated"];
 const minorPrice = z.object({ amount: z.string().regex(/^\d{1,9}$/), currency_code: z.string() });
 const catalogPrice = z.object({
@@ -17,6 +19,16 @@ const catalogPrice = z.object({
   product: z.object({ status: z.literal("active") }),
 });
 const checkoutUrl = z.object({ default_url: z.httpUrl() });
+const pagination = z.object({ has_more: z.boolean(), next: z.string() });
+const liveDomainPage = z.object({
+  data: z.array(z.object({ domain: z.string(), status: z.string() })),
+  meta: z.object({ pagination }),
+});
+const onboarding = z.object({
+  data: z
+    .array(z.object({ verification_type: z.literal("onboarding"), status: z.string() }))
+    .max(1),
+});
 const destinationPage = z.object({
   data: z.array(
     z.object({
@@ -30,7 +42,7 @@ const destinationPage = z.object({
       endpoint_secret_key: z.string().optional(),
     }),
   ),
-  meta: z.object({ pagination: z.object({ has_more: z.boolean(), next: z.string() }) }),
+  meta: z.object({ pagination }),
 });
 const responseData = z.object({ data: z.unknown() });
 
@@ -48,6 +60,105 @@ function appOrigin(value?: string) {
 }
 
 type Check = { name: string; ok: boolean; detail: string };
+type PaddleOrigin = typeof sandboxOrigin | typeof liveOrigin;
+
+function paddleReader(origin: PaddleOrigin, credential: string, fetcher: typeof fetch) {
+  return async (path: string) => {
+    const response = await fetcher(origin + path, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${credential}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+      redirect: "error",
+      cache: "no-store",
+    });
+    if (!response.ok) throw new ReadFailure(response.status);
+    return response.json() as Promise<unknown>;
+  };
+}
+
+async function check(
+  name: string,
+  environment: "sandbox" | "live",
+  verify: () => Promise<string | undefined>,
+): Promise<Check> {
+  try {
+    const failure = await verify();
+    return {
+      name,
+      ok: !failure,
+      detail: failure ?? `Matches the ${environment} deployment settings.`,
+    };
+  } catch (error) {
+    return {
+      name,
+      ok: false,
+      detail:
+        error instanceof ReadFailure
+          ? `Paddle returned HTTP ${error.status}. Check the ${environment} API key and its read permissions.`
+          : "Paddle could not be reached or returned an unexpected response.",
+    };
+  }
+}
+
+function nextPage(value: string, origin: PaddleOrigin, path: string) {
+  const url = new URL(value);
+  if (url.origin === origin && url.pathname === path && !url.username && !url.password)
+    return url.pathname + url.search;
+}
+
+async function checkoutLinkMatches(read: ReturnType<typeof paddleReader>, origin: string) {
+  const { data } = responseData.parse(await read("/settings/checkout-url"));
+  const parsed = checkoutUrl.safeParse(data);
+  if (!parsed.success) return false;
+  const url = new URL(parsed.data.default_url);
+  return url.origin === origin && !url.username && !url.password;
+}
+
+export async function checkPaddleSandboxHost(
+  configuredOrigin?: string,
+  fetcher: typeof fetch = fetch,
+): Promise<Check[]> {
+  const origin = appOrigin(configuredOrigin);
+  if (!origin)
+    return [
+      { name: "application origin", ok: false, detail: "Provide a bare HTTPS application origin." },
+    ];
+
+  async function probe(name: string, path: string, method: "HEAD" | "OPTIONS"): Promise<Check> {
+    try {
+      const response = await fetcher(origin + path, {
+        method,
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store",
+        credentials: "omit",
+      });
+      if (!response.ok) {
+        return {
+          name,
+          ok: false,
+          detail: `Public request returned HTTP ${response.status}. Check deployment protection, redirects and availability.`,
+        };
+      }
+      if (method === "OPTIONS") {
+        const allowed = response.headers
+          .get("allow")
+          ?.split(",")
+          .map((value) => value.trim().toUpperCase());
+        if (!allowed?.includes("POST"))
+          return { name, ok: false, detail: "The public webhook path does not advertise POST." };
+      }
+      return { name, ok: true, detail: "Reachable without credentials or redirects." };
+    } catch {
+      return { name, ok: false, detail: "The HTTPS application could not be reached." };
+    }
+  }
+
+  return Promise.all([
+    probe("public interview page", "/interviews/", "HEAD"),
+    probe("public webhook path", webhookPath, "OPTIONS"),
+  ]);
+}
 
 export async function checkPaddleSandbox(
   env: Readonly<Record<string, string | undefined>>,
@@ -68,37 +179,11 @@ export async function checkPaddleSandbox(
   }
 
   const credential = env.ROLEFOUNDRY_PADDLE_SANDBOX_PREFLIGHT_API_KEY || config.apiKey;
-  async function read(path: string) {
-    const response = await fetcher(sandboxOrigin + path, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${credential}`, Accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
-      redirect: "error",
-      cache: "no-store",
-    });
-    if (!response.ok) throw new ReadFailure(response.status);
-    return response.json() as Promise<unknown>;
-  }
+  const read = paddleReader(sandboxOrigin, credential, fetcher);
 
-  async function check(name: string, verify: () => Promise<string | undefined>): Promise<Check> {
-    try {
-      const result = await verify();
-      return { name, ok: !result, detail: result ?? "Matches the sandbox deployment settings." };
-    } catch (error) {
-      return {
-        name,
-        ok: false,
-        detail:
-          error instanceof ReadFailure
-            ? `Paddle returned HTTP ${error.status}. Check the sandbox API key and its read permissions.`
-            : "Paddle could not be reached or returned an unexpected response.",
-      };
-    }
-  }
-
-  const endpoint = `${origin}/api/v1/interviews/paddle-webhook/`;
+  const endpoint = origin + webhookPath;
   return Promise.all([
-    check("one-time bundle", async () => {
+    check("one-time bundle", "sandbox", async () => {
       const { data } = responseData.parse(await read(`/prices/${config.price}?include=product`));
       const price = catalogPrice.safeParse(data).data;
       if (!price || price.id !== config.price) {
@@ -116,15 +201,11 @@ export async function checkPaddleSandbox(
       )
         return "Base and country-specific prices must all match the configured amount and currency.";
     }),
-    check("default payment link", async () => {
-      const { data } = responseData.parse(await read("/settings/checkout-url"));
-      const parsed = checkoutUrl.safeParse(data);
-      if (!parsed.success) return "Set the default payment link to the sandbox application.";
-      const url = new URL(parsed.data.default_url);
-      if (url.origin !== origin || url.username || url.password)
+    check("default payment link", "sandbox", async () => {
+      if (!(await checkoutLinkMatches(read, origin)))
         return "The default payment link must use the sandbox application origin.";
     }),
-    check("purchase and refund notifications", async () => {
+    check("purchase and refund notifications", "sandbox", async () => {
       const visited = new Set<string>();
       let path = "/notification-settings?per_page=200";
       while (!visited.has(path) && visited.size < 10) {
@@ -149,17 +230,62 @@ export async function checkPaddleSandbox(
         if (matches) return;
         if (!pagination.has_more)
           return "Configure one active platform webhook with the exact endpoint, matching secret, purchase and both adjustment events.";
-        const next = new URL(pagination.next);
-        if (
-          next.origin !== sandboxOrigin ||
-          next.pathname !== "/notification-settings" ||
-          next.username ||
-          next.password
-        )
-          break;
-        path = next.pathname + next.search;
+        const next = nextPage(pagination.next, sandboxOrigin, "/notification-settings");
+        if (!next) break;
+        path = next;
       }
       return "The webhook list could not be verified within the pagination limit.";
+    }),
+  ]);
+}
+
+export async function checkPaddleLiveReadiness(
+  env: Readonly<Record<string, string | undefined>>,
+  fetcher: typeof fetch = fetch,
+): Promise<Check[]> {
+  const origin = appOrigin(env.ROLEFOUNDRY_APP_ORIGIN);
+  const credential = env.ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY;
+  if (!origin || !credential || !/^pdl_live_apikey_[A-Za-z0-9_-]{16,280}$/.test(credential)) {
+    return [
+      {
+        name: "live readiness settings",
+        ok: false,
+        detail:
+          "Provide a live Paddle API key in ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY and a bare HTTPS application origin.",
+      },
+    ];
+  }
+  const hostname = new URL(origin).hostname;
+  const read = paddleReader(liveOrigin, credential, fetcher);
+  return Promise.all([
+    check("live account onboarding", "live", async () => {
+      const { data } = onboarding.parse(await read("/verifications?verification_type=onboarding"));
+      if (data[0]?.status !== "completed") return "Complete live account verification in Paddle.";
+    }),
+    check("approved live checkout domain", "live", async () => {
+      const query = new URLSearchParams({ domain: hostname, status: "approved", per_page: "200" });
+      const seen = new Set<string>();
+      let path = `/checkout-domains?${query}`;
+      while (!seen.has(path) && seen.size < 10) {
+        seen.add(path);
+        const { data, meta } = liveDomainPage.parse(await read(path));
+        if (
+          data.some(
+            ({ domain, status }) => status === "approved" && domain.toLowerCase() === hostname,
+          )
+        )
+          return;
+        if (!meta.pagination.has_more)
+          return "The exact application hostname is missing from approved live checkout domains.";
+        const next = nextPage(meta.pagination.next, liveOrigin, "/checkout-domains");
+        if (!next) break;
+        path = next;
+      }
+      return "The live checkout domain list could not be verified within the pagination limit.";
+    }),
+    check("live default payment link", "live", async () => {
+      if (!(await checkoutLinkMatches(read, origin)))
+        return "The default payment link must use the live application origin.";
     }),
   ]);
 }
