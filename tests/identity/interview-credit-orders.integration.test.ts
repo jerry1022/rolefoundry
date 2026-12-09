@@ -1,9 +1,12 @@
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { offlineLessonReportFixture } from "../support/offline-report";
 import paymentFixture from "../support/paddle-sandbox-fixture.json";
+import { interviewCreditAction } from "../../src/modules/interview/credit-http";
+
+vi.mock("server-only", () => ({}));
 
 let stack: LocalFixtures;
 let owner: LocalMember;
@@ -527,6 +530,79 @@ it("accepts only a signed Paddle notice for the exact sandbox checkout", async (
   expect(await check(buyer)).toBe("refunded");
   expect(await check(other)).toBe("unknown");
   await balance(buyer, 0);
+});
+
+it("reconciles a missing sandbox receipt only for its owner and records it once", async () => {
+  const buyer = await stack.member();
+  const purchase = orderArgs(await openIntent(buyer));
+  expect((await bind(buyer, purchase.p_intent, purchase.p_transaction)).error).toBeNull();
+  for (const [name, value] of Object.entries(paymentFixture)) vi.stubEnv(name, value);
+  const realFetch = globalThis.fetch;
+  let providerStatus = "paid";
+  let providerReads = 0;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, options?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.hostname !== "sandbox-api.paddle.com") return realFetch(input, options);
+    providerReads++;
+    expect(options?.method).toBe("GET");
+    expect(url.pathname).toBe(`/transactions/${purchase.p_transaction}`);
+    expect(url.searchParams.get("include")).toBe("adjustments");
+    return Promise.resolve(
+      Response.json({
+        data: {
+          id: purchase.p_transaction,
+          status: providerStatus,
+          collection_mode: "automatic",
+          currency_code: purchase.p_currency,
+          billed_at: purchase.p_ordered_at,
+          custom_data: { rolefoundry_intent: purchase.p_intent },
+          items: [
+            {
+              quantity: 1,
+              price: {
+                id: purchase.p_price,
+                billing_cycle: null,
+                unit_price: {
+                  amount: String(purchase.p_subtotal),
+                  currency_code: purchase.p_currency,
+                },
+              },
+            },
+          ],
+          details: { totals: { discount: "0", total: "1248" } },
+        },
+      }),
+    );
+  });
+  type Actor = NonNullable<Parameters<typeof interviewCreditAction>[2]>;
+  const reconcile = (user: LocalMember, expectedOwnerId = user.id) =>
+    interviewCreditAction(
+      new Request(stack.origin + "/api/v1/interviews/credit-reconcile/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedOwnerId, transactionId: purchase.p_transaction }),
+      }),
+      "credit-reconcile",
+      {
+        ownerId: user.id,
+        identity: { client: user.client, privileged: () => stack.privileged } as Actor["identity"],
+      },
+    );
+  try {
+    await expect(reconcile(other)).rejects.toMatchObject({ status: 404 });
+    await expect(reconcile(buyer, other.id)).rejects.toMatchObject({ status: 403 });
+    expect(providerReads).toBe(0);
+    await expect(reconcile(buyer)).resolves.toMatchObject({ confirmation: "pending" });
+    await balance(buyer, 0);
+    providerStatus = "completed";
+    await expect(reconcile(buyer)).resolves.toMatchObject({ confirmation: "confirmed" });
+    await expect(reconcile(buyer)).resolves.toMatchObject({ confirmation: "confirmed" });
+    await balance(buyer, 3);
+    expect(providerReads).toBe(2);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
 });
 
 it("shows the signed-in owner's most recent confirmed sandbox purchases and full refunds", async () => {

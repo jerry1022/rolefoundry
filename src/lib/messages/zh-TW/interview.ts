@@ -323,6 +323,9 @@ export const interview = {
     "說明結果有哪些變化、一項限制，以及你接下來會做的測試。",
   "Rate at least one question in both versions to compare results.":
     "至少要有一題在兩個版本都完成評分，才能比較結果。",
+  "Check payment with Paddle": "向 Paddle 查詢付款",
+  "Checking payment with Paddle…": "正在向 Paddle 查詢付款…",
+  "The payment could not be checked with Paddle. Try again.": "目前無法向 Paddle 查詢付款，請再試一次。",
   "Your test purchase is confirmed.": "你的測試購買已確認。",
   "Your test purchase was fully refunded.": "你的測試購買已全額退款。",
   "Separate drafts by role requirement": "依職缺要求分開草稿",

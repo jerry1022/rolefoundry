@@ -49,7 +49,8 @@ const walletSchema = z.object({ sandbox: z.number().int().nonnegative() });
 
 export async function interviewCreditAction(
   request: Request,
-  action: "credit-wallet" | "credit-checkout" | "credit-history" | "paddle-webhook",
+  action:
+    "credit-wallet" | "credit-checkout" | "credit-history" | "credit-reconcile" | "paddle-webhook",
   actorContext?: {
     identity: Awaited<ReturnType<typeof identityContext>>;
     ownerId: string;
@@ -92,17 +93,32 @@ export async function interviewCreditAction(
     currency: config.currency,
     subtotalMinor: config.subtotal,
   };
+  const confirmationFor = async (transactionId: string) =>
+    interviewCreditConfirmation.parse(
+      await rpc(identity.client, "interview_credit_sandbox_confirmation", {
+        p_merchant: config.merchant,
+        p_transaction: transactionId,
+      }),
+    );
+  if (action === "credit-reconcile") {
+    const { expectedOwnerId, transactionId } = await readJsonBody(
+      request,
+      z.object({ expectedOwnerId: z.uuid(), transactionId: paddleTransactionId }).strict(),
+    );
+    if (expectedOwnerId !== ownerId)
+      throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
+    const before = await confirmationFor(transactionId);
+    if (before === "unknown")
+      throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
+    if (before !== "pending") return { mode: "sandbox", ownerId, confirmation: before };
+    const receipt = await paddle.reconcile(transactionId, request.signal);
+    if (receipt) await rpc(identity.privileged(), "interview_credit_record_order", receipt);
+    return { mode: "sandbox", ownerId, confirmation: await confirmationFor(transactionId) };
+  }
   if (action === "credit-wallet") {
     const query = new URL(request.url).searchParams.getAll("transactionId");
     const [transaction] = z.array(paddleTransactionId).max(1).parse(query);
-    const confirmation = transaction
-      ? interviewCreditConfirmation.parse(
-          await rpc(identity.client, "interview_credit_sandbox_confirmation", {
-            p_merchant: config.merchant,
-            p_transaction: transaction,
-          }),
-        )
-      : undefined;
+    const confirmation = transaction ? await confirmationFor(transaction) : undefined;
     const balance = walletSchema.parse(await rpc(identity.client, "interview_credit_balance"));
     return {
       mode: "sandbox",

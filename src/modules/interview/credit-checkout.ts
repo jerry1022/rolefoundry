@@ -26,7 +26,9 @@ export const interviewCreditOfferSchema = bundle
   .strict();
 type InterviewCreditOffer = z.infer<typeof interviewCreditOfferSchema>;
 export function sameInterviewCreditOffer(a: InterviewCreditOffer, b: InterviewCreditOffer) {
-  return a.credits === b.credits && a.currency === b.currency && a.subtotalMinor === b.subtotalMinor;
+  return (
+    a.credits === b.credits && a.currency === b.currency && a.subtotalMinor === b.subtotalMinor
+  );
 }
 export const interviewWalletSchema = sandboxResponse.extend({
   clientToken: paddleSandboxToken,
@@ -36,6 +38,10 @@ export const interviewWalletSchema = sandboxResponse.extend({
 });
 export const interviewCheckoutSchema = sandboxResponse.extend({
   transactionId: paddleTransactionId,
+});
+
+export const interviewReceiptCheckSchema = sandboxResponse.extend({
+  confirmation: interviewCreditConfirmation,
 });
 
 export function formatCreditSubtotal(locale: string, currency: string, subtotalMinor: number) {
