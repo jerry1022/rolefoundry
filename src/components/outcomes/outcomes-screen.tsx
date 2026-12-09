@@ -301,9 +301,10 @@ export function OutcomesScreen({
                 "Edit the channel, reply status and resume you actually used. All entries are your own report.",
               )}
             </p>
-            <label className="outcome-record-filter">
-              {t("Filter application records")}
+            <div className="outcome-record-filter">
+              <label htmlFor="outcome-record-filter">{t("Filter application records")}</label>
               <select
+                id="outcome-record-filter"
                 className="text-input"
                 value={recordFilter}
                 aria-describedby="outcome-record-filter-help"
@@ -315,7 +316,7 @@ export function OutcomesScreen({
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
             <p id="outcome-record-filter-help" className="muted">
               {t("Reply filters use the selected review dates.")}
             </p>
