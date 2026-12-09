@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { PublishedJob } from "./model";
 import { latestSourceCheck } from "./source-checks";
+export const maxComparedRoles = 3;
 const idsSchema = z
   .array(z.uuid().transform((id) => id.toLowerCase()))
   .min(2)
-  .max(3)
+  .max(maxComparedRoles)
   .refine((ids) => new Set(ids).size === ids.length);
 export function comparisonIds(value: string | string[] | undefined): string[] | null {
   if (typeof value !== "string" || value.length > 110) return null;

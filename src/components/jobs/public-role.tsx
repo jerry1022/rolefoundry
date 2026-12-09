@@ -14,6 +14,8 @@ import { useI18n, msg } from "@/lib/i18n";
 import { levelLabels } from "./job-card";
 import type { BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { comparisonHref, maxComparedRoles } from "@/modules/jobs/comparison";
+import { toggleComparedRole, useComparedRoles } from "./comparison-selection";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import "./public-role.css";
 export function PublicRolePage({
@@ -56,6 +58,9 @@ export function PublicRolePage({
     }
   }
   const hasPublicSource = job.sources.some((source) => !source.isDemo);
+  const { roles: compared } = useComparedRoles();
+  const selectedForComparison = compared.some(({ id }) => id === job.id);
+  const comparisonFull = !selectedForComparison && compared.length >= maxComparedRoles;
   const employerCheck = headlineEmployerCheck(job.sources);
   const practiceUrl = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/?job=${job.id}`;
   const primarySource =
@@ -154,6 +159,39 @@ export function PublicRolePage({
           {saved ? t("Saved") : t("Save role")}
         </button>
       </div>
+      {hasPublicSource && (
+        <section className="public-role-comparison" aria-label={t("Role comparison selection")}>
+          <label className="public-role-comparison-toggle">
+            <input
+              type="checkbox"
+              aria-label={t("Compare {title}", { title: text.title })}
+              checked={selectedForComparison}
+              disabled={comparisonFull}
+              onChange={() => toggleComparedRole(job.id, job.title)}
+            />
+            {t("Add to comparison")}
+          </label>
+          {compared.length > 0 && (
+            <span className="muted" role="status">
+              {t("{n} of 3 roles selected", { n: compared.length })}
+            </span>
+          )}
+          {compared.length >= 2 && (
+            <Link
+              className="text-link"
+              prefetch={false}
+              href={comparisonHref(compared.map(({ id }) => id))}
+            >
+              {t("Compare selected roles")}
+            </Link>
+          )}
+          {comparisonFull && (
+            <Link className="text-link" prefetch={false} href="/jobs/">
+              {t("Edit comparison selection")}
+            </Link>
+          )}
+        </section>
+      )}
       {employerCheck && <EmployerCheckStatus check={employerCheck} />}
       {login && (
         <p className="notice">
