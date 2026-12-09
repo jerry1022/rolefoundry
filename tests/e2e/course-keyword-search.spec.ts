@@ -1300,6 +1300,18 @@ test("compares strict ticket validation in a versioned work sample and exports d
   const draft = JSON.parse(await readFile((await (await reusable).path())!, "utf8"));
   expect(draft.fields.evidence).toContain("The object contains fields outside the ticket schema.");
   expect(draft.fields.evidence).not.toContain("hide me");
+  const portfolio = page.waitForEvent("download");
+  await lab.getByRole("button", { name: "Download portfolio draft (JSON)" }).click();
+  const portfolioBytes = await readFile((await (await portfolio).path())!);
+  const portfolioDraft = parseWarmupDraft(portfolioBytes);
+  expect(portfolioDraft).toMatchObject({
+    course: { title: "Pydantic for LLM Workflows", lesson: "Validating LLM responses" },
+    role: null,
+    fields: { context: "Browser simulation using fictional support tickets." },
+  });
+  expect(portfolioDraft.fields.evidence).toContain("5 of 6 parsed as JSON.");
+  expect(portfolioBytes.toString("utf8")).not.toContain("hide me");
+  expect(portfolioBytes.toString("utf8")).not.toContain(personalNote);
   expect(requests.every((request) => !request.includes("hide me"))).toBe(true);
   const fullField = "x".repeat(3950);
   await evidence.fill(fullField);

@@ -1,6 +1,12 @@
 import { useId, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
+import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import { stageWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
+import { courseLessons, pydanticWorkflowsCourse } from "@/modules/learning/course-lessons";
+import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
+import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
+import { GuardedLink } from "@/components/ui/navigation-guard";
 import {
   checkStructuredOutput,
   structuredOutputPracticeCases,
@@ -39,7 +45,7 @@ export function StructuredOutputPractice({
   heading: "h3" | "h4";
   answer: StructuredOutputEvidence;
 }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const id = useId();
   const [selected, setSelected] = useState(0);
   const [payload, setPayload] = useState<string>(structuredOutputPracticeCases[0]);
@@ -70,6 +76,27 @@ export function StructuredOutputPractice({
   const added = observation !== "" && answer.evidence.includes(observation);
   const combined = [answer.evidence, observation].filter(Boolean).join("\n\n");
   const fits = combined.length <= answer.limit;
+
+  function portfolioDraft(): PortableWarmup {
+    return {
+      format: "rolefoundry-interview-warmup",
+      version: 2,
+      locale,
+      course: {
+        title: pydanticWorkflowsCourse.title,
+        lesson: courseLessons["validate-llm-output"].title,
+      },
+      role: null,
+      question: t(workSampleCopy["validate-llm-output"].question),
+      fields: {
+        context: t("Browser simulation using fictional support tickets."),
+        action: "",
+        evidence: observation,
+        next: "",
+      },
+      checked: [],
+    };
+  }
 
   function downloadResults() {
     const lines = [
@@ -182,6 +209,33 @@ export function StructuredOutputPractice({
             </li>
           ))}
         </ul>
+      )}
+      {observation && (
+        <div className="interview-actions">
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() =>
+              downloadFile(
+                "rolefoundry-structured-output-portfolio.json",
+                serializeWarmupDraft(portfolioDraft()),
+                "application/json;charset=utf-8",
+              )
+            }
+          >
+            {t("Download portfolio draft (JSON)")}
+          </button>
+          {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+            <GuardedLink
+              className="button secondary"
+              href={workshopPortfolioRoutes["structured-output"].href}
+              onNavigate={() => stageWorkshopPortfolioDraft("structured-output", portfolioDraft())}
+              prefetch={false}
+            >
+              {t("Preview results in your portfolio")}
+            </GuardedLink>
+          )}
+        </div>
       )}
     </section>
   );
