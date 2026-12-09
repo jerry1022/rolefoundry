@@ -96,6 +96,7 @@ export function WarmupTrackedRole({
       <label>
         {t("Requirement to practice (optional)")}
         <textarea
+          aria-label={t("Requirement to practice (optional)")}
           autoComplete="off"
           rows={2}
           maxLength={600}

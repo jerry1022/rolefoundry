@@ -1676,6 +1676,7 @@ it("opens a local warm-up for an external application without carrying its priva
     "This tracked role is unavailable. You can still practice with the questions below.";
   try {
     const page = await context.newPage();
+    page.setDefaultTimeout(7_000);
     const writes: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
