@@ -773,13 +773,29 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                     record.sources.some(
                       (source) => source.employerCheck?.status === "not-listed",
                     )) && (
-                    <Link
-                      className="button secondary"
-                      prefetch={false}
-                      href={jobSearchHref(widerJobSearch())}
-                    >
-                      {t("Browse verified roles")}
-                    </Link>
+                    <div className="button-row">
+                      <Link
+                        className="button secondary"
+                        prefetch={false}
+                        href={jobSearchHref(widerJobSearch())}
+                      >
+                        {t("Browse verified roles")}
+                      </Link>
+                      <Link
+                        className="text-link"
+                        prefetch={false}
+                        href={`/warmup/?application=${record.id}`}
+                      >
+                        {t("Rehearse from the saved role")}
+                      </Link>
+                      <Link
+                        className="text-link"
+                        prefetch={false}
+                        href={`/interviews/?application=${record.id}`}
+                      >
+                        {t("Mock interview from the saved role")}
+                      </Link>
+                    </div>
                   )}
                 {record.targetKind === "external" && record.stage !== "Closed" && (
                   <div className="button-row">

@@ -2,6 +2,10 @@ import type { Messages } from "./types";
 
 /** Manual application tracker (local demo). */
 export const applications = {
+  "Rehearse from the saved role": "用已儲存的職缺做面試暖身",
+  "Mock interview from the saved role": "用已儲存的職缺做模擬面試",
+  "Practice from a saved role": "用已儲存的職缺練習",
+  "This uses the title and employer from your saved application. Practice with examples you can explain.": "這裡使用你已儲存的職稱和雇主名稱。練習時請使用你能說明的實例。",
   "This follow-up is unavailable. Review the current tasks for this application.":
     "這筆跟進已無法開啟。請查看這份申請目前的任務。",
   "ONE PLACE FOR YOUR NEXT MOVES": "集中管理你的下一步",

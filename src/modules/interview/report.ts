@@ -134,14 +134,25 @@ function practicePriorities(session: InterviewSession, feedback: Feedback) {
   const questions = new Map(
     sessionQuestions(session).map((question) => [String(question.id), question]),
   );
-  return feedback.reviews
+  const candidates = feedback.reviews
     .filter((review) => review.improvement && review.practice)
-    .slice(0, 3)
     .map((review) => {
       const question = questions.get(review.answerRef.replace(/-followup$/, ""));
       const prompt = review.answerRef.endsWith("-followup") ? question?.followup : question?.prompt;
       return { review, skill: question?.skill, prompt };
     });
+  const distinct: typeof candidates = [];
+  const additional: typeof candidates = [];
+  const covered = new Set<string>();
+  for (const candidate of candidates) {
+    if (candidate.skill && !covered.has(candidate.skill)) {
+      distinct.push(candidate);
+      covered.add(candidate.skill);
+    } else {
+      additional.push(candidate);
+    }
+  }
+  return [...distinct, ...additional].slice(0, 3);
 }
 
 export function interviewCourseSkills(session: InterviewSession, feedback: Feedback) {

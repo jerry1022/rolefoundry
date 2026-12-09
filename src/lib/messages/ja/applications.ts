@@ -1,6 +1,10 @@
 import type { Messages } from "../zh-TW/types";
 
 export const applications = {
+  "Rehearse from the saved role": "保存した求人で面接練習",
+  "Mock interview from the saved role": "保存した求人で模擬面接",
+  "Practice from a saved role": "保存した求人で練習",
+  "This uses the title and employer from your saved application. Practice with examples you can explain.": "保存した応募記録の職種名と企業名を使います。ご自身で説明できる具体例で練習してください。",
   "This follow-up is unavailable. Review the current tasks for this application.":
     "このフォローアップは利用できません。この応募の現在のタスクを確認してください。",
   "ONE PLACE FOR YOUR NEXT MOVES": "次の一歩を、ひとつの場所に",

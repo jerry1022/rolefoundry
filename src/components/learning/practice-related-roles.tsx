@@ -32,9 +32,8 @@ const catalog = createCatalogClient();
 const previewLimit = 3;
 
 type RolePreview = {
-  required: PublishedJob[];
-  related?: PublishedJob[];
-  failed?: "required" | "related";
+  required: PublishedJob[] | null;
+  related?: PublishedJob[] | null;
 };
 
 function matchingTopicRequirement(job: PublishedJob, topic?: string) {
@@ -81,34 +80,25 @@ export function PracticeRelatedRoles({
     if (!open) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    async function load(): Promise<RolePreview> {
-      const required = await catalog.list(
-        recentRoleQuery({ requiredSkill: skill, location }),
-        signal,
-      );
-      if (!topicTerm) return { required: required.data };
-      try {
-        const related = await catalog.list(recentRoleQuery({ q: topicTerm, location }), signal);
-        return { required: required.data, related: related.data };
-      } catch {
-        return { required: required.data, failed: "related" };
-      }
-    }
-    void load().then(
-      (preview) => {
-        if (!controller.signal.aborted) setResult(preview);
-      },
-      () => {
-        if (!controller.signal.aborted) setResult({ required: [], failed: "required" });
-      },
-    );
+    void Promise.allSettled([
+      catalog.list(recentRoleQuery({ requiredSkill: skill, location }), signal),
+      topicTerm ? catalog.list(recentRoleQuery({ q: topicTerm, location }), signal) : undefined,
+    ]).then(([required, related]) => {
+      if (!controller.signal.aborted)
+        setResult({
+          required: required.status === "fulfilled" ? required.value.data : null,
+          related: related.status === "fulfilled" ? related.value?.data : null,
+        });
+    });
     return () => controller.abort();
   }, [open, retry, skill, topicTerm, location]);
   const label = t(skillLabel(skill));
   const requiredJobs = result?.required ?? [];
   const relatedJobs = result?.related ?? [];
   const required = requiredJobs.length > 0;
-  const related = result?.related !== undefined && !required;
+  const related = Array.isArray(result?.related) && !required;
+  const requiredFailed = result?.required === null;
+  const relatedFailed = result?.related === null;
   const exact = new Map(
     [...requiredJobs, ...relatedJobs].flatMap((job) =>
       matchingTopicRequirement(job, topicalSearch?.requirementTopic) >= 0 ? [[job.id, job]] : [],
@@ -153,7 +143,7 @@ export function PracticeRelatedRoles({
         </p>
       )}
       {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
-      {result && result.failed !== "required" && !required && (
+      {result && !requiredFailed && !required && (
         <p role="status">
           {topicTerm
             ? t("No recently validated roles are tagged with this skill as a requirement.")
@@ -170,13 +160,12 @@ export function PracticeRelatedRoles({
       {exact.size > 0 && (
         <p className="muted">{t("Requirements matching this practice topic appear first.")}</p>
       )}
-      {result?.failed && (
+      {(requiredFailed || relatedFailed) && (
         <>
-          <p role="status">
-            {result.failed === "related"
-              ? t("Related job results could not be loaded.")
-              : t("Recently validated roles could not be loaded.")}
-          </p>
+          {requiredFailed && (
+            <p role="status">{t("Recently validated roles could not be loaded.")}</p>
+          )}
+          {relatedFailed && <p role="status">{t("Related job results could not be loaded.")}</p>}
           <button
             type="button"
             className="button secondary"

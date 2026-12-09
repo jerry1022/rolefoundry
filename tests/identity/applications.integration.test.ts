@@ -2758,3 +2758,88 @@ it("brings warm-up work back to the original application with the private sample
     await browser.close();
   }
 });
+
+it("reuses a withdrawn listing's saved role for private rehearsal without changing application history", async () => {
+  const job = await createJob("withdrawn-snapshot-practice", await authoredStudySource());
+  const initial = await track(job);
+  const record = await edit(initial, {
+    stage: "Closed",
+    note: "Keep my saved application notes out of practice.",
+    workSampleUrl: "https://work.example.test/saved-role-sample",
+  });
+  await stack.sql.query(
+    "update public.jobs set expires_at=now()-interval '1 day' where id=$1",
+    [job],
+  );
+  const saved = await find(record.id);
+  expect(saved.available).toBe(false);
+
+  const browser = await chromium.launch();
+  const context = await browserContext(browser, owner);
+  const foreignContext = await browserContext(browser, other);
+  try {
+    const page = await context.newPage();
+    const writes: string[] = [];
+    context.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes("/api/v1/") && request.method() !== "GET") writes.push(path);
+    });
+    const tracker = `${stack.origin}/applications/?application=${saved.id}`;
+    const warmup = `/warmup/?application=${saved.id}`;
+    const mock = `/interviews/?application=${saved.id}`;
+    const display = `${saved.title} · ${saved.company}`;
+    await page.goto(tracker);
+    const browse = page.getByRole("link", { name: "Browse verified roles", exact: true });
+    await webExpect(browse).toHaveAttribute("href", /freshness=recent-validation/);
+    const practice = page.getByRole("link", { name: "Rehearse from the saved role" });
+    await webExpect(practice).toHaveAttribute("href", warmup);
+    await practice.click();
+    const offer = page.getByRole("region", { name: "Practice from a saved role" });
+    await webExpect(offer).toContainText(display);
+    await webExpect(offer.getByRole("link", { name: "Back to tracked application" })).toBeVisible();
+    await webExpect(page.getByText(saved.note, { exact: true })).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to tracked application" }).click();
+    const mockLink = page.getByRole("link", { name: "Mock interview from the saved role" });
+    await webExpect(mockLink).toHaveAttribute("href", mock);
+    await mockLink.click();
+
+    const useContext = page.getByRole("button", { name: "Use tracked role in interview setup" });
+    const field = page.getByLabel("Target role or job description (optional)");
+    await webExpect(useContext).toBeEnabled();
+    await webExpect(field).toHaveValue("");
+    await useContext.click();
+    await webExpect(field).toHaveValue(display);
+    await webExpect(page.getByRole("link", { name: /Open saved work sample/ })).toHaveAttribute(
+      "href", saved.workSampleUrl!,
+    );
+    expect(writes).toEqual([]);
+    const started = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.replace(/\/$/, "") === "/api/v1/interviews"
+      && response.request().method() === "POST" && response.status() === 201,
+    );
+    await page.getByRole("button", { name: "Start practice", exact: true }).click();
+    const created = await started;
+    const interview = sessionSchema.parse((await created.json()).data);
+    expect(interview.application_id).toBeNull();
+    expect(interview.role_context).toBe(display);
+    const request = created.request().postData();
+    expect(request).not.toContain(saved.id);
+    expect(request).not.toContain(saved.note);
+    expect(request).not.toContain(saved.workSampleUrl);
+    expect(await find(saved.id)).toEqual(saved);
+    expect((await stack.request(`interviews/${interview.id}`, owner, "DELETE", {})).status).toBe(200);
+
+    const stranger = await foreignContext.newPage();
+    await stranger.goto(stack.origin + warmup);
+    await webExpect(stranger.getByText(/^This tracked role is unavailable/)).toBeVisible();
+    await webExpect(stranger.getByText(display, { exact: true })).toHaveCount(0);
+    await stranger.goto(stack.origin + mock);
+    await webExpect(stranger.getByText(/^This tracked role is unavailable/)).toBeVisible();
+    await webExpect(stranger.getByText(display, { exact: true })).toHaveCount(0);
+    await webExpect(stranger.getByRole("link", { name: /Open saved work sample/ })).toHaveCount(0);
+  } finally {
+    await foreignContext.close();
+    await context.close();
+    await browser.close();
+  }
+});
