@@ -10,6 +10,8 @@ export const catalog = {
   "Required skill": "必備技能",
   "Any required skill": "不限必備技能",
   "Find roles requiring {skill}": "查看需要 {skill} 的職缺",
+  "This link no longer identifies a published requirement. Review the current requirements below.":
+    "這個連結已無法對應目前刊登的要求，請查看下方最新條件。",
   "Preferred skill": "加分技能",
   "Any preferred skill": "不限加分技能",
   "Skill requirement search is temporarily unavailable.": "目前暫時無法依技能條件搜尋。",

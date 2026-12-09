@@ -81,8 +81,14 @@
   font-weight: 650;
 }
 .public-role-learning .comparison-week[id],
+.public-role-requirement,
+.public-role-requirements-heading,
 .role-study-unavailable {
   scroll-margin-block-start: 5rem;
+}
+.public-role-requirement:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.3rem;
 }
 .public-role-learning[open] > p,
 .role-learning-topic {
