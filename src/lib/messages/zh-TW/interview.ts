@@ -37,6 +37,10 @@ export const interview = {
   "Available credits: {count}": "可用點數：{count}",
   "{count} credits for {amount} before any added tax": "{count} 點共 {amount}，未計可能加收的稅額",
   "This is a test checkout. Use a Paddle test card.": "這是測試結帳。請使用 Paddle 測試卡。",
+  "Next weekly reset: {date}": "下次每週額度重設時間：{date}",
+  "A new allowance week has started. Try generating feedback again.": "新一週的額度週期已開始，可以再試著產生回饋。",
+  "Review your free interview report allowance": "查看免費面試報告額度",
+  "Return to your saved interview transcript to try generating feedback.": "回到已儲存的面試逐字稿，再試著產生回饋。",
   "Your weekly interview allowance has been used. Your answers are saved.":
     "本週的面試分析額度已用完，你的回答已儲存。",
   "A test credit was unavailable. Refresh credits before trying again.":

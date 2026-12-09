@@ -39,6 +39,10 @@ export const interview = {
     "{count} クレジットで {amount}（追加税がある場合は別途）",
   "This is a test checkout. Use a Paddle test card.":
     "これはテスト決済です。Paddle のテストカードを使用してください。",
+  "Next weekly reset: {date}": "次回の週間利用枠リセット：{date}",
+  "A new allowance week has started. Try generating feedback again.": "新しい週間利用枠の期間が始まりました。もう一度フィードバックの生成をお試しください。",
+  "Review your free interview report allowance": "無料の面接レポート利用枠を確認する",
+  "Return to your saved interview transcript to try generating feedback.": "保存した面接の文字起こしに戻り、フィードバックの生成をお試しください。",
   "Your weekly interview allowance has been used. Your answers are saved.":
     "今週の面接分析の利用枠を使い切りました。回答は保存されています。",
   "A test credit was unavailable. Refresh credits before trying again.":

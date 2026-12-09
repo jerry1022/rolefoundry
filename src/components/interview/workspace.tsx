@@ -25,6 +25,7 @@ import {
 } from "./tracked-role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
 import { ReportProgress } from "./report-progress";
+import { ReportAllowanceReset } from "./report-allowance-reset";
 import { InterviewRetakeReflection } from "./retake-reflection";
 import { InterviewRetakePractice } from "./retake-practice";
 import { takeAgentTracePractice } from "@/lib/agent-trace-practice-transfer";
@@ -112,7 +113,10 @@ export function InterviewWorkspace() {
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [reportQuota, setReportQuota] = useState<"allowance" | "credit" | null>(null);
+  const [reportQuota, setReportQuota] = useState<{
+    kind: "allowance" | "credit";
+    exhaustedAt: number;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const [error, setError] = useState("");
@@ -504,7 +508,7 @@ export function InterviewWorkspace() {
     } catch (error) {
       if (!reportIsCurrent()) return;
       if (error instanceof ApplicationError && error.code === "RF_QUOTA_EXCEEDED") {
-        setReportQuota(usePurchasedCredit ? "credit" : "allowance");
+        setReportQuota({ kind: usePurchasedCredit ? "credit" : "allowance", exhaustedAt: Date.now() });
         return;
       }
       throw error;
@@ -1173,32 +1177,37 @@ export function InterviewWorkspace() {
                     </button>
                     {reportQuota && (
                       <div className="notice">
-                        <div role="alert">
-                          <p>
-                            {t(
-                              "Your weekly interview allowance has been used. Your answers are saved.",
-                            )}
-                          </p>
-                          {creditWalletMode && (
+                        <ReportAllowanceReset
+                          key={reportQuota.exhaustedAt}
+                          exhaustedAt={reportQuota.exhaustedAt}
+                        >
+                          <div role="alert">
                             <p>
-                              {creditWalletMode === "live"
-                                ? reportQuota === "credit"
-                                  ? t(
-                                      "A purchased credit was unavailable. Refresh credits before trying again.",
-                                    )
-                                  : t(
-                                      "If you have a purchased credit, choose Generate with credit backup below.",
-                                    )
-                                : reportQuota === "credit"
-                                  ? t(
-                                      "A test credit was unavailable. Refresh credits before trying again.",
-                                    )
-                                  : t(
-                                      "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.",
-                                    )}
+                              {t(
+                                "Your weekly interview allowance has been used. Your answers are saved.",
+                              )}
                             </p>
-                          )}
-                        </div>
+                            {creditWalletMode && (
+                              <p>
+                                {creditWalletMode === "live"
+                                  ? reportQuota.kind === "credit"
+                                    ? t(
+                                        "A purchased credit was unavailable. Refresh credits before trying again.",
+                                      )
+                                    : t(
+                                        "If you have a purchased credit, choose Generate with credit backup below.",
+                                      )
+                                  : reportQuota.kind === "credit"
+                                    ? t(
+                                        "A test credit was unavailable. Refresh credits before trying again.",
+                                      )
+                                    : t(
+                                        "If you have a test credit, choose Generate with credit backup below. Test checkout opens only when you select it.",
+                                      )}
+                              </p>
+                            )}
+                          </div>
+                        </ReportAllowanceReset>
                         <Link
                           className="text-link"
                           href="/warmup/"

@@ -328,9 +328,10 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   expect(scriptLoads).toBe(4);
 });
 
-test("keeps free warm-up available when the interview allowance is exhausted without checkout", async ({
+test("offers a private reset reminder and free warm-up after the allowance is exhausted", async ({
   page,
 }) => {
+  await page.clock.install({ time: new Date("2026-12-06T23:58:00Z") });
   const sealed = { ...offlineReportFixture(), state: "sealed", report: null };
   const requests: { path: string; method: string }[] = [];
   await page.route("**/api/v1/interviews**", (route) => {
@@ -370,6 +371,36 @@ test("keeps free warm-up available when the interview allowance is exhausted wit
     "/warmup/",
   );
   await expect(page.getByRole("region", { name: "Sandbox report credits" })).toHaveCount(0);
+  const localReset = await page.evaluate(() =>
+    new Intl.DateTimeFormat("en", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date("2026-12-07T00:00:00Z")),
+  );
+  await expect(page.getByText(`Next weekly reset: ${localReset}`, { exact: true })).toBeVisible();
+  const pendingFile = page.waitForEvent("download");
+  const reminder = page.getByRole("button", { name: "Download calendar reminder", exact: true });
+  await reminder.click();
+  const download = await pendingFile;
+  expect(download.suggestedFilename()).toBe("rolefoundry-interview-allowance.ics");
+  const calendar = readFileSync((await download.path())!, "utf8");
+  expect(calendar).toContain("DTSTART:20261207T000000Z");
+  expect(calendar).toContain("CLASS:PRIVATE");
+  expect(calendar).toContain("BEGIN:VALARM");
+  expect(calendar).not.toContain(sealed.id);
+  expect(calendar).not.toContain(ownerId);
+  expect(calendar).not.toContain(Object.values(sealed.answers)[0]);
+  await page.clock.fastForward(3 * 60 * 1000);
+  await expect(
+    page.getByText("A new allowance week has started. Try generating feedback again."),
+  ).toBeVisible();
+  await expect(reminder).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
   expect(requests.filter(({ method }) => method === "POST")).toEqual([
     { path: `/api/v1/interviews/${sealed.id}/report`, method: "POST" },
   ]);
