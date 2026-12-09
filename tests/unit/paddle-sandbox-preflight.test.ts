@@ -1,5 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { checkPaddleSandbox } from "../../scripts/lib/paddle-sandbox-preflight";
+import {
+  checkPaddleSandbox,
+  checkPaddleSandboxHost,
+} from "../../scripts/lib/paddle-sandbox-preflight";
 import fixture from "../support/paddle-sandbox-fixture.json";
 
 vi.mock("server-only", () => ({}));
@@ -120,4 +123,48 @@ it("refuses off-origin pagination and reports read permission failures without r
   ]);
   expect(read).toHaveBeenCalledTimes(3);
   expect(JSON.stringify(result)).not.toContain("private diagnostic details");
+});
+
+it("probes an HTTPS deployment without credentials and verifies the advertised webhook method", async () => {
+  const probe = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (_url, request) =>
+      request?.method === "OPTIONS"
+        ? new Response(null, { status: 204, headers: { allow: "OPTIONS, POST" } })
+        : new Response(null, { status: 200 }),
+    );
+  expect((await checkPaddleSandboxHost(appOrigin, probe)).map(({ ok }) => ok)).toEqual([
+    true,
+    true,
+  ]);
+  expect(probe.mock.calls.map(([url, request]) => [url, request?.method])).toEqual([
+    [appOrigin + "/interviews/", "HEAD"],
+    [address, "OPTIONS"],
+  ]);
+  for (const [, request] of probe.mock.calls) {
+    expect(request).toMatchObject({ credentials: "omit", redirect: "manual" });
+    expect(request?.headers).toBeUndefined();
+    expect(request?.body).toBeUndefined();
+  }
+});
+
+it("identifies deployment protection and an unadvertised POST without leaking its redirect URL", async () => {
+  const probe = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://login.example.test/?private=redacted-fixture" },
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 204, headers: { allow: "GET" } }));
+  const results = await checkPaddleSandboxHost(appOrigin, probe);
+  expect(results).toMatchObject([
+    { ok: false, detail: expect.stringContaining("HTTP 302") },
+    { ok: false, detail: expect.stringContaining("does not advertise POST") },
+  ]);
+  expect(probe).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(results)).not.toContain("redacted-fixture");
+  expect(await checkPaddleSandboxHost(appOrigin + "/a/path", probe)).toMatchObject([{ ok: false }]);
+  expect(probe).toHaveBeenCalledTimes(2);
 });

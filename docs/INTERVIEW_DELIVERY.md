@@ -49,9 +49,16 @@ Completed saved reports can be downloaded explicitly as an [offline text review]
 
 ## Check Paddle sandbox configuration
 
-Load the target sandbox deployment's settings from your secret manager, then run
-`npm run billing:check:sandbox` from the repository root. The command uses only
-GET requests to Paddle's sandbox API. It checks the active one-time product and
+Set `ROLEFOUNDRY_APP_ORIGIN` to the deployment's bare HTTPS origin and run
+`npm run billing:check:sandbox -- --host-only` to check anonymous reachability
+using HEAD for the interview page and OPTIONS for the webhook path. The probe
+follows zero redirects and uses zero merchant credentials. A passing OPTIONS
+check confirms public reachability and an advertised POST method. A signed
+sandbox event still needs to reach and exercise the application's handler.
+
+Load the sandbox settings from your secret manager and run
+`npm run billing:check:sandbox` from the repository root for both the host
+probes and GET requests to Paddle's sandbox API. It checks the active one-time product and
 price, quantity, country overrides, default payment-link origin, and the exact
 notification destination including its secret and purchase and refund events.
 
