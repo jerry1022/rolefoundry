@@ -331,6 +331,8 @@ export function OutcomesScreen({
                   type="button"
                   key={row.id}
                   disabled={busy}
+                  aria-labelledby={`outcome-record-${row.id}`}
+                  aria-describedby={`outcome-reply-${row.id}`}
                   aria-expanded={record?.id === row.id}
                   aria-controls={record?.id === row.id ? "outcome-context-editor" : undefined}
                   onClick={() => {
@@ -341,8 +343,13 @@ export function OutcomesScreen({
                     setSelected(row.id);
                   }}
                 >
-                  {row.title} · {row.company} · {t("Cycle {n}", { n: row.cycle })} ·{" "}
-                  {t(replyLabels[row.attribution.reply])}
+                  <span id={`outcome-record-${row.id}`}>
+                    {row.title} · {row.company} · {t("Cycle {n}", { n: row.cycle })}
+                  </span>{" "}
+                  ·{" "}
+                  <span id={`outcome-reply-${row.id}`}>
+                    {t(replyLabels[row.attribution.reply])}
+                  </span>
                 </button>
               ))}
             </div>

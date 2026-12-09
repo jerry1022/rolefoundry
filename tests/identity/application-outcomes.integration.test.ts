@@ -227,8 +227,21 @@ it("reviews bounded Applied cohorts without writes, preserves editing scope and 
         { exact: true },
       ),
     ).toBeVisible();
-    await webExpect(page.locator(".outcome-records button")).toHaveCount(25);
+    const records = page.locator(".outcome-records button");
+    await webExpect(records).toHaveCount(25);
+    const filter = page.getByLabel("Filter application records", { exact: true });
+    await filter.selectOption("applied");
+    await webExpect(records).toHaveCount(2);
+    await filter.selectOption("unknown");
+    await webExpect(records).toHaveCount(1);
+    await webExpect(records).toHaveAccessibleName(
+      "Authored outcome 1 · Synthetic company · Cycle 1",
+    );
+    await webExpect(records).toHaveAccessibleDescription("Reply status not recorded");
+    await filter.selectOption("not-yet");
+    await webExpect(records).toHaveCount(0);
     await webExpect(page.getByLabel("Channel", { exact: true })).toHaveValue("recruiter");
+    await filter.selectOption("all");
     await page.getByLabel("Applied from (UTC)", { exact: true }).fill("2026-12-05");
     await page.getByRole("button", { name: "Apply review dates", exact: true }).click();
     await webExpect(
