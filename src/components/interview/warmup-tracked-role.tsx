@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
-import { applicationSchema, uuid } from "@/modules/applications/model";
+import { applicationSchema, uuid, type Application } from "@/modules/applications/model";
+import { canPracticeWithSavedRole } from "@/modules/applications/record-state";
 import { createBrowserTransport } from "@/modules/platform/browser-http";
 import { WarmupApplicationActions } from "./warmup-study-return";
 
 const request = createBrowserTransport();
-type Offer = { id: string; role: { title: string; company: string } | null };
+type Offer = {
+  id: string;
+  role: Pick<Application, "title" | "company" | "targetKind" | "stage"> | null;
+};
 
 export function WarmupTrackedRole() {
   const { t } = useI18n();
@@ -36,10 +40,13 @@ export function WarmupTrackedRole() {
           if (controller.signal.aborted) return;
           const record = applicationSchema.parse(data);
           const role =
-            record.id === applicationId &&
-            record.targetKind === "external" &&
-            record.stage !== "Closed"
-              ? { title: record.title, company: record.company }
+            record.id === applicationId && canPracticeWithSavedRole(record)
+              ? {
+                  title: record.title,
+                  company: record.company,
+                  targetKind: record.targetKind,
+                  stage: record.stage,
+                }
               : null;
           setOffer({ id: applicationId, role });
         })
@@ -66,19 +73,28 @@ export function WarmupTrackedRole() {
       </p>
     );
   if (!current) return <p role="status">{t("Loading your tracked role…")}</p>;
+  const saved = current.role.targetKind === "catalog";
+  const heading = saved ? t("Practice from a saved role") : t("Practice for a tracked role");
   return (
-    <section className="panel warmup-role-context" aria-label={t("Practice for a tracked role")}>
-      <h2>{t("Practice for a tracked role")}</h2>
+    <section className="panel warmup-role-context" aria-label={heading}>
+      <h2>{heading}</h2>
       <p>
-        {current.role?.title} · {current.role?.company}
+        {current.role.title} · {current.role.company}
       </p>
       <p>
-        {t(
-          "Choose a requirement from the original listing. Use an example below that shows how you have met it.",
-        )}
+        {saved
+          ? t(
+              "This uses the title and employer from your saved application. Practice with examples you can explain.",
+            )
+          : t(
+              "Choose a requirement from the original listing. Use an example below that shows how you have met it.",
+            )}
       </p>
       <div className="button-row">
-        <WarmupApplicationActions applicationId={id} />
+        <WarmupApplicationActions
+          applicationId={id}
+          showWorkSampleAction={current.role.stage !== "Closed"}
+        />
       </div>
     </section>
   );

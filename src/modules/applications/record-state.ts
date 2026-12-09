@@ -50,3 +50,8 @@ export function hasTrackedRoleStudy(record: Application) {
     record.sources.some((source) => !source.isDemo && source.available)
   );
 }
+
+/** The owner can reuse a catalog snapshot even after the listing or application closes. */
+export function canPracticeWithSavedRole(record: Application) {
+  return record.targetKind === "catalog" || record.stage !== "Closed";
+}

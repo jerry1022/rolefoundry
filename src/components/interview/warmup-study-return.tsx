@@ -179,9 +179,11 @@ function WarmupStudyCompletion({
 export function WarmupApplicationActions({
   applicationId,
   returnToStudy = false,
+  showWorkSampleAction = true,
 }: {
   applicationId: string;
   returnToStudy?: boolean;
+  showWorkSampleAction?: boolean;
 }) {
   const { t } = useI18n();
   const tracker = `/applications/?application=${applicationId}`;
@@ -194,16 +196,18 @@ export function WarmupApplicationActions({
       >
         {t("Back to tracked application")}
       </GuardedLink>
-      <GuardedLink
-        className="text-link"
-        prefetch={false}
-        href={`${tracker}#${applicationWorkSampleId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {t("Add a work sample to this application")}
-        <span className="sr-only"> · {t("Opens in a new tab")}</span>
-      </GuardedLink>
+      {showWorkSampleAction && (
+        <GuardedLink
+          className="text-link"
+          prefetch={false}
+          href={`${tracker}#${applicationWorkSampleId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Add a work sample to this application")}
+          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+        </GuardedLink>
+      )}
     </>
   );
 }

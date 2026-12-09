@@ -395,7 +395,8 @@ export function InterviewWorkspace() {
     if (target && ownerId) {
       try {
         const record = await readTrackedRole(target.id);
-        if (matchesTrackedRole(record, target, ownerId)) applicationId = record.id;
+        if (matchesTrackedRole(record, target, ownerId) && record.stage !== "Closed")
+          applicationId = record.id;
       } catch (error) {
         if (!(error instanceof ApplicationError && error.status === 404)) throw error;
       }

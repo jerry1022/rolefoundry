@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import type { Application } from "@/modules/applications/model";
+import { canPracticeWithSavedRole } from "@/modules/applications/record-state";
 import { preparationApplicationId, preparationTrackerTarget } from "@/modules/outcomes/job-draft";
 import { GuardedLink } from "../ui/navigation-guard";
 
@@ -23,10 +24,11 @@ export function matchesTrackedRole(
   return (
     record.id === target.id &&
     record.ownerId === ownerId &&
-    record.stage !== "Closed" &&
     (target.jobId
-      ? record.targetKind === "catalog" && record.jobId === target.jobId
-      : record.targetKind === "external")
+      ? record.targetKind === "catalog" &&
+        record.jobId === target.jobId &&
+        record.stage !== "Closed"
+      : canPracticeWithSavedRole(record))
   );
 }
 
@@ -34,7 +36,11 @@ type Offer = {
   id: string;
   ownerId: string;
   jobId: string | null;
-  details: { context: string | null; workSampleUrl: string | null } | null;
+  details: {
+    context: string | null;
+    workSampleUrl: string | null;
+    saved: boolean;
+  } | null;
 };
 
 export function InterviewTrackedRoleOffer({
@@ -74,6 +80,7 @@ export function InterviewTrackedRoleOffer({
           ? {
               context: jobId ? null : `${record.title} · ${record.company}`,
               workSampleUrl: record.workSampleUrl,
+              saved: !jobId && record.targetKind === "catalog",
             }
           : null;
         setOffer({ id: applicationId, ownerId: expectedOwner, jobId, details });
@@ -103,13 +110,20 @@ export function InterviewTrackedRoleOffer({
     );
   }
   if (!current?.details) return <p role="status">{t("Loading your tracked role…")}</p>;
-  const { context, workSampleUrl } = current.details;
+  const { context, workSampleUrl, saved } = current.details;
   const contextApplied =
     applied && applied.id === id && applied.ownerId === ownerId && applied.context === context;
   return (
     <section className="panel interview-role-offer">
-      <h3>{t("Practice for a tracked role")}</h3>
+      <h3>{saved ? t("Practice from a saved role") : t("Practice for a tracked role")}</h3>
       {context && <p>{context}</p>}
+      {saved && (
+        <p className="muted">
+          {t(
+            "This uses the title and employer from your saved application. Practice with examples you can explain.",
+          )}
+        </p>
+      )}
       {workSampleUrl && (
         <div className="section-block">
           <p>{t("Rehearse what you built, how you checked the result, and one trade-off.")}</p>
