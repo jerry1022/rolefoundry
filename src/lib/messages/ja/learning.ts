@@ -105,6 +105,11 @@ export const learning = {
   "Start the interview project": "面接用プロジェクトを始める",
   "Find the course in the catalog": "カタログでコースを探す",
   "Rehearse your work sample": "制作物を面接で説明する練習",
+  "Download project brief (Markdown)": "課題ガイドをダウンロード（Markdown）",
+  "Project notes": "プロジェクトメモ",
+  "How to reproduce your work": "作業を再現する手順",
+  "Observed results and supporting evidence": "観察結果とその根拠",
+  "One limitation and what you would test next": "制約を一つと次に検証すること",
   "Build a RAG evaluation report": "RAG の評価レポートを作る",
   "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
     "公開資料を使い、同じ10問でキーワード検索と別の検索方式を比較します。資料からは回答できない質問を2問含めましょう。",

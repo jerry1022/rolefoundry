@@ -102,6 +102,11 @@ export const learning = {
   "Start the interview project": "開始面試作品練習",
   "Find the course in the catalog": "在課程目錄查找這門課",
   "Rehearse your work sample": "練習向面試官介紹你的作品",
+  "Download project brief (Markdown)": "下載作品練習說明（Markdown）",
+  "Project notes": "作品筆記",
+  "How to reproduce your work": "如何重現你的實作",
+  "Observed results and supporting evidence": "觀察結果與佐證",
+  "One limitation and what you would test next": "一項限制與下一步要驗證的事項",
   "Build a RAG evaluation report": "製作 RAG 評估報告",
   "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
     "使用公開文件，針對相同的十道題目比較關鍵字檢索和另一種方法。其中兩題應無法從文件找到答案。",
