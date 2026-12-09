@@ -42,9 +42,19 @@ jobs:
             chown "$(id -u):$(id -g)" /github/home
           fi
           export DEBIAN_FRONTEND=noninteractive
-          sed -i 's|http://\(archive\|security\)\.ubuntu\.com/ubuntu/|https://\1.ubuntu.com/ubuntu/|g' /etc/apt/sources.list.d/ubuntu.sources
-          apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 update -qq
-          apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins
+          sed -E -i 's#http://(archive|security)\.ubuntu\.com/ubuntu#https://\1.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/ubuntu.sources
+          # A publishing mirror can temporarily serve an index with the wrong hash.
+          # Retry the authenticated index refresh and install as a pair.
+          for attempt in 1 2 3; do
+            if apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 update -qq &&
+              apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=12 install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep "$((attempt * 5))"
+          done
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=rolefoundry_test
           pactl set-default-sink rolefoundry_test
