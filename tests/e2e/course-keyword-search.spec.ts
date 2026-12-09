@@ -92,8 +92,9 @@ test("shows official lesson duration only on the matching reviewed course", asyn
   await expect(demo.getByText("Beta fixture", { exact: true })).toBeVisible();
   await expect(demo.getByText("Connecting to a SQL Database")).toHaveCount(0);
 });
-test("keeps a guest course shortlist and launches only the current reviewed work sample", async ({
+test("keeps a guest course shortlist with private, version-aware work sample progress", async ({
   page,
+  context,
 }) => {
   const sample = {
     ...alpha,
@@ -102,10 +103,10 @@ test("keeps a guest course shortlist and launches only the current reviewed work
     skills: ["agents", "python"],
     source: { ...alpha.source, isDemo: false },
   };
-  const current = { ...sample, versionId: later.versionId, version: 2, revision: 2 };
+  let current = { ...sample, versionId: later.versionId, version: 2, revision: 2 };
   let detailRequests = 0;
   let retired = false;
-  await setup(page, async (route, url) => {
+  const respond = async (route: Route, url: URL) => {
     const detail = url.pathname.replace(/\/$/, "").endsWith(sample.id);
     if (detail) {
       detailRequests++;
@@ -118,6 +119,15 @@ test("keeps a guest course shortlist and launches only the current reviewed work
       });
     }
     return true;
+  };
+  await setup(page, respond);
+  await context.route("**/api/v1/courses**", (route) =>
+    respond(route, new URL(route.request().url())),
+  );
+  const writes: string[] = [];
+  context.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/v1/") && request.method() !== "GET")
+      writes.push(request.url());
   });
   await page.goto("/courses/?q=Pydantic");
   const save = page.getByRole("button", {
@@ -143,6 +153,78 @@ test("keeps a guest course shortlist and launches only the current reviewed work
     page.getByRole("heading", { name: "Compare JSON parsing and strict validation" }),
   ).toBeVisible();
 
+  const mark = page.getByRole("button", { name: "Mark rehearsal complete" });
+  const action = page.getByLabel("Your own actions and reasoning");
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  const privateAction = "I built two validation paths for a fictional support queue.";
+  const privateEvidence = "The strict schema caught three malformed replies.";
+  await expect(mark).toBeDisabled();
+  await action.fill(privateAction);
+  await expect(mark).toBeDisabled();
+  await evidence.fill(privateEvidence);
+  await mark.click();
+  await expect(page.getByText(/Rehearsal recorded in this browser/)).toBeVisible();
+  const shortcut = page.getByRole("link", { name: /Open course shortlist/ });
+  await expect(shortcut).toHaveAttribute("href", "/courses/#course-shortlist");
+  const opened = page.waitForEvent("popup");
+  await shortcut.click();
+  const returned = await opened;
+  const returnedList = returned.locator("#course-shortlist");
+  await expect(returnedList.getByText("Rehearsal recorded", { exact: true })).toBeVisible();
+  await expect(action).toHaveValue(privateAction);
+  await expect(evidence).toHaveValue(privateEvidence);
+  const storage = await returned.evaluate(() =>
+    localStorage.getItem("rolefoundry:course-shortlist:v1"),
+  );
+  expect(storage).not.toContain(privateAction);
+  expect(storage).not.toContain(privateEvidence);
+  expect(JSON.parse(storage!)).toEqual([
+    {
+      id: current.id,
+      title: current.title,
+      rehearsal: { versionId: current.versionId, version: current.version },
+    },
+  ]);
+  await returned.reload();
+  await expect(returnedList.getByText("Rehearsal recorded", { exact: true })).toBeVisible();
+  await returnedList.getByRole("button", { name: /Undo rehearsal for/ }).click();
+  await expect(returnedList.getByText("Rehearsal recorded", { exact: true })).toHaveCount(0);
+  await expect(mark).toBeEnabled();
+  await mark.click();
+  await expect(returnedList.getByText("Rehearsal recorded", { exact: true })).toBeVisible();
+
+  current = { ...current, versionId: beta.versionId, version: 3, revision: 3 };
+  await returned.reload();
+  await expect(
+    returnedList.getByText("This course was updated. Rehearse the current version."),
+  ).toBeVisible();
+  await expect(returnedList.getByText("Rehearsal recorded", { exact: true })).toHaveCount(0);
+  await expect(
+    returnedList.getByRole("link", { name: "Build an interview work sample" }),
+  ).toHaveAttribute(
+    "href",
+    `/warmup/?course=${sample.id}&courseVersion=${current.versionId}&workSample=1`,
+  );
+  const refreshed = await context.newPage();
+  await refreshed.goto(
+    `/warmup/?course=${sample.id}&courseVersion=${current.versionId}&workSample=1`,
+  );
+  await refreshed
+    .getByLabel("Your own actions and reasoning")
+    .fill("I reran strict validation against the updated fixture.");
+  await refreshed
+    .getByLabel("Outcome and supporting evidence")
+    .fill("I confirmed how the new input is rejected.");
+  await refreshed.getByRole("button", { name: "Mark rehearsal complete" }).click();
+  await expect(
+    page.getByText("This course was updated. Rehearse the current version."),
+  ).toBeVisible();
+  await expect(mark).toHaveCount(0);
+  await expect(returnedList.getByText("Rehearsal recorded", { exact: true })).toBeVisible();
+  await refreshed.close({ runBeforeUnload: false });
+  await returned.close();
+  await evidence.fill("");
+  await action.fill("");
   retired = true;
   await page.goto("/courses/?q=Beta");
   await list.locator(":scope > summary").click();
@@ -152,6 +234,7 @@ test("keeps a guest course shortlist and launches only the current reviewed work
   await expect(list).toHaveCount(0);
   await page.reload();
   await expect(list).toHaveCount(0);
+  expect(writes).toEqual([]);
 });
 test("shows provider access by reviewed course type", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
