@@ -46,3 +46,25 @@ These extensions are authorized but not yet implemented. Existing core question 
 Reproduce local database checks with `node scripts/test-interview-db.mjs`. Reproduce connected UI autosave with `ROLEFOUNDRY_IDENTITY_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/interview-connected.spec.ts --project chromium`. The latter mocks transport and does not establish working hosted authentication.
 
 Completed saved reports can be downloaded explicitly as an [offline text review](OFFLINE_INTERVIEW_REPORT.md), after a fresh owner-authorized read. No new AI call is made.
+
+## Check Paddle sandbox configuration
+
+Load the target sandbox deployment's settings from your secret manager, then run
+`npm run billing:check:sandbox` from the repository root. The command uses only
+GET requests to Paddle's sandbox API. It checks the active one-time product and
+price, quantity, country overrides, default payment-link origin, and the exact
+notification destination including its secret and purchase and refund events.
+
+The check needs Paddle permissions `price.read`, `checkout_settings.read` and
+`notification_setting.read`. Set `ROLEFOUNDRY_PADDLE_SANDBOX_PREFLIGHT_API_KEY` in
+the operator shell if these permissions are on a separate read-only key. The app
+runtime does not use this optional key. The command reports check outcomes and
+HTTP status codes without printing credentials, destination data, or provider
+response bodies. Run it against the same HTTPS origin and secrets that the
+sandbox deployment uses.
+
+After the checks pass, use a Paddle sandbox test card to verify a purchase,
+signed webhook delivery, the credited report, and a full refund on the target
+deployment. That end-to-end test confirms SDK initialization, webhook
+reachability, and settlement in the application's database. The provider checks
+alone cover configuration.
