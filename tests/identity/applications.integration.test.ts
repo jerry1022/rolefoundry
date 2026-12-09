@@ -1356,6 +1356,62 @@ it("lets the applicant thank an interviewer and opt in to the current work sampl
   }
 });
 
+it("drafts a private interview preparation reminder before saving an explicit follow-up", async () => {
+  const app = await edit(await track(await createJob("interview-reminder-" + id())), {
+    stage: "Interview",
+    note: "Private notes stay inside the application",
+  });
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    page.setDefaultTimeout(6_000);
+    page.setDefaultNavigationTimeout(10_000);
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/") && !request.redirectedFrom()) {
+        writes.push(path.replace(/\/$/, ""));
+      }
+    });
+    await page.goto(`${stack.origin}/applications/?application=${app.id}`);
+    const section = page.getByRole("region", { name: "Follow-up tasks", exact: true });
+    await section.getByText("Plan a reminder before an interview", { exact: true }).click();
+    const start = section.getByLabel("Interview start in your device timezone", { exact: true });
+    const lead = section.getByLabel("Time before the interview", { exact: true });
+    const calculate = section.getByRole("button", { name: "Use this reminder time", exact: true });
+    const due = section.getByLabel("Due date and time", { exact: true });
+    const title = section.getByLabel("Next step", { exact: true });
+    await start.fill("2001-04-02T15:30");
+    await calculate.click();
+    await webExpect(section.getByRole("alert")).toBeVisible();
+    await webExpect(due).toHaveValue("");
+    await start.fill("2099-04-02T15:30");
+    await calculate.click();
+    await webExpect(title).toHaveValue("Prepare for the interview");
+    await webExpect(due).toHaveValue("2099-04-02T13:30");
+    await webExpect(due).toBeFocused();
+    await title.fill("Review deployment examples");
+    await lead.selectOption("1440");
+    await calculate.click();
+    await webExpect(title).toHaveValue("Review deployment examples");
+    await webExpect(due).toHaveValue("2099-04-01T15:30");
+    expect(writes).toEqual([]);
+    await section.getByRole("button", { name: "Add follow-up", exact: true }).click();
+    const row = section.getByRole("listitem").filter({ hasText: "Review deployment examples" });
+    await webExpect(row.locator("time")).toHaveAttribute("datetime", /2099-04-01T07:30:00/);
+    expect(writes).toEqual([`/api/v1/applications/${app.id}/follow-ups`]);
+    const download = page.waitForEvent("download");
+    await row.getByRole("button", { name: "Download calendar reminder", exact: true }).click();
+    const calendar = await readFile((await (await download).path())!, "utf8");
+    expect(calendar).toContain("DTSTART:20990401T073000Z");
+    expect(calendar).not.toContain("Private notes");
+    expect((await find(app.id)).followUps).toHaveLength(1);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("preserves owned notes and snapshots after the catalog record is physically removed", async () => {
   const job = await createJob("removed-catalog");
   let app = await track(job);
