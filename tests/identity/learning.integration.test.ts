@@ -2846,6 +2846,9 @@ it("prioritizes courses for skills shared by compared roles without a private se
   const published = await stack.request(`courses/${matching.id}`);
   expect(published.status).toBe(200);
   const fixture = courseSchema.parse((await published.json()).data);
+  const secondRoleResponse = await stack.request(`jobs/${second}`);
+  expect(secondRoleResponse.status).toBe(200);
+  const secondRole = (await secondRoleResponse.json()).data;
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -2906,6 +2909,15 @@ it("prioritizes courses for skills shared by compared roles without a private se
     expect(href.searchParams.get("job")).toBe(first);
     expect(href.searchParams.get("requirement")).toBe("0");
     expect(href.searchParams.get("version")).toMatch(/^[a-f\d-]{36}$/);
+    const retrievalTarget = section.getByRole("combobox", {
+      name: "Role for RAG & retrieval practice",
+    });
+    await webExpect(retrievalTarget).toHaveValue(first);
+    await retrievalTarget.selectOption(second);
+    const selectedPractice = new URL((await practice.getAttribute("href"))!, stack.origin);
+    expect(selectedPractice.searchParams.get("job")).toBe(second);
+    expect(selectedPractice.searchParams.get("version")).toBe(secondRole.versionId);
+    expect(selectedPractice.searchParams.get("requirement")).toBe("0");
     const week = section.locator("details.comparison-week");
     await week.locator("summary").click();
     const budget = week.getByLabel("Time you have this week");
@@ -2921,6 +2933,8 @@ it("prioritizes courses for skills shared by compared roles without a private se
       (await week.getByRole("link", { name: "Practice this requirement" }).getAttribute("href"))!,
       stack.origin,
     );
+    expect(exerciseHref.searchParams.get("job")).toBe(second);
+    expect(exerciseHref.searchParams.get("version")).toBe(secondRole.versionId);
     expect(exerciseHref.searchParams.get("course")).toBe(matching.id);
     expect(exerciseHref.searchParams.get("courseVersion")).toMatch(/^[a-f\d-]{36}$/);
     expect(exerciseHref.searchParams.get("skill")).toBe("rag");
@@ -2931,6 +2945,7 @@ it("prioritizes courses for skills shared by compared roles without a private se
     const contents = await readFile(await download.path(), "utf8");
     expect(contents).toContain(matching.draft.url);
     expect(contents).toContain(exerciseHref.href);
+    expect(contents).toContain(`Practice for ${secondRole.title}`);
     expect(contents).toContain("Compare retrieved passages for a shared question.");
     expect(contents).toContain("Keep the best passage and the reason you chose it.");
     expect(contents).toMatch(/How did you use .*what did you measure/);
