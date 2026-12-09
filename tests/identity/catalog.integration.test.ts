@@ -273,19 +273,37 @@ describe("module 03 published catalog and private bookmarks", () => {
         await returnLink.click();
         const posting = await returnTab;
         await webExpect(posting).toHaveURL(`${stack.origin}/roles/${role.id}/${exactHash}`);
-        await webExpect(
-          posting.getByRole("group", { name: requirements[index].text, exact: true }),
-        ).toBeFocused();
+        const postingRequirement = posting.getByRole("group", {
+          name: requirements[index].text,
+          exact: true,
+        });
+        await webExpect(postingRequirement).toHaveAttribute("aria-current", "location");
+        await webExpect(postingRequirement).toBeFocused();
+
+        const staleHash = `#requirement-${crypto.randomUUID()}-${index}`;
+        const fallback = posting.getByText(
+          /This link no longer identifies a published requirement/,
+        );
+        const heading = posting.getByRole("heading", { name: "Requirements", exact: true });
         await posting.bringToFront();
         await posting.evaluate((hash) => {
           location.hash = hash;
-        }, `#requirement-${crypto.randomUUID()}-${index}`);
+        }, staleHash);
+        await webExpect(posting).toHaveURL(`${stack.origin}/roles/${role.id}/${staleHash}`);
+        await webExpect(fallback).toBeVisible();
+        await webExpect(heading).toBeFocused();
+        await posting.goBack();
+        await webExpect(postingRequirement).toHaveAttribute("aria-current", "location");
+
+        const staleBookmark = await context.newPage();
+        await staleBookmark.goto(`${stack.origin}/roles/${role.id}/${staleHash}`);
         await webExpect(
-          posting.getByText(/This link no longer identifies a published requirement/),
+          staleBookmark.getByText(/This link no longer identifies a published requirement/),
         ).toBeVisible();
         await webExpect(
-          posting.getByRole("heading", { name: "Requirements", exact: true }),
+          staleBookmark.getByRole("heading", { name: "Requirements", exact: true }),
         ).toBeFocused();
+        await staleBookmark.close();
         await webExpect(notes).toHaveValue(personal);
         await posting.close();
         await warmup.close();
