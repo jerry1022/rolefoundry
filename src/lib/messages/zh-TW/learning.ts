@@ -86,6 +86,10 @@ export const learning = {
   "Select and copy the talking points manually.": "請選取口述重點並手動複製。",
   "Record what you did and what you observed to build your notes.":
     "先記下你做了什麼，以及你觀察到的結果。",
+  "Browse roles mentioning RAG evaluation": "瀏覽提到 RAG 評估的職缺",
+  "Browse roles mentioning agent evaluation": "瀏覽提到 Agent 評估的職缺",
+  "Browse roles mentioning SQL analytics": "瀏覽提到 SQL 分析的職缺",
+  "Use this project to rehearse an answer for the selected requirement.": "用這個專案練習回答選定的職缺要求。",
   "Independent course practice": "獨立編寫的課程練習",
   "Preview the interview project": "預覽面試作品練習",
   "Start the interview project": "開始面試作品練習",

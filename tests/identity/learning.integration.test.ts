@@ -2031,11 +2031,24 @@ it("opens a reviewed course exercise directly from the public course catalog", a
   }
 });
 
-it("serves a canonical project brief with a direct link to the current reviewed course", async () => {
+it("serves a canonical project brief with a direct link to the reviewed course and matching roles", async () => {
   const reviewed = await publishedPydanticCourse();
   const courseVersion = courseSchema.parse(
     (await (await stack.request(`courses/${reviewed.id}`)).json()).data,
   ).versionId;
+  const preciseRequirement = "Validate structured outputs from LLMs with Pydantic.";
+  const role = await job([], false, preciseRequirement, "mandatory", "Osaka");
+  const broadRole = await job(
+    ["agents"],
+    false,
+    "Maintain production agent workflows.",
+    "mandatory",
+    "Sydney",
+  );
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now(), freshness='current' where job_id=any($1::uuid[])",
+    [[role, broadRole]],
+  );
   const route = "/courses/practice/validate-llm-output/";
   const response = await fetch(stack.origin + route, {
     headers: { "user-agent": "Googlebot" },
@@ -2053,10 +2066,16 @@ it("serves a canonical project brief with a direct link to the current reviewed 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(6000);
     const writes: string[] = [];
+    const roleQueries: string[] = [];
     page.on("request", (request) => {
-      const path = new URL(request.url()).pathname;
-      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+      const url = new URL(request.url());
+      if (request.method() !== "GET" && url.pathname.startsWith("/api/v1/"))
+        writes.push(url.pathname);
+      if (!request.redirectedFrom() && url.pathname.replace(/\/$/, "") === "/api/v1/jobs") {
+        roleQueries.push(url.searchParams.get("q") ?? url.searchParams.get("requiredSkill") ?? "");
+      }
     });
     await page.goto(stack.origin + "/courses/?q=Pydantic");
     const card = page.locator("article.learning-card").filter({
@@ -2073,6 +2092,47 @@ it("serves a canonical project brief with a direct link to the current reviewed 
     await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
     await webExpect(page.getByRole("link", { name: "開始面試作品練習" })).toBeVisible();
     await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await webExpect(
+      page.getByRole("link", { name: /^Open official course outline/ }),
+    ).toHaveAttribute("href", `https://www.deeplearning.ai${pydanticWorkflowsCourse.path}`);
+    expect(roleQueries).toEqual([]);
+    const related = page.locator("details.learning-role-matches");
+    await related.locator("summary").click();
+    const exact = related.getByRole("listitem").first();
+    await webExpect(exact.getByText(preciseRequirement, { exact: true })).toBeVisible();
+    const apply = exact.getByRole("link", { name: /^Practice this requirement/ });
+    const target = new URL((await apply.getAttribute("href"))!, stack.origin);
+    expect(Object.fromEntries(target.searchParams)).toMatchObject({
+      job: role,
+      requirement: "0",
+      course: reviewed.id,
+      courseVersion,
+      topic: "structured-llm-outputs",
+      workSample: "1",
+    });
+    const popupRequest = page.waitForEvent("popup");
+    await apply.click();
+    const popup = await popupRequest;
+    await popup.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(
+      popup.getByRole("heading", { name: "Compare JSON parsing and strict validation" }),
+    ).toBeVisible();
+    await popup.close();
+    const broad = related.getByRole("listitem").filter({
+      has: page.locator(`a[href="/roles/${broadRole}/"]`),
+    });
+    const broadTarget = new URL(
+      (await broad.getByRole("link", { name: /^Practice this requirement/ }).getAttribute("href"))!,
+      stack.origin,
+    );
+    expect(Object.fromEntries(broadTarget.searchParams)).toMatchObject({
+      job: broadRole,
+      course: reviewed.id,
+      courseVersion,
+      skill: "agents",
+      workSample: "1",
+    });
+    expect(roleQueries.sort()).toEqual(["agents", "structured output"]);
     await action.click();
     await webExpect(page.getByRole("region", { name: "Reviewed course exercise" })).toBeVisible();
     expect(writes).toEqual([]);

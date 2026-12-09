@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { createElement } from "react";
 import { CourseWorkSampleLanding } from "@/components/learning/course-work-sample-landing";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learning/course-links";
+import { courseraEnrollmentHref } from "@/modules/learning/role-resources";
 import {
   courseWorkSamples,
   courseWorkSample,
@@ -34,12 +34,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function currentPracticeHref(sample: CourseWorkSample) {
+async function currentCourseResource(sample: CourseWorkSample) {
   const { search: q, skill } = courseWorkSamples[sample];
   try {
     const courses = await publicLearningContext().list({ q, skill }, AbortSignal.timeout(3500));
     const reviewed = courses.data.find((course) => courseWorkSample(course) === sample);
-    return reviewed ? courseWorkSampleHref(publicCoursePracticeHref(reviewed)) : undefined;
+    return (
+      reviewed && {
+        id: reviewed.id,
+        versionId: reviewed.versionId,
+        url: reviewed.url,
+        enrollmentHref: courseraEnrollmentHref(reviewed),
+      }
+    );
   } catch {
     // The original project brief remains usable during catalog or database interruptions.
     return undefined;
@@ -52,6 +59,6 @@ export default async function CourseWorkSamplePage({ params }: Props) {
   if (!sample || process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
   return createElement(CourseWorkSampleLanding, {
     sample,
-    practiceHref: await currentPracticeHref(sample),
+    resource: await currentCourseResource(sample),
   });
 }

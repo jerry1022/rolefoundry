@@ -80,7 +80,7 @@ export function courseFiltersFromSearch(search: string): CourseQuery | null {
 
 export function coursePracticeHref(
   href: string,
-  course: LearningCourse,
+  course: Pick<LearningCourse, "id" | "versionId">,
   match: string | { topic: string },
   lesson?: CourseLessonId,
 ) {

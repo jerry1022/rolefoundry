@@ -85,6 +85,9 @@ export const learningRadarTopics = {
   "model-monitoring": "model monitoring",
   "llm-evaluation": "llm evaluation",
   "structured-llm-outputs": "structured output",
+  "rag-evaluation": "rag evaluation",
+  "agent-evaluation": "agent evaluation",
+  "sql-analytics": "sql analytics",
 } as const;
 export type LearningRadarTopic = keyof typeof learningRadarTopics;
 

@@ -298,16 +298,50 @@ test("publishes distinct work-sample pages with shareable search metadata", asyn
       "advanced-rag-pipeline",
       "Build a RAG evaluation report",
       "Building and Evaluating Advanced RAG",
+      "rag",
+      "rag evaluation",
+      "rag-evaluation",
     ],
-    ["agent-evaluation", "Build an agent evaluation report", "Evaluating AI Agents"],
+    [
+      "agent-evaluation",
+      "Build an agent evaluation report",
+      "Evaluating AI Agents",
+      "evaluation",
+      "agent evaluation",
+      "agent-evaluation",
+    ],
     [
       "validate-llm-output",
       "Build an LLM output validation work sample",
       "Pydantic for LLM Workflows",
+      "agents",
+      "structured output",
+      "structured-llm-outputs",
     ],
-    ["sql-analytics", "Build a Data Analyst SQL report", "Data Analytics"],
-  ];
-  for (const [slug, title, course] of projects) {
+    [
+      "sql-analytics",
+      "Build a Data Analyst SQL report",
+      "Data Analytics",
+      "sql",
+      "sql analytics",
+      "sql-analytics",
+    ],
+  ] as const;
+  const roleReads: URL[] = [];
+  await page.route("**/api/v1/jobs?**", (route) => {
+    roleReads.push(new URL(route.request().url()));
+    return route.fulfill({
+      json: {
+        data: [],
+        nextCursor: null,
+        revision: 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  for (const [slug, title, course, skill, query, topic] of projects) {
     const path = `/courses/practice/${slug}/`;
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
@@ -326,6 +360,23 @@ test("publishes distinct work-sample pages with shareable search metadata", asyn
     await expect(
       page.getByRole("link", { name: "Find the course in the catalog" }),
     ).toHaveAttribute("href", `/courses/?${new URLSearchParams({ q: course })}`);
+    expect(roleReads).toEqual([]);
+    const related = page.locator("details.learning-role-matches");
+    await related.locator("summary").click();
+    await expect(
+      related.getByRole("link", { name: "Use this topic in job radar" }),
+    ).toHaveAttribute("href", `/radar/?from=learning&topic=${topic}`);
+    await expect
+      .poll(() =>
+        roleReads
+          .map((url) => url.searchParams.get("requiredSkill") ?? url.searchParams.get("q"))
+          .sort(),
+      )
+      .toEqual([skill, query].sort());
+    expect(
+      roleReads.every((url) => url.searchParams.get("freshness") === "recent-validation"),
+    ).toBe(true);
+    roleReads.length = 0;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
