@@ -3,6 +3,7 @@ import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
+import { roleShareCardContent } from "../../src/modules/jobs/share-card";
 import AxeBuilder from "@axe-core/playwright";
 let stack: LocalFixtures,
   admin: LocalMember,
@@ -115,7 +116,9 @@ afterAll(async () => {
   }
 });
 it("serves complete anonymous HTML and canonical share metadata without rendering source markup", async () => {
-  const response = await fetch(`${stack.origin}/roles/${role}/`),
+  const response = await fetch(`${stack.origin}/roles/${role}/`, {
+      headers: { "User-Agent": "Slackbot-LinkExpanding 1.0" },
+    }),
     html = await response.text();
   expect(response.status).toBe(200);
   expect(html).toContain("Authored Python requirement with failure analysis");
@@ -124,7 +127,63 @@ it("serves complete anonymous HTML and canonical share metadata without renderin
   expect(html).not.toContain("<review>");
   expect(html).toContain(`https://rolefoundry.vercel.app/roles/${role}/`);
   expect(html).toContain('property="og:title"');
+  const head = html.split("</head>")[0];
+  expect(head).toContain(
+    `property="og:image" content="https://rolefoundry.vercel.app/roles/${role}/share-card/"`,
+  );
+  expect(head).toContain('name="twitter:card" content="summary_large_image"');
+  expect(head).toContain('property="og:image:width" content="1200"');
+  expect(head).toContain('property="og:image:height" content="630"');
+
   expect(html).toContain('rel="canonical"');
+});
+it("renders a social image from the current public role without relying on remote fonts", async () => {
+  const extraRoles: string[] = [];
+  try {
+    const title = "機器學習工程師";
+    const international = await create(false, true, undefined, { title, location: "台北" });
+    extraRoles.push(international);
+    const internationalResponse = await stack.request(`jobs/${international}`);
+    const { data: translatedRole } = await internationalResponse.json();
+    expect(roleShareCardContent(translatedRole)).toMatchObject({
+      title: "AI / LLM application engineering",
+      facts: "Remote",
+    });
+    const internationalPage = await fetch(`${stack.origin}/roles/${international}/`, {
+      headers: { "User-Agent": "Slackbot-LinkExpanding 1.0" },
+    });
+    expect(await internationalPage.text()).toContain(
+      `property="og:image:alt" content="${title} at`,
+    );
+
+    const longTitle =
+      "Senior Engineer for production language-model evaluation, reliability, data quality and model monitoring";
+    const long = await create(false, true, undefined, { title: longTitle });
+    extraRoles.push(long);
+    for (const id of [role, international, long]) {
+      const image = await fetch(`${stack.origin}/roles/${id}/share-card/`);
+      expect(image.status).toBe(200);
+      expect(image.headers.get("content-type")).toBe("image/png");
+      expect(image.headers.get("cache-control")).toBe("no-store");
+      const png = Buffer.from(await image.arrayBuffer());
+      expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect(png.readUInt32BE(16)).toBe(1200);
+      expect(png.readUInt32BE(20)).toBe(630);
+      expect(png.length).toBeGreaterThan(10000);
+    }
+  } finally {
+    await stack.sql.query(
+      "update public.jobs set expires_at=now()-interval '1 day' where id=any($1::uuid[])",
+      [extraRoles],
+    );
+  }
+
+  for (const id of [demo, draft, expired, crypto.randomUUID(), "invalid"]) {
+    const image = await fetch(`${stack.origin}/roles/${id}/share-card/`);
+    expect(image.status).toBe(404);
+    expect(image.headers.get("cache-control")).toBe("no-store");
+    expect(await image.text()).toBe("");
+  }
 });
 it("returns unavailable for private, missing and expired jobs, and keeps demos out of search metadata and sitemaps", async () => {
   for (const id of [draft, expired, crypto.randomUUID(), "invalid"]) {
@@ -142,6 +201,7 @@ it("returns unavailable for private, missing and expired jobs, and keeps demos o
     demoHtml = await demoResponse.text();
   expect(demoResponse.status).toBe(200);
   expect(demoHtml).toContain("noindex");
+  expect(demoHtml).not.toContain('property="og:image"');
   const response = await fetch(`${stack.origin}/sitemap.xml`),
     xml = await response.text();
   expect(response.status).toBe(200);
