@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
@@ -28,6 +28,19 @@ const channelLabels = {
   event: msg("Career event"),
   other: msg("Other channel"),
 };
+const recordFilters = {
+  all: msg("All retained applications"),
+  applied: msg("Applied in this review period"),
+  unknown: msg("Reply status not recorded"),
+  "not-yet": msg("No reply yet"),
+};
+type RecordFilter = keyof typeof recordFilters;
+const replyLabels = {
+  unknown: msg("Reply status not recorded"),
+  received: msg("I received a reply"),
+  "not-yet": msg("No reply yet"),
+};
+
 export function OutcomesScreen({
   client,
   applications,
@@ -42,6 +55,8 @@ export function OutcomesScreen({
     [error, setError] = useState("");
   const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
   const [period, setPeriod] = useState<OutcomePeriod | null>(null);
+  const [recordFilter, setRecordFilter] = useState<RecordFilter>("all");
+  const recordHeading = useRef<HTMLHeadingElement>(null);
   const live = useRef(true),
     generation = useRef(0),
     locked = useRef(false),
@@ -53,6 +68,7 @@ export function OutcomesScreen({
       setSelected(null);
       setChoices({ data: [], nextCursor: null });
       setPeriod(null);
+      setRecordFilter("all");
       owner.current = null;
     }
     setError(
@@ -66,6 +82,7 @@ export function OutcomesScreen({
       setSelected(null);
       setChoices({ data: [], nextCursor: null });
       setPeriod(null);
+      setRecordFilter("all");
     }
     owner.current = value.ownerId;
     setPage(value);
@@ -112,6 +129,14 @@ export function OutcomesScreen({
   const review = page ? outcomesInPeriod(page.data, period) : null;
   const totals = review ? summarizeOutcomes(review.data) : null;
   const record = page?.data.find((x) => x.id === selected);
+  const visibleRecords =
+    recordFilter === "all"
+      ? (page?.data ?? [])
+      : (review?.data ?? []).filter(
+          (row) =>
+            row.appliedAt !== null &&
+            (recordFilter === "applied" || row.attribution.reply === recordFilter),
+        );
   function rate(n: number, d: number) {
     return d < minimumOutcomeSample
       ? `${n} / ${d} · ${t("Insufficient sample (fewer than 10)")}`
@@ -276,15 +301,48 @@ export function OutcomesScreen({
                 "Edit the channel, reply status and resume you actually used. All entries are your own report.",
               )}
             </p>
+            <label className="outcome-record-filter">
+              {t("Filter application records")}
+              <select
+                className="text-input"
+                value={recordFilter}
+                aria-describedby="outcome-record-filter-help"
+                onChange={(event) => setRecordFilter(event.target.value as RecordFilter)}
+              >
+                {Object.entries(recordFilters).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p id="outcome-record-filter-help" className="muted">
+              {t("Reply filters use the selected review dates.")}
+            </p>
+            <p className="muted" role="status">
+              {visibleRecords.length
+                ? t("Application records shown: {count}", { count: visibleRecords.length })
+                : t("No application records match this filter.")}
+            </p>
             <div className="outcome-records">
-              {page?.data.map((row) => (
+              {visibleRecords.map((row) => (
                 <button
                   className="button secondary"
+                  type="button"
                   key={row.id}
                   disabled={busy}
-                  onClick={() => setSelected(row.id)}
+                  aria-expanded={record?.id === row.id}
+                  aria-controls={record?.id === row.id ? "outcome-context-editor" : undefined}
+                  onClick={() => {
+                    if (record?.id === row.id) {
+                      recordHeading.current?.focus();
+                      return;
+                    }
+                    setSelected(row.id);
+                  }}
                 >
-                  {row.title} · {row.company} · {t("Cycle {n}", { n: row.cycle })}
+                  {row.title} · {row.company} · {t("Cycle {n}", { n: row.cycle })} ·{" "}
+                  {t(replyLabels[row.attribution.reply])}
                 </button>
               ))}
             </div>
@@ -293,6 +351,7 @@ export function OutcomesScreen({
             <OutcomeEditor
               key={record.id}
               record={record}
+              heading={recordHeading}
               choices={choices}
               busy={busy}
               more={() =>
@@ -333,18 +392,21 @@ export function OutcomesScreen({
 }
 function OutcomeEditor({
   record,
+  heading,
   choices,
   busy,
   more,
   save,
 }: {
   record: OutcomeRow;
+  heading: RefObject<HTMLHeadingElement | null>;
   choices: ResumeChoicePage;
   busy: boolean;
   more: () => void;
   save: (value: OutcomeAttribution) => Promise<boolean>;
 }) {
   const { t } = useI18n();
+  useEffect(() => heading.current?.focus(), [heading]);
   const [draft, setDraft] = useState(record.attribution),
     [dirty, setDirty] = useState(false);
   useEffect(() => {
@@ -358,8 +420,24 @@ function OutcomeEditor({
   if (record.resume && !options.some((r) => r.id === record.resume!.id))
     options.unshift(record.resume);
   return (
-    <section className="panel outcome-editor">
-      <h2>{record.title}</h2>
+    <section
+      id="outcome-context-editor"
+      className="panel outcome-editor"
+      aria-labelledby="outcome-context-heading"
+    >
+      <h2 id="outcome-context-heading" ref={heading} tabIndex={-1}>
+        {record.title}
+      </h2>
+      <Link
+        href={`/applications/?application=${record.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        prefetch={false}
+        className="text-link"
+      >
+        {t("Open this application")}
+        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+      </Link>
       {draft.expectedRevision !== record.attribution.expectedRevision && (
         <p className="notice">
           {t("This record changed. Your unsaved draft is retained.")}{" "}
@@ -398,9 +476,11 @@ function OutcomeEditor({
           disabled={busy}
           onChange={(e) => change({ reply: e.target.value as OutcomeAttribution["reply"] })}
         >
-          <option value="unknown">{t("Reply status not recorded")}</option>
-          <option value="received">{t("I received a reply")}</option>
-          <option value="not-yet">{t("No reply yet")}</option>
+          {Object.entries(replyLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {t(label)}
+            </option>
+          ))}
         </select>
       </label>
       <label>

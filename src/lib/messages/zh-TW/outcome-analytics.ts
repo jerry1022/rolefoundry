@@ -51,6 +51,13 @@ export const outcomeAnalytics = {
   "Only versions you explicitly identify as used are grouped. The current tracker resume is not assumed to be submitted.":
     "僅依你明確記錄為已使用的版本分組，不會將追蹤器目前連結的履歷當成已投遞版本。",
   "Submitted version not recorded": "尚未記錄投遞版本",
+  "All retained applications": "所有保留的投遞紀錄",
+  "Applied in this review period": "在此期間已投遞",
+  "Filter application records": "篩選投遞紀錄",
+  "Reply filters use the selected review dates.": "回覆篩選會使用目前選定的檢視日期。",
+  "Application records shown: {count}": "顯示 {count} 筆投遞紀錄",
+  "No application records match this filter.": "沒有符合此篩選條件的投遞紀錄。",
+  "Open this application": "開啟此投遞紀錄",
   "Record application context": "記錄投遞資訊",
   "Edit the channel, reply status and resume you actually used. All entries are your own report.":
     "編輯投遞管道、回覆狀態與實際使用的履歷，所有資料均由你自行回報。",

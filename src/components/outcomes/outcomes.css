@@ -35,6 +35,20 @@
   border-bottom: 1px solid var(--line);
   min-width: 130px;
 }
+.outcome-record-filter {
+  display: block;
+  max-width: 26rem;
+}
+.outcome-record-filter .text-input {
+  background: var(--surface);
+  color: inherit;
+  border-color: var(--line);
+  font: inherit;
+}
+.outcome-record-filter .text-input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
 .outcome-records {
   display: grid;
   gap: 0.6rem;
