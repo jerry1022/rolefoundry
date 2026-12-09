@@ -8,6 +8,7 @@ export type ComparisonStudyTopic = {
   skill: string;
   label: string;
   practiceHref: string;
+  practiceRoleTitle?: string;
   course?: LearningCourse;
   courses?: readonly LearningCourse[];
   courseTopic?: string;

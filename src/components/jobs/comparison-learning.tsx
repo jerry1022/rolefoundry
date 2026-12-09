@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { requirementPracticeHref } from "@/modules/jobs/requirement-focus";
 import { comparisonStudyId, type SharedSkill } from "@/modules/jobs/comparison";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { skillCoursesHref } from "@/modules/learning/course-links";
@@ -24,6 +25,7 @@ export function ComparisonLearning({
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(initiallyOpen);
+  const [practiceTargets, setPracticeTargets] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Awaited<ReturnType<typeof loadRoleCourses>> | null>(null);
 
   useEffect(() => {
@@ -47,12 +49,7 @@ export function ComparisonLearning({
           (left.officialMinutes ?? left.editorialMinutes ?? Infinity) -
           (right.officialMinutes ?? right.editorialMinutes ?? Infinity),
       )[0];
-    const [practiceRole] = roles;
-    const practiceParams = new URLSearchParams({
-      job: practiceRole.id,
-      version: practiceRole.versionId,
-      requirement: String(practiceRole.index),
-    });
+    const practiceRole = roles.find(({ id }) => id === practiceTargets[skill]) ?? roles[0];
     return {
       skill,
       label,
@@ -61,7 +58,9 @@ export function ComparisonLearning({
       course,
       courses: result?.courses,
       coverage: { required: roles.length, total: eligible },
-      practiceHref: `/warmup/?${practiceParams}`,
+      practiceRole,
+      practiceRoleTitle: practiceRole.title,
+      practiceHref: requirementPracticeHref(practiceRole, practiceRole.index),
     };
   });
   return (
@@ -82,7 +81,31 @@ export function ComparisonLearning({
       {open && skills.length > 0 && !results && (
         <p role="status">{t("Checking DeepLearning.AI courses…")}</p>
       )}
-      {topics.length > 0 && <WeeklyStudyPlan topics={topics} loading={!results} />}
+      {topics.length > 0 && (
+        <>
+          <div className="comparison-learning-grid comparison-practice-targets">
+            {topics.map(({ skill, label, roles, practiceRole }) => (
+              <label key={skill}>
+                {t("Role for {skill} practice", { skill: label })}
+                <select
+                  value={practiceRole.id}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setPracticeTargets((targets) => ({ ...targets, [skill]: id }));
+                  }}
+                >
+                  {roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.title} · {role.company}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          <WeeklyStudyPlan topics={topics} loading={!results} />
+        </>
+      )}
       <div className="comparison-learning-grid">
         {topics.map(({ skill, label, roles, result, course, practiceHref }) => {
           const minutes = course?.officialMinutes ?? course?.editorialMinutes;

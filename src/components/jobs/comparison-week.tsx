@@ -147,12 +147,14 @@ export function WeeklyStudyPlan({
           partialCourse,
           practiceMinutes,
           practiceHref,
+          practiceRoleTitle,
           coverage,
           exercise,
           question,
         }) => [
           label,
           ...(coverage ? [coverageLabel(coverage)] : []),
+          ...(practiceRoleTitle ? [t("Practice for {role}", { role: practiceRoleTitle })] : []),
           ...(course && exercise
             ? [
                 lesson

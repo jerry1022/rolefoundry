@@ -37,6 +37,8 @@ export const catalog = {
   "Remove {title} from comparison": "從比較中移除 {title}",
   "Compare selected roles": "比較已選職缺",
   "Find courses for selected roles": "為已選職缺找課程",
+  "Role for {skill} practice": "選擇 {skill} 要練習的職缺",
+  "Practice for {role}": "練習目標為 {role}",
   "Compare {title}": "比較 {title}",
   "Add to comparison": "加入比較",
   "Compare before you apply.": "比較之後，再決定投遞。",

@@ -39,6 +39,8 @@ export const catalog = {
   "Remove {title} from comparison": "{title} を比較から削除",
   "Compare selected roles": "選択した求人を比較",
   "Find courses for selected roles": "選択した求人に合うコースを探す",
+  "Role for {skill} practice": "{skill} を練習する求人",
+  "Practice for {role}": "{role} に向けて練習",
   "Compare {title}": "{title} を比較",
   "Add to comparison": "比較に追加",
   "Compare before you apply.": "応募する前に比較しましょう。",
