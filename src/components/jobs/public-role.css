@@ -9,6 +9,24 @@
   flex-wrap: wrap;
   margin: 1.25rem 0;
 }
+.public-role-comparison,
+.public-role-comparison-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.public-role-comparison {
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-block: 0.75rem;
+}
+.public-role-comparison :is(label, a) {
+  min-height: 44px;
+}
+.public-role-comparison a {
+  display: inline-flex;
+  align-items: center;
+}
 .public-role-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);

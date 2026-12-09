@@ -21,7 +21,7 @@ import { externalTrackerFromCatalog } from "@/modules/applications/external-entr
 import { msg, useI18n } from "@/lib/i18n";
 import "./role-comparison.css";
 import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
-import { comparisonHref, comparisonStudyHref } from "@/modules/jobs/comparison";
+import { comparisonHref, comparisonStudyHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { LocationShortcuts } from "./location-shortcuts";
@@ -620,7 +620,9 @@ export function CatalogScreen({
                     onOpen={() => void open(job.id)}
                     onSave={() => save(job)}
                     compared={comparisonIds.includes(job.id)}
-                    compareDisabled={comparisonIds.length >= 3 && !comparisonIds.includes(job.id)}
+                    compareDisabled={
+                      comparisonIds.length >= maxComparedRoles && !comparisonIds.includes(job.id)
+                    }
                     onCompare={() => toggleComparedRole(job.id, job.title)}
                   />
                 ))}

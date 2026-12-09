@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { maxComparedRoles } from "@/modules/jobs/comparison";
 
 const storageKey = "rolefoundry:job-comparison:v1";
 const changedEvent = "rolefoundry:job-comparison-changed";
@@ -11,7 +12,7 @@ const selectionSchema = z
       title: z.string().min(1).max(200),
     }),
   )
-  .max(3)
+  .max(maxComparedRoles)
   .refine((values) => new Set(values.map(({ id }) => id)).size === values.length);
 
 let browserFallback: string | undefined;

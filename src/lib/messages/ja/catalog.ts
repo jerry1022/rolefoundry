@@ -36,6 +36,7 @@ export const catalog = {
   "Select two or three roles to find skills they share and courses to practice them.":
     "求人を2〜3件選ぶと、共通するスキルと、その練習に役立つコースが見つかります。",
   "Your comparison is saved in this browser.": "比較リストはこのブラウザに保存されます。",
+  "Edit comparison selection": "比較リストを編集",
   "Clear comparison": "比較リストをクリア",
   "{n} of 3 roles selected": "3件中 {n} 件を選択中",
   "Remove {title} from comparison": "{title} を比較から削除",

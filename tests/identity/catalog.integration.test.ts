@@ -1325,16 +1325,23 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
   it("keeps public search URLs, browser history and comparison selections consistent", async () => {
-    const taipei = await published({
-      title: `${prefix} link-history Taipei`,
-      location: "Taipei",
-      workplace: "Hybrid",
-    });
-    const singapore = await published({
-      title: `${prefix} link-history Singapore`,
-      location: "Singapore",
-      workplace: "Hybrid",
-    });
+    const publicSource = await source(publicationFields, false);
+    const taipei = await published(
+      {
+        title: `${prefix} link-history Taipei`,
+        location: "Taipei",
+        workplace: "Hybrid",
+      },
+      publicSource,
+    );
+    const singapore = await published(
+      {
+        title: `${prefix} link-history Singapore`,
+        location: "Singapore",
+        workplace: "Hybrid",
+      },
+      publicSource,
+    );
     const browser = await chromium.launch(),
       context = await browser.newContext({
         viewport: { width: 390, height: 844 },
@@ -1347,14 +1354,28 @@ describe("module 03 published catalog and private bookmarks", () => {
         if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
           writes.push(new URL(r.url()).pathname);
       });
+      const entry = await context.newPage();
+      entry.on("request", (r) => {
+        if (["POST", "PATCH", "PUT", "DELETE"].includes(r.method()))
+          writes.push(new URL(r.url()).pathname);
+      });
+      await entry.goto(`${stack.origin}/roles/${taipei.id}/`);
+      const entryOption = entry.getByRole("checkbox", {
+        name: `Compare ${taipei.job.title}`,
+        exact: true,
+      });
+      await entryOption.check();
+      await webExpect(
+        entry.getByRole("region", { name: "Role comparison selection" }).getByRole("status"),
+      ).toHaveText("1 of 3 roles selected");
       await page.goto(
         stack.origin +
           "/jobs/?" +
           new URLSearchParams({ q: prefix + " link-history", location: "台北" }),
       );
-      await page
-        .getByRole("checkbox", { name: `Compare ${taipei.job.title}`, exact: true })
-        .check();
+      await webExpect(
+        page.getByRole("checkbox", { name: `Compare ${taipei.job.title}`, exact: true }),
+      ).toBeChecked();
       await page.getByLabel("Location", { exact: true }).fill("Singapore");
       await page.getByRole("button", { name: "Search published roles", exact: true }).click();
       await webExpect(
@@ -1384,12 +1405,26 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(
         comparison.getByRole("link", { name: "Compare selected roles", exact: true }),
       ).toHaveAttribute("href", comparisonPath);
+      await webExpect(
+        entry.getByRole("link", { name: "Compare selected roles", exact: true }),
+      ).toHaveAttribute("href", comparisonPath);
+      await entryOption.uncheck();
+      await webExpect(comparison.getByRole("status")).toHaveText("1 of 3 roles selected");
+      await webExpect(
+        entry.getByRole("link", { name: "Compare selected roles", exact: true }),
+      ).toHaveCount(0);
+      await entryOption.check();
+      const comparisonFromEntry = `/compare/?jobs=${singapore.id},${taipei.id}`;
+      await webExpect(
+        comparison.getByRole("link", { name: "Compare selected roles", exact: true }),
+      ).toHaveAttribute("href", comparisonFromEntry);
+      await entry.close();
       const peer = await context.newPage();
       await peer.goto(stack.origin + "/jobs/");
       const peerSelection = peer.getByRole("region", { name: "Role comparison selection" });
       await webExpect(
         peerSelection.getByRole("link", { name: "Compare selected roles", exact: true }),
-      ).toHaveAttribute("href", comparisonPath);
+      ).toHaveAttribute("href", comparisonFromEntry);
       await peerSelection.getByRole("button", { name: "Clear comparison", exact: true }).click();
       await webExpect(comparison).toHaveCount(0);
       await peer.reload();

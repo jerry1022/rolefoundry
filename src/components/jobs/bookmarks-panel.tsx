@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { BookmarkPage } from "@/modules/jobs/model";
 import type { BookmarkClient } from "@/modules/jobs/ports";
 import { ApplicationError } from "@/modules/platform/errors";
+import { maxComparedRoles } from "@/modules/jobs/comparison";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import { widerJobSearch } from "@/modules/jobs/search-recovery";
 import { EmployerCheckStatus } from "./employer-check-status";
@@ -121,7 +122,9 @@ export function BookmarksPanel({
                   type="checkbox"
                   checked={comparisonIds.includes(bookmark.jobId)}
                   disabled={
-                    busy || (comparisonIds.length >= 3 && !comparisonIds.includes(bookmark.jobId))
+                    busy ||
+                    (comparisonIds.length >= maxComparedRoles &&
+                      !comparisonIds.includes(bookmark.jobId))
                   }
                   onChange={() => onCompare(bookmark.jobId, bookmark.title)}
                   aria-label={t("Compare {title}", { title: bookmark.title })}
