@@ -5,11 +5,26 @@ import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
-import { publishedRequirementIndex } from "@/modules/jobs/requirement-focus";
+import {
+  interviewRequirementSignInHref,
+  publishedRequirementIndex,
+} from "@/modules/jobs/requirement-focus";
 import { interviewRoleContextLimit } from "@/modules/interview/model";
 import { useI18n } from "@/lib/i18n";
+import { GuardedLink } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
+export function InterviewSignInLink() {
+  const { t } = useI18n();
+  const params = useSearchParams();
+  const href = interviewRequirementSignInHref(params.toString());
+  return (
+    <GuardedLink href={href ?? "/account/"} prefetch={false}>
+      {href ? t("Sign in to practice this requirement") : t("Account & privacy")}
+    </GuardedLink>
+  );
+}
+
 type Offer =
   | { status: "loading" }
   | { status: "error" }

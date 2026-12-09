@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import { accountReturnTarget } from "../../src/lib/account-return";
+import { interviewRequirementSignInHref } from "../../src/modules/jobs/requirement-focus";
 import {
   comparisonSignInHref,
   roleSignInHref,
@@ -13,6 +14,23 @@ import {
   externalTrackerSignIn,
 } from "../../src/modules/applications/external-entry";
 const id = "00000000-0000-4000-8000-0000000000a1";
+it("keeps the public job, version and exact requirement through mock interview sign-in", () => {
+  const version = "00000000-0000-4000-8000-0000000000b2";
+  const query = `job=${id}&version=${version}&requirement=2`;
+  const signin = interviewRequirementSignInHref(`${query}&fromApplication=${id}`);
+  expect(signin).toBe(`/account/?returnInterviewRequirement=1&${query}`);
+  expect(accountReturnTarget(`?returnInterviewRequirement=1&${query}`)).toEqual({
+    kind: "interview-requirement",
+    href: `/interviews/?${query}`,
+  });
+  expect(interviewRequirementSignInHref(`${query}&session=${id}`)).toBeNull();
+  for (const extra of ["&requirement=3", "&next=https://external.invalid", `&returnRole=${id}`]) {
+    expect(accountReturnTarget(`?returnInterviewRequirement=1&${query}${extra}`)).toBeNull();
+  }
+  expect(accountReturnTarget(`?returnInterviewRequirement=1&job=${id}&version=${version}&requirement=02`))
+    .toBeNull();
+  expect(accountReturnTarget(`?returnInterviewRequirement=1&${query}`, "#other")).toBeNull();
+});
 it("uses only fixed work-sample draft destinations", () => {
   expect(accountReturnTarget("?returnWorkSample=1")).toEqual({
     kind: "work-sample",

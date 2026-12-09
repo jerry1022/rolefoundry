@@ -21,6 +21,7 @@ import { roleSignInHref } from "@/modules/jobs/role-signin";
 import {
   isPostingRequirementHash,
   publishedRequirementAnchor,
+  requirementExerciseHref,
 } from "@/modules/jobs/requirement-focus";
 import "./public-role.css";
 
@@ -316,13 +317,25 @@ export function PublicRolePage({
                   ))}
                 </div>
                 {hasPublicSource && (
-                  <a
-                    className="text-link public-role-practice"
-                    aria-describedby={`${requirementLabel}-${i}`}
-                    href={`${practiceUrl}&version=${job.versionId}&requirement=${i}`}
-                  >
-                    {t("Practice this requirement")}
-                  </a>
+                  <div className="button-row">
+                    <a
+                      className="text-link public-role-practice"
+                      aria-describedby={`${requirementLabel}-${i}`}
+                      href={`${practiceUrl}&version=${job.versionId}&requirement=${i}`}
+                    >
+                      {t("Practice this requirement")}
+                    </a>
+                    {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+                      <Link
+                        className="text-link public-role-practice"
+                        aria-describedby={`${requirementLabel}-${i}`}
+                        href={requirementExerciseHref("/interviews/", job, i)}
+                        prefetch={false}
+                      >
+                        {t("Mock interview for this requirement")}
+                      </Link>
+                    )}
+                  </div>
                 )}
               </div>
             ))}

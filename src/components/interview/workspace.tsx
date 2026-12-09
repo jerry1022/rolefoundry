@@ -16,7 +16,7 @@ import {
 } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
-import { InterviewRoleOffer } from "./role-offer";
+import { InterviewRoleOffer, InterviewSignInLink } from "./role-offer";
 import {
   InterviewTrackedRoleOffer,
   matchesTrackedRole,
@@ -646,7 +646,13 @@ export function InterviewWorkspace() {
       {error && (
         <div className="notice" role="alert">
           <p>{error}</p>
-          <Link href="/account/">{t("Account & privacy")}</Link>{" "}
+          {connected && !ownerId && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? (
+            <Suspense fallback={<Link href="/account/">{t("Account & privacy")}</Link>}>
+              <InterviewSignInLink />
+            </Suspense>
+          ) : (
+            <Link href="/account/">{t("Account & privacy")}</Link>
+          )}{" "}
           <button className="button secondary" onClick={() => void work(refresh)}>
             {t("Reload")}
           </button>

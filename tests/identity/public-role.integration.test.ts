@@ -774,6 +774,72 @@ it("keeps public language URLs, preferences and original job text consistent", a
   }
 });
 
+it("carries the posting requirement through mock interview sign-in and selects it for the owner", async () => {
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(7_000);
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/v1/") && request.method() !== "GET") writes.push(path);
+    });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const requirement = page.locator(".public-role-requirement").filter({
+      hasText: "Authored Python requirement with failure analysis",
+    });
+    const mock = requirement.getByRole("link", {
+      name: "Mock interview for this requirement",
+      exact: true,
+    });
+    await webExpect(mock).toHaveAttribute(
+      "href",
+      new RegExp(`^/interviews/\\?job=${role}&version=[0-9a-f-]{36}&requirement=0$`),
+    );
+    const destination = new URL((await mock.getAttribute("href"))!, stack.origin);
+    await mock.click();
+    const signIn = page.getByRole("link", { name: "Sign in to practice this requirement", exact: true });
+    await signIn.click();
+    await webExpect(page).toHaveURL(
+      `${stack.origin}/account/?returnInterviewRequirement=1&${destination.searchParams}`,
+    );
+    await webExpect(
+      page.getByText("After signing in, you can practice the requirement you selected.", { exact: true }),
+    ).toBeVisible();
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    await page.reload();
+    await page.getByRole("link", { name: "Continue to this mock interview", exact: true }).click();
+    await webExpect(page).toHaveURL(destination.href);
+    const offer = page.locator(".interview-role-offer");
+    const checkbox = offer.getByRole("checkbox", {
+      name: /Authored Python requirement with failure analysis/,
+    });
+    await webExpect(checkbox).toBeChecked();
+    await webExpect(offer.getByRole("checkbox", { checked: true })).toHaveCount(1);
+    const jobContext = page.getByLabel("Target role or job description (optional)", { exact: true });
+    await webExpect(jobContext).toHaveValue("");
+    await offer.getByRole("button", { name: "Use selected requirements", exact: true }).click();
+    await webExpect(jobContext).toHaveValue(/Authored Python requirement with failure analysis/);
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 it("anchors guest rehearsal to an explicitly chosen public requirement and exports source context without writes", async () => {
   const browser = await chromium.launch(),
     context = await browser.newContext({
