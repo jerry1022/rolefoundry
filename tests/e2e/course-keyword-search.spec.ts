@@ -360,6 +360,25 @@ test("publishes distinct work-sample pages with shareable search metadata", asyn
     await expect(
       page.getByRole("link", { name: "Find the course in the catalog" }),
     ).toHaveAttribute("href", `/courses/?${new URLSearchParams({ q: course })}`);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download project brief (Markdown)" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(`rolefoundry-${slug}-brief.md`);
+    const brief = await readFile((await download.path())!, "utf8");
+    expect(brief).toContain(`# ${title}\n`);
+    for (const heading of [
+      "Practice prompt",
+      "Completion criteria",
+      "Interview rehearsal question",
+    ]) {
+      const text = await page
+        .getByRole("heading", { name: heading, exact: true })
+        .locator("+ p")
+        .innerText();
+      expect(brief).toContain(`## ${heading}\n\n${text}\n`);
+    }
+    expect(brief).toContain("## Project notes\n");
     expect(roleReads).toEqual([]);
     const related = page.locator("details.learning-role-matches");
     await related.locator("summary").click();
@@ -380,6 +399,25 @@ test("publishes distinct work-sample pages with shareable search metadata", asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
+  }
+});
+
+test("downloads a project brief in the selected language", async ({ page }) => {
+  const translations = [
+    ["zh-TW", "下載作品練習說明（Markdown）", "製作 RAG 評估報告", "作品筆記"],
+    ["ja", "課題ガイドをダウンロード（Markdown）", "RAG の評価レポートを作る", "プロジェクトメモ"],
+  ] as const;
+  for (const [locale, button, title, notes] of translations) {
+    await page.goto("/courses/practice/advanced-rag-pipeline/");
+    await page.evaluate((value) => localStorage.setItem("rolefoundry.locale.v1", value), locale);
+    await page.reload();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: button }).click(),
+    ]);
+    const brief = await readFile((await download.path())!, "utf8");
+    expect(brief).toContain(`# ${title}\n`);
+    expect(brief).toContain(`## ${notes}\n`);
   }
 });
 

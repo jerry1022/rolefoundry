@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
+import { downloadFile } from "@/lib/download-file";
 import {
   coursePracticeHref,
   courseWorkSampleHref,
@@ -57,6 +58,32 @@ export function CourseWorkSampleLanding({
     resource &&
     courseWorkSampleHref(coursePracticeHref("/warmup/", resource, { topic })).split("?")[1];
 
+  function downloadProjectBrief() {
+    const markdown = [
+      `# ${t(copy.title)}`,
+      "",
+      `## ${t("Practice prompt")}`,
+      "",
+      t(copy.prompt),
+      "",
+      `## ${t("Completion criteria")}`,
+      "",
+      t(copy.criteria),
+      "",
+      `## ${t("Interview rehearsal question")}`,
+      "",
+      t(copy.question),
+      "",
+      `## ${t("Project notes")}`,
+      "",
+      `- ${t("How to reproduce your work")}`,
+      `- ${t("Observed results and supporting evidence")}`,
+      `- ${t("One limitation and what you would test next")}`,
+      "",
+    ].join("\n");
+    downloadFile(`rolefoundry-${sample}-brief.md`, markdown, "text/markdown;charset=utf-8");
+  }
+
   return (
     <div className="section-block">
       <PageHeading
@@ -101,6 +128,9 @@ export function CourseWorkSampleLanding({
         <p>{t(copy.question)}</p>
       </section>
       <div className="learning-actions">
+        <button className="button secondary" type="button" onClick={downloadProjectBrief}>
+          {t("Download project brief (Markdown)")}
+        </button>
         {copy.starter && (
           <a
             className="button secondary"
