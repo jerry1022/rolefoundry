@@ -27,6 +27,18 @@ export const applications = {
     "未完了のリマインダーをダウンロードしてカレンダーに取り込めます。ファイルには件名、会社名、期限が含まれます。以降の変更は同期されません。",
   "Download calendar reminder": "カレンダー用リマインダーをダウンロード",
   "Recruiter message draft": "採用担当者へのメッセージ下書き",
+  Role: "求人",
+  "Application cycle": "応募回",
+  "Date added (UTC)": "追加日時（UTC）",
+  "Next follow-up time (UTC)": "次のフォローアップ日時（UTC）",
+  "Download tracked roles (CSV)": "追跡中の求人をダウンロード（CSV）",
+  "Preparing application CSV…": "応募管理の CSV を準備中…",
+  "The CSV includes all matches for your applied filters, with stages and next follow-ups. Private notes and links are omitted.":
+    "CSV には現在の絞り込み条件に一致する求人、応募段階、次のフォローアップが含まれます。個人メモとリンクは応募管理画面に残ります。",
+  "The tracker changed during the export. Try downloading again.":
+    "エクスポート中に応募管理の内容が変わりました。もう一度ダウンロードしてください。",
+  "The application CSV could not be downloaded. Try again.":
+    "応募管理の CSV をダウンロードできませんでした。もう一度お試しください。",
   "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.":
     "保存した求人と自己申告した段階に応じて、問い合わせや確認の下書きを作成します。個人メモや職務経歴書の内容は取り込みません。再読み込みや記録の切り替え前にコピーまたはダウンロードしてください。下書きは自動保存されません。",
   "Message language": "メッセージの言語",

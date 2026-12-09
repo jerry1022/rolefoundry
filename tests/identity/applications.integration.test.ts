@@ -7,6 +7,7 @@ import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { offlineReportFixture } from "../support/offline-report";
 import { publicationFields, type JobDraft } from "../../src/modules/jobs/model";
 import { externalTrackerDraftHref } from "../../src/modules/applications/external-entry";
+import { parseCsv } from "../../src/modules/ingestion/csv";
 import { sessionSchema } from "../../src/modules/interview/model";
 import { questions } from "../../src/modules/interview/questions";
 import {
@@ -716,6 +717,41 @@ it("paginates event history and application cycles without leaking another owner
   expect((await stack.request("applications?q=one&q=two", owner)).status).toBe(400);
   expect((await stack.request("applications?stage=unknown", owner)).status).toBe(400);
   expect((await stack.request("applications?q=alternate")).status).toBe(401);
+
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && request.url().includes("/api/v1/")) writes.push(request.url());
+    });
+    await page.goto(`${stack.origin}/applications/`);
+    const region = page.getByRole("region", { name: "Tracked roles", exact: true });
+    await region.getByLabel("Company or role").fill(`${prefix} ＡＬＴＥＲＮＡＴＥ`);
+    await region.getByLabel("Tracked role stage").selectOption("Closed");
+    await region.getByRole("button", { name: "Search tracked roles" }).click();
+    await webExpect(region.getByText(/20 loaded records/)).toBeVisible();
+    const pending = page.waitForEvent("download");
+    await region.getByRole("button", { name: "Download tracked roles (CSV)" }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe("rolefoundry-application-tracker.csv");
+    const csv = await readFile((await file.path())!, "utf8");
+    const [headings, ...rows] = parseCsv(csv.replace(/^\uFEFF/, ""));
+    expect(headings).toContain("Next follow-up time (UTC)");
+    expect(rows.map(([role, , stage, cycle]) => ({ role, stage, cycle }))).toEqual(
+      [...filtered.data, ...filteredLater.data].map((application) => ({
+        role: application.title,
+        stage: "Closed",
+        cycle: String(application.cycle),
+      })),
+    );
+    expect(csv).not.toContain("Authored event");
+    expect(csv).not.toContain(owner.id);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
 });
 
 it("finds tracked roles by company, title and stage without replacing the active draft", async () => {
