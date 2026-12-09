@@ -15,6 +15,7 @@ import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-prac
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
+import { courseraEnrollmentHref } from "@/modules/learning/role-resources";
 import {
   coursePracticeHref,
   courseWorkSampleHref,
@@ -116,6 +117,7 @@ export function WarmupCourseExercise({
         }
       : localizedCourseText(course, locale);
   const Heading = standalone ? "h2" : "h3";
+  const enrollment = courseraEnrollmentHref(course);
   const practiceSkill =
     sampleConfig?.skill ?? (suggestedLesson && courseLessons[suggestedLesson].skill);
   const searchSkills = course.skills.filter((skill) =>
@@ -131,10 +133,18 @@ export function WarmupCourseExercise({
       aria-label={t("Reviewed course exercise")}
     >
       <Heading>{sample ? t(sample.title) : t("Reviewed course exercise")}</Heading>
-      <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
-        <span lang="en">{course.title}</span>
-        <span className="sr-only"> · {t("Opens in a new tab")}</span>
-      </a>
+      <div className="learning-actions">
+        <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+          <span lang="en">{course.title}</span>
+          <span className="sr-only"> · {t("Opens in a new tab")}</span>
+        </a>
+        {enrollment && (
+          <a className="text-link" href={enrollment} target="_blank" rel="noopener noreferrer">
+            {t("View enrollment on Coursera")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </a>
+        )}
+      </div>
       {suggestedLesson && (
         <p className="muted">
           <span lang="en">{courseLessons[suggestedLesson].title}</span> ·{" "}

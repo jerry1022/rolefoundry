@@ -15,7 +15,10 @@ import { courseWorkSampleHref, publicCoursePracticeHref } from "@/modules/learni
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
 import type { LearningCourse } from "@/modules/learning/model";
 import type { CourseCatalog } from "@/modules/learning/ports";
-import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
+import {
+  courseraEnrollmentHref,
+  isReviewedDeepLearningCourse,
+} from "@/modules/learning/role-resources";
 
 export function CourseShortlist({
   courses,
@@ -104,6 +107,7 @@ export function CourseShortlist({
           const course = current?.[index];
           const reviewed = course && typeof course === "object" ? course : null;
           const workSample = reviewed && courseWorkSample(reviewed);
+          const enrollment = reviewed && courseraEnrollmentHref(reviewed);
           const rehearsed = reviewed && saved.rehearsal?.versionId === reviewed.versionId;
           const practice = reviewed && publicCoursePracticeHref(reviewed, location);
           return (
@@ -126,6 +130,28 @@ export function CourseShortlist({
                       ? t("Build an interview work sample")
                       : t("Practice with this course")}
                   </Link>
+                )}
+                {reviewed && (
+                  <a
+                    className="text-link"
+                    href={reviewed.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Open official resource ↗")}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </a>
+                )}
+                {enrollment && (
+                  <a
+                    className="text-link"
+                    href={enrollment}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("View enrollment on Coursera")}
+                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                  </a>
                 )}
                 {rehearsed && (
                   <button
