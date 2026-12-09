@@ -49,6 +49,10 @@ export const applications = {
   "Message language": "訊息語言",
   "Message purpose": "訊息用途",
   "Ask about next steps": "詢問後續安排",
+  "Confirm the interview time": "確認面試時間",
+  "Ask to reschedule the interview": "請求調整面試時間",
+  "Interview time and time zone": "面試時間與時區",
+  "Available times and time zone": "可配合的時段與時區",
   "Thank them after the interview": "面試後致謝",
   "Include the saved work sample link": "附上已儲存的作品連結",
   "The saved work sample link changed. Review the link in your draft before sending.":

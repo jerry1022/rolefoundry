@@ -1,5 +1,7 @@
 import { externalUrlSchema, type Application } from "./model";
 export type MessageLanguage = "en" | "zh-TW" | "ja";
+export type MessagePurpose = "status" | "confirm" | "reschedule" | "thanks";
+export const interviewTimingLimit = 180;
 export type RecruiterMessage = {
   subject: string;
   body: string;
@@ -14,11 +16,18 @@ export function hasMessageNamePlaceholder(text: string) {
 export function recruiterMessage(
   record: Pick<Application, "title" | "company" | "stage">,
   language: MessageLanguage,
-  options?: { afterInterview?: boolean; workSampleUrl?: string },
+  options?: { purpose?: MessagePurpose; interviewTiming?: string; workSampleUrl?: string },
 ): RecruiterMessage | null {
   const { title, company, stage } = record;
   if (stage !== "Saved" && stage !== "Applied" && stage !== "Interview") return null;
   const target = `${title} · ${company}`;
+  const purpose = stage === "Interview" ? (options?.purpose ?? "status") : "status";
+  const timing = options?.interviewTiming?.replace(/\s+/gu, " ").trim() ?? "";
+  if (
+    (purpose === "confirm" || purpose === "reschedule") &&
+    (!timing || timing.length > interviewTimingLimit)
+  )
+    return null;
   const templates = {
     en: {
       Saved: [
@@ -77,10 +86,44 @@ export function recruiterMessage(
       `採用ご担当者様\n\n${company} の ${title} の面接にお時間をいただき、ありがとうございました。業務について理解を深めることができ、引き続きこの職種に関心を持っております。追加の情報が必要でしたらお知らせください。`,
     ],
   };
+  const invitations = {
+    en: {
+      confirm: [
+        `Interview confirmation: ${target}`,
+        `Hello recruiting team,\n\nThank you for inviting me to interview for the ${title} role at ${company}. I’m confirming that I can attend at ${timing}. Could you share the interview format and any materials I should prepare?`,
+      ],
+      reschedule: [
+        `Interview rescheduling request: ${target}`,
+        `Hello recruiting team,\n\nThank you for inviting me to interview for the ${title} role at ${company}. I have a scheduling conflict at the proposed time. I’m available at the following times: ${timing}. Would any of these work for your team?`,
+      ],
+    },
+    "zh-TW": {
+      confirm: [
+        `確認面試時間：${target}`,
+        `招募團隊您好：\n\n謝謝您邀請我參加 ${company} 的 ${title} 面試。我可以在以下時間出席：${timing}。想請問面試形式，以及是否有需要事先準備的資料。`,
+      ],
+      reschedule: [
+        `希望調整面試時間：${target}`,
+        `招募團隊您好：\n\n謝謝您邀請我參加 ${company} 的 ${title} 面試。原先安排的時間與我的行程有衝突。我可以配合的時段是：${timing}。想請問其中是否有適合貴團隊的時間？`,
+      ],
+    },
+    ja: {
+      confirm: [
+        `面接日時の確認：${target}`,
+        `採用ご担当者様\n\n${company} の ${title} の面接にお招きいただき、ありがとうございます。ご案内いただいた日時（${timing}）に参加いたします。面接の形式や、事前に準備すべき資料がありましたらご教示いただけますでしょうか。`,
+      ],
+      reschedule: [
+        `面接日程変更のお願い：${target}`,
+        `採用ご担当者様\n\n${company} の ${title} の面接にお招きいただき、ありがとうございます。ご提示いただいた日時は都合がつかず、日程の変更をお願いできますでしょうか。候補日時は以下のとおりです：${timing}。ご都合のよい日時がございましたらお知らせください。`,
+      ],
+    },
+  };
   const [subject, message] =
-    stage === "Interview" && options?.afterInterview
+    purpose === "thanks"
       ? thanks[language]
-      : templates[language][stage];
+      : purpose === "status"
+        ? templates[language][stage]
+        : invitations[language][purpose];
   const closing = { en: "Thank you,", "zh-TW": "謝謝您，", ja: "よろしくお願いいたします。" };
   const sampleLabel = {
     en: "I’ve included a relevant work sample for your review.",

@@ -1333,6 +1333,23 @@ it("lets the applicant thank an interviewer and opt in to the current work sampl
     await sample.check();
     await replace.click();
     await webExpect(body).toHaveValue(/https:\/\/portfolio\.example\/updated-validation/);
+    await sample.uncheck();
+    await purpose.selectOption({ label: "Confirm the interview time" });
+    await webExpect(replace).toBeDisabled();
+    await page.getByLabel("Interview time and time zone", { exact: true }).fill(
+      "18 Dec 2026, 14:30 JST",
+    );
+    await replace.click();
+    await webExpect(body).toHaveValue(/confirming that I can attend at 18 Dec 2026, 14:30 JST/);
+    await webExpect(body).not.toHaveValue(/portfolio\.example|Keep the preparation notes private/);
+    await purpose.selectOption({ label: "Ask to reschedule the interview" });
+    await webExpect(replace).toBeDisabled();
+    await page
+      .getByLabel("Available times and time zone", { exact: true })
+      .fill("21 Dec, 09:00 or 22 Dec, 11:00 GMT+8");
+    await replace.click();
+    await webExpect(body).toHaveValue(/21 Dec, 09:00 or 22 Dec, 11:00 GMT\+8/);
+    await webExpect(body).not.toHaveValue(/14:30 JST/);
     expect(writes).toEqual([]);
   } finally {
     await browser.close();

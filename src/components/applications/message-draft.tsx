@@ -5,8 +5,10 @@ import type { Application } from "@/modules/applications/model";
 import {
   recruiterMessage,
   hasMessageNamePlaceholder,
+  interviewTimingLimit,
   type RecruiterMessage,
   type MessageLanguage,
+  type MessagePurpose,
 } from "@/modules/applications/message-draft";
 
 /** Mounted inside the selected record's key; record/owner removal discards this local draft. */
@@ -25,7 +27,8 @@ export function RecruiterMessageDraft({
     generated = useRef<RecruiterMessage | null>(null);
   const [language, setLanguage] = useState<MessageLanguage | null>(null),
     [draft, setDraft] = useState<RecruiterMessage | null>(null),
-    [afterInterview, setAfterInterview] = useState(false),
+    [purpose, setPurpose] = useState<MessagePurpose>("status"),
+    [timings, setTimings] = useState({ confirm: "", reschedule: "" }),
     [selectedSampleUrl, setSelectedSampleUrl] = useState<string | null>(null),
     [notice, setNotice] = useState("");
   const chosen = language ?? locale,
@@ -36,6 +39,10 @@ export function RecruiterMessageDraft({
       draft?.workSampleUrl &&
       draft.workSampleUrl !== record.workSampleUrl &&
       draft.body.includes(draft.workSampleUrl);
+  const timingPurpose =
+    record.stage === "Interview" && (purpose === "confirm" || purpose === "reschedule")
+      ? purpose
+      : null;
   function matchesGenerated(message: RecruiterMessage) {
     const original = generated.current;
     return original?.subject === message.subject && original.body === message.body;
@@ -49,7 +56,8 @@ export function RecruiterMessageDraft({
   }
   function generate() {
     const value = recruiterMessage(record, chosen, {
-      afterInterview,
+      purpose,
+      interviewTiming: timingPurpose ? timings[timingPurpose] : undefined,
       workSampleUrl:
         selectedSampleUrl === record.workSampleUrl ? (selectedSampleUrl ?? undefined) : undefined,
     });
@@ -118,13 +126,30 @@ export function RecruiterMessageDraft({
             <label>
               {t("Message purpose")}
               <select
-                value={afterInterview ? "thanks" : "status"}
+                value={purpose}
                 disabled={busy}
-                onChange={(event) => setAfterInterview(event.target.value === "thanks")}
+                onChange={(event) => setPurpose(event.target.value as MessagePurpose)}
               >
                 <option value="status">{t("Ask about next steps")}</option>
+                <option value="confirm">{t("Confirm the interview time")}</option>
+                <option value="reschedule">{t("Ask to reschedule the interview")}</option>
                 <option value="thanks">{t("Thank them after the interview")}</option>
               </select>
+            </label>
+          )}
+          {timingPurpose && (
+            <label>
+              {timingPurpose === "confirm"
+                ? t("Interview time and time zone")
+                : t("Available times and time zone")}
+              <input
+                value={timings[timingPurpose]}
+                maxLength={interviewTimingLimit}
+                disabled={busy}
+                onChange={(event) =>
+                  setTimings({ ...timings, [timingPurpose]: event.target.value })
+                }
+              />
             </label>
           )}
           {record.workSampleUrl && (
@@ -145,7 +170,11 @@ export function RecruiterMessageDraft({
               {t("Creating a new draft replaces the edited subject and message below.")}
             </p>
           )}
-          <button className="button secondary" disabled={busy} onClick={generate}>
+          <button
+            className="button secondary"
+            disabled={busy || Boolean(timingPurpose && !timings[timingPurpose].trim())}
+            onClick={generate}
+          >
             {draft ? t("Replace message draft") : t("Create message draft")}
           </button>
         </>
@@ -225,7 +254,8 @@ export function RecruiterMessageDraft({
                 onDirtyChange(false);
                 setDraft(null);
                 setLanguage(null);
-                setAfterInterview(false);
+                setPurpose("status");
+                setTimings({ confirm: "", reschedule: "" });
                 setSelectedSampleUrl(null);
                 setNotice("");
               }}
