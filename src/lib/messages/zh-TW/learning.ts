@@ -61,6 +61,7 @@ export const learning = {
   "Check the official course page for its current terms. Partner platforms may differ.":
     "最新使用條件請見官方課程頁。合作平台的條件可能不同。",
   "DeepLearning.AI membership details": "DeepLearning.AI 會員方案說明",
+  "View enrollment on Coursera": "查看 Coursera 選課資訊",
   "Course shortlist ({count}/{limit})": "候選課程（{count}/{limit}）",
   "Saved in this browser.": "已儲存在此瀏覽器。",
   "Browser storage is unavailable. This shortlist lasts until you reload.":

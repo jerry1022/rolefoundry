@@ -191,6 +191,46 @@ export function isReviewedDeepLearningCourse(course: LearningCourse) {
   );
 }
 
+// Each path pairs a reviewed catalog entry with the publisher's matching enrollment page.
+const courseraEnrollmentByCoursePath = new Map([
+  ["/courses/ai-for-everyone", "https://www.coursera.org/learn/ai-for-everyone"],
+  [
+    "/courses/ai-prompting-for-everyone",
+    "https://www.coursera.org/learn/ai-prompting-for-everyone",
+  ],
+  [
+    "/courses/generative-ai-for-everyone",
+    "https://www.coursera.org/learn/generative-ai-for-everyone",
+  ],
+  [
+    "/specializations/data-analytics",
+    "https://www.coursera.org/professional-certificates/data-analytics",
+  ],
+  [
+    "/specializations/data-engineering",
+    "https://www.coursera.org/professional-certificates/data-engineering",
+  ],
+  [
+    "/specializations/generative-ai-for-software-development",
+    "https://www.coursera.org/professional-certificates/generative-ai-for-software-development",
+  ],
+  [
+    "/specializations/machine-learning",
+    "https://www.coursera.org/specializations/machine-learning-introduction",
+  ],
+  [
+    "/specializations/pytorch-for-deep-learning-professional-certificate",
+    "https://www.coursera.org/professional-certificates/pytorch-for-deep-learning",
+  ],
+]);
+
+export function courseraEnrollmentHref(course: LearningCourse) {
+  if (!isReviewedDeepLearningCourse(course)) return undefined;
+  const url = new URL(course.url);
+  if (url.hostname !== "www.deeplearning.ai" || url.search || url.hash) return undefined;
+  return courseraEnrollmentByCoursePath.get(url.pathname.replace(/\/$/, ""));
+}
+
 export function requirementMatchesCourseTopic(requirement: RoleRequirement, key: string) {
   const topic = requirementCourseTopics.find((entry) => entry.key === key);
   return Boolean(topic && matchesRequirement(requirement, topic));

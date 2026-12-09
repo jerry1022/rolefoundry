@@ -291,6 +291,72 @@ test("shows provider access by reviewed course type", async ({ page }) => {
   await expect(card("Unavailable fixture").getByText(access)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+test("offers another enrollment route only for exact reviewed DeepLearning.AI courses", async ({
+  page,
+}) => {
+  const source = { ...alpha.source, isDemo: false };
+  const machineLearning = {
+    ...resource(11, "Machine Learning Specialization"),
+    url: "https://www.deeplearning.ai/specializations/machine-learning/",
+    source,
+  };
+  const analytics = {
+    ...resource(12, "Data Analytics"),
+    url: "https://www.deeplearning.ai/specializations/data-analytics",
+    source,
+  };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, async (route) => {
+    await route.fulfill({
+      json: result([
+        machineLearning,
+        analytics,
+        { ...resource(13, "Unmatched reviewed course"), source },
+        { ...resource(14, "Unreviewed exact course"), url: machineLearning.url },
+        {
+          ...resource(15, "Uncertain exact course"),
+          source,
+          url: analytics.url,
+          availability: "uncertain",
+        },
+      ]),
+    });
+    return true;
+  });
+  const partnerRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname === "www.coursera.org") partnerRequests.push(request.url());
+  });
+  await page.goto("/courses/");
+  const card = (title: string) =>
+    page.locator("article.learning-card").filter({
+      has: page.getByRole("heading", { name: title, exact: true }),
+    });
+  const access = "Video, lab and credential access";
+  const enrollment = /^View enrollment on Coursera/;
+  for (const [course, link] of [
+    [machineLearning, "https://www.coursera.org/specializations/machine-learning-introduction"],
+    [analytics, "https://www.coursera.org/professional-certificates/data-analytics"],
+  ] as const) {
+    const item = card(course.title);
+    await expect(item.getByRole("link", { name: /Open official resource/ })).toHaveAttribute(
+      "href",
+      course.url,
+    );
+    await item.getByText(access, { exact: true }).click();
+    const partner = item.getByRole("link", { name: enrollment });
+    await expect(partner).toHaveAttribute("href", link);
+    await expect(partner).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(partner).toHaveAttribute("target", "_blank");
+  }
+  await card("Unmatched reviewed course").getByText(access, { exact: true }).click();
+  await expect(page.getByRole("link", { name: enrollment })).toHaveCount(2);
+  await expect(page.locator('article.learning-card a[href^="https://www.coursera.org/"]')).toHaveCount(
+    2,
+  );
+  expect(partnerRequests).toEqual([]);
+});
+
 test("copies a blank question template from course practice", async ({ context, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const reviewed = {

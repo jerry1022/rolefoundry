@@ -21,7 +21,10 @@ import {
   publicCoursePracticeHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSample } from "@/modules/learning/course-work-samples";
-import { isReviewedDeepLearningCourse } from "@/modules/learning/role-resources";
+import {
+  courseraEnrollmentHref,
+  isReviewedDeepLearningCourse,
+} from "@/modules/learning/role-resources";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { quickJobLocations } from "../jobs/location-shortcuts";
@@ -349,6 +352,7 @@ export function CourseCatalog({
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
           const reviewed = isReviewedDeepLearningCourse(course);
+          const courseraHref = courseraEnrollmentHref(course);
           const shortlisted = shortlist.courses.some(({ id }) => id === course.id);
           const shortCourse = course.format.trim().toLowerCase() === "short course";
           const workSample = courseWorkSample(course);
@@ -417,15 +421,28 @@ export function CourseCatalog({
                       "Check the official course page for its current terms. Partner platforms may differ.",
                     )}
                   </p>
-                  <a
-                    className="text-link"
-                    href="https://info.deeplearning.ai/knowledge-base/types-of-memberships"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("DeepLearning.AI membership details")}
-                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
-                  </a>
+                  <div className="button-row">
+                    <a
+                      className="text-link"
+                      href="https://info.deeplearning.ai/knowledge-base/types-of-memberships"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("DeepLearning.AI membership details")}
+                      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                    </a>
+                    {courseraHref && (
+                      <a
+                        className="text-link"
+                        href={courseraHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("View enrollment on Coursera")}
+                        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                      </a>
+                    )}
+                  </div>
                 </details>
               )}
               <div className="tags">
