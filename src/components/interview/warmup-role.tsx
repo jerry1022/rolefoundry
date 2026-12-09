@@ -22,6 +22,7 @@ import {
   requirementCourseTeachingSkill,
 } from "@/modules/learning/role-resources";
 import { WarmupCourseExercise, WarmupResources } from "./warmup-resources";
+import type { StructuredOutputEvidence } from "./structured-output-practice";
 import { WarmupStudyReturn } from "./warmup-study-return";
 import { studyExerciseKey } from "@/modules/learning/role-study-link";
 
@@ -215,9 +216,11 @@ function RoleRequest({ onChange }: { onChange: (offer: Offer) => void }) {
 export function WarmupRoleContext({
   value,
   onChange,
+  structuredOutputAnswer,
 }: {
   value: WarmupRole | null;
   onChange: (value: WarmupRole | null) => void;
+  structuredOutputAnswer: StructuredOutputEvidence;
 }) {
   const { t, locale } = useI18n(),
     selectId = useId();
@@ -376,11 +379,13 @@ export function WarmupRoleContext({
           )}
           {focused && value.course && (
             <WarmupCourseExercise
+              key={`${value.job.versionId}:${value.focus}:${value.course.versionId}`}
               course={value.course}
               lesson={value.lesson}
               workSample={value.workSample}
               requirement={focused}
               jobLocation={courseJobLocation(value.job.location)}
+              structuredOutputAnswer={structuredOutputAnswer}
             />
           )}
           <p className="muted">

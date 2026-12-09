@@ -26,7 +26,19 @@ const issueLabels = {
 
 const baselineResults = structuredOutputPracticeCases.map(checkStructuredOutput);
 
-export function StructuredOutputPractice({ heading: Heading }: { heading: "h3" | "h4" }) {
+export type StructuredOutputEvidence = {
+  evidence: string;
+  limit: number;
+  onAppend: (evidence: string) => void;
+};
+
+export function StructuredOutputPractice({
+  heading: Heading,
+  answer,
+}: {
+  heading: "h3" | "h4";
+  answer: StructuredOutputEvidence;
+}) {
   const { t, fmt } = useI18n();
   const id = useId();
   const [selected, setSelected] = useState(0);
@@ -42,25 +54,33 @@ export function StructuredOutputPractice({ heading: Heading }: { heading: "h3" |
     accepted: fmt.number(baselineResults.filter((item) => item.accepted).length),
     total: fmt.number(baselineResults.length),
   });
+  const title = t("Compare JSON parsing and strict validation");
+  const latestResultLines = result
+    ? [
+        t("Last check"),
+        parseLabel(result.parsed),
+        routingLabel(result.accepted),
+        ...result.issues.map((issue) => t(issueLabels[issue])),
+      ]
+    : [];
+  const observation =
+    compared || result
+      ? [title, ...(compared ? [totals] : []), ...latestResultLines].join("\n")
+      : "";
+  const added = observation !== "" && answer.evidence.includes(observation);
+  const combined = [answer.evidence, observation].filter(Boolean).join("\n\n");
+  const fits = combined.length <= answer.limit;
 
   function downloadResults() {
     const lines = [
-      t("Compare JSON parsing and strict validation"),
+      title,
       totals,
       "",
       ...baselineResults.map(
         (item, i) =>
           `${t(caseLabels[i])} · ${parseLabel(item.parsed)} · ${routingLabel(item.accepted)}`,
       ),
-      ...(result
-        ? [
-            "",
-            t("Last check"),
-            parseLabel(result.parsed),
-            routingLabel(result.accepted),
-            ...result.issues.map((issue) => t(issueLabels[issue])),
-          ]
-        : []),
+      ...(result ? ["", ...latestResultLines] : []),
     ];
     downloadFile(
       "rolefoundry-structured-output-results.txt",
@@ -71,7 +91,7 @@ export function StructuredOutputPractice({ heading: Heading }: { heading: "h3" |
 
   return (
     <section className="warmup-output-practice" aria-labelledby={`${id}-title`}>
-      <Heading id={`${id}-title`}>{t("Compare JSON parsing and strict validation")}</Heading>
+      <Heading id={`${id}-title`}>{title}</Heading>
       <p>{t("Use fictional support tickets to see which replies pass the routing schema.")}</p>
       <label htmlFor={`${id}-scenario`}>{t("Sample ticket")}</label>
       <select
@@ -118,6 +138,18 @@ export function StructuredOutputPractice({ heading: Heading }: { heading: "h3" |
             {t("Download comparison results (TXT)")}
           </button>
         )}
+        {observation && (
+          <button
+            className="button secondary"
+            type="button"
+            disabled={added || !fits}
+            onClick={() => {
+              if (!added && fits) answer.onAppend(combined);
+            }}
+          >
+            {t("Add simulated results to this answer")}
+          </button>
+        )}
       </div>
       <div role="status">
         {result && (
@@ -137,6 +169,10 @@ export function StructuredOutputPractice({ heading: Heading }: { heading: "h3" |
           </>
         )}
         {compared && <p>{totals}</p>}
+        {added && <p>{t("Simulated results added to your evidence.")}</p>}
+        {observation && !added && !fits && (
+          <p>{t("Shorten your evidence before appending the simulated results.")}</p>
+        )}
       </div>
       {compared && (
         <ul>
