@@ -15,6 +15,7 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { importReviewFromSearch } from "@/modules/ingestion/review-link";
 import { FeedAdministration } from "./feed-administration";
 import { JobSourceRegistration } from "./source-registration";
+import { EditorialDraftWorkspace } from "./editorial-draft-file";
 import { ImportReviewPanel } from "./review-panel";
 import { PendingOpeningQueue } from "./pending-opening-queue";
 function SourceSettings({
@@ -282,7 +283,7 @@ export function ImportAdministration({
         </p>
       )}
       {access === "allowed" && (
-        <>
+        <EditorialDraftWorkspace>
           {openedFromLink && (
             <div id="publication-review" ref={linkedEditor} tabIndex={-1}>
               {reviewPanel}
@@ -605,7 +606,7 @@ export function ImportAdministration({
             </section>
           )}
           {!openedFromLink && reviewPanel}
-        </>
+        </EditorialDraftWorkspace>
       )}
     </section>
   );
