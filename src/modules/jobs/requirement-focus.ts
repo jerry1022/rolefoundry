@@ -54,6 +54,32 @@ export function requirementTargetJobId(params: Pick<URLSearchParams, "getAll">) 
   return z.uuid().safeParse(ids[0]).data;
 }
 
+export function interviewRequirementTarget(
+  params: Pick<URLSearchParams, "get" | "getAll" | "has">,
+) {
+  if (params.has("session") || params.has("application")) return null;
+  const id = requirementTargetJobId(params);
+  const versionId = params.get("version");
+  if (!id || !versionId) return null;
+  return {
+    id: id.toLowerCase(),
+    versionId: versionId.toLowerCase(),
+    index: Number(params.get("requirement")),
+  };
+}
+
+export function interviewRequirementSignInHref(search: string) {
+  if (search.length > 4096) return null;
+  const target = interviewRequirementTarget(new URLSearchParams(search));
+  if (!target) return null;
+  return `/account/?${new URLSearchParams({
+    returnInterviewRequirement: "1",
+    job: target.id,
+    version: target.versionId,
+    requirement: String(target.index),
+  })}`;
+}
+
 /** Preferred-only searches exclude skills that the same posting also marks mandatory. */
 export function publishedSkillRequirementIndex(
   job: Pick<PublishedJob, "requirements">,

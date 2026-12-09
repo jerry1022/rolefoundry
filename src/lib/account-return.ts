@@ -6,6 +6,10 @@ import {
 } from "../modules/jobs/search-link";
 import { roleReturnTarget } from "../modules/jobs/role-signin";
 import {
+  interviewRequirementTarget,
+  requirementExerciseHref,
+} from "../modules/jobs/requirement-focus";
+import {
   isWorkshopPortfolioKind,
   workshopPortfolioRoutes,
   workSamplePortfolioHref,
@@ -14,6 +18,16 @@ import {
 export function accountReturnTarget(search: string, hash = "") {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search);
+  if (params.has("returnInterviewRequirement")) {
+    if (params.size !== 4 || hash || params.get("returnInterviewRequirement") !== "1") return null;
+    const target = interviewRequirementTarget(params);
+    return target
+      ? {
+          kind: "interview-requirement" as const,
+          href: requirementExerciseHref("/interviews/", target, target.index),
+        }
+      : null;
+  }
   if (params.has("returnWorkSample")) {
     if (params.size !== 1 || hash) return null;
     const kind = params.get("returnWorkSample");

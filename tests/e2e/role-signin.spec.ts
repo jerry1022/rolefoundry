@@ -7,6 +7,43 @@ test.skip(
 );
 test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
 const id = "00000000-0000-4000-8000-0000000000a1";
+test("returns to the exact public mock requirement after signing in", async ({ page }) => {
+  let signedIn = false;
+  const version = "00000000-0000-4000-8000-0000000000b2";
+  const query = `job=${id}&version=${version}&requirement=2`;
+  const writes: string[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/\/$/, "");
+    if (request.method() !== "GET" && !request.redirectedFrom()) writes.push(path);
+    if (path === "/api/v1/identity/signin") {
+      await route.fulfill({ json: { data: { message: "Test code prepared." } } });
+    } else if (path === "/api/v1/identity/verify") {
+      signedIn = true;
+      await route.fulfill({ json: { data: {} } });
+    } else if (path === "/api/v1/identity/session" && signedIn) {
+      await route.fulfill({ json: { data: { userId: id, role: "member" } } });
+    } else if (/\/identity\/(policies|consents|usage)$/.test(path)) {
+      await route.fulfill({ json: { data: [] } });
+    } else {
+      await route.fulfill({ status: 401, json: { error: { message: "Sign in to continue." } } });
+    }
+  });
+  await page.goto(`/account/?returnInterviewRequirement=1&${query}`);
+  await expect(
+    page.getByText("After signing in, you can practice the requirement you selected."),
+  ).toBeVisible();
+  await page.getByLabel("Email address", { exact: true }).fill("applicant@example.invalid");
+  await page.getByRole("button", { name: "Send sign-in code", exact: true }).click();
+  await page.getByLabel("Sign-in code", { exact: true }).fill("123456");
+  await page.getByRole("button", { name: "Verify and sign in", exact: true }).click();
+  await expect.poll(() => {
+    const url = new URL(page.url());
+    return url.pathname + url.search;
+  }).toBe(`/interviews/?${query}`);
+  expect(writes).toEqual(["/api/v1/identity/signin", "/api/v1/identity/verify"]);
+});
+
 test("keeps role return explicit, localized and synchronized with URL and sign-out", async ({
   page,
 }) => {

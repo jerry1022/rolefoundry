@@ -237,6 +237,7 @@ export const interview = {
   "Review a practice task": "練習課題を振り返る",
   "Mock interview for this role": "この求人の模擬面接",
   "Mock interview for this requirement": "この要件で模擬面接をする",
+  "Sign in to practice this requirement": "サインインしてこの要件を練習する",
   "This job could not be loaded. You can enter interview context yourself.":
     "この求人を読み込めません。面接の背景情報を手入力できます。",
   "Practice for a published role": "公開求人に合わせて練習",
