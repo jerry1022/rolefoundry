@@ -142,6 +142,8 @@ export const ingestionAdmin = {
   "Selected feed run": "選取的資料來源執行",
   "Retrieval issue: {code}": "擷取問題：{code}",
   "Automatic checking paused. Inspect the run to resume.": "已暫停自動檢查，檢視這次執行即可繼續。",
+  "Last successful retrieval": "最近一次成功擷取",
+  "Review latest fetched batch": "審核最近成功擷取的批次",
   "Review fetched batch": "審核擷取的批次",
 
   // Record review

@@ -141,6 +141,8 @@ export const ingestionAdmin = {
   "Retrieval issue: {code}": "取得の問題：{code}",
   "Automatic checking paused. Inspect the run to resume.":
     "自動確認を停止しました。実行を確認すると再開します。",
+  "Last successful retrieval": "最後に成功した取得",
+  "Review latest fetched batch": "直近の取得バッチをレビュー",
   "Review fetched batch": "取得したバッチをレビュー",
   "The review could not be saved. Your edits are still here.":
     "レビューを保存できませんでした。編集は残っています。",

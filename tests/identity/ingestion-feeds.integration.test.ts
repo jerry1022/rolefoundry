@@ -859,11 +859,56 @@ it("configures and fetches an approved source in the mobile administrator browse
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
     await page.screenshot({ path: "docs/assets/ingestion-feed-mobile.png", fullPage: true });
+
+    const successfulRun = (
+      await (await stack.request(`admin/imports/feed-runs/${run.id}`, admin)).json()
+    ).data;
+    const failedRun = {
+      ...successfulRun,
+      id: id(),
+      batchId: null,
+      status: "failed",
+      errorCode: "RF_UPSTREAM",
+      createdAt: new Date(Date.parse(successfulRun.createdAt) + 1000).toISOString(),
+    };
+    const retiredRun = {
+      ...successfulRun,
+      id: id(),
+      batchId: id(),
+      feedRevision: "retired",
+      createdAt: new Date(Date.parse(successfulRun.createdAt) + 2000).toISOString(),
+    };
+    await context.route(/\/api\/v1\/admin\/imports\/feed-runs\/?$/, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({
+        response,
+        json: { ...body, data: [retiredRun, failedRun, ...body.data] },
+      });
+    });
     await page.reload();
     await page.getByText("Approved remote feeds and schedules", { exact: true }).click();
     await webExpect(
       page.getByRole("button", { name: `Open fetched batch ${run.id}`, exact: true }),
     ).toBeVisible();
+    await webExpect(sourceActivity).toContainText("Retrieval failed");
+    await webExpect(sourceActivity).toContainText("Last successful retrieval");
+    const mutationCount = mutations.length;
+    const openedBatch = page.waitForResponse((response) => {
+      const target = new URL(response.url());
+      return (
+        target.pathname.replace(/\/$/, "").endsWith(`/admin/imports/${successfulRun.batchId}`) &&
+        response.ok()
+      );
+    });
+    await sourceActivity.getByRole("button", { name: "Review latest fetched batch" }).click();
+    expect((await (await openedBatch).json()).data.id).toBe(successfulRun.batchId);
+    const selectedBatch = page.getByRole("region", { name: "Selected import batch", exact: true });
+    await webExpect(selectedBatch).toBeFocused();
+    await webExpect(
+      selectedBatch.getByRole("button", { name: "Review row 1", exact: true }),
+    ).toBeVisible();
+    expect(mutations).toHaveLength(mutationCount);
     expect((await settings()).intervalMinutes).toBe(30);
   } finally {
     await browser.close();

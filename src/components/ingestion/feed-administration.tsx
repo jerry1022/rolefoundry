@@ -29,10 +29,14 @@ function FeedActivity({
   settings,
   runs,
   pending,
+  busy,
+  openBatch,
 }: {
   settings: FeedSetting[];
   runs: FeedRun[];
   pending: OpeningFacets | null | undefined;
+  busy: boolean;
+  openBatch: (id: string) => void;
 }) {
   const { t, fmt, locale } = useI18n();
   const timestamp = new Intl.DateTimeFormat(locale, {
@@ -41,11 +45,20 @@ function FeedActivity({
   });
   const sourceCounts = pending?.sourceCounts;
   const counts = new Map(sourceCounts?.entries.map((entry) => [entry.sourceId, entry]));
+  const configured = new Map(settings.map((setting) => [setting.sourceId, setting]));
   const latest = new Map<string, FeedRun>();
+  const reviewable = new Map<string, FeedRun>();
   for (const run of runs) {
+    const setting = configured.get(run.sourceId);
+    if (setting?.feedId !== run.feedId || setting.feedRevision !== run.feedRevision) continue;
     const previous = latest.get(run.sourceId);
     if (!previous || Date.parse(run.createdAt) > Date.parse(previous.createdAt))
       latest.set(run.sourceId, run);
+    if (run.status === "succeeded" && run.batchId) {
+      const previousBatch = reviewable.get(run.sourceId);
+      if (!previousBatch || Date.parse(run.createdAt) > Date.parse(previousBatch.createdAt))
+        reviewable.set(run.sourceId, run);
+    }
   }
 
   return (
@@ -67,6 +80,9 @@ function FeedActivity({
           .filter(({ feedId }) => feedId)
           .map((setting) => {
             const run = latest.get(setting.sourceId);
+            const successful = reviewable.get(setting.sourceId);
+            const batchId = setting.sourceStatus === "active" ? successful?.batchId : null;
+            const retrieved = successful ? Date.parse(successful.createdAt) : NaN;
             const count = counts.get(setting.sourceId);
             const showCount =
               setting.kind === "jobs" &&
@@ -116,18 +132,39 @@ function FeedActivity({
                     })}
                   </p>
                 )}
-                {setting.kind === "jobs" && setting.sourceStatus === "active" && (
-                  <Link
-                    className="text-link ingestion-source-review"
-                    href={pendingSourceOpeningsHref(setting.sourceId)}
-                    prefetch={false}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("Review openings from {name}", { name: setting.name })}
-                    <span className="sr-only"> · {t("Opens in a new tab")}</span>
-                  </Link>
-                )}
+                {batchId &&
+                  successful &&
+                  successful.id !== run?.id &&
+                  Number.isFinite(retrieved) && (
+                    <p className="muted">
+                      {t("Last successful retrieval")} ·{" "}
+                      <time dateTime={successful.createdAt}>{timestamp.format(retrieved)}</time>
+                    </p>
+                  )}
+                <div className="button-row">
+                  {setting.kind === "jobs" && setting.sourceStatus === "active" && (
+                    <Link
+                      className="text-link ingestion-source-review"
+                      href={pendingSourceOpeningsHref(setting.sourceId)}
+                      prefetch={false}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("Review openings from {name}", { name: setting.name })}
+                      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                    </Link>
+                  )}
+                  {batchId && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={() => openBatch(batchId)}
+                    >
+                      {t("Review latest fetched batch")}
+                    </button>
+                  )}
+                </div>
               </li>
             );
           })}
@@ -521,7 +558,15 @@ export function FeedAdministration({
       >
         {t("Refresh approved feeds and runs")}
       </button>
-      {data && <FeedActivity settings={data.settings} runs={runs} pending={pendingOpenings} />}
+      {data && (
+        <FeedActivity
+          settings={data.settings}
+          runs={runs}
+          pending={pendingOpenings}
+          busy={busy}
+          openBatch={(id) => void perform(() => onOpenBatch(id))}
+        />
+      )}
       {data?.settings.map((setting) => (
         <div key={setting.sourceId}>
           <FeedSettingsForm

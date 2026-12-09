@@ -96,6 +96,13 @@ export function ImportAdministration({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [polling, setPolling] = useState(true);
+  const batchRegion = useRef<HTMLElement>(null);
+  const focusBatch = useRef<string | null>(null);
+  useEffect(() => {
+    if (!batch || focusBatch.current !== batch.id) return;
+    focusBatch.current = null;
+    batchRegion.current?.focus();
+  }, [batch]);
   const lock = useRef(false),
     epoch = useRef(0),
     pending = useRef<{ payload: string; key: string } | null>(null);
@@ -215,9 +222,10 @@ export function ImportAdministration({
       setBusy(false);
     }
   }
-  async function open(id: string) {
+  async function open(id: string, focus = false) {
     epoch.current++;
     const next = await client.find(id);
+    if (focus) focusBatch.current = next.id;
     setReview(null);
     setBatch(next);
     setPolling(true);
@@ -294,7 +302,7 @@ export function ImportAdministration({
             readPendingOpenings={readPendingOpenings}
             queueRevision={queueRevision}
             onDenied={denied}
-            onOpenBatch={(id) => perform(() => open(id))}
+            onOpenBatch={(id) => perform(() => open(id, true))}
             onSettingsChanged={async () => setSources(await client.settings())}
           />
           <JobSourceRegistration
@@ -523,7 +531,12 @@ export function ImportAdministration({
             )}
           </details>
           {batch && (
-            <section className="panel section-block" aria-label={t("Selected import batch")}>
+            <section
+              ref={batchRegion}
+              tabIndex={-1}
+              className="panel section-block"
+              aria-label={t("Selected import batch")}
+            >
               <h3>{t("Batch {id}", { id: batch.batchId })}</h3>
               <p role="status">
                 {batch.status} ·{" "}
