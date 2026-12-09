@@ -28,6 +28,18 @@ export const applications = {
     "下載未完成的提醒並匯入行事曆。檔案包含提醒標題、公司與到期時間；之後的修改不會同步。",
   "Download calendar reminder": "下載行事曆提醒",
   "Recruiter message draft": "招募聯絡訊息草稿",
+  Role: "職缺",
+  "Application cycle": "申請輪次",
+  "Date added (UTC)": "加入時間（UTC）",
+  "Next follow-up time (UTC)": "下一項待辦時間（UTC）",
+  "Download tracked roles (CSV)": "下載追蹤職缺（CSV）",
+  "Preparing application CSV…": "正在準備求職追蹤 CSV…",
+  "The CSV includes all matches for your applied filters, with stages and next follow-ups. Private notes and links are omitted.":
+    "CSV 包含符合目前篩選的所有職缺、申請階段及下一項待辦。私人筆記和連結保留在追蹤器內。",
+  "The tracker changed during the export. Try downloading again.":
+    "匯出期間追蹤器有變更，請重新下載。",
+  "The application CSV could not be downloaded. Try again.":
+    "求職追蹤 CSV 下載失敗，請再試一次。",
   "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.":
     "依已儲存的職缺與你回報的階段，建立可編輯的詢問或跟進訊息。私人筆記與履歷內容不會帶入；重新整理或切換紀錄前，請先複製或下載；草稿不會自動儲存。",
   "Message language": "訊息語言",
