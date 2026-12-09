@@ -48,6 +48,10 @@ export const applications = {
   "Message language": "メッセージの言語",
   "Message purpose": "メッセージの目的",
   "Ask about next steps": "今後の流れを確認する",
+  "Confirm the interview time": "面接日時を確認する",
+  "Ask to reschedule the interview": "面接の日程変更をお願いする",
+  "Interview time and time zone": "面接日時とタイムゾーン",
+  "Available times and time zone": "参加できる日時とタイムゾーン",
   "Thank them after the interview": "面接のお礼を伝える",
   "Include the saved work sample link": "保存した制作実績へのリンクを含める",
   "The saved work sample link changed. Review the link in your draft before sending.":

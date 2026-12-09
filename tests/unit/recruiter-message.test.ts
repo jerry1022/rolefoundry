@@ -33,7 +33,7 @@ it("adds an opted-in HTTPS work sample to a post-interview thank-you in each lan
   const interview = { ...role, stage: "Interview" as const, workSampleUrl };
   for (const language of ["en", "zh-TW", "ja"] as const) {
     const usual = recruiterMessage(interview, language)!;
-    const thanks = recruiterMessage(interview, language, { afterInterview: true, workSampleUrl })!;
+    const thanks = recruiterMessage(interview, language, { purpose: "thanks", workSampleUrl })!;
     expect(usual.body).not.toContain(workSampleUrl);
     expect(thanks.subject).not.toBe(usual.subject);
     expect(thanks.body).toContain(workSampleUrl);
@@ -42,7 +42,39 @@ it("adds an opted-in HTTPS work sample to a post-interview thank-you in each lan
     expect(hasMessageNamePlaceholder(thanks.body)).toBe(true);
   }
   expect(
-    recruiterMessage(role, "en", { afterInterview: true, workSampleUrl: "http://example.com" }),
+    recruiterMessage(role, "en", { purpose: "thanks", workSampleUrl: "http://example.com" }),
+  ).toEqual(recruiterMessage(role, "en"));
+});
+it("uses only the supplied interview time or availability in a localized invitation reply", () => {
+  const interview = { ...role, stage: "Interview" as const };
+  const confirmedTime = "18 Dec 2026, 14:30 JST";
+  const alternativeTimes = "21 Dec, 09:00 or 22 Dec, 11:00 GMT+8";
+  for (const language of ["en", "zh-TW", "ja"] as const) {
+    const confirm = recruiterMessage(interview, language, {
+      purpose: "confirm",
+      interviewTiming: `  ${confirmedTime}  `,
+    })!;
+    const reschedule = recruiterMessage(interview, language, {
+      purpose: "reschedule",
+      interviewTiming: alternativeTimes,
+    })!;
+    expect(confirm.body).toContain(confirmedTime);
+    expect(reschedule.body).toContain(alternativeTimes);
+    expect(reschedule.body).not.toContain(confirmedTime);
+    expect(reschedule.subject).not.toBe(confirm.subject);
+    for (const reply of [confirm, reschedule]) {
+      expect(reply.body).not.toContain("PRIVATE");
+      expect(hasMessageNamePlaceholder(reply.body)).toBe(true);
+    }
+  }
+  expect(
+    recruiterMessage(interview, "en", { purpose: "confirm", interviewTiming: " " }),
+  ).toBeNull();
+  expect(
+    recruiterMessage(interview, "en", { purpose: "reschedule", interviewTiming: "x".repeat(181) }),
+  ).toBeNull();
+  expect(
+    recruiterMessage(role, "en", { purpose: "confirm", interviewTiming: confirmedTime }),
   ).toEqual(recruiterMessage(role, "en"));
 });
 it("keeps preparation inquiries separate from reported applications and avoids assuming a completed interview", () => {
