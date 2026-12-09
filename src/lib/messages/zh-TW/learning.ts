@@ -86,6 +86,10 @@ export const learning = {
   "Select and copy the talking points manually.": "請選取口述重點並手動複製。",
   "Record what you did and what you observed to build your notes.":
     "先記下你做了什麼，以及你觀察到的結果。",
+  "Independent course practice": "獨立編寫的課程練習",
+  "Preview the interview project": "預覽面試作品練習",
+  "Start the interview project": "開始面試作品練習",
+  "Find the course in the catalog": "在課程目錄查找這門課",
   "Rehearse your work sample": "練習向面試官介紹你的作品",
   "Build a RAG evaluation report": "製作 RAG 評估報告",
   "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":

@@ -31,6 +31,20 @@ export const courseWorkSamples = {
 
 export type CourseWorkSample = keyof typeof courseWorkSamples;
 
+export const courseWorkSampleIds = Object.keys(courseWorkSamples) as CourseWorkSample[];
+
+export function courseWorkSampleId(value: string): CourseWorkSample | undefined {
+  return courseWorkSampleIds.find((id) => id === value);
+}
+
+export function courseWorkSamplePageHref(id: CourseWorkSample) {
+  return `/courses/practice/${id}/`;
+}
+
+export function courseWorkSampleCatalogHref(id: CourseWorkSample) {
+  return `/courses/?${new URLSearchParams({ q: courseWorkSamples[id].search })}`;
+}
+
 export function courseWorkSample(course: LearningCourse): CourseWorkSample | undefined {
   if (isReviewedDeepLearningCourse(course))
     return matchingCourseWorkSample(course.url, course.skills);
@@ -45,7 +59,7 @@ export function matchingCourseWorkSample(url: string, skills: readonly string[])
   }
   if (page.origin !== "https://www.deeplearning.ai" || page.username || page.password) return;
   const path = page.pathname.replace(/\/$/, "");
-  return (Object.keys(courseWorkSamples) as CourseWorkSample[]).find((id) => {
+  return courseWorkSampleIds.find((id) => {
     const sample = courseWorkSamples[id];
     return sample.path === path && skills.includes(sample.skill);
   });

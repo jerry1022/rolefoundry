@@ -14,6 +14,10 @@ import {
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
+import {
+  courseWorkSampleIds,
+  courseWorkSamplePageHref,
+} from "@/modules/learning/course-work-samples";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog =
@@ -32,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: origin + dataPipelineReplayHref },
       { url: origin + llmRegressionPracticeHref },
       { url: origin + vllmBenchmarkPracticeHref },
+      ...courseWorkSampleIds.map((id) => ({ url: origin + courseWorkSamplePageHref(id) })),
     );
   }
   return entries;

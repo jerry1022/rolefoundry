@@ -2031,6 +2031,56 @@ it("opens a reviewed course exercise directly from the public course catalog", a
   }
 });
 
+it("serves a canonical project brief with a direct link to the current reviewed course", async () => {
+  const reviewed = await publishedPydanticCourse();
+  const courseVersion = courseSchema.parse(
+    (await (await stack.request(`courses/${reviewed.id}`)).json()).data,
+  ).versionId;
+  const route = "/courses/practice/validate-llm-output/";
+  const response = await fetch(stack.origin + route, {
+    headers: { "user-agent": "Googlebot" },
+  });
+  expect(response.status).toBe(200);
+  const html = await response.text();
+  expect(html).toContain(`rel="canonical" href="https://rolefoundry.vercel.app${route}"`);
+  expect(html).toContain("Build an LLM output validation work sample");
+  expect(html).toContain("Interview rehearsal question");
+  const sitemap = await fetch(stack.origin + "/sitemap.xml");
+  expect(sitemap.status).toBe(200);
+  expect(await sitemap.text()).toContain(`<loc>https://rolefoundry.vercel.app${route}</loc>`);
+  expect((await fetch(stack.origin + "/courses/practice/unknown-sample/")).status).toBe(404);
+
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+    });
+    await page.goto(stack.origin + "/courses/?q=Pydantic");
+    const card = page.locator("article.learning-card").filter({
+      has: page.getByRole("heading", { name: pydanticWorkflowsCourse.title, exact: true }),
+    });
+    await card.getByText("Practice outcome", { exact: true }).click();
+    await card.getByRole("link", { name: "Preview the interview project", exact: true }).click();
+    await webExpect(page).toHaveURL(stack.origin + route);
+    const action = page.getByRole("link", { name: "Start the interview project" });
+    await webExpect(action).toHaveAttribute(
+      "href",
+      `/warmup/?course=${reviewed.id}&courseVersion=${courseVersion}&workSample=1`,
+    );
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(page.getByRole("link", { name: "開始面試作品練習" })).toBeVisible();
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await action.click();
+    await webExpect(page.getByRole("region", { name: "Reviewed course exercise" })).toBeVisible();
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("previews Pydantic simulation results after sign-in without saving or carrying private practice notes", async () => {
   await publishedPydanticCourse();
   const member = await stack.member();

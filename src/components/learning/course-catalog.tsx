@@ -20,7 +20,7 @@ import {
   courseWorkSampleHref,
   publicCoursePracticeHref,
 } from "@/modules/learning/course-links";
-import { courseWorkSample } from "@/modules/learning/course-work-samples";
+import { courseWorkSample, courseWorkSamplePageHref } from "@/modules/learning/course-work-samples";
 import {
   courseraEnrollmentHref,
   isReviewedDeepLearningCourse,
@@ -478,6 +478,15 @@ export function CourseCatalog({
                 <summary>{t("Practice outcome")}</summary>
                 <p lang={text.lang}>{text.practicePrompt}</p>
                 <p lang={text.lang}>{text.completionCriteria}</p>
+                {workSample && (
+                  <Link
+                    className="text-link"
+                    href={courseWorkSamplePageHref(workSample)}
+                    prefetch={false}
+                  >
+                    {t("Preview the interview project")}
+                  </Link>
+                )}
                 {text.reviewedAt && (
                   <p className="muted">
                     {t("Reviewed translation of RoleFoundry's editorial notes.")}

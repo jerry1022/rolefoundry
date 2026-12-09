@@ -27,8 +27,8 @@ const revision = z.number().int().nonnegative(),
   completion = z.object({ expectedRevision: revision, completed: z.boolean() }).strict();
 export class CourseCatalogService {
   constructor(private readonly repository: CourseCatalog) {}
-  list(input: unknown) {
-    return this.repository.list(parse(courseQuerySchema, input));
+  list(input: unknown, signal?: AbortSignal) {
+    return this.repository.list(parse(courseQuerySchema, input), signal);
   }
   find(id: unknown) {
     return this.repository.find(parse(z.uuid(), id));
