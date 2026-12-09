@@ -18,6 +18,7 @@ import { planLearning } from "../../src/modules/learning/planner";
 import { RuleLearningGapAnalyzer } from "../../src/modules/learning/adapters/matching";
 import { PublishedInterviewCourses } from "../../src/modules/interview/adapters/supabase";
 import { preparedJapaneseCourses } from "../../src/modules/learning/japanese-course-drafts";
+import { pydanticWorkflowsCourse } from "../../src/modules/learning/course-lessons";
 import { serializeWarmupDraft } from "../../src/modules/outcomes/portable-warmup";
 vi.mock("server-only", () => ({}));
 let stack: LocalFixtures, admin: LocalMember;
@@ -32,7 +33,9 @@ const courseIds: string[] = [],
   jobIds: string[] = [];
 type CourseRecord = { id: string; revision: number; draft: CourseDraft };
 let foundation: CourseRecord, target: CourseRecord;
-let agentEvaluationCourse: CourseRecord | undefined, vllmCourse: CourseRecord | undefined;
+let agentEvaluationCourse: CourseRecord | undefined,
+  vllmCourse: CourseRecord | undefined,
+  pydanticCourse: CourseRecord | undefined;
 const vllmCoursePath = "/courses/fast-and-efficient-llm-inference-with-vllm";
 function checked(error: { message: string } | null) {
   if (error) throw Error(error.message);
@@ -93,6 +96,15 @@ async function publishedAgentEvaluationCourse() {
     title: "Evaluating AI Agents",
     url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
     skills: ["evaluation"],
+  }));
+}
+
+async function publishedPydanticCourse() {
+  return (pydanticCourse ??= await course({
+    sourceId: await source(false),
+    title: pydanticWorkflowsCourse.title,
+    url: `https://www.deeplearning.ai${pydanticWorkflowsCourse.path}`,
+    skills: ["agents"],
   }));
 }
 
@@ -2020,12 +2032,7 @@ it("opens a reviewed course exercise directly from the public course catalog", a
 });
 
 it("previews Pydantic simulation results after sign-in without saving or carrying private practice notes", async () => {
-  await course({
-    sourceId: await source(false),
-    title: "Pydantic for LLM Workflows",
-    url: "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
-    skills: ["agents", "python"],
-  });
+  await publishedPydanticCourse();
   const member = await stack.member();
   const browser = await chromium.launch();
   try {
@@ -2657,12 +2664,14 @@ it.each([
   const resource =
     entry.topic === "agent-evaluation"
       ? await publishedAgentEvaluationCourse()
-      : await course({
-          sourceId: await source(false),
-          title: entry.title,
-          url: `https://www.deeplearning.ai/courses/${entry.path}`,
-          skills: [entry.skill],
-        });
+      : entry.topic === "structured-llm-outputs"
+        ? await publishedPydanticCourse()
+        : await course({
+            sourceId: await source(false),
+            title: entry.title,
+            url: `https://www.deeplearning.ai/courses/${entry.path}`,
+            skills: [entry.skill],
+          });
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
