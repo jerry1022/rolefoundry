@@ -1,4 +1,24 @@
 export const interview = {
+  "The credit checkout changed. Refresh before trying again.":
+    "點數結帳設定已變更。請重新整理後再試一次。",
+  "Report credits": "報告點數",
+  "Purchase history": "購買紀錄",
+  "The most recent 20 confirmed purchases, including recorded full refunds.":
+    "顯示最近 20 筆已確認的購買，包含已記錄的全額退款。",
+  "No confirmed purchases yet.": "目前沒有已確認的購買。",
+  "Paddle shows your total, including applicable tax, before you pay.":
+    "付款前，Paddle 會顯示含適用稅額的總金額。",
+  "Your free allowance applies first. If it is exhausted, this report uses one purchased credit.":
+    "系統會優先使用免費額度。免費額度用完後，這份報告會扣除 1 點已購買的點數。",
+  "Your purchase is confirmed.": "你的購買已確認。",
+  "Your purchase was fully refunded.": "你的購買已全額退款。",
+  "Checkout could not open. Try again.": "無法開啟結帳，請再試一次。",
+  "Open checkout": "前往結帳",
+  "Return to the interview from checkout": "返回結帳前的面試",
+  "A purchased credit was unavailable. Refresh credits before trying again.":
+    "目前沒有可用的已購買點數。請先更新點數再試一次。",
+  "If you have a purchased credit, choose Generate with credit backup below.":
+    "若有已購買的點數，可在下方選擇使用備用點數產生報告。",
   "Sandbox purchase history": "測試購買紀錄",
   "The most recent 20 confirmed test purchases, including recorded full refunds.":
     "顯示最近 20 筆已確認的測試購買，包含已記錄的全額退款。",

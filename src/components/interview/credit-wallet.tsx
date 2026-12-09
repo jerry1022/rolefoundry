@@ -9,10 +9,11 @@ import {
   interviewWalletSchema,
   paddleTransactionId,
   sameInterviewCreditOffer,
+  type InterviewCreditMode,
 } from "@/modules/interview/credit-checkout";
 import { ApplicationError } from "@/modules/platform/errors";
 import { z } from "zod";
-import { openSandboxCheckout } from "./paddle-checkout";
+import { openPaddleCheckout } from "./paddle-checkout";
 import type { useInterviewOwnerScope } from "./use-owner-scope";
 
 type Scope = ReturnType<typeof useInterviewOwnerScope>;
@@ -20,19 +21,25 @@ type Wallet = z.infer<typeof interviewWalletSchema>;
 type Notice = "wallet" | "checkout" | "offer" | "confirming" | "confirmed" | "refunded" | "receipt";
 const confirmationDelays = [1_500, 2_500, 5_000, 10_000] as const;
 
-const pendingCheckoutKey = (ownerId: string) => `rolefoundry:sandbox-credit-pending:${ownerId}`;
+const pendingCheckoutKey = (ownerId: string, mode: InterviewCreditMode) =>
+  `rolefoundry:${mode}-credit-pending:${ownerId}`;
 
-function readPendingCheckout(ownerId: string) {
+function readPendingCheckout(ownerId: string, mode: InterviewCreditMode) {
   try {
-    return paddleTransactionId.safeParse(sessionStorage.getItem(pendingCheckoutKey(ownerId))).data;
+    return paddleTransactionId.safeParse(sessionStorage.getItem(pendingCheckoutKey(ownerId, mode)))
+      .data;
   } catch {
     return undefined;
   }
 }
 
-function writePendingCheckout(ownerId: string, transactionId: string | null) {
+function writePendingCheckout(
+  ownerId: string,
+  mode: InterviewCreditMode,
+  transactionId: string | null,
+) {
   try {
-    const key = pendingCheckoutKey(ownerId);
+    const key = pendingCheckoutKey(ownerId, mode);
     if (transactionId) sessionStorage.setItem(key, transactionId);
     else sessionStorage.removeItem(key);
   } catch {
@@ -40,20 +47,22 @@ function writePendingCheckout(ownerId: string, transactionId: string | null) {
   }
 }
 
-const checkoutReportKey = (ownerId: string) => `rolefoundry:sandbox-credit-report:${ownerId}`;
+const checkoutReportKey = (ownerId: string, mode: InterviewCreditMode) =>
+  `rolefoundry:${mode}-credit-report:${ownerId}`;
 const savedInterviewId = z.uuid();
 
-export function readCheckoutReport(ownerId: string) {
+export function readCheckoutReport(ownerId: string, mode: InterviewCreditMode) {
   try {
-    return savedInterviewId.safeParse(sessionStorage.getItem(checkoutReportKey(ownerId))).data;
+    return savedInterviewId.safeParse(sessionStorage.getItem(checkoutReportKey(ownerId, mode)))
+      .data;
   } catch {
     return undefined;
   }
 }
 
-function rememberCheckoutReport(ownerId: string, sessionId: string) {
+function rememberCheckoutReport(ownerId: string, mode: InterviewCreditMode, sessionId: string) {
   try {
-    sessionStorage.setItem(checkoutReportKey(ownerId), sessionId);
+    sessionStorage.setItem(checkoutReportKey(ownerId, mode), sessionId);
   } catch {
     // The workspace also retains the target while it stays open.
   }
@@ -65,20 +74,25 @@ const checkoutAttemptSchema = z.object({
   transactionId: paddleTransactionId.optional(),
 });
 type CheckoutAttempt = z.infer<typeof checkoutAttemptSchema>;
-const checkoutAttemptKey = (ownerId: string) => `rolefoundry:sandbox-credit-attempt:${ownerId}`;
+const checkoutAttemptKey = (ownerId: string, mode: InterviewCreditMode) =>
+  `rolefoundry:${mode}-credit-attempt:${ownerId}`;
 
-function readCheckoutAttempt(ownerId: string) {
+function readCheckoutAttempt(ownerId: string, mode: InterviewCreditMode) {
   try {
-    const value = sessionStorage.getItem(checkoutAttemptKey(ownerId));
+    const value = sessionStorage.getItem(checkoutAttemptKey(ownerId, mode));
     return value ? checkoutAttemptSchema.safeParse(JSON.parse(value)).data : undefined;
   } catch {
     return undefined;
   }
 }
 
-function writeCheckoutAttempt(ownerId: string, attempt: CheckoutAttempt | null) {
+function writeCheckoutAttempt(
+  ownerId: string,
+  mode: InterviewCreditMode,
+  attempt: CheckoutAttempt | null,
+) {
   try {
-    const key = checkoutAttemptKey(ownerId);
+    const key = checkoutAttemptKey(ownerId, mode);
     if (attempt) sessionStorage.setItem(key, JSON.stringify(attempt));
     else sessionStorage.removeItem(key);
   } catch {
@@ -88,6 +102,7 @@ function writeCheckoutAttempt(ownerId: string, attempt: CheckoutAttempt | null) 
 
 export function InterviewCreditWallet({
   ownerId,
+  mode,
   sessionId,
   scope,
   busy,
@@ -95,6 +110,7 @@ export function InterviewCreditWallet({
   onUseCredit,
 }: {
   ownerId: string;
+  mode: InterviewCreditMode;
   sessionId: string;
   scope: Pick<Scope, "request" | "isCurrent">;
   busy: boolean;
@@ -161,7 +177,7 @@ export function InterviewCreditWallet({
     try {
       const result = interviewWalletSchema.parse((await request(path, { signal })).data);
       if (!current()) return;
-      if (result.ownerId !== ownerId) {
+      if (result.ownerId !== ownerId || result.mode !== mode) {
         denyAccess();
         return;
       }
@@ -173,9 +189,9 @@ export function InterviewCreditWallet({
         (result.confirmation === "confirmed" || result.confirmation === "refunded")
       ) {
         pendingTransaction.current = null;
-        writePendingCheckout(ownerId, null);
+        writePendingCheckout(ownerId, mode, null);
         checkoutAttempt.current = null;
-        writeCheckoutAttempt(ownerId, null);
+        writeCheckoutAttempt(ownerId, mode, null);
         stopConfirmationChecks();
         releaseCheckout();
         setOpening(false);
@@ -193,7 +209,16 @@ export function InterviewCreditWallet({
     } finally {
       if (current()) setLoading(false);
     }
-  }, [denyAccess, failed, isCurrent, ownerId, releaseCheckout, request, stopConfirmationChecks]);
+  }, [
+    denyAccess,
+    failed,
+    isCurrent,
+    mode,
+    ownerId,
+    releaseCheckout,
+    request,
+    stopConfirmationChecks,
+  ]);
 
   const scheduleConfirmationChecks = useCallback(
     (transactionId: string) => {
@@ -223,8 +248,8 @@ export function InterviewCreditWallet({
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
-    pendingTransaction.current ??= readPendingCheckout(ownerId) ?? null;
-    checkoutAttempt.current ??= readCheckoutAttempt(ownerId) ?? null;
+    pendingTransaction.current ??= readPendingCheckout(ownerId, mode) ?? null;
+    checkoutAttempt.current ??= readCheckoutAttempt(ownerId, mode) ?? null;
     const read = () => void refresh();
     read();
     const transaction = pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
@@ -234,7 +259,7 @@ export function InterviewCreditWallet({
       window.removeEventListener("focus", read);
       stop();
     };
-  }, [ownerId, refresh, scheduleConfirmationChecks, stop]);
+  }, [mode, ownerId, refresh, scheduleConfirmationChecks, stop]);
 
   async function checkout() {
     const signal = lifetime.current?.signal;
@@ -259,31 +284,36 @@ export function InterviewCreditWallet({
       key: crypto.randomUUID(),
       reportSessionId: sessionId,
     });
-    writeCheckoutAttempt(ownerId, attempt);
+    writeCheckoutAttempt(ownerId, mode, attempt);
     const attemptIsCurrent = () => current() && checkoutAttempt.current?.key === attempt.key;
     try {
       const result = interviewCheckoutSchema.parse(
         (
           await request("interviews/credit-checkout", {
             method: "POST",
-            body: { expectedOwnerId: ownerId, expectedOffer: wallet.offer },
+            body: {
+              expectedOwnerId: ownerId,
+              expectedOffer: wallet.offer,
+              ...(mode === "live" && { expectedMode: mode }),
+            },
             idempotencyKey: attempt.key,
             signal,
           })
         ).data,
       );
       if (!attemptIsCurrent()) return;
-      if (result.ownerId !== ownerId) {
+      if (result.ownerId !== ownerId || result.mode !== mode) {
         denyAccess();
         return;
       }
       const reportSessionId = attempt.reportSessionId ?? sessionId;
       const boundAttempt = { ...attempt, reportSessionId, transactionId: result.transactionId };
       checkoutAttempt.current = boundAttempt;
-      writeCheckoutAttempt(ownerId, boundAttempt);
-      rememberCheckoutReport(ownerId, reportSessionId);
+      writeCheckoutAttempt(ownerId, mode, boundAttempt);
+      rememberCheckoutReport(ownerId, mode, reportSessionId);
       onCheckoutLinked(reportSessionId);
-      const close = await openSandboxCheckout(
+      const close = await openPaddleCheckout(
+        mode,
         wallet.clientToken,
         result.transactionId,
         attemptIsCurrent,
@@ -292,7 +322,7 @@ export function InterviewCreditWallet({
           if (event === "checkout.completed") {
             if (pendingTransaction.current === result.transactionId) return;
             pendingTransaction.current = result.transactionId;
-            writePendingCheckout(ownerId, result.transactionId);
+            writePendingCheckout(ownerId, mode, result.transactionId);
             setNotice("confirming");
             void refresh();
             scheduleConfirmationChecks(result.transactionId);
@@ -317,7 +347,7 @@ export function InterviewCreditWallet({
           return;
         }
         checkoutAttempt.current = null;
-        writeCheckoutAttempt(ownerId, null);
+        writeCheckoutAttempt(ownerId, mode, null);
         changedOffer = !sameInterviewCreditOffer(wallet.offer, checked.offer);
       }
       unlock();
@@ -337,11 +367,16 @@ export function InterviewCreditWallet({
     try {
       const response = await request("interviews/credit-reconcile", {
         method: "POST",
-        body: { expectedOwnerId: ownerId, transactionId },
+        body: {
+          expectedOwnerId: ownerId,
+          transactionId,
+          ...(mode === "live" && { expectedMode: mode }),
+        },
         signal,
       });
       if (!alive() || currentTransaction() !== transactionId) return;
-      if (interviewReceiptCheckSchema.parse(response.data).ownerId !== ownerId) {
+      const result = interviewReceiptCheckSchema.parse(response.data);
+      if (result.ownerId !== ownerId || result.mode !== mode) {
         denyAccess();
         return;
       }
@@ -359,9 +394,12 @@ export function InterviewCreditWallet({
     ? formatCreditSubtotal(locale, wallet.offer.currency, wallet.offer.subtotalMinor)
     : "";
 
+  const sandbox = mode === "sandbox";
+  const heading = sandbox ? t("Sandbox report credits") : t("Report credits");
+
   return (
-    <section className="notice interview-credit-wallet" aria-label={t("Sandbox report credits")}>
-      <h4>{t("Sandbox report credits")}</h4>
+    <section className="notice interview-credit-wallet" aria-label={heading}>
+      <h4>{heading}</h4>
       {wallet && (
         <>
           <p aria-live="polite">{t("Available credits: {count}", { count: wallet.available })}</p>
@@ -371,12 +409,20 @@ export function InterviewCreditWallet({
               amount,
             })}
           </p>
-          <p className="muted">{t("This is a test checkout. Use a Paddle test card.")}</p>
+          <p className="muted">
+            {sandbox
+              ? t("This is a test checkout. Use a Paddle test card.")
+              : t("Paddle shows your total, including applicable tax, before you pay.")}
+          </p>
           {wallet.available > 0 && (
             <p className="muted">
-              {t(
-                "Your free allowance applies first. If it is exhausted, this report uses one test credit.",
-              )}
+              {sandbox
+                ? t(
+                    "Your free allowance applies first. If it is exhausted, this report uses one test credit.",
+                  )
+                : t(
+                    "Your free allowance applies first. If it is exhausted, this report uses one purchased credit.",
+                  )}
             </p>
           )}
         </>
@@ -386,11 +432,18 @@ export function InterviewCreditWallet({
         <p role="status">
           {notice === "confirming" &&
             t("Paddle finished checkout. This balance updates when the payment is confirmed.")}
-          {notice === "confirmed" && t("Your test purchase is confirmed.")}
-          {notice === "refunded" && t("Your test purchase was fully refunded.")}
+          {notice === "confirmed" &&
+            (sandbox ? t("Your test purchase is confirmed.") : t("Your purchase is confirmed."))}
+          {notice === "refunded" &&
+            (sandbox
+              ? t("Your test purchase was fully refunded.")
+              : t("Your purchase was fully refunded."))}
           {notice === "receipt" && t("The payment could not be checked with Paddle. Try again.")}
           {notice === "wallet" && t("Credits could not be loaded. Refresh to try again.")}
-          {notice === "checkout" && t("Test checkout could not open. Try again.")}
+          {notice === "checkout" &&
+            (sandbox
+              ? t("Test checkout could not open. Try again.")
+              : t("Checkout could not open. Try again."))}
           {notice === "offer" &&
             t("The credit offer changed. Review the updated bundle before opening checkout again.")}
         </p>
@@ -405,7 +458,7 @@ export function InterviewCreditWallet({
             }
             onClick={() => void checkout()}
           >
-            {t("Open test checkout")}
+            {sandbox ? t("Open test checkout") : t("Open checkout")}
           </button>
         )}
         <button

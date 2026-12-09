@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   formatCreditSubtotal,
   interviewCreditHistorySchema,
+  type InterviewCreditMode,
 } from "@/modules/interview/credit-checkout";
 import type { z } from "zod";
 import type { useInterviewOwnerScope } from "./use-owner-scope";
@@ -15,11 +16,14 @@ type Scope = ReturnType<typeof useInterviewOwnerScope>;
 
 export function InterviewCreditHistory({
   ownerId,
+  mode,
   scope,
 }: {
   ownerId: string;
+  mode: InterviewCreditMode;
   scope: Pick<Scope, "isCurrent" | "request">;
 }) {
+  const sandbox = mode === "sandbox";
   const { t, fmt, locale } = useI18n();
   const { isCurrent, request } = scope;
   const [open, setOpen] = useState(false);
@@ -36,7 +40,7 @@ export function InterviewCreditHistory({
         const history = interviewCreditHistorySchema.parse(data);
         if (!active()) return;
         setResult(
-          history.ownerId === ownerId
+          history.ownerId === ownerId && history.mode === mode
             ? { status: "ready", orders: history.orders }
             : { status: "error" },
         );
@@ -45,7 +49,7 @@ export function InterviewCreditHistory({
         if (active()) setResult({ status: "error" });
       });
     return () => controller.abort();
-  }, [isCurrent, open, ownerId, request, revision]);
+  }, [isCurrent, mode, open, ownerId, request, revision]);
 
   return (
     <details
@@ -56,9 +60,11 @@ export function InterviewCreditHistory({
         setOpen(visible);
       }}
     >
-      <summary>{t("Sandbox purchase history")}</summary>
+      <summary>{sandbox ? t("Sandbox purchase history") : t("Purchase history")}</summary>
       <p className="muted">
-        {t("The most recent 20 confirmed test purchases, including recorded full refunds.")}
+        {sandbox
+          ? t("The most recent 20 confirmed test purchases, including recorded full refunds.")
+          : t("The most recent 20 confirmed purchases, including recorded full refunds.")}
       </p>
       {result.status === "loading" && <p role="status">{t("Checking purchase history…")}</p>}
       {result.status === "error" && (
@@ -100,7 +106,9 @@ export function InterviewCreditHistory({
             ))}
           </ul>
         ) : (
-          <p>{t("No confirmed sandbox purchases yet.")}</p>
+          <p>
+            {sandbox ? t("No confirmed sandbox purchases yet.") : t("No confirmed purchases yet.")}
+          </p>
         ))}
       <button
         type="button"

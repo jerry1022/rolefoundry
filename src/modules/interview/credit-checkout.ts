@@ -3,14 +3,18 @@ import { z } from "zod";
 export const paddleTransactionId = z.string().regex(/^txn_[a-z0-9]{26}$/);
 export const paddleSandboxToken = z.string().regex(/^test_[a-zA-Z0-9]{16,128}$/);
 
-const sandboxResponse = z.object({ mode: z.literal("sandbox"), ownerId: z.uuid() });
+export const paddleLiveToken = z.string().regex(/^live_[a-zA-Z0-9]{16,128}$/);
+export const interviewCreditModeSchema = z.enum(["sandbox", "live"]);
+export type InterviewCreditMode = z.infer<typeof interviewCreditModeSchema>;
+
+const creditResponse = z.object({ mode: interviewCreditModeSchema, ownerId: z.uuid() });
 const amount = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   subtotalMinor: z.number().int().positive(),
 });
 const bundle = amount.extend({ credits: z.number().int().min(1).max(20) });
 const zonedDate = z.iso.datetime({ offset: true });
-export const interviewCreditHistorySchema = sandboxResponse.extend({
+export const interviewCreditHistorySchema = creditResponse.extend({
   orders: z
     .array(
       bundle.extend({
@@ -30,17 +34,20 @@ export function sameInterviewCreditOffer(a: InterviewCreditOffer, b: InterviewCr
     a.credits === b.credits && a.currency === b.currency && a.subtotalMinor === b.subtotalMinor
   );
 }
-export const interviewWalletSchema = sandboxResponse.extend({
-  clientToken: paddleSandboxToken,
+const wallet = creditResponse.extend({
   available: z.number().int().nonnegative(),
   confirmation: interviewCreditConfirmation.optional(),
   offer: interviewCreditOfferSchema,
 });
-export const interviewCheckoutSchema = sandboxResponse.extend({
+export const interviewWalletSchema = z.discriminatedUnion("mode", [
+  wallet.extend({ mode: z.literal("sandbox"), clientToken: paddleSandboxToken }),
+  wallet.extend({ mode: z.literal("live"), clientToken: paddleLiveToken }),
+]);
+export const interviewCheckoutSchema = creditResponse.extend({
   transactionId: paddleTransactionId,
 });
 
-export const interviewReceiptCheckSchema = sandboxResponse.extend({
+export const interviewReceiptCheckSchema = creditResponse.extend({
   confirmation: interviewCreditConfirmation,
 });
 

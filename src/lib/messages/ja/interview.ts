@@ -1,4 +1,24 @@
 export const interview = {
+  "The credit checkout changed. Refresh before trying again.":
+    "クレジットの決済設定が変更されました。更新してからもう一度お試しください。",
+  "Report credits": "レポートクレジット",
+  "Purchase history": "購入履歴",
+  "The most recent 20 confirmed purchases, including recorded full refunds.":
+    "直近20件の確認済み購入を表示します。記録済みの全額返金も含まれます。",
+  "No confirmed purchases yet.": "確認済みの購入はまだありません。",
+  "Paddle shows your total, including applicable tax, before you pay.":
+    "お支払い前に、Paddle が適用される税金を含む合計額を表示します。",
+  "Your free allowance applies first. If it is exhausted, this report uses one purchased credit.":
+    "無料枠が先に適用されます。無料枠を使い切った場合、このレポートは購入済みクレジットを1件使用します。",
+  "Your purchase is confirmed.": "購入が確認されました。",
+  "Your purchase was fully refunded.": "購入代金は全額返金されました。",
+  "Checkout could not open. Try again.": "決済画面を開けませんでした。もう一度お試しください。",
+  "Open checkout": "決済画面を開く",
+  "Return to the interview from checkout": "決済前の面接に戻る",
+  "A purchased credit was unavailable. Refresh credits before trying again.":
+    "購入済みクレジットを使用できませんでした。残高を更新してから再度お試しください。",
+  "If you have a purchased credit, choose Generate with credit backup below.":
+    "購入済みクレジットがある場合は、下の「クレジットを予備にして生成」を選択してください。",
   "Sandbox purchase history": "テスト購入履歴",
   "The most recent 20 confirmed test purchases, including recorded full refunds.":
     "直近20件の確認済みテスト購入を表示します。記録済みの全額返金も含まれます。",
