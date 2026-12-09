@@ -1,4 +1,5 @@
 import "server-only";
+import { interviewCreditModeSchema } from "./credit-checkout";
 import { z } from "zod";
 import { identityContext } from "../identity/server";
 import { gatewayRuntimeFromEnvironment } from "../gateway/adapters/runtime";
@@ -17,8 +18,8 @@ import { coachingInput } from "./coaching";
 import { coachInterview } from "./adapters/coaching";
 import {
   interviewCreditAction,
-  interviewCreditCheckoutEnabled,
-  interviewCreditHistoryEnabled,
+  interviewCreditCheckoutMode,
+  interviewCreditHistoryMode,
 } from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
@@ -70,12 +71,16 @@ export async function interviewHttp(request: Request, action: string[]) {
     if (action.length === 0 && request.method === "GET") {
       const route = policy.routes["interview.report"];
       const canReport = await reportEnabled();
+      const checkoutMode = canReport ? interviewCreditCheckoutMode() : undefined;
+      const historyMode = interviewCreditHistoryMode();
       return send({
         ownerId: actor.userId,
         sessions: await service.list(),
         reportEnabled: canReport,
-        creditCheckoutEnabled: canReport && interviewCreditCheckoutEnabled(),
-        creditHistoryEnabled: interviewCreditHistoryEnabled(),
+        creditCheckoutEnabled: Boolean(checkoutMode),
+        creditCheckoutMode: checkoutMode,
+        creditHistoryEnabled: Boolean(historyMode),
+        creditHistoryMode: historyMode,
         coachingEnabled: await approvedRecipients("interview.coach"),
         recipients: route ? routeRecipients(route) : [],
       });
@@ -150,22 +155,36 @@ export async function interviewHttp(request: Request, action: string[]) {
         );
       const input = await readJsonBody(
         request,
-        z.object({ usePurchasedCredit: z.literal(true).optional() }).strict(),
+        z
+          .object({
+            usePurchasedCredit: z.literal(true).optional(),
+            expectedCreditMode: interviewCreditModeSchema.optional(),
+          })
+          .strict(),
       );
-      const useSandboxCredit =
-        input.usePurchasedCredit && process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox";
-      if (input.usePurchasedCredit && !useSandboxCredit)
+      const creditMode = input.usePurchasedCredit
+        ? process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox"
+          ? "sandbox"
+          : interviewCreditCheckoutMode()
+        : undefined;
+      if (input.usePurchasedCredit && !creditMode)
         throw new ApplicationError(
           "RF_NOT_CONFIGURED",
           503,
           "This service is not configured for this deployment.",
+        );
+      if (creditMode && (input.expectedCreditMode ?? "sandbox") !== creditMode)
+        throw new ApplicationError(
+          "RF_CONFLICT",
+          409,
+          "The credit checkout changed. Refresh before trying again.",
         );
       return send(
         await service.report(
           action[0],
           actor.userId,
           AbortSignal.any([request.signal, AbortSignal.timeout(120000)]),
-          useSandboxCredit ? "sandbox" : undefined,
+          creditMode,
         ),
       );
     }

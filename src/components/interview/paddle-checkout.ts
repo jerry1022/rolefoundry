@@ -1,3 +1,5 @@
+import type { InterviewCreditMode } from "@/modules/interview/credit-checkout";
+
 type CheckoutEvent = {
   name?: string;
   data?: { transaction_id?: string };
@@ -17,7 +19,7 @@ type Paddle = {
 const sdkUrl = "https://cdn.paddle.com/paddle/v2/paddle.js";
 const sdk = () => (window as Window & { Paddle?: Paddle }).Paddle;
 let loading: Promise<Paddle> | undefined;
-let initializedFor: string | undefined;
+let initializedFor: { mode: InterviewCreditMode; token: string } | undefined;
 type EventName = "checkout.completed" | "checkout.closed" | "checkout.error";
 let active: { transactionId: string; notify: (event: EventName) => void } | undefined;
 
@@ -48,7 +50,8 @@ function loadPaddle() {
   return loading;
 }
 
-export async function openSandboxCheckout(
+export async function openPaddleCheckout(
+  mode: InterviewCreditMode,
   token: string,
   transactionId: string,
   isCurrent: () => boolean,
@@ -56,10 +59,13 @@ export async function openSandboxCheckout(
 ) {
   const paddle = await loadPaddle();
   if (!isCurrent()) return;
-  if (active || (initializedFor && initializedFor !== token))
+  if (
+    active ||
+    (initializedFor && (initializedFor.mode !== mode || initializedFor.token !== token))
+  )
     throw new Error("Paddle.js is already in use.");
   if (!initializedFor) {
-    paddle.Environment.set("sandbox");
+    if (mode === "sandbox") paddle.Environment.set("sandbox");
     paddle.Initialize({
       token,
       eventCallback: (event) => {
@@ -78,7 +84,7 @@ export async function openSandboxCheckout(
         }
       },
     });
-    initializedFor = token;
+    initializedFor = { mode, token };
   }
 
   const checkout = { transactionId, notify };

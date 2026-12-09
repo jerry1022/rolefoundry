@@ -822,3 +822,133 @@ it("records a live signed webhook in the live wallet while the checkout API stay
     vi.unstubAllEnvs();
   }
 });
+
+it("creates and reconciles an explicitly approved live order without mixing wallets", async () => {
+  const buyer = await stack.member();
+  const other = await stack.member();
+  const clientToken = "live_000000000000000000000001";
+  const transactionId = "txn_91234567890123456789012345";
+  const price = livePaymentFixture.ROLEFOUNDRY_PADDLE_LIVE_PRICE;
+  const offer = { credits: 4, currency: "USD", subtotalMinor: 1600 };
+  const key = crypto.randomUUID();
+  const realFetch = globalThis.fetch;
+  const apiCalls: string[] = [];
+  let intent: string | undefined;
+  for (const [name, value] of Object.entries(livePaymentFixture)) vi.stubEnv(name, value);
+  vi.stubEnv("ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED", "true");
+  vi.stubEnv("ROLEFOUNDRY_PADDLE_LIVE_CLIENT_TOKEN", clientToken);
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, options?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (!url.hostname.endsWith(".paddle.com")) return realFetch(input, options);
+    expect(url.hostname).toBe("api.paddle.com");
+    apiCalls.push(options?.method ?? "");
+    if (options?.method === "POST") {
+      expect(url.pathname).toBe("/transactions");
+      const payload = JSON.parse(String(options.body));
+      expect(payload.items).toEqual([{ price_id: price, quantity: 1 }]);
+      intent = payload.custom_data.rolefoundry_intent;
+      expect(intent).toMatch(/^[\da-f-]{36}$/);
+    } else {
+      expect(url.pathname).toBe(`/transactions/${transactionId}`);
+    }
+    return Promise.resolve(
+      Response.json({
+        data: {
+          id: transactionId,
+          status: options?.method === "POST" ? "draft" : "completed",
+          collection_mode: "automatic",
+          discount_id: null,
+          currency_code: "USD",
+          billed_at: new Date().toISOString(),
+          custom_data: { rolefoundry_intent: intent },
+          items: [
+            {
+              quantity: 1,
+              price: {
+                id: price,
+                billing_cycle: null,
+                unit_price: { amount: "1600", currency_code: "USD" },
+              },
+            },
+          ],
+          details: {
+            totals: { currency_code: "USD", subtotal: "1600", discount: "0", total: "1680" },
+          },
+        },
+      }),
+    );
+  });
+  type Action = Parameters<typeof interviewCreditAction>[1];
+  type Actor = NonNullable<Parameters<typeof interviewCreditAction>[2]>;
+  const call = (user: LocalMember, action: Action, body?: Record<string, unknown>) =>
+    interviewCreditAction(
+      new Request(
+        stack.origin + "/api/v1/interviews/" + action + "/",
+        body && {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+          body: JSON.stringify({ expectedOwnerId: user.id, ...body }),
+        },
+      ),
+      action,
+      {
+        ownerId: user.id,
+        identity: { client: user.client, privileged: () => stack.privileged } as Actor["identity"],
+        reportEnabled: async () => true,
+      },
+    );
+  try {
+    await expect(call(buyer, "credit-wallet")).resolves.toEqual({
+      mode: "live",
+      ownerId: buyer.id,
+      clientToken,
+      available: 0,
+      offer,
+    });
+    await expect(call(buyer, "credit-checkout", { expectedOffer: offer })).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(
+      call(buyer, "credit-checkout", { expectedMode: "sandbox", expectedOffer: offer }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(apiCalls).toEqual([]);
+    const checkout = { expectedMode: "live", expectedOffer: offer };
+    await expect(call(buyer, "credit-checkout", checkout)).resolves.toEqual({
+      mode: "live",
+      ownerId: buyer.id,
+      transactionId,
+    });
+    await expect(call(buyer, "credit-checkout", checkout)).resolves.toMatchObject({
+      transactionId,
+    });
+    const reconcile = { transactionId, expectedMode: "live" };
+    await expect(call(other, "credit-reconcile", reconcile)).rejects.toMatchObject({ status: 404 });
+    expect(apiCalls).toEqual(["POST"]);
+    const legacyClaim = await stack.privileged.rpc("interview_credit_begin_provider_checkout", {
+      p_user: buyer.id,
+      p_intent: intent,
+    });
+    expect(legacyClaim.error?.message).toBe("RF_NOT_FOUND");
+    await expect(call(buyer, "credit-reconcile", reconcile)).resolves.toMatchObject({
+      mode: "live",
+      confirmation: "confirmed",
+    });
+    await expect(call(buyer, "credit-wallet")).resolves.toMatchObject({ available: 4 });
+    await expect(call(buyer, "credit-history")).resolves.toMatchObject({
+      mode: "live",
+      orders: [offer],
+    });
+    await expect(call(other, "credit-history")).resolves.toMatchObject({
+      mode: "live",
+      orders: [],
+    });
+    expect((await buyer.client.rpc("interview_credit_balance")).data).toEqual({
+      live: 4,
+      sandbox: 0,
+    });
+    expect(apiCalls).toEqual(["POST", "GET"]);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+});
