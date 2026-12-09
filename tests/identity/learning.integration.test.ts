@@ -2082,6 +2082,75 @@ it("previews Pydantic simulation results after sign-in without saving or carryin
   }
 });
 
+it("finds recently validated structured-output roles and opens the exact requirement in a new rehearsal", async () => {
+  const exercise = await publishedPydanticCourse();
+  const requirement = "Validate structured outputs from LLMs with Pydantic.";
+  const generic = "Maintain production agent workflows.";
+  const exactRole = await job([], false, requirement, "mandatory", "Toronto");
+  const genericRole = await job(["agents"], false, generic, "mandatory", "Toronto");
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now(), freshness='current' where job_id=any($1::uuid[])",
+    [[exactRole, genericRole]],
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const queries: URL[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (!request.redirectedFrom() && url.pathname.replace(/\/$/, "") === "/api/v1/jobs")
+        queries.push(url);
+    });
+    await page.goto(`${stack.origin}/courses/?q=Pydantic&jobLocation=Toronto`);
+    await page
+      .getByRole("link", { name: "Build an interview work sample · Pydantic for LLM Workflows" })
+      .click();
+    const notes = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    const privateNote = "Keep this evidence in the original rehearsal.";
+    await notes.fill(privateNote);
+    expect(queries).toEqual([]);
+    const panel = page.locator("details.learning-role-matches");
+    await panel.getByText("Find roles using structured LLM outputs", { exact: true }).click();
+    const matches = panel.getByRole("listitem");
+    await webExpect(matches).toHaveCount(2);
+    await webExpect(matches.first()).toContainText(requirement);
+    await webExpect(matches.last()).toContainText(generic);
+    expect(
+      queries.map((url) => url.searchParams.get("requiredSkill") ?? url.searchParams.get("q")),
+    ).toEqual(["agents", "structured output"]);
+    expect(
+      queries.every(
+        (url) =>
+          url.searchParams.get("location") === "Toronto" &&
+          url.searchParams.get("freshness") === "recent-validation",
+      ),
+    ).toBe(true);
+    const broadLink = matches.last().getByRole("link", { name: /^Practice this requirement/ });
+    const broadTarget = new URL((await broadLink.getAttribute("href"))!, stack.origin);
+    expect(broadTarget.searchParams.get("job")).toBe(genericRole);
+    expect(broadTarget.searchParams.get("course")).toBeNull();
+    const exactLink = matches.first().getByRole("link", { name: /^Practice this requirement/ });
+    const exactTarget = new URL((await exactLink.getAttribute("href"))!, stack.origin);
+    expect(exactTarget.searchParams.get("job")).toBe(exactRole);
+    expect(exactTarget.searchParams.get("course")).toBe(exercise.id);
+    expect(exactTarget.searchParams.get("topic")).toBe("structured-llm-outputs");
+    expect(exactTarget.searchParams.get("workSample")).toBe("1");
+    const opened = page.waitForEvent("popup");
+    await exactLink.click();
+    const warmup = await opened;
+    await warmup.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(
+      warmup.getByRole("heading", { name: "Compare JSON parsing and strict validation" }),
+    ).toBeVisible();
+    await webExpect(
+      warmup.getByLabel("Outcome and supporting evidence", { exact: true }),
+    ).toHaveValue("");
+    await webExpect(notes).toHaveValue(privateNote);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("connects a published SQL analytics requirement to a dataset-backed work sample", async () => {
   const requirement = "Build weekly reporting with SQL joins and verify counts.";
   const role = await job([], false, requirement, "mandatory", "Tokyo");
