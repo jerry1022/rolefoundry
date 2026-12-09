@@ -86,3 +86,32 @@ The command reads the onboarding status, the approval of the exact hostname
 and the default payment link's origin. It uses the live Paddle API, with no
 account, product, price, deployment or checkout changes. Runtime checkout
 configuration and settlement are separate release checks.
+
+### Select an operating mode
+
+| Deployment state | `ROLEFOUNDRY_INTERVIEW_CREDIT_MODE` | `ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED` |
+| --- | --- | --- |
+| Credits unconfigured | Omit | Omit |
+| Sandbox with test cards | `sandbox` | Omit |
+| Live receipts and previously purchased credits, with new purchases paused | `live` | Omit or `false` |
+| Live purchases after merchant and deployment verification | `live` | `true` |
+
+Before deploying the live credit flow, apply
+`20261209113000_interview_credit_mode_reads.sql` and
+`20261209120500_interview_credit_mode_checkout.sql` through the normal Supabase
+migration process. These add mode-specific receipt lookups and checkout claims.
+The existing sandbox procedures still address sandbox orders.
+
+For a live rollout, verify the merchant account and checkout origin, then check
+that the live price is an active one-time price whose currency and subtotal
+match the configured bundle. Configure the live client token, separate API key,
+and webhook secret as shown in [the environment template](../.env.example).
+Confirm signed events reach the production webhook URL and verify checkout and
+refund behavior on a sandbox deployment before accepting live purchases.
+
+To pause new purchases, set `ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED=false`
+and keep the credit mode set to `live`. Buyers can still view their balance and
+spend credits on reports after their free allowance runs out. Keep the live
+merchant and webhook configuration in place so that pending purchases and
+refunds can still settle. Turning off live mode also hides live credits and
+ends live webhook handling.
