@@ -39,36 +39,37 @@ export function PublicRolePage({
     [manualCopy, setManualCopy] = useState(false);
   const requirementLabel = useId();
   const requirementsHeading = useRef<HTMLHeadingElement>(null);
-  const [missingRequirement, setMissingRequirement] = useState(false);
+  const [requestedRequirement, setRequestedRequirement] = useState<string | null>(null);
+  const currentRequirement =
+    requestedRequirement &&
+    job.requirements.some(
+      (_, index) => publishedRequirementAnchor(job, index) === requestedRequirement,
+    )
+      ? requestedRequirement
+      : null;
+  const missingRequirement = requestedRequirement !== null && currentRequirement === null;
   const copyField = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false),
     [login, setLogin] = useState(false),
     [saveError, setSaveError] = useState("");
   useEffect(() => {
-    let frame = 0;
-    function focusRequirement() {
-      cancelAnimationFrame(frame);
+    function readRequirement() {
       const hash = window.location.hash;
-      if (!isPostingRequirementHash(hash)) {
-        setMissingRequirement(false);
-        return;
-      }
-      const requirement = document.getElementById(hash.slice(1));
-      setMissingRequirement(!requirement);
-      const target = requirement ?? requirementsHeading.current;
-      frame = requestAnimationFrame(() => {
-        target?.focus({ preventScroll: true });
-        target?.scrollIntoView({ block: "start" });
-      });
+      setRequestedRequirement(isPostingRequirementHash(hash) ? hash.slice(1) : null);
     }
-    focusRequirement();
-    window.addEventListener("hashchange", focusRequirement);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("hashchange", focusRequirement);
-    };
-  }, [job.versionId]);
+    readRequirement();
+    window.addEventListener("hashchange", readRequirement);
+    return () => window.removeEventListener("hashchange", readRequirement);
+  }, []);
+  useEffect(() => {
+    if (!requestedRequirement) return;
+    const target = currentRequirement
+      ? document.getElementById(currentRequirement)
+      : requirementsHeading.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }, [requestedRequirement, currentRequirement]);
   async function save() {
     setSaving(true);
     setSaveError("");

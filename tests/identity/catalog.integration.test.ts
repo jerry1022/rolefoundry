@@ -276,16 +276,17 @@ describe("module 03 published catalog and private bookmarks", () => {
         await webExpect(
           posting.getByRole("group", { name: requirements[index].text, exact: true }),
         ).toBeFocused();
-        await webExpect(notes).toHaveValue(personal);
+        await posting.bringToFront();
         await posting.evaluate((hash) => {
           location.hash = hash;
         }, `#requirement-${crypto.randomUUID()}-${index}`);
         await webExpect(
-          posting.getByRole("heading", { name: "Requirements", exact: true }),
-        ).toBeFocused();
-        await webExpect(
           posting.getByText(/This link no longer identifies a published requirement/),
         ).toBeVisible();
+        await webExpect(
+          posting.getByRole("heading", { name: "Requirements", exact: true }),
+        ).toBeFocused();
+        await webExpect(notes).toHaveValue(personal);
         await posting.close();
         await warmup.close();
         await page.close();
