@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { publicationFields } from "../../src/modules/jobs/model";
+import { publicationFields, publishedJobSchema } from "../../src/modules/jobs/model";
 import {
   courseFields,
   courseSchema,
@@ -2135,6 +2135,58 @@ it("serves a canonical project brief with a direct link to the reviewed course a
     expect(roleQueries.sort()).toEqual(["agents", "structured output"]);
     await action.click();
     await webExpect(page.getByRole("region", { name: "Reviewed course exercise" })).toBeVisible();
+
+    const published = publishedJobSchema.parse(
+      (await (await stack.request(`jobs/${role}`)).json()).data,
+    );
+    const parameters = new URLSearchParams({
+      job: role,
+      version: published.versionId,
+      requirement: "0",
+    });
+    await page.goto(`${stack.origin}/roles/${broadRole}/`);
+    await webExpect(
+      page.getByRole("link", { name: "Build a project for this requirement" }),
+    ).toHaveCount(0);
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const namedRequirement = page.getByRole("group", { name: preciseRequirement, exact: true });
+    const project = namedRequirement.getByRole("link", {
+      name: "Build a project for this requirement",
+    });
+    await webExpect(project).toHaveAttribute("href", `${route}?${parameters}`);
+    await project.click();
+    const sourceRequirement = page.getByRole("region", {
+      name: "Requirement from the job posting",
+    });
+    await webExpect(sourceRequirement.getByText(preciseRequirement, { exact: true })).toBeVisible();
+    await webExpect(
+      sourceRequirement.getByRole("link", { name: "View this requirement in the posting" }),
+    ).toHaveAttribute("href", `/roles/${role}/#requirement-${published.versionId}-0`);
+    await webExpect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex, follow",
+    );
+    const practised = page.getByRole("link", { name: "Practise the selected requirement" });
+    const exactHref = `/warmup/?${parameters}&course=${reviewed.id}&courseVersion=${courseVersion}&topic=structured-llm-outputs&workSample=1`;
+    await webExpect(practised).toHaveAttribute("href", exactHref);
+    await page.goto(`${stack.origin}${route}?${parameters}&utm_source=shared`);
+    await webExpect(sourceRequirement).toBeVisible();
+    await webExpect(practised).toHaveAttribute("href", exactHref);
+    await practised.click();
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "Compare JSON parsing and strict validation" }),
+    ).toBeVisible();
+    const stale = new URLSearchParams(parameters);
+    stale.set("version", crypto.randomUUID());
+    await page.goto(`${stack.origin}${route}?${stale}`);
+    await webExpect(
+      page.getByText(
+        "The linked job requirement is unavailable. You can still use the project brief.",
+      ),
+    ).toBeVisible();
+    await webExpect(sourceRequirement).toHaveCount(0);
+    await webExpect(page.getByRole("link", { name: "Start the interview project" })).toBeVisible();
     expect(writes).toEqual([]);
   } finally {
     await browser.close();

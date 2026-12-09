@@ -19,6 +19,10 @@ import { comparisonHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { toggleComparedRole, useComparedRoles } from "./comparison-selection";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import {
+  courseWorkSampleForRequirement,
+  courseWorkSampleRequirementHref,
+} from "@/modules/learning/course-work-samples";
+import {
   isPostingRequirementHash,
   publishedRequirementAnchor,
   requirementExerciseHref,
@@ -290,55 +294,70 @@ export function PublicRolePage({
                 )}
               </p>
             )}
-            {job.requirements.map((r, i) => (
-              <div
-                className="public-role-requirement"
-                id={publishedRequirementAnchor(job, i)}
-                tabIndex={-1}
-                role="group"
-                aria-labelledby={`${requirementLabel}-${i}`}
-                aria-current={
-                  publishedRequirementAnchor(job, i) === currentRequirement ? "location" : undefined
-                }
-                key={i}
-              >
-                <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
-                <p id={`${requirementLabel}-${i}`} lang="en">
-                  {r.text}
-                </p>
-                <div className="tags">
-                  {r.skills.map((skill) => (
-                    <span className="skill-tag" key={skill}>
-                      {skillLabel(
-                        skill,
-                        labelsForLocale(locale, { en: r.skillLabels, zhTw: r.skillLabelsZhTw }),
-                      )}
-                    </span>
-                  ))}
-                </div>
-                {hasPublicSource && (
-                  <div className="button-row">
-                    <a
-                      className="text-link public-role-practice"
-                      aria-describedby={`${requirementLabel}-${i}`}
-                      href={`${practiceUrl}&version=${job.versionId}&requirement=${i}`}
-                    >
-                      {t("Practice this requirement")}
-                    </a>
-                    {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
-                      <Link
+            {job.requirements.map((r, i) => {
+              const project = hasPublicSource && courseWorkSampleForRequirement(r);
+              return (
+                <div
+                  className="public-role-requirement"
+                  id={publishedRequirementAnchor(job, i)}
+                  tabIndex={-1}
+                  role="group"
+                  aria-labelledby={`${requirementLabel}-${i}`}
+                  aria-current={
+                    publishedRequirementAnchor(job, i) === currentRequirement
+                      ? "location"
+                      : undefined
+                  }
+                  key={i}
+                >
+                  <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
+                  <p id={`${requirementLabel}-${i}`} lang="en">
+                    {r.text}
+                  </p>
+                  <div className="tags">
+                    {r.skills.map((skill) => (
+                      <span className="skill-tag" key={skill}>
+                        {skillLabel(
+                          skill,
+                          labelsForLocale(locale, { en: r.skillLabels, zhTw: r.skillLabelsZhTw }),
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  {hasPublicSource && (
+                    <div className="button-row">
+                      <a
                         className="text-link public-role-practice"
                         aria-describedby={`${requirementLabel}-${i}`}
-                        href={requirementExerciseHref("/interviews/", job, i)}
-                        prefetch={false}
+                        href={`${practiceUrl}&version=${job.versionId}&requirement=${i}`}
                       >
-                        {t("Mock interview for this requirement")}
-                      </Link>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
+                        {t("Practice this requirement")}
+                      </a>
+                      {project && (
+                        <Link
+                          className="text-link public-role-practice"
+                          aria-describedby={`${requirementLabel}-${i}`}
+                          href={courseWorkSampleRequirementHref(project, job, i)}
+                          prefetch={false}
+                        >
+                          {t("Build a project for this requirement")}
+                        </Link>
+                      )}
+                      {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+                        <Link
+                          className="text-link public-role-practice"
+                          aria-describedby={`${requirementLabel}-${i}`}
+                          href={requirementExerciseHref("/interviews/", job, i)}
+                          prefetch={false}
+                        >
+                          {t("Mock interview for this requirement")}
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </section>
           {hasPublicSource && (
             <InterviewerQuestions

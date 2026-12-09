@@ -13,51 +13,49 @@ import {
   courseWorkSamples,
   type CourseWorkSample,
 } from "@/modules/learning/course-work-samples";
-import type { LearningRadarTopic } from "@/modules/jobs/search-link";
 import { PageHeading } from "../ui/page-heading";
 import { PracticeRelatedRoles } from "./practice-related-roles";
 
-const relatedTopics = {
-  "advanced-rag-pipeline": {
-    topic: "rag-evaluation",
-    label: msg("Browse roles mentioning RAG evaluation"),
-  },
-  "agent-evaluation": {
-    topic: "agent-evaluation",
-    label: msg("Browse roles mentioning agent evaluation"),
-  },
-  "validate-llm-output": {
-    topic: "structured-llm-outputs",
-    label: msg("Browse roles mentioning structured outputs"),
-  },
-  "sql-analytics": {
-    topic: "sql-analytics",
-    label: msg("Browse roles mentioning SQL analytics"),
-  },
-} satisfies Record<CourseWorkSample, { topic: LearningRadarTopic; label: string }>;
+const relatedTopicLabels = {
+  "advanced-rag-pipeline": msg("Browse roles mentioning RAG evaluation"),
+  "agent-evaluation": msg("Browse roles mentioning agent evaluation"),
+  "validate-llm-output": msg("Browse roles mentioning structured outputs"),
+  "sql-analytics": msg("Browse roles mentioning SQL analytics"),
+} satisfies Record<CourseWorkSample, string>;
 
 type CourseResource = { id: string; versionId: string; url: string; enrollmentHref?: string };
+type RequirementContext = {
+  role: string;
+  company: string;
+  requirement: string;
+  postingHref: string;
+  practiceHref?: string;
+};
 
 export function CourseWorkSampleLanding({
   sample,
   resource,
+  context,
+  unavailableContext,
 }: {
   sample: CourseWorkSample;
   resource?: CourseResource;
+  context?: RequirementContext;
+  unavailableContext?: boolean;
 }) {
   const { t } = useI18n();
   const copy = workSampleCopy[sample];
   const course = courseWorkSamples[sample];
-  const topic = relatedTopics[sample];
-  const practiceHref = resource && courseWorkSampleHref(publicCoursePracticeHref(resource));
+  const topic = course.topic;
+  const practiceHref = context
+    ? context.practiceHref
+    : resource && courseWorkSampleHref(publicCoursePracticeHref(resource));
   const warmupParams =
     resource &&
     courseWorkSampleHref(coursePracticeHref("/warmup/", resource, course.skill)).split("?")[1];
   const topicWarmupParams =
     resource &&
-    courseWorkSampleHref(coursePracticeHref("/warmup/", resource, { topic: topic.topic })).split(
-      "?",
-    )[1];
+    courseWorkSampleHref(coursePracticeHref("/warmup/", resource, { topic })).split("?")[1];
 
   return (
     <div className="section-block">
@@ -68,11 +66,32 @@ export function CourseWorkSampleLanding({
         action={
           practiceHref && (
             <Link className="button primary" href={practiceHref} prefetch={false}>
-              {t("Start the interview project")}
+              {t(
+                context
+                  ? msg("Practise the selected requirement")
+                  : msg("Start the interview project"),
+              )}
             </Link>
           )
         }
       />
+      {context && (
+        <section className="panel section-block" aria-labelledby="project-role-requirement">
+          <h2 id="project-role-requirement">{t("Requirement from the job posting")}</h2>
+          <p>
+            {context.role} · {context.company}
+          </p>
+          <p lang="en">{context.requirement}</p>
+          <Link className="text-link" href={context.postingHref} prefetch={false}>
+            {t("View this requirement in the posting")}
+          </Link>
+        </section>
+      )}
+      {unavailableContext && (
+        <p className="notice" role="status">
+          {t("The linked job requirement is unavailable. You can still use the project brief.")}
+        </p>
+      )}
       <section className="panel section-block">
         <h2>{t("Practice prompt")}</h2>
         <p>{t(copy.prompt)}</p>
@@ -114,7 +133,7 @@ export function CourseWorkSampleLanding({
       </div>
       <PracticeRelatedRoles
         skill={course.skill}
-        topicalSearch={{ ...topic, requirementTopic: topic.topic }}
+        topicalSearch={{ topic, requirementTopic: topic, label: relatedTopicLabels[sample] }}
         warmupParams={warmupParams}
         topicWarmupParams={topicWarmupParams}
         warmupHint={msg("Use this project to rehearse an answer for the selected requirement.")}

@@ -3,8 +3,18 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createElement } from "react";
 import { CourseWorkSampleLanding } from "@/components/learning/course-work-sample-landing";
+import { loadPublicRole } from "@/modules/jobs/public-role-loader";
+import {
+  interviewRequirementTarget,
+  publicRoleRequirementHref,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { courseraEnrollmentHref } from "@/modules/learning/role-resources";
+import { coursePracticeHref, courseWorkSampleHref } from "@/modules/learning/course-links";
+import {
+  courseraEnrollmentHref,
+  requirementMatchesCourseTopic,
+} from "@/modules/learning/role-resources";
 import {
   courseWorkSamples,
   courseWorkSample,
@@ -14,9 +24,14 @@ import {
 } from "@/modules/learning/course-work-samples";
 import { publicLearningContext } from "@/modules/learning/server";
 
-type Props = { params: Promise<{ sample: string }> };
+type Search = Record<string, string | string[] | undefined>;
+type Props = { params: Promise<{ sample: string }>; searchParams: Promise<Search> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+function hasRequirementContext(search: Search) {
+  return ["job", "version", "requirement"].some((key) => key in search);
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const sample = courseWorkSampleId((await params).sample);
   if (!sample || process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true")
     return { robots: { index: false, follow: true } };
@@ -29,7 +44,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    robots: { index: process.env.VERCEL_ENV !== "preview", follow: true },
+    robots: {
+      index: process.env.VERCEL_ENV !== "preview" && !hasRequirementContext(await searchParams),
+      follow: true,
+    },
     openGraph: { type: "website", title, description, url },
   };
 }
@@ -53,12 +71,62 @@ async function currentCourseResource(sample: CourseWorkSample) {
   }
 }
 
-export default async function CourseWorkSamplePage({ params }: Props) {
+async function currentRequirement(sample: CourseWorkSample, search: Search) {
+  if (
+    "session" in search ||
+    "application" in search ||
+    typeof search.job !== "string" ||
+    typeof search.version !== "string" ||
+    typeof search.requirement !== "string"
+  )
+    return;
+
+  const requested = interviewRequirementTarget(
+    new URLSearchParams({
+      job: search.job,
+      version: search.version,
+      requirement: search.requirement,
+    }),
+  );
+  if (!requested) return;
+  const job = await loadPublicRole(requested.id).catch(() => null);
+  if (job?.versionId !== requested.versionId || !job.sources.some((source) => !source.isDemo))
+    return;
+  const requirement = job.requirements[requested.index];
+  if (!requirement || !requirementMatchesCourseTopic(requirement, courseWorkSamples[sample].topic))
+    return;
+
+  return { job, requirement, index: requested.index };
+}
+
+export default async function CourseWorkSamplePage({ params, searchParams }: Props) {
   await connection();
   const sample = courseWorkSampleId((await params).sample);
   if (!sample || process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
+  const search = await searchParams;
+  const [resource, target] = await Promise.all([
+    currentCourseResource(sample),
+    currentRequirement(sample, search),
+  ]);
+  const context = target && {
+    role: target.job.title,
+    company: target.job.company,
+    requirement: target.requirement.text,
+    postingHref: publicRoleRequirementHref(target.job, target.index),
+    practiceHref:
+      resource &&
+      requirementPracticeHref(
+        target.job,
+        target.index,
+        courseWorkSampleHref(
+          coursePracticeHref("/warmup/", resource, { topic: courseWorkSamples[sample].topic }),
+        ).split("?")[1],
+      ),
+  };
   return createElement(CourseWorkSampleLanding, {
     sample,
-    resource: await currentCourseResource(sample),
+    resource,
+    context,
+    unavailableContext: hasRequirementContext(search) && !context,
   });
 }

@@ -1,27 +1,33 @@
+import type { PublishedJob } from "../jobs/model";
+import { requirementExerciseHref } from "../jobs/requirement-focus";
 import { courseLessons, dataAnalyticsCourse, pydanticWorkflowsCourse } from "./course-lessons";
 import type { LearningCourse } from "./model";
-import { isReviewedDeepLearningCourse } from "./role-resources";
+import { isReviewedDeepLearningCourse, requirementMatchesCourseTopic } from "./role-resources";
 
 export const courseWorkSamples = {
   "advanced-rag-pipeline": {
+    topic: "rag-evaluation",
     search: "Building and Evaluating Advanced RAG",
     path: courseLessons["advanced-rag-pipeline"].path,
     skill: courseLessons["advanced-rag-pipeline"].skill,
     lesson: "advanced-rag-pipeline",
   },
   "agent-evaluation": {
+    topic: "agent-evaluation",
     search: "Evaluating AI Agents",
     path: courseLessons["agent-evaluation"].path,
     skill: courseLessons["agent-evaluation"].skill,
     lesson: "agent-evaluation",
   },
   "validate-llm-output": {
+    topic: "structured-llm-outputs",
     search: pydanticWorkflowsCourse.title,
     path: courseLessons["validate-llm-output"].path,
     skill: courseLessons["validate-llm-output"].skill,
     lesson: "validate-llm-output",
   },
   "sql-analytics": {
+    topic: "sql-analytics",
     search: dataAnalyticsCourse.title,
     path: dataAnalyticsCourse.path,
     skill: "sql",
@@ -45,6 +51,20 @@ export function courseWorkSamplePageHref(id: CourseWorkSample) {
 
 export function courseWorkSampleCatalogHref(id: CourseWorkSample) {
   return `/courses/?${new URLSearchParams({ q: courseWorkSamples[id].search })}`;
+}
+
+export function courseWorkSampleForRequirement(requirement: PublishedJob["requirements"][number]) {
+  return courseWorkSampleIds.find((id) =>
+    requirementMatchesCourseTopic(requirement, courseWorkSamples[id].topic),
+  );
+}
+
+export function courseWorkSampleRequirementHref(
+  id: CourseWorkSample,
+  job: Pick<PublishedJob, "id" | "versionId">,
+  index: number,
+) {
+  return requirementExerciseHref(courseWorkSamplePageHref(id), job, index);
 }
 
 export function courseWorkSample(course: LearningCourse): CourseWorkSample | undefined {
