@@ -1348,6 +1348,8 @@ it("drafts a private interview preparation reminder before saving an explicit fo
   try {
     const context = await browserContext(browser, owner);
     const page = await context.newPage();
+    page.setDefaultTimeout(6_000);
+    page.setDefaultNavigationTimeout(10_000);
     const writes: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
