@@ -2,6 +2,15 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Rehearsal recorded": "已記錄面試練習",
+  "This course was updated. Rehearse the current version.": "這門課已更新。請用目前版本再練習一次。",
+  "Undo rehearsal for {course}": "撤銷「{course}」的練習紀錄",
+  "Undo rehearsal": "撤銷練習紀錄",
+  "Rehearsal recorded in this browser. Download your answer to keep it.": "練習狀態已記錄在此瀏覽器。請下載以保留你的回答。",
+  "Rehearsal recorded in this tab. Download your answer to keep it.": "練習狀態已記錄在此分頁。請下載以保留你的回答。",
+  "Record your rehearsal after writing what you did and one result you can discuss.": "寫下你做了什麼，以及一項能在面試中說明的結果，再記錄這次練習。",
+  "Open course shortlist": "開啟課程清單",
+  "Mark rehearsal complete": "標記練習完成",
   "Valid ticket": "有效工單",
   "Missing urgency": "缺少緊急欄位",
   "Urgency sent as text": "緊急欄位傳成文字",

@@ -14,6 +14,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
+import { WarmupShortlistRehearsal } from "./warmup-shortlist-rehearsal";
 import { WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
@@ -723,6 +724,12 @@ function WarmupPractice() {
           <p role="alert" className="notice">
             {t(transferError)}
           </p>
+        )}
+        {focusedCourse && (
+          <WarmupShortlistRehearsal
+            course={focusedCourse}
+            evidenceReady={Boolean(draft.action.trim() && draft.evidence.trim())}
+          />
         )}
         {confirmReset === draftKey && (
           <div role="group" aria-label={t("Confirm clearing this answer")}>
