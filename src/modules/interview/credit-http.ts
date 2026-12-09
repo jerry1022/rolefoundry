@@ -213,7 +213,7 @@ export async function interviewCreditAction(
   const { intentId } = intentSchema.parse(
     await rpc(client, "interview_credit_checkout_intent", input),
   );
-  const scope = { p_user: ownerId, p_intent: intentId };
+  const scope = { p_user: ownerId, p_intent: intentId, ...(!sandbox && { p_test: false }) };
   const checkout = providerClaim.parse(
     await rpc(client, "interview_credit_begin_provider_checkout", scope),
   );

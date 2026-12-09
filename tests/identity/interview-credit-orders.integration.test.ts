@@ -924,6 +924,11 @@ it("creates and reconciles an explicitly approved live order without mixing wall
     const reconcile = { transactionId, expectedMode: "live" };
     await expect(call(other, "credit-reconcile", reconcile)).rejects.toMatchObject({ status: 404 });
     expect(apiCalls).toEqual(["POST"]);
+    const legacyClaim = await stack.privileged.rpc("interview_credit_begin_provider_checkout", {
+      p_user: buyer.id,
+      p_intent: intent,
+    });
+    expect(legacyClaim.error?.message).toBe("RF_NOT_FOUND");
     await expect(call(buyer, "credit-reconcile", reconcile)).resolves.toMatchObject({
       mode: "live",
       confirmation: "confirmed",
