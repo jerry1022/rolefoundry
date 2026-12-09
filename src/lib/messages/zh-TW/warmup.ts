@@ -77,6 +77,10 @@ export const warmup = {
   "Remove role context": "移除職缺背景",
   "Practice for this role": "為這份職缺練習",
   "Requirement from the job posting": "職缺公告中的要求",
+  "Requirement to practice (optional)": "想練習的職缺要求（選填）",
+  "Your practice requirement": "你選擇練習的要求",
+  "Add one requirement from the listing or interview invitation. It stays in this tab and appears in your downloads.":
+    "可填入職缺公告或面試邀請中的一項要求。內容留在此分頁，並會包含在你下載的練習檔中。",
   "What have you done that demonstrates this requirement? Describe your contribution and one result you can support.":
     "你有哪些經驗能展現這項要求？請說明自己的貢獻，以及一項有證據支持的成果。",
   "What trade-off did you make in work related to this requirement? Explain the constraint, your decision, and how you checked it.":

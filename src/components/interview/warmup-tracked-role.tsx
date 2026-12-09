@@ -11,11 +11,10 @@ import { WarmupApplicationActions } from "./warmup-study-return";
 const request = createBrowserTransport();
 type Offer = {
   id: string;
-  role: Pick<Application, "title" | "company" | "targetKind" | "stage"> | null;
+  role: Pick<Application, "title" | "company" | "targetKind" | "stage" | "ownerId"> | null;
 };
 
-export function WarmupTrackedRole() {
-  const { t } = useI18n();
+export function useWarmupTrackedRole() {
   const params = useSearchParams();
   const parsed = uuid.safeParse(params.get("application"));
   const id =
@@ -46,6 +45,7 @@ export function WarmupTrackedRole() {
                   company: record.company,
                   targetKind: record.targetKind,
                   stage: record.stage,
+                  ownerId: record.ownerId,
                 }
               : null;
           setOffer({ id: applicationId, role });
@@ -64,8 +64,20 @@ export function WarmupTrackedRole() {
     };
   }, [id]);
 
-  if (!params.has("application")) return null;
-  const current = offer?.id === id ? offer : null;
+  return { requested: params.has("application"), id, current: offer?.id === id ? offer : null };
+}
+
+export function WarmupTrackedRole({
+  state: { requested, id, current },
+  requirement,
+  onRequirementChange,
+}: {
+  state: ReturnType<typeof useWarmupTrackedRole>;
+  requirement: string;
+  onRequirementChange: (text: string) => void;
+}) {
+  const { t } = useI18n();
+  if (!requested) return null;
   if (!id || current?.role === null)
     return (
       <p className="notice" role="status">
@@ -80,6 +92,21 @@ export function WarmupTrackedRole() {
       <h2>{heading}</h2>
       <p>
         {current.role.title} · {current.role.company}
+      </p>
+      <label>
+        {t("Requirement to practice (optional)")}
+        <textarea
+          autoComplete="off"
+          rows={2}
+          maxLength={600}
+          value={requirement}
+          onChange={(event) => onRequirementChange(event.target.value)}
+        />
+      </label>
+      <p className="muted">
+        {t(
+          "Add one requirement from the listing or interview invitation. It stays in this tab and appears in your downloads.",
+        )}
       </p>
       <p>
         {saved

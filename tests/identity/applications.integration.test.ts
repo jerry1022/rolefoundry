@@ -1693,7 +1693,22 @@ it("opens a local warm-up for an external application without carrying its priva
       page.locator('a[href="https://jobs.test.invalid/unshared-warmup"]'),
     ).toHaveCount(0);
     const answer = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    const requirementLabel = "Requirement to practice (optional)";
+    const requirement = offer.getByLabel(requirementLabel, { exact: true });
+    await webExpect(requirement).toHaveValue("");
     await answer.fill("My own browser-local worked example");
+    const topic = "Explain how you validate a production rollout.";
+    await requirement.fill(topic);
+    await webExpect(page.getByRole("heading", { name: /^What have you done that demonstrates/ }))
+      .toBeVisible();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const notes = await readFile((await (await download).path())!, "utf8");
+    expect(notes).toContain(`Your practice requirement\n${topic}`);
+    expect(notes).not.toContain(record.note);
+    await requirement.fill("");
+    await webExpect(answer).toHaveValue("My own browser-local worked example");
+    await requirement.fill(topic);
     await webExpect(
       offer.getByRole("link", { name: /^Add a work sample to this application/ }),
     ).toHaveAttribute("href", `/applications/?application=${record.id}#application-work-sample`);
@@ -1708,6 +1723,7 @@ it("opens a local warm-up for an external application without carrying its priva
     await foreign.goto(page.url());
     await webExpect(foreign.getByText(unavailable, { exact: true })).toBeVisible();
     await webExpect(foreign.getByText(record.title, { exact: false })).toHaveCount(0);
+    await webExpect(foreign.getByLabel(requirementLabel, { exact: true })).toHaveCount(0);
     await webExpect(foreign.getByRole("link", { name: "Back to tracked application" })).toHaveCount(
       0,
     );
@@ -1717,6 +1733,10 @@ it("opens a local warm-up for an external application without carrying its priva
     await webExpect(page.getByText(unavailable, { exact: true })).toBeVisible();
     await webExpect(offer).toHaveCount(0);
     await webExpect(answer).toHaveValue("My own browser-local worked example");
+    const anonymousDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download this practice", exact: true }).click();
+    const anonymousNotes = await readFile((await (await anonymousDownload).path())!, "utf8");
+    expect(anonymousNotes).not.toContain(topic);
   } finally {
     await stranger.close();
     await context.close();
