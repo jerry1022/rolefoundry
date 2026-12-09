@@ -75,3 +75,14 @@ signed webhook delivery, the credited report, and a full refund on the target
 deployment. That end-to-end test confirms SDK initialization, webhook
 reachability, and settlement in the application's database. The provider checks
 alone cover configuration.
+
+## Check Paddle live account readiness
+
+Load a live read-only API key as `ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY`
+in the operator shell, set `ROLEFOUNDRY_APP_ORIGIN` to the intended checkout
+origin, and run `npm run billing:check:live`. The key needs
+`verification.read`, `checkout_domain.read` and `checkout_settings.read`.
+The command reads the onboarding status, the approval of the exact hostname
+and the default payment link's origin. It uses the live Paddle API, with no
+account, product, price, deployment or checkout changes. Runtime checkout
+configuration and settlement are separate release checks.
