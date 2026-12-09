@@ -78,6 +78,14 @@ export const learning = {
   "DeepLearning.AI career tracks": "DeepLearning.AI 求職學習路線",
   "Guided work samples": "求職作品實作指南",
   "Build an interview work sample": "製作面試作品",
+  "Prepare interview talking points": "整理面試口述重點",
+  "Use these notes to rehearse a one-minute answer. Say when you used simulated data, and explain one limitation.":
+    "用這份筆記練習一分鐘回答。若用了模擬資料，請說明，並指出一項限制。",
+  "Interview talking points": "面試口述重點",
+  "Copy interview talking points": "複製面試口述重點",
+  "Select and copy the talking points manually.": "請選取口述重點並手動複製。",
+  "Record what you did and what you observed to build your notes.":
+    "先記下你做了什麼，以及你觀察到的結果。",
   "Rehearse your work sample": "練習向面試官介紹你的作品",
   "Build a RAG evaluation report": "製作 RAG 評估報告",
   "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
