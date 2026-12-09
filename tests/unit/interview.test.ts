@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { interviewSpec, reportRequest, buildReport } from "../../src/modules/interview/report";
+import {
+  interviewSpec,
+  reportRequest,
+  buildReport,
+  interviewCourseSkills,
+} from "../../src/modules/interview/report";
 import { InterviewService } from "../../src/modules/interview/service";
 import type { InterviewRepository } from "../../src/modules/interview/ports";
 import {
@@ -220,6 +225,43 @@ describe("interview evidence and plan boundaries", () => {
     );
     expect(advanced.courses[0].id).toBe(tooAdvanced.id);
     expect(reportSchema.parse(JSON.parse(JSON.stringify(result)))).toEqual(result);
+  });
+
+  it("covers distinct interview skill gaps before assigning another exercise in the same skill", () => {
+    const feedback = {
+      reviews: [
+        review,
+        { ...review, answerRef: "project-followup" },
+        { ...review, answerRef: "collaboration" },
+        { ...review, answerRef: "retrieval" },
+        { ...review, answerRef: "evaluation" },
+      ],
+    };
+    const courses = [
+      reviewedCourse(),
+      reviewedCourse({ skills: ["rag"] }),
+      reviewedCourse({ skills: ["evaluation"] }),
+    ];
+    const result = buildReport(session, feedback, courses, "lunaroute", "test", "2026-12-01");
+    expect(interviewCourseSkills(session, feedback)).toEqual(["product", "rag", "evaluation"]);
+    expect(result.feedback).toEqual(feedback);
+    expect(result.plan.filter((item) => item.week === 1)).toMatchObject([
+      { answerRef: "project", courseId: courses[0].id, minutes: 20 },
+      { answerRef: "retrieval", courseId: courses[1].id, minutes: 20 },
+      { answerRef: "evaluation", courseId: courses[2].id, minutes: 20 },
+    ]);
+    const narrow = buildReport(
+      session,
+      { reviews: feedback.reviews.slice(0, 2) },
+      courses,
+      "lunaroute",
+      "test",
+      "2026-12-01",
+    );
+    expect(narrow.plan.filter((item) => item.week === 1).map((item) => item.answerRef)).toEqual([
+      "project",
+      "project-followup",
+    ]);
   });
 
   it.each(["LLM regression testing", "LLM 回歸測試", "LLM 回帰テスト"])(
