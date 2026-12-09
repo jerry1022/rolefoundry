@@ -5,6 +5,8 @@ import { SearchRecovery } from "./search-recovery";
 import { ReportSource } from "./report-source";
 import type { SourceReportClient } from "@/modules/jobs/source-reports";
 import { EmployerCheckStatus } from "./employer-check-status";
+import { jobSearchHref } from "@/modules/jobs/search-link";
+import { widerJobSearch } from "@/modules/jobs/search-recovery";
 import { headlineEmployerCheck } from "@/modules/jobs/source-checks";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
@@ -48,11 +50,13 @@ function postingRequirementFromLocation() {
 export function PublicRolePage({
   job,
   shareUrl,
+  opening,
   client,
   reports,
 }: {
   job: PublishedJob;
   shareUrl: string;
+  opening: { url: string; recentlyVerified: boolean };
   client: BookmarkClient;
   reports: SourceReportClient;
 }) {
@@ -111,10 +115,6 @@ export function PublicRolePage({
   const comparisonFull = !selectedForComparison && compared.length >= maxComparedRoles;
   const employerCheck = headlineEmployerCheck(job.sources);
   const practiceUrl = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/?job=${job.id}`;
-  const primarySource =
-    job.sources.find((s) => !s.isDemo && s.freshness === "current") ??
-    job.sources.find((s) => !s.isDemo) ??
-    job.sources[0];
   async function copy() {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -164,7 +164,7 @@ export function PublicRolePage({
       <div className="button-row">
         <a
           className="button primary"
-          href={primarySource.url}
+          href={opening.url}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -241,6 +241,13 @@ export function PublicRolePage({
         </section>
       )}
       {employerCheck && <EmployerCheckStatus check={employerCheck} />}
+      {hasPublicSource && !opening.recentlyVerified && (
+        <p className="muted">
+          <Link className="text-link" href={jobSearchHref(widerJobSearch())} prefetch={false}>
+            {t("Browse verified roles")}
+          </Link>
+        </p>
+      )}
       {login && (
         <p className="notice">
           <Link href={roleSignInHref(job.id)}>{t("Sign in to save roles")}</Link>

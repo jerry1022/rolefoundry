@@ -64,3 +64,21 @@ export function hasRecentSourceValidation(
     );
   });
 }
+
+/** Choose a published link from the strongest available source evidence. */
+export function preferredOpeningSource(
+  sources: readonly PublishedJob["sources"][number][],
+  now: number,
+) {
+  const publicSources = sources.filter((source) => !source.isDemo);
+  const eligible = publicSources.filter((source) => source.employerCheck?.status !== "not-listed");
+  return (
+    eligible.find((source) => hasRecentSourceValidation([source], now, true)) ??
+    eligible.find((source) => hasRecentSourceValidation([source], now)) ??
+    eligible.find((source) => source.freshness === "current") ??
+    eligible[0] ??
+    publicSources.find((source) => source.freshness === "current") ??
+    publicSources[0] ??
+    sources[0]
+  );
+}

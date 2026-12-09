@@ -654,6 +654,43 @@ it("shows verified and missing employer postings on each landing version without
     await webExpect(
       card.getByText("Source verified in the past 7 days", { exact: true }),
     ).toHaveCount(0);
+
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const verifiedRoles = page.getByRole("link", { name: "Browse verified roles", exact: true });
+    await webExpect(verifiedRoles).toHaveAttribute(
+      "href",
+      "/jobs/?sort=newest&freshness=recent-validation",
+    );
+
+    const alternative = await stack.request("admin/catalog/sources", admin, "POST", {
+      name: `${prefix}-alternative`,
+      publisher: "Authored alternative source",
+      authorizationBasis: "Authored local fixture for comparing multiple sources.",
+      rightsSummary: "Authored local fixture only",
+      allowedHosts: ["jobs.test.invalid"],
+      permittedFields: publicationFields,
+      isDemo: false,
+    });
+    expect(alternative.status).toBe(201);
+    const alternativeSourceId = (await alternative.json()).data.id;
+    const alternativeUrl = "https://jobs.test.invalid/verified-alternative";
+    await stack.sql.query(
+      `insert into public.job_sources(job_id,source_id,external_id,original_url,last_validated_at)
+       values($1,$2,$3,$4,$5)`,
+      [role, alternativeSourceId, crypto.randomUUID(), alternativeUrl, checkedAt],
+    );
+    try {
+      await page.goto(`${stack.origin}/roles/${role}/`);
+      const original = page.getByRole("link", { name: "View original opening", exact: true });
+      await webExpect(original).toHaveAttribute("href", alternativeUrl);
+      await webExpect(original).toHaveAttribute("rel", "noopener noreferrer");
+      await webExpect(verifiedRoles).toHaveCount(0);
+      await webExpect(page.getByText(/Posting was not found at the employer/).first()).toBeVisible();
+    } finally {
+      await stack.sql.query("delete from public.job_sources where job_id=$1 and source_id=$2", [
+        role, alternativeSourceId,
+      ]);
+    }
   } finally {
     await browser.close();
     expect((await configure(null)).status).toBe(200);

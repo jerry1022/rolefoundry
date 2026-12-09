@@ -77,12 +77,17 @@ it("bases the verification badge on the displayed source and hides the employer 
     publisher: "Verified alternative",
     employerCheck: { status: "listed", checkedAt },
   };
+  const syndicated: PublishedJob["sources"][number] = {
+    ...missing,
+    publisher: "Recently checked aggregator",
+    employerCheck: undefined,
+  };
   const job = {
     id: crypto.randomUUID(),
     title: "Preview role",
     summary: "Fixture",
     requirements: [],
-    sources: [missing, verified],
+    sources: [missing, syndicated, verified],
   } as unknown as PublishedJob;
   const preview = publicRolePreview(job, now);
   expect(preview.source).toMatchObject({
@@ -101,5 +106,9 @@ it("bases the verification badge on the displayed source and hides the employer 
     expect(publicRolePreview({ ...job, sources: [source] }, now).practiceHref).toBeNull();
   }
   expect(fallback.source.employerCheck).toEqual({ status: "not-listed", checkedAt });
+  const uncertain = { ...syndicated, freshness: "uncertain" as const };
+  const alternative = publicRolePreview({ ...job, sources: [missing, uncertain] }, now);
+  expect(alternative.source.publisher).toBe(uncertain.publisher);
+  expect(alternative.practiceHref).toBeNull();
   expect(JSON.stringify(fallback)).not.toContain("private-target");
 });

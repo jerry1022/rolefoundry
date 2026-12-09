@@ -7,12 +7,21 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { PublicRolePage } from "./public-role";
 const client = createBookmarkClient();
 const reports = createSourceReportClient();
-export function PublicRoleWorkspace({ job, shareUrl }: { job: PublishedJob; shareUrl: string }) {
+export function PublicRoleWorkspace({
+  job,
+  shareUrl,
+  opening,
+}: {
+  job: PublishedJob;
+  shareUrl: string;
+  opening: { url: string; recentlyVerified: boolean };
+}) {
   return (
     <PublicRolePage
       key={job.versionId}
       job={job}
       shareUrl={shareUrl}
+      opening={opening}
       client={client}
       reports={reports}
     />

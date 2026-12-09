@@ -1,6 +1,6 @@
 import type { PublishedJob } from "./model";
 import { requirementPracticeHref } from "./requirement-focus";
-import { hasRecentSourceValidation } from "./source-checks";
+import { hasRecentSourceValidation, preferredOpeningSource } from "./source-checks";
 export interface PublicRolePreview {
   id: string;
   company: string;
@@ -25,14 +25,7 @@ const excerpt = (text: string) => {
 };
 /** Landing payloads omit full requirements and resume-independent catalog details. */
 export function publicRolePreview(job: PublishedJob, now = Date.now()): PublicRolePreview {
-  const source =
-    job.sources.find((s) => hasRecentSourceValidation([s], now)) ??
-    job.sources.find(
-      (s) => !s.isDemo && s.freshness === "current" && s.employerCheck?.status !== "not-listed",
-    ) ??
-    job.sources.find((s) => !s.isDemo && s.freshness === "current") ??
-    job.sources.find((s) => !s.isDemo) ??
-    job.sources[0];
+  const source = preferredOpeningSource(job.sources, now);
   const translation = job.translations?.["zh-TW"],
     reviewed = translation && translation.responsibilities.length === job.responsibilities.length;
   const canPractice =

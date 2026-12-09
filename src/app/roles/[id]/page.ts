@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { PublicRoleWorkspace } from "@/components/jobs/public-role-entry";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { loadPublicRole } from "@/modules/jobs/public-role-loader";
+import { hasRecentSourceValidation, preferredOpeningSource } from "@/modules/jobs/source-checks";
 import { roleShareImage } from "@/modules/jobs/share-card";
 
 // .ts deliberately keeps this live database page outside the static demo's .tsx-only export.
@@ -40,8 +41,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RolePage({ params }: Props) {
   const job = await loadPublicRole((await params).id);
   if (!job) notFound();
+  const now = Date.now();
+  const source = preferredOpeningSource(job.sources, now);
   return createElement(PublicRoleWorkspace, {
     job,
+    opening: { url: source.url, recentlyVerified: hasRecentSourceValidation([source], now) },
     shareUrl: `${publicSiteOrigin()}/roles/${job.id}/`,
   });
 }
