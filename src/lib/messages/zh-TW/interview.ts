@@ -1,4 +1,5 @@
 export const interview = {
+  "You can use your existing credits while purchases are paused.": "暫停購買期間，你仍可使用已有的點數。",
   "The credit checkout changed. Refresh before trying again.":
     "點數結帳設定已變更。請重新整理後再試一次。",
   "Report credits": "報告點數",

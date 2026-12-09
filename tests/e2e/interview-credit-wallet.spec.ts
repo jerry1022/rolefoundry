@@ -509,13 +509,16 @@ test("opens purchase history without checkout and refreshes confirmed refunds", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("live checkout uses explicit consent and ignores saved sandbox attempts", async ({ page }) => {
+test("live checkout isolates sandbox attempts and preserves existing credits when paused", async ({
+  page,
+}) => {
   const completed = offlineReportFixture();
   const sealed = { ...completed, state: "sealed", report: null };
   const liveToken = "live_000000000000000000000001";
   const offer = { credits: 4, currency: "USD", subtotalMinor: 1600 };
   const sandboxKey = `rolefoundry:sandbox-credit-pending:${ownerId}`;
   const sandboxTransaction = "txn_81234567890123456789012345";
+  let purchasesPaused = false;
   let scriptLoads = 0;
   let checkoutCalls = 0;
   let reportCalls = 0;
@@ -543,7 +546,14 @@ test("live checkout uses explicit consent and ignores saved sandbox attempts", a
     if (path.endsWith("/credit-wallet")) {
       expect(url.searchParams.get("transactionId")).not.toBe(sandboxTransaction);
       return route.fulfill({
-        json: { data: { mode: "live", ownerId, clientToken: liveToken, available: 4, offer } },
+        json: {
+          data: {
+            mode: "live",
+            ownerId,
+            available: 4,
+            ...(purchasesPaused ? { checkoutPaused: true } : { clientToken: liveToken, offer }),
+          },
+        },
       });
     }
     if (path.endsWith("/credit-checkout")) {
@@ -571,8 +581,9 @@ test("live checkout uses explicit consent and ignores saved sandbox attempts", a
               sessions: [sealed],
               reportEnabled: true,
               recipients: ["Fixture provider"],
-              creditCheckoutEnabled: true,
-              creditCheckoutMode: "live",
+              creditCheckoutEnabled: !purchasesPaused,
+              creditCheckoutMode: purchasesPaused ? undefined : "live",
+              creditWalletMode: "live",
             }
           : sealed,
       },
@@ -596,7 +607,14 @@ test("live checkout uses explicit consent and ignores saved sandbox attempts", a
       ownerId,
     ),
   ).toBe(sealed.id);
+  purchasesPaused = true;
   await page.reload();
+  await expect(
+    wallet.getByText("You can use your existing credits while purchases are paused."),
+  ).toBeVisible();
+  await expect(wallet.getByRole("button", { name: "Open checkout", exact: true })).toHaveCount(0);
+  await expect(wallet.getByText("Available credits: 4")).toBeVisible();
+  expect(scriptLoads).toBe(1);
   await wallet.getByRole("button", { name: "Generate with credit backup" }).click();
   await expect.poll(() => reportCalls).toBe(1);
   expect(checkoutCalls).toBe(1);

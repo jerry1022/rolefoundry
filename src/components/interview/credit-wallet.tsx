@@ -265,6 +265,7 @@ export function InterviewCreditWallet({
     const signal = lifetime.current?.signal;
     if (
       !wallet ||
+      wallet.checkoutPaused ||
       !signal ||
       signal.aborted ||
       !isCurrent() ||
@@ -337,12 +338,24 @@ export function InterviewCreditWallet({
       else close?.();
     } catch (error) {
       if (!attemptIsCurrent() || failed(error)) return;
+      if (
+        mode === "live" &&
+        error instanceof ApplicationError &&
+        error.code === "RF_NOT_CONFIGURED"
+      ) {
+        const checked = await refresh();
+        if (!current()) return;
+        if (checked?.checkoutPaused) {
+          unlock();
+          return;
+        }
+      }
       let changedOffer = false;
       if (error instanceof ApplicationError && error.code === "RF_CONFLICT") {
         // Refresh the offer and check any bound receipt before clearing the attempt.
         const checked = await refresh();
         if (!current()) return;
-        if (!checked || checkoutAttempt.current?.key !== attempt.key) {
+        if (!checked || checked.checkoutPaused || checkoutAttempt.current?.key !== attempt.key) {
           unlock();
           return;
         }
@@ -390,8 +403,9 @@ export function InterviewCreditWallet({
 
   if (accessDenied) return null;
 
-  const amount = wallet
-    ? formatCreditSubtotal(locale, wallet.offer.currency, wallet.offer.subtotalMinor)
+  const purchase = wallet && !wallet.checkoutPaused ? wallet : null;
+  const amount = purchase
+    ? formatCreditSubtotal(locale, purchase.offer.currency, purchase.offer.subtotalMinor)
     : "";
 
   const sandbox = mode === "sandbox";
@@ -403,17 +417,25 @@ export function InterviewCreditWallet({
       {wallet && (
         <>
           <p aria-live="polite">{t("Available credits: {count}", { count: wallet.available })}</p>
-          <p>
-            {t("{count} credits for {amount} before any added tax", {
-              count: wallet.offer.credits,
-              amount,
-            })}
-          </p>
-          <p className="muted">
-            {sandbox
-              ? t("This is a test checkout. Use a Paddle test card.")
-              : t("Paddle shows your total, including applicable tax, before you pay.")}
-          </p>
+          {purchase ? (
+            <>
+              <p>
+                {t("{count} credits for {amount} before any added tax", {
+                  count: purchase.offer.credits,
+                  amount,
+                })}
+              </p>
+              <p className="muted">
+                {sandbox
+                  ? t("This is a test checkout. Use a Paddle test card.")
+                  : t("Paddle shows your total, including applicable tax, before you pay.")}
+              </p>
+            </>
+          ) : (
+            <p className="muted">
+              {t("You can use your existing credits while purchases are paused.")}
+            </p>
+          )}
           {wallet.available > 0 && (
             <p className="muted">
               {sandbox
@@ -449,7 +471,7 @@ export function InterviewCreditWallet({
         </p>
       )}
       <div className="interview-actions">
-        {wallet && (
+        {purchase && (
           <button
             type="button"
             className="button secondary"

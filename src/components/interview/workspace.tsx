@@ -65,6 +65,7 @@ const listing = z.object({
   reportEnabled: z.boolean(),
   creditCheckoutEnabled: z.boolean().default(false),
   creditCheckoutMode: interviewCreditModeSchema.optional(),
+  creditWalletMode: interviewCreditModeSchema.optional(),
   creditHistoryEnabled: z.boolean().default(false),
   creditHistoryMode: interviewCreditModeSchema.optional(),
   coachingEnabled: z.boolean().default(false),
@@ -117,23 +118,23 @@ export function InterviewWorkspace() {
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const ready = ownerId !== null;
   const [enabled, setEnabled] = useState(false);
-  const [creditCheckoutMode, setCreditCheckoutMode] = useState<InterviewCreditMode>();
+  const [creditWalletMode, setCreditWalletMode] = useState<InterviewCreditMode>();
   const [checkoutReport, setCheckoutReport] = useState<{
     ownerId: string;
     mode: InterviewCreditMode;
     sessionId: string;
   } | null>(null);
   useEffect(() => {
-    if (!ownerId || !creditCheckoutMode) return;
-    const sessionId = readCheckoutReport(ownerId, creditCheckoutMode);
+    if (!ownerId || !creditWalletMode) return;
+    const sessionId = readCheckoutReport(ownerId, creditWalletMode);
     setCheckoutReport((current) =>
-      current?.ownerId === ownerId && current.mode === creditCheckoutMode
+      current?.ownerId === ownerId && current.mode === creditWalletMode
         ? current
         : sessionId
-          ? { ownerId, mode: creditCheckoutMode, sessionId }
+          ? { ownerId, mode: creditWalletMode, sessionId }
           : null,
     );
-  }, [ownerId, creditCheckoutMode]);
+  }, [ownerId, creditWalletMode]);
   const [creditHistoryMode, setCreditHistoryMode] = useState<InterviewCreditMode>();
   const [coachingEnabled, setCoachingEnabled] = useState(false);
   const [recipients, setRecipients] = useState<string[]>([]);
@@ -167,7 +168,7 @@ export function InterviewWorkspace() {
     setPracticeTarget(null);
     setOwnerId(null);
     setEnabled(false);
-    setCreditCheckoutMode(undefined);
+    setCreditWalletMode(undefined);
     setCheckoutReport(null);
     setCreditHistoryMode(undefined);
     setCoachingEnabled(false);
@@ -221,8 +222,9 @@ export function InterviewWorkspace() {
       accessReady.current = true;
       setSessions(data.sessions);
       setEnabled(data.reportEnabled);
-      setCreditCheckoutMode(
-        data.creditCheckoutEnabled ? (data.creditCheckoutMode ?? "sandbox") : undefined,
+      setCreditWalletMode(
+        data.creditWalletMode ??
+          (data.creditCheckoutEnabled ? (data.creditCheckoutMode ?? "sandbox") : undefined),
       );
       setCreditHistoryMode(
         data.creditHistoryEnabled ? (data.creditHistoryMode ?? "sandbox") : undefined,
@@ -488,7 +490,7 @@ export function InterviewWorkspace() {
             body: usePurchasedCredit
               ? {
                   usePurchasedCredit: true,
-                  ...(creditCheckoutMode === "live" && { expectedCreditMode: creditCheckoutMode }),
+                  ...(creditWalletMode === "live" && { expectedCreditMode: creditWalletMode }),
                 }
               : {},
           })
@@ -548,10 +550,10 @@ export function InterviewWorkspace() {
   const report = session?.report;
   const originalCheckoutInterview =
     enabled &&
-    creditCheckoutMode &&
+    creditWalletMode &&
     ownerId &&
     checkoutReport?.ownerId === ownerId &&
-    checkoutReport.mode === creditCheckoutMode &&
+    checkoutReport.mode === creditWalletMode &&
     sessions.find(
       (item) =>
         item.id === checkoutReport.sessionId &&
@@ -678,7 +680,7 @@ export function InterviewWorkspace() {
               })
             }
           >
-            {creditCheckoutMode === "sandbox"
+            {creditWalletMode === "sandbox"
               ? t("Return to the interview from test checkout")
               : t("Return to the interview from checkout")}
           </button>
@@ -1169,9 +1171,9 @@ export function InterviewWorkspace() {
                               "Your weekly interview allowance has been used. Your answers are saved.",
                             )}
                           </p>
-                          {creditCheckoutMode && (
+                          {creditWalletMode && (
                             <p>
-                              {creditCheckoutMode === "live"
+                              {creditWalletMode === "live"
                                 ? reportQuota === "credit"
                                   ? t(
                                       "A purchased credit was unavailable. Refresh credits before trying again.",
@@ -1201,16 +1203,16 @@ export function InterviewWorkspace() {
                         </Link>
                       </div>
                     )}
-                    {enabled && creditCheckoutMode && ownerId && (
+                    {enabled && creditWalletMode && ownerId && (
                       <InterviewCreditWallet
-                        key={`${ownerId}:${creditCheckoutMode}:${session.id}`}
+                        key={`${ownerId}:${creditWalletMode}:${session.id}`}
                         ownerId={ownerId}
-                        mode={creditCheckoutMode}
+                        mode={creditWalletMode}
                         sessionId={session.id}
                         scope={{ request, isCurrent }}
                         busy={reportBlocked}
                         onCheckoutLinked={(sessionId) =>
-                          setCheckoutReport({ ownerId, mode: creditCheckoutMode, sessionId })
+                          setCheckoutReport({ ownerId, mode: creditWalletMode, sessionId })
                         }
                         onUseCredit={() => void work(() => generate(true))}
                       />

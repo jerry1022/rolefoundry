@@ -1,4 +1,5 @@
 export const interview = {
+  "You can use your existing credits while purchases are paused.": "購入の一時停止中も、保有しているクレジットは利用できます。",
   "The credit checkout changed. Refresh before trying again.":
     "クレジットの決済設定が変更されました。更新してからもう一度お試しください。",
   "Report credits": "レポートクレジット",

@@ -5,7 +5,10 @@ import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { offlineLessonReportFixture } from "../support/offline-report";
 import paymentFixture from "../support/paddle-sandbox-fixture.json";
 import livePaymentFixture from "../support/paddle-live-webhook-fixture.json";
+import { GatewayInterviewAnalyzer } from "../../src/modules/interview/adapters/supabase";
+import { interviewHttp } from "../../src/modules/interview/http";
 import { interviewCreditAction } from "../../src/modules/interview/credit-http";
+import * as gatewayRuntime from "../../src/modules/gateway/adapters/runtime";
 import * as identityServer from "../../src/modules/identity/server";
 
 vi.mock("server-only", () => ({}));
@@ -735,7 +738,7 @@ it("isolates confirmation and history by payment mode, merchant, and wallet owne
   });
 });
 
-it("records a live signed webhook in the live wallet while the checkout API stays disabled", async () => {
+it("keeps live credits readable and redeemable after checkout is paused", async () => {
   const buyer = await stack.member();
   const liveProduct = {
     ...product,
@@ -778,8 +781,56 @@ it("records a live signed webhook in the live wallet while the checkout API stay
   const identity = {
     client: buyer.client,
     privileged: () => stack.privileged,
-  } as Awaited<ReturnType<typeof identityServer.identityContext>>;
+    config: { appOrigin: stack.origin },
+    service: {
+      currentActor: async () => ({ userId: buyer.id }),
+      policies: async () => [{ purpose: "interview", recipients: ["fixture"] }],
+    },
+  } as unknown as Awaited<ReturnType<typeof identityServer.identityContext>>;
   const context = vi.spyOn(identityServer, "identityContext").mockResolvedValue(identity);
+  vi.stubEnv("ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED", "false");
+  vi.stubEnv(
+    "ROLEFOUNDRY_AI_POLICY",
+    JSON.stringify({
+      routes: {
+        "interview.report": {
+          primary: { adapter: "fixture", model: "fixture", recipients: ["fixture"] },
+          deadlineMs: 1000,
+          primaryAttempts: 1,
+          maxInputChars: 200,
+          maxOutputTokens: 16,
+          concurrency: 1,
+        },
+      },
+    }),
+  );
+  const runtime = vi.spyOn(gatewayRuntime, "gatewayRuntimeFromEnvironment").mockReturnValue({
+    gateway: null,
+    recorder: { record: async () => {} },
+    enabled: (purpose) => purpose === "interview.report",
+  });
+  const analyzer = vi
+    .spyOn(GatewayInterviewAnalyzer.prototype, "analyze")
+    .mockImplementation(async (session, _owner, taskId) => ({
+      feedback: offlineLessonReportFixture().report!.feedback,
+      provider: "fixture",
+      model: "fixture",
+      code: null,
+      metadata: {
+        state: "succeeded",
+        purpose: "interview.report",
+        taskId,
+        inputVersion: String(session.revision),
+        templateVersion: "interview-report-v1",
+        provider: "fixture",
+        model: "fixture",
+        code: null,
+        attempts: [],
+        usage: { inputTokens: 0, outputTokens: 0 },
+        costMicros: null,
+        latencyMs: 0,
+      },
+    }));
   const send = (secret: string) => {
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = createHmac("sha256", secret).update(`${timestamp}:${body}`).digest("hex");
@@ -810,14 +861,43 @@ it("records a live signed webhook in the live wallet while the checkout API stay
       live: 4,
       sandbox: 0,
     });
-    await expect(
+    // The existing balance remains usable even if payment credentials are rotated out.
+    vi.stubEnv("ROLEFOUNDRY_PADDLE_LIVE_API_KEY", undefined);
+    const readWallet = () =>
       interviewCreditAction(
         new Request(stack.origin + "/api/v1/interviews/credit-wallet/"),
         "credit-wallet",
         { identity, ownerId: buyer.id },
-      ),
-    ).rejects.toMatchObject({ status: 503 });
+      );
+    await expect(readWallet()).resolves.toEqual({
+      mode: "live",
+      ownerId: buyer.id,
+      available: 4,
+      checkoutPaused: true,
+    });
+    await grantInterview(buyer);
+    await fillFreeAllowance(buyer);
+    const session = await sealed(buyer);
+    const reportUrl = stack.origin + "/api/v1/interviews/" + session + "/report/";
+    const report = (expectedCreditMode: "sandbox" | "live") =>
+      interviewHttp(
+        new Request(reportUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: stack.origin },
+          body: JSON.stringify({ usePurchasedCredit: true, expectedCreditMode }),
+        }),
+        [session, "report"],
+      );
+    expect((await report("sandbox")).status).toBe(409);
+    expect(analyzer).not.toHaveBeenCalled();
+    const redeemed = await report("live");
+    expect(redeemed.status).toBe(200);
+    expect((await redeemed.json()).data.state).toBe("completed");
+    await expect(readWallet()).resolves.toMatchObject({ available: 3, checkoutPaused: true });
+    expect(analyzer).toHaveBeenCalledTimes(1);
   } finally {
+    runtime.mockRestore();
+    analyzer.mockRestore();
     context.mockRestore();
     vi.unstubAllEnvs();
   }
@@ -921,6 +1001,8 @@ it("creates and reconciles an explicitly approved live order without mixing wall
     await expect(call(buyer, "credit-checkout", checkout)).resolves.toMatchObject({
       transactionId,
     });
+    vi.stubEnv("ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED", "false");
+    await expect(call(buyer, "credit-checkout", checkout)).rejects.toMatchObject({ status: 503 });
     const reconcile = { transactionId, expectedMode: "live" };
     await expect(call(other, "credit-reconcile", reconcile)).rejects.toMatchObject({ status: 404 });
     expect(apiCalls).toEqual(["POST"]);

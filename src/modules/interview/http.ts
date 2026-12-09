@@ -19,7 +19,7 @@ import { coachInterview } from "./adapters/coaching";
 import {
   interviewCreditAction,
   interviewCreditCheckoutMode,
-  interviewCreditHistoryMode,
+  interviewCreditMode,
 } from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
   const requestId = crypto.randomUUID();
@@ -72,13 +72,15 @@ export async function interviewHttp(request: Request, action: string[]) {
       const route = policy.routes["interview.report"];
       const canReport = await reportEnabled();
       const checkoutMode = canReport ? interviewCreditCheckoutMode() : undefined;
-      const historyMode = interviewCreditHistoryMode();
+      const historyMode = interviewCreditMode();
+      const walletMode = canReport && historyMode === "live" ? historyMode : checkoutMode;
       return send({
         ownerId: actor.userId,
         sessions: await service.list(),
         reportEnabled: canReport,
         creditCheckoutEnabled: Boolean(checkoutMode),
         creditCheckoutMode: checkoutMode,
+        creditWalletMode: walletMode,
         creditHistoryEnabled: Boolean(historyMode),
         creditHistoryMode: historyMode,
         coachingEnabled: await approvedRecipients("interview.coach"),
@@ -162,11 +164,7 @@ export async function interviewHttp(request: Request, action: string[]) {
           })
           .strict(),
       );
-      const creditMode = input.usePurchasedCredit
-        ? process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox"
-          ? "sandbox"
-          : interviewCreditCheckoutMode()
-        : undefined;
+      const creditMode = input.usePurchasedCredit ? interviewCreditMode() : undefined;
       if (input.usePurchasedCredit && !creditMode)
         throw new ApplicationError(
           "RF_NOT_CONFIGURED",
