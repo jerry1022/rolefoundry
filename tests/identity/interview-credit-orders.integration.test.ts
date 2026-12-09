@@ -650,3 +650,85 @@ it("shows the signed-in owner's most recent confirmed sandbox purchases and full
     orders: [{ currency: "USD", subtotalMinor: 8844 }],
   });
 });
+
+it("isolates confirmation and history by payment mode, merchant, and wallet owner", async () => {
+  const buyer = await stack.member();
+  const foreign = await stack.member();
+  const transaction = transactionId();
+  const merchant = "mode-isolation-fixture";
+  const sandboxInput = { ...intentArgs(buyer), p_merchant: merchant };
+  const liveProduct = {
+    ...product,
+    p_merchant: merchant,
+    p_test: false,
+    p_currency: "EUR",
+    p_subtotal: 1800,
+  };
+  const [sandbox, live] = await Promise.all(
+    [sandboxInput, { ...intentArgs(buyer, 5), ...liveProduct }].map((input) =>
+      stack.privileged.rpc("interview_credit_checkout_intent", input),
+    ),
+  );
+  expect(sandbox.error).toBeNull();
+  expect(live.error).toBeNull();
+  for (const order of [sandbox, live])
+    expect((await bind(buyer, order.data.intentId, transaction)).error).toBeNull();
+  const settled = {
+    ...liveProduct,
+    p_intent: live.data.intentId,
+    p_transaction: transaction,
+    p_ordered_at: new Date().toISOString(),
+    p_refunded_at: null as string | null,
+  };
+  const livePayment = await stack.privileged.rpc("interview_credit_record_order", settled);
+  expect(livePayment.error).toBeNull();
+  expect(livePayment.data).toBe("paid");
+  const confirmation = { p_merchant: merchant, p_transaction: transaction };
+  const confirm = (p_test: boolean | null, user = buyer, p_merchant = merchant) =>
+    user.client.rpc("interview_credit_confirmation", { ...confirmation, p_merchant, p_test });
+  const history = (p_test: boolean | null, user = buyer) =>
+    user.client.rpc("interview_credit_history", { p_test });
+  expect((await confirm(true)).data).toBe("pending");
+  expect((await confirm(false)).data).toBe("confirmed");
+  expect((await confirm(false, foreign)).data).toBe("unknown");
+  expect((await confirm(false, buyer, "different-merchant")).data).toBe("unknown");
+  expect((await confirm(null)).data).toBe("unknown");
+  expect((await history(false)).data).toEqual([
+    {
+      credits: 5,
+      currency: "EUR",
+      subtotalMinor: 1800,
+      orderedAt: expect.any(String),
+      refundedAt: null,
+    },
+  ]);
+  expect((await history(true)).data).toEqual([]);
+  expect((await history(null)).data).toEqual([]);
+  expect((await history(false, foreign)).data).toEqual([]);
+  const { rows: privileges } = await stack.sql.query(
+    "select has_function_privilege('anon','public.interview_credit_confirmation(text,text,boolean)','EXECUTE') as confirmation, has_function_privilege('anon','public.interview_credit_history(boolean)','EXECUTE') as history",
+  );
+  expect(privileges[0]).toEqual({ confirmation: false, history: false });
+  expect((await buyer.client.rpc("interview_credit_sandbox_confirmation", confirmation)).data).toBe(
+    "pending",
+  );
+  expect((await buyer.client.rpc("interview_credit_sandbox_history")).data).toEqual([]);
+  expect((await buyer.client.rpc("interview_credit_balance")).data).toEqual({
+    live: 5,
+    sandbox: 0,
+  });
+
+  const refund = await stack.privileged.rpc("interview_credit_record_order", {
+    ...settled,
+    p_refunded_at: new Date().toISOString(),
+  });
+  expect(refund.error).toBeNull();
+  expect(refund.data).toBe("refunded");
+  expect((await confirm(false)).data).toBe("refunded");
+  expect((await confirm(true)).data).toBe("pending");
+  expect((await history(false)).data[0].refundedAt).toEqual(expect.any(String));
+  expect((await buyer.client.rpc("interview_credit_balance")).data).toEqual({
+    live: 0,
+    sandbox: 0,
+  });
+});
