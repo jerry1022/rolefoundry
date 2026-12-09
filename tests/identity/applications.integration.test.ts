@@ -2161,6 +2161,13 @@ it("opens and focuses a tracked role’s study plan without carrying private app
     const trackedStudy = page.getByRole("region", {
       name: "DeepLearning.AI practice for this role",
     });
+    const interviewerQuestions = trackedStudy.locator("details.interviewer-questions");
+    await interviewerQuestions.locator("summary").click();
+    const questionRequirement = interviewerQuestions.getByLabel("Requirement to discuss");
+    await webExpect(questionRequirement).toHaveValue("0");
+    await webExpect(questionRequirement.getByRole("option", { name: /Authored Python requirement/ })).toBeAttached();
+    await questionRequirement.selectOption("1");
+    await webExpect(questionRequirement.getByRole("option", { name: /Authored SQL requirement/ })).toBeAttached();
     const inlinePlan = trackedStudy.locator("details.comparison-week");
     await inlinePlan.locator("summary").click();
     const studyBudget = inlinePlan.getByLabel("Time you have this week");
