@@ -55,6 +55,18 @@ export const learning = {
   "Check the official course page for its current terms. Partner platforms may differ.":
     "最新の利用条件は公式講座ページで確認できます。提携先では条件が異なる場合があります。",
   "DeepLearning.AI membership details": "DeepLearning.AIの会員プラン詳細",
+  "Course shortlist ({count}/{limit})": "コース候補（{count}/{limit}）",
+  "Saved in this browser.": "このブラウザーに保存しました。",
+  "Browser storage is unavailable. This shortlist lasts until you reload.":
+    "ブラウザーに保存できません。候補リストは再読み込みまで表示されます。",
+  "Checking shortlisted courses…": "候補のコースを確認しています…",
+  "This course is no longer available.": "このコースは現在利用できません。",
+  "This course could not be checked.": "このコースを確認できませんでした。",
+  "Remove {course} from course shortlist": "{course} をコース候補から外す",
+  "Remove course": "コースを外す",
+  "Shortlist {course}": "{course} を候補に追加する",
+  "Shortlist course": "コースを候補に追加する",
+  "Shortlisted in this browser": "候補に追加済み",
   "DeepLearning.AI career tracks": "DeepLearning.AI キャリア別学習コース",
   "Guided work samples": "ポートフォリオ制作ガイド",
   "Build an interview work sample": "面接で紹介する制作物を作る",
