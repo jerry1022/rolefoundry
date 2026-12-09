@@ -4,6 +4,8 @@ import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard"
 import { PageHeading } from "../ui/page-heading";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
+import { downloadFile } from "@/lib/download-file";
+import { applicationPipelineCsv } from "@/modules/applications/export";
 import { applicationSearchSchema, applicationStages, uuid } from "@/modules/applications/model";
 import type {
   Application,
@@ -62,6 +64,8 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
     [jobId, setJobId] = useState(""),
     [removeConfirm, setRemoveConfirm] = useState(false),
     [notice, setNotice] = useState(""),
+    [exporting, setExporting] = useState(false),
+    [exportNotice, setExportNotice] = useState(""),
     [catalogNotice, setCatalogNotice] = useState(""),
     [externalEntry, setExternalEntry] = useState<ReturnType<typeof externalTrackerContext>>({
       adding: false,
@@ -398,6 +402,71 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
       failed(problem);
     } finally {
       setBusy(false);
+    }
+  }
+  async function exportApplications() {
+    const owner = currentOwner.current;
+    if (!owner || exporting || busy || mutationBusy.current) return;
+    const generation = epoch.current;
+    const search = appliedSearch.current;
+    const entries = new Map<string, Application>();
+    setExporting(true);
+    setExportNotice("");
+    try {
+      let next: string | undefined;
+      // The tracker permits 500 records, returned in pages of 20.
+      for (let pageIndex = 0; pageIndex < 26; pageIndex++) {
+        const page = await client.list(next, search);
+        if (!live.current || owner !== currentOwner.current) return;
+        if (generation !== epoch.current) {
+          setExportNotice(msg("The tracker changed during the export. Try downloading again."));
+          return;
+        }
+        if (page.ownerId !== owner || page.data.some((row) => row.ownerId !== owner)) {
+          failed(
+            new ApplicationError(
+              "RF_UNAUTHORIZED",
+              401,
+              msg("Your account changed. Refresh the private tracker."),
+            ),
+          );
+          return;
+        }
+        for (const row of page.data) entries.set(row.id, row);
+        if (!page.nextCursor) {
+          if (!entries.size) {
+            setExportNotice(msg("No tracked roles match these filters."));
+            return;
+          }
+          downloadFile(
+            "rolefoundry-application-tracker.csv",
+            applicationPipelineCsv(
+              [...entries.values()],
+              [
+                t("Role"),
+                t("Company"),
+                t("Stage"),
+                t("Application cycle"),
+                t("Date added (UTC)"),
+                t("Next open follow-up"),
+                t("Next follow-up time (UTC)"),
+              ],
+              t,
+            ),
+            "text/csv;charset=utf-8",
+          );
+          return;
+        }
+        next = page.nextCursor;
+      }
+      throw new Error("Incomplete application export");
+    } catch (problem) {
+      if (!live.current || owner !== currentOwner.current) return;
+      if (problem instanceof ApplicationError && [401, 403].includes(problem.status))
+        failed(problem);
+      else setExportNotice(msg("The application CSV could not be downloaded. Try again."));
+    } finally {
+      if (live.current) setExporting(false);
     }
   }
   async function searchRecords(search: ApplicationSearch) {
@@ -951,6 +1020,24 @@ export function ApplicationTrackerScreen({ client, catalog, catalogEnabled }: Pr
                 : t("{count} loaded records", { count: records.length })}
               {cursor ? ` · ${t("more history available")}` : ""}
             </p>
+            <div className="button-row">
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy || exporting || !records.length}
+                onClick={() => void exportApplications()}
+              >
+                {exporting ? t("Preparing application CSV…") : t("Download tracked roles (CSV)")}
+              </button>
+            </div>
+            {records.length > 0 && (
+              <p className="muted">
+                {t(
+                  "The CSV includes all matches for your applied filters, with stages and next follow-ups. Private notes and links are omitted.",
+                )}
+              </p>
+            )}
+            {exportNotice && <p role="status">{t(exportNotice)}</p>}
             {!busy && !records.length && (
               <p>
                 {appliedSearch.current.q || appliedSearch.current.stage
