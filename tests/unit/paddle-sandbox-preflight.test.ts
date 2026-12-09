@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import {
+  checkPaddleLiveReadiness,
   checkPaddleSandbox,
   checkPaddleSandboxHost,
 } from "../../scripts/lib/paddle-sandbox-preflight";
@@ -167,4 +168,71 @@ it("identifies deployment protection and an unadvertised POST without leaking it
   expect(JSON.stringify(results)).not.toContain("redacted-fixture");
   expect(await checkPaddleSandboxHost(appOrigin + "/a/path", probe)).toMatchObject([{ ok: false }]);
   expect(probe).toHaveBeenCalledTimes(2);
+});
+
+const liveOrigin = "https://api.paddle.com";
+const liveKey = "pdl_live_apikey_local_readiness_fixture";
+const liveSettings = { ...env, ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY: liveKey };
+
+it("checks live onboarding, the exact approved domain and the default payment link using only GET", async () => {
+  const next = `${liveOrigin}/checkout-domains?after=local-fixture`;
+  const read = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/verifications") {
+      expect(url.searchParams.get("verification_type")).toBe("onboarding");
+      return Response.json({ data: [{ verification_type: "onboarding", status: "completed" }] });
+    }
+    if (url.pathname === "/settings/checkout-url")
+      return Response.json({ data: { default_url: appOrigin + "/interviews/" } });
+    return Response.json(
+      url.searchParams.has("after")
+        ? page([{ domain: "billing-sandbox.example.test", status: "approved" }], next)
+        : page([{ domain: "example.test", status: "approved" }], next, true),
+    );
+  });
+  const results = await checkPaddleLiveReadiness(liveSettings, read);
+  expect(results.map(({ ok }) => ok)).toEqual([true, true, true]);
+  expect(read).toHaveBeenCalledTimes(4);
+  for (const [url, request] of read.mock.calls) {
+    expect(new URL(String(url)).origin).toBe(liveOrigin);
+    expect(request).toMatchObject({
+      method: "GET",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${liveKey}` },
+    });
+    expect(request?.body).toBeUndefined();
+  }
+  expect(JSON.stringify(results)).not.toContain(liveKey);
+});
+
+it("keeps live readiness separate from sandbox keys and refuses off-origin pagination", async () => {
+  const read = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/verifications")
+      return Response.json({
+        data: [{ verification_type: "onboarding", status: "action_required" }],
+      });
+    if (url.pathname === "/settings/checkout-url")
+      return new Response("confidential provider detail", { status: 403 });
+    return Response.json(page([], "https://other.example.test/checkout-domains", true));
+  });
+  expect(await checkPaddleLiveReadiness(env, read)).toMatchObject([{ ok: false }]);
+  expect(
+    await checkPaddleLiveReadiness(
+      {
+        ...env,
+        ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY: "pdl_sdbx_apikey_local_readiness_fixture",
+      },
+      read,
+    ),
+  ).toMatchObject([{ ok: false }]);
+  expect(read).not.toHaveBeenCalled();
+  const results = await checkPaddleLiveReadiness(liveSettings, read);
+  expect(results.map(({ detail }) => detail)).toEqual([
+    expect.stringContaining("live account verification"),
+    expect.stringContaining("pagination limit"),
+    expect.stringContaining("HTTP 403"),
+  ]);
+  expect(read).toHaveBeenCalledTimes(3);
+  expect(JSON.stringify(results)).not.toContain("confidential provider detail");
 });

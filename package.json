@@ -34,6 +34,7 @@
     "metrics:rehearse": "node scripts/rehearse-metrics.mjs",
     "courses:check": "node --conditions=react-server --import tsx apps/course-links/src/main.ts",
     "billing:check:sandbox": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts",
+    "billing:check:live": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts --live-readiness",
     "courses:check:local": "node scripts/local-course-links.mjs",
     "gateway:eval": "node --import tsx apps/gateway-eval/src/main.ts",
     "i18n:check": "node --import tsx scripts/check-i18n.ts",
