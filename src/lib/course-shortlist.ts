@@ -71,6 +71,13 @@ export function toggleShortlistedCourse(course: SavedCourse) {
   );
 }
 
+/** Add a freshly checked course without toggling an existing entry or discarding its progress. */
+export function addShortlistedCourse(course: SavedCourse) {
+  const rows = parse(read());
+  if (rows.length >= courseShortlistLimit || rows.some(({ id }) => id === course.id)) return;
+  save([...rows, { id: course.id, title: course.title }]);
+}
+
 export function setShortlistRehearsal(
   course: { id: string; versionId: string; version: number },
   complete: boolean,

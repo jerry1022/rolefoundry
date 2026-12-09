@@ -74,6 +74,7 @@ export const learning = {
   "This course could not be checked.": "このコースを確認できませんでした。",
   "Remove {course} from course shortlist": "{course} をコース候補から外す",
   "Remove course": "コースを外す",
+  "Course shortlist is full.": "コース候補リストは上限に達しました。",
   "Shortlist {course}": "{course} を候補に追加する",
   "Shortlist course": "コースを候補に追加する",
   "Shortlisted in this browser": "候補に追加済み",
