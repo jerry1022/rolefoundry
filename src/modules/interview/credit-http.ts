@@ -5,7 +5,11 @@ import { identityContext } from "../identity/server";
 import { safeDatabaseError } from "../platform/database-errors";
 import { ApplicationError } from "../platform/errors";
 import { readJsonBody, readJsonBytes } from "../platform/http";
-import { PaddleSandbox, paddleSandboxConfig } from "./adapters/paddle-sandbox";
+import {
+  PaddleCreditProvider,
+  paddleLiveConfig,
+  paddleSandboxConfig,
+} from "./adapters/paddle-credit-provider";
 import {
   interviewCreditConfirmation,
   interviewCreditHistorySchema,
@@ -69,9 +73,10 @@ export async function interviewCreditAction(
       orders: await rpc(identity.client, "interview_credit_sandbox_history"),
     });
   }
-  const config = paddleSandboxConfig(process.env);
+  const sandbox = paddleSandboxConfig(process.env);
+  const config = action === "paddle-webhook" ? (sandbox ?? paddleLiveConfig(process.env)) : sandbox;
   if (!config) throw notConfigured();
-  const paddle = new PaddleSandbox(config);
+  const paddle = new PaddleCreditProvider(config);
   if (action === "paddle-webhook") {
     const bytes = await readJsonBytes(request, 64 * 1024);
     const receipt = await paddle.readNotification(

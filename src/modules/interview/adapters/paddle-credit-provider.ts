@@ -21,21 +21,39 @@ const configSchema = z.object({
   currency,
   subtotal: z.coerce.number().int().positive().max(999999999),
 });
-type Config = z.infer<typeof configSchema>;
+type PaymentMode = "sandbox" | "live";
+type Config = z.infer<typeof configSchema> & { mode: PaymentMode };
+type Environment = Readonly<Record<string, string | undefined>>;
+const paddleLiveKey = /^pdl_live_apikey_[A-Za-z0-9_-]{16,280}$/;
+const origins: Record<PaymentMode, string> = {
+  sandbox: "https://sandbox-api.paddle.com",
+  live: "https://api.paddle.com",
+};
 
-export function paddleSandboxConfig(env: Readonly<Record<string, string | undefined>>) {
-  if (env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE !== "sandbox") return null;
-  return (
-    configSchema.safeParse({
-      apiKey: env.ROLEFOUNDRY_PADDLE_SANDBOX_API_KEY,
-      webhookSecret: env.ROLEFOUNDRY_PADDLE_SANDBOX_WEBHOOK_SECRET,
-      merchant: env.ROLEFOUNDRY_PADDLE_SANDBOX_MERCHANT,
-      price: env.ROLEFOUNDRY_PADDLE_SANDBOX_PRICE,
-      credits: env.ROLEFOUNDRY_PADDLE_SANDBOX_CREDITS,
-      currency: env.ROLEFOUNDRY_PADDLE_SANDBOX_CURRENCY,
-      subtotal: env.ROLEFOUNDRY_PADDLE_SANDBOX_SUBTOTAL,
-    }).data ?? null
-  );
+function creditConfig(env: Environment, mode: PaymentMode): Config | null {
+  if (env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE !== mode) return null;
+  const prefix = mode === "sandbox" ? "ROLEFOUNDRY_PADDLE_SANDBOX_" : "ROLEFOUNDRY_PADDLE_LIVE_";
+  const config = configSchema.safeParse({
+    apiKey: env[prefix + "API_KEY"],
+    webhookSecret: env[prefix + "WEBHOOK_SECRET"],
+    merchant: env[prefix + "MERCHANT"],
+    price: env[prefix + "PRICE"],
+    credits: env[prefix + "CREDITS"],
+    currency: env[prefix + "CURRENCY"],
+    subtotal: env[prefix + "SUBTOTAL"],
+  }).data;
+  if (!config) return null;
+  if (mode === "live" ? !paddleLiveKey.test(config.apiKey) : config.apiKey.startsWith("pdl_live_"))
+    return null;
+  return { ...config, mode };
+}
+
+export function paddleSandboxConfig(env: Environment) {
+  return creditConfig(env, "sandbox");
+}
+
+export function paddleLiveConfig(env: Environment) {
+  return creditConfig(env, "live");
 }
 
 export function verifyPaddleSignature(
@@ -122,7 +140,7 @@ function invalid() {
   return new ApplicationError("RF_INVALID_INPUT", 400, "The request is invalid.");
 }
 
-export class PaddleSandbox {
+export class PaddleCreditProvider {
   constructor(
     private readonly config: Config,
     private readonly fetcher: typeof fetch = fetch,
@@ -130,7 +148,7 @@ export class PaddleSandbox {
 
   private async request(path: string, signal: AbortSignal, body?: object) {
     try {
-      const result = await this.fetcher(`https://sandbox-api.paddle.com${path}`, {
+      const result = await this.fetcher(origins[this.config.mode] + path, {
         method: body ? "POST" : "GET",
         headers: {
           Authorization: `Bearer ${this.config.apiKey}`,
@@ -230,7 +248,7 @@ export class PaddleSandbox {
       p_intent: intent,
       p_merchant: this.config.merchant,
       p_price: price.id,
-      p_test: true,
+      p_test: this.config.mode === "sandbox",
       p_transaction: order.id,
       p_currency: order.currency_code,
       p_subtotal: price.unit_price.amount,

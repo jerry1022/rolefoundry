@@ -1,10 +1,12 @@
 import { createHmac } from "node:crypto";
 import { expect, it, vi } from "vitest";
 import env from "../support/paddle-sandbox-fixture.json";
+import liveEnv from "../support/paddle-live-webhook-fixture.json";
 import {
-  PaddleSandbox,
+  PaddleCreditProvider,
+  paddleLiveConfig,
   paddleSandboxConfig,
-} from "../../src/modules/interview/adapters/paddle-sandbox";
+} from "../../src/modules/interview/adapters/paddle-credit-provider";
 
 vi.mock("server-only", () => ({}));
 const config = paddleSandboxConfig(env)!;
@@ -37,7 +39,7 @@ const draft = {
 };
 const signal = new AbortController().signal;
 
-function signedNotification(event_type: string, data: unknown) {
+function signedNotification(event_type: string, data: unknown, secret = config.webhookSecret) {
   const body = new TextEncoder().encode(
     JSON.stringify({
       event_type,
@@ -46,13 +48,13 @@ function signedNotification(event_type: string, data: unknown) {
     }),
   );
   const ts = Math.floor(Date.now() / 1000);
-  const h1 = createHmac("sha256", config.webhookSecret).update(`${ts}:`).update(body).digest("hex");
+  const h1 = createHmac("sha256", secret).update(`${ts}:`).update(body).digest("hex");
   return { body, header: `ts=${ts};h1=${h1}` };
 }
 
 it("creates exactly one configured item on the sandbox API and only sends an opaque intent", async () => {
   const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: draft }));
-  const service = new PaddleSandbox(config, mockFetch);
+  const service = new PaddleCreditProvider(config, mockFetch);
   expect(await service.create(intent, signal)).toBe(transaction);
   expect(mockFetch).toHaveBeenCalledOnce();
   const [destination, init] = mockFetch.mock.calls[0];
@@ -65,6 +67,80 @@ it("creates exactly one configured item on the sandbox API and only sends an opa
     custom_data: { rolefoundry_intent: intent },
   });
   expect(paddleSandboxConfig({ ...env, ROLEFOUNDRY_INTERVIEW_CREDIT_MODE: "live" })).toBeNull();
+});
+
+it("accepts live webhooks with the live secret and reads refunds only from the live API", async () => {
+  expect(paddleLiveConfig({ ...env, ROLEFOUNDRY_INTERVIEW_CREDIT_MODE: "live" })).toBeNull();
+  expect(
+    paddleSandboxConfig({
+      ...env,
+      ROLEFOUNDRY_PADDLE_SANDBOX_API_KEY: liveEnv.ROLEFOUNDRY_PADDLE_LIVE_API_KEY,
+    }),
+  ).toBeNull();
+  expect(
+    paddleLiveConfig({
+      ...liveEnv,
+      ROLEFOUNDRY_PADDLE_LIVE_API_KEY: "pdl_sdbx_apikey_local_test_fixture",
+    }),
+  ).toBeNull();
+  const liveConfig = paddleLiveConfig(liveEnv)!;
+  const liveOrder = {
+    ...completed,
+    items: [
+      {
+        ...completed.items[0],
+        price: {
+          ...completed.items[0].price,
+          id: liveConfig.price,
+          unit_price: { amount: String(liveConfig.subtotal), currency_code: liveConfig.currency },
+        },
+      },
+    ],
+    details: { totals: { discount: "0", total: "1700" } },
+  };
+  const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: liveOrder }));
+  const provider = new PaddleCreditProvider(liveConfig, transport);
+  const sandboxSignature = signedNotification("transaction.completed", liveOrder);
+  await expect(
+    provider.readNotification(sandboxSignature.body, sandboxSignature.header, signal),
+  ).rejects.toMatchObject({ status: 403 });
+  expect(transport).not.toHaveBeenCalled();
+
+  const purchase = signedNotification("transaction.completed", liveOrder, liveConfig.webhookSecret);
+  await expect(
+    provider.readNotification(purchase.body, purchase.header, signal),
+  ).resolves.toMatchObject({
+    p_test: false,
+    p_merchant: liveConfig.merchant,
+    p_price: liveConfig.price,
+    p_subtotal: 1600,
+    p_refunded_at: null,
+  });
+  const refund = signedNotification(
+    "adjustment.updated",
+    {
+      transaction_id: transaction,
+      status: "approved",
+      action: "refund",
+      type: "full",
+    },
+    liveConfig.webhookSecret,
+  );
+  await expect(
+    provider.readNotification(refund.body, refund.header, signal),
+  ).resolves.toMatchObject({
+    p_test: false,
+    p_refunded_at: "2026-12-08T08:41:00Z",
+  });
+  expect(transport).toHaveBeenCalledOnce();
+  expect(transport).toHaveBeenCalledWith(
+    `https://api.paddle.com/transactions/${transaction}`,
+    expect.objectContaining({
+      method: "GET",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${liveConfig.apiKey}`, Accept: "application/json" },
+    }),
+  );
 });
 
 it.each([
@@ -107,17 +183,17 @@ it.each([
     const mockFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json({ data: { ...draft, ...patch } }));
-    await expect(new PaddleSandbox(config, mockFetch).create(intent, signal)).rejects.toMatchObject(
-      {
-        code: "RF_UNAVAILABLE",
-      },
-    );
+    await expect(
+      new PaddleCreditProvider(config, mockFetch).create(intent, signal),
+    ).rejects.toMatchObject({
+      code: "RF_UNAVAILABLE",
+    });
   },
 );
 
 it("uses the original transaction to normalize an approved full refund", async () => {
   const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ data: completed }));
-  const service = new PaddleSandbox(config, mockFetch);
+  const service = new PaddleCreditProvider(config, mockFetch);
   const refund = {
     transaction_id: transaction,
     action: "refund",
@@ -150,7 +226,7 @@ it("uses the original transaction to normalize an approved full refund", async (
 });
 
 it("ignores other products and rejects a discounted or recurring credit order", async () => {
-  const service = new PaddleSandbox(config);
+  const service = new PaddleCreditProvider(config);
   const unrelated = signedNotification("transaction.completed", {
     ...completed,
     custom_data: { another_product_id: "example" },
@@ -197,7 +273,7 @@ it("reads a completed receipt with a prior full refund without creating a new tr
       },
     }),
   );
-  const service = new PaddleSandbox(config, mockFetch);
+  const service = new PaddleCreditProvider(config, mockFetch);
   await expect(service.reconcile(transaction, signal)).resolves.toMatchObject({
     p_intent: intent,
     p_transaction: transaction,
@@ -216,7 +292,7 @@ it("rejects a mismatched receipt and cannot settle a payment still awaiting proc
     .mockResolvedValueOnce(
       Response.json({ data: { ...completed, id: "txn_11234567890123456789012345" } }),
     );
-  const service = new PaddleSandbox(config, mockFetch);
+  const service = new PaddleCreditProvider(config, mockFetch);
   await expect(service.reconcile(transaction, signal)).resolves.toBeNull();
   await expect(service.reconcile(transaction, signal)).rejects.toMatchObject({
     code: "RF_UNAVAILABLE",

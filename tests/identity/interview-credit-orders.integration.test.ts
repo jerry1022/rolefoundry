@@ -4,7 +4,9 @@ import { createClient } from "@supabase/supabase-js";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { offlineLessonReportFixture } from "../support/offline-report";
 import paymentFixture from "../support/paddle-sandbox-fixture.json";
+import livePaymentFixture from "../support/paddle-live-webhook-fixture.json";
 import { interviewCreditAction } from "../../src/modules/interview/credit-http";
+import * as identityServer from "../../src/modules/identity/server";
 
 vi.mock("server-only", () => ({}));
 
@@ -731,4 +733,92 @@ it("isolates confirmation and history by payment mode, merchant, and wallet owne
     live: 0,
     sandbox: 0,
   });
+});
+
+it("records a live signed webhook in the live wallet while the checkout API stays disabled", async () => {
+  const buyer = await stack.member();
+  const liveProduct = {
+    ...product,
+    p_test: false,
+    p_merchant: livePaymentFixture.ROLEFOUNDRY_PADDLE_LIVE_MERCHANT,
+    p_price: livePaymentFixture.ROLEFOUNDRY_PADDLE_LIVE_PRICE,
+    p_subtotal: Number(livePaymentFixture.ROLEFOUNDRY_PADDLE_LIVE_SUBTOTAL),
+  };
+  const opened = await stack.privileged.rpc("interview_credit_checkout_intent", {
+    ...intentArgs(buyer, 4),
+    ...liveProduct,
+  });
+  expect(opened.error).toBeNull();
+  const order = { ...orderArgs(opened.data.intentId), ...liveProduct };
+  expect((await bind(buyer, order.p_intent, order.p_transaction)).error).toBeNull();
+  const body = JSON.stringify({
+    event_type: "transaction.completed",
+    occurred_at: order.p_ordered_at,
+    data: {
+      id: order.p_transaction,
+      status: "completed",
+      collection_mode: "automatic",
+      currency_code: order.p_currency,
+      billed_at: order.p_ordered_at,
+      custom_data: { rolefoundry_intent: order.p_intent },
+      items: [
+        {
+          quantity: 1,
+          price: {
+            id: order.p_price,
+            billing_cycle: null,
+            unit_price: { amount: String(order.p_subtotal), currency_code: order.p_currency },
+          },
+        },
+      ],
+      details: { totals: { discount: "0", total: "1680" } },
+    },
+  });
+  for (const [name, value] of Object.entries(livePaymentFixture)) vi.stubEnv(name, value);
+  const identity = {
+    client: buyer.client,
+    privileged: () => stack.privileged,
+  } as Awaited<ReturnType<typeof identityServer.identityContext>>;
+  const context = vi.spyOn(identityServer, "identityContext").mockResolvedValue(identity);
+  const send = (secret: string) => {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac("sha256", secret).update(`${timestamp}:${body}`).digest("hex");
+    return interviewCreditAction(
+      new Request(stack.origin + "/api/v1/interviews/paddle-webhook/", {
+        method: "POST",
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          "Paddle-Signature": `ts=${timestamp};h1=${signature}`,
+        },
+      }),
+      "paddle-webhook",
+    );
+  };
+  try {
+    await expect(
+      send(paymentFixture.ROLEFOUNDRY_PADDLE_SANDBOX_WEBHOOK_SECRET),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(context).not.toHaveBeenCalled();
+    await expect(send(livePaymentFixture.ROLEFOUNDRY_PADDLE_LIVE_WEBHOOK_SECRET)).resolves.toEqual({
+      received: true,
+    });
+    await expect(send(livePaymentFixture.ROLEFOUNDRY_PADDLE_LIVE_WEBHOOK_SECRET)).resolves.toEqual({
+      received: true,
+    });
+    expect((await buyer.client.rpc("interview_credit_balance")).data).toEqual({
+      live: 4,
+      sandbox: 0,
+    });
+    await expect(
+      interviewCreditAction(
+        new Request(stack.origin + "/api/v1/interviews/credit-wallet/"),
+        "credit-wallet",
+        { identity, ownerId: buyer.id },
+      ),
+    ).rejects.toMatchObject({ status: 503 });
+  } finally {
+    context.mockRestore();
+    vi.unstubAllEnvs();
+  }
 });
