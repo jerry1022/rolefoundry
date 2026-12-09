@@ -119,6 +119,7 @@ export const ingestionAdmin = {
   "Retrieval in progress": "正在抓取",
   "Retrieval succeeded": "抓取成功",
   "Retrieval failed": "抓取失敗",
+  "{total} pending · {clear} unflagged": "{total} 筆待審核 · {clear} 筆無標記問題",
   "Crawler activity": "職缺抓取與發布狀態",
   "Checking the review queue…": "正在查詢審核佇列…",
   "The review queue count is unavailable.": "目前無法取得待審核件數。",

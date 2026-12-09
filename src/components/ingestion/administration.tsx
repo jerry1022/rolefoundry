@@ -110,9 +110,10 @@ export function ImportAdministration({
     setLinkedReviewId(null);
     setContent("");
   }, []);
+  const [queueRevision, setQueueRevision] = useState(0);
   const readPendingOpenings = useCallback(async () => {
     const page = await client.pendingOpenings({ location: "" });
-    return page.facets?.total ?? null;
+    return page.facets ?? null;
   }, [client]);
   function failed(error: unknown) {
     setError(
@@ -242,6 +243,7 @@ export function ImportAdministration({
       client={client}
       onDenied={denied}
       onChanged={async () => {
+        setQueueRevision((revision) => revision + 1);
         if (batch) {
           const next = await client.find(batch.id);
           setBatch((current) =>
@@ -289,6 +291,7 @@ export function ImportAdministration({
           <FeedAdministration
             client={feedClient}
             readPendingOpenings={readPendingOpenings}
+            queueRevision={queueRevision}
             onDenied={denied}
             onOpenBatch={(id) => perform(() => open(id))}
             onSettingsChanged={async () => setSources(await client.settings())}
@@ -336,7 +339,10 @@ export function ImportAdministration({
             client={client}
             sources={sources}
             onDenied={denied}
-            onChanged={async () => setHistory(await client.list())}
+            onChanged={async () => {
+              setQueueRevision((revision) => revision + 1);
+              setHistory(await client.list());
+            }}
           />
           <form
             className="panel section-block"

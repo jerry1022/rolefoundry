@@ -300,6 +300,20 @@ export const pendingOpeningsPage = z.object({
     .object({
       total: openingFacetCount,
       clear: openingFacetCount,
+      sourceCounts: z
+        .object({
+          complete: z.boolean(),
+          entries: z
+            .array(
+              z.object({
+                sourceId: z.uuid(),
+                total: openingFacetCount,
+                clear: openingFacetCount,
+              }),
+            )
+            .max(20),
+        })
+        .optional(),
       locations: z
         .array(z.object({ location: z.string().min(1).max(120), count: openingFacetCount }))
         .max(6),

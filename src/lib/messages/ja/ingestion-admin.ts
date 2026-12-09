@@ -117,6 +117,7 @@ export const ingestionAdmin = {
   "Retrieval in progress": "取得中",
   "Retrieval succeeded": "取得に成功",
   "Retrieval failed": "取得に失敗",
+  "{total} pending · {clear} unflagged": "レビュー待ち {total} 件 · フラグなし {clear} 件",
   "Crawler activity": "求人の取得と公開状況",
   "Checking the review queue…": "レビュー待ち件数を確認中…",
   "The review queue count is unavailable.": "レビュー待ち件数を取得できませんでした。",

@@ -1170,6 +1170,7 @@ it("finds the latest new openings across batches and publishes through the exist
   expect(first.facets).toMatchObject({
     total: 25,
     clear: 24,
+    sourceCounts: { complete: true, entries: [{ sourceId, total: 25, clear: 24 }] },
     locations: [
       { location: "Taipei", count: 21 },
       { location: "Tokyo", count: 3 },
@@ -1666,7 +1667,29 @@ it("flags an exact posting that another source publishes after the clear preview
     { title: "Unrelated opening", duplicate: false },
     { id: item.id, duplicate: true, blocking: false },
   ]);
-  expect(all.facets).toMatchObject({ total: 2, clear: 1 });
+  expect(all.facets).toMatchObject({
+    total: 2,
+    clear: 1,
+    sourceCounts: { complete: true, entries: [{ sourceId: source, total: 2, clear: 1 }] },
+  });
+  const unfiltered = pendingOpeningsPage.parse(
+    await (await stack.request("admin/imports/pending-openings", admin)).json(),
+  );
+  const summary = unfiltered.facets?.sourceCounts;
+  expect(summary?.entries.find(({ sourceId }) => sourceId === source)).toEqual({
+    sourceId: source,
+    total: 2,
+    clear: 1,
+  });
+  expect(summary?.entries.some(({ sourceId }) => sourceId === publisher)).toBe(false);
+  if (summary?.complete) {
+    expect(summary.entries.reduce((total, entry) => total + entry.total, 0)).toBe(
+      unfiltered.facets?.total,
+    );
+    expect(summary.entries.reduce((total, entry) => total + entry.clear, 0)).toBe(
+      unfiltered.facets?.clear,
+    );
+  }
   expect((await list("&clearOnly=true")).data).toMatchObject([
     { title: "Unrelated opening", duplicate: false },
   ]);
