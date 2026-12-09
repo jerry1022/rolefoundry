@@ -5,6 +5,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import type { Application, FollowUpInput, FollowUpEdit } from "@/modules/applications/model";
 import {
   followUpAnchor,
+  interviewPreparationInput,
   localDateInput,
   localInputToUtc,
 } from "@/modules/applications/record-state";
@@ -20,10 +21,75 @@ type Props = {
   onEdit: (id: string, input: FollowUpEdit) => Promise<boolean>;
   onRemove: (id: string, revision: number) => Promise<boolean>;
 };
+function InterviewPreparationTime({
+  disabled,
+  onApply,
+}: {
+  disabled: boolean;
+  onApply: (due: string) => void;
+}) {
+  const { t } = useI18n();
+  const [interview, setInterview] = useState("");
+  const [lead, setLead] = useState("120");
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <details>
+      <summary>{t("Plan a reminder before an interview")}</summary>
+      <form
+        className="application-follow-up-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const due = interviewPreparationInput(interview, Number(lead));
+          setInvalid(!due);
+          if (due) onApply(due);
+        }}
+      >
+        <fieldset disabled={disabled}>
+          <label>
+            {t("Interview start in your device timezone")}
+            <input
+              type="datetime-local"
+              required
+              value={interview}
+              onChange={(event) => {
+                setInterview(event.target.value);
+                setInvalid(false);
+              }}
+            />
+          </label>
+          <label>
+            {t("Time before the interview")}
+            <select
+              value={lead}
+              onChange={(event) => {
+                setLead(event.target.value);
+                setInvalid(false);
+              }}
+            >
+              <option value="30">{t("30 minutes before")}</option>
+              <option value="120">{t("2 hours before")}</option>
+              <option value="1440">{t("24 hours before")}</option>
+            </select>
+          </label>
+          <button className="button secondary" disabled={!interview}>
+            {t("Use this reminder time")}
+          </button>
+        </fieldset>
+        {invalid && (
+          <p role="alert">
+            {t("Choose an interview time and interval that give a valid future reminder.")}
+          </p>
+        )}
+      </form>
+    </details>
+  );
+}
+
 function TaskForm({
   revision,
   item,
   busy,
+  planInterviewReminder,
   onSave,
   onCancel,
   onDirtyChange,
@@ -31,11 +97,13 @@ function TaskForm({
   revision: number;
   item?: FollowUp;
   busy: boolean;
+  planInterviewReminder?: boolean;
   onSave: (input: FollowUpEdit) => Promise<boolean>;
   onCancel?: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useI18n();
+  const dueField = useRef<HTMLInputElement>(null);
   const [{ title, due, completed }, edit] = useDraftFields(
     {
       title: item?.title ?? "",
@@ -51,7 +119,7 @@ function TaskForm({
     if (pristine) setBaseline(revision);
   }, [revision, pristine]);
   const stale = baseline !== revision;
-  return (
+  const followUpForm = (
     <form
       className="application-follow-up-form"
       onSubmit={async (event) => {
@@ -96,6 +164,7 @@ function TaskForm({
         <label>
           {t("Due date and time")}
           <input
+            ref={dueField}
             type="datetime-local"
             aria-label={item ? t("Edit due date and time") : t("Due date and time")}
             required
@@ -125,6 +194,21 @@ function TaskForm({
         )}
       </fieldset>
     </form>
+  );
+  return (
+    <>
+      {planInterviewReminder && (
+        <InterviewPreparationTime
+          disabled={busy || stale}
+          onApply={(due) => {
+            edit({ title: title.trim() ? title : t("Prepare for the interview"), due });
+            setInvalid("");
+            dueField.current?.focus();
+          }}
+        />
+      )}
+      {followUpForm}
+    </>
   );
 }
 export function FollowUps({
@@ -281,6 +365,7 @@ export function FollowUps({
         <TaskForm
           revision={record.revision}
           busy={busy}
+          planInterviewReminder={record.stage === "Interview"}
           onDirtyChange={(dirty) => reportDirty("add", dirty)}
           onSave={(input) =>
             onAdd({

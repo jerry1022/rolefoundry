@@ -39,6 +39,17 @@ export function localInputToUtc(value: string) {
   return localDateInput(date.toISOString()) === value ? date.toISOString() : null;
 }
 
+export function interviewPreparationInput(start: string, leadMinutes: number, now = Date.now()) {
+  const interview = localInputToUtc(start);
+  if (!interview || !Number.isSafeInteger(leadMinutes) || leadMinutes <= 0) return null;
+  const due = Date.parse(interview) - leadMinutes * 60_000;
+  if (!Number.isFinite(due) || due <= now) return null;
+  const utc = new Date(due).toISOString();
+  const local = localDateInput(utc);
+  // A clock change can make the calculated local time refer to two instants.
+  return localInputToUtc(local) === utc ? local : null;
+}
+
 export const applicationStudyId = "application-study";
 export const applicationWorkSampleId = "application-work-sample";
 
