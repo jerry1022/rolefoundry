@@ -1257,11 +1257,19 @@ test("compares strict ticket validation in a versioned work sample and exports d
   await page.goto("/courses/?q=Pydantic");
   await page.getByRole("link", { name: /^Build an interview work sample/ }).click();
   const lab = page.getByRole("region", { name: "Compare JSON parsing and strict validation" });
+  const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+  const append = lab.getByRole("button", { name: "Add simulated results to this answer" });
+  const personalNote = "I compared the ticket routing rules.";
+  await evidence.fill(personalNote);
+  await expect(append).toHaveCount(0);
   await lab.getByLabel("Sample ticket").selectOption({ label: "Urgency sent as text" });
   const check = lab.getByRole("button", { name: "Check this payload" });
   await check.click();
   await expect(lab.getByRole("status")).toContainText("JSON parsed · Hold for human review");
   await expect(lab.getByRole("status")).toContainText("urgent must be a Boolean value.");
+  await append.click();
+  await expect(evidence).toHaveValue(/Last check\nJSON parsed\nHold for human review/);
+  await evidence.fill(personalNote);
 
   const payload = lab.getByLabel("Synthetic JSON payload");
   await payload.fill(
@@ -1281,7 +1289,25 @@ test("compares strict ticket validation in a versioned work sample and exports d
   const report = await readFile((await download.path())!, "utf8");
   expect(report).toContain("Last check\nJSON parsed\nHold for human review");
   expect(report).not.toContain("hide me");
+  await append.click();
+  await expect(append).toBeDisabled();
+  await expect(lab.getByRole("status")).toContainText("Simulated results added to your evidence.");
+  await expect(evidence).toHaveValue(
+    /I compared the ticket routing rules\.\n\nCompare JSON parsing and strict validation\n5 of 6 parsed as JSON/,
+  );
+  const reusable = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+  const draft = JSON.parse(await readFile((await (await reusable).path())!, "utf8"));
+  expect(draft.fields.evidence).toContain("The object contains fields outside the ticket schema.");
+  expect(draft.fields.evidence).not.toContain("hide me");
   expect(requests.every((request) => !request.includes("hide me"))).toBe(true);
+  const fullField = "x".repeat(3950);
+  await evidence.fill(fullField);
+  await expect(append).toBeDisabled();
+  await expect(lab.getByRole("status")).toContainText(
+    "Shorten your evidence before appending the simulated results.",
+  );
+  await expect(evidence).toHaveValue(fullField);
 
   await lab.getByLabel("Sample ticket").selectOption({ label: "Valid ticket" });
   await check.click();
