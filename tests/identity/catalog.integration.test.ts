@@ -314,6 +314,61 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 
+  it("prepares private interviewer questions for an exact published requirement", async () => {
+    const title = `Interviewer questions ${crypto.randomUUID()}`;
+    const fixture = await published({ title }, await source(publicationFields, false));
+    const role = (await (await find(fixture.id)).json()).data as PublishedJob;
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: stack.origin,
+      });
+      const page = await context.newPage();
+      const writes: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname.startsWith("/api/v1/") && request.method() !== "GET")
+          writes.push(request.url());
+      });
+      await page.goto(`${stack.origin}/roles/${role.id}/#requirement-${role.versionId}-1`);
+      const panel = page.locator("details.interviewer-questions");
+      await panel.locator("summary").click();
+      const selected = panel.getByLabel("Requirement to discuss");
+      await webExpect(selected).toHaveValue("1");
+      const success = panel.getByLabel("Success in the role");
+      await webExpect(success).toHaveValue(/preferred skill/);
+      const privateDraft = "What is one evaluation decision a new engineer would own?";
+      await success.fill(privateDraft);
+      await selected.selectOption("0");
+      await webExpect(success).toHaveValue(/first 90 days/);
+      await panel.getByRole("button", { name: "Copy questions" }).click();
+      await webExpect(panel.getByRole("status")).toHaveText("Questions copied.");
+      const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+      expect(clipboard).toContain(baseJob.requirements[0].text);
+      expect(clipboard).not.toContain(privateDraft);
+      await selected.selectOption("1");
+      await webExpect(success).toHaveValue(privateDraft);
+      const download = page.waitForEvent("download");
+      await panel.getByRole("button", { name: "Download questions" }).click();
+      const artifact = await download;
+      expect(artifact.suggestedFilename()).toBe("rolefoundry-interviewer-questions.txt");
+      const text = await readFile((await artifact.path())!, "utf8");
+      expect(text).toContain(title);
+      expect(text).toContain(baseJob.requirements[1].text);
+      expect(text).toContain(privateDraft);
+      expect(text).not.toContain(baseJob.requirements[0].text);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await page.reload();
+      await panel.locator("summary").click();
+      await webExpect(success).toHaveValue(/preferred skill/);
+      expect(writes).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("filters by canonical skills on mandatory published requirements before paging", async () => {
     const title = `Required skill focus ${crypto.randomUUID()}`;
     const fixture = { title, company: "Required skill fixture" };

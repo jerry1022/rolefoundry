@@ -1,4 +1,5 @@
 "use client";
+import { InterviewerQuestions } from "./interviewer-questions";
 import { RoleLearning } from "./role-learning";
 import { SearchRecovery } from "./search-recovery";
 import { ReportSource } from "./report-source";
@@ -61,13 +62,12 @@ export function PublicRolePage({
     postingRequirementFromLocation,
     () => null,
   );
-  const currentRequirement =
-    requestedRequirement &&
-    job.requirements.some(
-      (_, index) => publishedRequirementAnchor(job, index) === requestedRequirement,
-    )
-      ? requestedRequirement
-      : null;
+  const linkedRequirement = requestedRequirement
+    ? job.requirements.findIndex(
+        (_, index) => publishedRequirementAnchor(job, index) === requestedRequirement,
+      )
+    : -1;
+  const currentRequirement = linkedRequirement >= 0 ? requestedRequirement : null;
   const missingRequirement = requestedRequirement !== null && currentRequirement === null;
   const copyField = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false),
@@ -327,6 +327,13 @@ export function PublicRolePage({
               </div>
             ))}
           </section>
+          {hasPublicSource && (
+            <InterviewerQuestions
+              key={job.versionId}
+              job={job}
+              linkedRequirement={linkedRequirement >= 0 ? linkedRequirement : undefined}
+            />
+          )}
         </div>
         <div>
           <section className="panel">
