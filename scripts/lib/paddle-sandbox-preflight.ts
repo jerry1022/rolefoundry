@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paddleSandboxConfig } from "../../src/modules/interview/adapters/paddle-sandbox";
+import { paddleSandboxConfig } from "../../src/modules/interview/adapters/paddle-credit-provider";
 import { paddleSandboxToken } from "../../src/modules/interview/credit-checkout";
 
 const sandboxOrigin = "https://sandbox-api.paddle.com";
