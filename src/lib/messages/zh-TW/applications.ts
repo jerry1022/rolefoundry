@@ -31,6 +31,12 @@ export const applications = {
   "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.":
     "依已儲存的職缺與你回報的階段，建立可編輯的詢問或跟進訊息。私人筆記與履歷內容不會帶入；重新整理或切換紀錄前，請先複製或下載；草稿不會自動儲存。",
   "Message language": "訊息語言",
+  "Message purpose": "訊息用途",
+  "Ask about next steps": "詢問後續安排",
+  "Thank them after the interview": "面試後致謝",
+  "Include the saved work sample link": "附上已儲存的作品連結",
+  "The saved work sample link changed. Review the link in your draft before sending.":
+    "已儲存的作品連結已變更。送出前請核對草稿中的連結。",
   "Creating a new draft replaces the edited subject and message below.":
     "建立新草稿會替換下方已編輯的主旨與訊息。",
   "Discard your edits to this recruiter message?": "要捨棄招募訊息中未儲存的修改嗎？",

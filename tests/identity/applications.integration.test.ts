@@ -1254,6 +1254,55 @@ it("retains message edits when a reported stage changes and replaces them only o
     await browser.close();
   }
 });
+it("lets the applicant thank an interviewer and opt in to the current work sample link", async () => {
+  const initialUrl = "https://portfolio.example/validation";
+  const nextUrl = "https://portfolio.example/updated-validation";
+  const app = await edit(await track(await createJob("message-thanks-" + id())), {
+    stage: "Interview",
+    workSampleUrl: initialUrl,
+    note: "Keep the preparation notes private",
+  });
+  const browser = await chromium.launch();
+  try {
+    const context = await browserContext(browser, owner);
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+    });
+    await page.goto(`${stack.origin}/applications/?application=${app.id}`);
+    await page.locator(".application-message-draft > summary").click();
+    const sample = page.getByRole("checkbox", { name: "Include the saved work sample link" });
+    const purpose = page.getByLabel("Message purpose");
+    const body = page.getByLabel("Recruiter message", { exact: true });
+    const replace = page.getByRole("button", { name: "Replace message draft", exact: true });
+    await webExpect(sample).not.toBeChecked();
+    await page.getByRole("button", { name: "Create message draft", exact: true }).click();
+    await webExpect(body).toHaveValue(/could you share the next steps/);
+    await webExpect(body).not.toHaveValue(/portfolio\.example/);
+    await purpose.selectOption({ label: "Thank them after the interview" });
+    await sample.check();
+    await replace.click();
+    await webExpect(body).toHaveValue(/Thank you for speaking with me/);
+    await webExpect(body).toHaveValue(/https:\/\/portfolio\.example\/validation/);
+    await webExpect(body).not.toHaveValue(/Keep the preparation notes private/);
+
+    await edit(app, { workSampleUrl: nextUrl });
+    await page.getByRole("button", { name: "Refresh tracked roles", exact: true }).click();
+    await webExpect(sample).not.toBeChecked();
+    await webExpect(
+      page.getByText("The saved work sample link changed. Review the link in your draft before sending."),
+    ).toBeVisible();
+    await sample.check();
+    await replace.click();
+    await webExpect(body).toHaveValue(/https:\/\/portfolio\.example\/updated-validation/);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("preserves owned notes and snapshots after the catalog record is physically removed", async () => {
   const job = await createJob("removed-catalog");
   let app = await track(job);

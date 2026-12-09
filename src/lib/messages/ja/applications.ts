@@ -30,6 +30,12 @@ export const applications = {
   "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.":
     "保存した求人と自己申告した段階に応じて、問い合わせや確認の下書きを作成します。個人メモや職務経歴書の内容は取り込みません。再読み込みや記録の切り替え前にコピーまたはダウンロードしてください。下書きは自動保存されません。",
   "Message language": "メッセージの言語",
+  "Message purpose": "メッセージの目的",
+  "Ask about next steps": "今後の流れを確認する",
+  "Thank them after the interview": "面接のお礼を伝える",
+  "Include the saved work sample link": "保存した制作実績へのリンクを含める",
+  "The saved work sample link changed. Review the link in your draft before sending.":
+    "保存した制作実績へのリンクが変更されました。送信前に下書きのリンクをご確認ください。",
   "Creating a new draft replaces the edited subject and message below.":
     "新しい下書きを作成すると、以下で編集した件名と本文が置き換わります。",
   "Discard your edits to this recruiter message?":
