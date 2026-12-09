@@ -51,6 +51,14 @@ The [official catalog](https://www.deeplearning.ai/courses) is the reference for
 
 Course completion remains self-reported learning progress. A retake or independently reviewed practice provides separate observations; it never silently promotes a verified skill level.
 
+## AI providers
+
+Support both direct OpenAI and LunaRoute through the existing gateway adapters. Deployment policy selects the primary and optional fallback independently for question follow-ups and report generation. Keep provider secrets separate; LunaRoute uses `LUNAROUTE_API_KEY` and an explicitly configured API base URL, while direct OpenAI uses `OPENAI_API_KEY`. Never forward one provider's credential to the other.
+
+Record the actual provider/model with each attempt. Before enabling a route, validate its structured output, citation accuracy and EN/zh-TW/ja rubric behavior. A cross-provider fallback needs approved recipients and owner consent, shares the same task budget/deadline, and is limited to approved transient failures. Invalid credentials, insufficient quota, unsupported references and invalid report content must not trigger a different provider. The existing gateway enforces this transport policy; interview purpose admission and calibration remain part of implementation.
+
+Official references: [LunaRoute API](https://docs.lunaroute.com/api/) and [authentication](https://docs.lunaroute.com/getting-started/authentication/).
+
 ## Architecture and ownership
 
 Add `src/modules/interview` with framework-free models, schemas, ports, use cases and replaceable adapters. The module owns interview sessions, turns and feedback, while existing modules retain their data and authorization responsibilities.
@@ -95,4 +103,4 @@ Engineering estimate: roughly 3–4 weeks for one engineer working with a conten
 
 ## Current dependencies
 
-The hosted Supabase project exists, but migrations, Auth settings, Vercel environment wiring and the independent worker still need completion and verification. The gateway has no approved live model route by default. These are implementation dependencies for the interview service, not reasons to block the UI prototype or content design.
+The hosted Supabase project has its 43 migrations applied, Auth origin and invitation hook configured, and credentials stored in Vercel. Hosted sign-in still requires a custom mail service and verification before activation; the independent worker also needs deployment and verification. The gateway has no approved live model route by default. These are implementation dependencies for the interview service, not reasons to block the UI prototype or content design.
