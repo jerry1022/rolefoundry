@@ -2,6 +2,33 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Valid ticket": "有效工單",
+  "Missing urgency": "缺少緊急欄位",
+  "Urgency sent as text": "緊急欄位傳成文字",
+  "Unknown queue": "未知的處理佇列",
+  "Unexpected action field": "多出未允許的動作欄位",
+  "Malformed JSON": "JSON 格式錯誤",
+  "Correct the JSON syntax before validating.": "先修正 JSON 語法，再做欄位驗證。",
+  "The payload must be one JSON object.": "輸入必須是一個 JSON 物件。",
+  "ticket_id must contain T- followed by three digits.": "ticket_id 必須以 T- 開頭，後接三位數字。",
+  "queue must be billing or technical.": "queue 必須是 billing 或 technical。",
+  "urgent must be a Boolean value.": "urgent 必須是布林值。",
+  "The object contains fields outside the ticket schema.": "工單含有結構規則未定義的欄位。",
+  "JSON parsed": "JSON 解析成功",
+  "JSON rejected": "JSON 解析失敗",
+  "Eligible for routing": "可進入分流",
+  "Hold for human review": "暫停分流，交由人工確認",
+  "{parsed} of {total} parsed as JSON. {accepted} passed strict validation.":
+    "{total} 筆中有 {parsed} 筆可解析為 JSON，只有 {accepted} 筆通過嚴格驗證。",
+  "Compare JSON parsing and strict validation": "比較 JSON 解析與嚴格驗證",
+  "Last check": "最後一次檢查",
+  "Use fictional support tickets to see which replies pass the routing schema.":
+    "用虛構客服工單測試哪些回覆符合分流規則。",
+  "Sample ticket": "範例工單",
+  "Synthetic JSON payload": "模擬 JSON 資料",
+  "Check this payload": "檢查這筆資料",
+  "Compare all six examples": "比較全部六個範例",
+  "Download comparison results (TXT)": "下載比較結果（TXT）",
   "Andrew Ng’s guide to building an AI career": "Andrew Ng 的 AI 職涯指南",
   "Prepare a question for the community": "準備一個想請教社群的問題",
   "Fill in the template before posting. Use examples you can share publicly.":

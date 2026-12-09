@@ -1,6 +1,35 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Valid ticket": "有効なチケット",
+  "Missing urgency": "緊急フラグなし",
+  "Urgency sent as text": "緊急フラグが文字列",
+  "Unknown queue": "未定義の振り分け先",
+  "Unexpected action field": "想定外のアクション項目",
+  "Malformed JSON": "構文が無効な JSON",
+  "Correct the JSON syntax before validating.": "検証の前に JSON の構文を修正してください。",
+  "The payload must be one JSON object.": "入力には JSON オブジェクトを 1 つ指定してください。",
+  "ticket_id must contain T- followed by three digits.":
+    "ticket_id は T- の後に 3 桁の数字を続けてください。",
+  "queue must be billing or technical.": "queue には billing または technical を指定してください。",
+  "urgent must be a Boolean value.": "urgent には真偽値を指定してください。",
+  "The object contains fields outside the ticket schema.":
+    "チケットのスキーマにない項目が含まれています。",
+  "JSON parsed": "JSON の解析に成功",
+  "JSON rejected": "JSON の解析に失敗",
+  "Eligible for routing": "振り分け可能",
+  "Hold for human review": "振り分けを保留して人が確認",
+  "{parsed} of {total} parsed as JSON. {accepted} passed strict validation.":
+    "{total} 件中 {parsed} 件の JSON を解析でき、厳格な検証に合格したのは {accepted} 件でした。",
+  "Compare JSON parsing and strict validation": "JSON の解析と厳格な検証を比較",
+  "Last check": "最後のチェック",
+  "Use fictional support tickets to see which replies pass the routing schema.":
+    "架空のサポートチケットを使い、振り分けのスキーマに合う応答を確認します。",
+  "Sample ticket": "サンプルチケット",
+  "Synthetic JSON payload": "練習用の JSON データ",
+  "Check this payload": "このデータをチェック",
+  "Compare all six examples": "6 件のサンプルを比較",
+  "Download comparison results (TXT)": "比較結果をダウンロード（TXT）",
   "Andrew Ng’s guide to building an AI career": "Andrew NgのAIキャリアガイド",
   "Prepare a question for the community": "コミュニティへの質問を準備する",
   "Fill in the template before posting. Use examples you can share publicly.":

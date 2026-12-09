@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
+import { StructuredOutputPractice } from "./structured-output-practice";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -183,6 +184,9 @@ export function WarmupCourseExercise({
         <strong>{t("Completion criteria")}</strong>{" "}
         <span lang={exercise.lang}>{exercise.completionCriteria}</span>
       </p>
+      {workSample === "validate-llm-output" && (
+        <StructuredOutputPractice heading={standalone ? "h3" : "h4"} />
+      )}
       {sample && (
         <p>
           <strong>{t("Interview rehearsal question")}</strong> {t(sample.question)}
