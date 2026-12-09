@@ -21,6 +21,7 @@ import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { projectPracticeReturnHref } from "@/modules/outcomes/projects";
 import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
+import { requirementExerciseHref } from "@/modules/jobs/requirement-focus";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { courseLessons } from "@/modules/learning/course-lessons";
@@ -255,6 +256,13 @@ function WarmupPractice() {
     (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
   const roleRequirement =
     roleContext?.focus != null ? roleContext.job.requirements[roleContext.focus] : null;
+  const mockInterviewHref =
+    process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
+    !params.has("fromApplication") &&
+    roleContext?.focus != null &&
+    roleContext.job.sources.some((source) => !source.isDemo)
+      ? requirementExerciseHref("/interviews/", roleContext.job, roleContext.focus)
+      : undefined;
   const privateRequirement =
     trackedOwner &&
     trackedRequirement?.applicationId === tracked.id &&
@@ -802,8 +810,17 @@ function WarmupPractice() {
           <Link className="button secondary" prefetch={false} href="/prepare/">
             {t("Build my preparation plan")}
           </Link>
-          <Link className="button secondary" prefetch={false} href="/interviews/">
-            {t("AI mock interview · sign in required")}
+          <Link
+            className="button secondary"
+            prefetch={false}
+            href={mockInterviewHref ?? "/interviews/"}
+            target={mockInterviewHref ? "_blank" : undefined}
+            rel={mockInterviewHref ? "noopener noreferrer" : undefined}
+          >
+            {mockInterviewHref
+              ? t("Mock interview for this requirement")
+              : t("AI mock interview · sign in required")}
+            {mockInterviewHref && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
           </Link>
           <Link className="button secondary" prefetch={false} href="/feedback/">
             {t("Record real interview feedback · sign in required")}

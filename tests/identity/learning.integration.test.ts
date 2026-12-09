@@ -2173,10 +2173,36 @@ it("serves a canonical project brief with a direct link to the reviewed course a
     await webExpect(sourceRequirement).toBeVisible();
     await webExpect(practised).toHaveAttribute("href", exactHref);
     await practised.click();
+    const generalMock = page.getByRole("link", { name: "AI mock interview · sign in required" });
+    const targetedMock = page.getByRole("link", {
+      name: "Mock interview for this requirement · Opens in a new tab",
+      exact: true,
+    });
+    await webExpect(generalMock).toHaveAttribute("href", "/interviews/");
+    await webExpect(targetedMock).toHaveCount(0);
     await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
     await webExpect(
       page.getByRole("heading", { name: "Compare JSON parsing and strict validation" }),
     ).toBeVisible();
+
+    const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await evidence.fill("I tested one synthetic rejection and recorded the fallback.");
+    await webExpect(targetedMock).toHaveAttribute("href", `/interviews/?${parameters}`);
+    const [interview] = await Promise.all([page.waitForEvent("popup"), targetedMock.click()]);
+    await webExpect(interview).toHaveURL(`${stack.origin}/interviews/?${parameters}`);
+    await interview.getByRole("link", { name: "Sign in to practice this requirement" }).click();
+    await webExpect(interview).toHaveURL(
+      `${stack.origin}/account/?returnInterviewRequirement=1&${parameters}`,
+    );
+    await interview.close();
+    await webExpect(evidence).toHaveValue(
+      "I tested one synthetic rejection and recorded the fallback.",
+    );
+    await page.getByLabel("Focus on one published requirement", { exact: true }).selectOption("");
+    await webExpect(generalMock).toHaveAttribute("href", "/interviews/");
+    await webExpect(targetedMock).toHaveCount(0);
+    page.once("dialog", (dialog) => dialog.accept());
+
     const stale = new URLSearchParams(parameters);
     stale.set("version", crypto.randomUUID());
     await page.goto(`${stack.origin}${route}?${stale}`);

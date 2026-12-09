@@ -76,14 +76,14 @@ export function WarmupStudyReturn({
     };
   }, [applicationId, jobId]);
 
-  function mockInterview(trackedApplicationId?: string) {
+  function mockInterview(trackedApplicationId: string) {
     if (!requirement) return null;
     const search = new URLSearchParams({
       job: jobId,
       version: requirement.versionId,
       requirement: String(requirement.index),
+      fromApplication: trackedApplicationId,
     });
-    if (trackedApplicationId) search.set("fromApplication", trackedApplicationId);
     return (
       <GuardedLink className="text-link" href={`/interviews/?${search}`} prefetch={false}>
         {t("Mock interview for this requirement")}
@@ -93,12 +93,9 @@ export function WarmupStudyReturn({
 
   if (!requested)
     return (
-      <>
-        {mockInterview()}
-        <GuardedLink className="text-link" href={`/applications/?job=${jobId}`} prefetch={false}>
-          {t("Open in application tracker")}
-        </GuardedLink>
-      </>
+      <GuardedLink className="text-link" href={`/applications/?job=${jobId}`} prefetch={false}>
+        {t("Open in application tracker")}
+      </GuardedLink>
     );
 
   const current = lookup?.applicationId === applicationId && lookup.jobId === jobId ? lookup : null;
