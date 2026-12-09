@@ -32,6 +32,8 @@ export const courseWorkSamples = {
 export type CourseWorkSample = keyof typeof courseWorkSamples;
 
 export const courseWorkSampleIds = Object.keys(courseWorkSamples) as CourseWorkSample[];
+export const courseProjectPickerAnchor = "interview-projects";
+export const courseProjectPickerHref = `/courses/#${courseProjectPickerAnchor}`;
 
 export function courseWorkSampleId(value: string): CourseWorkSample | undefined {
   return courseWorkSampleIds.find((id) => id === value);

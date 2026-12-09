@@ -138,6 +138,11 @@
 .landing-open-practice svg {
   flex-shrink: 0;
 }
+.landing-practice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
 .landing-practice ul {
   list-style: none;
   padding: 0;

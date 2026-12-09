@@ -2282,7 +2282,9 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(`${stack.origin}/courses/`);
-    await page.getByRole("button", { name: "Build a Data Analyst SQL report" }).click();
+    await page
+      .getByRole("button", { name: "Find the supporting course for Build a Data Analyst SQL report" })
+      .click();
     const catalogLink = page.locator(".learning-card").getByRole("link", {
       name: "Build an interview work sample · Data Analytics",
     });
