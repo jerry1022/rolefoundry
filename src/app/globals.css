@@ -3409,6 +3409,32 @@ tr:last-child td {
   gap: 16px;
   margin-top: 16px;
 }
+.learning-project-picker {
+  margin-top: 2rem;
+  scroll-margin-top: 5rem;
+}
+.learning-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+.learning-project-choice {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.learning-project-choice p {
+  margin: 0;
+}
+.learning-project-choice .button {
+  align-self: flex-start;
+  margin-top: auto;
+}
 .learning-track-topics {
   display: flex;
   flex-wrap: wrap;

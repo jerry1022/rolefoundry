@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { agentEvaluationPracticeHref, sqlJoinPracticeHref } from "@/modules/learning/course-links";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
+import { courseProjectPickerHref } from "@/modules/learning/course-work-samples";
 
 export function LandingPractice({ t }: { t: (message: string) => string }) {
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return null;
@@ -26,9 +27,14 @@ export function LandingPractice({ t }: { t: (message: string) => string }) {
     <section className="landing-practice" aria-labelledby="landing-practice-heading">
       <div className="section-heading">
         <h2 id="landing-practice-heading">{t("Try a hands-on exercise")}</h2>
-        <Link className="text-link" href="/courses/" prefetch={false}>
-          {t("Course resources")}
-        </Link>
+        <div className="landing-practice-links">
+          <Link className="text-link" href={courseProjectPickerHref} prefetch={false}>
+            {t("Browse interview projects")}
+          </Link>
+          <Link className="text-link" href="/courses/" prefetch={false}>
+            {t("Course resources")}
+          </Link>
+        </div>
       </div>
       <ul className="landing-role-grid">
         {exercises.map(({ path, title, description }) => (

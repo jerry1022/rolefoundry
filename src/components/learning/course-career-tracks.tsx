@@ -11,7 +11,12 @@ import {
   vllmBenchmarkPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
-import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
+import {
+  courseProjectPickerAnchor,
+  courseWorkSampleIds,
+  courseWorkSamplePageHref,
+  courseWorkSamples,
+} from "@/modules/learning/course-work-samples";
 import type { CourseQuery } from "@/modules/learning/model";
 import type { CourseCatalog } from "@/modules/learning/ports";
 import { RagPortfolioPath } from "./rag-portfolio-path";
@@ -88,6 +93,39 @@ export function CourseCareerTracks({
           </article>
         ))}
       </div>
+      <section
+        id={courseProjectPickerAnchor}
+        className="learning-project-picker"
+        aria-labelledby="course-project-picker-heading"
+        tabIndex={-1}
+      >
+        <h3 id="course-project-picker-heading">{t("Interview projects")}</h3>
+        <ul className="learning-project-grid">
+          {courseWorkSampleIds.map((id) => {
+            const { title, prompt } = workSampleCopy[id];
+            const { search: q, skill } = courseWorkSamples[id];
+            return (
+              <li className="panel learning-project-choice" key={id}>
+                <h4>
+                  <Link className="text-link" href={courseWorkSamplePageHref(id)} prefetch={false}>
+                    {t(title)}
+                  </Link>
+                </h4>
+                <p>{t(prompt)}</p>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={!ready}
+                  aria-label={t("Find the supporting course for {project}", { project: t(title) })}
+                  onClick={() => onChoose({ q, skill })}
+                >
+                  {t("Find supporting course")}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <RagPortfolioPath catalog={catalog} />
       <h3>{t("Guided work samples")}</h3>
       <ul className="learning-track-topics">
@@ -131,22 +169,6 @@ export function CourseCareerTracks({
             {t("Decide whether to launch an AI pilot")}
           </Link>
         </li>
-      </ul>
-      <ul className="learning-track-topics">
-        {(Object.keys(courseWorkSamples) as CourseWorkSample[]).map((id) => (
-          <li key={id}>
-            <button
-              type="button"
-              className="button secondary"
-              disabled={!ready}
-              onClick={() =>
-                onChoose({ q: courseWorkSamples[id].search, skill: courseWorkSamples[id].skill })
-              }
-            >
-              {t(workSampleCopy[id].title)}
-            </button>
-          </li>
-        ))}
       </ul>
       <p>
         <a

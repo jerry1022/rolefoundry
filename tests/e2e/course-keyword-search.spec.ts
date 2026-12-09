@@ -1657,6 +1657,17 @@ test("lets guests open a hands-on exercise directly from the homepage", async ({
   ).toHaveAttribute("href", "/courses/agent-evaluation/");
   await exercises.getByRole("link", { name: /^Practice validating a SQL join/ }).click();
   await expect(page.getByRole("region", { name: "SQL join worksheet" })).toBeVisible();
+  await page.goto("/");
+  const projectLink = exercises.getByRole("link", { name: "Browse interview projects" });
+  await expect(projectLink).toHaveAttribute("href", "/courses/#interview-projects");
+  await projectLink.click();
+  await expect(page).toHaveURL(/\/courses\/#interview-projects$/);
+  const picker = page.getByRole("region", { name: "Interview projects", exact: true });
+  await expect(picker.getByRole("heading", { level: 4 })).toHaveCount(4);
+  const sql = picker.getByRole("link", { name: "Build a Data Analyst SQL report", exact: true });
+  await expect(sql).toHaveAttribute("href", "/courses/practice/sql-analytics/");
+  await sql.click();
+  await expect(page.getByRole("heading", { name: "Build a Data Analyst SQL report", exact: true })).toBeVisible();
   expect(writes).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
