@@ -102,6 +102,19 @@ const adjustment = z.object({
   type: z.string().nullable(),
 });
 
+const transactionSnapshot = transaction.extend({
+  status: z.enum(["draft", "ready", "billed", "paid", "completed", "canceled", "past_due"]),
+  adjustments: z.array(adjustment.extend({ updated_at: dateTime })).optional(),
+});
+
+function approvedFullRefund(change: z.infer<typeof adjustment>) {
+  return (
+    change.status === "approved" &&
+    change.type === "full" &&
+    (change.action === "refund" || change.action === "chargeback")
+  );
+}
+
 function unavailable() {
   return new ApplicationError("RF_UNAVAILABLE", 503, "The service is temporarily unavailable.");
 }
@@ -162,6 +175,22 @@ export class PaddleSandbox {
     return id;
   }
 
+  async reconcile(transactionId: string, signal: AbortSignal) {
+    const id = paddleTransactionId.parse(transactionId);
+    const data = await this.request(`/transactions/${id}?include=adjustments`, signal);
+    const snapshot = transactionSnapshot.safeParse(data);
+    if (!snapshot.success || snapshot.data.id !== id) throw unavailable();
+    if (snapshot.data.status !== "completed") return null;
+    const adjustments = snapshot.data.adjustments ?? [];
+    if (adjustments.some((change) => change.transaction_id !== id)) throw unavailable();
+    const refund = adjustments
+      .filter(approvedFullRefund)
+      .sort((left, right) => Date.parse(left.updated_at) - Date.parse(right.updated_at))[0];
+    const receipt = this.completedReceipt(data, refund?.updated_at ?? null);
+    if (!receipt) throw unavailable();
+    return receipt;
+  }
+
   async readNotification(body: Uint8Array, header: string | null, signal: AbortSignal) {
     if (!verifyPaddleSignature(body, header, this.config.webhookSecret))
       throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
@@ -178,17 +207,16 @@ export class PaddleSandbox {
     if (event.event_type === "adjustment.created" || event.event_type === "adjustment.updated") {
       const change = adjustment.safeParse(data);
       if (!change.success) throw invalid();
-      if (
-        change.data.status !== "approved" ||
-        change.data.type !== "full" ||
-        !["refund", "chargeback"].includes(change.data.action)
-      )
-        return null;
+      if (!approvedFullRefund(change.data)) return null;
       data = await this.request(`/transactions/${change.data.transaction_id}`, signal);
       if (transaction.safeParse(data).data?.id !== change.data.transaction_id) throw unavailable();
       refundedAt = event.occurred_at;
     } else if (event.event_type !== "transaction.completed") return null;
 
+    return this.completedReceipt(data, refundedAt);
+  }
+
+  private completedReceipt(data: unknown, refundedAt: string | null) {
     const source = transaction.safeParse(data);
     if (!source.success) throw invalid();
     const intent = source.data.custom_data?.rolefoundry_intent;

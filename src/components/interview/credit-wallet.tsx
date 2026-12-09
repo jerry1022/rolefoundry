@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   formatCreditSubtotal,
   interviewCheckoutSchema,
+  interviewReceiptCheckSchema,
   interviewWalletSchema,
   paddleTransactionId,
   sameInterviewCreditOffer,
@@ -16,7 +17,7 @@ import type { useInterviewOwnerScope } from "./use-owner-scope";
 
 type Scope = ReturnType<typeof useInterviewOwnerScope>;
 type Wallet = z.infer<typeof interviewWalletSchema>;
-type Notice = "wallet" | "checkout" | "offer" | "confirming" | "confirmed" | "refunded";
+type Notice = "wallet" | "checkout" | "offer" | "confirming" | "confirmed" | "refunded" | "receipt";
 const confirmationDelays = [1_500, 2_500, 5_000, 10_000] as const;
 
 const pendingCheckoutKey = (ownerId: string) => `rolefoundry:sandbox-credit-pending:${ownerId}`;
@@ -106,6 +107,7 @@ export function InterviewCreditWallet({
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [checkingReceipt, setCheckingReceipt] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const lifetime = useRef<AbortController | null>(null);
   const cleanupCheckout = useRef<(() => void) | undefined>(undefined);
@@ -323,6 +325,34 @@ export function InterviewCreditWallet({
     }
   }
 
+  async function checkReceipt() {
+    const signal = lifetime.current?.signal;
+    const transactionId = pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
+    if (!signal || signal.aborted || checkingReceipt || !transactionId || !isCurrent()) return;
+    const alive = () => !signal.aborted && isCurrent();
+    const currentTransaction = () =>
+      pendingTransaction.current ?? checkoutAttempt.current?.transactionId;
+    setCheckingReceipt(true);
+    setNotice((current) => (current === "receipt" ? null : current));
+    try {
+      const response = await request("interviews/credit-reconcile", {
+        method: "POST",
+        body: { expectedOwnerId: ownerId, transactionId },
+        signal,
+      });
+      if (!alive() || currentTransaction() !== transactionId) return;
+      if (interviewReceiptCheckSchema.parse(response.data).ownerId !== ownerId) {
+        denyAccess();
+        return;
+      }
+      await refresh();
+    } catch (error) {
+      if (alive() && currentTransaction() === transactionId && !failed(error)) setNotice("receipt");
+    } finally {
+      if (alive()) setCheckingReceipt(false);
+    }
+  }
+
   if (accessDenied) return null;
 
   const amount = wallet
@@ -358,6 +388,7 @@ export function InterviewCreditWallet({
             t("Paddle finished checkout. This balance updates when the payment is confirmed.")}
           {notice === "confirmed" && t("Your test purchase is confirmed.")}
           {notice === "refunded" && t("Your test purchase was fully refunded.")}
+          {notice === "receipt" && t("The payment could not be checked with Paddle. Try again.")}
           {notice === "wallet" && t("Credits could not be loaded. Refresh to try again.")}
           {notice === "checkout" && t("Test checkout could not open. Try again.")}
           {notice === "offer" &&
@@ -369,7 +400,9 @@ export function InterviewCreditWallet({
           <button
             type="button"
             className="button secondary"
-            disabled={busy || opening || loading || notice === "confirming"}
+            disabled={
+              busy || opening || loading || checkingReceipt || Boolean(pendingTransaction.current)
+            }
             onClick={() => void checkout()}
           >
             {t("Open test checkout")}
@@ -383,6 +416,16 @@ export function InterviewCreditWallet({
         >
           {t("Refresh credits")}
         </button>
+        {wallet?.confirmation === "pending" && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy || loading || checkingReceipt}
+            onClick={() => void checkReceipt()}
+          >
+            {checkingReceipt ? t("Checking payment with Paddle…") : t("Check payment with Paddle")}
+          </button>
+        )}
         {!!wallet?.available && (
           <button
             type="button"

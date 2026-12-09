@@ -54,7 +54,12 @@ export async function interviewHttp(request: Request, action: string[]) {
     );
     const reportEnabled = async () =>
       service.enabled() && (await approvedRecipients("interview.report"));
-    if (action.length === 1 && (action[0] === "credit-wallet" || action[0] === "credit-checkout"))
+    if (
+      action.length === 1 &&
+      (action[0] === "credit-wallet" ||
+        action[0] === "credit-checkout" ||
+        action[0] === "credit-reconcile")
+    )
       return send(
         await interviewCreditAction(request, action[0], {
           identity,
