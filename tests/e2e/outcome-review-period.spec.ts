@@ -78,6 +78,8 @@ test("reviews UTC dates across browser engines and clears the period when the ve
     "Review period: 2026-11-21 through 2026-12-04 (UTC).",
   );
   await expect(total).toHaveText("1");
+  await page.getByLabel("Filter application records").selectOption("unknown");
+  await expect(page.locator(".outcome-records button")).toHaveCount(1);
   owner = ownerB;
   const changed = page.waitForResponse(
     (r) =>
@@ -91,7 +93,94 @@ test("reviews UTC dates across browser engines and clears the period when the ve
   );
   await expect(total).toHaveText("0");
   await expect(page.locator(".outcome-records button")).toHaveCount(0);
+  await expect(page.getByLabel("Filter application records")).toHaveValue("all");
   await expect(page.getByLabel("Applied from (UTC)", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("Applied through (UTC)", { exact: true })).toHaveValue("");
   expect(writes).toEqual([]);
+});
+
+test("reviews unanswered or unrecorded replies within the selected dates", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const ownerId = "00000000-0000-4000-8000-0000000000a1";
+  const makeRow = (
+    n: number,
+    title: string,
+    appliedAt: string | null,
+    reply: "unknown" | "not-yet",
+  ) => ({
+    id: `00000000-0000-4000-8000-00000000000${n}`,
+    title,
+    company: "Fixture",
+    cycle: 1,
+    appliedAt,
+    interview: false,
+    offer: false,
+    resume: null,
+    attribution: {
+      expectedRevision: 0,
+      channel: "unknown",
+      reply: reply as "unknown" | "not-yet" | "received",
+      resumeVersionId: null,
+    },
+  });
+  const selected = makeRow(1, "Reply to record", "2026-12-04T23:30:00Z", "unknown");
+  const data = [
+    selected,
+    makeRow(2, "Still waiting", "2026-12-04T23:45:00Z", "not-yet"),
+    makeRow(3, "Older role", "2026-12-02T10:00:00Z", "unknown"),
+    makeRow(4, "Saved role", null, "unknown"),
+  ];
+  const patches: unknown[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/\/+$/, "");
+    if (path === "/api/v1/outcomes/applications")
+      return route.fulfill({ json: { data: { ownerId, data } } });
+    if (path === `/api/v1/outcomes/applications/${selected.id}` && request.method() === "PATCH") {
+      patches.push(request.postDataJSON());
+      selected.attribution.reply = "received";
+      selected.attribution.expectedRevision++;
+      return route.fulfill({ json: { data: { ownerId, data } } });
+    }
+    return route.fulfill({ json: { data: [], nextCursor: null } });
+  });
+  await page.goto("/outcomes/");
+  const records = page.locator(".outcome-records");
+  await expect(records.getByRole("button")).toHaveCount(4);
+  await page.getByLabel("Applied from (UTC)", { exact: true }).fill("2026-12-04");
+  await page.getByLabel("Applied through (UTC)", { exact: true }).fill("2026-12-04");
+  await page.getByRole("button", { name: "Apply review dates", exact: true }).click();
+  const filter = page.getByLabel("Filter application records");
+  await filter.selectOption("applied");
+  await expect(records.getByRole("button")).toHaveCount(2);
+  await filter.selectOption("not-yet");
+  await expect(records.getByRole("button", { name: /Still waiting/ })).toBeVisible();
+  await expect(records.getByRole("button")).toHaveCount(1);
+  await filter.selectOption("unknown");
+  await expect(records.getByRole("button")).toHaveCount(1);
+  await records.getByRole("button", { name: /Reply to record/ }).click();
+  const heading = page.getByRole("heading", { name: selected.title, exact: true });
+  await expect(heading).toBeFocused();
+  const link = page.getByRole("link", { name: /^Open this application/ });
+  await expect(link).toHaveAttribute("href", `/applications/?application=${selected.id}`);
+  await expect(link).toHaveAttribute("target", "_blank");
+  expect(patches).toEqual([]);
+  await page.getByLabel("Reply status", { exact: true }).selectOption("received");
+  await filter.selectOption("not-yet");
+  await expect(heading).toBeVisible();
+  await expect(page.getByLabel("Reply status", { exact: true })).toHaveValue("received");
+  await filter.selectOption("unknown");
+  await page.getByRole("button", { name: "Save reported context" }).click();
+  await expect(page.getByText("No application records match this filter.")).toBeVisible();
+  await expect(records.getByRole("button")).toHaveCount(0);
+  await expect(heading).toBeVisible();
+  await expect(
+    page
+      .locator(".outcome-metrics article")
+      .filter({ hasText: "Reported replies" })
+      .locator("strong"),
+  ).toHaveText("1");
+  expect(patches).toEqual([
+    { expectedRevision: 0, channel: "unknown", reply: "received", resumeVersionId: null },
+  ]);
 });

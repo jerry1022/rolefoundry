@@ -51,6 +51,13 @@ export const outcomeAnalytics = {
   "Only versions you explicitly identify as used are grouped. The current tracker resume is not assumed to be submitted.":
     "実際に使用したと入力したバージョンのみで分類します。追跡画面の現在の経歴書を提出済みとはみなしません。",
   "Submitted version not recorded": "提出バージョンの記録なし",
+  "All retained applications": "保存されているすべての応募",
+  "Applied in this review period": "この集計期間に応募済み",
+  "Filter application records": "応募記録を絞り込む",
+  "Reply filters use the selected review dates.": "返信状況の絞り込みには、選択した集計期間が適用されます。",
+  "Application records shown: {count}": "表示中の応募記録：{count}件",
+  "No application records match this filter.": "絞り込み条件に一致する応募記録がありません。",
+  "Open this application": "この応募記録を開く",
   "Record application context": "応募情報を記録",
   "Edit the channel, reply status and resume you actually used. All entries are your own report.":
     "応募経路、返信状況、実際に使用した経歴書を入力します。すべて本人による記録です。",
