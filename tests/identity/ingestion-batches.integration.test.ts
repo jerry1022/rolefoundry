@@ -1599,3 +1599,76 @@ it("refreshes the queue when another reviewer settles the next opening", async (
     await browser.close();
   }
 });
+
+it("flags an exact posting that another source publishes after the clear preview was sealed", async () => {
+  const publicSource = async (suffix: string) => {
+    const response = await stack.request("admin/catalog/sources", admin, "POST", {
+      name: `${prefix}-${suffix}`,
+      publisher: "Authored public fixture",
+      authorizationBasis: "Synthetic metadata for isolated review",
+      rightsSummary: "Local fixture records",
+      allowedHosts: ["jobs.test.invalid"],
+      permittedFields: publicationFields,
+      isDemo: false,
+    });
+    expect(response.status).toBe(201);
+    const source: string = (await response.json()).data.id;
+    sources.push(source);
+    await configure(source);
+    return source;
+  };
+  const source = await publicSource("late-overlap"),
+    publisher = await publicSource("other-opening-feed");
+
+  const posting = data("queue-late-overlap", { title: "Queued opening", location: "Singapore" });
+  const pending = await submit(
+    [
+      { ...posting, url: posting.url + "?ref=queued" },
+      data("queue-remaining-clear", { title: "Unrelated opening", location: "Singapore" }),
+    ],
+    source,
+  );
+  await worker();
+  const item = await review((await find(pending.id)).items[0].id);
+  expect(item.normalized.candidateIds).toEqual([]);
+  expect(item.normalized.issues.some((issue: { blocking: boolean }) => issue.blocking)).toBe(false);
+  const list = async (query = "") => {
+    const result = await stack.request(
+      `admin/imports/pending-openings?source=${source}${query}`,
+      admin,
+    );
+    expect(result.status).toBe(200);
+    return pendingOpeningsPage.parse(await result.json());
+  };
+  expect((await list("&clearOnly=true")).data.map(({ id }) => id)).toContain(item.id);
+  expect((await list()).facets?.clear).toBe(2);
+
+  // The queue entry predates this publication; its sealed candidate list remains empty.
+  const later = await submit(
+    [
+      {
+        ...data("published-late-overlap", {
+          title: "Published under a different name",
+          location: "Singapore",
+        }),
+        url: posting.url + "?ref=official",
+      },
+    ],
+    publisher,
+  );
+  await worker();
+  const laterItem = await review((await find(later.id)).items[0].id);
+  expect((await decide(laterItem)).status).toBe(200);
+  expect((await review(item.id)).normalized.candidateIds).toEqual([]);
+
+  const all = await list("&order=ready");
+  expect(all.data).toMatchObject([
+    { title: "Unrelated opening", duplicate: false },
+    { id: item.id, duplicate: true, blocking: false },
+  ]);
+  expect(all.facets).toMatchObject({ total: 2, clear: 1 });
+  expect((await list("&clearOnly=true")).data).toMatchObject([
+    { title: "Unrelated opening", duplicate: false },
+  ]);
+  expect((await decide(item)).status).toBe(409);
+});
