@@ -25,11 +25,17 @@ export function RecruiterMessageDraft({
     generated = useRef<RecruiterMessage | null>(null);
   const [language, setLanguage] = useState<MessageLanguage | null>(null),
     [draft, setDraft] = useState<RecruiterMessage | null>(null),
+    [afterInterview, setAfterInterview] = useState(false),
+    [selectedSampleUrl, setSelectedSampleUrl] = useState<string | null>(null),
     [notice, setNotice] = useState("");
   const chosen = language ?? locale,
     eligible = ["Saved", "Applied", "Interview"].includes(record.stage),
     hasName = !!draft && hasMessageNamePlaceholder(draft.body),
-    stale = !!draft && draft.stage !== record.stage;
+    stale = !!draft && draft.stage !== record.stage,
+    staleSample =
+      draft?.workSampleUrl &&
+      draft.workSampleUrl !== record.workSampleUrl &&
+      draft.body.includes(draft.workSampleUrl);
   function matchesGenerated(message: RecruiterMessage) {
     const original = generated.current;
     return original?.subject === message.subject && original.body === message.body;
@@ -42,7 +48,11 @@ export function RecruiterMessageDraft({
     );
   }
   function generate() {
-    const value = recruiterMessage(record, chosen);
+    const value = recruiterMessage(record, chosen, {
+      afterInterview,
+      workSampleUrl:
+        selectedSampleUrl === record.workSampleUrl ? (selectedSampleUrl ?? undefined) : undefined,
+    });
     if (!value || !confirmDiscard()) return;
     generated.current = value;
     onDirtyChange(false);
@@ -104,6 +114,32 @@ export function RecruiterMessageDraft({
               <option value="ja">日本語</option>
             </select>
           </label>
+          {record.stage === "Interview" && (
+            <label>
+              {t("Message purpose")}
+              <select
+                value={afterInterview ? "thanks" : "status"}
+                disabled={busy}
+                onChange={(event) => setAfterInterview(event.target.value === "thanks")}
+              >
+                <option value="status">{t("Ask about next steps")}</option>
+                <option value="thanks">{t("Thank them after the interview")}</option>
+              </select>
+            </label>
+          )}
+          {record.workSampleUrl && (
+            <label>
+              <input
+                type="checkbox"
+                checked={selectedSampleUrl === record.workSampleUrl}
+                disabled={busy}
+                onChange={(event) =>
+                  setSelectedSampleUrl(event.target.checked ? record.workSampleUrl : null)
+                }
+              />{" "}
+              {t("Include the saved work sample link")}
+            </label>
+          )}
           {draft && (
             <p className="muted">
               {t("Creating a new draft replaces the edited subject and message below.")}
@@ -124,6 +160,13 @@ export function RecruiterMessageDraft({
             <p className="notice" role="status">
               {t(
                 "The reported application stage changed. Review this message before using it; your edits were retained.",
+              )}
+            </p>
+          )}
+          {staleSample && (
+            <p className="notice" role="status">
+              {t(
+                "The saved work sample link changed. Review the link in your draft before sending.",
               )}
             </p>
           )}
@@ -182,6 +225,8 @@ export function RecruiterMessageDraft({
                 onDirtyChange(false);
                 setDraft(null);
                 setLanguage(null);
+                setAfterInterview(false);
+                setSelectedSampleUrl(null);
                 setNotice("");
               }}
             >

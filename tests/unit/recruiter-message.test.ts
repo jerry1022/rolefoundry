@@ -22,10 +22,28 @@ it("produces nine stage/language drafts from public role labels with explicit na
       expect(draft.body).toContain(role.company);
       expect(draft.body).toContain(role.title);
       expect(hasMessageNamePlaceholder(draft.body)).toBe(true);
+      expect(draft.body.match(/\[.*?\]/g)).toHaveLength(1);
       expect(JSON.stringify(draft)).not.toContain("PRIVATE");
       messages.add(draft.body);
     }
   expect(messages.size).toBe(9);
+});
+it("adds an opted-in HTTPS work sample to a post-interview thank-you in each language", () => {
+  const workSampleUrl = "https://example.com/portfolio/retrieval";
+  const interview = { ...role, stage: "Interview" as const, workSampleUrl };
+  for (const language of ["en", "zh-TW", "ja"] as const) {
+    const usual = recruiterMessage(interview, language)!;
+    const thanks = recruiterMessage(interview, language, { afterInterview: true, workSampleUrl })!;
+    expect(usual.body).not.toContain(workSampleUrl);
+    expect(thanks.subject).not.toBe(usual.subject);
+    expect(thanks.body).toContain(workSampleUrl);
+    expect(thanks.body).toContain(role.company);
+    expect(thanks.body).not.toContain("PRIVATE");
+    expect(hasMessageNamePlaceholder(thanks.body)).toBe(true);
+  }
+  expect(
+    recruiterMessage(role, "en", { afterInterview: true, workSampleUrl: "http://example.com" }),
+  ).toEqual(recruiterMessage(role, "en"));
 });
 it("keeps preparation inquiries separate from reported applications and avoids assuming a completed interview", () => {
   const inquiry = recruiterMessage(role, "en")!.body;
