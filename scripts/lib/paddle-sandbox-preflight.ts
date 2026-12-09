@@ -3,6 +3,7 @@ import { paddleSandboxConfig } from "../../src/modules/interview/adapters/paddle
 import { paddleSandboxToken } from "../../src/modules/interview/credit-checkout";
 
 const sandboxOrigin = "https://sandbox-api.paddle.com";
+const webhookPath = "/api/v1/interviews/paddle-webhook/";
 const webhookEvents = ["transaction.completed", "adjustment.created", "adjustment.updated"];
 const minorPrice = z.object({ amount: z.string().regex(/^\d{1,9}$/), currency_code: z.string() });
 const catalogPrice = z.object({
@@ -48,6 +49,52 @@ function appOrigin(value?: string) {
 }
 
 type Check = { name: string; ok: boolean; detail: string };
+
+export async function checkPaddleSandboxHost(
+  configuredOrigin?: string,
+  fetcher: typeof fetch = fetch,
+): Promise<Check[]> {
+  const origin = appOrigin(configuredOrigin);
+  if (!origin)
+    return [
+      { name: "application origin", ok: false, detail: "Provide a bare HTTPS application origin." },
+    ];
+
+  async function probe(name: string, path: string, method: "HEAD" | "OPTIONS"): Promise<Check> {
+    try {
+      const response = await fetcher(origin + path, {
+        method,
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store",
+        credentials: "omit",
+      });
+      if (!response.ok) {
+        return {
+          name,
+          ok: false,
+          detail: `Public request returned HTTP ${response.status}. Check deployment protection, redirects and availability.`,
+        };
+      }
+      if (method === "OPTIONS") {
+        const allowed = response.headers
+          .get("allow")
+          ?.split(",")
+          .map((value) => value.trim().toUpperCase());
+        if (!allowed?.includes("POST"))
+          return { name, ok: false, detail: "The public webhook path does not advertise POST." };
+      }
+      return { name, ok: true, detail: "Reachable without credentials or redirects." };
+    } catch {
+      return { name, ok: false, detail: "The HTTPS application could not be reached." };
+    }
+  }
+
+  return Promise.all([
+    probe("public interview page", "/interviews/", "HEAD"),
+    probe("public webhook path", webhookPath, "OPTIONS"),
+  ]);
+}
 
 export async function checkPaddleSandbox(
   env: Readonly<Record<string, string | undefined>>,
@@ -96,7 +143,7 @@ export async function checkPaddleSandbox(
     }
   }
 
-  const endpoint = `${origin}/api/v1/interviews/paddle-webhook/`;
+  const endpoint = origin + webhookPath;
   return Promise.all([
     check("one-time bundle", async () => {
       const { data } = responseData.parse(await read(`/prices/${config.price}?include=product`));
