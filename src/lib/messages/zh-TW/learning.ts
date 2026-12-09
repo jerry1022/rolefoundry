@@ -29,6 +29,8 @@ export const learning = {
   "Check this payload": "檢查這筆資料",
   "Compare all six examples": "比較全部六個範例",
   "Download comparison results (TXT)": "下載比較結果（TXT）",
+  "Browser simulation using fictional support tickets.": "使用虛構客服工單的瀏覽器模擬練習。",
+  "Preview results in your portfolio": "在作品集預覽練習結果",
   "Andrew Ng’s guide to building an AI career": "Andrew Ng 的 AI 職涯指南",
   "Prepare a question for the community": "準備一個想請教社群的問題",
   "Fill in the template before posting. Use examples you can share publicly.":

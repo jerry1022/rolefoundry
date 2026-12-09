@@ -30,6 +30,9 @@ export const learning = {
   "Check this payload": "このデータをチェック",
   "Compare all six examples": "6 件のサンプルを比較",
   "Download comparison results (TXT)": "比較結果をダウンロード（TXT）",
+  "Browser simulation using fictional support tickets.":
+    "架空のサポートチケットを使ったブラウザー上のシミュレーション。",
+  "Preview results in your portfolio": "練習結果をポートフォリオでプレビュー",
   "Andrew Ng’s guide to building an AI career": "Andrew NgのAIキャリアガイド",
   "Prepare a question for the community": "コミュニティへの質問を準備する",
   "Fill in the template before posting. Use examples you can share publicly.":
