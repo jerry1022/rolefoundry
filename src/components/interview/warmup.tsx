@@ -466,10 +466,19 @@ function WarmupPractice() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  const evidenceAnswer = {
+    evidence: draft.evidence,
+    limit: fieldLimit,
+    onAppend: (evidence: string) => change({ evidence }),
+  };
   return (
     <div className="interview-warmup">
       <WarmupIntro />
-      <WarmupRoleContext value={roleContext} onChange={setRoleContext} />
+      <WarmupRoleContext
+        value={roleContext}
+        onChange={setRoleContext}
+        structuredOutputAnswer={evidenceAnswer}
+      />
       <WarmupTrackedRole />
       {waitingForCourse && <p role="status">{t("Checking DeepLearning.AI courses…")}</p>}
       {publicCourse.status === "unavailable" && (
@@ -481,10 +490,12 @@ function WarmupPractice() {
       )}
       {publicCourse.status === "ready" && (
         <WarmupCourseExercise
+          key={draftKey}
           course={publicCourse.course}
           lesson={publicCourse.lesson}
           workSample={publicCourse.workSample}
           jobLocation={publicCourse.jobLocation}
+          structuredOutputAnswer={evidenceAnswer}
           standalone
         />
       )}
@@ -562,13 +573,7 @@ function WarmupPractice() {
           <details className="notice">
             <summary>{t("Rehearse with a local result file")}</summary>
             <p>{t(llmRegressionPrompt)}</p>
-            <LlmRegressionLocalResults
-              answer={{
-                evidence: draft.evidence,
-                limit: fieldLimit,
-                onAppend: (evidence) => change({ evidence }),
-              }}
-            />
+            <LlmRegressionLocalResults answer={evidenceAnswer} />
           </details>
         )}
         <VoiceRehearsal

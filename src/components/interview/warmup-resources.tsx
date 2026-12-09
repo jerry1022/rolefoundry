@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import { StructuredOutputPractice } from "./structured-output-practice";
+import {
+  StructuredOutputPractice,
+  type StructuredOutputEvidence,
+} from "./structured-output-practice";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -83,6 +86,7 @@ export function WarmupCourseExercise({
   workSample,
   requirement,
   jobLocation,
+  structuredOutputAnswer,
   standalone = false,
 }: {
   course: LearningCourse;
@@ -90,6 +94,7 @@ export function WarmupCourseExercise({
   workSample?: CourseWorkSample;
   requirement?: Requirement;
   jobLocation?: string;
+  structuredOutputAnswer: StructuredOutputEvidence;
   standalone?: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -185,7 +190,10 @@ export function WarmupCourseExercise({
         <span lang={exercise.lang}>{exercise.completionCriteria}</span>
       </p>
       {workSample === "validate-llm-output" && (
-        <StructuredOutputPractice heading={standalone ? "h3" : "h4"} />
+        <StructuredOutputPractice
+          heading={standalone ? "h3" : "h4"}
+          answer={structuredOutputAnswer}
+        />
       )}
       {sample && (
         <p>
