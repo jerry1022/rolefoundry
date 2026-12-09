@@ -87,6 +87,15 @@ and the default payment link's origin. It uses the live Paddle API, with no
 account, product, price, deployment or checkout changes. Runtime checkout
 configuration and settlement are separate release checks.
 
+Set the planned live price, credits, currency and subtotal in the operator
+shell and run `npm run billing:check:live-offer`. The same live read-only API
+key needs `price.read` for this check. The command reads the exact price and its
+product, verifies that both are active, and checks that one bundle can be
+purchased at the same amount and currency in every configured country. You can
+run it before enabling checkout or configuring a live client token or webhook.
+See the [Paddle price response reference](https://developer.paddle.com/api-reference/prices/get-price/).
+
+
 ### Select an operating mode
 
 | Deployment state | `ROLEFOUNDRY_INTERVIEW_CREDIT_MODE` | `ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED` |
@@ -102,9 +111,7 @@ Before deploying the live credit flow, apply
 migration process. These add mode-specific receipt lookups and checkout claims.
 The existing sandbox procedures still address sandbox orders.
 
-For a live rollout, verify the merchant account and checkout origin, then check
-that the live price is an active one-time price whose currency and subtotal
-match the configured bundle. Configure the live client token, separate API key,
+For a live rollout, verify the merchant account, checkout origin and offer with the commands above. Configure the live client token, separate API key,
 and webhook secret as shown in [the environment template](../.env.example).
 Confirm signed events reach the production webhook URL and verify checkout and
 refund behavior on a sandbox deployment before accepting live purchases.

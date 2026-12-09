@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import {
+  checkPaddleLiveOffer,
   checkPaddleLiveReadiness,
   checkPaddleSandbox,
   checkPaddleSandboxHost,
@@ -24,8 +25,10 @@ const destination = {
   ),
   endpoint_secret_key: fixture.ROLEFOUNDRY_PADDLE_SANDBOX_WEBHOOK_SECRET,
 };
+const productId = "pro_01234567890123456789012345";
 const price = {
   id: fixture.ROLEFOUNDRY_PADDLE_SANDBOX_PRICE,
+  product_id: productId,
   type: "standard",
   status: "active",
   billing_cycle: null,
@@ -33,7 +36,7 @@ const price = {
   unit_price: { amount: fixture.ROLEFOUNDRY_PADDLE_SANDBOX_SUBTOTAL, currency_code: "USD" },
   unit_price_overrides: [],
   quantity: { minimum: 1, maximum: 1 },
-  product: { status: "active" },
+  product: { id: productId, status: "active" },
 };
 const more = `${sandboxOrigin}/notification-settings?after=ntfset_01234567890123456789012345`;
 function page(data: object[], next = more, hasMore = false) {
@@ -102,6 +105,7 @@ it("stops before a provider call when the deployment is disabled or the origin i
   for (const settings of [
     { ...env, ROLEFOUNDRY_INTERVIEW_CREDIT_MODE: "live" },
     { ...env, ROLEFOUNDRY_APP_ORIGIN: appOrigin + "/unexpected" },
+    { ...env, ROLEFOUNDRY_PADDLE_SANDBOX_PREFLIGHT_API_KEY: "pdl_live_apikey_fixture_for_tests" },
   ]) {
     expect(await checkPaddleSandbox(settings, read)).toMatchObject([{ ok: false }]);
   }
@@ -235,4 +239,99 @@ it("keeps live readiness separate from sandbox keys and refuses off-origin pagin
   ]);
   expect(read).toHaveBeenCalledTimes(3);
   expect(JSON.stringify(results)).not.toContain("confidential provider detail");
+});
+
+const plannedOffer = {
+  ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY: liveKey,
+  ROLEFOUNDRY_PADDLE_LIVE_PRICE: "pri_91234567890123456789012345",
+  ROLEFOUNDRY_PADDLE_LIVE_CREDITS: "4",
+  ROLEFOUNDRY_PADDLE_LIVE_CURRENCY: "USD",
+  ROLEFOUNDRY_PADDLE_LIVE_SUBTOTAL: "1600",
+};
+const plannedPrice = {
+  ...price,
+  id: plannedOffer.ROLEFOUNDRY_PADDLE_LIVE_PRICE,
+  unit_price: { amount: "1600", currency_code: "USD" },
+};
+
+it("verifies the exact live bundle before checkout is configured using only a GET and the read-only key", async () => {
+  const read = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      data: { ...plannedPrice, unit_price_overrides: [{ unit_price: plannedPrice.unit_price }] },
+    }),
+  );
+  const checks = await checkPaddleLiveOffer(plannedOffer, read);
+  expect(checks).toMatchObject([{ name: "live one-time bundle", ok: true }]);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenCalledWith(
+    `${liveOrigin}/prices/${plannedPrice.id}?include=product`,
+    expect.objectContaining({
+      method: "GET",
+      redirect: "error",
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${liveKey}`, Accept: "application/json" },
+    }),
+  );
+  expect(read.mock.calls[0][1]?.body).toBeUndefined();
+  expect(JSON.stringify(checks)).not.toContain(liveKey);
+});
+
+it("rejects a mismatched live currency, amount, product or billing rule", async () => {
+  const problems = [
+    { change: { id: price.id }, detail: "active standard one-time price" },
+    {
+      change: { product: { id: "pro_91234567890123456789012345", status: "active" } },
+      detail: "active standard one-time price",
+    },
+    {
+      change: { product: { id: productId, status: "archived" } },
+      detail: "active standard one-time price",
+    },
+    {
+      change: { billing_cycle: { interval: "month", frequency: 1 } },
+      detail: "active standard one-time price",
+    },
+    { change: { quantity: { minimum: 1, maximum: 2 } }, detail: "quantity fixed to one" },
+    {
+      change: { unit_price: { amount: "1601", currency_code: "USD" } },
+      detail: "configured amount and currency",
+    },
+    {
+      change: { unit_price_overrides: [{ unit_price: { amount: "1600", currency_code: "JPY" } }] },
+      detail: "configured amount and currency",
+    },
+  ];
+  for (const { change, detail } of problems) {
+    const read = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ data: { ...plannedPrice, ...change } }));
+    expect(await checkPaddleLiveOffer(plannedOffer, read)).toMatchObject([
+      { ok: false, detail: expect.stringContaining(detail) },
+    ]);
+  }
+});
+
+it("refuses invalid live offer settings before making a request and redacts failed provider reads", async () => {
+  const read = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response("unredacted vendor body", { status: 403 }));
+  for (const change of [
+    {
+      ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY: undefined,
+      ROLEFOUNDRY_PADDLE_LIVE_API_KEY: liveKey,
+    },
+    { ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY: "pdl_sdbx_apikey_fixture_for_tests" },
+    { ROLEFOUNDRY_PADDLE_LIVE_PRICE: "https://other.example.test" },
+    { ROLEFOUNDRY_PADDLE_LIVE_CREDITS: "21" },
+    { ROLEFOUNDRY_PADDLE_LIVE_SUBTOTAL: "0" },
+    { ROLEFOUNDRY_PADDLE_LIVE_CURRENCY: "usd" },
+  ]) {
+    expect(await checkPaddleLiveOffer({ ...plannedOffer, ...change }, read)).toMatchObject([
+      { name: "live offer configuration", ok: false },
+    ]);
+  }
+  expect(read).not.toHaveBeenCalled();
+  const denied = await checkPaddleLiveOffer(plannedOffer, read);
+  expect(denied).toMatchObject([{ ok: false, detail: expect.stringContaining("HTTP 403") }]);
+  expect(JSON.stringify(denied)).not.toMatch(/unredacted vendor body|local_readiness_fixture/);
 });

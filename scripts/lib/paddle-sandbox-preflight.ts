@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { paddleSandboxConfig } from "../../src/modules/interview/adapters/paddle-credit-provider";
+import {
+  paddleLiveOfferConfig,
+  paddleSandboxConfig,
+} from "../../src/modules/interview/adapters/paddle-credit-provider";
 import { paddleSandboxToken } from "../../src/modules/interview/credit-checkout";
 
 const sandboxOrigin = "https://sandbox-api.paddle.com";
@@ -7,8 +10,10 @@ const liveOrigin = "https://api.paddle.com";
 const webhookPath = "/api/v1/interviews/paddle-webhook/";
 const webhookEvents = ["transaction.completed", "adjustment.created", "adjustment.updated"];
 const minorPrice = z.object({ amount: z.string().regex(/^\d{1,9}$/), currency_code: z.string() });
+const productId = z.string().regex(/^pro_[a-z0-9]{26}$/);
 const catalogPrice = z.object({
   id: z.string(),
+  product_id: productId,
   type: z.literal("standard"),
   status: z.literal("active"),
   billing_cycle: z.null(),
@@ -16,7 +21,7 @@ const catalogPrice = z.object({
   unit_price: minorPrice,
   unit_price_overrides: z.array(z.object({ unit_price: minorPrice })),
   quantity: z.object({ minimum: z.literal(1), maximum: z.literal(1) }),
-  product: z.object({ status: z.literal("active") }),
+  product: z.object({ id: productId, status: z.literal("active") }),
 });
 const checkoutUrl = z.object({ default_url: z.httpUrl() });
 const pagination = z.object({ has_more: z.boolean(), next: z.string() });
@@ -179,28 +184,21 @@ export async function checkPaddleSandbox(
   }
 
   const credential = env.ROLEFOUNDRY_PADDLE_SANDBOX_PREFLIGHT_API_KEY || config.apiKey;
+  if (credential.startsWith("pdl_live_")) {
+    return [
+      {
+        name: "sandbox diagnostic key",
+        ok: false,
+        detail: "Use a sandbox API key for sandbox diagnostics.",
+      },
+    ];
+  }
+
   const read = paddleReader(sandboxOrigin, credential, fetcher);
 
   const endpoint = origin + webhookPath;
   return Promise.all([
-    check("one-time bundle", "sandbox", async () => {
-      const { data } = responseData.parse(await read(`/prices/${config.price}?include=product`));
-      const price = catalogPrice.safeParse(data).data;
-      if (!price || price.id !== config.price) {
-        return "Use an active standard one-time price for an active product, with quantity fixed to one.";
-      }
-      const amounts = [
-        price.unit_price,
-        ...price.unit_price_overrides.map((item) => item.unit_price),
-      ];
-      if (
-        amounts.some(
-          (item) =>
-            Number(item.amount) !== config.subtotal || item.currency_code !== config.currency,
-        )
-      )
-        return "Base and country-specific prices must all match the configured amount and currency.";
-    }),
+    check("one-time bundle", "sandbox", () => verifyBundle(read, config)),
     check("default payment link", "sandbox", async () => {
       if (!(await checkoutLinkMatches(read, origin)))
         return "The default payment link must use the sandbox application origin.";
@@ -239,13 +237,61 @@ export async function checkPaddleSandbox(
   ]);
 }
 
+async function verifyBundle(
+  read: ReturnType<typeof paddleReader>,
+  offer: { price: string; subtotal: number; currency: string },
+) {
+  const { data } = responseData.parse(await read(`/prices/${offer.price}?include=product`));
+  const price = catalogPrice.safeParse(data).data;
+  if (!price || price.id !== offer.price || price.product.id !== price.product_id) {
+    return "Use an active standard one-time price for an active product, with quantity fixed to one.";
+  }
+  const amounts = [
+    price.unit_price,
+    ...price.unit_price_overrides.map(({ unit_price }) => unit_price),
+  ];
+  if (
+    amounts.some(
+      ({ amount, currency_code }) =>
+        Number(amount) !== offer.subtotal || currency_code !== offer.currency,
+    )
+  ) {
+    return "Base and country-specific prices must all match the configured amount and currency.";
+  }
+}
+
+function liveReadinessKey(env: Readonly<Record<string, string | undefined>>) {
+  const key = env.ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY;
+  return key && /^pdl_live_apikey_[A-Za-z0-9_-]{16,280}$/.test(key) ? key : undefined;
+}
+
+export async function checkPaddleLiveOffer(
+  env: Readonly<Record<string, string | undefined>>,
+  fetcher: typeof fetch = fetch,
+): Promise<Check[]> {
+  const offer = paddleLiveOfferConfig(env);
+  const credential = liveReadinessKey(env);
+  if (!offer || !credential) {
+    return [
+      {
+        name: "live offer configuration",
+        ok: false,
+        detail:
+          "Provide the live price, credits, currency, subtotal and a live read-only key in ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY.",
+      },
+    ];
+  }
+  const read = paddleReader(liveOrigin, credential, fetcher);
+  return [await check("live one-time bundle", "live", () => verifyBundle(read, offer))];
+}
+
 export async function checkPaddleLiveReadiness(
   env: Readonly<Record<string, string | undefined>>,
   fetcher: typeof fetch = fetch,
 ): Promise<Check[]> {
   const origin = appOrigin(env.ROLEFOUNDRY_APP_ORIGIN);
-  const credential = env.ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY;
-  if (!origin || !credential || !/^pdl_live_apikey_[A-Za-z0-9_-]{16,280}$/.test(credential)) {
+  const credential = liveReadinessKey(env);
+  if (!origin || !credential) {
     return [
       {
         name: "live readiness settings",
@@ -292,6 +338,6 @@ export async function checkPaddleLiveReadiness(
 
 class ReadFailure extends Error {
   constructor(readonly status: number) {
-    super("Paddle sandbox read failed.");
+    super("Paddle read failed.");
   }
 }

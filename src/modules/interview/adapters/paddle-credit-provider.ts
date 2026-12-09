@@ -12,14 +12,16 @@ const minor = z
   .regex(/^\d{1,9}$/)
   .transform(Number);
 const dateTime = z.iso.datetime({ offset: true });
-const configSchema = z.object({
-  apiKey: z.string().min(16).max(300),
-  webhookSecret: z.string().min(16).max(300),
-  merchant: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
+const offerConfigSchema = z.object({
   price: priceId,
   credits: z.coerce.number().int().min(1).max(20),
   currency,
   subtotal: z.coerce.number().int().positive().max(999999999),
+});
+const configSchema = offerConfigSchema.extend({
+  apiKey: z.string().min(16).max(300),
+  webhookSecret: z.string().min(16).max(300),
+  merchant: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
 });
 type PaymentMode = "sandbox" | "live";
 type Config = z.infer<typeof configSchema> & { mode: PaymentMode };
@@ -30,6 +32,19 @@ const origins: Record<PaymentMode, string> = {
   live: "https://api.paddle.com",
 };
 
+function offerSettings(env: Environment, prefix: string) {
+  return {
+    price: env[prefix + "PRICE"],
+    credits: env[prefix + "CREDITS"],
+    currency: env[prefix + "CURRENCY"],
+    subtotal: env[prefix + "SUBTOTAL"],
+  };
+}
+
+export function paddleLiveOfferConfig(env: Environment) {
+  return offerConfigSchema.safeParse(offerSettings(env, "ROLEFOUNDRY_PADDLE_LIVE_")).data;
+}
+
 function creditConfig(env: Environment, mode: PaymentMode): Config | null {
   if (env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE !== mode) return null;
   const prefix = mode === "sandbox" ? "ROLEFOUNDRY_PADDLE_SANDBOX_" : "ROLEFOUNDRY_PADDLE_LIVE_";
@@ -37,10 +52,7 @@ function creditConfig(env: Environment, mode: PaymentMode): Config | null {
     apiKey: env[prefix + "API_KEY"],
     webhookSecret: env[prefix + "WEBHOOK_SECRET"],
     merchant: env[prefix + "MERCHANT"],
-    price: env[prefix + "PRICE"],
-    credits: env[prefix + "CREDITS"],
-    currency: env[prefix + "CURRENCY"],
-    subtotal: env[prefix + "SUBTOTAL"],
+    ...offerSettings(env, prefix),
   }).data;
   if (!config) return null;
   if (mode === "live" ? !paddleLiveKey.test(config.apiKey) : config.apiKey.startsWith("pdl_live_"))
