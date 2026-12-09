@@ -1297,6 +1297,54 @@ it("finds the latest new openings across batches and publishes through the exist
       name: "Exclude blocking issues and possible duplicates",
     });
     const reviewOrder = queue.getByLabel("Review order", { exact: true });
+    const locationInput = queue.getByLabel("Posted location", { exact: true });
+    const filterLink = queue.getByRole("link", { name: /^Link to these pending openings/ });
+    const expectedQueuePath =
+      `/admin/?openingSource=${sourceId}&openingLocation=Tokyo&openingClear=true` +
+      "&openingSkill=python&openingOrder=ready#pending-new-openings";
+    await locationInput.fill("Bangkok");
+    await webExpect(filterLink).toHaveAttribute("href", expectedQueuePath);
+    const openedQueue = page.waitForEvent("popup");
+    await filterLink.click();
+    const queueTab = await openedQueue;
+    try {
+      await webExpect(queueTab).toHaveURL(stack.origin + expectedQueuePath);
+      const linkedQueue = queueTab.getByRole("region", {
+        name: "Pending new openings",
+        exact: true,
+      });
+      await webExpect(linkedQueue).toBeFocused();
+      await webExpect(linkedQueue.getByLabel("Authorized source", { exact: true })).toHaveValue(
+        sourceId,
+      );
+      await webExpect(linkedQueue.getByLabel("Posted location", { exact: true })).toHaveValue(
+        "Tokyo",
+      );
+      await webExpect(linkedQueue.getByLabel("Review order", { exact: true })).toHaveValue("ready");
+      await webExpect(
+        linkedQueue.getByRole("checkbox", {
+          name: "Exclude blocking issues and possible duplicates",
+        }),
+      ).toBeChecked();
+      await webExpect(
+        linkedQueue.getByRole("button", { name: "Clear skill filter for Python" }),
+      ).toBeVisible();
+      await webExpect(linkedQueue.getByRole("listitem")).toHaveCount(2);
+      await webExpect(linkedQueue.getByRole("region", { name: "Import record review" })).toHaveCount(
+        0,
+      );
+      await queueTab.goto(
+        `${stack.origin}/admin/?openingSource=${sourceId}&openingSkill=python&openingSkill=sql`,
+      );
+      await webExpect(linkedQueue.getByRole("alert")).toHaveText(
+        "This pending openings link has invalid filters.",
+      );
+      await webExpect(linkedQueue.getByRole("listitem")).toHaveCount(0);
+    } finally {
+      await queueTab.close();
+    }
+    await webExpect(locationInput).toHaveValue("Bangkok");
+    await locationInput.fill("Tokyo");
     await clearOnly.uncheck();
     await reviewOrder.selectOption("oldest");
     const queueWrites: string[] = [];

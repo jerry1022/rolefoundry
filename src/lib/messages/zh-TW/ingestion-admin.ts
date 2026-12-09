@@ -126,6 +126,8 @@ export const ingestionAdmin = {
   "{count} new openings waiting for review": "{count} 筆新職缺待審核",
   "Review openings from {name}": "審核來自 {name} 的職缺",
   "This job source is unavailable for review.": "目前無法審核這個職缺來源。",
+  "This pending openings link has invalid filters.": "這個待審職缺連結的篩選條件無效。",
+  "Link to these pending openings": "此篩選結果的連結",
   "Open the review queue": "前往審核佇列",
   "Scheduled retrieval is off": "排程抓取已停用",
   "Retrieval paused for review": "已暫停抓取，等待管理員確認",

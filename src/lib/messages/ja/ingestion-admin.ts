@@ -124,6 +124,8 @@ export const ingestionAdmin = {
   "{count} new openings waiting for review": "新着求人 {count} 件がレビュー待ち",
   "Review openings from {name}": "{name} の求人をレビュー",
   "This job source is unavailable for review.": "この求人ソースはレビューできません。",
+  "This pending openings link has invalid filters.": "審査待ち求人リンクの絞り込み条件が無効です。",
+  "Link to these pending openings": "この絞り込み結果へのリンク",
   "Open the review queue": "レビュー待ち一覧を開く",
   "Scheduled retrieval is off": "定期取得は無効",
   "Retrieval paused for review": "確認のため取得を一時停止中",
