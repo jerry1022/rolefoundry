@@ -291,6 +291,47 @@ test("shows provider access by reviewed course type", async ({ page }) => {
   await expect(card("Unavailable fixture").getByText(access)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+test("publishes distinct work-sample pages with shareable search metadata", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const projects = [
+    [
+      "advanced-rag-pipeline",
+      "Build a RAG evaluation report",
+      "Building and Evaluating Advanced RAG",
+    ],
+    ["agent-evaluation", "Build an agent evaluation report", "Evaluating AI Agents"],
+    [
+      "validate-llm-output",
+      "Build an LLM output validation work sample",
+      "Pydantic for LLM Workflows",
+    ],
+    ["sql-analytics", "Build a Data Analyst SQL report", "Data Analytics"],
+  ];
+  for (const [slug, title, course] of projects) {
+    const path = `/courses/practice/${slug}/`;
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Completion criteria", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://rolefoundry.vercel.app${path}`,
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      `${course} · Interview Project`,
+    );
+    await expect(
+      page.getByRole("link", { name: "Find the course in the catalog" }),
+    ).toHaveAttribute("href", `/courses/?${new URLSearchParams({ q: course })}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
+});
+
 test("keeps verified DeepLearning.AI enrollment available from the catalog, shortlist and practice", async ({
   page,
   context,

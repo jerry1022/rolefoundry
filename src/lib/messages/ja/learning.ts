@@ -89,6 +89,10 @@ export const learning = {
   "Select and copy the talking points manually.": "要点を選択して、手動でコピーしてください。",
   "Record what you did and what you observed to build your notes.":
     "自分が行ったことと観察した結果を記録して、メモを作りましょう。",
+  "Independent course practice": "独自に作成したコース演習",
+  "Preview the interview project": "面接用プロジェクトをプレビュー",
+  "Start the interview project": "面接用プロジェクトを始める",
+  "Find the course in the catalog": "カタログでコースを探す",
   "Rehearse your work sample": "制作物を面接で説明する練習",
   "Build a RAG evaluation report": "RAG の評価レポートを作る",
   "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":
