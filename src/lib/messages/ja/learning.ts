@@ -81,6 +81,14 @@ export const learning = {
   "DeepLearning.AI career tracks": "DeepLearning.AI キャリア別学習コース",
   "Guided work samples": "ポートフォリオ制作ガイド",
   "Build an interview work sample": "面接で紹介する制作物を作る",
+  "Prepare interview talking points": "面接で話す要点をまとめる",
+  "Use these notes to rehearse a one-minute answer. Say when you used simulated data, and explain one limitation.":
+    "このメモを使って、1分で答える練習をします。模擬データを使った場合はそのことを伝え、限界を1つ説明しましょう。",
+  "Interview talking points": "面接で話す要点",
+  "Copy interview talking points": "面接で話す要点をコピー",
+  "Select and copy the talking points manually.": "要点を選択して、手動でコピーしてください。",
+  "Record what you did and what you observed to build your notes.":
+    "自分が行ったことと観察した結果を記録して、メモを作りましょう。",
   "Rehearse your work sample": "制作物を面接で説明する練習",
   "Build a RAG evaluation report": "RAG の評価レポートを作る",
   "Use public documents to compare keyword retrieval and one alternative on the same ten questions. Include two questions the documents cannot answer.":

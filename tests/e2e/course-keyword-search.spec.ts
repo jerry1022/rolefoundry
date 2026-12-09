@@ -397,6 +397,91 @@ test("keeps verified DeepLearning.AI enrollment available from the catalog, shor
   await expect(shortlist.getByRole("link")).toHaveCount(0);
 });
 
+test("copies work sample talking points without sending or saving the notes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sample = {
+    ...alpha,
+    title: "Pydantic for LLM Workflows",
+    url: "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
+    skills: ["agents", "python"],
+    source: { ...alpha.source, isDemo: false },
+  };
+  await page.route(new RegExp(`/api/v1/courses/${sample.id}/?$`), (route) =>
+    route.fulfill({ json: { data: sample } }),
+  );
+  await page.addInitScript(() => {
+    let cursor = 0;
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(text: string) {
+          if (cursor++) throw Error("Clipboard permission denied");
+          window.dispatchEvent(new CustomEvent("work-sample-test-copy", { detail: text }));
+        },
+      },
+    });
+  });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto(`/warmup/?course=${sample.id}&courseVersion=${sample.versionId}&workSample=1`);
+  await page.getByText("Prepare interview talking points", { exact: true }).click();
+  const points = page.getByRole("textbox", { name: "Interview talking points", exact: true });
+  await expect(points).toHaveCount(0);
+  const action = "I compared two validators on synthetic inputs.";
+  const evidence = "Both caught missing fields; I did not test deeply nested inputs.";
+  await page.getByLabel("Your own actions and reasoning").fill(action);
+  await expect(points).toHaveCount(0);
+  const result = page.getByLabel("Outcome and supporting evidence");
+  await result.fill(evidence);
+  await expect(points).toHaveValue(
+    `Your own actions and reasoning\n${action}\n\nOutcome and supporting evidence\n${evidence}`,
+  );
+  await page.evaluate(() => {
+    window.addEventListener(
+      "work-sample-test-copy",
+      (event) => {
+        document.body.dataset.talkingPointsCopy = (event as CustomEvent<string>).detail;
+      },
+      { once: true },
+    );
+  });
+  const button = page.getByRole("button", { name: "Copy interview talking points" });
+  await button.click();
+  await expect(page.getByText("Copied to clipboard", { exact: true })).toBeVisible();
+  expect(await page.locator("body").getAttribute("data-talking-points-copy")).toBe(
+    await points.inputValue(),
+  );
+  await result.fill(evidence + " Next time I will add nested examples.");
+  await expect(page.getByText("Copied to clipboard", { exact: true })).toHaveCount(0);
+  await button.click();
+  await expect(page.getByText("Select and copy the talking points manually.")).toBeVisible();
+  expect(await points.inputValue()).toContain("Next time I will add nested examples.");
+  for (const [language, label, actionLabel, evidenceLabel] of [
+    ["中文 繁體中文", "面試口述重點", "你採取的行動與理由", "結果與支持證據"],
+    ["日本語 日本語", "面接で話す要点", "自分の行動と判断の理由", "結果と裏付けとなる根拠"],
+  ]) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.getByRole("textbox", { name: label, exact: true })).toHaveValue(
+      `${actionLabel}
+${action}
+
+${evidenceLabel}
+${evidence} Next time I will add nested examples.`,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
+  const browserStorage = await page.evaluate(() =>
+    JSON.stringify({ ...localStorage, ...sessionStorage }),
+  );
+  expect(browserStorage).not.toContain(action);
+  expect(browserStorage).not.toContain(evidence);
+  expect(writes).toEqual([]);
+});
+
 test("copies a blank question template from course practice", async ({ context, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const reviewed = {

@@ -15,6 +15,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { WarmupShortlistRehearsal } from "./warmup-shortlist-rehearsal";
+import { WorkSampleTalkingPoints } from "./work-sample-talking-points";
 import { useWarmupTrackedRole, WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
@@ -671,6 +672,15 @@ function WarmupPractice() {
             </label>
           ))}
         </fieldset>
+        {sample && (
+          <WorkSampleTalkingPoints
+            key={draftKey}
+            ready={Boolean(draft.action.trim() && draft.evidence.trim())}
+            notes={fields.flatMap(({ key, label }) =>
+              draft[key].trim() ? [{ label: t(label), value: draft[key].trim() }] : [],
+            )}
+          />
+        )}
         <div className="button-row">
           <button className="button primary" disabled={!hasText} onClick={download}>
             {t("Download this practice")}
