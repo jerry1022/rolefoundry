@@ -71,6 +71,7 @@ export const learning = {
   "This course could not be checked.": "目前無法確認此課程。",
   "Remove {course} from course shortlist": "從候選課程移除 {course}",
   "Remove course": "移除課程",
+  "Course shortlist is full.": "候選課程清單已滿。",
   "Shortlist {course}": "將 {course} 加入候選清單",
   "Shortlist course": "加入候選課程",
   "Shortlisted in this browser": "已加入候選課程",

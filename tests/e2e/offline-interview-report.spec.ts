@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { sessionSchema } from "../../src/modules/interview/model";
+import { courseSchema } from "../../src/modules/learning/model";
 import { offlineLessonReportFixture, offlineReportFixture } from "../support/offline-report";
 test.skip(
   process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true",
@@ -140,6 +141,125 @@ test("shows a saved study allocation and exports it with its reviewed course lin
   expect(text).toContain("Study 12 min · Practice 18 min");
   expect(text).toContain(`${course.title} · ${course.url}`);
   expect(text).not.toContain(session.practice["0"].evidenceUrl);
+});
+
+test("shortlists a current DeepLearning.AI course from a private interview report", async ({
+  page,
+  context,
+}) => {
+  test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires the public catalog.");
+  const session = offlineLessonReportFixture();
+  const course = session.report!.courses[0];
+  const retired = {
+    ...course,
+    id: "00000000-0000-4000-8000-000000000010",
+    title: "Retired practice course",
+  };
+  session.report!.courses.push(retired);
+  const current = courseSchema.parse({
+    id: course.id,
+    url: course.url,
+    language: course.language,
+    title: "Current evaluation course",
+    versionId: "00000000-0000-4000-8000-000000000005",
+    providerId: "deeplearning-ai",
+    providerName: "DeepLearning.AI",
+    summary: "Practise evaluating an agent.",
+    skills: [course.skill],
+    prerequisiteSkills: [],
+    prerequisiteCourseIds: [],
+    difficulty: "Intermediate",
+    format: "Short course",
+    officialMinutes: 60,
+    editorialMinutes: null,
+    durationNote: "Current duration",
+    practice: {
+      prompt: "Compare two runs",
+      completionCriteria: "Record both outcomes",
+      minutes: 15,
+    },
+    version: 2,
+    revision: 2,
+    availability: "available",
+    lastReviewedAt: "2026-12-04T00:00:00Z",
+    dictionaryVersion: 1,
+    source: {
+      id: "00000000-0000-4000-8000-000000000006",
+      name: "Authored fixture",
+      publisher: "DeepLearning.AI",
+      rightsSummary: "Fictional fixture metadata",
+      isDemo: false,
+    },
+  });
+  let courseReads = 0;
+  const writes: string[] = [];
+  context.on("request", (request) => {
+    if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/"))
+      writes.push(request.url());
+  });
+  await page.route("**/api/v1/interviews**", (route) =>
+    route.fulfill({
+      json: {
+        data: new URL(route.request().url()).pathname.includes(session.id)
+          ? session
+          : { ownerId: ownerA, sessions: [session], reportEnabled: false, recipients: [] },
+      },
+    }),
+  );
+  await context.route("**/api/v1/courses**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+    if (path.endsWith(retired.id))
+      return route.fulfill({
+        json: {
+          data: { ...current, id: retired.id, title: retired.title, availability: "retired" },
+        },
+      });
+    if (path.endsWith(course.id)) {
+      if (++courseReads === 1)
+        return route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Retry later." } },
+        });
+      return route.fulfill({ json: { data: current } });
+    }
+    return route.fulfill({
+      json: { data: [current], revision: 2, dictionaryVersion: 1, nextCursor: null },
+    });
+  });
+  await page.goto("/interviews/?session=" + session.id);
+  const save = page.getByRole("button", { name: `Shortlist ${course.title}`, exact: true });
+  await expect(save).toBeVisible();
+  expect(courseReads).toBe(0);
+  await save.click();
+  await expect(page.getByText("This course could not be checked.", { exact: true })).toBeVisible();
+  await save.focus();
+  await save.press("Enter");
+  await expect(page.getByText("Saved in this browser.", { exact: true })).toBeVisible();
+  await expect(save).toBeFocused();
+  await expect(save).toBeDisabled();
+
+  const rejected = page.getByRole("button", { name: `Shortlist ${retired.title}`, exact: true });
+  await rejected.click();
+  await expect(
+    page.getByText("This course is no longer available.", { exact: true }),
+  ).toBeVisible();
+  const stored = await page.evaluate(() => localStorage.getItem("rolefoundry:course-shortlist:v1"));
+  expect(JSON.parse(stored!)).toEqual([{ id: course.id, title: current.title }]);
+
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: /^Open course shortlist/ }).click();
+  const list = await opened;
+  const shortlist = list.locator("#course-shortlist");
+  await expect(shortlist.getByText(current.title, { exact: true })).toBeVisible();
+  const exercise = shortlist.getByRole("link", { name: "Build an interview work sample" });
+  await expect(exercise).toHaveAttribute(
+    "href",
+    `/warmup/?course=${course.id}&courseVersion=${current.versionId}&workSample=1`,
+  );
+  await exercise.click();
+  await expect(list.getByRole("region", { name: "Reviewed course exercise" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your practice report" })).toBeVisible();
+  expect(writes).toEqual([]);
 });
 
 test("shows and exports practice when the course lookup is unavailable", async ({ page }) => {

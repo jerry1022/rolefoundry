@@ -9,6 +9,7 @@ import {
   type InterviewCreditMode,
 } from "@/modules/interview/credit-checkout";
 import { InterviewNextPractice } from "./next-practice";
+import { InterviewCourseShortlist } from "./course-shortlist-action";
 import {
   nextPracticeActions,
   practiceLessonId,
@@ -1500,6 +1501,9 @@ export function InterviewWorkspace() {
                         "Course availability, teaching language and pricing are controlled by the provider.",
                       )}
                     </small>
+                    {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+                      <InterviewCourseShortlist key={course.versionId} course={course} />
+                    )}
                   </article>
                 ))
               ) : report.courseCoverage !== "complete" &&
