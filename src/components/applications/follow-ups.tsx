@@ -60,6 +60,7 @@ function InterviewPreparationTime({
           <label>
             {t("Time before the interview")}
             <select
+              aria-label={t("Time before the interview")}
               value={lead}
               onChange={(event) => {
                 setLead(event.target.value);

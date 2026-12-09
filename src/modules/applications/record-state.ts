@@ -44,10 +44,12 @@ export function interviewPreparationInput(start: string, leadMinutes: number, no
   if (!interview || !Number.isSafeInteger(leadMinutes) || leadMinutes <= 0) return null;
   const due = Date.parse(interview) - leadMinutes * 60_000;
   if (!Number.isFinite(due) || due <= now) return null;
-  const utc = new Date(due).toISOString();
+  const date = new Date(due);
+  if (!(date.getUTCFullYear() >= 2000 && date.getUTCFullYear() <= 2100)) return null;
+  const utc = date.toISOString();
   const local = localDateInput(utc);
   // A clock change can make the calculated local time refer to two instants.
-  return localInputToUtc(local) === utc ? local : null;
+  return local <= "2100-12-31T23:59" && localInputToUtc(local) === utc ? local : null;
 }
 
 export const applicationStudyId = "application-study";
