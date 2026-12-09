@@ -95,6 +95,14 @@ purchased at the same amount and currency in every configured country. You can
 run it before enabling checkout or configuring a live client token or webhook.
 See the [Paddle price response reference](https://developer.paddle.com/api-reference/prices/get-price/).
 
+Set `ROLEFOUNDRY_PADDLE_LIVE_WEBHOOK_SECRET` to the secret configured for the
+production webhook and run `npm run billing:check:live-webhook` with the same
+readiness key and origin. The key needs `notification_setting.read`. The
+command checks anonymous access to the interview and webhook routes and reads
+the exact active Paddle notification destination. It verifies the matching
+secret and subscriptions for completed transactions and both adjustment events
+without printing credentials or creating a transaction.
+See the [Paddle notification settings reference](https://developer.paddle.com/api-reference/notification-settings/list-notification-settings/).
 
 ### Select an operating mode
 
@@ -113,6 +121,7 @@ The existing sandbox procedures still address sandbox orders.
 
 For a live rollout, verify the merchant account, checkout origin and offer with the commands above. Configure the live client token, separate API key,
 and webhook secret as shown in [the environment template](../.env.example).
+Run the live webhook check with the deployment's matching configuration.
 Confirm signed events reach the production webhook URL and verify checkout and
 refund behavior on a sandbox deployment before accepting live purchases.
 
