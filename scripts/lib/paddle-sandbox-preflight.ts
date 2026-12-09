@@ -1,9 +1,10 @@
 import { z } from "zod";
 import {
+  paddleLiveConfig,
   paddleLiveOfferConfig,
   paddleSandboxConfig,
 } from "../../src/modules/interview/adapters/paddle-credit-provider";
-import { paddleSandboxToken } from "../../src/modules/interview/credit-checkout";
+import { paddleLiveToken, paddleSandboxToken } from "../../src/modules/interview/credit-checkout";
 
 const sandboxOrigin = "https://sandbox-api.paddle.com";
 const liveOrigin = "https://api.paddle.com";
@@ -366,6 +367,31 @@ export async function checkPaddleLiveReadiness(
         return "The default payment link must use the live application origin.";
     }),
   ]);
+}
+
+export async function checkPaddleLiveLaunch(
+  env: Readonly<Record<string, string | undefined>>,
+  fetcher: typeof fetch = fetch,
+): Promise<Check[]> {
+  const runtime = paddleLiveConfig({ ...env, ROLEFOUNDRY_INTERVIEW_CREDIT_MODE: "live" });
+  const clientToken = paddleLiveToken.safeParse(env.ROLEFOUNDRY_PADDLE_LIVE_CLIENT_TOKEN);
+  const runtimeConfigured = Boolean(runtime && clientToken.success);
+  const results = await Promise.all([
+    checkPaddleHost(env.ROLEFOUNDRY_APP_ORIGIN, fetcher),
+    checkPaddleLiveReadiness(env, fetcher),
+    checkPaddleLiveOffer(env, fetcher),
+    checkPaddleLiveWebhook(env, fetcher),
+  ]);
+  return [
+    ...results.flat(),
+    {
+      name: "live runtime settings in this shell",
+      ok: runtimeConfigured,
+      detail: runtimeConfigured
+        ? "Live runtime values have the expected format. The purchase flag is separate."
+        : "Provide the live runtime API key, client token, webhook secret, merchant and offer settings.",
+    },
+  ];
 }
 
 class ReadFailure extends Error {

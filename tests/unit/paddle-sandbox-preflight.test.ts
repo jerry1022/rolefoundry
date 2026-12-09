@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   checkPaddleHost,
+  checkPaddleLiveLaunch,
   checkPaddleLiveOffer,
   checkPaddleLiveReadiness,
   checkPaddleLiveWebhook,
@@ -396,4 +397,84 @@ it("refuses invalid live offer settings before making a request and redacts fail
   const denied = await checkPaddleLiveOffer(plannedOffer, read);
   expect(denied).toMatchObject([{ ok: false, detail: expect.stringContaining("HTTP 403") }]);
   expect(JSON.stringify(denied)).not.toMatch(/unredacted vendor body|local_readiness_fixture/);
+});
+
+it("reports every live launch check while purchases are paused without using runtime credentials", async () => {
+  const runtimeKey = "pdl_live_apikey_local_checkout_fixture";
+  const clientToken = "live_0123456789example";
+  const read = vi.fn<typeof fetch>().mockImplementation(async (input, request) => {
+    const url = new URL(String(input));
+    if (url.origin === appOrigin) {
+      return new Response(null, {
+        status: 200,
+        headers: request?.method === "OPTIONS" ? { allow: "POST, OPTIONS" } : undefined,
+      });
+    }
+    switch (url.pathname) {
+      case "/verifications":
+        return Response.json({ data: [{ verification_type: "onboarding", status: "completed" }] });
+      case "/checkout-domains":
+        return Response.json(page([{ domain: new URL(appOrigin).hostname, status: "approved" }]));
+      case "/settings/checkout-url":
+        return Response.json({ data: { default_url: appOrigin + "/interviews/" } });
+      case `/prices/${plannedPrice.id}`:
+        return Response.json({ data: plannedPrice });
+      case "/notification-settings":
+        return Response.json(page([liveDestination]));
+      default:
+        throw new Error("Unexpected request");
+    }
+  });
+  const results = await checkPaddleLiveLaunch(
+    {
+      ...liveWebhookSettings,
+      ...plannedOffer,
+      ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED: "false",
+      ROLEFOUNDRY_PADDLE_LIVE_API_KEY: runtimeKey,
+      ROLEFOUNDRY_PADDLE_LIVE_CLIENT_TOKEN: clientToken,
+      ROLEFOUNDRY_PADDLE_LIVE_MERCHANT: "local-fixture",
+    },
+    read,
+  );
+  expect(results.map(({ ok }) => ok)).toEqual(Array(8).fill(true));
+  expect(read).toHaveBeenCalledTimes(7);
+  for (const [input, request] of read.mock.calls) {
+    if (new URL(String(input)).origin === appOrigin) {
+      expect(request).toMatchObject({ credentials: "omit" });
+      expect(request?.headers).toBeUndefined();
+    } else {
+      expect(new URL(String(input)).origin).toBe(liveOrigin);
+      expect(request).toMatchObject({
+        method: "GET",
+        redirect: "error",
+        headers: { Authorization: `Bearer ${liveKey}` },
+      });
+    }
+    expect(request?.body).toBeUndefined();
+  }
+  for (const secret of [runtimeKey, clientToken, liveKey, liveWebhookSecret])
+    expect(JSON.stringify(results)).not.toContain(secret);
+});
+
+it("still probes the public deployment when merchant configuration is missing", async () => {
+  const read = vi
+    .fn<typeof fetch>()
+    .mockImplementation(
+      async () => new Response(null, { status: 200, headers: { allow: "POST, OPTIONS" } }),
+    );
+  const results = await checkPaddleLiveLaunch({ ROLEFOUNDRY_APP_ORIGIN: appOrigin }, read);
+  expect(results.map(({ name, ok }) => [name, ok])).toEqual([
+    ["public interview page", true],
+    ["public webhook path", true],
+    ["live readiness settings", false],
+    ["live offer configuration", false],
+    ["live webhook configuration", false],
+    ["live runtime settings in this shell", false],
+  ]);
+  expect(
+    read.mock.calls.map(([input, request]) => [new URL(String(input)).origin, request?.method]),
+  ).toEqual([
+    [appOrigin, "HEAD"],
+    [appOrigin, "OPTIONS"],
+  ]);
 });

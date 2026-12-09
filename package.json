@@ -34,6 +34,7 @@
     "metrics:rehearse": "node scripts/rehearse-metrics.mjs",
     "courses:check": "node --conditions=react-server --import tsx apps/course-links/src/main.ts",
     "billing:check:sandbox": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts",
+    "billing:check:live-launch": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts --live-launch",
     "billing:check:live": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts --live-readiness",
     "billing:check:live-offer": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts --live-offer",
     "billing:check:live-webhook": "node --conditions=react-server --import tsx scripts/check-paddle-sandbox.ts --live-webhook",

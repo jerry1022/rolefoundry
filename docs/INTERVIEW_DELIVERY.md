@@ -104,6 +104,16 @@ secret and subscriptions for completed transactions and both adjustment events
 without printing credentials or creating a transaction.
 See the [Paddle notification settings reference](https://developer.paddle.com/api-reference/notification-settings/list-notification-settings/).
 
+Run `npm run billing:check:live-launch` to run all three live checks together
+with the anonymous deployment probes and a format check of the runtime values in
+the current shell. Run `npm run --silent billing:check:live-launch -- --json`
+for a machine-readable result. A failed check exits with status 1. The command
+reports every group so reachable routes can pass before merchant credentials are
+available. It reads Paddle with the readiness key and never sends the runtime
+key or client token. Use the result to prepare the rollout while purchases are
+paused. The runtime format check covers the values loaded into the shell, and
+signed delivery and settlement still need end-to-end verification.
+
 ### Select an operating mode
 
 | Deployment state | `ROLEFOUNDRY_INTERVIEW_CREDIT_MODE` | `ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED` |
