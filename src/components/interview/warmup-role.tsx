@@ -4,7 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { msg, useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
-import { publishedRequirementIndex } from "@/modules/jobs/requirement-focus";
+import {
+  publicRoleRequirementHref,
+  publishedRequirementIndex,
+} from "@/modules/jobs/requirement-focus";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { LearningCourse } from "@/modules/learning/model";
@@ -226,6 +229,10 @@ export function WarmupRoleContext({
     selectId = useId();
   const [offer, setOffer] = useState<Offer>(null);
   const focused = value && value.focus !== null ? value.job.requirements[value.focus] : null;
+  const requirementHref =
+    value && focused && value.focus !== null
+      ? publicRoleRequirementHref(value.job, value.focus)
+      : null;
   return (
     <>
       <Suspense fallback={null}>
@@ -306,11 +313,13 @@ export function WarmupRoleContext({
           <div className="button-row">
             <a
               className="text-link"
-              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/roles/${value.job.id}/`}
+              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${requirementHref ?? `/roles/${value.job.id}/`}`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t("View published role details")}
+              {requirementHref
+                ? t("View this requirement in the posting")
+                : t("View published role details")}
             </a>
             {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
               <WarmupStudyReturn

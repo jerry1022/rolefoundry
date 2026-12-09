@@ -260,6 +260,33 @@ describe("module 03 published catalog and private bookmarks", () => {
             .locator(`a[href="/courses/?skill=${skill}"]`),
         ).toBeVisible();
         await webExpect(page).toHaveURL(radarUrl);
+        const notes = warmup.getByLabel("Outcome and supporting evidence", { exact: true });
+        const personal = "I kept these notes in the rehearsal tab.";
+        await notes.fill(personal);
+        const returnLink = warmup.getByRole("link", {
+          name: "View this requirement in the posting",
+          exact: true,
+        });
+        const exactHash = `#requirement-${role.versionId}-${index}`;
+        await webExpect(returnLink).toHaveAttribute("href", `/roles/${role.id}/${exactHash}`);
+        const returnTab = warmup.waitForEvent("popup");
+        await returnLink.click();
+        const posting = await returnTab;
+        await webExpect(posting).toHaveURL(`${stack.origin}/roles/${role.id}/${exactHash}`);
+        await webExpect(
+          posting.getByRole("group", { name: requirements[index].text, exact: true }),
+        ).toBeFocused();
+        await webExpect(notes).toHaveValue(personal);
+        await posting.evaluate((hash) => {
+          location.hash = hash;
+        }, `#requirement-${crypto.randomUUID()}-${index}`);
+        await webExpect(
+          posting.getByRole("heading", { name: "Requirements", exact: true }),
+        ).toBeFocused();
+        await webExpect(
+          posting.getByText(/This link no longer identifies a published requirement/),
+        ).toBeVisible();
+        await posting.close();
         await warmup.close();
         await page.close();
       }

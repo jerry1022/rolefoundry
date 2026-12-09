@@ -69,6 +69,7 @@ export const warmup = {
     "公開要件は練習の背景情報であり、応募資格の判定ではありません。質問は独自に作成したもので、企業から提供されたものではありません。",
   "RoleFoundry version: {version}": "RoleFoundry バージョン：{version}",
   "View published role details": "公開求人の詳細を見る",
+  "View this requirement in the posting": "求人掲載でこの要件を確認する",
   "Focus on one published requirement": "練習する公開要件を一つ選ぶ",
   "No requirement selected": "要件は未選択",
   "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.":
