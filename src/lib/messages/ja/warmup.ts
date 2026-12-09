@@ -79,6 +79,10 @@ export const warmup = {
   "Remove role context": "求人情報を外す",
   "Practice for this role": "この求人に向けて練習する",
   "Requirement from the job posting": "求人票に記載された要件",
+  "Requirement to practice (optional)": "練習したい要件（任意）",
+  "Your practice requirement": "練習対象の要件",
+  "Add one requirement from the listing or interview invitation. It stays in this tab and appears in your downloads.":
+    "求人票または面接案内から要件を一つ入力できます。内容はこのタブに残り、ダウンロードにも含まれます。",
   "What have you done that demonstrates this requirement? Describe your contribution and one result you can support.":
     "この要件を満たす力を、どの経験で示せますか。自分の貢献と、根拠を示せる成果を一つ説明してください。",
   "What trade-off did you make in work related to this requirement? Explain the constraint, your decision, and how you checked it.":

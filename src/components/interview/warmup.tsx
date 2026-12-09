@@ -15,7 +15,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import "./warmup.css";
 import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { WarmupShortlistRehearsal } from "./warmup-shortlist-rehearsal";
-import { WarmupTrackedRole } from "./warmup-tracked-role";
+import { useWarmupTrackedRole, WarmupTrackedRole } from "./warmup-tracked-role";
 import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { projectPracticeReturnHref } from "@/modules/outcomes/projects";
@@ -178,6 +178,25 @@ function WarmupPractice() {
   const regression = llmRegressionWarmupMode(params);
   const simulation = warmupSimulation(params, regression, t, fmt.number);
   const publicCourse = useWarmupPublicCourse();
+  const tracked = useWarmupTrackedRole();
+  const trackedOwner = tracked.current?.role?.ownerId;
+  const [trackedRequirement, setTrackedRequirement] = useState<{
+    applicationId: string;
+    ownerId: string;
+    text: string;
+  } | null>(null);
+  const requirementSource = useRef(trackedRequirement);
+  requirementSource.current = trackedRequirement;
+  useEffect(() => {
+    setTrackedRequirement((previous) =>
+      previous &&
+      (previous.applicationId !== tracked.id ||
+        tracked.current?.role === null ||
+        (trackedOwner && previous.ownerId !== trackedOwner))
+        ? null
+        : previous,
+    );
+  }, [tracked.id, tracked.current?.role, trackedOwner]);
   const [returnHash, setReturnHash] = useState("");
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
@@ -201,6 +220,7 @@ function WarmupPractice() {
   draftSource.current = drafts;
   const hasWork = () =>
     voiceDirty.current ||
+    Boolean(requirementSource.current?.text.trim()) ||
     Object.values(draftSource.current).some(
       (item) => item.checked.length > 0 || fields.some(({ key }) => item[key].trim()),
     );
@@ -234,7 +254,14 @@ function WarmupPractice() {
     (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
   const roleRequirement =
     roleContext?.focus != null ? roleContext.job.requirements[roleContext.focus] : null;
-  const practiceQuestions = roleRequirement ? requirementQuestions : questions;
+  const privateRequirement =
+    trackedOwner &&
+    trackedRequirement?.applicationId === tracked.id &&
+    trackedRequirement.ownerId === trackedOwner
+      ? trackedRequirement.text
+      : "";
+  const focusText = privateRequirement.trim();
+  const practiceQuestions = roleRequirement || focusText ? requirementQuestions : questions;
   const question =
     sample?.question ??
     (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? practiceQuestions[selected]));
@@ -242,7 +269,9 @@ function WarmupPractice() {
   const contextualQuestion =
     roleRequirement && !sample && !lesson
       ? `${questionText}\n\n${t("Requirement from the job posting")}\n${roleRequirement.text}`
-      : null;
+      : focusText
+        ? `${questionText}\n\n${t("Your practice requirement")}\n${focusText}`
+        : null;
   const waitingForCourse = publicCourse.status === "loading";
   const sharedDraftKey =
     workSample && course
@@ -251,7 +280,9 @@ function WarmupPractice() {
         ? `lesson:${focusedCourse.id}:${focusedCourse.versionId}:${lesson}`
         : focusedCourse
           ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
-          : String(selected);
+          : tracked.id
+            ? `tracked:${tracked.id}:${selected}`
+            : String(selected);
   const roleScope =
     separateDrafts && roleContext && roleContext.focus !== null && !sample
       ? {
@@ -417,6 +448,7 @@ function WarmupPractice() {
           ]
         : []),
       ...(!focusedCourse && !lesson && !sample ? [questionText, ""] : []),
+      ...(focusText ? [t("Your practice requirement"), focusText, ""] : []),
       ...(course && exercise
         ? [
             sample ? t(sample.title) : t("Reviewed course exercise"),
@@ -480,7 +512,14 @@ function WarmupPractice() {
         onChange={setRoleContext}
         structuredOutputAnswer={evidenceAnswer}
       />
-      <WarmupTrackedRole />
+      <WarmupTrackedRole
+        state={tracked}
+        requirement={privateRequirement}
+        onRequirementChange={(text) => {
+          if (tracked.id && trackedOwner)
+            setTrackedRequirement({ applicationId: tracked.id, ownerId: trackedOwner, text });
+        }}
+      />
       {waitingForCourse && <p role="status">{t("Checking DeepLearning.AI courses…")}</p>}
       {publicCourse.status === "unavailable" && (
         <p className="notice" role="status">
@@ -580,7 +619,7 @@ function WarmupPractice() {
         <VoiceRehearsal
           ref={voiceControl}
           questionId={voiceQuestionId}
-          question={contextualQuestion ?? question}
+          question={roleRequirement ? (contextualQuestion ?? question) : question}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;
           }}
