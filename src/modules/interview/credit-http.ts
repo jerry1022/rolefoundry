@@ -29,28 +29,27 @@ const notConfigured = () =>
     "This service is not configured for this deployment.",
   );
 
-function checkoutConfig() {
-  const env = process.env;
-  const sandbox = paddleSandboxConfig(env);
-  if (sandbox) {
-    const clientToken = paddleSandboxToken.safeParse(
-      env.ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN,
-    ).data;
-    return clientToken ? { config: sandbox, clientToken } : undefined;
-  }
-  if (env.ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED !== "true") return;
-  const live = paddleLiveConfig(env);
-  const clientToken = paddleLiveToken.safeParse(env.ROLEFOUNDRY_PADDLE_LIVE_CLIENT_TOKEN).data;
-  return live && clientToken ? { config: live, clientToken } : undefined;
+function paymentConfig() {
+  return paddleSandboxConfig(process.env) ?? paddleLiveConfig(process.env);
 }
 
-export function interviewCreditHistoryMode(): InterviewCreditMode | undefined {
-  if (process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE === "sandbox") return "sandbox";
-  return paddleLiveConfig(process.env)?.mode;
+function checkoutToken(config: ReturnType<typeof paymentConfig>) {
+  const env = process.env;
+  if (config?.mode === "sandbox") {
+    return paddleSandboxToken.safeParse(env.ROLEFOUNDRY_PADDLE_SANDBOX_CLIENT_TOKEN).data;
+  }
+  if (config?.mode === "live" && env.ROLEFOUNDRY_INTERVIEW_CREDIT_LIVE_ENABLED === "true") {
+    return paddleLiveToken.safeParse(env.ROLEFOUNDRY_PADDLE_LIVE_CLIENT_TOKEN).data;
+  }
+}
+
+export function interviewCreditMode(): InterviewCreditMode | undefined {
+  return interviewCreditModeSchema.safeParse(process.env.ROLEFOUNDRY_INTERVIEW_CREDIT_MODE).data;
 }
 
 export function interviewCreditCheckoutMode() {
-  return checkoutConfig()?.config.mode;
+  const config = paymentConfig();
+  return checkoutToken(config) ? config?.mode : undefined;
 }
 
 function requireExpectedMode(mode: InterviewCreditMode, expectedMode?: InterviewCreditMode) {
@@ -90,7 +89,7 @@ export async function interviewCreditAction(
   if (request.method !== (get ? "GET" : "POST"))
     throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
   if (action === "credit-history") {
-    const mode = interviewCreditHistoryMode();
+    const mode = interviewCreditMode();
     if (!mode || !actorContext) throw notConfigured();
     const { identity, ownerId } = actorContext;
     return interviewCreditHistorySchema.parse({
@@ -102,8 +101,8 @@ export async function interviewCreditAction(
           : await rpc(identity.client, "interview_credit_history", { p_test: false }),
     });
   }
+  const config = paymentConfig();
   if (action === "paddle-webhook") {
-    const config = paddleSandboxConfig(process.env) ?? paddleLiveConfig(process.env);
     if (!config) throw notConfigured();
     const paddle = new PaddleCreditProvider(config);
     const bytes = await readJsonBytes(request, 64 * 1024);
@@ -118,31 +117,31 @@ export async function interviewCreditAction(
     }
     return { received: true };
   }
-  const settings = checkoutConfig();
-  if (!settings || !actorContext) throw notConfigured();
-  const { config, clientToken } = settings;
-  const { mode } = config;
+  const mode = interviewCreditMode();
+  if (!mode || !actorContext) throw notConfigured();
+  const clientToken = checkoutToken(config);
   const sandbox = mode === "sandbox";
-  const paddle = new PaddleCreditProvider(config);
+  if (sandbox && !clientToken) throw notConfigured();
   const { identity, ownerId } = actorContext;
-  const offer = {
-    credits: config.credits,
-    currency: config.currency,
-    subtotalMinor: config.subtotal,
-  };
-  const confirmationFor = async (transactionId: string) =>
+  const confirmationFor = async (merchant: string, transactionId: string) =>
     interviewCreditConfirmation.parse(
       await rpc(
         identity.client,
         sandbox ? "interview_credit_sandbox_confirmation" : "interview_credit_confirmation",
         {
-          p_merchant: config.merchant,
+          p_merchant: merchant,
           p_transaction: transactionId,
           ...(!sandbox && { p_test: false }),
         },
       ),
     );
+  const offer = config && {
+    credits: config.credits,
+    currency: config.currency,
+    subtotalMinor: config.subtotal,
+  };
   if (action === "credit-reconcile") {
+    if (!config) throw notConfigured();
     const { expectedOwnerId, expectedMode, transactionId } = await readJsonBody(
       request,
       z
@@ -156,28 +155,31 @@ export async function interviewCreditAction(
     if (expectedOwnerId !== ownerId)
       throw new ApplicationError("RF_FORBIDDEN", 403, "This operation is not permitted.");
     requireExpectedMode(mode, expectedMode);
-    const before = await confirmationFor(transactionId);
+    const before = await confirmationFor(config.merchant, transactionId);
     if (before === "unknown")
       throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
     if (before !== "pending") return { mode, ownerId, confirmation: before };
-    const receipt = await paddle.reconcile(transactionId, request.signal);
+    const receipt = await new PaddleCreditProvider(config).reconcile(transactionId, request.signal);
     if (receipt) await rpc(identity.privileged(), "interview_credit_record_order", receipt);
-    return { mode, ownerId, confirmation: await confirmationFor(transactionId) };
+    return { mode, ownerId, confirmation: await confirmationFor(config.merchant, transactionId) };
   }
   if (action === "credit-wallet") {
     const query = new URL(request.url).searchParams.getAll("transactionId");
     const [transaction] = z.array(paddleTransactionId).max(1).parse(query);
-    const confirmation = transaction ? await confirmationFor(transaction) : undefined;
+    const confirmation =
+      transaction && config ? await confirmationFor(config.merchant, transaction) : undefined;
     const balance = walletSchema.parse(await rpc(identity.client, "interview_credit_balance"));
-    return {
+    const wallet = {
       mode,
       ownerId,
-      clientToken,
       available: balance[mode],
       ...(confirmation && { confirmation }),
-      offer,
     };
+    return clientToken && offer
+      ? { ...wallet, clientToken, offer }
+      : { ...wallet, checkoutPaused: true };
   }
+  if (!config || !clientToken || !offer) throw notConfigured();
   const { expectedOwnerId, expectedMode, expectedOffer } = await readJsonBody(
     request,
     z
@@ -219,7 +221,7 @@ export async function interviewCreditAction(
   );
   if (checkout.state === "bound") return { mode, ownerId, transactionId: checkout.transactionId };
 
-  const transaction = await paddle.create(intentId, request.signal);
+  const transaction = await new PaddleCreditProvider(config).create(intentId, request.signal);
   const bound = await rpc(client, "interview_credit_finish_provider_checkout", {
     ...scope,
     p_claim: checkout.claim,

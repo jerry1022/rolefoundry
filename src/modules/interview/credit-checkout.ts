@@ -37,11 +37,15 @@ export function sameInterviewCreditOffer(a: InterviewCreditOffer, b: InterviewCr
 const wallet = creditResponse.extend({
   available: z.number().int().nonnegative(),
   confirmation: interviewCreditConfirmation.optional(),
+});
+const purchaseWallet = wallet.extend({
+  checkoutPaused: z.literal(false).optional(),
   offer: interviewCreditOfferSchema,
 });
-export const interviewWalletSchema = z.discriminatedUnion("mode", [
-  wallet.extend({ mode: z.literal("sandbox"), clientToken: paddleSandboxToken }),
-  wallet.extend({ mode: z.literal("live"), clientToken: paddleLiveToken }),
+export const interviewWalletSchema = z.union([
+  wallet.extend({ mode: z.literal("live"), checkoutPaused: z.literal(true) }).strict(),
+  purchaseWallet.extend({ mode: z.literal("sandbox"), clientToken: paddleSandboxToken }),
+  purchaseWallet.extend({ mode: z.literal("live"), clientToken: paddleLiveToken }),
 ]);
 export const interviewCheckoutSchema = creditResponse.extend({
   transactionId: paddleTransactionId,
