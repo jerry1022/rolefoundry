@@ -64,6 +64,7 @@ export const learning = {
   "Check the official course page for its current terms. Partner platforms may differ.":
     "最新の利用条件は公式講座ページで確認できます。提携先では条件が異なる場合があります。",
   "DeepLearning.AI membership details": "DeepLearning.AIの会員プラン詳細",
+  "View enrollment on Coursera": "Courseraで受講案内を見る",
   "Course shortlist ({count}/{limit})": "コース候補（{count}/{limit}）",
   "Saved in this browser.": "このブラウザーに保存しました。",
   "Browser storage is unavailable. This shortlist lasts until you reload.":
