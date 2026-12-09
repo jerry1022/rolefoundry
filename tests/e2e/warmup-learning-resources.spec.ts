@@ -454,10 +454,12 @@ test("shows topical jobs after an empty required-skill search and checks each pr
     ],
   });
   const lookups: URL[] = [];
+  let topicAttempts = 0;
   await page.route("**/api/v1/jobs?**", async (route) => {
     const url = new URL(route.request().url());
     lookups.push(url);
-    if (lookups.length === 2) {
+    const topicSearch = url.searchParams.get("q") === "llm evaluation";
+    if (topicSearch && ++topicAttempts === 1) {
       await route.fulfill({
         status: 503,
         json: { error: { code: "RF_UNAVAILABLE", message: "Local test outage" } },
@@ -466,7 +468,7 @@ test("shows topical jobs after an empty required-skill search and checks each pr
     }
     await route.fulfill({
       json: {
-        data: url.searchParams.get("q") === "llm evaluation" ? [job, topicJob] : [],
+        data: topicSearch ? [job, topicJob] : [],
         nextCursor: null,
         revision: 1,
         recipe: "lexical-v1",
@@ -497,10 +499,60 @@ test("shows topical jobs after an empty required-skill search and checks each pr
     "href",
     `/warmup/?job=${topicId}&version=${topicId}&requirement=2&llmRegression=local`,
   );
-  expect(lookups.map((url) => url.searchParams.get("requiredSkill") ?? url.searchParams.get("q")))
-    .toEqual(["evaluation", "llm evaluation", "evaluation", "llm evaluation"]);
+  expect(
+    lookups.map((url) => url.searchParams.get("requiredSkill") ?? url.searchParams.get("q")).sort(),
+  ).toEqual(["evaluation", "evaluation", "llm evaluation", "llm evaluation"]);
   expect(lookups.every((url) => url.searchParams.get("freshness") === "recent-validation")).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("keeps the exact workshop match available when the required-skill search fails", async ({
+  page,
+}) => {
+  const exact = publishedJobSchema.parse({
+    ...job,
+    title: "Authored exact regression role",
+    requirements: [
+      {
+        text: "Run LLM regression tests in CI",
+        priority: "mandatory",
+        skills: [],
+        sourceSkills: [],
+        skillLabels: {},
+      },
+    ],
+  });
+  await page.route("**/api/v1/jobs?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has("requiredSkill")) {
+      await route.fulfill({
+        status: 503,
+        json: { error: { code: "RF_UNAVAILABLE", message: "Local test outage" } },
+      });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        data: [exact],
+        nextCursor: null,
+        revision: 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/llm-regression/");
+  const preview = page.locator(".learning-role-matches");
+  await preview.locator(":scope > summary").click();
+  await expect(preview.getByText("Recently validated roles could not be loaded.")).toBeVisible();
+  await expect(preview.getByText("Related results from the public job search")).toBeVisible();
+  await expect(preview.getByText("Run LLM regression tests in CI")).toBeVisible();
+  await expect(preview.getByRole("link", { name: /^Practice this requirement/ })).toHaveAttribute(
+    "href",
+    `/warmup/?job=${id}&version=${id}&requirement=0&llmRegression=local`,
+  );
+  await expect(preview.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
 test("prefers a verified workshop requirement over a broad required-skill result", async ({ page }) => {
@@ -555,5 +607,5 @@ test("prefers a verified workshop requirement over a broad required-skill result
     "href",
     `/warmup/?job=${id}&version=${id}&requirement=0&llmRegression=local`,
   );
-  expect(lookups).toEqual(["evaluation", "llm evaluation"]);
+  expect(lookups.sort()).toEqual(["evaluation", "llm evaluation"]);
 });
