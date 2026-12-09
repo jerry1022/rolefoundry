@@ -119,6 +119,7 @@ export const ingestionAdmin = {
   "Retrieval in progress": "正在抓取",
   "Retrieval succeeded": "抓取成功",
   "Retrieval failed": "抓取失敗",
+  "{total} pending · {clear} unflagged": "{total} 筆待審核 · {clear} 筆無標記問題",
   "Crawler activity": "職缺抓取與發布狀態",
   "Checking the review queue…": "正在查詢審核佇列…",
   "The review queue count is unavailable.": "目前無法取得待審核件數。",
@@ -194,9 +195,10 @@ export const ingestionAdmin = {
   "Rebuilt preview. Review the new differences before deciding.":
     "已重建預覽。做決定前請先檢視新的差異。",
   "Rebuild preview and discard unsaved edits": "重建預覽並捨棄未儲存的編輯",
+  "Load a JSON package once to use its drafts across reviews in this tab.": "載入一次 JSON 草稿套件，即可在此分頁切換審核時使用其中的草稿。",
+  "Clear loaded draft package": "清除已載入的草稿套件",
+  "The loaded package has no draft for this opening.": "已載入的套件沒有這筆職缺的草稿。",
   "Load reviewed job metadata": "載入已審核的職缺資料",
-  "Choose the JSON package for this review and preview version.":
-    "選擇對應這筆審核及預覽版本的 JSON 檔案。",
   "Reviewed job draft package (JSON)": "已審核的職缺草稿（JSON）",
   "Reading the job draft\u2026": "正在讀取職缺草稿…",
   "This file does not contain a valid draft for the current review and source.":

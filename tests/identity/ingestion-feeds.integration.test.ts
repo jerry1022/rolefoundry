@@ -763,6 +763,7 @@ it("configures and fetches an approved source in the mobile administrator browse
     await page
       .getByLabel(`Approved feed for ${prefix}`, { exact: true })
       .selectOption("fixture-jobs-json");
+    await page.getByLabel(`Enable scheduled retrieval for ${prefix}`, { exact: true }).check();
     await page.getByLabel(`Refresh interval for ${prefix}`, { exact: true }).fill("30");
     const saved = page.waitForResponse(
       (response) =>
@@ -798,6 +799,7 @@ it("configures and fetches an approved source in the mobile administrator browse
     await webExpect(sourceActivity).toContainText("Retrieval succeeded");
     await webExpect(sourceActivity).toContainText("Scheduled retrieval enabled");
     await webExpect(sourceActivity).toContainText("Manual publication review");
+    await webExpect(sourceActivity).toContainText("0 pending · 0 unflagged");
     await webExpect(sourceActivity.locator("time")).toHaveAttribute("datetime", run.createdAt);
 
     const sourceLink = sourceActivity.getByRole("link", { name: /^Review openings from / });

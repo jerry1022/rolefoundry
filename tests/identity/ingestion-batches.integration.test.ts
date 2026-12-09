@@ -1170,6 +1170,7 @@ it("finds the latest new openings across batches and publishes through the exist
   expect(first.facets).toMatchObject({
     total: 25,
     clear: 24,
+    sourceCounts: { complete: true, entries: [{ sourceId, total: 25, clear: 24 }] },
     locations: [
       { location: "Taipei", count: 21 },
       { location: "Tokyo", count: 3 },
@@ -1666,9 +1667,187 @@ it("flags an exact posting that another source publishes after the clear preview
     { title: "Unrelated opening", duplicate: false },
     { id: item.id, duplicate: true, blocking: false },
   ]);
-  expect(all.facets).toMatchObject({ total: 2, clear: 1 });
+  expect(all.facets).toMatchObject({
+    total: 2,
+    clear: 1,
+    sourceCounts: { complete: true, entries: [{ sourceId: source, total: 2, clear: 1 }] },
+  });
+  const unfiltered = pendingOpeningsPage.parse(
+    await (await stack.request("admin/imports/pending-openings", admin)).json(),
+  );
+  const summary = unfiltered.facets?.sourceCounts;
+  expect(summary?.entries.find(({ sourceId }) => sourceId === source)).toEqual({
+    sourceId: source,
+    total: 2,
+    clear: 1,
+  });
+  expect(summary?.entries.some(({ sourceId }) => sourceId === publisher)).toBe(false);
+  if (summary?.complete) {
+    expect(summary.entries.reduce((total, entry) => total + entry.total, 0)).toBe(
+      unfiltered.facets?.total,
+    );
+    expect(summary.entries.reduce((total, entry) => total + entry.clear, 0)).toBe(
+      unfiltered.facets?.clear,
+    );
+  }
   expect((await list("&clearOnly=true")).data).toMatchObject([
     { title: "Unrelated opening", duplicate: false },
   ]);
   expect((await decide(item)).status).toBe(409);
+});
+
+it("reuses one editorial package across opening reviews without publishing or sharing it with another tab", async () => {
+  const registration = await stack.request(
+    "admin/catalog/sources",
+    admin,
+    "POST",
+    {
+      name: `${prefix}-draft-package-workspace`,
+      publisher: "Authored fixture",
+      authorizationBasis:
+        "Own synthetic metadata for isolated editorial review",
+      rightsSummary: "Local test records",
+      allowedHosts: ["jobs.test.invalid"],
+      permittedFields: publicationFields,
+      isDemo: false,
+    },
+  );
+  expect(registration.status).toBe(201);
+  const sourceId = (await registration.json()).data.id as string;
+  sources.push(sourceId);
+  await configure(sourceId);
+  await submit(
+    ["first", "second", "stale"].map((slot) =>
+      data(`workspace-draft-${slot}`, { title: `Draft workspace ${slot}` }),
+    ),
+    sourceId,
+  );
+  await worker();
+  const response = await stack.request(
+    `admin/imports/pending-openings?source=${sourceId}&order=ready`,
+    admin,
+  );
+  expect(response.status).toBe(200);
+  const { data: visible } = pendingOpeningsPage.parse(await response.json());
+  const [first, second, stale] = visible;
+  expect(visible).toHaveLength(3);
+  const drafts = await Promise.all(
+    visible.map(({ id: reviewId }) => review(reviewId)),
+  );
+  const localPackage = {
+    reviewedDrafts: drafts.map((item, position) => ({
+      reviewId: item.id,
+      inspectedPreviewVersion: item.previewVersion + (position === 2 ? 1 : 0),
+      officialListing: item.sourceUrl,
+      draft: {
+        ...item.normalized.candidate,
+        summary: `Local editorial draft ${position + 1}`,
+      },
+    })),
+  };
+
+  const browser = await chromium.launch();
+  try {
+    const page = await browserPage(browser, admin);
+    const context = page.context();
+    const writes: string[] = [];
+    context.on("request", (request) => {
+      if (
+        request.method() !== "GET" &&
+        new URL(request.url()).pathname.includes("/api/v1/admin/imports")
+      )
+        writes.push(request.url());
+    });
+    const queueUrl = `${stack.origin}/admin/?openingSource=${sourceId}#pending-new-openings`;
+    await page.goto(queueUrl);
+    const queue = page.getByRole("region", {
+      name: "Pending new openings",
+      exact: true,
+    });
+    await queue
+      .getByRole("listitem")
+      .filter({ hasText: first.title! })
+      .getByRole("button", { name: "Review opening" })
+      .click();
+    const editor = queue.getByRole("region", {
+      name: "Import record review",
+      exact: true,
+    });
+    await webExpect(editor.getByRole("heading")).toContainText(
+      first.externalId,
+    );
+    await editor
+      .getByText("Load reviewed job metadata", { exact: true })
+      .click();
+    await editor.getByLabel("Reviewed job draft package (JSON)").setInputFiles({
+      name: "approved-drafts.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(localPackage)),
+    });
+    const apply = editor.getByRole("button", {
+      name: "Use this job draft",
+      exact: true,
+    });
+    await webExpect(apply).toBeVisible();
+    await editor
+      .getByRole("button", { name: "Review this opening later" })
+      .click();
+    await webExpect(editor.getByRole("heading")).toContainText(
+      second.externalId,
+    );
+    await webExpect(apply).toBeVisible();
+    const summary = editor.getByLabel("Editorial summary", { exact: true });
+    await webExpect(summary).toHaveValue("Synthetic source text");
+
+    const separate = await context.newPage();
+    await separate.goto(
+      `${stack.origin}/admin/?review=${second.id}#publication-review`,
+    );
+    const otherEditor = separate.getByRole("region", {
+      name: "Import record review",
+      exact: true,
+    });
+    await webExpect(otherEditor.getByRole("heading")).toContainText(
+      second.externalId,
+    );
+    await webExpect(
+      otherEditor.getByRole("button", { name: "Use this job draft" }),
+    ).toHaveCount(0);
+    await separate.close();
+
+    await apply.click();
+    await webExpect(summary).toHaveValue("Local editorial draft 2");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await editor
+      .getByRole("button", { name: "Review this opening later" })
+      .click();
+    await webExpect(editor.getByRole("heading")).toContainText(
+      stale.externalId,
+    );
+    await webExpect(editor.getByRole("alert")).toContainText(
+      "This file does not contain a valid draft for the current review and source.",
+    );
+    await webExpect(apply).toHaveCount(0);
+    await editor
+      .getByText("Load reviewed job metadata", { exact: true })
+      .click();
+    await editor
+      .getByRole("button", { name: "Clear loaded draft package" })
+      .click();
+    await webExpect(editor.getByRole("alert")).toHaveCount(0);
+    await queue
+      .getByRole("listitem")
+      .filter({ hasText: first.title! })
+      .getByRole("button", { name: "Review opening" })
+      .click();
+    await webExpect(editor.getByRole("heading")).toContainText(
+      first.externalId,
+    );
+    await webExpect(apply).toHaveCount(0);
+    expect(writes).toEqual([]);
+    for (const item of visible)
+      expect((await review(item.id)).state).toBe("pending");
+  } finally {
+    await browser.close();
+  }
 });

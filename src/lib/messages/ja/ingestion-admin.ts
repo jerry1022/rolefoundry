@@ -117,6 +117,7 @@ export const ingestionAdmin = {
   "Retrieval in progress": "取得中",
   "Retrieval succeeded": "取得に成功",
   "Retrieval failed": "取得に失敗",
+  "{total} pending · {clear} unflagged": "レビュー待ち {total} 件 · フラグなし {clear} 件",
   "Crawler activity": "求人の取得と公開状況",
   "Checking the review queue…": "レビュー待ち件数を確認中…",
   "The review queue count is unavailable.": "レビュー待ち件数を取得できませんでした。",
@@ -192,9 +193,10 @@ export const ingestionAdmin = {
   "Rebuilt preview. Review the new differences before deciding.":
     "プレビューを再作成しました。判断前に新しい差分を確認してください。",
   "Rebuild preview and discard unsaved edits": "プレビューを再作成し未保存の編集を破棄",
+  "Load a JSON package once to use its drafts across reviews in this tab.": "JSONパッケージを一度読み込むと、このタブ内の各レビューで下書きを使用できます。",
+  "Clear loaded draft package": "読み込んだ下書きパッケージを消去",
+  "The loaded package has no draft for this opening.": "読み込んだパッケージには、この求人の下書きがありません。",
   "Load reviewed job metadata": "レビュー済みの求人情報を読み込む",
-  "Choose the JSON package for this review and preview version.":
-    "このレビューとプレビューバージョンに対応する JSON ファイルを選択してください。",
   "Reviewed job draft package (JSON)": "レビュー済みの求人下書き（JSON）",
   "Reading the job draft\u2026": "求人の下書きを読み込んでいます…",
   "This file does not contain a valid draft for the current review and source.":

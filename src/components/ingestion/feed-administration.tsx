@@ -8,6 +8,7 @@ import type {
   FeedConfiguration,
   FeedRun,
   ApprovedFeedOption,
+  PendingOpeningsPage,
 } from "@/modules/ingestion/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
@@ -22,6 +23,8 @@ const runLabels = {
   failed: msg("Retrieval failed"),
 };
 
+type OpeningFacets = NonNullable<PendingOpeningsPage["facets"]>;
+
 function FeedActivity({
   settings,
   runs,
@@ -29,13 +32,15 @@ function FeedActivity({
 }: {
   settings: FeedSetting[];
   runs: FeedRun[];
-  pending: number | null | undefined;
+  pending: OpeningFacets | null | undefined;
 }) {
   const { t, fmt, locale } = useI18n();
   const timestamp = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   });
+  const sourceCounts = pending?.sourceCounts;
+  const counts = new Map(sourceCounts?.entries.map((entry) => [entry.sourceId, entry]));
   const latest = new Map<string, FeedRun>();
   for (const run of runs) {
     const previous = latest.get(run.sourceId);
@@ -51,7 +56,7 @@ function FeedActivity({
           ? t("Checking the review queue…")
           : pending === null
             ? t("The review queue count is unavailable.")
-            : t("{count} new openings waiting for review", { count: fmt.number(pending) })}
+            : t("{count} new openings waiting for review", { count: fmt.number(pending.total) })}
         {" · "}
         <a className="text-link" href={`#${pendingOpeningsSectionId}`}>
           {t("Open the review queue")}
@@ -62,6 +67,11 @@ function FeedActivity({
           .filter(({ feedId }) => feedId)
           .map((setting) => {
             const run = latest.get(setting.sourceId);
+            const count = counts.get(setting.sourceId);
+            const showCount =
+              setting.kind === "jobs" &&
+              setting.sourceStatus === "active" &&
+              (count || sourceCounts?.complete);
             const created = run ? Date.parse(run.createdAt) : NaN;
             const schedule =
               setting.sourceStatus !== "active" || !setting.enabled
@@ -97,6 +107,14 @@ function FeedActivity({
                   </p>
                 ) : (
                   <p className="muted">{t("No run in the recent history for this source.")}</p>
+                )}
+                {showCount && (
+                  <p className="muted">
+                    {t("{total} pending · {clear} unflagged", {
+                      total: fmt.number(count?.total ?? 0),
+                      clear: fmt.number(count?.clear ?? 0),
+                    })}
+                  </p>
                 )}
                 {setting.kind === "jobs" && setting.sourceStatus === "active" && (
                   <Link
@@ -332,12 +350,14 @@ export function FeedAdministration({
   onOpenBatch,
   onSettingsChanged,
   readPendingOpenings,
+  queueRevision,
   onDenied,
 }: {
   client: FeedAdminClient;
   onOpenBatch: (id: string) => Promise<void>;
   onSettingsChanged: () => Promise<void>;
-  readPendingOpenings: () => Promise<number | null>;
+  readPendingOpenings: () => Promise<OpeningFacets | null>;
+  queueRevision: number;
   onDenied: () => void;
 }) {
   const { t } = useI18n();
@@ -352,7 +372,7 @@ export function FeedAdministration({
     [polling, setPolling] = useState(true);
   const [showActivity, setShowActivity] = useState(false);
   const [countRefresh, setCountRefresh] = useState(0);
-  const [pendingOpenings, setPendingOpenings] = useState<number | null>();
+  const [pendingOpenings, setPendingOpenings] = useState<OpeningFacets | null>();
   useEffect(() => {
     if (!showActivity) return;
     let present = true;
@@ -370,7 +390,14 @@ export function FeedAdministration({
     return () => {
       present = false;
     };
-  }, [countRefresh, onDenied, readPendingOpenings, showActivity]);
+  }, [countRefresh, onDenied, queueRevision, readPendingOpenings, showActivity]);
+
+  useEffect(() => {
+    if (!showActivity) return;
+    const refresh = () => setCountRefresh((count) => count + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [showActivity]);
 
   const lock = useRef(false),
     pending = useRef(new Map<string, string>()),
@@ -420,6 +447,7 @@ export function FeedAdministration({
           timer = setTimeout(() => void poll(), 1000);
         else {
           setPolling(false);
+          if (next.status === "succeeded") setCountRefresh((count) => count + 1);
           setData(await client.settings());
         }
       } catch (error) {
