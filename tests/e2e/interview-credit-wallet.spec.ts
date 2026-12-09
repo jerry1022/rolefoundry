@@ -31,6 +31,7 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   let offer = { credits: 3, currency: "USD", subtotalMinor: 1200 };
   const checkouts: { key: string | undefined; owner: unknown }[] = [];
   const confirmations: string[] = [];
+  const reconciliations: unknown[] = [];
   const reports: unknown[] = [];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(sdkUrl, (route) => {
@@ -73,6 +74,13 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
           },
         },
       });
+    }
+    if (path.endsWith("/credit-reconcile")) {
+      reconciliations.push(route.request().postDataJSON());
+      expect(route.request().method()).toBe("POST");
+      confirmation = "confirmed";
+      available = 9;
+      return route.fulfill({ json: { data: { mode: "sandbox", ownerId, confirmation } } });
     }
     if (path.endsWith("/credit-checkout")) {
       const body = route.request().postDataJSON();
@@ -267,10 +275,10 @@ test("opens sandbox checkout explicitly and uses only server-confirmed credits",
   await emit("checkout.completed", activeTransaction);
   await expect(wallet.getByText("Paddle finished checkout.", { exact: false })).toBeVisible();
   await expect(paid).toBeDisabled();
-  confirmation = "confirmed";
-  available = 9;
-  await wallet.getByRole("button", { name: "Refresh credits" }).click();
+  expect(reconciliations).toEqual([]);
+  await wallet.getByRole("button", { name: "Check payment with Paddle" }).click();
   await expect(wallet.getByText("Your test purchase is confirmed.")).toBeVisible();
+  expect(reconciliations).toEqual([{ expectedOwnerId: ownerId, transactionId: activeTransaction }]);
   await expect(wallet.getByText("Available credits: 9")).toBeVisible();
   await expect(browser).not.toHaveAttribute("data-paddle-checkout", /.+/);
   await expect(paid).toBeEnabled();

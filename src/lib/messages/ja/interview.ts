@@ -336,6 +336,9 @@ export const interview = {
     "何が変わったか、制約を1つ、次に実施するテストを説明してください。",
   "Rate at least one question in both versions to compare results.":
     "結果を比較するには、少なくとも1問を両方のバージョンで評価してください。",
+  "Check payment with Paddle": "Paddle で支払いを確認",
+  "Checking payment with Paddle…": "Paddle で支払いを確認中…",
+  "The payment could not be checked with Paddle. Try again.": "Paddle で支払いを確認できませんでした。もう一度お試しください。",
   "Your test purchase is confirmed.": "テスト購入が確認されました。",
   "Your test purchase was fully refunded.": "テスト購入の全額が返金されました。",
   "Separate drafts by role requirement": "求人要件ごとに下書きを分ける",

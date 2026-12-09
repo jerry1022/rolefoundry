@@ -179,3 +179,46 @@ it("ignores other products and rejects a discounted or recurring credit order", 
     service.readNotification(recurring.body, recurring.header, signal),
   ).rejects.toMatchObject({ code: "RF_INVALID_INPUT" });
 });
+
+it("reads a completed receipt with a prior full refund without creating a new transaction", async () => {
+  const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      data: {
+        ...completed,
+        adjustments: [
+          {
+            transaction_id: transaction,
+            action: "refund",
+            type: "full",
+            status: "approved",
+            updated_at: "2026-12-08T08:42:00Z",
+          },
+        ],
+      },
+    }),
+  );
+  const service = new PaddleSandbox(config, mockFetch);
+  await expect(service.reconcile(transaction, signal)).resolves.toMatchObject({
+    p_intent: intent,
+    p_transaction: transaction,
+    p_refunded_at: "2026-12-08T08:42:00Z",
+  });
+  expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
+    `https://sandbox-api.paddle.com/transactions/${transaction}?include=adjustments`,
+    expect.objectContaining({ method: "GET" }),
+  );
+});
+
+it("rejects a mismatched receipt and cannot settle a payment still awaiting processing", async () => {
+  const mockFetch = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ data: { ...completed, status: "paid" } }))
+    .mockResolvedValueOnce(
+      Response.json({ data: { ...completed, id: "txn_11234567890123456789012345" } }),
+    );
+  const service = new PaddleSandbox(config, mockFetch);
+  await expect(service.reconcile(transaction, signal)).resolves.toBeNull();
+  await expect(service.reconcile(transaction, signal)).rejects.toMatchObject({
+    code: "RF_UNAVAILABLE",
+  });
+});
