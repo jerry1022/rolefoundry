@@ -69,7 +69,7 @@ export function radarSearchHref(query: JobQuery) {
   return params.size > 1 ? `/radar/?${params.toString()}` : null;
 }
 
-export const learningRadarSkills = ["rag", "evaluation", "sql", "product"] as const;
+export const learningRadarSkills = ["rag", "evaluation", "sql", "product", "agents"] as const;
 export type LearningRadarSkill = (typeof learningRadarSkills)[number];
 
 export function learningRadarSkill(value: string | null): LearningRadarSkill | undefined {
@@ -84,6 +84,7 @@ export const learningRadarTopics = {
   "data-pipelines": "data pipeline",
   "model-monitoring": "model monitoring",
   "llm-evaluation": "llm evaluation",
+  "structured-llm-outputs": "structured output",
 } as const;
 export type LearningRadarTopic = keyof typeof learningRadarTopics;
 
