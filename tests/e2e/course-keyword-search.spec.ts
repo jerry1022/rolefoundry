@@ -1233,3 +1233,62 @@ test("lets guests open a hands-on exercise directly from the homepage", async ({
   expect(writes).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("compares strict ticket validation in a versioned work sample and exports decisions without the payload", async ({
+  page,
+}) => {
+  const sample = {
+    ...alpha,
+    title: "Pydantic for LLM Workflows",
+    url: "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
+    skills: ["agents", "python"],
+    source: { ...alpha.source, isDemo: false },
+  };
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/")) requests.push(request.postData() ?? request.url());
+  });
+  await setup(page, async (route, url) => {
+    const detail = url.pathname.replace(/\/$/, "").endsWith(sample.id);
+    await route.fulfill({ json: detail ? { data: sample } : result([sample]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/courses/?q=Pydantic");
+  await page.getByRole("link", { name: /^Build an interview work sample/ }).click();
+  const lab = page.getByRole("region", { name: "Compare JSON parsing and strict validation" });
+  await lab.getByLabel("Sample ticket").selectOption({ label: "Urgency sent as text" });
+  const check = lab.getByRole("button", { name: "Check this payload" });
+  await check.click();
+  await expect(lab.getByRole("status")).toContainText("JSON parsed · Hold for human review");
+  await expect(lab.getByRole("status")).toContainText("urgent must be a Boolean value.");
+
+  const payload = lab.getByLabel("Synthetic JSON payload");
+  await payload.fill(
+    '{"ticket_id":"T-438","queue":"technical","urgent":false,"private_note":"hide me"}',
+  );
+  await expect(lab.getByRole("status")).toBeEmpty();
+  await check.click();
+  await expect(lab.getByRole("status")).toContainText("fields outside the ticket schema");
+  await lab.getByRole("button", { name: "Compare all six examples" }).click();
+  await expect(lab.getByRole("status")).toContainText(
+    "5 of 6 parsed as JSON. 1 passed strict validation.",
+  );
+  const waiting = page.waitForEvent("download");
+  await lab.getByRole("button", { name: "Download comparison results (TXT)" }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("rolefoundry-structured-output-results.txt");
+  const report = await readFile((await download.path())!, "utf8");
+  expect(report).toContain("Last check\nJSON parsed\nHold for human review");
+  expect(report).not.toContain("hide me");
+  expect(requests.every((request) => !request.includes("hide me"))).toBe(true);
+
+  await lab.getByLabel("Sample ticket").selectOption({ label: "Valid ticket" });
+  await check.click();
+  await expect(lab.getByRole("status")).toContainText("JSON parsed · Eligible for routing");
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "比較 JSON 解析與嚴格驗證" })).toBeVisible();
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "JSON の解析と厳格な検証を比較" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
