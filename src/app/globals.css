@@ -3656,6 +3656,40 @@ tr:last-child td {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+.course-shortlist {
+  scroll-margin-top: 5rem;
+}
+.course-shortlist > ul {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.course-shortlist > ul > li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+.course-shortlist .learning-actions {
+  margin-top: 0.5rem;
+}
+.interviewer-questions {
+  min-width: 0;
+}
+.interviewer-questions-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.interviewer-questions-fields select,
+.interviewer-questions-fields textarea {
+  min-width: 0;
+  width: 100%;
+}
+.interviewer-questions-fields textarea {
+  margin-top: 0.375rem;
+  resize: vertical;
+}
 .learning-course-search {
   margin-block: 1.25rem;
 }
