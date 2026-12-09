@@ -33,6 +33,8 @@ export const catalog = {
   "Choose two or three published roles": "選擇兩到三份已刊登職缺",
   "Select two or three roles to find skills they share and courses to practice them.":
     "選擇兩到三份職缺，找出共同技能與適合的練習課程。",
+  "Your comparison is saved in this browser.": "比較清單會儲存在此瀏覽器。",
+  "Clear comparison": "清除比較清單",
   "{n} of 3 roles selected": "已選擇 {n} 份，最多 3 份",
   "Remove {title} from comparison": "從比較中移除 {title}",
   "Compare selected roles": "比較已選職缺",

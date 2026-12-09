@@ -1379,6 +1379,22 @@ describe("module 03 published catalog and private bookmarks", () => {
         page.getByRole("button", { name: singapore.job.title, exact: true }),
       ).toBeVisible();
       await webExpect(page.getByLabel("Location", { exact: true })).toHaveValue("Singapore");
+      const comparison = page.getByRole("region", { name: "Role comparison selection" });
+      const comparisonPath = `/compare/?jobs=${taipei.id},${singapore.id}`;
+      await webExpect(
+        comparison.getByRole("link", { name: "Compare selected roles", exact: true }),
+      ).toHaveAttribute("href", comparisonPath);
+      const peer = await context.newPage();
+      await peer.goto(stack.origin + "/jobs/");
+      const peerSelection = peer.getByRole("region", { name: "Role comparison selection" });
+      await webExpect(
+        peerSelection.getByRole("link", { name: "Compare selected roles", exact: true }),
+      ).toHaveAttribute("href", comparisonPath);
+      await peerSelection.getByRole("button", { name: "Clear comparison", exact: true }).click();
+      await webExpect(comparison).toHaveCount(0);
+      await peer.reload();
+      await webExpect(peerSelection).toHaveCount(0);
+      await peer.close();
       await page.getByRole("button", { name: "Open navigation", exact: true }).click();
       await page.getByRole("link", { name: "Discover roles", exact: true }).click();
       await webExpect(page).toHaveURL(stack.origin + "/jobs/");
