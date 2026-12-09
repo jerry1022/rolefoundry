@@ -729,4 +729,8 @@ export const learningWorkspace = {
   "Add local results to this answer": "將本機結果加入這份回答",
   "Local results added to your evidence.": "已將本機結果加入回答的佐證。",
   "Shorten your evidence before appending the local results.": "請先縮短佐證文字，再加入本機結果。",
+  "Find roles using structured LLM outputs": "尋找需要 LLM 結構化輸出的職缺",
+  "Browse roles mentioning structured outputs": "瀏覽提到結構化輸出的職缺",
+  "Start a fresh rehearsal for the selected requirement in a new tab.":
+    "在新分頁針對選定的職缺要求開始新的練習。",
 } satisfies Messages;

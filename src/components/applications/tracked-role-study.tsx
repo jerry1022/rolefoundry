@@ -12,6 +12,7 @@ import {
   trackedStudyPracticeHref,
 } from "@/modules/learning/role-study-link";
 import type { TrackedStudyProgress } from "../jobs/comparison-week";
+import { InterviewerQuestions } from "../jobs/interviewer-questions";
 import { RoleLearning } from "../jobs/role-learning";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { ApplicationInterviewActions } from "./interview-actions";
@@ -96,6 +97,9 @@ export function TrackedRoleStudy({
         </p>
       ) : (
         <p role="status">{t("Loading the current public role…")}</p>
+      )}
+      {role?.id === jobId && role.sources.some((source) => !source.isDemo) && (
+        <InterviewerQuestions key={role.versionId} job={role} />
       )}
       <div className="button-row">
         <ApplicationInterviewActions links={interviewLinks} />

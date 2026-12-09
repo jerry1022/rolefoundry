@@ -1,6 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Rehearsal recorded": "面接練習を記録済み",
+  "This course was updated. Rehearse the current version.": "このコースは更新されました。最新バージョンで練習してください。",
+  "Undo rehearsal for {course}": "「{course}」の練習記録を取り消す",
+  "Undo rehearsal": "練習記録を取り消す",
+  "Rehearsal recorded in this browser. Download your answer to keep it.": "練習の状態をこのブラウザーに記録しました。回答を残すにはダウンロードしてください。",
+  "Rehearsal recorded in this tab. Download your answer to keep it.": "練習の状態をこのタブに記録しました。回答を残すにはダウンロードしてください。",
+  "Record your rehearsal after writing what you did and one result you can discuss.": "自分が行ったことと面接で説明できる結果を1つ書いてから、練習を記録してください。",
+  "Open course shortlist": "コース候補リストを開く",
+  "Mark rehearsal complete": "練習を完了として記録する",
   "Valid ticket": "有効なチケット",
   "Missing urgency": "緊急フラグなし",
   "Urgency sent as text": "緊急フラグが文字列",

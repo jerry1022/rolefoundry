@@ -27,11 +27,11 @@ import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { quickJobLocations } from "../jobs/location-shortcuts";
 import { CourseCareerTracks } from "./course-career-tracks";
 import {
-  CourseShortlist,
   courseShortlistLimit,
   toggleShortlistedCourse,
   useCourseShortlist,
-} from "./course-shortlist";
+} from "@/lib/course-shortlist";
+import { CourseShortlist } from "./course-shortlist";
 const difficulties = [msg("Beginner"), msg("Intermediate"), msg("Advanced"), msg("Unknown")];
 const timeLabels = {
   "practice-30": msg("Practice in 30 minutes"),

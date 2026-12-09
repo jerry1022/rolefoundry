@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useI18n } from "@/lib/i18n";
+import { msg, useI18n } from "@/lib/i18n";
 import {
   StructuredOutputPractice,
   type StructuredOutputEvidence,
 } from "./structured-output-practice";
 import { CourseDiscussionLink } from "../learning/course-discussion-link";
+import { PracticeRelatedRoles } from "../learning/practice-related-roles";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
@@ -14,7 +15,11 @@ import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-prac
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { courseWorkSamples, type CourseWorkSample } from "@/modules/learning/course-work-samples";
 import { courseLessons, type CourseLessonId } from "@/modules/learning/course-lessons";
-import { sqlJoinPracticeHref } from "@/modules/learning/course-links";
+import {
+  coursePracticeHref,
+  courseWorkSampleHref,
+  sqlJoinPracticeHref,
+} from "@/modules/learning/course-links";
 
 type Requirement = PublishedJob["requirements"][number];
 /** Only the published skill identifier enters the link; answers and role details never do. */
@@ -204,6 +209,23 @@ export function WarmupCourseExercise({
         {t("Describe what you tested, what you observed and one limitation in your answer below.")}
       </p>
       <CourseDiscussionLink courseUrl={course.url} />
+      {standalone && workSample === "validate-llm-output" && (
+        <PracticeRelatedRoles
+          skill="agents"
+          heading={msg("Find roles using structured LLM outputs")}
+          topicalSearch={{
+            topic: "structured-llm-outputs",
+            requirementTopic: "structured-llm-outputs",
+            label: msg("Browse roles mentioning structured outputs"),
+          }}
+          topicWarmupParams={
+            courseWorkSampleHref(
+              coursePracticeHref("/warmup/", course, { topic: "structured-llm-outputs" }),
+            ).split("?")[1]
+          }
+          jobLocation={jobLocation}
+        />
+      )}
       <ul aria-label={t("Job searches for this practice")}>
         {(searchSkills.length ? searchSkills : course.skills).map((skill) => (
           <li key={skill}>

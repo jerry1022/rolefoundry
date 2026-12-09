@@ -738,4 +738,8 @@ export const learningWorkspace = {
   "Add local results to this answer": "ローカルの結果をこの回答に追加",
   "Local results added to your evidence.": "ローカルの結果を回答の根拠に追加しました。",
   "Shorten your evidence before appending the local results.": "ローカルの結果を追加する前に、根拠の文章を短くしてください。",
+  "Find roles using structured LLM outputs": "LLM の構造化出力を使う求人を探す",
+  "Browse roles mentioning structured outputs": "構造化出力に言及する求人を見る",
+  "Start a fresh rehearsal for the selected requirement in a new tab.":
+    "選んだ求人要件に向けた練習を新しいタブで開始します。",
 } satisfies Messages;
