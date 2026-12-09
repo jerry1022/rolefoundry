@@ -6,7 +6,7 @@ import type { SourceReportClient } from "@/modules/jobs/source-reports";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { headlineEmployerCheck } from "@/modules/jobs/source-checks";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Copy, Compass } from "lucide-react";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
@@ -17,6 +17,10 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { comparisonHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { toggleComparedRole, useComparedRoles } from "./comparison-selection";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
+import {
+  isPostingRequirementHash,
+  publishedRequirementAnchor,
+} from "@/modules/jobs/requirement-focus";
 import "./public-role.css";
 export function PublicRolePage({
   job,
@@ -34,11 +38,37 @@ export function PublicRolePage({
   const [notice, setNotice] = useState(""),
     [manualCopy, setManualCopy] = useState(false);
   const requirementLabel = useId();
+  const requirementsHeading = useRef<HTMLHeadingElement>(null);
+  const [missingRequirement, setMissingRequirement] = useState(false);
   const copyField = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false),
     [login, setLogin] = useState(false),
     [saveError, setSaveError] = useState("");
+  useEffect(() => {
+    let frame = 0;
+    function focusRequirement() {
+      cancelAnimationFrame(frame);
+      const hash = window.location.hash;
+      if (!isPostingRequirementHash(hash)) {
+        setMissingRequirement(false);
+        return;
+      }
+      const requirement = document.getElementById(hash.slice(1));
+      setMissingRequirement(!requirement);
+      const target = requirement ?? requirementsHeading.current;
+      frame = requestAnimationFrame(() => {
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "start" });
+      });
+    }
+    focusRequirement();
+    window.addEventListener("hashchange", focusRequirement);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", focusRequirement);
+    };
+  }, [job.versionId]);
   async function save() {
     setSaving(true);
     setSaveError("");
@@ -232,9 +262,29 @@ export function PublicRolePage({
           </section>
           {hasPublicSource && <RoleLearning job={job} />}
           <section className="panel">
-            <h2>{t("Requirements")}</h2>
+            <h2
+              ref={requirementsHeading}
+              tabIndex={-1}
+              className="public-role-requirements-heading"
+            >
+              {t("Requirements")}
+            </h2>
+            {missingRequirement && (
+              <p role="status">
+                {t(
+                  "This link no longer identifies a published requirement. Review the current requirements below.",
+                )}
+              </p>
+            )}
             {job.requirements.map((r, i) => (
-              <div className="public-role-requirement" key={i}>
+              <div
+                className="public-role-requirement"
+                id={publishedRequirementAnchor(job, i)}
+                tabIndex={-1}
+                role="group"
+                aria-labelledby={`${requirementLabel}-${i}`}
+                key={i}
+              >
                 <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
                 <p id={`${requirementLabel}-${i}`} lang="en">
                   {r.text}

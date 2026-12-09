@@ -67,6 +67,7 @@ export const warmup = {
     "公開要求只作為練習背景，不代表資格評估。這些練習題為獨立編寫，並非雇主提供的題目。",
   "RoleFoundry version: {version}": "RoleFoundry 版本：{version}",
   "View published role details": "查看公開職缺詳情",
+  "View this requirement in the posting": "查看職缺刊登中的這項要求",
   "Focus on one published requirement": "選一項公開要求作為練習重點",
   "No requirement selected": "尚未選擇要求",
   "Relate your example to the selected requirement. Explain what your evidence supports and what you still need to learn.":

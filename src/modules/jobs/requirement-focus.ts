@@ -2,6 +2,25 @@ import { z } from "zod";
 import type { PublishedJob } from "./model";
 
 const requirementIndexPattern = /^(?:0|[1-9][0-9]{0,2})$/;
+const postingRequirementHash = /^#requirement-([0-9a-f-]{36})-(\d{1,3})$/i;
+
+export function publishedRequirementAnchor(job: Pick<PublishedJob, "versionId">, index: number) {
+  return `requirement-${job.versionId}-${index}`;
+}
+
+export function publicRoleRequirementHref(
+  job: Pick<PublishedJob, "id" | "versionId">,
+  index: number,
+) {
+  return `/roles/${job.id}/#${publishedRequirementAnchor(job, index)}`;
+}
+
+export function isPostingRequirementHash(value: string) {
+  const match = postingRequirementHash.exec(value);
+  return Boolean(
+    match && z.uuid().safeParse(match[1]).success && requirementIndexPattern.test(match[2]),
+  );
+}
 
 export function requirementPracticeHref(
   job: Pick<PublishedJob, "id" | "versionId">,

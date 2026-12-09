@@ -9,6 +9,8 @@ export const catalog = {
   "Required skill": "必須スキル",
   "Any required skill": "必須スキルの指定なし",
   "Find roles requiring {skill}": "{skill} が必須の求人を見る",
+  "This link no longer identifies a published requirement. Review the current requirements below.":
+    "このリンクは現在公開されている要件に対応していません。以下の最新の要件をご確認ください。",
   "Preferred skill": "歓迎スキル",
   "Any preferred skill": "歓迎スキルの指定なし",
   "Skill requirement search is temporarily unavailable.":
