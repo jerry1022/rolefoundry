@@ -1,9 +1,10 @@
 import { expect, it, vi } from "vitest";
 import {
+  checkPaddleHost,
   checkPaddleLiveOffer,
   checkPaddleLiveReadiness,
+  checkPaddleLiveWebhook,
   checkPaddleSandbox,
-  checkPaddleSandboxHost,
 } from "../../scripts/lib/paddle-sandbox-preflight";
 import fixture from "../support/paddle-sandbox-fixture.json";
 
@@ -138,10 +139,7 @@ it("probes an HTTPS deployment without credentials and verifies the advertised w
         ? new Response(null, { status: 204, headers: { allow: "OPTIONS, POST" } })
         : new Response(null, { status: 200 }),
     );
-  expect((await checkPaddleSandboxHost(appOrigin, probe)).map(({ ok }) => ok)).toEqual([
-    true,
-    true,
-  ]);
+  expect((await checkPaddleHost(appOrigin, probe)).map(({ ok }) => ok)).toEqual([true, true]);
   expect(probe.mock.calls.map(([url, request]) => [url, request?.method])).toEqual([
     [appOrigin + "/interviews/", "HEAD"],
     [address, "OPTIONS"],
@@ -163,20 +161,84 @@ it("identifies deployment protection and an unadvertised POST without leaking it
       }),
     )
     .mockResolvedValueOnce(new Response(null, { status: 204, headers: { allow: "GET" } }));
-  const results = await checkPaddleSandboxHost(appOrigin, probe);
+  const results = await checkPaddleHost(appOrigin, probe);
   expect(results).toMatchObject([
     { ok: false, detail: expect.stringContaining("HTTP 302") },
     { ok: false, detail: expect.stringContaining("does not advertise POST") },
   ]);
   expect(probe).toHaveBeenCalledTimes(2);
   expect(JSON.stringify(results)).not.toContain("redacted-fixture");
-  expect(await checkPaddleSandboxHost(appOrigin + "/a/path", probe)).toMatchObject([{ ok: false }]);
+  expect(await checkPaddleHost(appOrigin + "/a/path", probe)).toMatchObject([{ ok: false }]);
   expect(probe).toHaveBeenCalledTimes(2);
 });
 
 const liveOrigin = "https://api.paddle.com";
 const liveKey = "pdl_live_apikey_local_readiness_fixture";
 const liveSettings = { ...env, ROLEFOUNDRY_PADDLE_LIVE_READINESS_API_KEY: liveKey };
+
+const liveWebhookSecret = "authored-live-notification-secret-for-tests";
+const liveWebhookSettings = {
+  ...liveSettings,
+  ROLEFOUNDRY_PADDLE_LIVE_WEBHOOK_SECRET: liveWebhookSecret,
+};
+const liveDestination = { ...destination, endpoint_secret_key: liveWebhookSecret };
+const liveNext = `${liveOrigin}/notification-settings?after=local-fixture`;
+
+it("finds a matching live purchase and refund webhook using only the live read key", async () => {
+  const read = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(page([], liveNext, true)))
+    .mockResolvedValueOnce(Response.json(page([liveDestination], liveNext)));
+
+  const results = await checkPaddleLiveWebhook(liveWebhookSettings, read);
+  expect(results).toMatchObject([{ name: "live purchase and refund notifications", ok: true }]);
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(read.mock.calls.map(([url]) => url)).toEqual([
+    `${liveOrigin}/notification-settings?per_page=200`,
+    liveNext,
+  ]);
+  for (const [, request] of read.mock.calls) {
+    expect(request).toMatchObject({
+      method: "GET",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${liveKey}` },
+    });
+    expect(request?.body).toBeUndefined();
+  }
+  expect(JSON.stringify(results)).not.toContain(liveWebhookSecret);
+});
+
+it("rejects simulation-only, missing refund updates, wrong URL or mismatched webhook secret", async () => {
+  const read = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json(
+      page(
+        [
+          { ...liveDestination, traffic_source: "simulation" },
+          { ...liveDestination, subscribed_events: liveDestination.subscribed_events.slice(0, 2) },
+          { ...liveDestination, destination: "https://another.example.test/webhook" },
+          { ...liveDestination, endpoint_secret_key: "other-authored-notification-secret" },
+        ],
+        liveNext,
+      ),
+    ),
+  );
+
+  const results = await checkPaddleLiveWebhook(liveWebhookSettings, read);
+  expect(results).toMatchObject([
+    { ok: false, detail: expect.stringContaining("platform webhook") },
+  ]);
+  expect(JSON.stringify(results)).not.toMatch(/authored-notification-secret|another.example.test/);
+});
+
+it("stops without live webhook inputs and refuses provider pagination back to sandbox", async () => {
+  const read = vi.fn<typeof fetch>().mockResolvedValue(Response.json(page([], more, true)));
+  expect(await checkPaddleLiveWebhook(liveSettings, read)).toMatchObject([{ ok: false }]);
+  expect(read).not.toHaveBeenCalled();
+  expect(await checkPaddleLiveWebhook(liveWebhookSettings, read)).toMatchObject([
+    { ok: false, detail: expect.stringContaining("pagination limit") },
+  ]);
+  expect(read).toHaveBeenCalledTimes(1);
+});
 
 it("checks live onboarding, the exact approved domain and the default payment link using only GET", async () => {
   const next = `${liveOrigin}/checkout-domains?after=local-fixture`;

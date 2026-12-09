@@ -119,7 +119,7 @@ async function checkoutLinkMatches(read: ReturnType<typeof paddleReader>, origin
   return url.origin === origin && !url.username && !url.password;
 }
 
-export async function checkPaddleSandboxHost(
+export async function checkPaddleHost(
   configuredOrigin?: string,
   fetcher: typeof fetch = fetch,
 ): Promise<Check[]> {
@@ -196,45 +196,52 @@ export async function checkPaddleSandbox(
 
   const read = paddleReader(sandboxOrigin, credential, fetcher);
 
-  const endpoint = origin + webhookPath;
   return Promise.all([
     check("one-time bundle", "sandbox", () => verifyBundle(read, config)),
     check("default payment link", "sandbox", async () => {
       if (!(await checkoutLinkMatches(read, origin)))
         return "The default payment link must use the sandbox application origin.";
     }),
-    check("purchase and refund notifications", "sandbox", async () => {
-      const visited = new Set<string>();
-      let path = "/notification-settings?per_page=200";
-      while (!visited.has(path) && visited.size < 10) {
-        visited.add(path);
-        const {
-          data,
-          meta: { pagination },
-        } = destinationPage.parse(await read(path));
-        const matches = data.some(
-          (item) =>
-            item.type === "url" &&
-            item.destination === endpoint &&
-            item.active &&
-            item.api_version === 1 &&
-            ["all", "platform"].includes(item.traffic_source) &&
-            !item.include_sensitive_fields &&
-            item.endpoint_secret_key === config.webhookSecret &&
-            webhookEvents.every((event) =>
-              item.subscribed_events.some(({ name }) => name === event),
-            ),
-        );
-        if (matches) return;
-        if (!pagination.has_more)
-          return "Configure one active platform webhook with the exact endpoint, matching secret, purchase and both adjustment events.";
-        const next = nextPage(pagination.next, sandboxOrigin, "/notification-settings");
-        if (!next) break;
-        path = next;
-      }
-      return "The webhook list could not be verified within the pagination limit.";
-    }),
+    check("purchase and refund notifications", "sandbox", () =>
+      verifyWebhookDestination(read, sandboxOrigin, origin + webhookPath, config.webhookSecret),
+    ),
   ]);
+}
+
+async function verifyWebhookDestination(
+  read: ReturnType<typeof paddleReader>,
+  provider: PaddleOrigin,
+  endpoint: string,
+  secret: string,
+) {
+  const visited = new Set<string>();
+  const listPath = "/notification-settings";
+  let path = listPath + "?per_page=200";
+  while (!visited.has(path) && visited.size < 10) {
+    visited.add(path);
+    const {
+      data,
+      meta: { pagination },
+    } = destinationPage.parse(await read(path));
+    const matches = data.some(
+      (item) =>
+        item.type === "url" &&
+        item.destination === endpoint &&
+        item.active &&
+        item.api_version === 1 &&
+        ["all", "platform"].includes(item.traffic_source) &&
+        !item.include_sensitive_fields &&
+        item.endpoint_secret_key === secret &&
+        webhookEvents.every((event) => item.subscribed_events.some(({ name }) => name === event)),
+    );
+    if (matches) return;
+    if (!pagination.has_more)
+      return "Configure one active platform webhook with the exact endpoint, matching secret, purchase and both adjustment events.";
+    const next = nextPage(pagination.next, provider, listPath);
+    if (!next) break;
+    path = next;
+  }
+  return "The webhook list could not be verified within the pagination limit.";
 }
 
 async function verifyBundle(
@@ -283,6 +290,31 @@ export async function checkPaddleLiveOffer(
   }
   const read = paddleReader(liveOrigin, credential, fetcher);
   return [await check("live one-time bundle", "live", () => verifyBundle(read, offer))];
+}
+
+export async function checkPaddleLiveWebhook(
+  env: Readonly<Record<string, string | undefined>>,
+  fetcher: typeof fetch = fetch,
+): Promise<Check[]> {
+  const origin = appOrigin(env.ROLEFOUNDRY_APP_ORIGIN);
+  const credential = liveReadinessKey(env);
+  const secret = env.ROLEFOUNDRY_PADDLE_LIVE_WEBHOOK_SECRET;
+  if (!origin || !credential || !secret || secret.length < 16 || secret.length > 300) {
+    return [
+      {
+        name: "live webhook configuration",
+        ok: false,
+        detail:
+          "Provide the live webhook secret, the live read-only readiness key, and a bare HTTPS application origin.",
+      },
+    ];
+  }
+  const read = paddleReader(liveOrigin, credential, fetcher);
+  return [
+    await check("live purchase and refund notifications", "live", () =>
+      verifyWebhookDestination(read, liveOrigin, origin + webhookPath, secret),
+    ),
+  ];
 }
 
 export async function checkPaddleLiveReadiness(
