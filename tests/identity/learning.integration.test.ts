@@ -2019,6 +2019,62 @@ it("opens a reviewed course exercise directly from the public course catalog", a
   }
 });
 
+it("previews Pydantic simulation results after sign-in without saving or carrying private practice notes", async () => {
+  await course({
+    sourceId: await source(false),
+    title: "Pydantic for LLM Workflows",
+    url: "https://www.deeplearning.ai/courses/pydantic-for-llm-workflows",
+    skills: ["agents", "python"],
+  });
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+    });
+    await page.goto(`${stack.origin}/courses/?q=Pydantic`);
+    await page
+      .getByRole("link", { name: "Build an interview work sample · Pydantic for LLM Workflows" })
+      .click();
+    const lab = page.getByRole("region", { name: "Compare JSON parsing and strict validation" });
+    await lab.getByLabel("Synthetic JSON payload").fill(
+      '{"ticket_id":"T-129","queue":"technical","urgent":false,"private_note":"private input"}',
+    );
+    await lab.getByRole("button", { name: "Check this payload" }).click();
+    await lab.getByRole("button", { name: "Compare all six examples" }).click();
+    const notes = page.getByLabel("Outcome and supporting evidence", { exact: true });
+    await notes.fill("Personal rehearsal notes");
+    const preview = lab.getByRole("link", { name: "Preview results in your portfolio" });
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await preview.click();
+    await webExpect(notes).toHaveValue("Personal rehearsal notes");
+    page.once("dialog", (dialog) => dialog.accept());
+    await preview.click();
+    const portfolioUrl = `${stack.origin}/skills/?draft=structured-output#capability-evidence`;
+    await webExpect(page).toHaveURL(portfolioUrl);
+    const signIn = page.getByRole("link", { name: "Sign in to your account" });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnWorkSample=structured-output");
+    await signIn.click();
+    await page.getByLabel("Email address").fill(member.email);
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
+    await page.getByLabel("Sign-in code").fill(await stack.mailCode(member));
+    await page.getByRole("button", { name: "Verify and sign in" }).click();
+    await webExpect(page).toHaveURL(portfolioUrl);
+    await webExpect(page.getByLabel("Context", { exact: true })).toHaveValue("");
+    const review = page.getByText("Review warm-up contents", { exact: true });
+    await webExpect(review).toBeVisible();
+    await webExpect(page.getByText(/5 of 6 parsed as JSON/)).toBeVisible();
+    await webExpect(page.getByText("Browser simulation using fictional support tickets.")).toBeVisible();
+    await webExpect(page.getByText(/private input|Personal rehearsal notes/)).toHaveCount(0);
+    expect(writes.filter((path) => !path.startsWith("/api/v1/identity/"))).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("connects a published SQL analytics requirement to a dataset-backed work sample", async () => {
   const requirement = "Build weekly reporting with SQL joins and verify counts.";
   const role = await job([], false, requirement, "mandatory", "Tokyo");
