@@ -1353,7 +1353,9 @@ it("drafts a private interview preparation reminder before saving an explicit fo
     const writes: string[] = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
-      if (request.method() !== "GET" && path.startsWith("/api/v1/")) writes.push(path);
+      if (request.method() !== "GET" && path.startsWith("/api/v1/") && !request.redirectedFrom()) {
+        writes.push(path.replace(/\/$/, ""));
+      }
     });
     await page.goto(`${stack.origin}/applications/?application=${app.id}`);
     const section = page.getByRole("region", { name: "Follow-up tasks", exact: true });
@@ -1381,7 +1383,7 @@ it("drafts a private interview preparation reminder before saving an explicit fo
     await section.getByRole("button", { name: "Add follow-up", exact: true }).click();
     const row = section.getByRole("listitem").filter({ hasText: "Review deployment examples" });
     await webExpect(row.locator("time")).toHaveAttribute("datetime", /2099-04-01T07:30:00/);
-    expect(writes).toHaveLength(1);
+    expect(writes).toEqual([`/api/v1/applications/${app.id}/follow-ups`]);
     const download = page.waitForEvent("download");
     await row.getByRole("button", { name: "Download calendar reminder", exact: true }).click();
     const calendar = await readFile((await (await download).path())!, "utf8");
