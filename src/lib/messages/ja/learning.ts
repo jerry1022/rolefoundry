@@ -1,6 +1,14 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Choose a course for a job opening": "求人に合わせてコースを選ぶ",
+  "Pick a role and a mandatory requirement. Check the original posting before applying.": "求人と必須要件を1つ選びます。応募前に元の求人情報をご確認ください。",
+  "Target role for course suggestions": "希望する求人",
+  "Which requirement do you want to practice?": "どの必須要件を練習しますか？",
+  "Topic in the requirement · {topic}": "要件にあるトピック・{topic}",
+  "Required skill · {skill}": "必須スキル・{skill}",
+  "Choose a study topic": "学習トピックを選択",
+  "No reviewed course mapping for this requirement. You can still rehearse it.": "この要件に対応する確認済みコースはありません。要件に沿って練習できます。",
   "All listeners": "全リスナー",
   "New listeners": "新規リスナー",
   "Returning listeners": "既存リスナー",
