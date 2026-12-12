@@ -1,7 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useRef, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useLocaleChange } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
 
 const WarmupLineJobs = lazy(() => import("./warmup-line-jobs"));
@@ -39,6 +39,7 @@ export function WarmupResumeLine({
   line?: ResumeLineDraft;
   onChange: (line: ResumeLineDraft | undefined) => void;
 }) {
+  const { loading: switching } = useLocaleChange();
   const { t } = useI18n();
   const [showJobs, setShowJobs] = useState(false);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -133,7 +134,7 @@ export function WarmupResumeLine({
             <button
               type="button"
               className="button secondary"
-              disabled={!output}
+              disabled={!output || !!switching}
               onClick={() => void copyLine()}
             >
               {t("Copy resume line")}
@@ -141,7 +142,7 @@ export function WarmupResumeLine({
             <button
               type="button"
               className="button secondary"
-              disabled={!output}
+              disabled={!output || !!switching}
               onClick={() =>
                 downloadFile("resume-line.txt", output + "\n", "text/plain;charset=utf-8")
               }

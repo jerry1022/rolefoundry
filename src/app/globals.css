@@ -5506,6 +5506,11 @@ input[type="radio"] {
     background 0.2s,
     color 0.2s;
 }
+.locale-switcher button[aria-busy="true"] {
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 4px;
+  cursor: progress;
+}
 .locale-switcher button:hover {
   color: var(--ink);
 }

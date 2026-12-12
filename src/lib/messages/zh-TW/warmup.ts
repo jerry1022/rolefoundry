@@ -1,5 +1,7 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Keep writing while the language changes. Downloads and copying will be available shortly.": "切換語言時可以繼續寫。完成後就能下載和複製。",
+  "The language could not be changed. Downloads will use the current language.": "語言切換失敗，下載檔案會沿用目前的語言。",
   "Preview the current exercise in a new tab": "在新分頁預覽目前的練習",
   "This file does not match a single current exercise. Check the course, lesson and question or open it in reader feedback.": "無法比對到唯一的現有練習。請核對課程、單元及題目，也可用讀者回饋工具開啟檔案。",
   "The full course catalog could not be checked. Try again.": "未能核對完整課程清單，請再試一次。",

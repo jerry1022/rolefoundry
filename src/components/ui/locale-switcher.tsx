@@ -1,6 +1,6 @@
 "use client";
 import { Languages } from "lucide-react";
-import { locales, useI18n, type Locale } from "@/lib/i18n";
+import { locales, useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
 
 import { homeLanguageTarget } from "@/lib/home-locales";
 
@@ -10,6 +10,12 @@ const labels: Record<Locale, string> = { en: "EN", "zh-TW": "中文", ja: "日�
 /** Native language names remain recognizable in every locale. */
 export function LocaleSwitcher() {
   const { locale, setLocale, t } = useI18n();
+  const { loading, failed } = useLocaleChange();
+  const notice = loading
+    ? t("Switching to {language}…", { language: names[loading] })
+    : failed
+      ? t("Could not load {language}. Select it again to retry.", { language: names[failed] })
+      : "";
   return (
     <div className="locale-switcher" role="group" aria-label={t("Language")}>
       <Languages size={15} aria-hidden="true" />
@@ -18,6 +24,8 @@ export function LocaleSwitcher() {
           key={value}
           type="button"
           lang={value}
+          aria-busy={loading === value || undefined}
+          title={loading === value || failed === value ? notice : undefined}
           aria-pressed={locale === value}
           className={locale === value ? "selected" : ""}
           onClick={() => {
@@ -34,9 +42,13 @@ export function LocaleSwitcher() {
           }}
         >
           {labels[value]}
+          {failed === value && <span aria-hidden="true">!</span>}
           <span className="sr-only">{names[value]}</span>
         </button>
       ))}
+      <span className="sr-only" aria-live="polite">
+        {notice}
+      </span>
     </div>
   );
 }

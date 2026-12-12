@@ -2,6 +2,8 @@ import type { Messages } from "./types";
 
 /** Generic UI words shared by several product areas; keep area-specific wording in its own file. */
 export const common = {
+  "Switching to {language}…": "正在切換至{language}…",
+  "Could not load {language}. Select it again to retry.": "無法載入{language}。請再選一次以重試。",
   "e.g. Singapore, 新加坡, シンガポール": "例如：Singapore、新加坡、シンガポール",
   Skill: "技能",
   "Choose a published role": "選擇已發布的職缺",

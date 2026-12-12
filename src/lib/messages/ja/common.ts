@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const common = {
+  "Switching to {language}…": "{language}に切り替えています…",
+  "Could not load {language}. Select it again to retry.": "{language}を読み込めませんでした。もう一度選択してください。",
   "e.g. Singapore, 新加坡, シンガポール": "例：Singapore、新加坡、シンガポール",
   Skill: "スキル",
   "Choose a published role": "公開済みの求人を選択",

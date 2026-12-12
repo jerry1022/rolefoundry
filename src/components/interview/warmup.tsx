@@ -21,7 +21,7 @@ import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring
 import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { msg, useI18n } from "@/lib/i18n";
+import { msg, useI18n, useLocaleChange } from "@/lib/i18n";
 import "./warmup.css";
 import { useWarmupPublicCourse, WarmupRoleContext, type WarmupRole } from "./warmup-role";
 import { WarmupShortlistRehearsal } from "./warmup-shortlist-rehearsal";
@@ -209,6 +209,7 @@ function warmupSimulation(
 
 function WarmupPractice() {
   const { t, locale, fmt } = useI18n();
+  const { loading: switching, failed: languageFailed } = useLocaleChange();
   const params = useSearchParams();
   const regression = llmRegressionWarmupMode(params);
   const simulation = warmupSimulation(params, regression, t, fmt.number);
@@ -951,19 +952,26 @@ function WarmupPractice() {
             )}
           />
         )}
+        {switching ? (
+          <p className="muted">
+            {t("Keep writing while the language changes. Downloads and copying will be available shortly.")}
+          </p>
+        ) : languageFailed ? (
+          <p className="muted">{t("The language could not be changed. Downloads will use the current language.")}</p>
+        ) : null}
         <div className="button-row">
-          <button className="button primary" disabled={!hasText} onClick={download}>
+          <button className="button primary" disabled={!hasText || !!switching} onClick={download}>
             {t("Download this practice")}
           </button>
           {roleDrafts.length > 1 && (
-            <button className="button secondary" type="button" onClick={downloadRoleNotes}>
+            <button className="button secondary" type="button" disabled={!!switching} onClick={downloadRoleNotes}>
               {t("Download role preparation notes")}
             </button>
           )}
           <button
             type="button"
             className="button secondary"
-            disabled={!hasText}
+            disabled={!hasText || !!switching}
             onClick={downloadReusable}
           >
             {t("Download reusable draft (JSON)")}
@@ -971,7 +979,7 @@ function WarmupPractice() {
           <button
             type="button"
             className="button secondary"
-            disabled={!hasText}
+            disabled={!hasText || !!switching}
             onClick={() => void copyReusable()}
           >
             {t("Copy reusable draft (JSON)")}

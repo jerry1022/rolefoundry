@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useLocaleChange } from "@/lib/i18n";
 
 export function WorkSampleTalkingPoints({
   ready,
@@ -10,6 +10,7 @@ export function WorkSampleTalkingPoints({
   ready: boolean;
   notes: { label: string; value: string }[];
 }) {
+  const { loading: switching } = useLocaleChange();
   const { t } = useI18n();
   const [copy, setCopy] = useState<{ text: string; ok: boolean }>();
   const text = notes.map(({ label, value }) => `${label}\n${value}`).join("\n\n");
@@ -40,7 +41,7 @@ export function WorkSampleTalkingPoints({
             value={text}
             readOnly
           />
-          <button className="button secondary" type="button" onClick={() => void copyNotes()}>
+          <button className="button secondary" type="button" disabled={!!switching} onClick={() => void copyNotes()}>
             {t("Copy interview talking points")}
           </button>
           {copy?.text === text && (

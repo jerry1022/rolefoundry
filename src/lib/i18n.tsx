@@ -91,6 +91,14 @@ type Context = {
 };
 const I18nContext = createContext<Context | null>(null);
 
+// Consumers that only need translated copy keep a stable context during a request.
+type LocaleChange = { loading: Locale | null; failed: Locale | null };
+const idle: LocaleChange = { loading: null, failed: null };
+const LocaleChangeContext = createContext<LocaleChange>(idle);
+export function useLocaleChange() {
+  return useContext(LocaleChangeContext);
+}
+
 // Match the server during hydration, then show timestamps in the visitor's time zone.
 // This also works when a visitor opens an SSR checklist before the scripts load.
 const subscribe = () => () => {};
@@ -102,16 +110,23 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   // Static export renders English first; the stored preference is applied after hydration.
   const [locale, setState] = useState<Locale>("en");
   // The most recent request wins if a slow catalogue load finishes after a newer choice.
-  const requested = useRef<Locale>("en");
+  const [change, setChange] = useState(idle);
+  const requested = useRef(0);
   const apply = useCallback(async (next: Locale) => {
-    requested.current = next;
-    try {
-      await loadMessages(next);
-    } catch {
-      // The catalogue could not load (offline); stay in the current language.
-      return;
+    const request = ++requested.current;
+    if (next !== "en" && !catalogues[next]) {
+      setChange({ loading: next, failed: null });
+      try {
+        await loadMessages(next);
+      } catch {
+        if (requested.current === request) setChange({ loading: null, failed: next });
+        return;
+      }
     }
-    if (requested.current === next) setState(next);
+    if (requested.current === request) {
+      setState(next);
+      setChange(idle);
+    }
   }, []);
   useEffect(() => {
     try {
@@ -144,7 +159,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     }),
     [locale, setLocale, timeZone],
   );
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={value}>
+      <LocaleChangeContext.Provider value={change}>{children}</LocaleChangeContext.Provider>
+    </I18nContext.Provider>
+  );
 }
 
 const fallback: Context = {

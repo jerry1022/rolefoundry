@@ -3136,3 +3136,48 @@ it("keeps quick view on the selected version and returns to the submitted search
     await browser.close();
   }
 });
+
+it("keeps writing available but defers warm-up exports until the selected language is ready", async () => {
+  const browser = await chromium.launch();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    await page.goto(stack.origin + "/warmup/");
+    const action = page.locator("#warmup-action");
+    const download = page.getByRole("button", { name: "Download reusable draft (JSON)" });
+    const chinese = page.getByRole("button", { name: "中文 繁體中文" });
+    await action.fill("Local rehearsal");
+    await webExpect(download).toBeEnabled();
+    await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await chinese.click();
+    await webExpect(chinese).toHaveAttribute("aria-busy", "true");
+    await webExpect(download).toBeDisabled();
+    await webExpect(
+      page.getByRole("button", { name: "Copy reusable draft (JSON)" }),
+    ).toBeDisabled();
+    await webExpect(page.getByRole("button", { name: "Download this practice" })).toBeDisabled();
+    await action.fill("Revised during translation");
+    await page.getByRole("button", { name: "EN English" }).click();
+    await webExpect(download).toBeEnabled();
+    await chinese.click();
+    await webExpect(download).toBeDisabled();
+    release();
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "下載可匯入草稿（JSON）" }).click();
+    const data = JSON.parse(await readFile(await (await file).path(), "utf8"));
+    expect(data).toMatchObject({
+      locale: "zh-TW",
+      fields: { action: "Revised during translation" },
+    });
+  } finally {
+    release();
+    await browser.close();
+  }
+});

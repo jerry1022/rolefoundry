@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { CareerPath } from "@/lib/career-paths";
 import { careerWarmup } from "@/lib/career-warmup";
 import { downloadFile } from "@/lib/download-file";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useLocaleChange } from "@/lib/i18n";
 import {
   warmupCheckLabels,
   warmupFieldLabels,
@@ -115,6 +115,7 @@ function CareerPlanDownload({
   count: number;
   download: (includeAnswers: boolean) => void;
 }) {
+  const { loading: switching } = useLocaleChange();
   const { t } = useI18n();
   const [includeAnswers, setIncludeAnswers] = useState(false);
   return (
@@ -133,6 +134,7 @@ function CareerPlanDownload({
       <button
         className="button secondary"
         type="button"
+        disabled={!!switching}
         onClick={() => {
           download(includeAnswers);
           setIncludeAnswers(false);

@@ -1,5 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Keep writing while the language changes. Downloads and copying will be available shortly.": "言語の切り替え中も入力できます。切り替え後にダウンロードとコピーができます。",
+  "The language could not be changed. Downloads will use the current language.": "言語を切り替えられませんでした。現在の言語でダウンロードします。",
   "Preview the current exercise in a new tab": "現在の練習を新しいタブで確認する",
   "This file does not match a single current exercise. Check the course, lesson and question or open it in reader feedback.": "現在の練習を一つに特定できません。コース、レッスン、質問を確認するか、読者フィードバックツールで開いてください。",
   "The full course catalog could not be checked. Try again.": "コース一覧全体を確認できませんでした。もう一度お試しください。",
