@@ -2,6 +2,17 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Course and job comparison": "課程與職缺比較",
+  "Based on shared mandatory skill tags in the loaded jobs. Each job counts once per course. Check the original requirements and availability before applying.": "只比對已載入職缺的必備技能標籤，每門課對同一職缺只計一次。應徵前請核對原文與招募狀態。",
+  "This sample uses the first 50 results only.": "這次只取前 50 筆搜尋結果。",
+  "Filter these examples by location": "依地點篩選這些職缺範例",
+  "Public roles in this comparison · {count} of {total}": "本次比對的公開職缺 · {count}／{total} 筆",
+  "No eligible openings here. Try another location or browse all jobs.": "此處沒有符合條件的職缺。請更換地點或查看全部職缺。",
+  "Roles sharing a required skill · {count}": "必備技能與課程重疊 · {count} 筆職缺",
+  "No shared tags in this sample. Other jobs may need these skills.": "這批職缺沒有相符的必備標籤，其他職缺仍可能需要這些技能。",
+  "Example opening for {course}": "「{course}」的職缺範例",
+  "Practice {skill} for this opening": "針對這筆職缺練習「{skill}」",
+  "Compare courses with public jobs": "比較課程與公開職缺",
   "Explain your decision": "說明你的判斷",
   "Why choose {id}? Which error would you fix first?": "為什麼選 {id}？你會先修正哪種錯誤？",
   "Optional notes stay on this page. Download includes only your notes for the selected prompt.": "筆記可留白，內容只保留在這個頁面。下載時只會附上所選提示詞的筆記。",

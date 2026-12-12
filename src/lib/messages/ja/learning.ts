@@ -1,6 +1,17 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Course and job comparison": "講座と求人の比較",
+  "Based on shared mandatory skill tags in the loaded jobs. Each job counts once per course. Check the original requirements and availability before applying.": "読み込んだ求人の必須スキルタグを照合します。各講座で同じ求人は1件と数えます。応募前に募集要項と掲載状況を確認してください。",
+  "This sample uses the first 50 results only.": "最初の50件の検索結果のみを使用します。",
+  "Filter these examples by location": "勤務地で求人例を絞り込む",
+  "Public roles in this comparison · {count} of {total}": "比較対象の公開求人 · {total}件中{count}件",
+  "No eligible openings here. Try another location or browse all jobs.": "対象の求人がありません。ほかの勤務地や求人一覧を確認してください。",
+  "Roles sharing a required skill · {count}": "必須スキルが講座と重なる求人 · {count}件",
+  "No shared tags in this sample. Other jobs may need these skills.": "この範囲に一致するタグはありません。ほかの求人で必要な場合があります。",
+  "Example opening for {course}": "「{course}」に関連する求人例",
+  "Practice {skill} for this opening": "この求人に向けて「{skill}」を練習",
+  "Compare courses with public jobs": "講座と公開求人を比較",
   "Explain your decision": "判断の根拠を説明する",
   "Why choose {id}? Which error would you fix first?": "{id}を選んだ理由は何ですか？どの誤りを最初に直しますか？",
   "Optional notes stay on this page. Download includes only your notes for the selected prompt.": "任意のメモはこのページでのみ保持します。選択したプロンプトのメモだけをダウンロードに含めます。",
