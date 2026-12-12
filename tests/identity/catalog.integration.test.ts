@@ -3683,3 +3683,107 @@ it("jumps from deep mobile results to filters and search without sending pending
     await browser.close();
   }
 });
+
+it("returns to an opening within the submitted search without disclosing filters in the role link", async () => {
+  const policy = await source(publicationFields, false);
+  const group = "ReturnMarker-" + crypto.randomUUID();
+  const jobs = [];
+  for (const suffix of ["A", "B", "C", "D"]) {
+    jobs.push(await published({ title: group + " " + suffix }, policy));
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 740 },
+      reducedMotion: "reduce",
+    });
+    const query = new URLSearchParams({ q: group, workplace: "Remote", location: "Taipei" });
+    await page.goto(stack.origin + "/jobs/?" + query);
+    const cards = page.locator(".catalog-job-card");
+    await webExpect(cards).toHaveCount(4);
+    const card = cards.last();
+    const link = card.getByRole("link", { name: "Full role details and sources" });
+    const href = await link.getAttribute("href");
+    const job = jobs.find((j) => "/roles/" + j.id + "/" === href)!;
+    expect(job).toBeDefined();
+    await page.getByRole("textbox", { name: "Search jobs", exact: true }).fill("draft-marker");
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (
+        r.url().includes("draft-marker") ||
+        (r.url().includes("/roles/") && r.url().includes("ReturnMarker"))
+      )
+        requests.push(r.url());
+    });
+    await link.click();
+    await webExpect(page).toHaveURL(stack.origin + href);
+    const back = page.getByRole("link", { name: "Back to my search" });
+    await webExpect(back).toBeVisible();
+    const returnUrl = new URL((await back.getAttribute("href"))!, stack.origin);
+    expect(returnUrl.pathname).toBe("/jobs/");
+    expect(returnUrl.searchParams.get("q")?.toLowerCase()).toBe(group.toLowerCase());
+    expect(returnUrl.searchParams.get("workplace")).toBe("Remote");
+    expect(returnUrl.searchParams.get("location")?.toLowerCase()).toBe("taipei");
+    expect(returnUrl.hash).toBe("#opening-" + job.id);
+    await back.click();
+    await webExpect(page).toHaveURL(returnUrl.href);
+    const restored = page.locator(".catalog-title").filter({ hasText: job.job.title });
+    await webExpect(restored).toBeInViewport();
+    await webExpect(restored).toBeFocused();
+    expect(
+      await restored.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top >=
+          document.querySelector(".topbar")!.getBoundingClientRect().bottom,
+      ),
+    ).toBe(true);
+    await webExpect(cards).toHaveCount(4);
+    expect(requests).toEqual([]);
+    await page.goto(stack.origin + href);
+    await webExpect(back).toHaveCount(0);
+    await webExpect(page.getByRole("link", { name: "Browse roles", exact: true })).toHaveAttribute(
+      "href",
+      "/jobs/",
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("offers another result page before concluding a return link is absent", async () => {
+  const policy = await source(publicationFields, false);
+  const group = "OlderOpening-" + crypto.randomUUID();
+  for (let i = 0; i < 21; i++) await published({ title: group + " Vacancy" + i + "Code" }, policy);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const url = stack.origin + "/jobs/?" + new URLSearchParams({ q: group });
+    await page.goto(url);
+    const cards = page.locator(".catalog-job-card");
+    await webExpect(cards).toHaveCount(20);
+    await page.getByRole("button", { name: "Load more roles", exact: true }).click();
+    await webExpect(cards).toHaveCount(21);
+    const last = cards.last();
+    const title = await last.locator(".catalog-title").innerText();
+    await last.getByRole("link", { name: "Full role details and sources" }).click();
+    await page.getByRole("link", { name: "Back to my search" }).click();
+    const next = page.getByRole("button", { name: "Check the next page", exact: true });
+    await webExpect(next).toBeVisible();
+    await webExpect(cards).toHaveCount(20);
+    await next.click();
+    await webExpect(cards).toHaveCount(21);
+    await webExpect(page.getByRole("button", { name: title, exact: true })).toBeFocused();
+    await webExpect(next).toHaveCount(0);
+    await page.goto(
+      stack.origin + "/jobs/?q=" + encodeURIComponent(title) + "#opening-" + crypto.randomUUID(),
+    );
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(page.getByText(/This opening is no longer in these results/)).toBeVisible();
+    await webExpect(next).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

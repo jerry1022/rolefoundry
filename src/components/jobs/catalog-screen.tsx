@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCatalogReview } from "./catalog-review";
+import { CatalogReturnTarget } from "./catalog-return-target";
 import { CatalogJump } from "./catalog-jump";
 import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
@@ -241,7 +242,7 @@ export function CatalogScreen({
     setQuery(next);
     setNotice("");
     const href = jobSearchHref(next);
-    if (window.location.pathname + window.location.search !== href)
+    if (window.location.pathname + window.location.search + window.location.hash !== href)
       window.history.pushState(null, "", href);
   }
   useEffect(() => {
@@ -746,6 +747,9 @@ export function CatalogScreen({
           </div>
           <section className="catalog-list" aria-label={t("Published job results")}>
             {loading && <p role="status">{t("Loading published roles…")}</p>}
+            {!loading && page && pageFor === currentSearchHref && (
+              <CatalogReturnTarget page={page} busy={busy || loadingMore} loadMore={loadMore} />
+            )}
             {emptySearch && (
               <div className="panel">
                 <h2>{t("No published roles match these filters")}</h2>

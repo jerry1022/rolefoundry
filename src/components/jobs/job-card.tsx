@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { openingAnchor, useRememberSearch } from "./catalog-return";
+import { jobSearchHref } from "@/modules/jobs/search-link";
 import { useState, type ReactNode } from "react";
 import {
   localizedJobText,
@@ -81,6 +83,7 @@ export function JobCard({
     timeZone: "UTC",
   });
   const checkDate = lastCheck ? dateFormat.format(Date.parse(lastCheck)) + " UTC" : null;
+  const remember = useRememberSearch();
   const addedAt = Date.parse(job.publishedAt);
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
@@ -93,7 +96,12 @@ export function JobCard({
         <div>
           <small>{job.company}</small>
           <h3>
-            <button className="catalog-title" onClick={onOpen} lang={text.lang}>
+            <button
+              id={search ? openingAnchor(job.id) : undefined}
+              className="catalog-title"
+              onClick={onOpen}
+              lang={text.lang}
+            >
               {text.title}
             </button>
           </h3>
@@ -216,7 +224,14 @@ export function JobCard({
             <ChevronDown size={14} aria-hidden="true" />
           </button>
         )}
-        <Link className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
+        <Link
+          className="text-link"
+          prefetch={false}
+          href={`/roles/${job.id}/`}
+          onNavigate={() => {
+            if (search) remember({ id: job.id, search: jobSearchHref(search) });
+          }}
+        >
           {compact ? t("Role details") : t("Full role details and sources")}
         </Link>
       </div>

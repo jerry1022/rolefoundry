@@ -1,5 +1,6 @@
 "use client";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
+import { useCatalogReturn } from "./catalog-return";
 import { BrowserSaveOffer } from "./browser-role-list";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
@@ -77,6 +78,7 @@ export function PublicRolePage({
     text = localizedJobText(job, locale);
   const [notice, setNotice] = useState(""),
     [manualCopy, setManualCopy] = useState(false);
+  const searchReturn = useCatalogReturn(job.id);
   const requirementLabel = useId();
   const requirementsHeading = useRef<HTMLHeadingElement>(null);
   const requestedRequirement = useSyncExternalStore(
@@ -144,9 +146,9 @@ export function PublicRolePage({
   return (
     <article className="public-role">
       <div className="role-topbar">
-        <Link className="text-link" prefetch={false} href="/jobs/">
+        <Link className="text-link" prefetch={false} href={searchReturn ?? "/jobs/"}>
           <Compass size={16} aria-hidden="true" />
-          {t("Browse roles")}
+          {searchReturn ? t("Back to my search") : t("Browse roles")}
         </Link>
 
         <button

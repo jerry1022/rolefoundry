@@ -266,6 +266,7 @@
   color: var(--muted);
 }
 .catalog-discovery .catalog-title {
+  scroll-margin-top: 7.5rem;
   font-size: clamp(1.03rem, 1.5vw, 1.22rem);
   line-height: 1.4;
   color: var(--ink);
