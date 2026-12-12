@@ -40,6 +40,15 @@ describe("locale messages", () => {
 });
 
 describe("locale formatting", () => {
+  it("localizes instants but keeps calendar days stable on both sides of midnight", () => {
+    const instant = "2026-12-04T18:30:00Z";
+    expect(formatters("en", "UTC").date(instant)).toBe("Dec 4, 2026");
+    expect(formatters("en", "Asia/Taipei").date(instant)).toBe("Dec 5, 2026");
+    const pacific = formatters("en", "America/Los_Angeles");
+    expect(pacific.date("2026-12-04T00:00:00Z")).toBe("Dec 3, 2026");
+    expect(pacific.date("2026-12-04")).toBe("Dec 4, 2026");
+  });
+
   it("formats numbers, dates, lists and TWD salary ranges per locale", () => {
     const en = formatters("en");
     const zh = formatters("zh-TW");

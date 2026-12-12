@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Messages } from "./messages/zh-TW/types";
@@ -53,16 +54,21 @@ export function translate(locale: Locale, source: string, vars?: Vars) {
     : template;
 }
 
-export function formatters(locale: Locale) {
+export function formatters(locale: Locale, timeZone?: string) {
   const number = new Intl.NumberFormat(locale);
-  const date = new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" });
+  const fields = { year: "numeric", month: "short", day: "numeric" } as const;
+  const date = new Intl.DateTimeFormat(locale, { ...fields, timeZone });
+  const calendarDay = new Intl.DateTimeFormat(locale, { ...fields, timeZone: "UTC" });
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   const list = new Intl.ListFormat(locale, { style: "long", type: "conjunction" });
   return {
     number: (value: number) => number.format(value),
     date: (value: string | number | Date) => {
       const parsed = new Date(value);
-      return Number.isNaN(parsed.getTime()) ? "" : date.format(parsed);
+      if (Number.isNaN(parsed.getTime())) return "";
+      // A day without a time (such as a planned follow-up) stays on that day everywhere.
+      const dayOnly = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+      return (dayOnly ? calendarDay : date).format(parsed);
     },
     percent: (value: number) =>
       new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
@@ -85,7 +91,14 @@ type Context = {
 };
 const I18nContext = createContext<Context | null>(null);
 
+// Match the server during hydration, then show timestamps in the visitor's time zone.
+// This also works when a visitor opens an SSR checklist before the scripts load.
+const subscribe = () => () => {};
+const browserZone = () => undefined;
+const serverZone = () => "UTC";
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
+  const timeZone = useSyncExternalStore(subscribe, browserZone, serverZone);
   // Static export renders English first; the stored preference is applied after hydration.
   const [locale, setState] = useState<Locale>("en");
   // The most recent request wins if a slow catalogue load finishes after a newer choice.
@@ -127,9 +140,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       locale,
       setLocale,
       t: (source, vars) => translate(locale, source, vars),
-      fmt: formatters(locale),
+      fmt: formatters(locale, timeZone),
     }),
-    [locale, setLocale],
+    [locale, setLocale, timeZone],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

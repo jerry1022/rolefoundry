@@ -1008,7 +1008,7 @@ it("ignores delayed role suggestions after query changes and keeps rehearsal on 
     release = resolve;
   });
   try {
-    await page.route(`**/api/v1/jobs/${role}*`, async (route) => {
+    await page.route(`**/api/v1/jobs/${role}/`, async (route) => {
       loads++;
       const response = await route.fetch();
       await gate;
@@ -2097,13 +2097,20 @@ it("preserves native checklist and condition toggles opened before hydration", a
       },
     ],
   });
+  // The first render is Dec 4 in UTC, then Dec 5 for this visitor in UTC+14.
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=$2 where job_id=$1",
+    [id, "2025-12-04T12:45:00Z"],
+  );
   const browser = await chromium.launch();
   let resume!: () => void;
   const gate = new Promise<void>((resolve) => {
     resume = resolve;
   });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ timezoneId: "Pacific/Kiritimati" });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/_next/static/**", async (route) => {
       if (route.request().resourceType() === "script") await gate;
       await route.continue();
@@ -2116,6 +2123,7 @@ it("preserves native checklist and condition toggles opened before hydration", a
       await webExpect(panel).toHaveJSProperty("open", true);
     }
     await webExpect(page.locator("[aria-keyshortcuts]")).toHaveCount(0);
+    await webExpect(page.locator(".public-role")).toContainText("Dec 4, 2025");
     resume();
     await webExpect(page.locator(".command-trigger")).toHaveAttribute(
       "aria-keyshortcuts",
@@ -2123,6 +2131,8 @@ it("preserves native checklist and condition toggles opened before hydration", a
     );
     await webExpect(checklist.getByRole("combobox")).toBeVisible();
     await webExpect(mentions.getByRole("listitem")).toHaveCount(1);
+    await webExpect(page.locator(".public-role")).toContainText("Dec 5, 2025");
+    expect(errors).toEqual([]);
     await checklist.locator("summary").click();
     await webExpect(checklist.getByRole("combobox")).toHaveCount(0);
     await checklist.locator("summary").click();
