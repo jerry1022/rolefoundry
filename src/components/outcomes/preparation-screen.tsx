@@ -25,7 +25,7 @@ import {
   preparationJobId,
   preparationFromJob,
 } from "@/modules/outcomes/job-draft";
-import { letterPlaceholderCount } from "@/modules/outcomes/letter";
+import { letterPlaceholderCount, nextLetterPlaceholder } from "@/modules/outcomes/letter";
 import { preparePacket } from "@/modules/outcomes/planner";
 import type { SkillClient } from "@/modules/skills/ports";
 import type { SkillDictionary } from "@/modules/skills/model";
@@ -126,6 +126,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   const companyRef = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLHeadingElement>(null);
   const [issue, setIssue] = useState<{ id: number; field: string; message: string }>();
+  const letterRef = useRef<HTMLTextAreaElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const rehearse = useRef<((start: number) => void) | null>(null);
   const [requiredOnly, setRequiredOnly] = useState(false);
@@ -547,6 +548,17 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       setLetterNotice(msg("Could not copy. Select the letter text and copy it manually."));
     }
   }
+  function selectPlaceholder() {
+    const field = letterRef.current;
+    if (!field || field.disabled) return;
+    // Read the displayed value so a restored CRLF draft uses the browser's offsets.
+    const range = nextLetterPlaceholder(field.value, field.selectionEnd);
+    if (!range) return;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(range.start, range.end);
+    field.scrollIntoView({ block: "center" });
+  }
+  const placeholders = letterPlaceholderCount(letter);
   function showExcerpt(start: number, end: number) {
     const field = descriptionRef.current;
     if (!field) return;
@@ -1122,6 +1134,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           <label>
             {t("Editable cover-letter draft")}
             <textarea
+              ref={letterRef}
               id="packet-letter"
               aria-label={t("Editable cover-letter draft")}
               rows={12}
@@ -1136,12 +1149,22 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               "This is a template using completed, confirmed facts. Review names, claims and placeholders before use.",
             )}
           </p>
-          {letterPlaceholderCount(letter) > 0 && (
-            <p className="notice" role="status">
-              {t("{n} known template placeholders remain. Replace them before sending.", {
-                n: letterPlaceholderCount(letter),
-              })}
-            </p>
+          {placeholders > 0 && (
+            <div className="notice">
+              <p role="status">
+                {t("{n} known template placeholders remain. Replace them before sending.", {
+                  n: placeholders,
+                })}
+              </p>
+              <button
+                className="button secondary"
+                type="button"
+                disabled={busy}
+                onClick={selectPlaceholder}
+              >
+                {t("Select next placeholder")}
+              </button>
+            </div>
           )}
           <div className="button-row">
             <button

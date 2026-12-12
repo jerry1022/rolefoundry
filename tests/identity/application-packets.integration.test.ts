@@ -176,12 +176,34 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
     await webExpect(
       page.getByRole("status").filter({ hasText: "3 known template placeholders remain." }),
     ).toBeVisible();
+    const nextPlaceholder = page.getByRole("button", {
+      name: "Select next placeholder",
+      exact: true,
+    });
+    const editable = page.locator("#packet-letter");
+    const original = await editable.inputValue();
+    const selectedPrompt = () =>
+      editable.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd));
+    await nextPlaceholder.click();
+    await webExpect(editable).toBeFocused();
+    expect(await selectedPrompt()).toBe("[Add a truthful, specific example relevant to this role.]");
+    await nextPlaceholder.click();
+    expect(await selectedPrompt()).toBe(
+      "[Explain your interest in this team and verify every statement before sending.]",
+    );
+    await nextPlaceholder.click();
+    expect(await selectedPrompt()).toBe("[Your name]");
+    expect(await editable.inputValue()).toBe(original);
+    await page.keyboard.insertText("Test applicant");
+    await nextPlaceholder.click();
+    expect(await selectedPrompt()).toBe("[Add a truthful, specific example relevant to this role.]");
     const authoredLetter =
       "Dear hiring team,\n\nThis is an authored practice draft for a browser download check.\n\nLocal fixture author";
     await page.getByLabel("Editable cover-letter draft", { exact: true }).fill(authoredLetter);
     await webExpect(
       page.getByRole("status").filter({ hasText: "known template placeholders remain." }),
     ).toHaveCount(0);
+    await webExpect(nextPlaceholder).toHaveCount(0);
     const pendingDownload = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download letter only", exact: true }).click();
     const download = await pendingDownload;

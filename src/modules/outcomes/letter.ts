@@ -16,9 +16,26 @@ export const letterTemplatePrompts = {
     "[氏名]",
   ],
 } as const;
-/** Finds only our known prompts, including repeats and mixed-language drafts; not a proofreading or fact check. */
+/** Textarea selections use UTF-16 offsets. Match only our exact prompts, including
+ * repeated and mixed-language prompts, without interpreting other bracketed text. */
+function letterPlaceholders(letter: string) {
+  const ranges: { start: number; end: number }[] = [];
+  for (const prompt of Object.values(letterTemplatePrompts).flat()) {
+    let start = letter.indexOf(prompt);
+    while (start !== -1) {
+      const end = start + prompt.length;
+      ranges.push({ start, end });
+      start = letter.indexOf(prompt, end);
+    }
+  }
+  return ranges.sort((a, b) => a.start - b.start);
+}
+
 export function letterPlaceholderCount(letter: string) {
-  return Object.values(letterTemplatePrompts)
-    .flat()
-    .reduce((count, prompt) => count + letter.split(prompt).length - 1, 0);
+  return letterPlaceholders(letter).length;
+}
+
+export function nextLetterPlaceholder(letter: string, selectionEnd: number) {
+  const ranges = letterPlaceholders(letter);
+  return ranges.find(({ end }) => end > selectionEnd) ?? ranges[0] ?? null;
 }
