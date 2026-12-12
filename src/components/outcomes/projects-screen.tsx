@@ -15,7 +15,7 @@ import { roleCourses, studyCoursePreviewLimit } from "@/modules/learning/role-re
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { ApplicationPacket } from "@/modules/outcomes/model";
 import { preparePacket } from "@/modules/outcomes/planner";
-import { skillMatcher } from "@/modules/skills/match-terms";
+import { preparationSkillMatcher } from "@/modules/outcomes/preparation-skills";
 import {
   portfolioBrief,
   projectPracticeReturnFragment,
@@ -135,7 +135,7 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
     let active = true;
     setResources([]);
     if (dictionary && requirement) {
-      const skill = skillMatcher(dictionary)(requirement, 1)[0];
+      const skill = preparationSkillMatcher(dictionary)(requirement, 1)[0];
       if (skill)
         void courses
           .list({ skill })
@@ -324,7 +324,7 @@ export function ProjectsScreen({ client, packets, skills, profile, courses }: Pr
           busy={busy}
           courses={courses}
           skill={
-            dictionary ? skillMatcher(dictionary)(selectedProject.requirement, 1)[0] : undefined
+            dictionary ? preparationSkillMatcher(dictionary)(selectedProject.requirement, 1)[0] : undefined
           }
           save={async (data) => {
             let ok = false;

@@ -705,3 +705,60 @@ it("clears previously loaded private preparation when the owner session is lost"
     await browser.close();
   }
 });
+
+it("locates the exact required bullet after a long introduction without changing the draft", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const repeated = "・Pythonでデータ分析";
+    const description = [
+      "Preferred qualifications",
+      repeated,
+      ...Array.from({ length: 21 }, (_, i) => `Team introduction 🌱 ${i}`),
+      "【必須条件】",
+      repeated,
+      "加分條件：",
+      "- SQL reports",
+    ].join("\n");
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill("Demo developer");
+    const source = page.getByLabel("Job description", { exact: true });
+    await source.fill(description);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const excerpt = page.locator(".preparation-evidence article");
+    await webExpect(excerpt).toHaveCount(20);
+    await webExpect(page.getByRole("link", { name: /^Explore Python resources/ })).toHaveAttribute(
+      "href",
+      "/courses/?skill=python",
+    );
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    await letter.fill("Keep my edited draft");
+    const toggle = page.getByRole("checkbox", {
+      name: "Show only required items in this preview (1)",
+    });
+    await toggle.check();
+    await webExpect(excerpt).toHaveCount(1);
+    await webExpect(excerpt).toContainText(repeated);
+    await webExpect(excerpt).toContainText("Mandatory");
+    await excerpt.getByRole("button", { name: "Locate in job description" }).click();
+    await webExpect(source).toBeFocused();
+    expect(
+      await source.evaluate((node: HTMLTextAreaElement) => [
+        node.selectionStart,
+        node.selectionEnd,
+      ]),
+    ).toEqual([
+      description.lastIndexOf(repeated),
+      description.lastIndexOf(repeated) + repeated.length,
+    ]);
+    await webExpect(source).toHaveValue(description);
+    await toggle.uncheck();
+    await webExpect(excerpt).toHaveCount(20);
+    await webExpect(letter).toHaveValue("Keep my edited draft");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  } finally {
+    await browser.close();
+  }
+});

@@ -7,6 +7,15 @@ owner-confirmed facts. This is a relevance aid, not an assessment of ability.
 Merged skill references resolve through the current dictionary. Unmatched
 requirements remain visible; no experience or skill is invented.
 
+Explicit English, Traditional Chinese and Japanese labels on individual lines
+or headings above bullet lists distinguish required and preferred items. When
+the description exceeds 20 excerpts the preview keeps required items first,
+then preferred items, and displays retained excerpts in source order. Select
+**Locate in job description** to inspect an exact excerpt. Filtering this view
+leaves the letter, learning suggestions and full packet download unchanged.
+Preparation and project practice recognize Latin skill names next to Chinese
+or Japanese characters. Quoted text and positions always use the original input.
+
 The editable letter starts from a localized template. Only completed relevant
 resume facts may appear as quoted accomplishments. Learning goals, work in
 progress and contact facts are not used as letter accomplishments. The user

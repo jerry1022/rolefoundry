@@ -133,3 +133,12 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+.preparation-excerpt-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}

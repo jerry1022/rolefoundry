@@ -1,4 +1,7 @@
 export const outcomes = {
+  "Explicitly required and preferred items take priority when space is limited.": "表示件数を超える場合は、必須または歓迎と明記された項目を優先します。",
+  "Show only required items in this preview ({count})": "このプレビューで必須項目だけを表示（{count}件）",
+  "Locate in job description": "求人票の該当箇所を見る",
   "Continue a private draft later": "非公開の下書きを後で再開",
   "The file contains your JD and edited letter. It excludes resume versions, saved record IDs and checklist results. Files are read in this browser and are not uploaded.":
     "ファイルには求人票と編集済みの応募文が含まれます。職務経歴書のバージョン、保存レコードID、チェック結果は含みません。読み込みはこのブラウザー内で行い、アップロードしません。",

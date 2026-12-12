@@ -112,6 +112,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   const [records, setRecords] = useState<ApplicationPacket[]>([]),
     [record, setRecord] = useState<ApplicationPacket | null>(null);
   const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const [requiredOnly, setRequiredOnly] = useState(false);
   const [plan, setPlan] = useState<ReturnType<typeof preparePacket> | null>(null),
     [letter, setLetter] = useState("");
   const [checked, setChecked] = useState<string[]>([]),
@@ -268,13 +270,16 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       linkedRole?.status !== "ready" ||
       locked.current ||
       preparationJobId(location.search) !== linkedRole.job.id
-    ) return;
+    )
+      return;
     resetForTarget(next);
     if (linkedRole.job.sources.some((source) => !source.isDemo)) setDraftRoleId(linkedRole.job.id);
     setLinkedRole(null);
     setRoleNotice(
       selected
-        ? msg("Selected requirements copied into your draft. Review the full posting before applying.")
+        ? msg(
+            "Selected requirements copied into your draft. Review the full posting before applying.",
+          )
         : msg(
             "Public role text copied for review. Resume links, letter and checklist selections were reset. Nothing was saved or submitted.",
           ),
@@ -369,6 +374,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     savedInput.current = null;
     previewBaseline.current = { letter: result.draftLetter, checked: [] };
     setInput(parsed.data);
+    setRequiredOnly(false);
     setPlan(result);
     setLetter(result.draftLetter);
     setChecked([]);
@@ -386,6 +392,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     const savedLetter = value.letter ?? result.draftLetter;
     savedInput.current = value.input;
     previewBaseline.current = { letter: savedLetter, checked: value.checked };
+    setRequiredOnly(false);
     setPlan(result);
     setLetter(savedLetter);
     setChecked(value.checked);
@@ -469,6 +476,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     setInput(next);
     setVersion(null);
     setRecord(null);
+    setRequiredOnly(false);
     setPlan(result);
     setLetter(portable.letter);
     setChecked([]);
@@ -487,6 +495,16 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       setLetterNotice(msg("Could not copy. Select the letter text and copy it manually."));
     }
   }
+  function showExcerpt(start: number, end: number) {
+    const field = descriptionRef.current;
+    if (!field) return;
+    // Browsers represent CRLF pairs in textareas as a single LF.
+    const offset = (position: number) =>
+      input.description.slice(0, position).replace(/\r\n/g, "\n").length;
+    field.focus();
+    field.setSelectionRange(offset(start), offset(end));
+    field.scrollIntoView({ block: "center" });
+  }
   function exportPacket() {
     if (!plan) return;
     const body = [
@@ -494,7 +512,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       input.company,
       ...plan.requirements.map(
         (r) =>
-          `\n> ${r.text}\n${r.factIds
+          `\n${r.priority ? (r.priority === "mandatory" ? t("Mandatory") : t("Preferred")) + "\n" : ""}> ${r.text}\n${r.factIds
             .map((id) => {
               const fact = plan.relevantFacts.find((f) => f.id === id);
               return fact ? `[${fact.state}] ${fact.text}` : "";
@@ -770,6 +788,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           <label>
             {t("Job description")}
             <textarea
+              ref={descriptionRef}
               aria-label={t("Job description")}
               rows={12}
               maxLength={20000}
@@ -889,38 +908,70 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               "Keyword overlap suggests relevance, not proven ability. Review up to 20 source excerpts; long lines are shortened.",
             )}
           </p>
-          <p className="muted">
-            {t("Additional source lines not shown: {n}", { n: plan.omittedLines })}
-          </p>
+          {plan.omittedLines > 0 && (
+            <p className="muted">
+              {t("Additional source lines not shown: {n}", { n: plan.omittedLines })}{" "}
+              {t("Explicitly required and preferred items take priority when space is limited.")}
+            </p>
+          )}
+          {plan.requirements.some((r) => r.priority === "mandatory") && (
+            <label className="preparation-check">
+              <input
+                type="checkbox"
+                checked={requiredOnly}
+                onChange={(event) => setRequiredOnly(event.target.checked)}
+              />
+              {t("Show only required items in this preview ({count})", {
+                count: plan.requirements.filter((r) => r.priority === "mandatory").length,
+              })}
+            </label>
+          )}
           <div className="preparation-evidence">
-            {plan.requirements.map((r, i) => (
-              <article key={i}>
-                <blockquote>{r.text}</blockquote>
-                {r.factIds.length ? (
-                  r.factIds.map((id) => {
-                    const fact = plan.relevantFacts.find((f) => f.id === id)!;
-                    return (
-                      <div key={id}>
-                        <p>{fact.text}</p>
-                        <span className="tag">
-                          {fact.state === "learning"
-                            ? t("Learning goal")
-                            : fact.state === "in-progress"
-                              ? t("In progress")
-                              : fact.state === "completed"
-                                ? t("Owner-reported complete")
-                                : t("Owner-confirmed statement")}
-                        </span>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="muted">
-                    {t("No matching confirmed fact. Add a truthful example or plan practice.")}
-                  </p>
-                )}
-              </article>
-            ))}
+            {plan.requirements
+              .filter((r) => !requiredOnly || r.priority === "mandatory")
+              .map((r) => (
+                <article key={r.start}>
+                  <div className="preparation-excerpt-actions">
+                    {r.priority && (
+                      <span className="tag">
+                        {r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={busy}
+                      onClick={() => showExcerpt(r.start, r.end)}
+                    >
+                      {t("Locate in job description")}
+                    </button>
+                  </div>
+                  <blockquote>{r.text}</blockquote>
+                  {r.factIds.length ? (
+                    r.factIds.map((id) => {
+                      const fact = plan.relevantFacts.find((f) => f.id === id)!;
+                      return (
+                        <div key={id}>
+                          <p>{fact.text}</p>
+                          <span className="tag">
+                            {fact.state === "learning"
+                              ? t("Learning goal")
+                              : fact.state === "in-progress"
+                                ? t("In progress")
+                                : fact.state === "completed"
+                                  ? t("Owner-reported complete")
+                                  : t("Owner-confirmed statement")}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="muted">
+                      {t("No matching confirmed fact. Add a truthful example or plan practice.")}
+                    </p>
+                  )}
+                </article>
+              ))}
           </div>
           {catalog && dictionary && <PreparationLearning plan={plan} dictionary={dictionary} />}
           <h3>{t("Resume focus")}</h3>
