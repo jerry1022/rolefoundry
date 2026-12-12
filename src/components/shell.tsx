@@ -1,5 +1,6 @@
 "use client";
 import { GuardedLink as Link, NavigationGuardProvider } from "./ui/navigation-guard";
+import { CatalogChecksProvider } from "./jobs/catalog-checks";
 import { CatalogReturnProvider } from "./jobs/catalog-return";
 import { navigationSearch } from "@/lib/navigation-search";
 import type { practiceShortcuts } from "@/lib/practice-shortcuts";
@@ -560,7 +561,9 @@ export function Shell({ children }: { children: ReactNode }) {
         <PointerGlow />
         <NavigationGuardProvider>
           <CatalogReturnProvider>
-            <ShellContent>{children}</ShellContent>
+            <CatalogChecksProvider>
+              <ShellContent>{children}</ShellContent>
+            </CatalogChecksProvider>
           </CatalogReturnProvider>
         </NavigationGuardProvider>
       </WorkspaceProvider>

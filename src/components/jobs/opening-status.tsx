@@ -17,7 +17,9 @@ export function OpeningStatus({
   onListingCheck,
   checks,
   onObservation,
+  shareInCatalog,
 }: {
+  shareInCatalog?: boolean;
   job: Pick<PublishedJob, "id" | "versionId" | "title" | "company" | "specialization"> & {
     sources: Pick<PublishedJob["sources"][number], "id" | "isDemo" | "url">[];
   };
@@ -28,7 +30,7 @@ export function OpeningStatus({
   onListingCheck?: (version: string, listed: boolean) => void;
 }) {
   const { t, locale } = useI18n();
-  const localChecks = useOpeningChecks();
+  const localChecks = useOpeningChecks(shareInCatalog);
   const check = (checks ?? localChecks)(job, sourceId);
   const result = check?.result;
   const response = typeof result === "object" ? result : null;

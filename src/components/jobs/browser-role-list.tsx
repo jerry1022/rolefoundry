@@ -286,6 +286,7 @@ function SavedRoleRow({
           </p>
           {opening && (
             <OpeningStatus
+              shareInCatalog
               key={job.versionId + opening.id + opening.url}
               job={job}
               sourceId={opening.id}
