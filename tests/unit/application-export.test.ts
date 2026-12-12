@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { applicationPipelineCsv } from "../../src/modules/applications/export";
+import {
+  applicationPipelineCsv,
+  savedOpeningTrackerCsv,
+} from "../../src/modules/applications/export";
 import { parseCsv } from "../../src/modules/ingestion/csv";
 
 it("exports protected spreadsheet text, the next open follow-up, and no private record fields", () => {
@@ -46,4 +49,34 @@ it("exports protected spreadsheet text, the next open follow-up, and no private 
   ]);
   expect(csv).not.toContain(row.note);
   expect(csv).not.toContain(row.workSampleUrl);
+});
+
+it("exports only the saved role labels, empty progress fields and public pages under the site root", () => {
+  const row = {
+    id: crypto.randomUUID(),
+    title: '＠AI, "職缺"',
+    company: "  =1+2",
+    versionId: crypto.randomUUID(),
+    note: "Private activity",
+    stage: "Applied",
+  };
+  const csv = savedOpeningTrackerCsv(
+    [row],
+    ["職稱", "公司", "階段", "日期", "履歷", "下一步", "跟進", "職缺", "準備"],
+    "https://example.org/sub/?secret=private#discard",
+  );
+  expect(csv.startsWith("\uFEFF")).toBe(true);
+  expect(parseCsv(csv.slice(1))[1]).toEqual([
+    "'" + row.title,
+    "'" + row.company,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "https://example.org/sub/roles/" + row.id + "/",
+    "https://example.org/sub/prepare/?job=" + row.id,
+  ]);
+  expect(csv).not.toContain(row.versionId);
+  expect(csv).not.toMatch(/Applied|activity|private|secret|discard/);
 });

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { downloadFile } from "@/lib/download-file";
+import { savedOpeningTrackerCsv } from "@/modules/applications/export";
 import { useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
@@ -120,6 +122,26 @@ export function BrowserRoleList({
       setLoading(false);
     }
   }
+  function downloadTracker() {
+    const site = new URL((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/", window.location.origin);
+    const csv = savedOpeningTrackerCsv(
+      roles,
+      [
+        t("Role title"),
+        t("Company"),
+        t("Application stage"),
+        t("Date applied"),
+        t("Resume version used"),
+        t("Next step"),
+        t("Next follow-up date"),
+        t("Public role link"),
+        t("Application preparation"),
+      ],
+      site.href,
+    );
+    downloadFile("rolefoundry-job-tracker.csv", csv, "text/csv;charset=utf-8");
+  }
+
   if (!roles.length) return null;
   return (
     <section
@@ -169,6 +191,18 @@ export function BrowserRoleList({
           {t("Clear browser list")}
         </button>
       </div>
+      <details className={styles.tracker}>
+        <summary>{t("Track these applications in a spreadsheet")}</summary>
+        <p>
+          {t(
+            "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.",
+            { count: roles.length },
+          )}
+        </p>
+        <button type="button" className="button secondary" onClick={downloadTracker}>
+          {t("Download job tracker (CSV)")}
+        </button>
+      </details>
       {failed && (
         <p role="alert">
           {t(

@@ -1,4 +1,10 @@
 export const publicRole = {
+  "Track these applications in a spreadsheet": "用試算表追蹤這些職缺",
+  "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.": "下載這個瀏覽器收藏的全部 {count} 筆職缺，包含公開連結及空白的進度欄位。投遞前請再次確認徵才狀態。",
+  "Download job tracker (CSV)": "下載求職追蹤表（CSV）",
+  "Date applied": "投遞日期",
+  "Resume version used": "使用的履歷版本",
+  "Next follow-up date": "下次跟進日期",
   "Hello, I’m interested in the {title} role at {company}. I have a question about this part of the posting.": "您好，我對 {company} 的「{title}」職缺有興趣，想請教以下這項要求。",
   "What would you need to see from an applicant to confirm they meet this requirement? Would a work sample help?": "想請問您會透過哪些具體例子判斷應徵者是否符合這項要求？提供作品範例是否有幫助？",
   "How often does this come up on the team? Could someone develop this skill after joining?": "請問團隊平常多常用到這項能力？是否有機會在入職後逐步學習？",

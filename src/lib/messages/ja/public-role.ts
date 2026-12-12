@@ -1,4 +1,10 @@
 export const publicRole = {
+  "Track these applications in a spreadsheet": "応募状況を表計算ソフトで管理する",
+  "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.": "このブラウザに保存した全 {count} 件の求人を、公開リンクと進捗記入用の空欄付きでダウンロードします。応募前に募集状況を再確認してください。",
+  "Download job tracker (CSV)": "応募管理表をダウンロード（CSV）",
+  "Date applied": "応募日",
+  "Resume version used": "使用した履歴書の版",
+  "Next follow-up date": "次の連絡予定日",
   "Hello, I’m interested in the {title} role at {company}. I have a question about this part of the posting.": "採用ご担当者様、{company} の「{title}」に関心があり、求人に記載された次の要件について伺いたく、ご連絡しました。",
   "What would you need to see from an applicant to confirm they meet this requirement? Would a work sample help?": "この要件を満たしているか、どのような実績をもとに判断されますか。制作物などの例をお見せすると参考になりますでしょうか。",
   "How often does this come up on the team? Could someone develop this skill after joining?": "チームではこのスキルをどの程度の頻度で使いますか。入社後に身につける機会はありますでしょうか。",
