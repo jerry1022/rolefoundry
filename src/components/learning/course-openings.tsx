@@ -126,7 +126,9 @@ function CourseMatch({ row }: { row: ReturnType<typeof compareCourseOpenings>["r
       </p>
       <strong>{t("Roles sharing a required skill · {count}", { count })}</strong>
       {!example || !requirement ? (
-        <p>{t("No shared tags in this sample. Other jobs may need these skills.")}</p>
+        row.related.length ? null : (
+          <p>{t("No shared tags in this sample. Other jobs may need these skills.")}</p>
+        )
       ) : (
         <>
           {examples.length === 1 ? (
@@ -181,6 +183,52 @@ function CourseMatch({ row }: { row: ReturnType<typeof compareCourseOpenings>["r
             {tab}
           </Link>
         </>
+      )}
+      {row.related.length > 0 && (
+        <details className={styles.related}>
+          <summary>
+            {t("Related untagged requirements · {count}", { count: row.related.length })}
+          </summary>
+          <p className="muted">
+            {t(
+              "These excerpts mention the topic. Check the exact wording. They do not increase the skill tag count.",
+            )}
+          </p>
+          {row.related.map((item) => (
+            <div className={styles.excerpt} key={item.job.versionId + "-" + item.index}>
+              <p>{name(item.job)}</p>
+              <blockquote lang="en">{item.job.requirements[item.index].text}</blockquote>
+              <Link
+                className="text-link"
+                prefetch={false}
+                href={publicRoleRequirementHref(item.job, item.index)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Review public role")}
+                <span className="sr-only">
+                  {" "}
+                  · {name(item.job)} · {item.index + 1}
+                </span>
+                {tab}
+              </Link>
+              <Link
+                className="text-link"
+                prefetch={false}
+                href={item.practice}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Rehearse this excerpt with the course")}
+                <span className="sr-only">
+                  {" "}
+                  · {name(item.job)} · {item.index + 1}
+                </span>
+                {tab}
+              </Link>
+            </div>
+          ))}
+        </details>
       )}
     </article>
   );

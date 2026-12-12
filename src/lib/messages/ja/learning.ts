@@ -1,6 +1,10 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Related untagged requirements · {count}": "関連するタグなしの条件 · {count} 件",
+  "These excerpts mention the topic. Check the exact wording. They do not increase the skill tag count.": "これらの必須条件は講座のテーマに関連しています。原文を確認してください。スキルタグの件数には含めていません。",
+  "Rehearse this excerpt with the course": "この講座でこの条件を練習する",
+  "Optional practice outside the time plan · {course} · {minutes} min": "予定時間外の追加演習 · {course} · {minutes} 分",
   "Try “{topic}” in English": "英語の「{topic}」で検索する",
   "Course page shortcuts": "講座ページのショートカット",
   "Which decision did you leave to a person, and what did the workflow do when nobody replied?": "どの判断を人に任せましたか。返事がない場合、処理はどうなりますか。",
