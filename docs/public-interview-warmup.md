@@ -53,3 +53,9 @@ After adding actions and evidence, expand **One example, two audiences**. Draft 
 The page highlights numeric forms in each script that do not appear in the action and evidence fields. Full-width digits are normalized. Signs, percentages and separators matter. The reminder cannot verify a claim, compare units, interpret numbers written in words or determine whether two versions mean the same thing.
 
 Each question keeps its scripts in memory. Clearing that answer clears both scripts. Download the audience notes separately to keep the versions and their follow-up prompts. The ordinary answer, reusable JSON, feedback and career checklist exports omit these scripts. The practice label stays on the separate download for course and simulated work.
+
+## Practice after a personal question
+
+For a personal prompt with a recognized course topic, **DeepLearning.AI practice for my question** lists up to three public search terms. The page matches the question text locally. Expanding the suggestions makes no catalog request. Selecting one sends only that displayed term to the RoleFoundry catalog. A topic search can reveal a general area of interest. No answer, question, file, role, or recording is included.
+
+Only a reviewed matching course can lead to an exercise. Choose 30, 60, or 90 minutes to divide between studying and practicing. Course and work sample links open separately, keeping the draft available. Switching questions removes the previous lookup. An unmatched question keeps the regular writing and recording controls without a course card.

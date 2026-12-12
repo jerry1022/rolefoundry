@@ -5,6 +5,7 @@ import { careerInterviewHref } from "@/modules/jobs/career-interview";
 import { exerciseDraftKey, type RevisionExercise } from "./revision-exercise";
 import { EarlierAnswer, WarmupRevision, type RevisionTarget } from "./warmup-revision";
 import { practiceFileWarmup, type PracticeFile } from "@/modules/outcomes/portable-review";
+import { PersonalQuestionStudy } from "./personal-question-study";
 import { PersonalQuestion } from "./personal-question";
 import { AudiencePractice } from "./audience-practice";
 import type { AudienceNotes } from "@/modules/interview/audience-practice";
@@ -834,6 +835,9 @@ function WarmupPractice() {
               <button className="button secondary" type="button" onClick={removePersonal}>
                 {t("Remove this question")}
               </button>
+            )}
+            {personal && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+              <PersonalQuestionStudy key={personal.key} question={personal.text} />
             )}
             {guide && (
               <details className="warmup-guide" key={guide.question}>
