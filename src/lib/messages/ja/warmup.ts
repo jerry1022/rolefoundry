@@ -1,5 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "DeepLearning.AI practice for my question": "自分の質問に関連する DeepLearning.AI の練習",
+  "These topics matched your question on this device. Choose one to search the public catalog using only the term shown. Your question and answer stay here.": "この端末で質問に関連するトピックを探しました。選択すると表示されたキーワードだけで公開講座を検索します。質問と回答はこのタブに残ります。",
+  "No reviewed exercise was found for this topic.": "このトピックに対応する確認済みの練習が見つかりませんでした。",
+  "After practicing, revisit your answer. What did you check, what happened, and what is still uncertain? Label any exercise as practice.": "練習後に回答を見直しましょう。何を確認し、どんな結果が得られ、何がまだ不明ですか？練習であることを明記してください。",
   "Practice my own question": "自分の質問で練習する",
   "My interview question": "自分の面接の質問",
   "Leave out confidential details. Your question stays in this tab unless you copy or download it. Read-aloud is off for personal questions.": "機密情報は含めないでください。コピーまたはダウンロードしない限り、質問はこのタブ内にのみ残ります。自分の質問では読み上げを利用できません。",

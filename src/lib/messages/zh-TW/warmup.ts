@@ -1,5 +1,9 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "DeepLearning.AI practice for my question": "依我的題目找 DeepLearning.AI 練習",
+  "These topics matched your question on this device. Choose one to search the public catalog using only the term shown. Your question and answer stay here.": "這些主題由裝置上的比對找出。選擇一項後，只會用畫面上的關鍵字查詢公開課程，題目和回答會留在此分頁。",
+  "No reviewed exercise was found for this topic.": "目前沒有找到這個主題的已審核練習。",
+  "After practicing, revisit your answer. What did you check, what happened, and what is still uncertain? Label any exercise as practice.": "練習後回來修改回答。你檢查了什麼？看到了什麼結果？還有哪些不確定的地方？請註明這是練習。",
   "Practice my own question": "練習自己的題目",
   "My interview question": "我的面試題",
   "Leave out confidential details. Your question stays in this tab unless you copy or download it. Read-aloud is off for personal questions.": "請略去機密資訊。除非你複製或下載，題目只會留在此分頁。自訂題不提供語音朗讀。",

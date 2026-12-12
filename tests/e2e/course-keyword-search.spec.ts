@@ -2787,3 +2787,74 @@ test("checks recommendation hits by group, reproduces counts and previews a labe
   await expect(page.locator("#warmup-evidence")).toHaveValue(notes);
   expect(writes).toEqual([]);
 });
+
+test("looks up only a chosen public topic for a personal interview question", async ({ page }) => {
+  const queries: Record<string, string>[] = [];
+  const leaks: string[] = [];
+  page.on("request", (r) => {
+    if (/PrivateCheck478|PrivateText478/.test(r.url() + (r.postData() ?? "")))
+      leaks.push(r.method());
+  });
+  await page.setViewportSize({ width: 320, height: 780 });
+  const python = "AI Python for Beginners";
+  await setup(page, async (route, url) => {
+    queries.push(Object.fromEntries(url.searchParams));
+    await route.fulfill({
+      json: result(
+        url.searchParams.get("q") === python
+          ? [
+              {
+                ...alpha,
+                title: python,
+                url: "https://www.deeplearning.ai/courses/ai-python-for-beginners/",
+                skills: ["python"],
+                source: { ...alpha.source, isDemo: false },
+              },
+            ]
+          : [],
+      ),
+    });
+    return true;
+  });
+  await page.goto("/warmup/");
+  const add = async (question: string) => {
+    await page.getByText("Practice my own question", { exact: true }).click();
+    await page.locator("#personal-question").fill(question);
+    await page.getByRole("button", { name: "Practice this question", exact: true }).click();
+    await expect(page.getByRole("heading", { name: question, exact: true })).toBeFocused();
+    return page.locator("#warmup-question").inputValue();
+  };
+  const first = await add(
+    "PrivateCheck478: How would you validate a CSV file with Python before deploying machine learning models?",
+  );
+  const answer = page.locator("#warmup-action");
+  await answer.fill("PrivateText478");
+  const summary = page.getByText("DeepLearning.AI practice for my question", { exact: true });
+  await summary.click();
+  const panel = page.locator("details").filter({ has: summary });
+  const pick = (name: string) => panel.getByRole("button", { name, exact: true });
+  await expect(pick(python)).toBeVisible();
+  await expect(pick("Machine Learning in Production")).toBeVisible();
+  expect(queries).toEqual([]);
+  await pick(python).click();
+  await expect(panel).toContainText("Using files in Python");
+  await panel.getByLabel("Time for one exercise").selectOption("60");
+  await expect(panel).toContainText("Hands-on practice · 55 min");
+  const link = panel.getByRole("link", { name: /Practice with this course/ });
+  await expect(link).toHaveAttribute("href", /lesson=python-file-handling/);
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(answer).toHaveValue("PrivateText478");
+  expect(queries).toEqual([{ q: python }]);
+  await pick("Machine Learning in Production").click();
+  await expect(panel).toContainText("No reviewed exercise was found for this topic.");
+  await expect(panel).not.toContainText("Using files in Python");
+  await add("PrivateCheck478 What was your hardest decision?");
+  await expect(summary).toHaveCount(0);
+  await expect(answer).toHaveValue("");
+  await page.locator("#warmup-question").selectOption(first);
+  await expect(answer).toHaveValue("PrivateText478");
+  await expect(summary).toBeVisible();
+  await expect(pick(python)).toBeHidden();
+  expect(queries).toEqual([{ q: python }, { q: "Machine Learning in Production" }]);
+  expect(leaks).toEqual([]);
+});

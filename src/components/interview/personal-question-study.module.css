@@ -1,0 +1,31 @@
+.study {
+  margin-block: 1rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}
+.study summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 0.85rem;
+  font-weight: 650;
+}
+.study[open] {
+  padding-bottom: 1rem;
+}
+.study p {
+  margin-block: 0.75rem;
+}
+.study label {
+  margin-top: 1rem;
+}
+.study p[aria-live] {
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+.study a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
