@@ -273,8 +273,6 @@ export const profileWorkspace = {
 
   // Job catalog
   "PUBLISHED ROLES · TRACEABLE SOURCES": "已發布職缺 · 來源可追溯",
-  "Browse published AI roles without an account. Sources and unknown requirements stay visible; this catalog does not claim complete market coverage.":
-    "不需帳號即可瀏覽已發布的 AI 職缺。來源與未知條件都會清楚標示；本目錄不宣稱涵蓋完整市場。",
   "Browse roles": "瀏覽職缺",
   "My saved roles": "我收藏的職缺",
   "Unable to load the catalog. Try again.": "無法載入職缺目錄，請再試一次。",

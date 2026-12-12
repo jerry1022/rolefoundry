@@ -1,8 +1,14 @@
 "use client";
 import Link from "next/link";
-import { localizedJobText, type jobLevels, type PublishedJob } from "@/modules/jobs/model";
+import {
+  localizedJobText,
+  type jobLevels,
+  type JobQuery,
+  type PublishedJob,
+} from "@/modules/jobs/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { headlineEmployerCheck, latestSourceCheck } from "@/modules/jobs/source-checks";
+import { JobCardSkills } from "./job-card-skills";
 import { EmployerCheckStatus } from "./employer-check-status";
 
 /** Display labels for job levels; the English values remain the filter and API codes. */
@@ -16,6 +22,7 @@ export const levelLabels = {
 const intervalLabels = { hour: msg("hour"), month: msg("month"), year: msg("year") };
 export function JobCard({
   job,
+  search,
   saved,
   busy,
   onOpen,
@@ -25,6 +32,7 @@ export function JobCard({
   onCompare,
 }: {
   job: PublishedJob;
+  search?: JobQuery;
   saved: boolean;
   busy: boolean;
   onOpen: () => void;
@@ -88,35 +96,38 @@ export function JobCard({
           <span className="pill">{t("Freshness uncertain")}</span>
         )}
       </div>
+      {search && <JobCardSkills job={job} query={search} />}
       <p lang={text.lang}>{text.summary}</p>
-      <p className="muted">
-        {salary
-          ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
-          : t("Salary undisclosed")}
-      </p>
-      {!!job.conditions.workAuthorization?.trim() && (
+      <div className="catalog-facts">
         <p className="muted">
-          <strong>{t("Work authorization")}</strong> · {job.conditions.workAuthorization}
+          {salary
+            ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
+            : t("Salary undisclosed")}
         </p>
-      )}
-      {Number.isFinite(addedAt) && (
-        <p className="muted">
-          <time dateTime={job.publishedAt}>
-            {t("Added to RoleFoundry {date}", { date: dateFormat.format(addedAt) + " UTC" })}
-          </time>
-        </p>
-      )}
-      {job.sources.some((source) => !source.isDemo) && (
-        <p className="muted catalog-source-check">
-          {lastCheck ? (
-            <time dateTime={lastCheck}>
-              {t("Last successful validation: {date}.", { date: checkDate! })}
+        {!!job.conditions.workAuthorization?.trim() && (
+          <p className="muted">
+            <strong>{t("Work authorization")}</strong> · {job.conditions.workAuthorization}
+          </p>
+        )}
+        {Number.isFinite(addedAt) && (
+          <p className="muted">
+            <time dateTime={job.publishedAt}>
+              {t("Added to RoleFoundry {date}", { date: dateFormat.format(addedAt) + " UTC" })}
             </time>
-          ) : (
-            t("Last successful validation: Not yet independently validated.")
-          )}
-        </p>
-      )}
+          </p>
+        )}
+        {job.sources.some((source) => !source.isDemo) && (
+          <p className="muted catalog-source-check">
+            {lastCheck ? (
+              <time dateTime={lastCheck}>
+                {t("Last successful validation: {date}.", { date: checkDate! })}
+              </time>
+            ) : (
+              t("Last successful validation: Not yet independently validated.")
+            )}
+          </p>
+        )}
+      </div>
       {employerCheck && <EmployerCheckStatus check={employerCheck} />}
       <small>
         {job.sources.length === 1
@@ -127,21 +138,23 @@ export function JobCard({
               count: job.sources.length,
             })}
       </small>
-      {onCompare && (
-        <label className="catalog-compare-toggle">
-          <input
-            type="checkbox"
-            checked={compared ?? false}
-            disabled={compareDisabled}
-            onChange={onCompare}
-            aria-label={t("Compare {title}", { title: text.title })}
-          />
-          {t("Add to comparison")}
-        </label>
-      )}
-      <Link className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
-        {t("Full role details and sources")}
-      </Link>
+      <div className="catalog-card-actions">
+        {onCompare && (
+          <label className="catalog-compare-toggle">
+            <input
+              type="checkbox"
+              checked={compared ?? false}
+              disabled={compareDisabled}
+              onChange={onCompare}
+              aria-label={t("Compare {title}", { title: text.title })}
+            />
+            {t("Add to comparison")}
+          </label>
+        )}
+        <Link className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
+          {t("Full role details and sources")}
+        </Link>
+      </div>
     </article>
   );
 }

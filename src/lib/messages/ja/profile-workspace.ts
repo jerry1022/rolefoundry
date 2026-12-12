@@ -259,8 +259,6 @@ export const profileWorkspace = {
   "I reviewed both concepts and their relationships.": "両概念とその関係を確認しました。",
   "Merge reviewed concepts": "レビュー済み概念を統合",
   "PUBLISHED ROLES · TRACEABLE SOURCES": "公開済み求人・追跡可能な出典",
-  "Browse published AI roles without an account. Sources and unknown requirements stay visible; this catalog does not claim complete market coverage.":
-    "アカウントなしでAI求人を閲覧できます。出典や不明な条件を明示します。市場全体を網羅するものではありません。",
   "Browse roles": "求人を見る",
   "My saved roles": "保存した求人",
   "Unable to load the catalog. Try again.": "カタログを読み込めません。再試行してください。",

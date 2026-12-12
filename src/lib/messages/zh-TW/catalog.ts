@@ -2,6 +2,12 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "View the {skill} requirement for {title}": "查看「{title}」的 {skill} 要求",
+  "Find AI jobs": "探索 AI 職缺",
+  "Compare requirements and check the original listing before you apply.": "比較職缺要求，投遞前先確認原始刊登資訊。",
+  "Apply filters": "套用篩選",
+  "Filters and sorting": "篩選與排序",
+  "Roles shown · {n}": "目前顯示 {n} 個職缺",
   "Quick location filters": "地點快捷篩選",
   Taipei: "台北",
   Tokyo: "東京",

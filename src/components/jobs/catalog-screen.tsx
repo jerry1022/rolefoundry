@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
+import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin } from "lucide-react";
+import "./catalog-discovery.css";
 import { useEffect, useRef, useState } from "react";
 import { PageHeading } from "../ui/page-heading";
 import { CareerPathBrowser } from "../career-path-browser";
-import { careerPathIds, type CareerPathId } from "@/modules/jobs/specializations";
+import { careerPaths, careerPathIds, type CareerPathId } from "@/modules/jobs/specializations";
 import { tracks } from "@/modules/skills/catalog";
 import { localizedSkillName, type SkillEntry } from "@/modules/skills/model";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -49,6 +51,11 @@ function catalogFilters(query?: JobQuery) {
     workAuthorizationDisclosure: query?.workAuthorizationDisclosure ?? "",
   };
 }
+function advancedCount(filters: ReturnType<typeof catalogFilters>) {
+  return Object.entries(filters).filter(
+    ([key, value]) => key !== "q" && key !== "location" && value,
+  ).length;
+}
 export function CatalogScreen({
   catalog,
   bookmarks,
@@ -83,6 +90,8 @@ export function CatalogScreen({
   const { roles: compared, persistent: retainsComparison } = useComparedRoles();
   const comparisonIds = compared.map((job) => job.id);
   const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
+  const [advanced, setAdvanced] = useState(() => advancedCount(catalogFilters(initialQuery)) > 0);
+  const [guides, setGuides] = useState(false);
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
     [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
@@ -183,6 +192,8 @@ export function CatalogScreen({
       const next = jobSearchQuery(new URLSearchParams(window.location.search));
       const value = next ?? querySchema.parse({});
       setFilters(catalogFilters(value));
+      setAdvanced(advancedCount(catalogFilters(value)) > 0);
+      setGuides(false);
       setQuery(value);
       setSelected(null);
       setTab("catalog");
@@ -238,36 +249,39 @@ export function CatalogScreen({
   const counts = Object.fromEntries(
     careerPathIds.map((id) => [id, page?.counts[id] || 0]),
   ) as Record<CareerPathId, number>;
+  const selectedPath = careerPaths.find((path) => path.id === query.specialization);
   const radarHref = radarSearchHref(query);
   const currentSearchHref = jobSearchHref(query);
   const emptySearch = !loading && page?.data.length === 0 && pageFor === currentSearchHref;
 
   return (
-    <>
+    <div className="catalog-discovery">
       <PageHeading
         eyebrow={t("PUBLISHED ROLES · TRACEABLE SOURCES")}
-        title={t("Find your kind of next.")}
-        description={t(
-          "Browse published AI roles without an account. Sources and unknown requirements stay visible; this catalog does not claim complete market coverage.",
-        )}
+        title={t("Find AI jobs")}
+        description={t("Compare requirements and check the original listing before you apply.")}
+        action={
+          <div className="catalog-tabs">
+            <button
+              className={`button ${tab === "catalog" ? "primary" : "secondary"}`}
+              aria-pressed={tab === "catalog"}
+              onClick={() => setTab("catalog")}
+            >
+              {t("Browse roles")}
+            </button>
+            <button
+              className={`button ${tab === "saved" ? "primary" : "secondary"}`}
+              aria-pressed={tab === "saved"}
+              onClick={() => setTab("saved")}
+            >
+              {t("My saved roles")}
+            </button>
+            <Link className="button secondary" href="/radar/">
+              {t("Personal job radar")}
+            </Link>
+          </div>
+        }
       />
-      <div className="button-row">
-        <Link className="button secondary" href="/radar/">
-          {t("Personal job radar")}
-        </Link>
-        <button
-          className={`button ${tab === "catalog" ? "primary" : "secondary"}`}
-          onClick={() => setTab("catalog")}
-        >
-          {t("Browse roles")}
-        </button>
-        <button
-          className={`button ${tab === "saved" ? "primary" : "secondary"}`}
-          onClick={() => setTab("saved")}
-        >
-          {t("My saved roles")}
-        </button>
-      </div>
       {error && (
         <div className="notice section-block" role="alert">
           <p>{t(error)}</p>
@@ -359,83 +373,22 @@ export function CatalogScreen({
             {query.specialization && (
               <input type="hidden" name="specialization" value={query.specialization} />
             )}
-            <label>
-              {t("Search jobs")}
-              <input
-                className="text-input"
-                aria-label={t("Search jobs")}
-                name="q"
-                maxLength={200}
-                placeholder={t("Title, company, skills or specialization")}
-                value={filters.q}
-                onChange={(event) => setFilters({ ...filters, q: event.target.value })}
-              />
-            </label>
-            <div className="catalog-filter-grid">
+            <div className="catalog-query">
               <label>
-                {t("Career track")}
-                <select
+                <Search size={16} aria-hidden="true" />
+                {t("Search jobs")}
+                <input
                   className="text-input"
-                  aria-label={t("Career track")}
-                  name="track"
-                  value={filters.track}
-                  onChange={(event) => setFilters({ ...filters, track: event.target.value })}
-                >
-                  <option value="">{t("All tracks")}</option>
-                  {tracks.map((track) => (
-                    <option key={track} value={track}>
-                      {t(track)}
-                    </option>
-                  ))}
-                </select>
+                  aria-label={t("Search jobs")}
+                  name="q"
+                  maxLength={200}
+                  placeholder={t("Title, company, skills or specialization")}
+                  value={filters.q}
+                  onChange={(event) => setFilters({ ...filters, q: event.target.value })}
+                />
               </label>
               <label>
-                {t("Workplace")}
-                <select
-                  className="text-input"
-                  aria-label={t("Workplace")}
-                  name="workplace"
-                  value={filters.workplace}
-                  onChange={(event) => setFilters({ ...filters, workplace: event.target.value })}
-                >
-                  <option value="">{t("Any workplace")}</option>
-                  {workplaces.map((mode) => (
-                    <option key={mode} value={mode}>
-                      {t(mode)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {skillFilterLabel}
-                <select
-                  className="text-input"
-                  aria-label={skillFilterLabel}
-                  name={skillFilter}
-                  value={selectedSkill}
-                  onChange={(event) =>
-                    setFilters({ ...filters, [skillFilter]: event.target.value })
-                  }
-                >
-                  <option value="">
-                    {skillFilter === "preferredSkill"
-                      ? t("Any preferred skill")
-                      : t("Any required skill")}
-                  </option>
-                  {selectedSkill && !skillOptions.some((skill) => skill.id === selectedSkill) && (
-                    <option value={selectedSkill}>{selectedSkill}</option>
-                  )}
-                  {skillOptions
-                    .map((skill) => ({ id: skill.id, label: localizedSkillName(skill, locale) }))
-                    .sort((a, b) => a.label.localeCompare(b.label, locale))
-                    .map(({ id, label }) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
+                <MapPin size={16} aria-hidden="true" />
                 {t("Location")}
                 <input
                   className="text-input"
@@ -447,137 +400,246 @@ export function CatalogScreen({
                   onChange={(event) => setFilters({ ...filters, location: event.target.value })}
                 />
               </label>
-              <label>
-                {t("Level")}
-                <select
-                  className="text-input"
-                  aria-label={t("Level")}
-                  name="level"
-                  value={filters.level}
-                  onChange={(event) => setFilters({ ...filters, level: event.target.value })}
-                >
-                  <option value="">{t("Any level")}</option>
-                  {jobLevels.map((level) => (
-                    <option key={level} value={level}>
-                      {t(levelLabels[level])}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <LocationShortcuts
-              active={query.location}
-              onChoose={(location) => {
-                const nextFilters = { ...filters, location };
-                setFilters(nextFilters);
-                apply(undefined, nextFilters);
-              }}
-            />
-            <label>
-              {t("Sort results")}
-              <select
-                className="text-input"
-                aria-label={t("Sort results")}
-                name="sort"
-                value={filters.sort}
-                onChange={(event) => setFilters({ ...filters, sort: event.target.value })}
-              >
-                <option value="">{t("Catalog order")}</option>
-                <option value="newest">{t("Newest added to RoleFoundry")}</option>
-              </select>
-            </label>
-            {(
-              [
-                ["recent-validation", msg("Source verified in the past 7 days")],
-                ["employer-confirmed", msg("Employer posting found in the past 7 days")],
-              ] as const
-            ).map(([freshness, label]) => (
-              <label className="catalog-compare-toggle" key={freshness}>
-                <input
-                  name="freshness"
-                  type="checkbox"
-                  value={freshness}
-                  checked={filters.freshness === freshness}
-                  onChange={(event) =>
-                    setFilters({ ...filters, freshness: event.target.checked ? freshness : "" })
-                  }
-                />
-                {t(label)}
-              </label>
-            ))}
-            {(
-              [
-                ["salaryDisclosure", msg("Salary disclosed")],
-                ["workAuthorizationDisclosure", msg("Work authorization details stated")],
-              ] as const
-            ).map(([field, label]) => (
-              <label className="catalog-compare-toggle" key={field}>
-                <input
-                  name={field}
-                  type="checkbox"
-                  value="stated"
-                  checked={filters[field] === "stated"}
-                  onChange={(event) =>
-                    setFilters({ ...filters, [field]: event.target.checked ? "stated" : "" })
-                  }
-                />
-                {t(label)}
-              </label>
-            ))}
-            {query.freshness && page?.appliedFilters.freshness === query.freshness && (
-              <p className="muted">
-                {query.freshness === "employer-confirmed"
-                  ? t(
-                      "The source and employer posting both passed checks in the past 7 days. Check the original listing before applying.",
-                    )
-                  : t(
-                      "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
-                    )}
-              </p>
-            )}
-            {query.workAuthorizationDisclosure && (
-              <p className="muted">
-                {t("Review the employer’s work authorization terms before applying.")}
-              </p>
-            )}
-            <div className="button-row">
+
               <button className="button primary" type="submit">
                 {t("Search published roles")}
               </button>
-              <button
-                className="button secondary"
-                type="button"
-                onClick={() => {
-                  setFilters(catalogFilters());
-                  commitQuery(querySchema.parse({}));
-                }}
-              >
-                {t("Reset filters")}
-              </button>
             </div>
-            <p className="muted">
-              {t(
-                "Your search link contains public filters, not saved roles or private matching results.",
+            <div className="catalog-shortcuts">
+              <LocationShortcuts
+                active={query.location}
+                onChoose={(location) => {
+                  const nextFilters = { ...filters, location };
+                  setFilters(nextFilters);
+                  apply(undefined, nextFilters);
+                }}
+              />
+              {(query.specialization ||
+                Object.values(filters).some(Boolean) ||
+                currentSearchHref !== "/jobs/") && (
+                <button
+                  className="text-link catalog-reset"
+                  type="button"
+                  onClick={() => {
+                    setFilters(catalogFilters());
+                    setGuides(false);
+                    commitQuery(querySchema.parse({}));
+                  }}
+                >
+                  {t("Reset filters")}
+                </button>
+              )}{" "}
+            </div>
+            <details
+              className="catalog-extra"
+              open={advanced}
+              onToggle={(event) => setAdvanced(event.currentTarget.open)}
+            >
+              <summary>
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                {t("Filters and sorting")}
+                {advancedCount(filters) > 0 && (
+                  <span className="catalog-count">{advancedCount(filters)}</span>
+                )}
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              <div className="catalog-filter-grid">
+                <label>
+                  {t("Career track")}
+                  <select
+                    className="text-input"
+                    aria-label={t("Career track")}
+                    name="track"
+                    value={filters.track}
+                    onChange={(event) => setFilters({ ...filters, track: event.target.value })}
+                  >
+                    <option value="">{t("All tracks")}</option>
+                    {tracks.map((track) => (
+                      <option key={track} value={track}>
+                        {t(track)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Workplace")}
+                  <select
+                    className="text-input"
+                    aria-label={t("Workplace")}
+                    name="workplace"
+                    value={filters.workplace}
+                    onChange={(event) => setFilters({ ...filters, workplace: event.target.value })}
+                  >
+                    <option value="">{t("Any workplace")}</option>
+                    {workplaces.map((mode) => (
+                      <option key={mode} value={mode}>
+                        {t(mode)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {skillFilterLabel}
+                  <select
+                    className="text-input"
+                    aria-label={skillFilterLabel}
+                    name={skillFilter}
+                    value={selectedSkill}
+                    onChange={(event) =>
+                      setFilters({ ...filters, [skillFilter]: event.target.value })
+                    }
+                  >
+                    <option value="">
+                      {skillFilter === "preferredSkill"
+                        ? t("Any preferred skill")
+                        : t("Any required skill")}
+                    </option>
+                    {selectedSkill && !skillOptions.some((skill) => skill.id === selectedSkill) && (
+                      <option value={selectedSkill}>{selectedSkill}</option>
+                    )}
+                    {skillOptions
+                      .map((skill) => ({ id: skill.id, label: localizedSkillName(skill, locale) }))
+                      .sort((a, b) => a.label.localeCompare(b.label, locale))
+                      .map(({ id, label }) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Level")}
+                  <select
+                    className="text-input"
+                    aria-label={t("Level")}
+                    name="level"
+                    value={filters.level}
+                    onChange={(event) => setFilters({ ...filters, level: event.target.value })}
+                  >
+                    <option value="">{t("Any level")}</option>
+                    {jobLevels.map((level) => (
+                      <option key={level} value={level}>
+                        {t(levelLabels[level])}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Sort results")}
+                  <select
+                    className="text-input"
+                    aria-label={t("Sort results")}
+                    name="sort"
+                    value={filters.sort}
+                    onChange={(event) => setFilters({ ...filters, sort: event.target.value })}
+                  >
+                    <option value="">{t("Catalog order")}</option>
+                    <option value="newest">{t("Newest added to RoleFoundry")}</option>
+                  </select>
+                </label>
+              </div>
+              <div className="catalog-checks">
+                {(
+                  [
+                    ["recent-validation", msg("Source verified in the past 7 days")],
+                    ["employer-confirmed", msg("Employer posting found in the past 7 days")],
+                  ] as const
+                ).map(([freshness, label]) => (
+                  <label className="catalog-compare-toggle" key={freshness}>
+                    <input
+                      name="freshness"
+                      type="checkbox"
+                      value={freshness}
+                      checked={filters.freshness === freshness}
+                      onChange={(event) =>
+                        setFilters({ ...filters, freshness: event.target.checked ? freshness : "" })
+                      }
+                    />
+                    {t(label)}
+                  </label>
+                ))}
+                {(
+                  [
+                    ["salaryDisclosure", msg("Salary disclosed")],
+                    ["workAuthorizationDisclosure", msg("Work authorization details stated")],
+                  ] as const
+                ).map(([field, label]) => (
+                  <label className="catalog-compare-toggle" key={field}>
+                    <input
+                      name={field}
+                      type="checkbox"
+                      value="stated"
+                      checked={filters[field] === "stated"}
+                      onChange={(event) =>
+                        setFilters({ ...filters, [field]: event.target.checked ? "stated" : "" })
+                      }
+                    />
+                    {t(label)}
+                  </label>
+                ))}
+              </div>
+              {query.freshness && page?.appliedFilters.freshness === query.freshness && (
+                <p className="muted">
+                  {query.freshness === "employer-confirmed"
+                    ? t(
+                        "The source and employer posting both passed checks in the past 7 days. Check the original listing before applying.",
+                      )
+                    : t(
+                        "Results have at least one real source marked current with a successful check in the past 7 days. Check the original listing before applying.",
+                      )}
+                </p>
               )}
-            </p>
-            {radarHref && (
-              <Link className="text-link" prefetch={false} href={radarHref}>
-                {t("Preview in job radar")}
-              </Link>
-            )}
+              {query.workAuthorizationDisclosure && (
+                <p className="muted">
+                  {t("Review the employer’s work authorization terms before applying.")}
+                </p>
+              )}
+              <p className="muted">
+                {t(
+                  "Your search link contains public filters, not saved roles or private matching results.",
+                )}
+              </p>
+
+              <button type="submit" className="button secondary">
+                {t("Apply filters")}
+              </button>
+            </details>
             <noscript>
               <a className="text-link" href="/jobs/">
                 {t("Browse roles")}
               </a>
             </noscript>
           </form>
-          <CareerPathBrowser
-            selected={query.specialization || "all"}
-            counts={counts}
-            countLabel="published"
-            onSelect={apply}
-          />
-          <section className="section-block" aria-label={t("Published job results")}>
+          <div className="catalog-results-tools">
+            {!loading && page && page.data.length > 0 && (
+              <h2>{t("Roles shown · {n}", { n: page.data.length })}</h2>
+            )}
+
+            <details
+              className="catalog-paths"
+              open={guides}
+              onToggle={(event) => setGuides(event.currentTarget.open)}
+            >
+              <summary>
+                <Compass size={17} aria-hidden="true" />
+                {t("Explore AI career paths")}
+                {selectedPath && <span className="catalog-count">{t(selectedPath.title)}</span>}
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              <CareerPathBrowser
+                selected={query.specialization || "all"}
+                counts={counts}
+                countLabel="published"
+                onSelect={apply}
+              />
+            </details>
+            {radarHref && (
+              <Link className="text-link" prefetch={false} href={radarHref}>
+                {t("Preview in job radar")}
+              </Link>
+            )}
+          </div>
+          <section className="catalog-list" aria-label={t("Published job results")}>
             {loading && <p role="status">{t("Loading published roles…")}</p>}
             {emptySearch && (
               <div className="panel">
@@ -603,6 +665,7 @@ export function CatalogScreen({
                   onApply={(next) => {
                     const confirmed = { ...next, limit: query.limit };
                     setFilters(catalogFilters(confirmed));
+                    if (advancedCount(catalogFilters(confirmed))) setAdvanced(true);
                     commitQuery(confirmed);
                   }}
                 />
@@ -615,6 +678,7 @@ export function CatalogScreen({
                   <JobCard
                     key={job.id}
                     job={job}
+                    search={query}
                     saved={saved.has(job.id)}
                     busy={busy}
                     onOpen={() => void open(job.id)}
@@ -640,6 +704,6 @@ export function CatalogScreen({
         </>
       )}
       {selected && <JobDetails job={selected} onClose={() => setSelected(null)} />}
-    </>
+    </div>
   );
 }

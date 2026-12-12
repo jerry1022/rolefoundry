@@ -476,11 +476,58 @@ describe("module 03 published catalog and private bookmarks", () => {
       ).toBeVisible();
       const filters = new URL(page.url()).searchParams;
       expect(filters.get("preferredSkill")).toBe("agents");
+      const row = page.locator(".catalog-job-card .catalog-skill-links");
+      await webExpect(row.getByText("Preferred skill", { exact: true })).toBeVisible();
+      await webExpect(row.getByText("Required skills", { exact: true })).toHaveCount(0);
+      await webExpect(row.getByRole("link")).toHaveAttribute(
+        "href",
+        new RegExp(`^/roles/${match.id}/#requirement-[a-f0-9-]+-0$`),
+      );
       expect(filters.has("requiredSkill")).toBe(false);
       expect(writes).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("surfaces the searched skill on compact cards and jumps to the first exact mandatory requirement", async () => {
+    const title = "Discover skills " + crypto.randomUUID();
+    const role = await published(
+      {
+        title,
+        requirements: [
+          { text: "Optional SQL experience", skills: ["sql"], priority: "preferred" },
+          {
+            text: "Implement the API",
+            skills: ["python", "rag", "evaluation"],
+            priority: "mandatory",
+          },
+          { text: "Check a SQL data pipeline", skills: ["sql"], priority: "mandatory" },
+          { text: "Maintain the SQL tables", skills: ["sql"], priority: "mandatory" },
+        ],
+      },
+      await source(publicationFields, false),
+    );
+    const item = (await (await find(role.id)).json()).data;
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.goto(
+        stack.origin + "/jobs/?" + new URLSearchParams({ q: title, requiredSkill: "sql" }),
+      );
+      const skills = page.locator(".catalog-job-card .catalog-skill-links");
+      await webExpect(skills.getByText("Required skills", { exact: true })).toBeVisible();
+      await webExpect(skills.getByRole("link")).toHaveCount(3);
+      const sql = skills.getByRole("link").first();
+      await webExpect(sql).toHaveText("SQL");
+      const href = `/roles/${role.id}/#requirement-${item.versionId}-2`;
+      await webExpect(sql).toHaveAttribute("href", href);
+      await sql.click();
+      await webExpect(page).toHaveURL(stack.origin + href);
+      await webExpect(page.getByRole("group", { name: "Check a SQL data pipeline" })).toBeFocused();
     } finally {
       await browser.close();
     }
@@ -1152,6 +1199,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       const cardCheck = card.getByText("Posting found at the employer", { exact: false });
       await webExpect(cardCheck).toBeVisible();
       await webExpect(cardCheck.locator("time")).toHaveAttribute("datetime", listed.checkedAt!);
+      await page.locator(".catalog-extra > summary").click();
       const confirmedOnly = page.getByRole("checkbox", {
         name: "Employer posting found in the past 7 days",
       });
@@ -2227,6 +2275,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       const query = new URLSearchParams({ q: tag });
       await page.goto(`${stack.origin}/jobs/?${query}`);
+      await page.locator(".catalog-extra > summary").click();
       const selector = page.getByLabel("Sort results", { exact: true });
       await selector.selectOption("newest");
       await page.getByRole("button", { name: "Search published roles", exact: true }).click();
@@ -2344,6 +2393,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await page.getByRole("button", { name: "Search published roles", exact: true }).click();
       await page.getByRole("button", { name: "Load more roles" }).click();
       await oldPage.promise;
+      await page.locator(".catalog-extra > summary").click();
       const toggle = page.getByRole("checkbox", { name: "Source verified in the past 7 days" });
       await toggle.check();
       await page.getByRole("button", { name: "Search published roles", exact: true }).click();
@@ -2547,9 +2597,15 @@ describe("module 03 published catalog and private bookmarks", () => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${stack.origin}/jobs/`);
+      const paths = page.locator(".catalog-paths > summary");
+      await webExpect(page.locator(".catalog-extra")).not.toHaveAttribute("open");
+      await webExpect(page.locator(".catalog-paths")).not.toHaveAttribute("open");
+      await webExpect(page.locator(".catalog-job-card").first()).toBeInViewport();
+      await paths.click();
       await webExpect(
         page.getByRole("group", { name: "AI career specializations" }).getByRole("button"),
       ).toHaveCount(10);
+      await paths.click();
       await page.getByLabel("Search jobs", { exact: true }).fill(`${prefix} BrowserRole`);
       await page.getByRole("button", { name: "Search published roles", exact: true }).click();
       await webExpect(page.getByRole("button", { name: job.job.title, exact: true })).toBeVisible();
