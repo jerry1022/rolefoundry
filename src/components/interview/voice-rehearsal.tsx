@@ -1,6 +1,6 @@
 "use client";
 import { Mic, Square, Download, Trash2 } from "lucide-react";
-import { useImperativeHandle, useRef, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useVoiceRehearsal, type VoiceClip } from "./use-voice-rehearsal";
 import { QuestionPlayback, type PlaybackHandle, type SpokenPrompt } from "./question-playback";
@@ -12,21 +12,33 @@ function clock(seconds: number) {
 export type VoiceRehearsalHandle = { stop: () => void };
 export function VoiceRehearsal({
   ref,
-  questionId,
-  question,
-  prompt,
+  questionId: originalId,
+  question: originalQuestion,
+  prompt: originalPrompt,
+  followUp,
   onDirtyChange,
 }: {
   ref?: Ref<VoiceRehearsalHandle>;
   questionId: VoiceClip["questionId"];
   question: string;
+  followUp?: string;
   prompt: SpokenPrompt | null;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const playback = useRef<PlaybackHandle>(null);
   const audio = useRef<HTMLAudioElement>(null);
-  const { t, locale } = useI18n(),
-    voice = useVoiceRehearsal(questionId, onDirtyChange);
+  const { t, locale } = useI18n();
+  const [selectedFollowUp, setSelectedFollowUp] = useState<string | null>(null);
+  const followUpId =
+    originalPrompt && followUp ? JSON.stringify(["course-follow-up", originalId, followUp]) : null;
+  const followUpSelected = Boolean(followUpId && selectedFollowUp === followUpId);
+  const questionId = followUpSelected && followUpId ? followUpId : originalId;
+  const question = followUpSelected && followUp ? followUp : originalQuestion;
+  const prompt =
+    followUpSelected && followUp
+      ? { text: t(followUp), english: followUp, lang: locale }
+      : originalPrompt;
+  const voice = useVoiceRehearsal(questionId, onDirtyChange);
   useImperativeHandle(
     ref,
     () => ({
@@ -63,6 +75,35 @@ export function VoiceRehearsal({
           "Microphone access starts only when you choose Record. Audio stays in this open page. Download a copy before leaving; it is not uploaded, transcribed or assessed by AI.",
         )}
       </p>
+      {followUpId && followUp && (
+        <div className="warmup-follow-up">
+          <label>
+            <input
+              type="checkbox"
+              checked={followUpSelected}
+              disabled={active}
+              onChange={(event) => {
+                playback.current?.stop();
+                audio.current?.pause();
+                setSelectedFollowUp(event.currentTarget.checked ? followUpId : null);
+              }}
+            />
+            {t("Rehearse the course follow-up aloud")}
+          </label>
+          {followUpSelected && (
+            <>
+              <p>
+                <strong>{t("RoleFoundry interview follow-up")}</strong> {t(followUp)}
+              </p>
+              <p className="muted">
+                {t(
+                  "Give one example, how you checked it and what you would change. Your written answer stays with the original question.",
+                )}
+              </p>
+            </>
+          )}
+        </div>
+      )}
       {voice.available === false && (
         <p className="notice" role="status">
           {t("This browser cannot record audio here. You can continue with written practice.")}

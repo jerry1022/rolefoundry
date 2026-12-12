@@ -1,4 +1,5 @@
 "use client";
+import { courseFollowUp } from "@/lib/course-follow-up";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -108,6 +109,7 @@ function SessionPlan({
     course,
     title: course.title + " · " + t("{minutes} minutes", { minutes: course.practice.minutes }),
     text: localizedCourseText(course, locale),
+    followUp: courseFollowUp(course),
     targets: targets.map((item) => ({
       ...item,
       title: t("Practice {skill} for this opening", { skill: label(item) }),
@@ -121,11 +123,12 @@ function SessionPlan({
       headline,
       note,
       "",
-      ...steps.flatMap(({ title, course, text, targets }) => [
+      ...steps.flatMap(({ title, course, text, followUp, targets }) => [
         "[ ] " + title,
         course.url,
         text.practicePrompt,
         text.completionCriteria,
+        ...(followUp ? [t("RoleFoundry interview follow-up"), t(followUp)] : []),
         ...targets.flatMap((item) => [item.title, absolute(item.href)]),
         "",
       ]),
@@ -164,13 +167,18 @@ function SessionPlan({
               })}
         </p>
       )}
-      {steps.map(({ course, title, text, targets }) => (
+      {steps.map(({ course, title, text, followUp, targets }) => (
         <div key={course.id} className={styles.step}>
           <h4>{title}</h4>
           <p lang={text.lang}>{text.practicePrompt}</p>
           <p lang={text.lang} className="muted">
             {text.completionCriteria}
           </p>
+          {followUp && (
+            <p>
+              <strong>{t("RoleFoundry interview follow-up")}</strong> {t(followUp)}
+            </p>
+          )}
           <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
             {t("Open official resource ↗")}
             {tab}
