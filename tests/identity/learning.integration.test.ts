@@ -134,6 +134,21 @@ async function publishedPydanticCourse() {
   }));
 }
 
+let productionMLCourse: CourseRecord | undefined;
+async function publishedProductionMLCourse() {
+  return (productionMLCourse ??= await course({
+    sourceId: await source(false),
+    title: "Machine Learning in Production",
+    url: "https://www.deeplearning.ai/courses/machine-learning-in-production",
+    skills: ["evaluation", "automation"],
+    practice: {
+      prompt: "Prepare a rollback decision for a staged model rollout.",
+      completionCriteria: "Name one rollback trigger and an observable signal.",
+      minutes: 20,
+    },
+  }));
+}
+
 async function publishedVllmCourse() {
   return (vllmCourse ??= await course({
     sourceId: await source(false),
@@ -3617,6 +3632,8 @@ it.each([
   const role = await job([], false, entry.requirement);
   if (entry.chooseTraceLabels) {
     await publishedAgentEvaluationCourse();
+  } else if (entry.chooseRollout) {
+    await publishedProductionMLCourse();
   } else if (entry.sitePath === vllmCoursePath) {
     await publishedVllmCourse();
   } else {
@@ -4028,17 +4045,7 @@ it("previews an AI pilot decision only after explicit transfer and preserves not
 it("takes an untagged model deployment requirement into the exact exercise without changing its skill tags", async () => {
   const requirement = "Experience deploying machine learning models in production environments.";
   const role = await job([], false, requirement);
-  const match = await course({
-    sourceId: await source(false),
-    title: "Machine Learning in Production fixture",
-    url: "https://www.deeplearning.ai/courses/machine-learning-in-production",
-    skills: ["evaluation"],
-    practice: {
-      prompt: "Prepare a rollback decision for a staged model rollout.",
-      completionCriteria: "Name one rollback trigger and an observable signal.",
-      minutes: 20,
-    },
-  });
+  const match = await publishedProductionMLCourse();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
