@@ -137,6 +137,62 @@ function PreparationRequirementPractice({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="preparation-requirement-practice"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("Find a course for a specific requirement")}</summary>
+      <RequirementPracticeOptions open={open} requirements={requirements} matches={matches} />
+    </details>
+  );
+}
+
+export function RehearsalCourses({
+  selected,
+  onStudy,
+}: {
+  selected: ReturnType<typeof preparePacket>["requirements"][number];
+  onStudy: () => void;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  // A selected excerpt can be outside the three suggestions for the entire packet.
+  const matches = useMemo(() => requirementCourseMatches([selected]), [selected]);
+  if (!matches.length) return null;
+  return (
+    <div className="preparation-learning rehearsal-courses">
+      <button
+        className="button secondary"
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => {
+          if (!open) onStudy();
+          setOpen(!open);
+        }}
+      >
+        {t("DeepLearning.AI practice for this excerpt")}
+        <span aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+      <div id={id} hidden={!open}>
+        <RequirementPracticeOptions open={open} matches={matches} />
+      </div>
+    </div>
+  );
+}
+
+function RequirementPracticeOptions({
+  open,
+  matches,
+  requirements,
+}: {
+  open: boolean;
+  matches: ReturnType<typeof requirementCourseMatches>;
+  requirements?: ReturnType<typeof preparePacket>["requirements"];
+}) {
+  const { t } = useI18n();
   const [budget, setBudget] = useState<ComparisonWeekBudget>(30);
   const [results, setResults] = useState<Awaited<ReturnType<typeof loadRequirementCourses>> | null>(
     null,
@@ -154,11 +210,7 @@ function PreparationRequirementPractice({
 
   const hasCourse = results?.some(({ course }) => course);
   return (
-    <details
-      className="preparation-requirement-practice"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>{t("Find a course for a specific requirement")}</summary>
+    <>
       {!results && <p role="status">{t("Checking courses for this role…")}</p>}
       {results && !hasCourse && (
         <>
@@ -191,12 +243,12 @@ function PreparationRequirementPractice({
         );
         return (
           <div key={key}>
-            <blockquote>{requirements[requirementIndex].text}</blockquote>
+            {requirements && <blockquote>{requirements[requirementIndex].text}</blockquote>}
             <PreparationCoursePractice course={course} step={step} />
           </div>
         );
       })}
-    </details>
+    </>
   );
 }
 

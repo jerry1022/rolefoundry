@@ -12,6 +12,7 @@ import {
 } from "@/modules/learning/course-work-samples";
 import type { RequirementEvidence } from "@/modules/outcomes/planner";
 import { GuardedLink as Link } from "../ui/navigation-guard";
+import { RehearsalCourses } from "./preparation-learning";
 import styles from "./requirement-rehearsal.module.css";
 
 const languageNames: Record<Locale, string> = { en: "English", "zh-TW": "繁體中文", ja: "日本語" };
@@ -310,6 +311,13 @@ export function RequirementRehearsal({
           </Link>
         )}
       </div>
+      {catalog && (
+        <RehearsalCourses
+          key={selected.start}
+          selected={selected}
+          onStudy={() => setDeadline(null)}
+        />
+      )}
     </details>
   );
 }

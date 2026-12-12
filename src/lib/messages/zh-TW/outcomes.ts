@@ -78,6 +78,7 @@ export const outcomes = {
   "Explicitly required and preferred items take priority when space is limited.": "超過顯示上限時，會優先保留明列的必備與加分條件。",
   "Show only required items in this preview ({count})": "預覽只顯示必備條件（{count} 項）",
   "Back to this requirement and evidence": "回到這項要求與佐證",
+  "DeepLearning.AI practice for this excerpt": "用 DeepLearning.AI 補強這項要求",
   "Locate in job description": "回到職缺原文",
   "Continue a private draft later": "稍後繼續私人草稿",
   "The file contains your JD and edited letter. It excludes resume versions, saved record IDs and checklist results. Files are read in this browser and are not uploaded.":

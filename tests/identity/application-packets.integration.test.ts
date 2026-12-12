@@ -281,6 +281,10 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       if (url.pathname.replace(/\/$/, "").endsWith(evaluation.id))
         return route.fulfill({ json: { data: evaluation } });
       searches.push(url.search);
+      if (url.searchParams.get("q") === course.title)
+        return route.fulfill({
+          json: { data: [course], nextCursor: null, revision: 1, dictionaryVersion: 1 },
+        });
       if (url.searchParams.get("q") === memory.title)
         return route.fulfill({
           json: { data: [memory], nextCursor: null, revision: 1, dictionaryVersion: 1 },
@@ -316,7 +320,7 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
     await page.goto(`${stack.origin}/prepare/`);
     await page.getByLabel("Role title", { exact: true }).fill("Authored external role");
     const requirement = `Preferred: Evaluate AI agents. ${marker}`;
-    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience.\n${requirement}\nPreferred: Agent memory.`;
+    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience.\n${requirement}\nPreferred: Agent memory.\nPython scripts on CSV files. ${marker}`;
     await page.getByLabel("Job description", { exact: true }).fill(description);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     const practice = page.locator(".preparation-quick-practice");
@@ -423,6 +427,36 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       { q: memory.title },
       { q: "Data Analytics" },
       { q: evaluation.title },
+    ]);
+    // The fourth mapped topic is only requested on an explicit per-excerpt action.
+    const actions = page.locator(".preparation-evidence").getByRole("button", {
+      name: "Practice this requirement",
+    });
+    await actions.last().click();
+    const rehearsal = page.locator("details").filter({
+      has: page.locator("summary", { hasText: "Rehearse one requirement" }),
+    });
+    const panel = rehearsal.locator(".rehearsal-courses");
+    const expand = panel.getByRole("button", { name: "DeepLearning.AI practice for this excerpt" });
+    await webExpect(expand).toHaveAttribute("aria-expanded", "false");
+    expect(searches).toHaveLength(7);
+    await rehearsal.getByRole("button", { name: "Start timer" }).click();
+    await expand.click();
+    await webExpect(rehearsal.getByRole("button", { name: "Pause timer" })).toHaveCount(0);
+    await webExpect(panel).toContainText("Using files in Python");
+    await panel.getByLabel("Time for one exercise").selectOption("60");
+    await webExpect(panel).toContainText("Hands-on practice · 55 min");
+    await webExpect(panel.getByRole("link", { name: /^Practice with this course/ }))
+      .toHaveAttribute("href", /lesson=python-file-handling/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expand.click();
+    await expand.click();
+    await webExpect(panel).toContainText("Hands-on practice · 55 min");
+    await actions.nth(3).click();
+    await webExpect(expand).toHaveAttribute("aria-expanded", "false");
+    await webExpect(panel).not.toContainText("Using files in Python");
+    expect(searches.slice(7).map((s) => Object.fromEntries(new URLSearchParams(s)))).toEqual([
+      { q: course.title },
     ]);
     await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
     expect(
