@@ -2067,6 +2067,23 @@ it("offers older practice requirements only by choice and keeps radar and warm-u
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const lookups: string[] = [];
+    const posting = "https://job-boards.greenhouse.io/example/jobs/91012";
+    const checks: URL[] = [];
+    const supported = { ...item, sources: [{ ...item.sources[0], url: posting }] };
+    await page.route(/\/api\/v1\/jobs\/[^/]+\/availability\//, async (route) => {
+      const url = new URL(route.request().url());
+      checks.push(url);
+      const status = checks.length === 1 ? "not-listed" : "listed";
+      await route.fulfill({
+        json: {
+          data: {
+            status,
+            checkedAt: new Date().toISOString(),
+            url: checks.length === 2 ? posting + "0" : posting,
+          },
+        },
+      });
+    });
     await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
       const params = new URL(route.request().url()).searchParams;
       const strict = params.has("freshness");
@@ -2086,7 +2103,7 @@ it("offers older practice requirements only by choice and keeps radar and warm-u
           },
         ],
       };
-      await route.fulfill({ json: { ...pageData, data: strict ? [] : [demo, missing, item] } });
+      await route.fulfill({ json: { ...pageData, data: strict ? [] : [demo, missing, supported] } });
     });
     await page.goto(stack.origin + "/courses/practice/validate-llm-output/");
     const panel = page.locator("details.learning-role-matches");
@@ -2107,6 +2124,28 @@ it("offers older practice requirements only by choice and keeps radar and warm-u
     await webExpect(
       panel.getByRole("link", { name: "Browse all roles for this topic" }),
     ).toHaveAttribute("href", "/jobs/?q=structured+output&sort=newest");
+    const check = panel.getByRole("button", { name: /^Check the employer/ });
+    await webExpect(check).toBeVisible();
+    expect(checks).toHaveLength(0);
+    await check.click();
+    await webExpect(panel).toContainText("Posting was not found at the employer");
+    await webExpect(panel.getByRole("link", { name: /^Find similar roles/ })).toBeVisible();
+    await webExpect(panel.getByRole("link", { name: /^View original opening/ })).toHaveAttribute(
+      "href",
+      posting,
+    );
+    await check.click();
+    await webExpect(panel).toContainText("Employer posting could not be checked");
+    await check.click();
+    await webExpect(panel).toContainText("Posting found at the employer");
+    expect(checks).toHaveLength(3);
+    for (const url of checks) {
+      expect(url.pathname).toBe(`/api/v1/jobs/${role}/availability/`);
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        version: item.versionId,
+        source: item.sources[0].id,
+      });
+    }
     const warmup = panel.getByRole("link", { name: /^Practice this requirement/ });
     const target = new URL((await warmup.getAttribute("href"))!, stack.origin);
     expect(Object.fromEntries(target.searchParams)).toMatchObject({
@@ -2121,6 +2160,9 @@ it("offers older practice requirements only by choice and keeps radar and warm-u
     await webExpect(panel).toContainText("No recent related job results were found.");
     await webExpect(panel.getByRole("listitem")).toHaveCount(0);
     expect(lookups).toEqual(["strict", "strict", "all", "all", "strict", "strict"]);
+    await expand.click();
+    await webExpect(panel).toContainText("Posting found at the employer");
+    expect(checks).toHaveLength(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

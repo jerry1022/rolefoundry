@@ -1,5 +1,6 @@
 "use client";
 
+import "./practice-related-roles.css";
 import { useEffect, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
@@ -24,9 +25,11 @@ import {
   type LearningRadarSkill,
   type LearningRadarTopic,
 } from "@/modules/jobs/search-link";
-import { hasUsablePublicSource } from "@/modules/jobs/source-checks";
+import { hasUsablePublicSource, preferredOpeningSource } from "@/modules/jobs/source-checks";
 import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import { skillLabel } from "@/modules/skills/model";
+import { OpeningStatus } from "../jobs/opening-status";
+import { useOpeningChecks } from "../jobs/use-opening-checks";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
@@ -34,6 +37,7 @@ const previewLimit = 3;
 type PracticeFilters = Partial<Pick<JobQuery, "requiredSkill" | "q" | "location">>;
 
 type RolePreview = {
+  asOf: number;
   required: PublishedJob[] | null;
   related?: PublishedJob[] | null;
 };
@@ -76,6 +80,7 @@ export function PracticeRelatedRoles({
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<"initial" | "all" | "recent">("initial");
   const broader = scope === "all";
+  const checks = useOpeningChecks();
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<RolePreview | null>(null);
   const topicTerm = topicalSearch && learningRadarTopics[topicalSearch.topic];
@@ -95,6 +100,7 @@ export function PracticeRelatedRoles({
     ]).then(([required, related]) => {
       if (!controller.signal.aborted)
         setResult({
+          asOf: Date.now(),
           required: required.status === "fulfilled" ? required.value : null,
           related: related.status === "fulfilled" ? related.value : null,
         });
@@ -226,7 +232,7 @@ export function PracticeRelatedRoles({
         </>
       )}
       {roles.length > 0 && (
-        <ul className="detail-list">
+        <ul className="practice-role-list" role="list">
           {roles.map((job) => {
             const topicIndex = matchingTopicRequirement(job, topicalSearch?.requirementTopic);
             const index =
@@ -237,6 +243,10 @@ export function PracticeRelatedRoles({
                   : -1;
             const requirement = job.requirements[index];
             const text = localizedJobText(job, locale);
+            const opening =
+              result && hasUsablePublicSource(job, result.asOf)
+                ? preferredOpeningSource(job.sources, result.asOf)
+                : undefined;
             return (
               <li key={job.id}>
                 <Link
@@ -250,6 +260,14 @@ export function PracticeRelatedRoles({
                 <div className="muted">
                   {job.company} · {job.location || t("Location not specified")}
                 </div>
+                {opening && (
+                  <OpeningStatus
+                    job={job}
+                    checks={checks}
+                    sourceId={opening.id}
+                    search={practiceRoleQuery({ location }, broader)}
+                  />
+                )}
                 {requirement && <p lang="en">{requirement.text}</p>}
                 {requirement && job.sources.some((source) => !source.isDemo) && (
                   <Link
