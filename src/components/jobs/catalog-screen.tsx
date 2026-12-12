@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin } from "lucide-react";
 import "./catalog-discovery.css";
 import { useEffect, useRef, useState } from "react";
@@ -615,6 +616,9 @@ export function CatalogScreen({
               <h2>{t("Roles shown · {n}", { n: page.data.length })}</h2>
             )}
 
+            {!loading && page && pageFor === currentSearchHref && (
+              <SearchSkills key={currentSearchHref} jobs={page.data} location={query.location} />
+            )}
             <details
               className="catalog-paths"
               open={guides}

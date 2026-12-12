@@ -270,3 +270,9 @@
 .role-alternative-list strong {
   font-size: 0.875rem;
 }
+.role-alternatives .text-link {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,10 @@
 export const publicRole = {
+  "Skill breakdown": "技能分布",
+  "Required skills in these results": "搜尋結果中的必備技能",
+  "Based on {count} loaded public roles with usable sources. Each role counts once per required skill. Check postings before applying.": "統計目前載入且來源可用的 {count} 筆公開職缺。每個職缺的同一項必備技能只計一次。投遞前請確認原始刊登。",
+  "No required skill tags in these public roles.": "這些公開職缺未標註必備技能。",
+  "See a requirement at {company}": "查看 {company} 的要求",
+  "Study across {count} roles": "為 {count} 個職缺一起準備",
   "Compare similar openings": "比較相近職缺",
   "See up to three openings with shared required skills or the same specialization. Check the original postings before applying.": "依共同必備技能或相同職涯方向，從搜尋結果中列出最多三筆職缺。投遞前請確認原始刊登內容。",
   "Looking for similar roles…": "正在尋找相近職缺…",

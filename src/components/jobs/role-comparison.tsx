@@ -17,12 +17,17 @@ import "./role-comparison.css";
 export function RoleComparison({
   entries,
   openStudy = false,
+  focus,
 }: {
   entries: ComparisonEntry[] | null;
   openStudy?: boolean;
+  focus?: string;
 }) {
   const { t, fmt, locale } = useI18n();
-  const learning = useMemo(() => (entries ? sharedRequiredSkills(entries) : null), [entries]);
+  const learning = useMemo(
+    () => (entries ? sharedRequiredSkills(entries, focus) : null),
+    [entries, focus],
+  );
   const [share, setShare] = useState<{ path: string; fallbackUrl: string | null } | null>(null);
   const publicJobs = (entries ?? []).flatMap((entry) =>
     entry.state === "available" && entry.job.sources.some((source) => !source.isDemo)
@@ -164,7 +169,7 @@ export function RoleComparison({
       )}
       {entries && learning && (
         <ComparisonLearning
-          key={`${openStudy}:${entries
+          key={`${openStudy}:${focus ?? ""}:${entries
             .map((entry) => (entry.state === "available" ? entry.job.versionId : entry.id))
             .join(",")}`}
           initiallyOpen={openStudy}

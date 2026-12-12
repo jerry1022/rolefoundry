@@ -279,3 +279,72 @@
     font-size: 0.78rem;
   }
 }
+
+.catalog-results-tools .catalog-skills > summary {
+  gap: 0.35rem;
+  font-size: 0.84rem;
+}
+.catalog-skills[open] {
+  flex-basis: 100%;
+  order: 3;
+}
+.catalog-skills-panel {
+  overflow-wrap: anywhere;
+}
+.catalog-skills-panel ol {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 0;
+}
+.catalog-skills-panel li {
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+.catalog-skill-volume {
+  display: grid;
+  grid-template-columns: minmax(4rem, 25%) 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-skill-track {
+  background: var(--line);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.catalog-skill-track span {
+  display: block;
+  height: 0.5rem;
+  background: var(--accent);
+}
+.catalog-skill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  padding-block: 0.3rem 0.55rem;
+}
+.catalog-skill-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 0.82rem;
+}
+.catalog-skills,
+.catalog-skill-actions .text-link {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 580px) {
+  .catalog-skills-panel.panel {
+    padding: 1rem;
+  }
+  .catalog-results-tools:has(.catalog-skills) > h2 {
+    font-size: 0.84rem;
+  }
+  .catalog-results-tools:has(.catalog-skills) summary {
+    gap: 0.25rem;
+    font-size: 0.8rem;
+  }
+}
