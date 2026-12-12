@@ -64,3 +64,39 @@ details.application-mentions ul {
 .application-mentions li strong {
   font-size: 0.86rem;
 }
+.deadline-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.8rem;
+  margin-block: 0.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.deadline-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.65rem;
+}
+.application-mentions .deadline-calendar label {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 600;
+}
+.application-mentions .deadline-calendar :is(input, select, button) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  font-weight: 400;
+}
+.deadline-calendar .button {
+  white-space: normal;
+  height: auto;
+}
+.deadline-calendar [role="status"]:empty {
+  display: none;
+}

@@ -1072,7 +1072,20 @@ it("locates application conditions beyond the preparation preview, locally and w
     await webExpect(list).toHaveCount(11);
     await section.getByRole("button", { name: "Application deadlines" }).click();
     await webExpect(list).toHaveCount(2);
-    await list.last().getByRole("button").click();
+    await list.last().getByRole("button", { name: "Add a deadline to my calendar" }).click();
+    const calendar = section.getByRole("group", { name: "Application deadline", exact: true });
+    await calendar.getByLabel("Deadline date").fill("2090-05-01");
+    await calendar.getByLabel("Deadline time").fill("01:00");
+    await calendar.getByLabel("Posting time zone").selectOption("Asia/Taipei");
+    await calendar.getByLabel("Calendar alert").selectOption("0");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      calendar.getByRole("button", { name: "Download deadline (ICS)" }).click(),
+    ]);
+    const ics = (await readFile(await download.path(), "utf8")).replace(/\r\n /g, "");
+    expect(ics).toContain("DTSTART:20900430T170000Z");
+    expect(ics).not.toMatch(/VALARM|https?:|condition-marker|Demo specialist|Keep this edit|応募締切/);
+    await list.last().getByRole("button", { name: "Locate in job description" }).click();
     await webExpect(field).toBeFocused();
     expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(
       description.lastIndexOf(deadline),

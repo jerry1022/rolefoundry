@@ -1,6 +1,6 @@
 "use client";
 import { useDetailsOpen } from "./use-details-open";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import {
   applicationContext,
@@ -14,6 +14,8 @@ import {
 } from "@/modules/jobs/requirement-focus";
 import "./application-mentions.css";
 
+const DeadlineCalendar = lazy(() => import("./deadline-calendar"));
+
 const labels: Record<ApplicationTopic, string> = {
   deadlines: msg("Application deadlines"),
   studies: msg("Enrollment and graduation"),
@@ -25,7 +27,7 @@ const labels: Record<ApplicationTopic, string> = {
 
 type Source =
   | {
-      job: { id: string; versionId: string };
+      job: { id: string; versionId: string; company: string };
       requirements: { text: string; index: number }[];
       comparison?: boolean;
     }
@@ -39,6 +41,7 @@ export function ApplicationMentions(source: Source) {
   const description = "description" in source ? source.description : null;
   const requirements = "requirements" in source ? source.requirements : null;
   const comparison = "comparison" in source && source.comparison;
+  const [deadline, setDeadline] = useState<number | null>(null);
   const [limit, setLimit] = useState(8);
 
   const { t } = useI18n();
@@ -150,6 +153,32 @@ export function ApplicationMentions(source: Source) {
                       {t("View this requirement in the posting")}
                       {comparison && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
                     </a>
+                  )}
+                  {topics.includes("deadlines") && (
+                    <div>
+                      <button
+                        type="button"
+                        className="text-link"
+                        aria-expanded={deadline === index}
+                        onClick={() => setDeadline(deadline === index ? null : index)}
+                      >
+                        {t("Add a deadline to my calendar")}
+                      </button>
+                      {deadline === index && (
+                        <Suspense fallback={<p role="status">{t("Loading…")}</p>}>
+                          <DeadlineCalendar
+                            posting={
+                              "job" in source
+                                ? {
+                                    company: source.job.company,
+                                    href: publicRoleRequirementHref(source.job, index),
+                                  }
+                                : undefined
+                            }
+                          />
+                        </Suspense>
+                      )}
+                    </div>
                   )}
                 </li>
               );

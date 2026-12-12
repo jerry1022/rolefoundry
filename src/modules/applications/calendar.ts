@@ -40,6 +40,7 @@ export interface CalendarReminder {
   updatedAt?: string;
   revision?: number;
   alarm?: boolean;
+  alarmMinutesBefore?: number;
   durationMinutes?: number;
 }
 /** Shared by the existing agenda export and the selected follow-up download. */
@@ -70,14 +71,17 @@ export function reminderCalendar(items: readonly CalendarReminder[]) {
       "CLASS:PRIVATE",
       "TRANSP:TRANSPARENT",
     );
-    if (item.alarm)
+    const lead = item.alarmMinutesBefore ?? (item.alarm ? 15 : undefined);
+    if (lead !== undefined) {
+      if (!Number.isSafeInteger(lead) || lead < 1) throw Error("Invalid reminder lead time");
       lines.push(
         "BEGIN:VALARM",
-        "TRIGGER:-PT15M",
+        `TRIGGER:-PT${lead}M`,
         "ACTION:DISPLAY",
         `DESCRIPTION:${text(item.title)}`,
         "END:VALARM",
       );
+    }
     lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");

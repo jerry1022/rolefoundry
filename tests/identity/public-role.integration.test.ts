@@ -1982,7 +1982,10 @@ it("surfaces late mandatory application rules with original anchors and preserve
   const target = `#requirement-${job.versionId}-6`;
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      timezoneId: "Asia/Taipei",
+    });
     const page = await context.newPage();
     await page.goto(stack.origin + "/roles/" + id + "/");
     const panel = page.locator(".application-mentions");
@@ -1994,6 +1997,31 @@ it("surfaces late mandatory application rules with original anchors and preserve
     await webExpect(panel.getByRole("listitem")).toHaveCount(2);
     await webExpect(panel).toContainText("June cohort");
     await webExpect(panel).toContainText("August cohort");
+    await panel.getByRole("button", { name: "Add a deadline to my calendar" }).first().click();
+    const calendar = panel.getByRole("group", { name: "Application deadline", exact: true });
+    const cutoff = calendar.getByLabel("Deadline date");
+    const zone = calendar.getByLabel("Posting time zone");
+    const download = calendar.getByRole("button", { name: "Download deadline (ICS)" });
+    await webExpect(cutoff).toHaveValue("");
+    await webExpect(zone).toHaveValue("");
+    await cutoff.fill("2090-06-03");
+    await calendar.getByLabel("Deadline time").fill("17:45");
+    await download.click();
+    await webExpect(calendar.getByRole("alert")).toContainText("Check the time zone");
+    await zone.selectOption("Asia/Tokyo");
+    await webExpect(calendar.getByRole("status")).toContainText("4:45 PM");
+    await webExpect(calendar.getByRole("status")).toContainText("Jun 2, 2090");
+    const [downloaded] = await Promise.all([page.waitForEvent("download"), download.click()]);
+    const ics = (await readFile(await downloaded.path(), "utf8")).replace(/\r\n /g, "");
+    expect(ics).toContain("DTSTART:20900603T084500Z");
+    expect(ics).toContain("TRIGGER:-PT1440M");
+    expect(ics).toContain(stack.origin + "/roles/" + id + "/" + target);
+    expect(ics).toContain("SUMMARY:Application deadline · " + prefix);
+    expect(ics).not.toContain("cohort deadlines");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(
+      (await new AxeBuilder({ page }).include(".deadline-calendar").analyze()).violations,
+    ).toEqual([]);
     await panel.getByRole("button", { name: "Work permits and relocation" }).click();
     await webExpect(panel.getByRole("listitem")).toHaveCount(1);
     await webExpect(panel.getByRole("link")).toHaveAttribute("href", target);
