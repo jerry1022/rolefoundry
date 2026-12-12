@@ -565,8 +565,6 @@ export const learningWorkspace = {
   "Open the starter in a fresh DuckDB session. Use a LEFT JOIN from pickups to zones. Count unmatched IDs separately from rows that join successfully but have an unknown borough.":
     "新しい DuckDB セッションでサンプルを開きます。乗車データからゾーンを LEFT JOIN し、一致するIDがない行と、IDは一致しても行政区が不明な行を分けて数えてください。",
   "Download fictional DuckDB dataset": "架空の DuckDB データセットをダウンロード",
-  "For the last check, run this statement once and repeat the audit.":
-    "最後の確認では、この文を1回実行してから件数を再集計してください。",
   "Expected: {count}": "想定件数：{count}",
   "Check SQL results": "SQL の結果を確認する",
   "{correct} of {total} SQL counts match.":

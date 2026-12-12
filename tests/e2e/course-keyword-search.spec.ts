@@ -1240,6 +1240,9 @@ test("checks row counts and downloads a runnable taxi SQL fixture", async ({ pag
   expect(new URL((await canonical.getAttribute("href"))!).pathname).toBe(
     "/courses/sql-join-check/",
   );
+  await expect(worksheet.getByRole("table", { name: "fixture_pickups" }).locator("tbody tr")).toHaveCount(6);
+  await expect(worksheet.getByRole("table", { name: "fixture_zones" }).locator("tbody tr")).toHaveCount(3);
+  await worksheet.getByText("Run the exercise in DuckDB", { exact: true }).click();
   const check = worksheet.getByRole("button", { name: "Check SQL results" });
   await expect(check).toBeDisabled();
   await worksheet.getByLabel("Pickup rows before the join").fill("6");
@@ -1254,6 +1257,10 @@ test("checks row counts and downloads a runnable taxi SQL fixture", async ({ pag
   await expect(worksheet.getByRole("status")).toBeEmpty();
   await check.click();
   await expect(worksheet.getByRole("status")).toHaveText("5 of 5 SQL counts match.");
+  await expect(worksheet).toContainText("The extra two rows would inflate a trip count");
+  await worksheet.getByRole("button", { name: "Start over" }).click();
+  await expect(duplicate).toHaveValue("");
+  await expect(check).toBeDisabled();
   await worksheet.getByText("Show the reference query").click();
   await expect(worksheet.getByText("LEFT JOIN fixture_zones", { exact: false })).toBeVisible();
 

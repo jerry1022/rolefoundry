@@ -117,7 +117,7 @@ const requirementCourseTopics = [
   {
     key: "sql-analytics",
     pattern:
-      /(?:\bSQL\s+(?:joins?|aggregation|reporting|validation|for (?:analytics|reporting))\b|\b(?:report(?:s|ing)?|analyt(?:ics|ical)|metrics?)\s+(?:with|using|in) SQL\b|SQL\s*(?:查詢|報表|聚合|結合|集計|分析|クエリ))/i,
+      /(?:\bSQL\s+(?:joins?|aggregation|reporting|validation|quer(?:y|ies)|(?:and |for )?(?:data analysis|analytics|reporting))\b|\b(?:report(?:s|ing)?|data analysis|analyt(?:ics|ical)|metrics?)\s+(?:with|using|in) SQL\b|\badvanced SQL\b(?=[^.!?\n]{0,50}\bdata processing\b)|\bSQL\s*(?:(?:進行|做|で|による|を用いた)\s*)?(?:查詢|報表|聚合|結合|集計|(?:資料|數據|データ)?分析|クエリ))/i,
     query: dataAnalyticsCourse.title,
     path: dataAnalyticsCourse.path,
   },
