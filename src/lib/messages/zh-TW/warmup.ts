@@ -1,5 +1,71 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "A document assistant cites the right page but gives the wrong answer. How would you isolate the failed step?":
+    "文件助理引用了正確頁面，答案卻錯了。你會怎麼找出是哪個步驟出了問題？",
+  "Your team wants quicker replies without losing accurate citations. Which change would you test first, and what would you measure?":
+    "團隊想加快回覆，又要維持引用準確度。你會先測試哪項改動？會量測什麼？",
+  "A customer asks a question the documents cannot answer. What should the assistant do, and how would you test that behavior?":
+    "顧客的問題在文件裡找不到答案。你希望助理怎麼回應？如何測試這個行為？",
+  "A model looks strong in validation but misses recent cases. How would you check the split and recreate the failure?":
+    "模型的驗證成績很好，卻漏掉近期案例。你會如何檢查資料切分方式並重現問題？",
+  "You have a simple baseline and a slower model with slightly better accuracy. What evidence would justify the slower model?":
+    "一個簡單的基準模型和一個較慢的模型相比，後者準確率只高一點。什麼證據能支持選擇較慢的模型？",
+  "An important class is rare. How would you choose a decision threshold and explain the cost of each error?":
+    "一個重要類別的樣本很少。你會如何設定判定門檻，並說明兩種誤判各自的代價？",
+  "Orders rose after a launch but revenue stayed flat. Which breakdown would you inspect first, and why?":
+    "產品上線後訂單增加，營收卻持平。你會先從哪個面向拆解數據？為什麼？",
+  "Two dashboards disagree on active users. How would you reconcile their definitions and verify the corrected number?":
+    "兩個儀表板的活躍用戶數不同。你會如何統一定義，並核對修正後的數字？",
+  "A small experiment shows a lift in conversion. What would you check before recommending a wider rollout?":
+    "小規模實驗顯示轉換率上升。在建議擴大推出前，你會先確認哪些事？",
+  "A daily import failed halfway through. How would you replay it and show that no order was counted twice?":
+    "每日匯入工作執行到一半就失敗了。你會如何重跑，並證明沒有訂單被重複計算？",
+  "A source changes a column type without notice. Which checks would catch the change, and how would you protect downstream reports?":
+    "上游資料源未通知就更改欄位型別。哪些檢查可以發現這項變動？你會如何保護下游報表？",
+  "Events can arrive a day late. How would you balance fresh results with complete daily totals?":
+    "事件資料可能晚一天才抵達。你會如何兼顧即時性和每日總數的完整性？",
+  "A rollout doubles tail latency while average latency barely moves. What would you inspect and when would you roll back?":
+    "新版本上線後，最慢的一批請求延遲加倍，平均延遲卻幾乎沒變。你會檢查什麼？何時回復舊版？",
+  "Training runs disagree despite using the same code. Which artifacts would you pin to reproduce a run?":
+    "相同程式碼的訓練結果不同。為了重現一次訓練，你會固定哪些資料、設定或版本？",
+  "True labels arrive weeks later. Which early signals would you monitor, and how would you check for false alarms?":
+    "真實標籤要幾週後才取得。你會先監控哪些訊號？如何檢查是否誤報？",
+  "A product inspection model misses defects under different lighting. How would you build a test set to isolate the cause?":
+    "產品檢測模型在不同光線下會漏掉瑕疵。你會如何建立測試集，找出造成漏檢的原因？",
+  "An image classifier is too slow on the target device. How would you compare lower resolution with a smaller model?":
+    "影像分類器在目標裝置上太慢。你會如何比較降低解析度與改用較小模型的效果？",
+  "Annotators disagree on partially visible objects. What labeling rule would you propose, and how would you test consistency?":
+    "標註者對部分遮蔽的物件意見不一。你會提出什麼標註規則？如何驗證標註一致性？",
+  "A client wants an AI assistant. How would you identify a task worth automating and compare it with a simpler solution?":
+    "客戶想做 AI 助理。你會如何找出值得自動化的任務，並和較簡單的方案比較？",
+  "People use a new writing assistant but spend longer editing. Which evidence would help you decide whether to expand the pilot?":
+    "使用者採用新的寫作助理，編輯時間卻變長了。你需要哪些證據來決定是否擴大試辦？",
+  "Engineering and support disagree about launch readiness. How would you turn their concerns into acceptance criteria and a release decision?":
+    "工程和客服團隊對是否可以上線意見不同。你會如何把雙方的疑慮轉成驗收條件，並做出上線決策？",
+  "An invoice workflow encounters a missing amount. Where should automation stop, and what should a reviewer see?":
+    "發票流程遇到金額缺漏時，自動化應在哪一步停下來？審核人員需要看到哪些資訊？",
+  "A retry creates duplicate customer tickets. How would you prevent repeats and verify that every request is still handled?":
+    "重試造成客服工單重複建立。你會如何避免重複，同時確認每個請求都得到處理？",
+  "A workflow saves staff time but sends more items for manual correction. How would you measure its net benefit?":
+    "一個流程節省了人工作業時間，卻增加了需手動修正的項目。你會如何衡量整體效益？",
+  "A published result is difficult to reproduce. Which assumptions would you verify first, and what would you report?":
+    "一篇論文的結果很難重現。你會先檢查哪些假設？如何呈現重現結果？",
+  "Your method improves one benchmark but uses more compute. How would you design a fair comparison?":
+    "你的方法在一項基準測試表現更好，卻用了更多運算資源。你會怎麼設計公平的比較？",
+  "An ablation contradicts your hypothesis. How would you rule out an implementation issue and revise your claim?":
+    "消融實驗與原本假設矛盾。你會如何排除實作問題，並修正你的論點？",
+  "An AI editor changes the intended meaning of a sentence. How would you design the review and undo experience?":
+    "AI 編輯器改變了句子的原意。你會如何設計檢閱與復原流程？",
+  "A team wants a more consistent brand voice in generated copy. How would you test examples with different audiences?":
+    "團隊想讓生成文案的品牌語氣更一致。你會如何針對不同受眾測試文案範例？",
+  "Users struggle to tell which parts of a draft were generated. What would you change and how would you test accessibility?":
+    "使用者看不出草稿中哪些段落是自動生成的。你會怎麼改？如何驗證無障礙體驗？",
+  "Practice by career path":
+    "依職涯方向練習",
+  "General interview questions":
+    "通用面試題",
+  "Practice questions for this career path":
+    "練習這個職涯方向的面試題",
   "Find roles from this line privately": "私下比對這句履歷和職缺",
   "The browser compares this line with up to 50 public roles. Skill matches can guide practice but do not establish experience.": "瀏覽器會用這句履歷比對最多 50 筆公開職缺。符合的技能可作為練習方向，無法證明工作經驗。",
   "Simulated exercise": "模擬練習",

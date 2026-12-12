@@ -1,5 +1,71 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "A document assistant cites the right page but gives the wrong answer. How would you isolate the failed step?":
+    "文書アシスタントは正しいページを引用していますが、回答が誤っています。どの工程に問題があるか、どう切り分けますか？",
+  "Your team wants quicker replies without losing accurate citations. Which change would you test first, and what would you measure?":
+    "引用の正確さを保ちながら応答を速くしたいとします。最初に何を変更し、何を測定しますか？",
+  "A customer asks a question the documents cannot answer. What should the assistant do, and how would you test that behavior?":
+    "資料だけでは答えられない質問を受けました。どんな応答が望ましく、どう検証しますか？",
+  "A model looks strong in validation but misses recent cases. How would you check the split and recreate the failure?":
+    "検証では高精度のモデルが最近の事例を見落とします。データの分割をどう調べ、失敗を再現しますか？",
+  "You have a simple baseline and a slower model with slightly better accuracy. What evidence would justify the slower model?":
+    "単純な基準モデルより少しだけ精度が高く、処理が遅いモデルがあります。何を根拠に後者を選びますか？",
+  "An important class is rare. How would you choose a decision threshold and explain the cost of each error?":
+    "重要なクラスの件数が少ない状況です。判定のしきい値をどう決め、それぞれの誤りのコストをどう説明しますか？",
+  "Orders rose after a launch but revenue stayed flat. Which breakdown would you inspect first, and why?":
+    "リリース後に注文数が増えたのに売上は横ばいです。最初にどの切り口で分析し、その理由をどう説明しますか？",
+  "Two dashboards disagree on active users. How would you reconcile their definitions and verify the corrected number?":
+    "二つのダッシュボードでアクティブユーザー数が異なります。定義をどうそろえ、修正後の数値をどう確かめますか？",
+  "A small experiment shows a lift in conversion. What would you check before recommending a wider rollout?":
+    "小規模な実験でコンバージョン率が上がりました。展開の拡大を提案する前に何を確認しますか？",
+  "A daily import failed halfway through. How would you replay it and show that no order was counted twice?":
+    "毎日の取り込み処理が途中で失敗しました。どう再実行し、注文の二重計上がないことを示しますか？",
+  "A source changes a column type without notice. Which checks would catch the change, and how would you protect downstream reports?":
+    "上流で予告なく列の型が変更されました。どの検査で検出し、下流のレポートへの影響をどう防ぎますか？",
+  "Events can arrive a day late. How would you balance fresh results with complete daily totals?":
+    "イベントが一日遅れで届くことがあります。速報性と日次集計の完全性をどう両立しますか？",
+  "A rollout doubles tail latency while average latency barely moves. What would you inspect and when would you roll back?":
+    "リリース後、平均遅延はほぼ同じなのに遅いリクエストの遅延が倍増しました。何を調べ、いつ切り戻しますか？",
+  "Training runs disagree despite using the same code. Which artifacts would you pin to reproduce a run?":
+    "同じコードを使っても学習結果が異なります。再現のためにどのデータや設定、バージョンを固定しますか？",
+  "True labels arrive weeks later. Which early signals would you monitor, and how would you check for false alarms?":
+    "正解ラベルは数週間後に届きます。先にどの指標を監視し、誤報をどう確認しますか？",
+  "A product inspection model misses defects under different lighting. How would you build a test set to isolate the cause?":
+    "製品検査モデルが照明の違いで不良を見落とします。原因を切り分けるテストデータをどう作りますか？",
+  "An image classifier is too slow on the target device. How would you compare lower resolution with a smaller model?":
+    "画像分類が対象端末で遅すぎます。解像度を下げる案と小さなモデルを使う案をどう比較しますか？",
+  "Annotators disagree on partially visible objects. What labeling rule would you propose, and how would you test consistency?":
+    "一部しか見えない物体のラベル付けで判断が分かれます。どんな基準を提案し、一貫性をどう検証しますか？",
+  "A client wants an AI assistant. How would you identify a task worth automating and compare it with a simpler solution?":
+    "顧客が AI アシスタントを求めています。自動化する価値のある作業をどう見つけ、より簡単な方法と比較しますか？",
+  "People use a new writing assistant but spend longer editing. Which evidence would help you decide whether to expand the pilot?":
+    "文章作成支援の利用は進みましたが、編集時間は延びました。試験導入を拡大するかどうか、何を根拠に決めますか？",
+  "Engineering and support disagree about launch readiness. How would you turn their concerns into acceptance criteria and a release decision?":
+    "開発とサポートでリリース可否の意見が割れています。双方の懸念をどう受け入れ基準に落とし込み、判断しますか？",
+  "An invoice workflow encounters a missing amount. Where should automation stop, and what should a reviewer see?":
+    "請求書の処理で金額が抜けています。どこで自動化を止め、確認担当者に何を示しますか？",
+  "A retry creates duplicate customer tickets. How would you prevent repeats and verify that every request is still handled?":
+    "再試行で問い合わせチケットが重複しました。重複を防ぎながら、すべての依頼が処理されたことをどう確認しますか？",
+  "A workflow saves staff time but sends more items for manual correction. How would you measure its net benefit?":
+    "作業時間が短縮された一方で手直しが増えました。業務全体での効果をどう測定しますか？",
+  "A published result is difficult to reproduce. Which assumptions would you verify first, and what would you report?":
+    "論文の結果を再現できません。まずどの前提を確認し、何を報告しますか？",
+  "Your method improves one benchmark but uses more compute. How would you design a fair comparison?":
+    "提案手法は一つのベンチマークで改善しましたが、計算量も増えました。公平な比較をどう設計しますか？",
+  "An ablation contradicts your hypothesis. How would you rule out an implementation issue and revise your claim?":
+    "アブレーション実験で仮説に反する結果が出ました。実装の問題をどう切り分け、主張をどう修正しますか？",
+  "An AI editor changes the intended meaning of a sentence. How would you design the review and undo experience?":
+    "AI エディターが文の意味を変えてしまいました。確認と取り消しの操作をどう設計しますか？",
+  "A team wants a more consistent brand voice in generated copy. How would you test examples with different audiences?":
+    "生成された文章のブランドらしさを統一したいという要望があります。読者層ごとに作例をどうテストしますか？",
+  "Users struggle to tell which parts of a draft were generated. What would you change and how would you test accessibility?":
+    "草稿のどこが自動生成されたか利用者が区別できません。何を変え、アクセシビリティをどう検証しますか？",
+  "Practice by career path":
+    "職種別に練習する",
+  "General interview questions":
+    "一般的な面接の質問",
+  "Practice questions for this career path":
+    "この職種の面接を練習する",
   "Find roles from this line privately": "この一文を端末内で求人と照合",
   "The browser compares this line with up to 50 public roles. Skill matches can guide practice but do not establish experience.": "ブラウザー内でこの一文を最大50件の公開求人と照合します。スキルの一致は練習の参考になりますが、実務経験の証明にはなりません。",
   "Simulated exercise": "シミュレーション演習",

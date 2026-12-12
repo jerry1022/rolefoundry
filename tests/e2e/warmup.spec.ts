@@ -84,3 +84,72 @@ test("guest warm-up preserves separate drafts, exports self-review and keeps ans
   expect(writes).toEqual([]);
   expect(privateReads).toEqual([]);
 });
+
+test("practices career questions with separate local drafts and exports only the active answer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || r.url().includes("answer-marker")) requests.push(r.method());
+  });
+  await page.goto("/warmup/?path=data-engineering");
+  const path = page.getByLabel("Practice by career path", { exact: true });
+  const question = page.getByLabel("Choose a practice question", { exact: true });
+  await expect(path.locator("option")).toHaveCount(11);
+  await expect(path).toHaveValue("data-engineering");
+  await expect(page.getByRole("heading", { name: /A daily import failed halfway/ })).toBeVisible();
+  const action = page.getByLabel("Your own actions and reasoning", { exact: true });
+  await action.fill("answer-marker first import");
+  await question.selectOption("1");
+  await action.fill("answer-marker second type");
+  await path.selectOption("ai-product-consulting");
+  await expect(page).toHaveURL(/\/warmup\/\?path=ai-product-consulting$/);
+  await expect(question).toHaveValue("0");
+  await expect(action).toHaveValue("");
+  await action.fill("answer-marker product");
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /客戶想做 AI 助理/ })).toBeVisible();
+  await expect(page.locator("#warmup-action")).toHaveValue("answer-marker product");
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await path.selectOption("data-engineering");
+  await expect(question).toHaveValue("1");
+  await expect(action).toHaveValue("answer-marker second type");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+  const raw = await readFile((await (await download).path())!, "utf8");
+  const result = JSON.parse(raw);
+  expect(result.question).toContain("A source changes a column type");
+  expect(result.fields.action).toBe("answer-marker second type");
+  expect(result.role).toBeNull();
+  expect(raw).not.toContain("first import");
+  expect(raw).not.toContain("answer-marker product");
+  await path.selectOption("");
+  await expect(page).toHaveURL(/\/warmup\/$/);
+  await expect(action).toHaveValue("");
+  await expect(page.getByRole("heading", { name: /Describe a project where/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(requests).toEqual([]);
+});
+
+test("keeps duplicate or unrelated path parameters out of practice drafts", async ({ page }) => {
+  await page.goto("/warmup/?path=machine-learning&path=data-engineering");
+  await expect(page.getByRole("heading", { name: /Describe a project where/ })).toBeVisible();
+  await expect(page.locator("#warmup-career")).toHaveCount(0);
+  await page.goto("/warmup/?path=unrecognized");
+  await expect(page.locator("#warmup-career")).toHaveValue("");
+});
+
+test("labels hypothetical career answers on edited resume line downloads", async ({ page }) => {
+  await page.goto("/warmup/?path=ai-product-consulting");
+  await page.locator("#warmup-action").fill("I would test a small pilot.");
+  await page.locator("#warmup-evidence").fill("I would compare time spent editing.");
+  const line = page.locator(".warmup-resume-line");
+  await line.locator("summary").click();
+  await line.getByRole("button", { name: "Combine action and result" }).click();
+  await line.getByLabel("Edit resume line").fill("Compared two approaches to a fictional pilot.");
+  const pending = page.waitForEvent("download");
+  await line.getByRole("button", { name: "Download resume line (TXT)" }).click();
+  const text = await readFile((await (await pending).path())!, "utf8");
+  expect(text.trim()).toBe("Simulated exercise · Compared two approaches to a fictional pilot.");
+});

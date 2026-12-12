@@ -458,3 +458,19 @@ test("attempting to leave stops capture even when navigation is cancelled", asyn
   await expect(page.locator(".warmup-voice audio")).toBeVisible();
   expect(await voiceMetric(page, "stopped")).toBe(2);
 });
+
+test("switching career paths stops recording and preserves the original question label", async ({
+  page,
+}) => {
+  await fakeVoice(page);
+  await page.goto("/warmup/?path=data-engineering");
+  await page.getByRole("button", { name: "Record my answer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording", exact: true })).toBeVisible();
+  await page.locator("#warmup-career").selectOption("ai-design-content");
+  await expect(
+    page.getByText("Recording stopped because you changed the question.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".warmup-voice-clip")).toContainText("A daily import failed halfway");
+  await expect(page.getByRole("heading", { name: /An AI editor changes/ })).toBeVisible();
+  expect(await voiceMetric(page, "stopped")).toBe(1);
+});
