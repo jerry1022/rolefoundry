@@ -178,6 +178,13 @@ can pair examples with untagged requirements and download selected examples
 for one job at a time. Editing the examples clears the pairings. The browser
 list stores no resume examples or pairing choices.
 
+**Go to the next unpaired requirement** focuses the first remaining mandatory
+item before moving to preferred items. Only an explicit choice counts as a
+pair. **Download practice list (TXT)** includes the remaining visible public
+requirements, exact version links, and a practice activity for each. Links to
+course searches use published skill tags. This file excludes all resume text.
+Use **Download selected pairs (TXT)** separately for the examples you chose.
+
 ## Private bookmarks
 
 | Method/path | Contract |

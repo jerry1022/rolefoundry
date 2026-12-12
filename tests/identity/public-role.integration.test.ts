@@ -2854,3 +2854,78 @@ it("pairs local examples with saved versions even without skill overlap and look
     await browser.close();
   }
 });
+
+it("prioritizes unpaired mandatory requirements and exports public practice without the resume", async () => {
+  const requirements: JobDraft["requirements"] = [
+    { text: "Write SQL reports", priority: "preferred", skills: ["sql"] },
+    { text: "Analyze CSV files with Python", priority: "mandatory", skills: ["python"] },
+    { text: "Share findings in weekly meetings", priority: "mandatory", skills: [] },
+  ];
+  const id = await create(false, true, undefined, { requirements });
+  const job = (await (await stack.request("jobs/" + id)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() !== "GET" || req.url().includes("private-line")) writes.push(req.url());
+    });
+    await page.goto(stack.origin + "/resume/?job=" + id);
+    const section = page.getByRole("region", { name: "Review examples without signing in" });
+    await section.locator("summary").click();
+    await section.getByRole("textbox").fill("Python private-line-1\nSQL private-line-2");
+    await section.getByRole("button", { name: "Compare examples" }).click();
+    const jump = section.getByRole("button", { name: "Go to the next unpaired requirement" });
+    const list = section.getByRole("button", { name: "Download practice list (TXT)" });
+    const download = async () => {
+      const file = page.waitForEvent("download");
+      await list.click();
+      const data = await file;
+      expect(data.suggestedFilename()).toBe("rolefoundry-requirement-practice.txt");
+      const text = await readFile(await data.path(), "utf8");
+      expect(text).not.toContain("private-line");
+      return text;
+    };
+    const rows = section.getByRole("listitem");
+    await webExpect(section).toContainText("Still to pair · 2 mandatory · 1 preferred");
+    await jump.click();
+    await webExpect(rows.nth(1)).toBeFocused();
+    const all = await download();
+    for (const [index, row] of requirements.entries()) {
+      expect(all).toContain(row.text);
+      expect(all).toContain(
+        stack.origin + "/roles/" + id + "/#requirement-" + job.versionId + "-" + index,
+      );
+      expect(all).toContain(
+        stack.origin + (await rows.nth(index).getByRole("link").getAttribute("href")),
+      );
+    }
+    expect(all.indexOf(requirements[1].text)).toBeLessThan(all.indexOf(requirements[0].text));
+    expect(all).toContain("/courses/?skill=python");
+    await rows.nth(1).getByRole("combobox").selectOption("0");
+    await jump.click();
+    await webExpect(rows.last()).toBeFocused();
+    const only = section.getByRole("checkbox", { name: /Show only required/ });
+    await only.check();
+    const one = await download();
+    expect(one).not.toContain(requirements[1].text);
+    expect(one).not.toContain(requirements[0].text);
+    expect(one).not.toContain("/courses/?skill=");
+    expect(one).toContain("/warmup/?job=" + id + "&version=" + job.versionId + "&requirement=2");
+    await rows.last().getByRole("combobox").selectOption("1");
+    await webExpect(list).toHaveCount(0);
+    await only.uncheck();
+    await jump.click();
+    await webExpect(rows.first()).toBeFocused();
+    await rows.first().getByRole("combobox").selectOption("1");
+    await webExpect(jump).toHaveCount(0);
+    await rows.first().getByRole("combobox").selectOption("-1");
+    await webExpect(jump).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

@@ -110,3 +110,36 @@
   height: 1.1rem;
   margin: 0;
 }
+.remaining {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  margin-block: 1rem;
+  padding: 0.75rem;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-radius: 0.8rem;
+}
+.remaining p {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 0.875rem;
+}
+.remaining p:first-child {
+  font-weight: 650;
+}
+.remaining button {
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.box li[data-requirement] {
+  scroll-margin-block-start: 5rem;
+}
+.box li[data-requirement]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.2rem;
+}

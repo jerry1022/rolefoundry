@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
 import type { SkillDictionary } from "@/modules/skills/model";
@@ -17,6 +17,7 @@ import {
   maxExampleLines,
   resumeExampleLines,
 } from "@/modules/outcomes/resume-examples";
+import { RemainingPractice } from "./remaining-practice";
 import styles from "./resume-examples.module.css";
 
 type Review = {
@@ -117,6 +118,7 @@ export function ResumePairings({
   text,
 }: Review & { text: string }) {
   const { locale, t } = useI18n();
+  const list = useRef<HTMLOListElement>(null);
   const [pairs, setPairs] = useState<Record<number, number>>({});
   const rows = useMemo(
     () => compareResumeExamples(text, requirements, dictionary),
@@ -127,6 +129,8 @@ export function ResumePairings({
     const example = options.find((x) => x.index === pairs[position]);
     return example ? [{ requirement, example, position }] : [];
   });
+  const paired = new Set(selected.map(({ position }) => position));
+  const remaining = visible.filter(({ position }) => !paired.has(position));
   const names = new Map(
     dictionary.skills.map((skill) => [
       skill.id,
@@ -180,14 +184,25 @@ export function ResumePairings({
       >
         {t("Download selected pairs (TXT)")}
       </button>
-      <ol>
+      {job && (
+        <RemainingPractice
+          job={job}
+          positions={remaining.map(({ position }) => position)}
+          focus={(position) => {
+            const row = list.current?.querySelector<HTMLLIElement>(`[data-requirement="${position}"]`);
+            row?.focus({ preventScroll: true });
+            row?.scrollIntoView({ block: "start" });
+          }}
+        />
+      )}
+      <ol ref={list}>
         {visible.map(({ requirement: r, options, position }, i) => {
           const chosen = options.find((x) => x.index === pairs[position]);
           const suggestion = options[0].overlap.length ? options[0] : null;
           const shown = chosen ?? suggestion;
           const exercise = job && roleRequirementExercise(job, position);
           return (
-            <li key={position}>
+            <li key={position} data-requirement={position} tabIndex={job ? -1 : undefined}>
               {r.priority && (
                 <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
               )}
