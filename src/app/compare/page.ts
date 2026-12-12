@@ -39,6 +39,9 @@ export default async function ComparePage({
     }),
   );
   return createElement(RoleComparison, {
+    key: entries
+      .map((entry) => (entry.state === "available" ? entry.job.versionId : entry.id))
+      .join(","),
     entries,
     openStudy: study === "1",
     focus: study === "1" && focus.success ? focus.data : undefined,

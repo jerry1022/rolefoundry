@@ -22,8 +22,11 @@ export function comparisonStudyHref(ids: readonly string[], skill?: string) {
 }
 export function comparisonJob(job: PublishedJob) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
-    const items = job.requirements.filter((r) => r.priority === priority);
-    return { priority, total: items.length, items: items.slice(0, 5).map((r) => r.text) };
+    // Keep the published index even when mandatory and preferred items alternate.
+    const items = job.requirements.flatMap((r, index) =>
+      r.priority === priority ? [{ index, text: r.text }] : [],
+    );
+    return { priority, items };
   });
   const requiredSkills = new Map<
     string,
