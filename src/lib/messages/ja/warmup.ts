@@ -1,5 +1,17 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Replace the second take? Your first take will stay here.": "2回目の録音を置き換えますか？1回目は残ります。",
+  "Replace both recordings with an answer to the selected question?": "選択中の質問への回答で両方の録音を置き換えますか？",
+  "Record a new second take": "2回目を録り直す",
+  "Keep this take and record a second one": "この録音を残して2回目を録音",
+  "Compare two takes": "2回の録音を比較",
+  "First take": "1回目の録音",
+  "Second take": "2回目の録音",
+  "Listen for where you explain your own decision and its result. Which version makes that connection clearer?": "自分の判断とその結果をどこで説明しているか聴いてみましょう。両者のつながりがより明確なのはどちらですか？",
+  "Download first take": "1回目の録音をダウンロード",
+  "Download second take": "2回目の録音をダウンロード",
+  "Clear first take": "1回目の録音を削除",
+  "Clear second take": "2回目の録音を削除",
   "One example, two audiences": "同じ経験を相手に合わせて伝える",
   "Hiring manager · 30 seconds": "採用責任者向け・30秒",
   "Lead with the outcome. Explain who benefited, what you decided and what remains uncertain.": "結果から話し、誰の役に立ったか、自分が決めたこと、まだ分からないことを伝えましょう。",

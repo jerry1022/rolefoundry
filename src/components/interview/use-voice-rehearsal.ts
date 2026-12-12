@@ -13,6 +13,7 @@ export type VoiceClip = {
   questionId: number | string;
   question: string;
 };
+type Recording = VoiceClip & { first?: VoiceClip };
 type Capture = {
   token: number;
   recorder: MediaRecorder;
@@ -49,13 +50,13 @@ export function useVoiceRehearsal(
 ) {
   const [available, setAvailable] = useState<boolean | null>(null),
     [phase, setPhase] = useState<Phase>("idle"),
-    [clip, setClip] = useState<VoiceClip | null>(null),
+    [clip, setClip] = useState<Recording | null>(null),
     [seconds, setSeconds] = useState(0),
     [message, setMessage] = useState("");
   const live = useRef(false),
     epoch = useRef(0),
     current = useRef<Capture | null>(null),
-    saved = useRef<VoiceClip | null>(null),
+    saved = useRef<Recording | null>(null),
     state = useRef<Phase>("idle"),
     report = useRef(onDirtyChange),
     activeQuestion = useRef(questionId),
@@ -68,10 +69,14 @@ export function useVoiceRehearsal(
     if (live.current) setPhase(next);
   }
   const phaseNow = () => state.current;
-  function clearClip() {
-    if (saved.current) URL.revokeObjectURL(saved.current.url);
-    saved.current = null;
-    if (live.current) setClip(null);
+  function replaceClip(next: Recording | null) {
+    // Transfer ownership only after encoding succeeds. Retain at most two object URLs.
+    for (const clip of [saved.current, saved.current?.first]) {
+      if (clip && clip.url !== next?.url && clip.url !== next?.first?.url)
+        URL.revokeObjectURL(clip.url);
+    }
+    saved.current = next;
+    if (live.current) setClip(next);
   }
   function cancelRequest() {
     if (state.current !== "requesting") return;
@@ -108,11 +113,15 @@ export function useVoiceRehearsal(
     }
     stopTracks(capture.stream);
   }
-  async function begin(question: string) {
+  async function begin(question: string, keepFirst = false) {
     if (state.current !== "idle" || !available || !live.current) return;
     const token = ++epoch.current,
       forQuestion = activeQuestion.current,
       requestPath = window.location.pathname;
+    const previous = saved.current;
+    if (keepFirst && (previous?.questionId !== forQuestion || previous.question !== question))
+      return;
+    const first = keepFirst ? (previous?.first ?? previous ?? undefined) : undefined;
     requestedQuestion.current = forQuestion;
     setMessage("");
     publish("requesting");
@@ -194,9 +203,7 @@ export function useVoiceRehearsal(
               questionId: forQuestion,
               question,
             };
-            clearClip();
-            saved.current = next;
-            setClip(next);
+            replaceClip({ ...next, first });
             setSeconds(duration);
           } else setMessage(msg("No audio was recorded. Your written answers are kept."));
         } catch {
@@ -233,10 +240,13 @@ export function useVoiceRehearsal(
       publish("idle");
     }
   }
-  function clear() {
-    if (state.current !== "idle") return;
-    clearClip();
-    setSeconds(0);
+  function clear(url: string) {
+    const pair = saved.current;
+    if (state.current !== "idle" || !pair) return;
+    if (url === pair.url) replaceClip(pair.first ?? null);
+    else if (url === pair.first?.url) replaceClip({ ...pair, first: undefined });
+    else return;
+    setSeconds(saved.current?.seconds ?? 0);
     setMessage("");
     publish("idle");
   }
@@ -262,8 +272,7 @@ export function useVoiceRehearsal(
       if (current.current) detach(current.current);
       current.current = null;
       state.current = "idle";
-      if (saved.current) URL.revokeObjectURL(saved.current.url);
-      saved.current = null;
+      replaceClip(null);
       report.current(false);
     };
   }, []);

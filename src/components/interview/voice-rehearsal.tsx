@@ -44,17 +44,23 @@ export function VoiceRehearsal({
     () => ({
       stop: () => {
         playback.current?.stop();
+        audio.current?.pause();
         voice.stop();
       },
     }),
     [voice.stop],
   );
   const active = voice.phase !== "idle";
-  const extension = voice.clip?.mime.includes("mp4")
+  const [firstFor, setFirstFor] = useState<string | null>(null);
+  const pair = voice.clip?.first;
+  const reviewingFirst = Boolean(pair && firstFor === voice.clip?.url);
+  const selected = reviewingFirst ? pair : voice.clip;
+  const sameQuestion = voice.clip?.questionId === questionId && voice.clip.question === question;
+  const extension = selected?.mime.includes("mp4")
     ? "m4a"
-    : voice.clip?.mime.includes("ogg")
+    : selected?.mime.includes("ogg")
       ? "ogg"
-      : voice.clip?.mime.includes("webm")
+      : selected?.mime.includes("webm")
         ? "webm"
         : "audio";
   return (
@@ -123,24 +129,42 @@ export function VoiceRehearsal({
             className="button secondary"
             disabled={!voice.available}
             onClick={() => {
-              if (
-                voice.clip &&
-                !window.confirm(
-                  t("Replace this recording? Download it first if you want to keep it."),
-                )
-              )
-                return;
+              if (voice.clip) {
+                const prompt = pair
+                  ? sameQuestion
+                    ? t("Replace the second take? Your first take will stay here.")
+                    : t("Replace both recordings with an answer to the selected question?")
+                  : t("Replace this recording? Download it first if you want to keep it.");
+                if (!window.confirm(prompt)) return;
+              }
               playback.current?.stop();
               audio.current?.pause();
-              void voice.begin(question);
+              void voice.begin(question, Boolean(pair && sameQuestion));
             }}
           >
             <Mic size={16} aria-hidden="true" />
             {voice.clip
-              ? voice.clip.questionId === questionId
-                ? t("Record another attempt")
+              ? sameQuestion
+                ? pair
+                  ? t("Record a new second take")
+                  : t("Record another attempt")
                 : t("Record the selected question")
               : t("Record my answer")}
+          </button>
+        )}
+        {voice.phase === "idle" && sameQuestion && !pair && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!voice.available}
+            onClick={() => {
+              playback.current?.stop();
+              audio.current?.pause();
+              void voice.begin(question, true);
+            }}
+          >
+            <Mic size={16} aria-hidden="true" />
+            {t("Keep this take and record a second one")}
           </button>
         )}
         {voice.phase === "requesting" && (
@@ -171,32 +195,62 @@ export function VoiceRehearsal({
                 ? t(voice.message)
                 : ""}
       </p>
-      {!active && voice.clip && (
+      {!active && voice.clip && selected && (
         <div className="warmup-voice-clip">
           <p className="mini-label">{t("Recorded for this question")}</p>
           <p>{t(voice.clip.question)}</p>
+          {pair && (
+            <>
+              <div className="warmup-takes" role="group" aria-label={t("Compare two takes")}>
+                {[pair, voice.clip].map((take, index) => (
+                  <button
+                    type="button"
+                    key={take.url}
+                    aria-pressed={selected.url === take.url}
+                    onClick={() => {
+                      if (selected.url === take.url) return;
+                      audio.current?.pause();
+                      setFirstFor(index === 0 ? voice.clip!.url : null);
+                    }}
+                  >
+                    {index === 0 ? t("First take") : t("Second take")} · {clock(take.seconds)}
+                  </button>
+                ))}
+              </div>
+              <p className="muted">
+                {t(
+                  "Listen for where you explain your own decision and its result. Which version makes that connection clearer?",
+                )}
+              </p>
+            </>
+          )}
           <audio
+            key={selected.url}
             ref={audio}
             onPlay={() => playback.current?.stop()}
             controls
             preload="metadata"
-            src={voice.clip.url}
+            src={selected.url}
             aria-label={t("Your local practice recording")}
           />
           <p className="muted">
             {t("Recording length: {duration} · {n} KB", {
-              duration: clock(voice.clip.seconds),
-              n: Math.ceil(voice.clip.bytes / 1024),
+              duration: clock(selected.seconds),
+              n: Math.ceil(selected.bytes / 1024),
             })}
           </p>
           <div className="button-row">
             <a
               className="button secondary"
-              href={voice.clip.url}
-              download={`rolefoundry-voice-practice.${extension}`}
+              href={selected.url}
+              download={`rolefoundry-voice-practice${pair ? (reviewingFirst ? "-1" : "-2") : ""}.${extension}`}
             >
               <Download size={16} aria-hidden="true" />
-              {t("Download recording")}
+              {pair
+                ? reviewingFirst
+                  ? t("Download first take")
+                  : t("Download second take")
+                : t("Download recording")}
             </a>
             <button
               className="button secondary"
@@ -206,11 +260,15 @@ export function VoiceRehearsal({
                     t("Clear this recording? This only clears the audio in this page."),
                   )
                 )
-                  voice.clear();
+                  voice.clear(selected.url);
               }}
             >
               <Trash2 size={16} aria-hidden="true" />
-              {t("Clear recording")}
+              {pair
+                ? reviewingFirst
+                  ? t("Clear first take")
+                  : t("Clear second take")
+                : t("Clear recording")}
             </button>
           </div>
         </div>
