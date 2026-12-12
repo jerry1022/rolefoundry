@@ -217,6 +217,7 @@ it("matches adjacent agent and evaluation skills in a requirement without matchi
 it("requires both Python and a relevant file or scripting task before suggesting the CSV project", () => {
   for (const text of [
     "Process CSV exports with Ｐｙｔｈｏｎ.",
+    "①Ｐｙｔｈｏｎでファイルを検証",
     "Use Python3 for scripting.",
     "熟悉 Python 資料處理",
     "Pythonでファイルを検証する",

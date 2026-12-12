@@ -711,15 +711,14 @@ it("locates the exact required bullet after a long introduction without changing
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    const repeated = "・Pythonでデータ分析";
+    const repeated = "①Pythonでデータ分析";
     const description = [
       "Preferred qualifications",
       repeated,
       ...Array.from({ length: 21 }, (_, i) => `Team introduction 🌱 ${i}`),
-      "【必須条件】",
+      "◆〖必須スキル・経験〗",
       repeated,
-      "加分條件：",
-      "- SQL reports",
+      "［加分條件］SQL reports",
     ].join("\n");
     await page.goto(stack.origin + "/prepare/");
     await page.getByLabel("Role title", { exact: true }).fill("Demo developer");

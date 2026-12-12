@@ -1,3 +1,4 @@
+import { normalizeRequirementText } from "../skills/requirement-text";
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
@@ -135,7 +136,7 @@ function matchesRequirement(
   requirement: Pick<RoleRequirement, "text">,
   topic: RequirementCourseTopic,
 ) {
-  const text = requirement.text.normalize("NFKC");
+  const text = normalizeRequirementText(requirement.text);
   // Reserve this introductory project for file, scripting and data tasks.
   if (
     topic.key === "python-files" &&

@@ -231,8 +231,68 @@ describe("pasted job qualification sections", () => {
 });
 
 it("matches skills beside Chinese or Japanese text without inventing partial word matches", () => {
-  const description = "必備條件：\n・熟悉Ｐｙｔｈｏｎ開發\n・Pythonを使った分析\n・CPythonを使う\n・Pythonista";
+  const description =
+    "必備條件：\n・熟悉Ｐｙｔｈｏｎ開發\n・Pythonを使った分析\n・CPythonを使う\n・Pythonista";
   const plan = preparePacket({ ...input, description }, resume, dictionary);
   expect(plan.requirements.map((r) => r.skillIds)).toEqual([["python"], ["python"], [], []]);
   expect(plan.requirements[0].text).toBe("・熟悉Ｐｙｔｈｏｎ開發");
+});
+
+it("handles bracketed qualification headings and local numbering without altering excerpts", () => {
+  const rows = [
+    "◆〖必備能力〗",
+    "（１）熟悉 Python",
+    "②能說明 SQL 查詢",
+    "■【福利】",
+    "・特休假",
+    "［加分技能］日文",
+    "【必須スキル・経験】",
+    "①分析の実務経験",
+    "（２）顧客対応",
+    "〔歓迎経験〕：チームリーダー",
+    "### **Minimum requirements:**",
+    "1、Use Python",
+    "**Preferred:** Docker",
+    "【必須】ではありません",
+    "・交通費",
+    "1.5 years of experience",
+  ];
+  const description = rows.join("\r\n");
+  const plan = preparePacket({ ...input, description }, resume, dictionary);
+  expect(plan.requirements.map(({ text, priority }) => [text, priority])).toEqual([
+    [rows[1], "mandatory"],
+    [rows[2], "mandatory"],
+    [rows[3], null],
+    [rows[4], null],
+    [rows[5], "preferred"],
+    [rows[7], "mandatory"],
+    [rows[8], "mandatory"],
+    [rows[9], "preferred"],
+    [rows[11], "mandatory"],
+    [rows[12], "preferred"],
+    [rows[13], null],
+    [rows[14], null],
+    [rows[15], null],
+  ]);
+  for (const row of plan.requirements) expect(description.slice(row.start, row.end)).toBe(row.text);
+});
+
+it("keeps a bold skill in its list and avoids treating an unbulleted decimal as a new item", () => {
+  const description = ["**Required:**", "- **Python**", "(2) SQL", "1.5 years", "・Travel"].join(
+    "\n",
+  );
+  const plan = preparePacket({ ...input, description }, resume, dictionary);
+  expect(plan.requirements.map(({ priority }) => priority)).toEqual([
+    "mandatory",
+    "mandatory",
+    null,
+    null,
+  ]);
+});
+
+it("separates circled numbering from a skill but keeps real numeric prefixes intact", () => {
+  const description = "必備條件：\n①Pythonで開発\n⑳Ｐｙｔｈｏｎ\n1Python";
+  const plan = preparePacket({ ...input, description }, resume, dictionary);
+  expect(plan.requirements.map((r) => r.skillIds)).toEqual([["python"], ["python"], []]);
+  expect(plan.requirements[0].text).toBe("①Pythonで開発");
 });
