@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { agendaCalendar } from "../../src/modules/applications/agenda";
-import { followUpCalendar } from "../../src/modules/applications/calendar";
+import { followUpCalendar, reminderCalendar } from "../../src/modules/applications/calendar";
 const id = "00000000-0000-4000-8000-000000000001";
 const record = {
   id,
@@ -70,4 +70,19 @@ test("single and bulk exports retain the same follow-up UID", () => {
   );
   expect(single.match(/^UID:(.*)$/m)?.[1]).toBe(bulk.match(/^UID:(.*)$/m)?.[1]);
   expect(bulk).toContain("BEGIN:VALARM");
+});
+
+test("optional practice durations are positive whole minutes and ordinary reminders stay unchanged", () => {
+  const reminder = {
+    uid: "practice@rolefoundry",
+    dueAt: record.followUps[0].dueAt,
+    stamp: record.updatedAt,
+    title: "Practice",
+    description: "Exercise",
+  };
+  expect(reminderCalendar([reminder])).not.toContain("DURATION:");
+  expect(reminderCalendar([{ ...reminder, durationMinutes: 25 }])).toContain("DURATION:PT25M\r\n");
+  for (const durationMinutes of [0, -10, 1.25, Infinity, NaN]) {
+    expect(() => reminderCalendar([{ ...reminder, durationMinutes }])).toThrow();
+  }
 });

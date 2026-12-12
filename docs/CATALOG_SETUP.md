@@ -105,10 +105,16 @@ On a public role, **Application tools** groups tracking, resume, evidence and in
 actions. Under **Requirements**, visitors can build a preparation checklist without
 signing in. Sort each requirement into an example to explain, practice to do, a question
 for the employer or a decision for later. The first mandatory item marked for practice
-takes priority, followed by preferred items. A supported topic opens a work sample.
-Other practice links open the matching warm-up in a separate tab. The plain text download
-includes the selections and links to individual requirements. Choices remain in page
-memory and clear on reload. The feature does not submit an application or estimate hiring odds.
+takes priority, followed by preferred items. The checklist opens the same work sample
+or practice scenario as the requirement, falling back to a focused warm-up. These
+links open in a separate tab. Download a plain text checklist to keep the selections
+and links to individual requirements. Choices clear on reload.
+
+For the priority exercise, choose a future local time to download a 25-minute
+calendar event. Import the ICS file into your own calendar. The private event
+includes a generic prompt and links to the exercise and published requirement.
+It omits employer text, personal answers and other checklist choices. Choosing a
+different priority exercise resets the time. The site schedules no notifications.
 
 ## Search recovery
 

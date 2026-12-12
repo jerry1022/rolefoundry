@@ -9,10 +9,8 @@ import {
   publicRoleRequirementHref,
   requirementPracticeHref,
 } from "@/modules/jobs/requirement-focus";
-import {
-  courseWorkSampleForRequirement,
-  courseWorkSampleRequirementHref,
-} from "@/modules/learning/course-work-samples";
+import { roleRequirementExercise } from "@/lib/requirement-workshops";
+import { PracticeCalendar, publicPracticeUrl } from "./practice-calendar";
 import "./role-prep-checklist.css";
 
 const choices = {
@@ -43,14 +41,13 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
     );
   const items = job.requirements.map((row, index) => {
     const choice = selection[index] ?? "later";
-    const project = choice === "practice" && courseWorkSampleForRequirement(row);
-    const path = project
-      ? courseWorkSampleRequirementHref(project, job, index)
-      : choice === "practice"
-        ? requirementPracticeHref(job, index)
+    const exercise = choice === "practice" ? roleRequirementExercise(job, index) : undefined;
+    const path =
+      choice === "practice"
+        ? (exercise?.href ?? requirementPracticeHref(job, index))
         : publicRoleRequirementHref(job, index);
     const priority = row.priority === "mandatory" ? t("Mandatory") : t("Preferred");
-    return { index, row, priority, choice, path, project };
+    return { index, row, priority, choice, path, exercise };
   });
   const reviewed = items.filter((entry) => entry.choice !== "later").length;
   const practice = items.filter((entry) => entry.choice === "practice");
@@ -61,8 +58,6 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
     count: practice.length,
   });
   function download() {
-    const absolute = (href: string) =>
-      new URL((process.env.NEXT_PUBLIC_BASE_PATH || "") + href, window.location.origin).href;
     const order: Choice[] = ["practice", "clarify", "example", "later"];
     const sections = order.flatMap((choice) => {
       const rows = items
@@ -75,15 +70,13 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
         t(choices[choice]),
         t(actionPrompts[choice]),
         "",
-        ...rows.flatMap(({ row, priority, path, index, project }) => [
+        ...rows.flatMap(({ row, priority, path, index, exercise }) => [
           `[ ] ${priority} · ${row.text}`,
-          absolute(publicRoleRequirementHref(job, index)),
+          publicPracticeUrl(publicRoleRequirementHref(job, index)),
           ...(choice === "practice"
             ? [
-                project
-                  ? t("Build a project for this requirement")
-                  : t("Practice this requirement"),
-                absolute(path),
+                exercise ? t(exercise.label) : t("Practice this requirement"),
+                publicPracticeUrl(path),
               ]
             : []),
           "",
@@ -95,7 +88,7 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
       [
         t("Preparation checklist"),
         localizedJobText(job, locale).title + " · " + job.company,
-        absolute(`/roles/${job.id}/`),
+        publicPracticeUrl(`/roles/${job.id}/`),
         summary,
         "",
         ...sections,
@@ -148,11 +141,14 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            {next.project
-              ? t("Build a project for this requirement")
-              : t("Practice this requirement")}
+            {next.exercise ? t(next.exercise.label) : t("Practice this requirement")}
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
+          <PracticeCalendar
+            key={next.path}
+            exercise={next.path}
+            requirement={publicRoleRequirementHref(job, next.index)}
+          />
         </div>
       )}
       <button className="button secondary" type="button" onClick={download}>

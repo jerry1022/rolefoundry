@@ -1,3 +1,9 @@
+import type { PublishedJob } from "@/modules/jobs/model";
+import { requirementExerciseHref } from "@/modules/jobs/requirement-focus";
+import {
+  courseWorkSampleForRequirement,
+  courseWorkSampleRequirementHref,
+} from "@/modules/learning/course-work-samples";
 import { msg } from "./i18n";
 import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import {
@@ -41,4 +47,22 @@ export function requirementWorkshop(requirement: { text: string }) {
   for (const [key, workshop] of Object.entries(workshops)) {
     if (workshop && requirementMatchesCourseTopic(requirement, key)) return workshop;
   }
+}
+
+/** The requirement row and its take-home checklist should lead to the same exercise. */
+export function roleRequirementExercise(job: PublishedJob, index: number) {
+  const requirement = job.requirements[index];
+  if (!requirement) return;
+  const project = courseWorkSampleForRequirement(requirement);
+  if (project)
+    return {
+      href: courseWorkSampleRequirementHref(project, job, index),
+      label: msg("Build a project for this requirement"),
+    };
+  const workshop = requirementWorkshop(requirement);
+  if (workshop)
+    return {
+      href: requirementExerciseHref(workshop.path, job, index),
+      label: msg("Try a practice scenario"),
+    };
 }

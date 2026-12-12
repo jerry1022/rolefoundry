@@ -40,6 +40,7 @@ export interface CalendarReminder {
   updatedAt?: string;
   revision?: number;
   alarm?: boolean;
+  durationMinutes?: number;
 }
 /** Shared by the existing agenda export and the selected follow-up download. */
 export function reminderCalendar(items: readonly CalendarReminder[]) {
@@ -57,8 +58,13 @@ export function reminderCalendar(items: readonly CalendarReminder[]) {
         throw Error("Invalid revision");
       lines.push(`SEQUENCE:${item.revision}`);
     }
+    lines.push(`DTSTART:${timestamp(item.dueAt)}`);
+    if (item.durationMinutes !== undefined) {
+      if (!Number.isSafeInteger(item.durationMinutes) || item.durationMinutes < 1)
+        throw Error("Invalid event duration");
+      lines.push(`DURATION:PT${item.durationMinutes}M`);
+    }
     lines.push(
-      `DTSTART:${timestamp(item.dueAt)}`,
       `SUMMARY:${text(item.title)}`,
       `DESCRIPTION:${text(item.description)}`,
       "CLASS:PRIVATE",

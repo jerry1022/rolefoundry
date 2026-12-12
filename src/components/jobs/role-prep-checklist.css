@@ -50,3 +50,26 @@
   align-items: center;
   min-height: 40px;
 }
+.role-practice-calendar {
+  margin-top: 0.8rem;
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.role-practice-calendar label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  font-weight: 600;
+}
+.role-practice-calendar input {
+  width: min(100%, 21rem);
+  padding-inline: 0.4rem;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.role-practice-calendar .muted {
+  font-size: 0.875rem;
+}

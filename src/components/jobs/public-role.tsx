@@ -1,5 +1,5 @@
 "use client";
-import { requirementWorkshop } from "@/lib/requirement-workshops";
+import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
 import { OpeningStatus } from "./opening-status";
@@ -35,10 +35,6 @@ import { ApplicationError } from "@/modules/platform/errors";
 import { comparisonHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { toggleComparedRole, useComparedRoles } from "./comparison-selection";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
-import {
-  courseWorkSampleForRequirement,
-  courseWorkSampleRequirementHref,
-} from "@/modules/learning/course-work-samples";
 import {
   isPostingRequirementHash,
   publishedRequirementAnchor,
@@ -323,11 +319,7 @@ export function PublicRolePage({
               </p>
             )}
             {job.requirements.map((r, i) => {
-              const project = hasPublicSource && courseWorkSampleForRequirement(r);
-              const workshop = hasPublicSource && !project && requirementWorkshop(r);
-              const exerciseHref = project
-                ? courseWorkSampleRequirementHref(project, job, i)
-                : workshop && requirementExerciseHref(workshop.path, job, i);
+              const exercise = hasPublicSource && roleRequirementExercise(job, i);
               return (
                 <div
                   className="public-role-requirement"
@@ -365,16 +357,14 @@ export function PublicRolePage({
                       >
                         {t("Practice this requirement")}
                       </a>
-                      {exerciseHref && (
+                      {exercise && (
                         <Link
                           className="text-link public-role-practice"
                           aria-describedby={`${requirementLabel}-${i}`}
-                          href={exerciseHref}
+                          href={exercise.href}
                           prefetch={false}
                         >
-                          {project
-                            ? t("Build a project for this requirement")
-                            : t("Try a practice scenario")}
+                          {t(exercise.label)}
                         </Link>
                       )}
                       {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (

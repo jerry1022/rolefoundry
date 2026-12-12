@@ -1892,3 +1892,72 @@ it("checks only the chosen employer from a comparison and clears superseded obse
     await browser.close();
   }
 });
+it("schedules the selected workshop in local time and keeps checklist choices out of the calendar", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Build an AI prototype", skills: [], priority: "mandatory" },
+      { text: "Discuss confidential planning", skills: [], priority: "preferred" },
+    ],
+  });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 844 },
+      timezoneId: "Asia/Taipei",
+    });
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname.startsWith("/api/v1/")) requests.push(r.url());
+    });
+    const list = page.locator(".role-prep-list");
+    await list.locator("summary").click();
+    const fields = list.getByRole("combobox");
+    const date = list.locator("input[type=datetime-local]");
+    await webExpect(date).toHaveCount(0);
+    await fields.nth(1).selectOption("practice");
+    await date.fill("2090-02-01T07:15");
+    await fields.nth(0).selectOption("practice");
+    await webExpect(date).toHaveValue("");
+    const target = `/courses/ai-product-pilot/?job=${id}&version=${job.versionId}&requirement=0`;
+    await webExpect(list.getByRole("link", { name: /Try a practice scenario/ })).toHaveAttribute(
+      "href",
+      target,
+    );
+    const [checklist] = await Promise.all([
+      page.waitForEvent("download"),
+      list.getByRole("button", { name: "Download my checklist" }).click(),
+    ]);
+    expect(await readFile(await checklist.path(), "utf8")).toContain(stack.origin + target);
+    const button = list.getByRole("button", { name: /Download practice session/ });
+    await date.fill("2020-01-01T09:00");
+    await button.click();
+    await webExpect(list.getByRole("alert")).toContainText("future time");
+    await date.fill("2090-02-01T07:15");
+    await webExpect(list.getByRole("alert")).toHaveCount(0);
+    const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+    const text = (await readFile(await download.path(), "utf8")).replace(/\r\n /g, "");
+    expect(download.suggestedFilename()).toBe("rolefoundry-practice.ics");
+    expect(text).toContain("DTSTART:20900131T231500Z");
+    expect(text).toContain("DURATION:PT25M");
+    expect(text).toContain("CLASS:PRIVATE");
+    expect(text).toContain("SUMMARY:Practice session");
+    expect(text).toContain(stack.origin + target);
+    expect(text).toContain(stack.origin + `/roles/${id}/#requirement-${job.versionId}-0`);
+    expect(text).not.toMatch(
+      /Build an AI prototype|confidential planning|ATTENDEE|ORGANIZER|BEGIN:VALARM/,
+    );
+    expect(text).not.toContain(job.company);
+    expect(text).not.toContain(job.title);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(requests).toEqual([]);
+    await fields.nth(1).selectOption("clarify");
+    await fields.nth(0).selectOption("later");
+    await webExpect(date).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});
