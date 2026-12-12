@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Compact list": "精簡列表",
+  "Not independently validated": "尚未獨立驗證",
+  Compare: "比較",
+  Summary: "摘要",
+  "Role details": "職缺詳情",
   "View the {skill} requirement for {title}": "查看「{title}」的 {skill} 要求",
   "Find AI jobs": "探索 AI 職缺",
   "Compare requirements and check the original listing before you apply.": "比較職缺要求，投遞前先確認原始刊登資訊。",

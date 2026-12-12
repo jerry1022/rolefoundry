@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Compact list": "コンパクト表示",
+  "Not independently validated": "独立した検証は未実施",
+  Compare: "比較",
+  Summary: "概要",
+  "Role details": "求人詳細",
   "View the {skill} requirement for {title}": "「{title}」の{skill}の要件を見る",
   "Find AI jobs": "AI求人を探す",
   "Compare requirements and check the original listing before you apply.": "応募要件を比較し、応募前に元の掲載情報をご確認ください。",

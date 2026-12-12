@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import {
   localizedJobText,
   type jobLevels,
@@ -28,6 +29,7 @@ export const levelLabels = {
 const intervalLabels = { hour: msg("hour"), month: msg("month"), year: msg("year") };
 export function JobCard({
   job,
+  compact = false,
   search,
   onListingCheck,
   asOf,
@@ -42,6 +44,7 @@ export function JobCard({
   onCompare,
 }: {
   job: PublishedJob;
+  compact?: boolean;
   search?: JobQuery;
   onListingCheck?: (version: string, listed: boolean) => void;
   asOf?: number | null;
@@ -56,6 +59,8 @@ export function JobCard({
   onCompare?: () => void;
 }) {
   const { t, fmt, locale } = useI18n();
+  const [expanded, setExpanded] = useState(false);
+  const collapsed = compact && !expanded;
   const text = localizedJobText(job, locale);
   const { salary } = job;
   const lastCheck = latestSourceCheck(job.sources);
@@ -76,7 +81,10 @@ export function JobCard({
   const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
   const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
-    <article className={`panel catalog-job-card${compared ? " comparison-selected" : ""}`}>
+    <article
+      data-compact={collapsed || undefined}
+      className={`panel catalog-job-card${compared ? " comparison-selected" : ""}`}
+    >
       <div className="catalog-card-heading">
         <div>
           <small>{job.company}</small>
@@ -108,9 +116,11 @@ export function JobCard({
           {job.workplace ? t(job.workplace) : t("Workplace not specified")}
         </span>
         <span className="skill-tag">{job.location || t("Location not specified")}</span>
-        <span className="skill-tag">
-          {job.level ? t(levelLabels[job.level]) : t("Level not specified")}
-        </span>
+        {(!collapsed || job.level) && (
+          <span className="skill-tag">
+            {job.level ? t(levelLabels[job.level]) : t("Level not specified")}
+          </span>
+        )}
         {job.sources.some((source) => source.isDemo) && (
           <span className="pill">{t("Demonstration listing")}</span>
         )}
@@ -119,19 +129,21 @@ export function JobCard({
         )}
       </div>
       {search && <JobCardSkills job={job} query={search} />}
-      <p lang={text.lang}>{text.summary}</p>
+      {!collapsed && <p lang={text.lang}>{text.summary}</p>}
       <div className="catalog-facts">
-        <p className="muted">
-          {salary
-            ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
-            : t("Salary undisclosed")}
-        </p>
+        {(!collapsed || salary) && (
+          <p className="muted">
+            {salary
+              ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
+              : t("Salary undisclosed")}
+          </p>
+        )}
         {!!job.conditions.workAuthorization?.trim() && (
           <p className="muted">
             <strong>{t("Work authorization")}</strong> · {job.conditions.workAuthorization}
           </p>
         )}
-        {Number.isFinite(addedAt) && (
+        {!collapsed && Number.isFinite(addedAt) && (
           <p className="muted">
             <time dateTime={job.publishedAt}>
               {t("Added to RoleFoundry {date}", { date: dateFormat.format(addedAt) + " UTC" })}
@@ -144,6 +156,8 @@ export function JobCard({
               <time dateTime={lastCheck}>
                 {t("Last successful validation: {date}.", { date: checkDate! })}
               </time>
+            ) : collapsed ? (
+              t("Not independently validated")
             ) : (
               t("Last successful validation: Not yet independently validated.")
             )}
@@ -160,15 +174,17 @@ export function JobCard({
         )}
       </div>
       {employerCheck && <EmployerCheckStatus check={employerCheck} />}
-      <small>
-        {job.sources.length === 1
-          ? t("{count} permitted source · Requirements distinguish mandatory from preferred.", {
-              count: job.sources.length,
-            })
-          : t("{count} permitted sources · Requirements distinguish mandatory from preferred.", {
-              count: job.sources.length,
-            })}
-      </small>
+      {!collapsed && (
+        <small>
+          {job.sources.length === 1
+            ? t("{count} permitted source · Requirements distinguish mandatory from preferred.", {
+                count: job.sources.length,
+              })
+            : t("{count} permitted sources · Requirements distinguish mandatory from preferred.", {
+                count: job.sources.length,
+              })}
+        </small>
+      )}
       <div className="catalog-card-actions">
         {onCompare && (
           <label className="catalog-compare-toggle">
@@ -179,11 +195,23 @@ export function JobCard({
               onChange={onCompare}
               aria-label={t("Compare {title}", { title: text.title })}
             />
-            {t("Add to comparison")}
+            {compact ? t("Compare") : t("Add to comparison")}
           </label>
         )}
+        {compact && (
+          <button
+            type="button"
+            className="catalog-summary-toggle"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {t("Summary")}
+            <span className="sr-only"> · {text.title}</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+        )}
         <Link className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
-          {t("Full role details and sources")}
+          {compact ? t("Role details") : t("Full role details and sources")}
         </Link>
       </div>
     </article>

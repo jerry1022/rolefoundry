@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { SearchSkills } from "./search-skills";
-import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin } from "lucide-react";
+import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
 import "./catalog-discovery.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeading } from "../ui/page-heading";
@@ -39,6 +39,8 @@ import {
   toggleComparedRole,
   useComparedRoles,
 } from "./comparison-selection";
+const compactPreference = "rolefoundry:jobs-compact:v1";
+
 function catalogFilters(query?: JobQuery) {
   return {
     q: query?.q ?? "",
@@ -94,6 +96,23 @@ export function CatalogScreen({
   const comparisonIds = compared.map((job) => job.id);
   const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
   const [advanced, setAdvanced] = useState(() => advancedCount(catalogFilters(initialQuery)) > 0);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    try {
+      setCompact(localStorage.getItem(compactPreference) === "1");
+    } catch {
+      // The view can still be changed when storage is blocked.
+    }
+  }, []);
+  function toggleCompact() {
+    setCompact(!compact);
+    try {
+      if (compact) localStorage.removeItem(compactPreference);
+      else localStorage.setItem(compactPreference, "1");
+    } catch {
+      // Keep the choice for this visit.
+    }
+  }
   const [guides, setGuides] = useState(false);
   const [query, setQuery] = useState<JobQuery>(initialQuery ?? querySchema.parse({})),
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
@@ -675,7 +694,13 @@ export function CatalogScreen({
           </form>
           <div className="catalog-results-tools">
             {!loading && page && page.data.length > 0 && (
-              <h2>{t("Roles shown · {n}", { n: page.data.length })}</h2>
+              <div className="catalog-view-tools">
+                <h2>{t("Roles shown · {n}", { n: page.data.length })}</h2>
+                <button type="button" aria-pressed={compact} onClick={toggleCompact}>
+                  <ListCollapse size={16} aria-hidden="true" />
+                  {t("Compact list")}
+                </button>
+              </div>
             )}
 
             {!loading && page && pageFor === currentSearchHref && (
@@ -747,7 +772,8 @@ export function CatalogScreen({
               {!loading &&
                 page?.data.map((job) => (
                   <JobCard
-                    key={job.id}
+                    key={job.versionId}
+                    compact={compact}
                     job={job}
                     search={query}
                     asOf={asOf}

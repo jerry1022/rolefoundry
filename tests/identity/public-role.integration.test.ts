@@ -1513,6 +1513,17 @@ it("checks only the requested search card and keeps local filters when finding a
     expect(calls).toEqual([]);
     await button.click();
     await webExpect(card).toContainText("Posting was not found at the employer");
+    const compact = page.getByRole("button", { name: "Compact list" });
+    await compact.click();
+    await webExpect(card.getByText(job.summary, { exact: true })).toBeHidden();
+    await webExpect(card.locator(".opening-observation")).toContainText("Posting was not found");
+    await webExpect(card.locator(".catalog-skill-links")).toContainText("Python");
+    await webExpect(page.getByText("Demonstration listing", { exact: true }).first()).toBeVisible();
+    await card.getByRole("button", { name: /^Summary/ }).click();
+    await webExpect(card.getByText(job.summary, { exact: true })).toBeVisible();
+    await webExpect(page.locator(".catalog-job-card[data-compact]")).toHaveCount(2);
+    await compact.click();
+    await webExpect(card).toContainText("Posting was not found at the employer");
     await webExpect(skills.getByRole("article")).toHaveCount(1);
     await webExpect(skills.getByRole("article")).toContainText("unsupported");
     await webExpect(skills).toContainText("Based on 1 loaded public roles");

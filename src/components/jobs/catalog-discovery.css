@@ -135,8 +135,65 @@
 .catalog-paths summary {
   gap: 0.65rem;
 }
-.catalog-results-tools > h2 {
+.catalog-view-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+.catalog-view-tools h2 {
   font-size: 1rem;
+}
+.catalog-view-tools button,
+.catalog-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-weight: 650;
+  font-size: 0.82rem;
+  background: transparent;
+  color: var(--accent);
+  padding: 0;
+  border: 0;
+  min-height: 38px;
+  cursor: pointer;
+}
+.catalog-view-tools button {
+  padding-inline: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.catalog-view-tools button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
+}
+.catalog-summary-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.catalog-discovery .catalog-job-card[data-compact] {
+  padding: 0.85rem 1rem 0.35rem;
+}
+.catalog-job-card[data-compact] .tags,
+.catalog-job-card[data-compact] .catalog-skill-links > div {
+  margin: 0.25rem 0;
+}
+.catalog-discovery .catalog-job-card[data-compact] .catalog-facts {
+  margin: 0;
+  gap: 0.2rem 0.65rem;
+}
+.catalog-discovery .catalog-job-card[data-compact] .catalog-card-actions {
+  margin-top: 0.4rem;
+  padding-top: 0.2rem;
+}
+@media (max-width: 680px) {
+  .catalog-view-tools {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
 }
 .catalog-list .catalog-results {
   margin-top: 0;
@@ -340,7 +397,7 @@
   .catalog-skills-panel.panel {
     padding: 1rem;
   }
-  .catalog-results-tools:has(.catalog-skills) > h2 {
+  .catalog-view-tools h2 {
     font-size: 0.84rem;
   }
   .catalog-results-tools:has(.catalog-skills) summary {
