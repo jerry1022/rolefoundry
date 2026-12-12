@@ -78,6 +78,22 @@ options filter for disclosure and leave the employer's wording visible on each c
 explicit restriction satisfies the disclosure filter. Both options are shareable and carry
 over to Job Radar.
 
+## From search results to an application
+
+Keyword and location search are always available. **Filters and sorting** opens when a
+search link carries advanced criteria. A card shows up to three tagged mandatory skills
+and puts the searched skill first. A preferred-only match appears separately. Skill links
+point to the first corresponding requirement on the exact published version.
+
+On a public role, **Application tools** groups tracking, resume, evidence and interview
+actions. Under **Requirements**, visitors can build a preparation checklist without
+signing in. Sort each requirement into an example to explain, practice to do, a question
+for the employer or a decision for later. The first mandatory item marked for practice
+takes priority, followed by preferred items. A supported topic opens a work sample.
+Other practice links open the matching warm-up in a separate tab. The plain text download
+includes the selections and links to individual requirements. Choices remain in page
+memory and clear on reload. The feature does not submit an application or estimate hiring odds.
+
 ## Search recovery
 
 An empty catalog search can suggest a single filter to remove and show up to three public

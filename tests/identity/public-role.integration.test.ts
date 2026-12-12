@@ -1535,3 +1535,72 @@ it("checks a supported public opening only on demand and keeps missing and unkno
     await browser.close();
   }
 });
+
+it("builds a local preparation checklist, prioritizes mandatory practice and exports exact project links", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Optional Python", skills: ["python"], priority: "preferred" },
+      { text: "Write SQL joins and audit duplicate keys.", skills: ["sql"], priority: "mandatory" },
+      { text: "Discuss team priorities", skills: [], priority: "mandatory" },
+      { text: "Explain previous experience", skills: [], priority: "mandatory" },
+    ],
+  });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const api: string[] = [];
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname.startsWith("/api/v1/")) api.push(r.url());
+    });
+    await page.getByRole("link", { name: "Requirements · 4", exact: true }).click();
+    const list = page.locator(".role-prep-list");
+    const summary = list.locator("summary");
+    await summary.click();
+    const fields = list.getByRole("combobox");
+    await webExpect(fields).toHaveCount(4);
+    await fields.nth(0).selectOption("practice");
+    const next = list.getByRole("link");
+    await webExpect(next).toHaveAttribute(
+      "href",
+      `/warmup/?job=${id}&version=${job.versionId}&requirement=0`,
+    );
+    await fields.nth(1).selectOption("practice");
+    await fields.nth(2).selectOption("clarify");
+    await fields.nth(3).selectOption("example");
+    const project = `/courses/practice/sql-analytics/?job=${id}&version=${job.versionId}&requirement=1`;
+    await webExpect(next).toHaveAttribute("href", project);
+    await webExpect(next).toHaveAttribute("target", "_blank");
+    await webExpect(list.getByRole("status")).toHaveText("4 of 4 reviewed · 2 to practice");
+    await summary.click();
+    await summary.click();
+    await webExpect(fields.nth(2)).toHaveValue("clarify");
+    for (const [language, label] of [
+      ["EN English", "Preparation checklist"],
+      ["中文 繁體中文", "準備檢查清單"],
+      ["日本語 日本語", "準備チェックリスト"],
+    ]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      const download = page.waitForEvent("download");
+      await list.getByRole("button").click();
+      const file = await download;
+      const text = await readFile(await file.path(), "utf8");
+      expect(text).toContain(label);
+      expect(text).toContain(project);
+      expect(text.indexOf("Write SQL joins")).toBeLessThan(text.indexOf("Optional Python"));
+      expect(text).toContain(`/roles/${id}/#requirement-${job.versionId}-2`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    expect(api).toEqual([]);
+    await page.reload();
+    await summary.click();
+    await webExpect(fields.nth(1)).toHaveValue("later");
+    await page.goto(stack.origin + "/roles/" + demo + "/");
+    await webExpect(list).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

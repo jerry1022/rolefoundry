@@ -1,4 +1,5 @@
 "use client";
+import { RolePrepChecklist } from "./role-prep-checklist";
 import { OpeningStatus } from "./opening-status";
 import { InterviewerQuestions } from "./interviewer-questions";
 import { RoleLearning } from "./role-learning";
@@ -310,6 +311,7 @@ export function PublicRolePage({
             >
               {t("Requirements")}
             </h2>
+            {hasPublicSource && <RolePrepChecklist job={job} />}
             {missingRequirement && (
               <p role="status">
                 {t(
