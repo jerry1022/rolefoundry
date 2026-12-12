@@ -14,6 +14,62 @@ export const pydanticWorkflowsCourse = {
 } as const;
 
 export const courseLessons = {
+  "agent-tool-memory": {
+    path: "/courses/agent-memory-building-memory-aware-agents",
+    discussion: "agent-memory-building-memory-aware-agents/603",
+    skill: "agents",
+    title: "Scaling Agent Tool Use with Semantic Tool Memory",
+    minutes: 17,
+  },
+  "data-agent-observations": {
+    path: "/courses/building-and-evaluating-data-agents",
+    discussion: "building-and-evaluating-data-agents/566",
+    skill: "evaluation",
+    title: "Observe Agent Performance",
+    minutes: 16,
+  },
+  "support-handoff": {
+    path: "/courses/multi-ai-agent-systems-with-crewai",
+    discussion: "multi-ai-agent-systems-with-crewai/449",
+    skill: "automation",
+    title: "Multi agent customer support automation",
+    minutes: 18,
+  },
+  "prompt-iteration": {
+    path: "/courses/chatgpt-prompt-eng",
+    discussion: "chatgpt-prompt-engineering-for-developers/325",
+    skill: "prompting",
+    title: "Iterative",
+    minutes: 13,
+  },
+  "feature-validation": {
+    path: "/courses/spec-driven-development-with-coding-agents",
+    discussion: "spec-driven-development-with-coding-agents/607",
+    skill: "product",
+    title: "Feature validation",
+    minutes: 4,
+  },
+  "rag-query-routing": {
+    path: "/courses/building-agentic-rag-with-llamaindex",
+    discussion: "building-agentic-rag-with-llamaindex/447",
+    skill: "rag",
+    title: "Router Query Engine",
+    minutes: 9,
+  },
+  "inference-benchmark": {
+    path: "/courses/fast-and-efficient-llm-inference-with-vllm",
+    discussion: "fast-efficient-llm-inference-with-vllm/617",
+    skill: "evaluation",
+    title: "Measuring What Matters: Benchmarking and Evaluation",
+    minutes: 15,
+  },
+  "answer-guardrail": {
+    path: "/courses/safe-and-reliable-ai-via-guardrails",
+    discussion: "safe-and-reliable-ai-via-guardrails/490",
+    skill: "evaluation",
+    title: "Building your first guardrail",
+    minutes: 11,
+  },
   "advanced-rag-pipeline": {
     path: "/courses/building-evaluating-advanced-rag",
     discussion: "building-and-evaluating-advanced-rag-applications/402",

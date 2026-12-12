@@ -1,6 +1,23 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Practice this lesson": "このレッスンを練習する",
+  "Give a toy agent five requests and ten fictional tools. Compare its tool choices with and without memory and record one wrong selection.": "架空のツールを10個用意し、同じ5件の依頼でメモリの有無による選択の違いを調べ、誤選択を1件記録してください。",
+  "Explain which earlier example changed a tool choice and how you checked for a regression.": "どの過去の例がツール選択に影響したか、別のケースで精度が落ちていないかをどう確認したか説明してください。",
+  "Trace five questions over a sample sales table. Compare each answer with a known total and locate the first incorrect step.": "サンプルの売上表に対する5件の質問で処理を追跡し、回答を既知の合計と照合して、最初に誤った処理を特定してください。",
+  "Use one trace to separate a query error from an error in the written answer.": "1件の処理記録を使って、クエリの誤りと回答文の誤りをどう区別したか説明してください。",
+  "Route six fictional support tickets through triage and resolution. Mark which handoffs lost context or repeated work.": "架空の問い合わせ6件を振り分けて解決まで進め、情報の欠落や作業の重複が起きた引き継ぎを記録してください。",
+  "Show one handoff before and after the fix and explain what the receiving agent still needs to verify.": "同じ引き継ぎの修正前後を示し、引き継いだエージェントが何を確認する必要があるか説明してください。",
+  "Rewrite one instruction for ten fictional tickets. Keep the inputs and scoring rule fixed and compare errors before and after the change.": "架空のチケット10件に対する指示を1つ書き換え、入力と採点基準を固定して変更前後の誤りを比較してください。",
+  "Show a case the new prompt fixed and one case you would keep in the next test.": "新しいプロンプトで改善した例と、次回のテストに残す例を1件ずつ示してください。",
+  "Turn a sample feature request into three acceptance criteria. Test one expected input and one boundary case against each criterion.": "機能要望の例から受け入れ条件を3つ作り、それぞれ通常の入力と境界値を1件ずつ検証してください。",
+  "Explain which acceptance criterion changed your release decision and show the failing example.": "どの受け入れ条件がリリース判断を変えたか、失敗例とともに説明してください。",
+  "Label six questions for either document lookup or summarization. Compare expected and actual routes and inspect one misrouted question.": "6問を文書検索と要約に分類し、想定と実際の振り分けを比較して、誤って振り分けられた1問を調べてください。",
+  "Explain how you distinguished a routing mistake from a retrieval failure using the same question.": "同じ質問で、振り分けの誤りと検索の失敗をどう区別したか説明してください。",
+  "Compare two serving configurations on the same requests. Record latency, throughput and quality, then choose one under a stated latency limit.": "同じリクエストで2つの配信設定を比べ、遅延、スループット、品質を記録し、あらかじめ決めた遅延上限に合う設定を選んでください。",
+  "Use the measured trade-offs to explain when you would switch configurations for a different workload.": "測定した結果を用いて、負荷が変わったときにどの条件で設定を切り替えるか説明してください。",
+  "Define one rule for a fictional support assistant. Test four acceptable replies and four replies that should be flagged. Count both kinds of error.": "架空のサポートアシスタントにルールを1つ定め、許容できる回答4件と要確認の回答4件で、誤検知と見逃しを数えてください。",
+  "Explain which missed case matters most and how you would retest after adjusting the rule.": "どの見逃しが最も重要か、ルールの調整後にどう再検証するか説明してください。",
   "Skill names are unavailable. You can still search courses.": "スキル名を読み込めません。講座の検索は引き続き利用できます。",
   "Retry loading skill names": "スキル名を再読み込み",
   "Only roles saved in this browser": "このブラウザに保存した求人のみ",

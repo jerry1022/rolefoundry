@@ -6,6 +6,30 @@ export const lessonPracticeCriteria = msg(
 );
 
 export const lessonPractice = {
+  "agent-tool-memory": msg(
+    "Give a toy agent five requests and ten fictional tools. Compare its tool choices with and without memory and record one wrong selection.",
+  ),
+  "data-agent-observations": msg(
+    "Trace five questions over a sample sales table. Compare each answer with a known total and locate the first incorrect step.",
+  ),
+  "support-handoff": msg(
+    "Route six fictional support tickets through triage and resolution. Mark which handoffs lost context or repeated work.",
+  ),
+  "prompt-iteration": msg(
+    "Rewrite one instruction for ten fictional tickets. Keep the inputs and scoring rule fixed and compare errors before and after the change.",
+  ),
+  "feature-validation": msg(
+    "Turn a sample feature request into three acceptance criteria. Test one expected input and one boundary case against each criterion.",
+  ),
+  "rag-query-routing": msg(
+    "Label six questions for either document lookup or summarization. Compare expected and actual routes and inspect one misrouted question.",
+  ),
+  "inference-benchmark": msg(
+    "Compare two serving configurations on the same requests. Record latency, throughput and quality, then choose one under a stated latency limit.",
+  ),
+  "answer-guardrail": msg(
+    "Define one rule for a fictional support assistant. Test four acceptable replies and four replies that should be flagged. Count both kinds of error.",
+  ),
   "advanced-rag-pipeline": msg(
     "Run six questions against two retrieval settings on the same toy document collection. Record whether the cited passage supports each answer.",
   ),
@@ -39,6 +63,30 @@ export const lessonPractice = {
 } satisfies Record<CourseLessonId, string>;
 
 export const lessonRetakeCriteria = {
+  "agent-tool-memory": msg(
+    "Explain which earlier example changed a tool choice and how you checked for a regression.",
+  ),
+  "data-agent-observations": msg(
+    "Use one trace to separate a query error from an error in the written answer.",
+  ),
+  "support-handoff": msg(
+    "Show one handoff before and after the fix and explain what the receiving agent still needs to verify.",
+  ),
+  "prompt-iteration": msg(
+    "Show a case the new prompt fixed and one case you would keep in the next test.",
+  ),
+  "feature-validation": msg(
+    "Explain which acceptance criterion changed your release decision and show the failing example.",
+  ),
+  "rag-query-routing": msg(
+    "Explain how you distinguished a routing mistake from a retrieval failure using the same question.",
+  ),
+  "inference-benchmark": msg(
+    "Use the measured trade-offs to explain when you would switch configurations for a different workload.",
+  ),
+  "answer-guardrail": msg(
+    "Explain which missed case matters most and how you would retest after adjusting the rule.",
+  ),
   "advanced-rag-pipeline": msg(
     "Use the same questions to compare how often the retrieved passages support each answer.",
   ),

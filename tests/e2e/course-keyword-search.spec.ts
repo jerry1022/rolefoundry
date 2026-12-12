@@ -2419,3 +2419,65 @@ test("uses one versioned skill dictionary across languages and filters and retri
   expect(pages).toHaveLength(3);
   expect(pages.every((url) => url.startsWith("/api/v1/courses/?"))).toBe(true);
 });
+
+test("starts an exact reviewed lesson from the catalog with a localized exercise and its own discussion", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const topic = {
+    ...alpha,
+    title: "ChatGPT Prompt Engineering for Developers",
+    skills: ["prompting"],
+    url: "https://www.deeplearning.ai/courses/chatgpt-prompt-eng",
+    source: { ...alpha.source, isDemo: false },
+  };
+  const lookalike = {
+    ...topic,
+    id: beta.id,
+    versionId: beta.versionId,
+    title: "Other course",
+    url: topic.url + "-other",
+  };
+  await setup(page, async (route, url) => {
+    await route.fulfill({
+      json: url.pathname.replace(/\/$/, "").endsWith(topic.id)
+        ? { data: topic }
+        : result([topic, lookalike]),
+    });
+    return true;
+  });
+  await page.goto("/courses/?jobLocation=Tokyo");
+  const link = page.getByRole("link", { name: /Practice this lesson/ });
+  await expect(link).toHaveCount(1);
+  const href = new URL((await link.getAttribute("href"))!, page.url());
+  expect(Object.fromEntries(href.searchParams)).toEqual({
+    course: topic.id,
+    courseVersion: topic.versionId,
+    jobLocation: "Tokyo",
+    lesson: "prompt-iteration",
+  });
+  await link.click();
+  const activity = page.locator(".warmup-course-exercise");
+  await expect(activity).toContainText("Iterative · 13 minutes");
+  const qa = activity.getByRole("link", { name: /DeepLearning.AI course Q&A/ });
+  await expect(qa).toHaveAttribute(
+    "href",
+    "https://community.deeplearning.ai/c/short-course-q-a/chatgpt-prompt-engineering-for-developers/325",
+  );
+  await expect(qa).toHaveAttribute("rel", "noopener noreferrer");
+  for (const [name, phrase] of [
+    ["中文 繁體中文", "固定輸入與評分規則"],
+    ["日本語 日本語", "入力と採点基準を固定"],
+    ["EN English", "Keep the inputs and scoring rule fixed"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(activity).toContainText(phrase);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+      .toBeLessThanOrEqual(0);
+  }
+  href.searchParams.set("lesson", "feature-validation");
+  await page.goto(href.href);
+  await expect(page.locator("main")).not.toContainText("Keep the inputs and scoring rule fixed");
+  await expect(activity).toHaveCount(0);
+});

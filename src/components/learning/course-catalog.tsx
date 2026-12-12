@@ -438,7 +438,15 @@ export function CourseCatalog({
               {lesson && (
                 <p>
                   {t("Recommended lesson")} · <span lang="en">{lesson.title}</span> ·{" "}
-                  {t("{minutes} minutes", { minutes: lesson.minutes })}
+                  {t("{minutes} minutes", { minutes: lesson.minutes })}{" "}
+                  <Link
+                    prefetch={false}
+                    className="text-link"
+                    href={publicCoursePracticeHref(course, jobLocation, lessonId)}
+                  >
+                    {t("Practice this lesson")}
+                    <span className="sr-only"> · {lesson.title}</span>
+                  </Link>
                 </p>
               )}
               {reviewed && (

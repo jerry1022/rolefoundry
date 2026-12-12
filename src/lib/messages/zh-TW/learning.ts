@@ -2,6 +2,23 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Practice this lesson": "練習這個單元",
+  "Give a toy agent five requests and ten fictional tools. Compare its tool choices with and without memory and record one wrong selection.": "讓代理處理五個範例請求，從十個虛構工具中選擇。比較開啟和關閉記憶時的結果，記錄一次選錯的情況。",
+  "Explain which earlier example changed a tool choice and how you checked for a regression.": "說明哪個先前的案例改變了工具選擇，以及你如何檢查是否出現退步。",
+  "Trace five questions over a sample sales table. Compare each answer with a known total and locate the first incorrect step.": "用一張範例銷售表追蹤五個問題的處理步驟。將回答與已知合計值比較，找出第一個出錯的步驟。",
+  "Use one trace to separate a query error from an error in the written answer.": "用一筆追蹤紀錄說明如何區分查詢錯誤與回答撰寫錯誤。",
+  "Route six fictional support tickets through triage and resolution. Mark which handoffs lost context or repeated work.": "讓六張虛構客服單經過分流與處理，標記哪些交接遺漏了資訊或造成重複作業。",
+  "Show one handoff before and after the fix and explain what the receiving agent still needs to verify.": "展示修正前後的同一筆交接，說明接手的代理還需要確認哪些資訊。",
+  "Rewrite one instruction for ten fictional tickets. Keep the inputs and scoring rule fixed and compare errors before and after the change.": "針對十張虛構工單改寫一條指令。固定輸入與評分規則，比較修改前後的錯誤。",
+  "Show a case the new prompt fixed and one case you would keep in the next test.": "展示新版提示詞修正的一個案例，以及下次測試要保留的案例。",
+  "Turn a sample feature request into three acceptance criteria. Test one expected input and one boundary case against each criterion.": "把一項範例功能需求寫成三條驗收標準，每條各測一個正常輸入和一個邊界案例。",
+  "Explain which acceptance criterion changed your release decision and show the failing example.": "說明哪條驗收標準改變了你的發布決定，並展示未通過的案例。",
+  "Label six questions for either document lookup or summarization. Compare expected and actual routes and inspect one misrouted question.": "為六個問題標記應走文件查詢或摘要流程，比較預期與實際路徑，檢查一個分流錯誤的問題。",
+  "Explain how you distinguished a routing mistake from a retrieval failure using the same question.": "用同一個問題說明如何區分分流錯誤與檢索失敗。",
+  "Compare two serving configurations on the same requests. Record latency, throughput and quality, then choose one under a stated latency limit.": "用同一批請求比較兩種推論服務設定。記錄延遲、吞吐量與品質，再依事先訂好的延遲上限選擇設定。",
+  "Use the measured trade-offs to explain when you would switch configurations for a different workload.": "根據量測到的取捨，說明工作負載改變時你會在什麼情況下換設定。",
+  "Define one rule for a fictional support assistant. Test four acceptable replies and four replies that should be flagged. Count both kinds of error.": "為虛構的客服助理訂一條規則。測試四則可接受的回覆和四則應標記的回覆，分別統計誤判與漏判。",
+  "Explain which missed case matters most and how you would retest after adjusting the rule.": "說明哪個漏判案例影響最大，以及修改規則後會如何重測。",
   "Skill names are unavailable. You can still search courses.": "目前無法載入技能名稱，仍可搜尋課程。",
   "Retry loading skill names": "重新載入技能名稱",
   "Only roles saved in this browser": "只看此瀏覽器收藏的職缺",

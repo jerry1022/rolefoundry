@@ -8,6 +8,7 @@ import { querySchema } from "@/modules/jobs/model";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import { serializeWarmupDraft, type PortableWarmup } from "@/modules/outcomes/portable-warmup";
 import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import { meetsVllmLimits } from "@/modules/learning/vllm-benchmark";
 import { VllmLocalBenchmarkComparison } from "./vllm-local-benchmark-comparison";
 import { GuardedLink as Link } from "../ui/navigation-guard";
@@ -17,7 +18,7 @@ import { PracticeRoleRequirement } from "./practice-role-requirement";
 
 const course = {
   title: "Fast & Efficient LLM Inference with vLLM",
-  lesson: "Measuring What Matters: Benchmarking and Evaluation",
+  lesson: courseLessons["inference-benchmark"].title,
 };
 const workloads = [
   { id: "chat", title: msg("Interactive chat"), latency: 450, quality: 95 },

@@ -577,3 +577,50 @@ describe("interview evidence and plan boundaries", () => {
     expect(report.plan.every((p) => p.courseId === null)).toBe(true);
   });
 });
+
+it.each([
+  ["project", "product", "spec-driven-development-with-coding-agents", "feature-validation", 4],
+  ["retrieval", "rag", "building-agentic-rag-with-llamaindex", "rag-query-routing", 9],
+  [
+    "evaluation",
+    "evaluation",
+    "fast-and-efficient-llm-inference-with-vllm",
+    "inference-benchmark",
+    15,
+  ],
+  [
+    "evaluation",
+    "evaluation",
+    "building-and-evaluating-data-agents",
+    "data-agent-observations",
+    16,
+  ],
+  ["evaluation", "evaluation", "safe-and-reliable-ai-via-guardrails", "answer-guardrail", 11],
+] as const)(
+  "pins a reviewed %s lesson only within the weekly study allowance (%s, %s)",
+  (answerRef, skill, path, lesson, duration) => {
+    const course = reviewedCourse({
+      url: "https://www.deeplearning.ai/courses/" + path,
+      skills: [skill],
+      officialMinutes: 80,
+    });
+    const build = (reviews: (typeof review)[]) =>
+      buildReport(session, { reviews }, [course], "lunaroute", "test", "2026-12-01");
+    const report = build([{ ...review, answerRef }]);
+    expect(report.plan[0]).toMatchObject({
+      courseId: course.id,
+      studyMinutes: duration,
+      lesson,
+      week: 1,
+    });
+    expect(report.plan[1].lesson).toBeUndefined();
+    expect(reportSchema.safeParse(report).success).toBe(true);
+    const packed = build(
+      ["project", "retrieval", "evaluation"].map((ref) => ({ ...review, answerRef: ref })),
+    );
+    const first = packed.plan.find((row) => row.week === 1 && row.answerRef === answerRef)!;
+    expect(first.minutes).toBe(20);
+    expect(first.studyMinutes).toBe(Math.min(duration, 10));
+    expect(first.lesson).toBe(duration > 10 ? undefined : lesson);
+  },
+);
