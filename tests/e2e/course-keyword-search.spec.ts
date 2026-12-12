@@ -2025,6 +2025,7 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await page.setViewportSize({ width: 320, height: 844 });
   const courses = [alpha, beta, later].map((course, i) => ({
     ...course,
+    practice: { ...course.practice, minutes: 30 },
     skills: [["python", "sql"], ["rag"], ["python"]][i],
     source: { ...course.source, isDemo: false },
   }));
@@ -2059,12 +2060,12 @@ test("compares reviewed courses with distinct required tags and preserves exact 
       publishedAt: "2026-12-04T00:00:00Z",
       dictionaryVersion: 1,
       sourceDictionaryVersion: 1,
-      requirements: ["rag", "python", "sql"].map((skill, i) => ({
+      requirements: ["rag", "python", "sql", "evaluation"].map((skill, i) => ({
         text: "Work with " + skill,
         priority: i === 0 ? "preferred" : "mandatory",
         skills: [skill],
         sourceSkills: [skill],
-        skillLabels: { python: "Python", sql: "SQL" },
+        skillLabels: { python: "Python", sql: "SQL", evaluation: "Evaluation" },
       })),
       sources: [
         {
@@ -2137,6 +2138,40 @@ test("compares reviewed courses with distinct required tags and preserves exact 
     "/roles/" + first.id + "/#requirement-" + first.versionId + "-1",
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const session = region.locator("details");
+  await session.locator("summary").click();
+  await session.getByLabel("Target job from these results").selectOption(first.versionId);
+  await expect(session.getByRole("status")).toContainText("30 of 30 min · 2 of 3 required skill tags");
+  await expect(session.getByRole("link", { name: /Find courses for Evaluation/ })).toHaveAttribute(
+    "href",
+    "/courses/?skill=evaluation&jobLocation=Taipei",
+  );
+  const budget = session.getByLabel("Time for exercises only");
+  await budget.selectOption("15");
+  await expect(session).toContainText("The shortest matching exercise takes 30 minutes.");
+  await expect(session).toContainText("Leave for another session");
+  await expect(session.getByRole("button")).toHaveCount(0);
+  await budget.selectOption("45");
+  const sql = session.getByRole("link", { name: /Practice SQL for this opening/ });
+  const link = new URL((await sql.getAttribute("href"))!, page.url());
+  expect(link.searchParams.get("skill")).toBe("sql");
+  expect(link.searchParams.get("job")).toBe(first.id);
+  expect(link.searchParams.get("courseVersion")).toBe(alpha.versionId);
+  expect(link.searchParams.get("requirement")).toBe("2");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    session.getByRole("button", { name: "Download practice session (TXT)" }).click(),
+  ]);
+  const plan = await readFile((await file.path())!, "utf8");
+  expect(plan).toContain(link.href);
+  expect(plan).toContain("30 of 45 min");
+  expect(plan).toContain("Keep the example and result");
+  expect(plan).not.toContain(second.id);
+  expect(plan).not.toContain(later.title);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await region.getByRole("searchbox").fill("Tokyo");
+  await expect(session.locator("summary")).toBeVisible();
+  await expect(session.getByRole("status")).toHaveCount(0);
   await region.getByRole("searchbox").fill("absent");
   await expect(cards).toHaveCount(0);
   await expect(region.getByRole("link", { name: "Search jobs" })).toBeVisible();

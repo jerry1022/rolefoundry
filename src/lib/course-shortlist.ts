@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { courseShortlistLimit } from "@/modules/learning/practice-selection";
 import { z } from "zod";
 
 export const courseShortlistAnchor = "course-shortlist";
@@ -8,7 +9,7 @@ export const courseShortlistAnchor = "course-shortlist";
 const key = "rolefoundry:course-shortlist:v1";
 const changed = "rolefoundry:course-shortlist-changed";
 const empty = "[]";
-export const courseShortlistLimit = 6;
+export { courseShortlistLimit };
 const schema = z
   .array(
     z
