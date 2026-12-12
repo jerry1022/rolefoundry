@@ -1,4 +1,7 @@
 export const outcomes = {
+  "Explicitly required and preferred items take priority when space is limited.": "超過顯示上限時，會優先保留明列的必備與加分條件。",
+  "Show only required items in this preview ({count})": "預覽只顯示必備條件（{count} 項）",
+  "Locate in job description": "回到職缺原文",
   "Continue a private draft later": "稍後繼續私人草稿",
   "The file contains your JD and edited letter. It excludes resume versions, saved record IDs and checklist results. Files are read in this browser and are not uploaded.":
     "檔案包含職缺描述與已編輯的求職信，不含履歷版本、儲存紀錄 ID 與檢查清單結果。檔案僅在此瀏覽器讀取，不會上傳。",
