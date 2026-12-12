@@ -24,6 +24,7 @@ type ProjectTopic =
   | "production-ml-monitoring"
   | "llm-regression-testing"
   | "ai-product-pilot"
+  | "prompt-benchmark"
   | "vllm";
 
 type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string; showWarmup?: boolean };

@@ -1924,3 +1924,97 @@ test("checks fictional CSV totals in three languages without sharing the answers
   await expect(last).toHaveValue("");
   expect(writes).toEqual([]);
 });
+
+test("compares three prompt variants on the same tickets without sending model outputs", async ({
+  page,
+}) => {
+  const url = "https://www.deeplearning.ai/courses/chatgpt-prompt-eng";
+  await setup(page, async (route) => {
+    await route.fulfill({
+      json: result([
+        { ...alpha, url, skills: ["prompting"], source: { ...alpha.source, isDemo: false } },
+        { ...beta, url, skills: ["prompting"] },
+        {
+          ...later,
+          url: url + "?other=1",
+          skills: ["prompting"],
+          source: { ...later.source, isDemo: false },
+        },
+      ]),
+    });
+    return true;
+  });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/courses/");
+  const link = page.getByRole("link", { name: "Compare three prompts on ten tickets" });
+  await expect(link).toHaveCount(1);
+  await link.click();
+  await expect(page).toHaveURL(/\/courses\/prompt-benchmark\/$/);
+  const worksheet = page.getByRole("region", { name: "Prompt comparison worksheet" });
+  await expect(
+    worksheet.getByRole("link", { name: "ChatGPT Prompt Engineering for Developers" }),
+  ).toHaveAttribute("href", url);
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || r.url().includes("BOFOBFOBFO")) calls.push(r.url());
+  });
+  await worksheet.getByRole("button", { name: /^Prompt B/ }).click();
+  await expect(worksheet.getByRole("status")).toContainText("Case 5");
+  await worksheet.getByRole("button", { name: /^Prompt C/ }).click();
+  await expect(worksheet.getByRole("status")).toContainText("4 and 10");
+  await worksheet.getByRole("checkbox").check();
+  await expect(worksheet.getByRole("listitem")).toHaveCount(4);
+  await worksheet.locator("summary").click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    worksheet.getByRole("button", { name: /Download ten unlabeled/ }).click(),
+  ]);
+  const cases = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(cases).toHaveLength(10);
+  for (const [i, row] of cases.entries())
+    expect(row).toEqual({ id: i + 1, ticket: expect.any(String) });
+  const input = worksheet.getByRole("textbox", { name: /My ten labels/ });
+  await input.fill("incomplete");
+  await expect(worksheet).toContainText("Enter exactly ten letters");
+  await input.fill("BOFOBFOBFO");
+  await expect(worksheet).toContainText("10 of 10 correct");
+  await worksheet.getByLabel(/Why choose C/).fill("Review the two unnecessary escalations.");
+  await worksheet
+    .getByLabel(/How would you test/)
+    .fill("Use a separate set of workaround examples.");
+  await worksheet.getByRole("button", { name: /^Prompt A/ }).click();
+  await worksheet.getByLabel(/Why choose A/).fill("other-draft");
+  await worksheet.getByRole("button", { name: /^Prompt C/ }).click();
+  await expect(worksheet.getByLabel(/Why choose C/)).toHaveValue(
+    "Review the two unnecessary escalations.",
+  );
+  const [notes] = await Promise.all([
+    page.waitForEvent("download"),
+    worksheet.getByRole("button", { name: /Download prompt review/ }).click(),
+  ]);
+  const text = await readFile(await notes.path(), "utf8");
+  expect(text).toContain("Review the two unnecessary escalations.");
+  expect(text).toContain("Use a separate set of workaround examples.");
+  expect(text).not.toContain("other-draft");
+  for (const phrase of [
+    url,
+    "My choice · C",
+    "My results · 10 of 10 correct",
+    "fictional",
+    cases[9].ticket,
+  ])
+    expect(text).toContain(phrase);
+  await input.fill("");
+  await expect(worksheet).not.toContainText("My results");
+  for (const [name, lang] of [
+    ["中文 繁體中文", "zh-TW"],
+    ["日本語 日本語", "ja"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  expect(calls).toEqual([]);
+});

@@ -7,6 +7,7 @@ export const courseFilterKeys = ["q", "skill", "difficulty", "time"] as const;
 export const courseJobLocationKey = "jobLocation";
 export const courseWorkSampleKey = "workSample";
 export const agentEvaluationPracticeHref = "/courses/agent-evaluation/";
+export const promptBenchmarkHref = "/courses/prompt-benchmark/";
 export const aiProductPilotHref = "/courses/ai-product-pilot/";
 export const dataPipelineReplayHref = "/courses/data-pipeline-replay/";
 export const interviewBriefingHref = "/courses/interview-briefing/";

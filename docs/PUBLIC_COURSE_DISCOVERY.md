@@ -38,3 +38,17 @@ a preferred requirement is labeled as such. Requests use public skill identifier
 fixed course search terms. Each exercise link pins the published job, requirement and
 course version. Warm-up rechecks the versions and the original match before showing the
 exercise and completion criteria.
+
+## Prompt engineering practice
+
+The reviewed [ChatGPT Prompt Engineering for Developers](https://www.deeplearning.ai/courses/chatgpt-prompt-eng)
+entry and explicit prompt engineering requirements link to `/courses/prompt-benchmark/`.
+The exercise uses ten original fictional support tickets and three authored prediction sets.
+The decision rule prioritizes catching blocked users, then overall accuracy. No model is
+called. Visitors can download the unlabeled cases, test their own prompt elsewhere and
+compare ten labels locally. Only the selected variant's private explanation and test plan
+join the scores in the text download. Drafts clear when the visitor leaves.
+
+A public role link carries only its public ID, version and requirement index. The page
+rechecks the published text before showing job context or linking to a focused warm-up.
+Pasted descriptions open the same practice route without query parameters.

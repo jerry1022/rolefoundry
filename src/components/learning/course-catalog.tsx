@@ -19,10 +19,12 @@ import {
   courseJobLocationKey,
   courseWorkSampleHref,
   publicCoursePracticeHref,
+  promptBenchmarkHref,
 } from "@/modules/learning/course-links";
 import { courseWorkSample, courseWorkSamplePageHref } from "@/modules/learning/course-work-samples";
 import {
   courseraEnrollmentHref,
+  reviewedCourseForTopic,
   isReviewedDeepLearningCourse,
 } from "@/modules/learning/role-resources";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
@@ -498,6 +500,11 @@ export function CourseCatalog({
                   <Link className="button primary" href={practiceHref} prefetch={false}>
                     {t("Practice with this course")}
                     <span className="sr-only"> · {course.title}</span>
+                  </Link>
+                )}
+                {reviewedCourseForTopic(course, "prompt-benchmark") && (
+                  <Link className="button secondary" href={promptBenchmarkHref} prefetch={false}>
+                    {t("Compare three prompts on ten tickets")}
                   </Link>
                 )}
                 {workSample && (

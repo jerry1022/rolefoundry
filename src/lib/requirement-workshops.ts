@@ -8,6 +8,7 @@ import { msg } from "./i18n";
 import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import {
   aiProductPilotHref,
+  promptBenchmarkHref,
   agentEvaluationPracticeHref,
   dataPipelineReplayHref,
   llmRegressionPracticeHref,
@@ -16,6 +17,10 @@ import {
 } from "@/modules/learning/course-links";
 
 export const workshops: Record<string, { path: string; label: string } | undefined> = {
+  "prompt-benchmark": {
+    path: promptBenchmarkHref,
+    label: msg("Compare three prompts on ten tickets"),
+  },
   "ai-product-pilot": {
     path: aiProductPilotHref,
     label: msg("Decide whether to launch an AI pilot"),

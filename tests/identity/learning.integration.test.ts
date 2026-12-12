@@ -3468,6 +3468,15 @@ it("prioritizes courses for skills shared by compared roles without a private se
 
 it.each([
   {
+    requirement: "Apply prompt engineering to ticket triage.",
+    title: "ChatGPT Prompt Engineering for Developers",
+    sitePath: "/courses/chatgpt-prompt-eng",
+    skills: ["prompting"],
+    link: "Compare three prompts on ten tickets",
+    exercisePath: "/courses/prompt-benchmark/",
+    worksheet: "Prompt comparison worksheet",
+  },
+  {
     requirement: "Deliver an AI prototype for real users.",
     title: "AI for Everyone",
     sitePath: "/courses/ai-for-everyone",

@@ -1,3 +1,4 @@
+import { promptCourse } from "./prompt-benchmark";
 import { normalizeRequirementText } from "../skills/requirement-text";
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
@@ -120,6 +121,14 @@ const requirementCourseTopics = [
       /(?:\bSQL\s+(?:joins?|aggregation|reporting|validation|quer(?:y|ies)|(?:and |for )?(?:data analysis|analytics|reporting))\b|\b(?:report(?:s|ing)?|data analysis|analyt(?:ics|ical)|metrics?)\s+(?:with|using|in) SQL\b|\badvanced SQL\b(?=[^.!?\n]{0,50}\bdata processing\b)|\bSQL\s*(?:(?:進行|做|で|による|を用いた)\s*)?(?:查詢|報表|聚合|結合|集計|(?:資料|數據|データ)?分析|クエリ))/i,
     query: dataAnalyticsCourse.title,
     path: dataAnalyticsCourse.path,
+  },
+  {
+    key: "prompt-benchmark",
+    pattern:
+      /\b(?:prompt (?:engineering|design|iteration|evaluation|optimization|testing)|(?:design(?:ing|ed)?|test(?:ing|ed)?|(?:evaluat|refin|improv|compar|optimiz)(?:e|ed|ing)) (?:llm )?prompts)\b|提示詞(?:工程|設計|評估|優化|測試)|プロンプト(?:エンジニアリング|の?(?:設計|評価|改善|テスト))/i,
+    query: promptCourse.title,
+    path: promptCourse.path,
+    lessonSkill: "prompting",
   },
   {
     key: "ai-product-pilot",
@@ -275,6 +284,11 @@ export function courseMatchesRequirement(
 ) {
   const topic = requirementCourseTopics.find((entry) => entry.key === key);
   return !!topic && matchesRequirement(requirement, topic) && matchesTopicCourse(course, topic);
+}
+
+export function reviewedCourseForTopic(course: LearningCourse, key: string) {
+  const topic = requirementCourseTopics.find((entry) => entry.key === key);
+  return !!topic && matchesTopicCourse(course, topic);
 }
 
 export function requirementCourseTeachingSkill(key: string) {

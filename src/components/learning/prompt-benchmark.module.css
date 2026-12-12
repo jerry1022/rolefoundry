@@ -1,0 +1,134 @@
+.sheet {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet h2 {
+  font-size: 1.15rem;
+  margin-block: 1rem 0.45rem;
+}
+.sheet p {
+  margin-block: 0.55rem;
+}
+.key {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.variants button {
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-rows: auto 1fr auto;
+  text-align: start;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  font: inherit;
+}
+.variants button:hover,
+.variants button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.variants button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.variants b {
+  font-size: 0.88rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.65rem;
+}
+.variants strong {
+  color: var(--accent);
+}
+.result {
+  padding: 0.5rem 0.9rem;
+  border-inline-start: 3px solid var(--accent);
+}
+.experiment {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+.experiment summary {
+  padding-block: 0.9rem;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+.experiment label {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1rem;
+}
+.sheet :global(.button) {
+  max-width: 100%;
+  white-space: normal;
+}
+.experiment input {
+  min-width: 0;
+  max-width: 24rem;
+}
+.review,
+.review label,
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.review {
+  justify-content: space-between;
+}
+.review label {
+  min-height: 44px;
+  cursor: pointer;
+}
+.review input {
+  flex: none;
+  accent-color: var(--accent);
+}
+.cases {
+  padding-inline-start: 1.75rem;
+}
+.cases li {
+  padding-block: 0.5rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.labels {
+  font-size: 0.86rem;
+}
+.labels span {
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.2rem 0.45rem;
+}
+.labels span[data-wrong="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, #db8b20 15%, var(--surface));
+  font-weight: 650;
+}
+.sheet :global(.text-link) {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.note {
+  display: grid;
+  gap: 0.45rem;
+  margin-block: 0.9rem;
+  font-weight: 600;
+}
+.note textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 6rem;
+  resize: vertical;
+  font-weight: 400;
+}
