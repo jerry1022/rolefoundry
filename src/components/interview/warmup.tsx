@@ -1,6 +1,7 @@
 "use client";
 import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 import { careerPaths } from "@/lib/career-paths";
+import { careerInterviewHref } from "@/modules/jobs/career-interview";
 import { careerWarmup } from "@/lib/career-warmup";
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useSearchParams } from "next/navigation";
@@ -267,7 +268,7 @@ function WarmupPractice() {
     (publicCourse.status === "ready" ? publicCourse.lesson : roleContext?.lesson);
   const roleRequirement =
     roleContext?.focus != null ? roleContext.job.requirements[roleContext.focus] : null;
-  const mockInterviewHref =
+  const requirementInterviewHref =
     process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
     !params.has("fromApplication") &&
     roleContext?.focus != null &&
@@ -289,6 +290,12 @@ function WarmupPractice() {
     !focusText &&
     (params.size === 0 || (params.size === 1 && params.has("path")));
   const career = standalone ? careerPaths.find(({ id }) => id === params.get("path")) : undefined;
+  const mockInterviewHref =
+    career &&
+    process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
+    process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
+      ? careerInterviewHref(career.id)
+      : requirementInterviewHref;
   const family = career?.id ?? "general";
   const selected = questionIndices[family] ?? 0;
   const guide = career && careerWarmup[career.id][selected];
@@ -927,9 +934,11 @@ function WarmupPractice() {
             target={mockInterviewHref ? "_blank" : undefined}
             rel={mockInterviewHref ? "noopener noreferrer" : undefined}
           >
-            {mockInterviewHref
+            {requirementInterviewHref
               ? t("Mock interview for this requirement")
-              : t("AI mock interview · sign in required")}
+              : mockInterviewHref
+                ? t("Mock interview for this career path · sign in required")
+                : t("AI mock interview · sign in required")}
             {mockInterviewHref && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
           </Link>
           <Link className="button secondary" prefetch={false} href="/feedback/">

@@ -1,4 +1,12 @@
 export const interview = {
+  "After signing in, you can preview your career focus before starting a mock interview.": "ログイン後に希望のキャリア分野を確認してから、模擬面接を始められます。",
+  "Sign in to practice this career path": "ログインしてこの分野の面接を練習",
+  "Mock interview for this career path · sign in required": "この分野の模擬面接・要ログイン",
+  "Career focus from your warm-up": "ウォームアップで選んだキャリア分野",
+  "Only the career guide text above will be copied. Your warm-up answers and recording stay on the original page. You can edit the text before starting.": "上のガイド文だけをコピーします。練習の回答と録音は元のページに残ります。面接を始める前に内容を編集できます。",
+  "Replace the current interview context with this career focus?": "現在の面接の背景情報をこのキャリア分野の説明で置き換えますか？",
+  "Career focus added": "キャリア分野を追加しました",
+  "Use this career focus": "この分野の説明を使う",
   "You can use your existing credits while purchases are paused.": "購入の一時停止中も、保有しているクレジットは利用できます。",
   "The credit checkout changed. Refresh before trying again.":
     "クレジットの決済設定が変更されました。更新してからもう一度お試しください。",

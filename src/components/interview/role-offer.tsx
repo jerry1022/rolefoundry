@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
+import { careerInterviewPath } from "@/modules/jobs/career-interview";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import {
@@ -17,6 +18,13 @@ const catalog = createCatalogClient();
 export function InterviewSignInLink() {
   const { t } = useI18n();
   const params = useSearchParams();
+  const path = careerInterviewPath(params);
+  if (path)
+    return (
+      <GuardedLink href={`/account/?returnInterviewPath=${path}`} prefetch={false}>
+        {t("Sign in to practice this career path")}
+      </GuardedLink>
+    );
   const href = interviewRequirementSignInHref(params.toString());
   return (
     <GuardedLink href={href ?? "/account/"} prefetch={false}>
