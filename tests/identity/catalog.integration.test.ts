@@ -1940,7 +1940,8 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
   it("publishes reviewed jobs for anonymous readers and hides drafts, permissions and unknown IDs", async () => {
-    const job = await draft();
+    const company = prefix + "-publication";
+    const job = await draft({ company });
     expect((await find(job.id)).status).toBe(404);
     await transition(job, "review");
     expect((await find(job.id)).status).toBe(404);
@@ -1955,9 +1956,17 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(JSON.stringify(json)).not.toContain("authorizationBasis");
     expect(JSON.stringify(json)).not.toContain("canonicalKey");
     expect((await find(crypto.randomUUID())).status).toBe(404);
-    const rendered = await (await fetch(`${stack.origin}/jobs/`)).text();
+    // The default page follows catalog order and may be full of earlier fixtures.
+    const first = (await (await stack.request("jobs")).json()).data[0] as PublishedJob;
+    const unfiltered = await fetch(`${stack.origin}/jobs/`);
+    expect(unfiltered.status).toBe(200);
+    expect(await unfiltered.text()).toContain(first.id);
+    const filtered = await fetch(`${stack.origin}/jobs/?${new URLSearchParams({ q: company })}`);
+    expect(filtered.status).toBe(200);
+    const rendered = await filtered.text();
+    expect(rendered).toContain(job.id);
     expect(rendered).toContain(job.job.title);
-    expect(rendered).toContain(prefix);
+    expect(rendered).toContain(company);
     const raw = await owner.client.from("jobs").select("*");
     expect(raw.error !== null).toBe(true);
   });
@@ -2664,15 +2673,16 @@ describe("module 03 published catalog and private bookmarks", () => {
     await transition(rejected, "review");
     await transition(rejected, "rejected");
     expect((await find(rejected.id)).status).toBe(404);
-    const job = await published();
+    const company = prefix + "-auto-expiry";
+    const job = await published({ company });
+    const results = async () => (await (await search({ q: company })).json()).data as PublishedJob[];
+    expect((await results()).map((row) => row.id)).toEqual([job.id]);
     await stack.sql.query(
       "update public.jobs set expires_at=now()-interval '1 second' where id=$1",
       [job.id],
     );
     expect((await find(job.id)).status).toBe(404);
-    expect(
-      (await (await search()).json()).data.some((item: PublishedJob) => item.id === job.id),
-    ).toBe(false);
+    expect(await results()).toEqual([]);
     const helper = await owner.client.rpc("catalog_job_json", { p_job: job.id });
     expect(helper.error !== null).toBe(true);
     const wrongOrigin = await stack.request(
