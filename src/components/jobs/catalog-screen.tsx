@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useCatalogReview } from "./catalog-review";
 import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
 import "./catalog-discovery.css";
@@ -318,6 +319,7 @@ export function CatalogScreen({
   const selectedPath = careerPaths.find((path) => path.id === query.specialization);
   const radarHref = radarSearchHref(query);
   const currentSearchHref = jobSearchHref(query);
+  const review = useCatalogReview(page?.data ?? []);
   const emptySearch = !loading && page?.data.length === 0 && pageFor === currentSearchHref;
 
   return (
@@ -696,11 +698,12 @@ export function CatalogScreen({
           <div className="catalog-results-tools">
             {!loading && page && page.data.length > 0 && (
               <div className="catalog-view-tools">
-                <h2>{t("Roles shown · {n}", { n: page.data.length })}</h2>
+                <h2>{t("Roles shown · {n}", { n: review.visible.length })}</h2>
                 <button type="button" aria-pressed={compact} onClick={toggleCompact}>
                   <ListCollapse size={16} aria-hidden="true" />
                   {t("Compact list")}
                 </button>
+                {review.toggle}
               </div>
             )}
 
@@ -770,12 +773,19 @@ export function CatalogScreen({
                 <RegionalJobBoards location={query.location} />
               </div>
             )}
+            {!loading && page && page.data.length > 0 && review.options}
+            {!loading && page && page.data.length > 0 && !review.visible.length && (
+              <p role="status">
+                {t("All loaded roles are reviewed. Turn off the filter to see them again.")}
+              </p>
+            )}
             <div className="catalog-results">
               {!loading &&
-                page?.data.map((job) => (
+                review.visible.map((job, index) => (
                   <JobCard
                     key={job.versionId}
                     compact={compact}
+                    reviewAction={review.action(job, index)}
                     job={job}
                     search={query}
                     asOf={asOf}

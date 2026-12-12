@@ -30,6 +30,7 @@ const intervalLabels = { hour: msg("hour"), month: msg("month"), year: msg("year
 export function JobCard({
   job,
   compact = false,
+  reviewAction,
   search,
   onListingCheck,
   asOf,
@@ -45,6 +46,7 @@ export function JobCard({
 }: {
   job: PublishedJob;
   compact?: boolean;
+  reviewAction?: ReactNode;
   search?: JobQuery;
   onListingCheck?: (version: string, listed: boolean) => void;
   asOf?: number | null;
@@ -198,6 +200,7 @@ export function JobCard({
             {compact ? t("Compare") : t("Add to comparison")}
           </label>
         )}
+        {reviewAction}
         {compact && (
           <button
             type="button"

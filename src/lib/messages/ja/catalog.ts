@@ -1,6 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Review mode": "確認モード",
+  "{count} of {total} loaded roles reviewed": "読み込んだ {total} 件のうち {count} 件を確認済み",
+  "Hide reviewed roles": "確認済みの求人を隠す",
+  "Clear all review marks in this browser? Saved roles and comparisons will stay.": "このブラウザの確認済みマークをすべて消去しますか？保存した求人と比較リストは残ります。",
+  "Clear all marks": "すべてのマークを消去",
+  "This browser remembers your last {limit} marks. Updated roles appear again. Only the list below is filtered.": "このブラウザに直近 {limit} 件のマークを保存します。更新された求人は再表示されます。絞り込みは下の一覧にのみ適用されます。",
+  "This browser could not update your review marks.": "このブラウザで確認済みマークを更新できませんでした。",
+  "Reviewed": "確認済み",
+  "All loaded roles are reviewed. Turn off the filter to see them again.": "読み込んだ求人はすべて確認済みです。絞り込みを解除すると再表示されます。",
   "Compact list": "コンパクト表示",
   "Not independently validated": "独立した検証は未実施",
   Compare: "比較",

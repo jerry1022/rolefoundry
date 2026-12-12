@@ -461,3 +461,64 @@
 .catalog-skills {
   scroll-margin-block-start: 6rem;
 }
+
+.catalog-view-tools button[aria-expanded="true"],
+.catalog-mark[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.catalog-review {
+  margin-bottom: 0.85rem;
+  padding: 0.8rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.catalog-review > div,
+.catalog-review label,
+.catalog-review button,
+.catalog-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.catalog-review > div {
+  gap: 0.35rem 1rem;
+}
+.catalog-review label,
+.catalog-review button,
+.catalog-mark {
+  min-height: 38px;
+  margin: 0;
+  cursor: pointer;
+}
+.catalog-review button,
+.catalog-mark {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 650;
+  padding: 0;
+  border: 0;
+}
+.catalog-review button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.catalog-review p {
+  margin: 0.25rem 0 0;
+}
+.catalog-mark {
+  color: var(--muted);
+  font-size: 0.82rem;
+  border: 1px solid var(--line);
+  padding-inline: 0.7rem;
+  border-radius: 2rem;
+}
+.catalog-mark[aria-pressed="true"] svg {
+  fill: var(--accent);
+  color: var(--surface);
+}

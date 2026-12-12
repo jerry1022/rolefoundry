@@ -2,6 +2,15 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Review mode": "檢視模式",
+  "{count} of {total} loaded roles reviewed": "已載入 {total} 筆，已看過 {count} 筆",
+  "Hide reviewed roles": "隱藏看過的職缺",
+  "Clear all review marks in this browser? Saved roles and comparisons will stay.": "要清除此瀏覽器所有看過的標記嗎？收藏與比較清單會保留。",
+  "Clear all marks": "清除所有標記",
+  "This browser remembers your last {limit} marks. Updated roles appear again. Only the list below is filtered.": "此瀏覽器會記住最近 {limit} 筆標記。職缺更新後會再次出現，篩選只影響下方清單。",
+  "This browser could not update your review marks.": "無法在此瀏覽器更新已看過的標記。",
+  "Reviewed": "已看過",
+  "All loaded roles are reviewed. Turn off the filter to see them again.": "已看完目前載入的職缺。關閉隱藏功能即可再次查看。",
   "Compact list": "精簡列表",
   "Not independently validated": "尚未獨立驗證",
   Compare: "比較",

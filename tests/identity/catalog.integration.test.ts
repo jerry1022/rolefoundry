@@ -3350,3 +3350,89 @@ it("reports blocked browser storage without claiming a role was saved", async ()
     await browser.close();
   }
 });
+
+it("reviews exact published versions privately across tabs and restores hidden cards", async () => {
+  const real = await source(publicationFields, false);
+  const q = prefix + " ReviewQueue";
+  await published({ title: q + " First" }, real);
+  await published({ title: q + " Second" }, real);
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    const url = stack.origin + "/jobs/?" + new URLSearchParams({ q });
+    await page.goto(url);
+    const cards = page.locator(".catalog-job-card");
+    await webExpect(cards).toHaveCount(2);
+    const open = page.getByRole("button", { name: /^Review mode/ });
+    const hide = page.getByRole("checkbox", { name: "Hide reviewed roles" });
+    const marks = cards.getByRole("button", { name: /^Reviewed/ });
+    await webExpect(marks).toHaveCount(0);
+    await open.click();
+    await webExpect(marks).toHaveCount(2);
+    const attempted: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") attempted.push(r.method());
+    });
+    await cards
+      .first()
+      .getByRole("checkbox", { name: /^Compare/ })
+      .check();
+    await hide.check();
+    await marks.first().focus();
+    await marks.first().press("Space");
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(marks.first()).toBeFocused();
+    const key = "rolefoundry:reviewed-versions:v1";
+    const ids = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
+    expect(ids).toEqual([expect.stringMatching(/^[a-f0-9-]{36}$/)]);
+    expect(page.url()).not.toContain(ids[0]);
+    const other = await context.newPage();
+    await other.goto(url);
+    await other.getByRole("button", { name: /^Review mode/ }).click();
+    const count = other.locator(".catalog-review strong");
+    await webExpect(count).toContainText("1 of 2");
+    await marks.first().click();
+    await webExpect(cards).toHaveCount(0);
+    await webExpect(hide).toBeFocused();
+    await webExpect(page.getByText(/All loaded roles are reviewed/)).toBeVisible();
+    await webExpect(page.getByText(/No published roles match/)).toHaveCount(0);
+    await webExpect(count).toContainText("2 of 2");
+    await open.click();
+    await webExpect(cards).toHaveCount(2);
+    await webExpect(cards.first().getByRole("checkbox", { name: /^Compare/ })).toBeChecked();
+    await open.click();
+    await hide.uncheck();
+    await webExpect(marks.first()).toHaveAttribute("aria-pressed", "true");
+    await marks.first().click();
+    await webExpect(count).toContainText("1 of 2");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include(".catalog-review").include(".catalog-mark").analyze())
+        .violations,
+    ).toEqual([]);
+    const clear = page.getByRole("button", { name: "Clear all marks" });
+    page.once("dialog", (d) => d.dismiss());
+    await clear.click();
+    await webExpect(clear).toBeEnabled();
+    page.once("dialog", (d) => d.accept());
+    await clear.click();
+    await webExpect(count).toContainText("0 of 2");
+    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new Error("Blocked for test");
+      };
+    });
+    await marks.first().click();
+    await webExpect(
+      page.getByText("This browser could not update your review marks."),
+    ).toBeVisible();
+    await webExpect(marks.first()).toHaveAttribute("aria-pressed", "false");
+    expect(attempted).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
