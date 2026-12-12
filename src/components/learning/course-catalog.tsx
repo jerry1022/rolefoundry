@@ -86,6 +86,18 @@ export function CourseCatalog({
     [loading, setLoading] = useState(false),
     [reload, setReload] = useState(0);
   const alternative = englishSearchTopic(query.q);
+  // Keep the server order for related results, including pages loaded later.
+  const exactTitle = query.q;
+  const courses = page?.data;
+  const exactIndex = exactTitle
+    ? courses?.findIndex(
+        ({ title }) => title.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() === exactTitle,
+      )
+    : undefined;
+  const results =
+    courses && exactIndex !== undefined && exactIndex > 0
+      ? [courses[exactIndex], ...courses.slice(0, exactIndex), ...courses.slice(exactIndex + 1)]
+      : courses;
   function showResources() {
     resultsHeading.current?.focus({ preventScroll: true });
     resultsHeading.current?.scrollIntoView({ block: "start" });
@@ -387,7 +399,7 @@ export function CourseCatalog({
         </div>
       )}
       <div className="learning-course-grid">
-        {page?.data.map((course) => {
+        {results?.map((course) => {
           const completed =
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);

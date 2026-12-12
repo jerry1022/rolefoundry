@@ -1,5 +1,68 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "What evidence would make this answer stronger?": "怎麼用具體證據加強回答？",
+  "Related DeepLearning.AI course": "相關的 DeepLearning.AI 課程",
+  "Try a related hands-on exercise": "試做相關實作練習",
+  "Trace one wrong answer from the retrieved passage to the final claim. Point to the first unsupported sentence.":
+    "挑一個錯誤回答，從檢索到的段落一路對照到結論，指出第一句缺乏依據的話。",
+  "Time the same questions before and after one change. Compare slow requests and count citations that still support the answer.":
+    "只改一個設定，用同一組問題測量前後差異。比較慢請求的耗時，並統計仍能支持答案的引用數。",
+  "Pair an unanswerable question with a similar one that has a source. Show when to ask for clarification and when to answer.":
+    "準備兩道相似的問題，一題有資料可查，一題沒有。說明何時需要追問，何時可以作答。",
+  "Draw a training cutoff, then compare error rates on older and newer records. Check whether any features used future data.":
+    "畫出訓練資料的時間分界，比較新舊資料的錯誤率，再檢查特徵是否用到未來資訊。",
+  "Use the same held-out cases. Report the extra correct decisions per thousand alongside added latency and cost.":
+    "用同一份保留測試集，列出每千次多判對幾次，以及增加的延遲和成本。",
+  "Compare two thresholds on the same examples. Translate false alarms and misses into review effort and missed cases.":
+    "用同一批樣本比較兩個門檻。把誤報與漏判換算成額外審核量和漏掉的案例數。",
+  "Reconcile revenue with order count and average order value. Split by channel to look for a change in the sales mix.":
+    "用訂單量和平均客單價核對營收，再按通路拆解，找出銷售組合的變化。",
+  "Agree on an activity event, time zone and unique user key. Show a user counted by only one dashboard.":
+    "先統一活躍事件、時區與使用者識別碼，再舉出只有一個儀表板算進去的使用者。",
+  "Show the uncertainty around the lift and the smallest effect worth shipping. Name a metric that would stop the rollout.":
+    "列出提升幅度的不確定範圍，以及值得推出的最小改善幅度。說明哪個指標會讓你暫停推出。",
+  "Replay the same batch twice. Compare distinct order IDs and revenue with the source after each run.":
+    "同一批資料重跑兩次。每次都用不重複的訂單編號數和營收與來源核對。",
+  "Give one value that breaks the expected type. Show where it is isolated and which verified report stays available.":
+    "舉一個不符合預期型別的值，說明在哪裡隔離它，以及哪些已核對過的報表仍可使用。",
+  "Follow one late event through a provisional total and a correction. Explain how readers know when a day is final.":
+    "追蹤一筆遲到的事件，說明它如何改變暫定總數，以及讀者怎麼知道當日數字已定案。",
+  "Compare the 95th percentile by version and request size. State how long a breach must last before rollback.":
+    "按版本和請求大小比較第 95 百分位延遲，說明超標持續多久就要回復舊版。",
+  "Save a data snapshot, split, seed and environment. Repeat the run and report how much the metric still varies.":
+    "保存資料快照、切分、隨機種子與環境。重跑後說明指標仍有多大差異。",
+  "Pick an early warning signal and a normal seasonal change. Check old alerts against labels once they arrive.":
+    "各舉一個預警訊號和正常的季節變化。標籤到齊後，用它們回頭核對先前的警報。",
+  "Photograph the same parts under different lighting. Compare misses by lighting condition while keeping the camera fixed.":
+    "固定相機，用不同光線拍攝同一組零件，分別比較各種光線下的漏檢次數。",
+  "Time both options on the device with the same images. Include the small objects each option misses.":
+    "用同一組影像在裝置上量測兩種方案的耗時，也列出各自漏掉的小物件。",
+  "Show two borderline examples. Ask two reviewers to label them independently before and after revising the rule.":
+    "準備兩個邊界案例。請兩位審核者在修改規則前後各自獨立標註，再比較結果。",
+  "Estimate frequency and handling time for one task. Compare the assistant with a template on time saved and corrections.":
+    "估算一項任務的頻率和處理時間。比較助理和範本各自能省下多少時間、需要多少修正。",
+  "Measure time to approved copy, including edits. Split new and experienced users and set a pilot exit criterion.":
+    "把編修時間算進去，量測從開始到文稿核准的總時間。分開看新手與熟手，訂出試辦結束的判準。",
+  "Write one test each team would accept. Name who decides when a failed case blocks release.":
+    "為兩個團隊各寫一個能接受的測試案例，說明由誰決定測試失敗時是否暫停上線。",
+  "Show a form missing its amount, the review screen and a safe restart after correction.":
+    "展示缺少金額的表單、審核畫面，以及修正後如何安全地繼續處理。",
+  "Replay a timed-out request with the same identifier. Reconcile original requests with unique tickets and unresolved items.":
+    "用相同識別碼重送逾時的請求。把原始請求與不重複的工單及未解決項目逐筆核對。",
+  "Count minutes saved and minutes spent on rework per hundred items. Include the cost of a serious error.":
+    "每百件分別計算節省和返工的分鐘數，再納入一次重大錯誤的成本。",
+  "Recreate the baseline with the reported split. List deviations from the paper and variation across runs.":
+    "用論文所述的資料切分重建基準，列出與論文做法不同之處，以及多次實驗的差異。",
+  "Compare at equal compute budgets, then plot quality against cost. Explain where the preferred method changes.":
+    "先在相同運算預算下比較，再畫出品質與成本的關係，說明在哪個條件下會改選另一個方法。",
+  "Restore the removed component and rerun the baseline. State which part of the original claim the results still support.":
+    "放回移除的元件並重跑基準，說明結果仍支持原論點的哪個部分。",
+  "Show an edit that changes a fact. Demonstrate how a reader spots it, rejects it and recovers the original.":
+    "展示一個改變事實的編輯，示範讀者如何辨識問題、拒絕修改並還原原文。",
+  "Give reviewers two anonymous drafts for each audience. Agree on a tone rubric and keep a counterexample.":
+    "為每個受眾準備兩份匿名文案供評閱。先統一語氣評分標準，並保留一個反例。",
+  "Mark generated passages with text as well as color. Test finding and reviewing them with a keyboard and screen reader.":
+    "用文字和色彩一起標示生成段落。測試能否用鍵盤與螢幕閱讀器找到並檢閱這些內容。",
   "A document assistant cites the right page but gives the wrong answer. How would you isolate the failed step?":
     "文件助理引用了正確頁面，答案卻錯了。你會怎麼找出是哪個步驟出了問題？",
   "Your team wants quicker replies without losing accurate citations. Which change would you test first, and what would you measure?":

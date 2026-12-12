@@ -690,3 +690,36 @@ test("uses an edited resume line for local matching only on request and clears o
   expect(queries).toEqual(["?limit=50", "?limit=50", "?limit=50"]);
   expect(leaks).toEqual([]);
 });
+
+test("career hints keep drafts private and link to the selected course and exercise", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/warmup/?path=data-engineering");
+  const answer = page.locator("#warmup-action");
+  await answer.fill("private-replay-marker");
+  const hint = page.locator(".warmup-guide");
+  await hint.locator("summary").click();
+  await expect(hint).toContainText("distinct order IDs and revenue");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const link = hint.getByRole("link", { name: /DeepLearning.AI/ });
+  await expect(link).toHaveAttribute("href", "/courses/?q=Data+Engineering");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(hint.getByRole("link", { name: /hands-on/ })).toHaveAttribute(
+    "href",
+    "/courses/data-pipeline-replay/",
+  );
+  await page.locator("#warmup-question").selectOption("2");
+  await expect(hint.locator("p")).toBeHidden();
+  await hint.locator("summary").click();
+  await expect(hint).toContainText("one late event");
+  await expect(hint.getByRole("link")).toHaveCount(1);
+  await page.locator("#warmup-question").selectOption("0");
+  await expect(answer).toHaveValue("private-replay-marker");
+  await page.locator("#warmup-career").selectOption("");
+  await expect(hint).toHaveCount(0);
+  expect(requests.filter((url) => /private-replay-marker|api\/v1\/courses/.test(url))).toEqual([]);
+});
