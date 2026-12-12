@@ -82,3 +82,19 @@ export function preferredOpeningSource(
     sources[0]
   );
 }
+
+/** Older listings can serve as examples without implying a recent verification. */
+export function hasUsablePublicSource(
+  job: Pick<PublishedJob, "sources" | "expiresAt">,
+  now: number,
+) {
+  return (
+    (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
+    job.sources.some(
+      (source) =>
+        !source.isDemo &&
+        source.freshness === "current" &&
+        source.employerCheck?.status !== "not-listed",
+    )
+  );
+}

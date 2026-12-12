@@ -569,6 +569,11 @@ export const learningWorkspace = {
     "在作品報告中列出連接前後的筆數，解釋區域 ID 未匹配和行政區未知的差別，以及你會怎麼處理重複鍵。",
   "Use an employer’s requirement to decide what to highlight in your work sample.":
     "參考雇主的要求，決定作品中應該強調什麼。",
+  "Browse all roles for this topic": "瀏覽這個主題的所有職缺",
+  "Return to recently verified roles": "回到近期已驗證的職缺",
+  "Include roles without recent verification": "也顯示近期未驗證的職缺",
+  "Use these requirements for practice. Check the original posting before applying.": "可用這些職缺要求練習。投遞前，請先到原始職缺頁確認招募狀態。",
+  "No related public roles were found for this practice.": "目前找不到與這項練習相關的公開職缺。",
   "Checking recently validated roles…": "正在查詢近期已驗證的職缺…",
   "Requirements matching this practice topic appear first.": "符合這項練習主題的職缺要求會排在前面。",
   "Recently validated roles could not be loaded.": "暫時無法載入近期已驗證的職缺。",

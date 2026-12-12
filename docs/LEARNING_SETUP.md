@@ -2,6 +2,16 @@
 
 Module 07 implements an anonymous course catalog, administrator source/review workflow and private two-week plans. DeepLearning.AI is the initial registered provider. The deterministic `learning-rules-v1` planner consumes `rules-v1` gaps through a replaceable adapter. It uses no external model, provider consent or AI allowance. RoleFoundry is independent of course providers.
 
+## Practice against public roles
+
+The related-roles panel checks recently validated matches when opened. If both the skill
+and topic previews are empty, **Include roles without recent verification** looks for the
+same skill and topic while retaining any location. Up to three examples are shown, with
+matching mandatory requirements first. The broader preview excludes expired roles and
+requires a current public source without a missing-posting warning. Check the original
+posting before applying. The toggle leaves Job Radar settings unchanged. Reopening the
+panel starts with recently verified roles again.
+
 ## Run locally
 
 Follow [identity setup](IDENTITY_SETUP.md), [catalog setup](CATALOG_SETUP.md) and [profile setup](PROFILE_SETUP.md), then:

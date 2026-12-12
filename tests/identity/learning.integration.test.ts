@@ -2031,6 +2031,78 @@ it("opens a reviewed course exercise directly from the public course catalog", a
   }
 });
 
+it("offers older practice requirements only by choice and keeps radar and warm-up targets intact", async () => {
+  const reviewed = await publishedPydanticCourse();
+  const text = "Validate structured LLM outputs with Pydantic.";
+  const role = await job(["agents"], false, text, "mandatory", "Kyoto");
+  const item = publishedJobSchema.parse((await (await stack.request(`jobs/${role}`)).json()).data);
+  const pageData = await (await stack.request("jobs?requiredSkill=agents")).json();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const lookups: string[] = [];
+    await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const strict = params.has("freshness");
+      lookups.push(strict ? "strict" : "all");
+      const demo = {
+        ...item,
+        id: crypto.randomUUID(),
+        sources: [{ ...item.sources[0], isDemo: true }],
+      };
+      const missing = {
+        ...item,
+        id: crypto.randomUUID(),
+        sources: [
+          {
+            ...item.sources[0],
+            employerCheck: { status: "not-listed", checkedAt: new Date().toISOString() },
+          },
+        ],
+      };
+      await route.fulfill({ json: { ...pageData, data: strict ? [] : [demo, missing, item] } });
+    });
+    await page.goto(stack.origin + "/courses/practice/validate-llm-output/");
+    const panel = page.locator("details.learning-role-matches");
+    await panel.locator("summary").click();
+    const expand = panel.getByRole("button", { name: "Include roles without recent verification" });
+    await webExpect(expand).toBeVisible();
+    expect(lookups).toEqual(["strict", "strict"]);
+    const radar = panel.getByRole("link", { name: "Use this topic in job radar" });
+    const href = await radar.getAttribute("href");
+    await expand.click();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(1);
+    await webExpect(panel.getByText(text, { exact: true })).toBeVisible();
+    await webExpect(panel).toContainText("Check the original posting before applying.");
+    await webExpect(
+      panel.getByRole("link", { name: "See all recently validated matches" }),
+    ).toHaveCount(0);
+    await webExpect(radar).toHaveAttribute("href", href!);
+    await webExpect(
+      panel.getByRole("link", { name: "Browse all roles for this topic" }),
+    ).toHaveAttribute("href", "/jobs/?q=structured+output&sort=newest");
+    const warmup = panel.getByRole("link", { name: /^Practice this requirement/ });
+    const target = new URL((await warmup.getAttribute("href"))!, stack.origin);
+    expect(Object.fromEntries(target.searchParams)).toMatchObject({
+      job: role,
+      version: item.versionId,
+      requirement: "0",
+      course: reviewed.id,
+      topic: "structured-llm-outputs",
+      workSample: "1",
+    });
+    await panel.getByRole("button", { name: "Return to recently verified roles" }).click();
+    await webExpect(panel).toContainText("No recent related job results were found.");
+    await webExpect(panel.getByRole("listitem")).toHaveCount(0);
+    expect(lookups).toEqual(["strict", "strict", "all", "all", "strict", "strict"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
 it("serves a canonical project brief with a direct link to the reviewed course and matching roles", async () => {
   const reviewed = await publishedPydanticCourse();
   const courseVersion = courseSchema.parse(

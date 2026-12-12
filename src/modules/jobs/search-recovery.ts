@@ -1,6 +1,6 @@
 import { querySchema, type JobQuery, type PublishedJob } from "./model";
 import type { CatalogClient } from "./ports";
-import { hasRecentSourceValidation } from "./source-checks";
+import { hasRecentSourceValidation, hasUsablePublicSource } from "./source-checks";
 
 const relaxedFilters = ["level", "q", "specialization", "track", "location", "workplace"] as const;
 type RelaxedFilter = (typeof relaxedFilters)[number];
@@ -37,21 +37,15 @@ export async function suggestJobSearch(
       const page = await catalog.list(candidate, deadline);
       const now = Date.now();
       return page.data
-        .filter(
-          (job) =>
-            (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
-            (candidate.freshness
-              ? hasRecentSourceValidation(
-                  job.sources,
-                  now,
-                  candidate.freshness === "employer-confirmed",
-                )
-              : job.sources.some(
-                  (source) =>
-                    !source.isDemo &&
-                    source.freshness === "current" &&
-                    source.employerCheck?.status !== "not-listed",
-                )),
+        .filter((job) =>
+          candidate.freshness
+            ? (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
+              hasRecentSourceValidation(
+                job.sources,
+                now,
+                candidate.freshness === "employer-confirmed",
+              )
+            : hasUsablePublicSource(job, now),
         )
         .slice(0, maximum);
     } catch {

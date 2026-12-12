@@ -24,12 +24,14 @@ import {
   type LearningRadarSkill,
   type LearningRadarTopic,
 } from "@/modules/jobs/search-link";
+import { hasUsablePublicSource } from "@/modules/jobs/source-checks";
 import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import { skillLabel } from "@/modules/skills/model";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
 const previewLimit = 3;
+type PracticeFilters = Partial<Pick<JobQuery, "requiredSkill" | "q" | "location">>;
 
 type RolePreview = {
   required: PublishedJob[] | null;
@@ -44,12 +46,12 @@ function matchingTopicRequirement(job: PublishedJob, topic?: string) {
     : -1;
 }
 
-function recentRoleQuery(filters: Partial<Pick<JobQuery, "requiredSkill" | "q" | "location">>) {
+function practiceRoleQuery(filters: PracticeFilters, broader = false) {
   return querySchema.parse({
     ...filters,
-    freshness: "recent-validation",
+    freshness: broader ? undefined : "recent-validation",
     sort: "newest",
-    limit: previewLimit,
+    limit: broader ? 12 : previewLimit,
   });
 }
 
@@ -72,6 +74,8 @@ export function PracticeRelatedRoles({
 }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  const [scope, setScope] = useState<"initial" | "all" | "recent">("initial");
+  const broader = scope === "all";
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<RolePreview | null>(null);
   const topicTerm = topicalSearch && learningRadarTopics[topicalSearch.topic];
@@ -80,23 +84,28 @@ export function PracticeRelatedRoles({
     if (!open) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
+    const lookup = async (filters: PracticeFilters) => {
+      const { data } = await catalog.list(practiceRoleQuery(filters, broader), signal);
+      const now = Date.now();
+      return broader ? data.filter((job) => hasUsablePublicSource(job, now)) : data;
+    };
     void Promise.allSettled([
-      catalog.list(recentRoleQuery({ requiredSkill: skill, location }), signal),
-      topicTerm ? catalog.list(recentRoleQuery({ q: topicTerm, location }), signal) : undefined,
+      lookup({ requiredSkill: skill, location }),
+      topicTerm ? lookup({ q: topicTerm, location }) : undefined,
     ]).then(([required, related]) => {
       if (!controller.signal.aborted)
         setResult({
-          required: required.status === "fulfilled" ? required.value.data : null,
-          related: related.status === "fulfilled" ? related.value?.data : null,
+          required: required.status === "fulfilled" ? required.value : null,
+          related: related.status === "fulfilled" ? related.value : null,
         });
     });
     return () => controller.abort();
-  }, [open, retry, skill, topicTerm, location]);
+  }, [open, retry, skill, topicTerm, location, broader]);
   const label = t(skillLabel(skill));
   const requiredJobs = result?.required ?? [];
   const relatedJobs = result?.related ?? [];
   const required = requiredJobs.length > 0;
-  const related = Array.isArray(result?.related) && !required;
+  const related = !broader && Array.isArray(result?.related) && !required;
   const requiredFailed = result?.required === null;
   const relatedFailed = result?.related === null;
   const exact = new Map(
@@ -114,7 +123,9 @@ export function PracticeRelatedRoles({
   const scopedRadarHref =
     location &&
     radarSearchHref(
-      recentRoleQuery(topicTerm ? { q: topicTerm, location } : { requiredSkill: skill, location }),
+      practiceRoleQuery(
+        topicTerm ? { q: topicTerm, location } : { requiredSkill: skill, location },
+      ),
     );
 
   return (
@@ -122,7 +133,10 @@ export function PracticeRelatedRoles({
       className="panel learning-role-matches"
       onToggle={(event) => {
         const visible = event.currentTarget.open;
-        if (visible) setResult(null);
+        if (visible) {
+          setResult(null);
+          setScope("initial");
+        }
         setOpen(visible);
       }}
     >
@@ -142,8 +156,35 @@ export function PracticeRelatedRoles({
           {t("Start a fresh rehearsal for the selected requirement in a new tab.")}
         </p>
       )}
-      {result === null && <p role="status">{t("Checking recently validated roles…")}</p>}
-      {result && !requiredFailed && !required && (
+      {result === null && (
+        <p role="status">
+          {broader ? t("Loading published roles…") : t("Checking recently validated roles…")}
+        </p>
+      )}
+      {(scope !== "initial" || (result && !roles.length && !requiredFailed && !relatedFailed)) && (
+        <div className="learning-actions">
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setResult(null);
+              setScope(broader ? "recent" : "all");
+            }}
+          >
+            {broader
+              ? t("Return to recently verified roles")
+              : t("Include roles without recent verification")}
+          </button>
+        </div>
+      )}
+      {broader && result && (roles.length > 0 || (!requiredFailed && !relatedFailed)) && (
+        <p role="status" className="muted">
+          {roles.length
+            ? t("Use these requirements for practice. Check the original posting before applying.")
+            : t("No related public roles were found for this practice.")}
+        </p>
+      )}
+      {result && !broader && !requiredFailed && !required && (
         <p role="status">
           {topicTerm
             ? t("No recently validated roles are tagged with this skill as a requirement.")
@@ -163,9 +204,15 @@ export function PracticeRelatedRoles({
       {(requiredFailed || relatedFailed) && (
         <>
           {requiredFailed && (
-            <p role="status">{t("Recently validated roles could not be loaded.")}</p>
+            <p role="status">
+              {broader
+                ? t("Related job results could not be loaded.")
+                : t("Recently validated roles could not be loaded.")}
+            </p>
           )}
-          {relatedFailed && <p role="status">{t("Related job results could not be loaded.")}</p>}
+          {relatedFailed && !(broader && requiredFailed) && (
+            <p role="status">{t("Related job results could not be loaded.")}</p>
+          )}
           <button
             type="button"
             className="button secondary"
@@ -230,17 +277,17 @@ export function PracticeRelatedRoles({
           <Link
             className="button secondary"
             href={jobSearchHref(
-              recentRoleQuery({ q: learningRadarTopics[topicalSearch.topic], location }),
+              practiceRoleQuery({ q: learningRadarTopics[topicalSearch.topic], location }, broader),
             )}
             prefetch={false}
           >
-            {t(topicalSearch.label)}
+            {broader ? t("Browse all roles for this topic") : t(topicalSearch.label)}
           </Link>
         )}
-        {required && (
+        {required && !broader && (
           <Link
             className="button secondary"
-            href={jobSearchHref(recentRoleQuery({ requiredSkill: skill, location }))}
+            href={jobSearchHref(practiceRoleQuery({ requiredSkill: skill, location }))}
             prefetch={false}
           >
             {t("See all recently validated matches")}

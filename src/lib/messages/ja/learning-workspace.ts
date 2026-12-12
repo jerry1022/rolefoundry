@@ -576,6 +576,11 @@ export const learningWorkspace = {
     "作品レポートに結合の前後で集計した件数を記載してください。ID未一致と行政区不明の違い、重複キーへの対処方法も説明してください。",
   "Use an employer’s requirement to decide what to highlight in your work sample.":
     "企業の必須条件を確認し、作品のどこを強調するか考えましょう。",
+  "Browse all roles for this topic": "このトピックの求人をすべて見る",
+  "Return to recently verified roles": "最近確認された求人に戻る",
+  "Include roles without recent verification": "最近確認されていない求人も表示",
+  "Use these requirements for practice. Check the original posting before applying.": "これらの応募要件を練習に使えます。応募前に元の掲載ページで募集状況をご確認ください。",
+  "No related public roles were found for this practice.": "この練習に関連する公開求人は見つかりませんでした。",
   "Checking recently validated roles…": "最近確認された求人を検索しています…",
   "Requirements matching this practice topic appear first.": "この練習のテーマに合う求人要件を先に表示しています。",
   "Recently validated roles could not be loaded.": "最近確認された求人を読み込めませんでした。",
