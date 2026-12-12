@@ -2134,15 +2134,16 @@ it("preserves native checklist and condition toggles opened before hydration", a
 });
 
 it("discovers roles locally from resume lines with no sign-in alert and keeps pairings separate", async () => {
-  const make = async (title: string) =>
+  const make = async (title: string, location?: string) =>
     create(false, true, undefined, {
       title,
+      location,
       requirements: [
         { text: "Write SQL queries", priority: "preferred", skills: ["sql"] },
         { text: "Develop the Python data pipelines", priority: "mandatory", skills: ["python"] },
       ],
     });
-  const ids = [await make("Data pipeline developer"), await make("Pipeline maintainer")];
+  const ids = [await make("Data pipeline developer"), await make("Pipeline maintainer", "Taipei, Taiwan")];
   const roles = await Promise.all(
     [...ids, demo].map(async (id) => (await (await stack.request("jobs/" + id)).json()).data),
   );
@@ -2200,6 +2201,19 @@ it("discovers roles locally from resume lines with no sign-in alert and keeps pa
       await webExpect(card.getByRole("combobox")).toHaveValue("-1");
       await card.getByRole("combobox").selectOption(String(1 - i));
     }
+    await section.getByText("Filter by location or workplace", { exact: true }).click();
+    const location = section.getByRole("searchbox", { name: "Location" });
+    await location.fill("臺北");
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards).toContainText("Pipeline maintainer");
+    await webExpect(cards.getByRole("combobox")).toHaveValue("0");
+    await webExpect(section.getByRole("link", { name: /Compare these roles/ })).toHaveCount(0);
+    await section.getByRole("combobox", { name: "Workplace" }).selectOption("Hybrid");
+    await webExpect(cards).toHaveCount(0);
+    await webExpect(section.getByRole("status")).toContainText("No matching roles with these filters");
+    await section.getByRole("button", { name: "Reset filters" }).click();
+    await webExpect(cards).toHaveCount(2);
+    await webExpect(cards.first().getByRole("combobox")).toHaveValue("1");
     await cards.first().locator("summary").click();
     await cards.first().locator("summary").click();
     await webExpect(cards.first().getByRole("combobox")).toHaveValue("1");
@@ -2284,7 +2298,7 @@ it("compares a pasted JD with public tags on demand without sending private sear
       });
     await webExpect(box).toBeVisible();
     expect(requests).toEqual([]);
-    await box.locator("summary").click();
+    await box.locator(":scope > summary").click();
     await box.getByRole("button", { name: /Retry search/ }).click();
     const cards = box.getByRole("article");
     await webExpect(cards).toHaveCount(2);
@@ -2302,8 +2316,8 @@ it("compares a pasted JD with public tags on demand without sending private sear
     await webExpect(compare).toHaveCount(0);
     await required.uncheck();
     await webExpect(cards).toHaveCount(2);
-    await box.locator("summary").click();
-    await box.locator("summary").click();
+    await box.locator(":scope > summary").click();
+    await box.locator(":scope > summary").click();
     await webExpect(cards).toHaveCount(2);
     expect(requests).toEqual(["?limit=50", "?limit=50"]);
     await webExpect(letter).toHaveValue("private jd-marker");

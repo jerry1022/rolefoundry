@@ -1,4 +1,7 @@
 export const outcomes = {
+  "Filter by location or workplace": "勤務地・勤務形態で絞り込む",
+  "Use a location named in the posting. Remote jobs can still have location restrictions.": "求人に記載された地名で検索してください。リモートでも勤務地が制限される場合があります。",
+  "No matching roles with these filters. Try a different location or workplace.": "条件に合う求人がありません。ほかの勤務地や勤務形態をお試しください。",
   "Find public jobs with similar requirements": "要件が似ている公開求人を探す",
   "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.": "表示中の抜粋に含まれるスキルと最大 50 件の公開求人の必須タグをブラウザで比較します。検索時に求人の説明文は送信されません。",
   "No skill terms found in these excerpts. Try showing all requirements.": "この抜粋からスキルが見つかりませんでした。すべての要件を表示してみてください。",

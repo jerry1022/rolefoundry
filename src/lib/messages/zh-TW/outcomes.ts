@@ -1,4 +1,7 @@
 export const outcomes = {
+  "Filter by location or workplace": "依地點或工作型態篩選",
+  "Use a location named in the posting. Remote jobs can still have location restrictions.": "請輸入職缺上列出的地名。遠端職缺也可能限制工作地點。",
+  "No matching roles with these filters. Try a different location or workplace.": "沒有符合篩選條件的職缺。請試試其他地點或工作型態。",
   "Find public jobs with similar requirements": "找出要求相近的公開職缺",
   "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.": "瀏覽器會把目前顯示的段落中的技能用語，與最多 50 筆公開職缺的必備技能標籤比對。搜尋時不會傳送你的職缺描述。",
   "No skill terms found in these excerpts. Try showing all requirements.": "這些段落沒有辨識到技能用語，請試著顯示所有要求。",

@@ -3,7 +3,7 @@ import type { PublishedJob } from "./model";
 import { hasRecentSourceValidation } from "./source-checks";
 
 /** Input is the same deduplicated, public set used by searchSkills. Never infer ability from missing tags. */
-export function exampleShortlist(
+export function rankedExampleRoles(
   eligible: PublishedJob[],
   selected: ReadonlySet<string>,
   now: number,
@@ -32,7 +32,15 @@ export function exampleShortlist(
       },
     ];
   });
-  return choices
-    .sort((a, b) => b.matches.length - a.matches.length || Number(b.recent) - Number(a.recent))
-    .slice(0, maxComparedRoles);
+  return choices.sort(
+    (a, b) => b.matches.length - a.matches.length || Number(b.recent) - Number(a.recent),
+  );
+}
+
+export function exampleShortlist(
+  eligible: PublishedJob[],
+  selected: ReadonlySet<string>,
+  now: number,
+) {
+  return rankedExampleRoles(eligible, selected, now).slice(0, maxComparedRoles);
 }

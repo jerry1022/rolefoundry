@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, type RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n";
 import { RelatedJobResults } from "../outcomes/related-job-results";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -40,30 +40,7 @@ function Matches({ jobs, dictionary, text }: Catalog & { text: string }) {
       empty={t(
         "No required skill tags matched. Try naming a tool you used or browse the full list.",
       )}
-      review={(job) => <ExpandableReview job={job} dictionary={dictionary} text={text} />}
+      review={(job) => <RoleExampleReview job={job} dictionary={dictionary} text={text} />}
     />
-  );
-}
-
-function ExpandableReview({
-  job,
-  dictionary,
-  text,
-}: {
-  job: PublishedJob;
-  dictionary: SkillDictionary;
-  text: string;
-}) {
-  const { t } = useI18n();
-  const [visited, setVisited] = useState(false);
-  return (
-    <details
-      onToggle={(event) => {
-        if (event.currentTarget.open) setVisited(true);
-      }}
-    >
-      <summary>{t("Pair my examples with this role")}</summary>
-      {visited && <RoleExampleReview job={job} dictionary={dictionary} text={text} />}
-    </details>
   );
 }

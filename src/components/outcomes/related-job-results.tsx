@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
-import { comparisonHref } from "@/modules/jobs/comparison";
-import { exampleShortlist } from "@/modules/jobs/example-shortlist";
-import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
+import { comparisonHref, maxComparedRoles } from "@/modules/jobs/comparison";
+import { locationMatches } from "@/modules/jobs/location";
+import { rankedExampleRoles } from "@/modules/jobs/example-shortlist";
+import { workplaces, localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { searchSkills } from "@/modules/jobs/search-skills";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model";
@@ -27,17 +28,87 @@ export function RelatedJobResults({
 }) {
   const { t, locale } = useI18n();
   const [asOf] = useState(() => Date.now());
-  const { total, roles } = useMemo(() => {
+  const [location, setLocation] = useState("");
+  const [workplace, setWorkplace] = useState("");
+  const [visited, setVisited] = useState(new Set<string>());
+  const filtered = Boolean(location.trim() || workplace);
+  const { total, ranked } = useMemo(() => {
     const { eligible, total } = searchSkills(jobs, asOf);
-    return { total, roles: exampleShortlist(eligible, skills, asOf) };
+    return { total, ranked: rankedExampleRoles(eligible, skills, asOf) };
   }, [skills, jobs, asOf]);
+  const roles = ranked
+    .filter(
+      ({ job }) =>
+        (!workplace || job.workplace === workplace) &&
+        (!location.trim() || locationMatches(job.location ?? "", location)),
+    )
+    .slice(0, maxComparedRoles);
   const names = new Map(
     dictionary.skills.map((skill) => [skill.id, localizedSkillName(skill, locale)]),
   );
   return (
     <>
+      {(ranked.length > 0 || filtered) && (
+        <details className={styles.filters}>
+          <summary>{t("Filter by location or workplace")}</summary>
+          <div>
+            <label>
+              {t("Location")}
+              <input
+                type="search"
+                className="text-input"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={200}
+                placeholder={t("Taipei")}
+                value={location}
+                onChange={(event) => setLocation(event.currentTarget.value)}
+              />
+            </label>
+            <label>
+              {t("Workplace")}
+              <select
+                className="text-input"
+                value={workplace}
+                onChange={(event) => setWorkplace(event.currentTarget.value)}
+              >
+                <option value="">{t("Any workplace")}</option>
+                {workplaces.map((value) => (
+                  <option key={value} value={value}>
+                    {t(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="muted">
+            {t(
+              "Use a location named in the posting. Remote jobs can still have location restrictions.",
+            )}
+          </p>
+        </details>
+      )}
+      {filtered && (
+        <div className={styles.active}>
+          <span>{[location.trim(), workplace && t(workplace)].filter(Boolean).join(" · ")}</span>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => {
+              setLocation("");
+              setWorkplace("");
+            }}
+          >
+            {t("Reset filters")}
+          </button>
+        </div>
+      )}
       <p role="status">
-        {roles.length ? t("Roles to review · {count}", { count: roles.length }) : empty}
+        {roles.length
+          ? t("Roles to review · {count}", { count: roles.length })
+          : filtered
+            ? t("No matching roles with these filters. Try a different location or workplace.")
+            : empty}
       </p>
       <p className="muted">
         {t(
@@ -45,13 +116,18 @@ export function RelatedJobResults({
           { count: total },
         )}
       </p>
-      {roles.map(({ job, matches, exampleIndex }) => {
+      {/* Only previously opened reviews need to survive outside the three visible results. */}
+      {ranked.map((item) => {
+        const { job, matches, exampleIndex } = item;
+        const viewed = visited.has(job.versionId);
+        if (!roles.includes(item) && !viewed) return null;
         const content = localizedJobText(job, locale);
         return (
-          <article key={job.versionId} className={styles.match}>
+          <article key={job.versionId} className={styles.match} hidden={!roles.includes(item)}>
             <Heading lang={content.lang}>{content.title}</Heading>
             <p>
-              {job.company} · {job.location}
+              {job.company} · {job.location || t("Location not specified")} ·{" "}
+              {job.workplace ? t(job.workplace) : t("Workplace not specified")}
             </p>
             <strong>
               {t("Shared skill terms · {skills}", {
@@ -68,7 +144,17 @@ export function RelatedJobResults({
             >
               {t("Review public role")} <span className="sr-only">{t("Opens in a new tab")}</span>
             </GuardedLink>
-            {review?.(job)}
+            {review && (
+              <details
+                onToggle={(event) => {
+                  if (event.currentTarget.open && !viewed)
+                    setVisited((current) => new Set([...current, job.versionId]));
+                }}
+              >
+                <summary>{t("Pair my examples with this role")}</summary>
+                {viewed && review(job)}
+              </details>
+            )}
           </article>
         );
       })}

@@ -91,3 +91,9 @@ the current preview's visible skills with mandatory tags. The required-only
 filter updates this comparison without a new request. The current linked role
 is excluded when its public ID is known. Open a matched requirement or compare
 two or three results in a separate tab without losing your edits.
+
+Location and workplace filters apply locally before the three-result limit.
+The location filter uses the same place names and aliases as the catalog.
+A remote role can have geographic restrictions. Review the source location
+before applying. Changing filters keeps the separate resume pairings until
+you edit or clear your example text, or leave the page.
