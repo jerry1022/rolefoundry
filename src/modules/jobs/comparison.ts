@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PublishedJob } from "./model";
-import { latestSourceCheck } from "./source-checks";
+import { latestSourceCheck, preferredOpeningSource } from "./source-checks";
 export const maxComparedRoles = 3;
 const idsSchema = z
   .array(z.uuid().transform((id) => id.toLowerCase()))
@@ -20,7 +20,7 @@ export function comparisonStudyHref(ids: readonly string[], skill?: string) {
   const focus = skill ? "&skill=" + encodeURIComponent(skill) : "";
   return `${comparisonHref(ids)}&study=1${focus}#${comparisonStudyId}`;
 }
-export function comparisonJob(job: PublishedJob) {
+export function comparisonJob(job: PublishedJob, observedAt?: number) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
     // Keep the published index even when mandatory and preferred items alternate.
     const items = job.requirements.flatMap((r, index) =>
@@ -50,6 +50,11 @@ export function comparisonJob(job: PublishedJob) {
   return {
     id: job.id,
     versionId: job.versionId,
+    specialization: job.specialization,
+    openingId:
+      observedAt === undefined || job.sources.some((s) => s.isDemo)
+        ? undefined
+        : preferredOpeningSource(job.sources, observedAt)?.id,
     title: job.title,
     company: job.company,
     location: job.location,
@@ -61,7 +66,8 @@ export function comparisonJob(job: PublishedJob) {
     requiredSkills: Array.from(requiredSkills, ([skill, details]) => ({ skill, ...details })),
     publishedAt: job.publishedAt,
     lastValidatedAt: latestSourceCheck(job.sources),
-    sources: job.sources.map(({ name, publisher, url, freshness, isDemo, employerCheck }) => ({
+    sources: job.sources.map(({ id, name, publisher, url, freshness, isDemo, employerCheck }) => ({
+      id,
       name,
       publisher,
       url,

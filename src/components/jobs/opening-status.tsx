@@ -15,8 +15,12 @@ export function OpeningStatus({
   sourceId,
   search,
   onListingCheck,
+  onObservation,
 }: {
-  job: PublishedJob;
+  job: Pick<PublishedJob, "id" | "versionId" | "title" | "company" | "specialization"> & {
+    sources: Pick<PublishedJob["sources"][number], "id" | "isDemo" | "url">[];
+  };
+  onObservation?: (observation: OpeningAvailability | null) => void;
   sourceId: string;
   search?: JobQuery;
   onListingCheck?: (version: string, listed: boolean) => void;
@@ -38,11 +42,18 @@ export function OpeningStatus({
   }, [job.versionId, source?.url, result, onListingCheck]);
   if (!source || !parseEmployerPosting(source.url)) return null;
   const url = source.url;
+  const inList = Boolean(search || onObservation);
   async function lookup() {
     setBusy(true);
+    onObservation?.(null);
     try {
       const value = await checkOpeningAvailability(job.id, job.versionId, sourceId);
-      setResult(value.url === url ? value : "failed");
+      if (value.url !== url) {
+        setResult("failed");
+        return;
+      }
+      setResult(value);
+      onObservation?.(value);
     } catch {
       setResult("failed");
     } finally {
@@ -57,7 +68,7 @@ export function OpeningStatus({
       <button className="text-link" type="button" onClick={() => void lookup()} disabled={busy}>
         <SearchCheck size={17} aria-hidden="true" />
         {t("Check the employer’s listing")}
-        {search && (
+        {inList && (
           <span className="sr-only">
             {" "}
             · {job.company} · {job.title}
@@ -85,8 +96,8 @@ export function OpeningStatus({
                   <p>
                     {t("Check the original link before spending time on this application.")}{" "}
                     <Link
-                      target={search ? "_blank" : undefined}
-                      rel={search ? "noopener noreferrer" : undefined}
+                      target={inList ? "_blank" : undefined}
+                      rel={inList ? "noopener noreferrer" : undefined}
                       className="text-link"
                       prefetch={false}
                       href={jobSearchHref(
@@ -102,7 +113,7 @@ export function OpeningStatus({
                       )}
                     >
                       {t("Find similar roles")}
-                      {search && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
+                      {inList && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
                     </Link>
                   </p>
                 ) : (
@@ -115,7 +126,7 @@ export function OpeningStatus({
               </>
             )}
       </div>
-      {search && !busy && result && (
+      {inList && !busy && result && (
         <a className="text-link" href={url} target="_blank" rel="noopener noreferrer">
           {t("View original opening")}
           <span className="sr-only">

@@ -9,6 +9,9 @@ import {
 } from "@/modules/jobs/requirement-focus";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
+import { OpeningStatus } from "./opening-status";
+import { employerStatusLabel } from "./employer-status-label";
+import type { OpeningAvailability } from "@/modules/jobs/employer-posting";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { ComparisonLearning } from "./comparison-learning";
 import { ComparisonTracking } from "./comparison-tracking";
@@ -41,6 +44,19 @@ export function RoleComparison({
   );
   const shortlistPath = comparisonHref(publicJobs.map((job) => job.id));
   const shareResult = share?.path === shortlistPath ? share : null;
+  const [observations, setObservations] = useState<Record<string, OpeningAvailability | null>>({});
+  function employerObservation(job: ComparisonJob) {
+    const observation = observations[job.versionId];
+    if (
+      !observation ||
+      !job.sources.some((source) => source.id === job.openingId && source.url === observation.url)
+    )
+      return [];
+    return [
+      employerStatusLabel(observation.status, t) + " · " + observation.checkedAt,
+      observation.url,
+    ];
+  }
   const [marks, setMarks] = useState<Set<string> | null>(null);
   const priorityLabel = (priority: "mandatory" | "preferred") =>
     priority === "mandatory" ? t("Mandatory requirements") : t("Preferred requirements");
@@ -125,6 +141,7 @@ export function RoleComparison({
         publicUrl(`/roles/${job.id}/`),
         ...facts(job).map(([label, value]) => `${label} · ${value}`),
         validation(job),
+        ...employerObservation(job),
         ...job.requirements.flatMap(({ priority, items }) => [
           priorityLabel(priority),
           ...(items.length
@@ -319,6 +336,19 @@ export function RoleComparison({
                       validation(entry.job)
                     )}
                   </p>
+                )}
+                {entry.job.openingId && (
+                  <OpeningStatus
+                    key={entry.job.versionId + entry.job.openingId}
+                    job={entry.job}
+                    sourceId={entry.job.openingId}
+                    onObservation={(result) =>
+                      setObservations((previous) => ({
+                        ...previous,
+                        [entry.job.versionId]: result,
+                      }))
+                    }
+                  />
                 )}
                 {entry.job.sources.some((source) => source.employerCheck) && (
                   <section aria-label={t("Employer posting checks")}>

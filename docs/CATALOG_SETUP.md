@@ -76,6 +76,13 @@ the posting identifier from the stored link and uses the existing provider adapt
 a visitor-supplied target URL. The result shows the observation time. A missing posting may have
 moved, and a network failure leaves availability unknown. Visitors can still follow the original link.
 
+The search cards and the comparison page offer the same on-demand check as
+the role page. Each comparison card checks just its selected public source.
+A completed observation appears in the general comparison download with its
+timestamp and URL. Retrying clears that entry first. An invalid or failed
+response cannot restore the old observation. Copied shortlist links and
+downloads of marked requirements omit the observations.
+
 Each server instance shares concurrent lookups for the same provider posting, limits simultaneous
 requests to three and retains up to 128 observations for ten minutes (30 seconds on failure).
 The check leaves the job, source history, scheduled checks and seven-day search filters unchanged.

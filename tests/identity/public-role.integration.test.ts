@@ -1817,3 +1817,78 @@ it("reviews only eligible direct postings and rechecks a scheduled link before s
     await browser.close();
   }
 });
+
+it("checks only the chosen employer from a comparison and clears superseded observations in notes", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/7474";
+  const id = await create(false, true, undefined, {
+    title: "Employer check in comparisons",
+    employerUrl,
+  });
+  const example = await create(true, true, undefined, {
+    title: "Demonstration posting",
+    employerUrl,
+  });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    const calls: string[] = [];
+    const checkedAt = "2026-12-12T03:55:00.000Z";
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      calls.push(route.request().url());
+      await route.fulfill({
+        json: {
+          data: {
+            status: calls.length === 1 ? "not-listed" : "listed",
+            url: calls.length === 2 ? "https://example.invalid/unrelated" : employerUrl,
+            checkedAt,
+          },
+        },
+      });
+    });
+    const url = stack.origin + "/compare/?jobs=" + [id, role, example].join(",");
+    await page.goto(url);
+    const cards = page.locator(".role-comparison-grid article");
+    await webExpect(cards).toHaveCount(3);
+    const button = cards.getByRole("button", { name: /Check the employer’s listing/ });
+    await webExpect(button).toHaveCount(1);
+    await webExpect(button).toHaveAccessibleName(/Employer check in comparisons/);
+    const notes = async () => {
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: "Download comparison notes" }).click(),
+      ]);
+      return readFile(await file.path(), "utf8");
+    };
+    expect(await notes()).not.toContain(checkedAt);
+    expect(calls).toEqual([]);
+    await button.click();
+    await webExpect(cards.first()).toContainText("Posting was not found at the employer");
+    expect(calls).toHaveLength(1);
+    expect(Object.fromEntries(new URL(calls[0]).searchParams)).toEqual({
+      source: job.sources[0].id,
+      version: job.versionId,
+    });
+    const alternative = cards.first().getByRole("link", { name: /Find similar roles/ });
+    await webExpect(alternative).toHaveAttribute("rel", "noopener noreferrer");
+    const missing = await notes();
+    expect(missing).toContain("Posting was not found at the employer · " + checkedAt);
+    await button.click();
+    await webExpect(cards.first()).toContainText("Employer posting could not be checked");
+    const changed = await notes();
+    expect(changed).not.toContain(checkedAt);
+    expect(changed).not.toContain("example.invalid/unrelated");
+    await button.click();
+    await webExpect(cards.first()).toContainText("Posting found at the employer");
+    expect(await notes()).toContain("Posting found at the employer · " + checkedAt);
+    expect(page.url()).toBe(url);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(calls).toHaveLength(3);
+  } finally {
+    await browser.close();
+  }
+});

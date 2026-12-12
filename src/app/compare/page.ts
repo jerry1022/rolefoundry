@@ -20,13 +20,13 @@ export default async function ComparePage({
   const ids = comparisonIds(jobs);
   if (!ids) return createElement(RoleComparison, { entries: null });
   const catalog = publicCatalogContext();
+  const now = Date.now();
   const entries: ComparisonEntry[] = await Promise.all(
     ids.map(async (id): Promise<ComparisonEntry> => {
       try {
         const job = await catalog.find(id);
-        if (job.expiresAt && Date.parse(job.expiresAt) <= Date.now())
-          return { id, state: "unavailable" };
-        return { id, state: "available", job: comparisonJob(job) };
+        if (job.expiresAt && Date.parse(job.expiresAt) <= now) return { id, state: "unavailable" };
+        return { id, state: "available", job: comparisonJob(job, now) };
       } catch (error) {
         return {
           id,
