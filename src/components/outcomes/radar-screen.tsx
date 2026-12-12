@@ -21,7 +21,7 @@ import {
   countRadarMatches,
   emptyRadarPreferences,
   radarPreferencesSchema,
-  loadRadarCatalog,
+  refreshRadarCatalog,
   radarScanKey,
   shortlistJobs,
   type RadarClient,
@@ -90,7 +90,7 @@ type NamedSearchAction =
   | { operation: "delete-search"; searchId: string };
 
 type CompletedScan =
-  { result: Awaited<ReturnType<typeof loadRadarCatalog>>; checkedAt: string } | { error: unknown };
+  { result: Awaited<ReturnType<typeof refreshRadarCatalog>>; checkedAt: string } | { error: unknown };
 
 function useRadarScans(catalog: CatalogClient, generation: number, filters: RadarScanFilters[]) {
   const requests = new Map<string, RadarScanFilters>();
@@ -114,7 +114,7 @@ function useRadarScans(catalog: CatalogClient, generation: number, filters: Rada
         const filters = queue.shift()!;
         let scan: CompletedScan;
         try {
-          const result = await loadRadarCatalog(catalog, controller.signal, filters);
+          const result = await refreshRadarCatalog(catalog, controller.signal, filters);
           scan = { result, checkedAt: new Date().toISOString() };
         } catch (error) {
           scan = { error };

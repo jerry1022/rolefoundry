@@ -2939,6 +2939,15 @@ it("filters explicit disclosures and carries them into private Radar and named s
       "href",
       /salaryDisclosure=stated.*workAuthorizationDisclosure=stated/,
     );
+    // Retain only public catalog status and page metadata in failure diagnostics.
+    const scans: string[] = [];
+    page.on("response", async (response) => {
+      if (!/^\/api\/v1\/jobs\/?$/.test(new URL(response.url()).pathname)) return;
+      const data = await response.json().catch(() => null);
+      scans.push(
+        [response.status(), data?.revision, data?.data?.length, Boolean(data?.nextCursor)].join("/"),
+      );
+    });
     await radarLink.click();
     await page.getByRole("button", { name: "Use these filters", exact: true }).click();
     await webExpect(
@@ -2947,9 +2956,17 @@ it("filters explicit disclosures and carries them into private Radar and named s
     await webExpect(
       page.getByRole("checkbox", { name: "Work authorization details stated", exact: true }),
     ).toBeChecked();
-    await webExpect(
-      page.getByRole("region", { name: "Radar shortlist" }).locator(".catalog-job-card"),
-    ).toHaveCount(1);
+    const shortlist = page.getByRole("region", { name: "Radar shortlist" });
+    await webExpect
+      .poll(async () => {
+        const count = await shortlist.locator(".catalog-job-card").count();
+        if (count === 1) return "matched";
+        const loading = await shortlist.getByText("Checking published roles…", { exact: true }).isVisible();
+        const empty = await shortlist.getByRole("heading", { name: "No shortlist yet" }).isVisible();
+        const errors = await page.getByRole("alert").count();
+        return JSON.stringify({ count, loading, empty, errors, scans });
+      }, { timeout: 15_000 })
+      .toBe("matched");
     await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
 
     const preferences = {
