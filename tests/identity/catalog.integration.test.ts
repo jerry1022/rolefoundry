@@ -3046,3 +3046,87 @@ it("opens a blank skill shortlist from all public home pages and keeps ordinary 
     await browser.close();
   }
 });
+
+it("keeps late requirements and exports only selected original indexes in a separate private review file", async () => {
+  const text = "Confirm the application deadline for the August intake.";
+  const first = await published(
+    {
+      title: prefix + " First reviewed role",
+      requirements: [
+        { text: "Preferred extra", priority: "preferred", skills: [] },
+        ...Array.from({ length: 5 }, (_, i) => ({
+          text: "Task " + i,
+          priority: "mandatory" as const,
+          skills: [],
+        })),
+        { text, priority: "mandatory", skills: [] },
+      ],
+    },
+    await source(publicationFields, false),
+  );
+  const otherRole = await published(
+    { title: prefix + " Second reviewed role" },
+    await source(publicationFields, false),
+  );
+  const demo = await published({ title: prefix + " Practice fixture" });
+  const role = (await (await find(first.id)).json()).data;
+  const href = "/roles/" + first.id + "/#requirement-" + role.versionId + "-6";
+  const url = stack.origin + "/compare/?jobs=" + [first.id, otherRole.id, demo.id].join(",");
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.goto(url);
+    const card = page.locator(".role-comparison-grid > article").first();
+    const exportNotes = async (name: string) => {
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name, exact: true }).click(),
+      ]);
+      return readFile(await file.path(), "utf8");
+    };
+    await webExpect(card.getByText(text, { exact: true })).toBeHidden();
+    const standard = await exportNotes("Download comparison notes");
+    expect(standard).toContain(text);
+    expect(standard).toContain(stack.origin + href);
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/v1/"))
+        sent.push(r.url());
+    });
+    const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+    const before = await storage();
+    const start = page.getByRole("button", { name: "Mark requirements to revisit" });
+    await start.click();
+    const download = page.getByRole("button", { name: "Download marked requirements" });
+    await webExpect(download).toBeDisabled();
+    await webExpect(
+      page.locator(".role-comparison-grid > article").last().getByRole("checkbox"),
+    ).toHaveCount(0);
+    await card.getByText("More requirements · 1").click();
+    const late = card.getByRole("checkbox", { name: text, exact: true });
+    await late.check();
+    await webExpect(
+      card.getByRole("link", { name: /View this requirement in the posting/ }),
+    ).toHaveAttribute("href", href);
+    const marked = await exportNotes("Download marked requirements");
+    expect(marked).toContain(text);
+    expect(marked).toContain(stack.origin + href);
+    expect(marked).toContain(
+      stack.origin + "/warmup/?job=" + first.id + "&version=" + role.versionId + "&requirement=6",
+    );
+    for (const excluded of ["Task 0", "Preferred extra", otherRole.id, demo.id])
+      expect(marked).not.toContain(excluded);
+    expect(await exportNotes("Download comparison notes")).toEqual(standard);
+    expect(page.url()).toBe(url);
+    expect(await storage()).toEqual(before);
+    expect(sent).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("button", { name: "Close and clear my selections" }).click();
+    await start.click();
+    await webExpect(late).not.toBeChecked();
+    await webExpect(download).toBeDisabled();
+  } finally {
+    await browser.close();
+  }
+});

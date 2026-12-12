@@ -233,3 +233,22 @@ The chart makes no additional requests. A single example links to its exact
 warm-up. For repeated skills the shared study link compares up to three
 examples and prioritizes the selected skill if at least two still require it.
 The course link carries the current posted-location filter when applicable.
+
+The project picker uses the text of mandatory requirements, including
+requirements without skill tags. Switching between projects for one
+requirement preserves its role, published version and original position.
+**Find roles I can discuss** lets a visitor select skills they can illustrate
+with examples. It shows up to three matches. A missing employer listing
+observed during this search removes that version from these suggestions.
+Closing the selection clears the choices. The homepage opens the picker
+with a blank selection through the public `#my-examples` fragment.
+
+### Revisiting individual requirements
+
+On the comparison page, each group previews five requirements. Expand the
+remaining items to see later details such as application deadlines. The full
+comparison download includes all published requirements and links to their
+positions in the original posting. **Mark requirements to revisit** lets
+a visitor download a separate file with just the selected excerpts, posting
+links and warm-up links. The comparison URL and general comparison notes
+omit selection state. Closing the selection or reloading clears the marks.

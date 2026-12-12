@@ -2,6 +2,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { downloadFile } from "@/lib/download-file";
+import {
+  publicRoleRequirementHref,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
 import { EmployerCheckStatus } from "./employer-check-status";
@@ -36,6 +41,33 @@ export function RoleComparison({
   );
   const shortlistPath = comparisonHref(publicJobs.map((job) => job.id));
   const shareResult = share?.path === shortlistPath ? share : null;
+  const [marks, setMarks] = useState<Set<string> | null>(null);
+  const priorityLabel = (priority: "mandatory" | "preferred") =>
+    priority === "mandatory" ? t("Mandatory requirements") : t("Preferred requirements");
+  function downloadMarked() {
+    if (!marks?.size) return;
+    const lines = publicJobs.flatMap((job) => {
+      const selected = job.requirements.flatMap(({ priority, items }) =>
+        items.flatMap(({ text, index }) => {
+          const target = publicRoleRequirementHref(job, index);
+          if (!marks.has(target)) return [];
+          return [
+            "",
+            priorityLabel(priority),
+            text,
+            publicUrl(target),
+            t("Practice this requirement") + " · " + publicUrl(requirementPracticeHref(job, index)),
+          ];
+        }),
+      );
+      return selected.length ? ["", job.title + " · " + job.company, ...selected] : [];
+    });
+    downloadFile(
+      "requirements-to-review.txt",
+      [t("Requirements to revisit"), ...lines, ""].join("\n"),
+      "text/plain;charset=utf-8",
+    );
+  }
   const facts = (job: ComparisonJob) => [
     [t("Location"), job.location || t("Location not specified")],
     [t("Workplace"), job.workplace ? t(job.workplace) : t("Workplace not specified")],
@@ -93,17 +125,14 @@ export function RoleComparison({
         publicUrl(`/roles/${job.id}/`),
         ...facts(job).map(([label, value]) => `${label} · ${value}`),
         validation(job),
-        ...job.requirements.flatMap(({ priority, total, items }) => [
-          priority === "mandatory" ? t("Mandatory requirements") : t("Preferred requirements"),
-          ...(items.length ? items.map((item) => `- ${item}`) : [t("None listed")]),
-          ...(total > items.length
-            ? [
-                t("Showing {shown} of {total}; open the full role for every requirement.", {
-                  shown: items.length,
-                  total,
-                }),
-              ]
-            : []),
+        ...job.requirements.flatMap(({ priority, items }) => [
+          priorityLabel(priority),
+          ...(items.length
+            ? items.map(
+                ({ text, index }) =>
+                  `- ${text}\n  ${publicUrl(publicRoleRequirementHref(job, index))}`,
+              )
+            : [t("None listed")]),
         ]),
         t("Sources"),
         ...job.sources
@@ -111,12 +140,46 @@ export function RoleComparison({
           .map((source) => `- ${source.publisher} · ${source.url}`),
       ]),
     ].join("\n");
-    const url = URL.createObjectURL(new Blob([notes + "\n"], { type: "text/plain;charset=utf-8" }));
-    const download = document.createElement("a");
-    download.href = url;
-    download.download = "role-comparison.txt";
-    download.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile("role-comparison.txt", notes + "\n", "text/plain;charset=utf-8");
+  }
+  function requirementRow(job: ComparisonJob, item: { text: string; index: number }) {
+    const target = publicRoleRequirementHref(job, item.index);
+    const allowMark = marks && job.sources.some((source) => !source.isDemo);
+    const marked = marks?.has(target) ?? false;
+    return (
+      <li key={target}>
+        {allowMark ? (
+          <label className="comparison-mark">
+            <input
+              type="checkbox"
+              checked={marked}
+              autoComplete="off"
+              onChange={(event) => {
+                const next = new Set(marks);
+                if (event.target.checked) next.add(target);
+                else next.delete(target);
+                setMarks(next);
+              }}
+            />
+            <span lang="en">{item.text}</span>
+          </label>
+        ) : (
+          <span lang="en">{item.text}</span>
+        )}
+        {marked && (
+          <Link
+            className="text-link comparison-excerpt"
+            href={target}
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("View this requirement in the posting")}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
+        )}
+      </li>
+    );
   }
   return (
     <div className="role-comparison">
@@ -146,7 +209,37 @@ export function RoleComparison({
             <button className="button secondary" type="button" onClick={downloadShortlist}>
               {t("Download comparison notes")}
             </button>
+            <button
+              type="button"
+              className="button secondary"
+              aria-pressed={marks !== null}
+              onClick={() => setMarks(marks ? null : new Set())}
+            >
+              {marks ? t("Close and clear my selections") : t("Mark requirements to revisit")}
+            </button>
           </div>
+          {marks && (
+            <div className="comparison-review">
+              <p>
+                {t(
+                  "Check the requirements you want to revisit in each role. Your selections stay on this page and are excluded from the shared link and comparison notes.",
+                )}
+              </p>
+              <div className="button-row">
+                <span role="status">
+                  {t("Marked requirements · {count}", { count: marks.size })}
+                </span>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={!marks.size}
+                  onClick={downloadMarked}
+                >
+                  {t("Download marked requirements")}
+                </button>
+              </div>
+            </div>
+          )}
           {shareResult && !shareResult.fallbackUrl && (
             <p role="status">{t("Shortlist link copied.")}</p>
           )}
@@ -252,27 +345,21 @@ export function RoleComparison({
                 </dl>
                 {entry.job.requirements.map((group) => (
                   <section key={group.priority}>
-                    <h3>
-                      {group.priority === "mandatory"
-                        ? t("Mandatory requirements")
-                        : t("Preferred requirements")}
-                    </h3>
-                    {group.total ? (
+                    <h3>{priorityLabel(group.priority)}</h3>
+                    {group.items.length ? (
                       <>
                         <ul>
-                          {group.items.map((text, i) => (
-                            <li lang="en" key={i}>
-                              {text}
-                            </li>
-                          ))}
+                          {group.items.slice(0, 5).map((item) => requirementRow(entry.job, item))}
                         </ul>
-                        {group.total > group.items.length && (
-                          <p className="muted">
-                            {t(
-                              "Showing {shown} of {total}; open the full role for every requirement.",
-                              { shown: group.items.length, total: group.total },
-                            )}
-                          </p>
+                        {group.items.length > 5 && (
+                          <details className="comparison-more">
+                            <summary>
+                              {t("More requirements · {count}", { count: group.items.length - 5 })}
+                            </summary>
+                            <ul>
+                              {group.items.slice(5).map((item) => requirementRow(entry.job, item))}
+                            </ul>
+                          </details>
                         )}
                       </>
                     ) : (
