@@ -12,6 +12,7 @@ import {
 } from "@/modules/learning/course-links";
 import {
   courseWorkSampleCatalogHref,
+  courseWorkSamplePageHref,
   courseWorkSamples,
   type CourseWorkSample,
 } from "@/modules/learning/course-work-samples";
@@ -32,6 +33,8 @@ type RequirementContext = {
   company: string;
   requirement: string;
   postingHref: string;
+  projectHref: string;
+  alternatives: { id: CourseWorkSample; href: string }[];
   practiceHref?: string;
 };
 
@@ -61,9 +64,47 @@ export function CourseWorkSampleLanding({
     courseWorkSampleHref(coursePracticeHref("/warmup/", resource, { topic })).split("?")[1];
 
   function downloadProjectBrief() {
+    const absolute = (href: string) =>
+      new URL((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + href, window.location.origin).href;
+    // Indent source lines so employer text stays literal in Markdown readers.
+    const quote = (text: string) =>
+      text
+        .split(/\r\n?|\n/)
+        .map((line) => "    " + line)
+        .join("\n");
     const markdown = [
       `# ${t(copy.title)}`,
       "",
+      `[${course.search}](${absolute(context?.projectHref ?? courseWorkSamplePageHref(sample))})`,
+      "",
+      ...(context
+        ? [
+            `## ${t("Requirement from the job posting")}`,
+            "",
+            quote(context.role + " · " + context.company),
+            quote(context.requirement),
+            "",
+            `[${t("View this requirement in the posting")}](${absolute(context.postingHref)})`,
+            "",
+          ]
+        : []),
+      ...(resource
+        ? [`[${t("Open official course outline")}](https://www.deeplearning.ai${course.path})`, ""]
+        : []),
+      ...(copy.starter
+        ? [
+            `[${t(copy.starter.label)}](${absolute(copy.starter.path)})`,
+            "",
+            t(copy.starter.instructions),
+            "",
+          ]
+        : []),
+      ...(practiceHref
+        ? [
+            `[${t(context ? msg("Practise the selected requirement") : msg("Start the interview project"))}](${absolute(practiceHref)})`,
+            "",
+          ]
+        : []),
       `## ${t("Practice prompt")}`,
       "",
       t(copy.prompt),
@@ -76,6 +117,16 @@ export function CourseWorkSampleLanding({
       "",
       t(copy.question),
       "",
+      ...(context?.alternatives.length
+        ? [
+            `## ${t("Other projects for this requirement")}`,
+            "",
+            ...context.alternatives.map(
+              ({ id, href }) => `- [${t(workSampleCopy[id].title)}](${absolute(href)})`,
+            ),
+            "",
+          ]
+        : []),
       `## ${t("Project notes")}`,
       "",
       `- ${t("How to reproduce your work")}`,
@@ -87,7 +138,7 @@ export function CourseWorkSampleLanding({
   }
 
   return (
-    <div className="section-block">
+    <div className="section-block course-project-brief">
       <PageHeading
         eyebrow={t("Independent course practice")}
         title={t(copy.title)}
@@ -114,6 +165,16 @@ export function CourseWorkSampleLanding({
           <Link className="text-link" href={context.postingHref} prefetch={false}>
             {t("View this requirement in the posting")}
           </Link>
+          {context.alternatives.length > 0 && (
+            <div className="learning-actions course-alternatives">
+              <strong>{t("Other projects for this requirement")}</strong>
+              {context.alternatives.map(({ id, href }) => (
+                <Link className="text-link" key={id} href={href} prefetch={false}>
+                  {t(workSampleCopy[id].title)}
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       )}
       {unavailableContext && (

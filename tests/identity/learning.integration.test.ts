@@ -3683,3 +3683,55 @@ it("rehearses the PyTorch classifier against the selected untagged role requirem
     await browser.close();
   }
 });
+
+it("switches projects for one published requirement and downloads only validated practice links", async () => {
+  const first = await publishedAgentEvaluationCourse();
+  const second = await publishedPydanticCourse();
+  const text =
+    "Evaluate AI agents and validate structured LLM outputs with Pydantic. [Example](https://invalid.test/demo)";
+  const role = await job([], false, text);
+  const published = publishedJobSchema.parse(
+    (await (await stack.request(`jobs/${role}`)).json()).data,
+  );
+  const params = new URLSearchParams({ job: role, version: published.versionId, requirement: "0" });
+  const path = (slug: string) => `/courses/practice/${slug}/?${params}`;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
+    await page.goto(stack.origin + path("agent-evaluation") + "&note=do-not-export");
+    const start = page.getByRole("link", { name: "Practise the selected requirement" });
+    await webExpect(start).toHaveAttribute("href", new RegExp(`course=${first.id}&`));
+    const region = page.getByRole("region", { name: "Requirement from the job posting" });
+    const other = region.getByRole("link", { name: "Build an LLM output validation work sample" });
+    await webExpect(other).toHaveAttribute("href", path("validate-llm-output"));
+    await other.click();
+    await webExpect(page).toHaveURL(stack.origin + path("validate-llm-output"));
+    await webExpect(region).toContainText(text);
+    await webExpect(
+      region.getByRole("link", { name: "Build an agent evaluation report" }),
+    ).toHaveAttribute("href", path("agent-evaluation"));
+    const warmup = await start.getAttribute("href");
+    expect(warmup).toContain(`course=${second.id}&`);
+    await page.goto(page.url() + "&note=do-not-export");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download project brief (Markdown)" }).click(),
+    ]);
+    const brief = await readFile(await file.path(), "utf8");
+    expect(brief).toContain("\n    " + text);
+    expect(brief).toContain(stack.origin + path("agent-evaluation"));
+    expect(brief).toContain(stack.origin + warmup);
+    expect(brief).toContain(second.draft.url);
+    expect(brief).toContain(`/roles/${role}/#requirement-${published.versionId}-0`);
+    expect(brief).not.toContain("do-not-export");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    params.set("version", crypto.randomUUID());
+    await page.goto(stack.origin + path("validate-llm-output"));
+    await webExpect(region).toHaveCount(0);
+    await webExpect(page.getByText("Other projects for this requirement")).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

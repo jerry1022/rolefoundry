@@ -3682,6 +3682,17 @@ tr:last-child td {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+.course-project-brief,
+.course-project-brief .text-link,
+.course-project-brief .button {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.course-project-brief .course-alternatives {
+  align-items: baseline;
+}
 .course-shortlist {
   scroll-margin-top: 5rem;
 }

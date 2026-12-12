@@ -1,6 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Other projects for this requirement": "この要件に合うほかのプロジェクト",
   "No errors in this split. Check for overlap with training images and evaluate a harder held-out set.": "このデータでは全問正解です。訓練画像との重複を確認し、より難しい未使用のデータで評価しましょう。",
   "Evaluate a PyTorch image classifier": "PyTorch の画像分類モデルを評価する",
   "Train a small network on noisy images of horizontal and vertical stripes. Compare it with always predicting horizontal on the same 100 images.": "ノイズのある横縞と縦縞の画像で小さなニューラルネットワークを訓練します。同じ100枚の画像で、常に横縞と予測する場合と比べます。",

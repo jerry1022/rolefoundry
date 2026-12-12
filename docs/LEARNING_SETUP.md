@@ -138,3 +138,14 @@ The public catalog at `/courses/` and the embedded course catalog accept an opti
 Search links preserve `q`, skill and difficulty through reload; unrelated job context and fragments remain intact. Results use stable 20-row pagination with catalog, dictionary, normalized filter and search revision checks. Encoded cursors allow at most 2,048 characters to accommodate a bounded CJK query. Blank queries retain the existing list RPC and cursor format. Reviewed translation changes increment a separate search revision, so search pages are invalidated without marking saved learning plans stale.
 
 Migration `20261205010000` adds the narrow `learning_courses_search` RPC and service-only search revision state. Apply the reviewed migration before deploying the keyword-search client. Existing blank-query clients continue to use `learning_courses_list` unchanged. Both paths enforce the same source/publication visibility. Browser generation checks ignore delayed results from older queries or pages.
+
+### Multiple projects for the same qualification
+
+A requirement can match several independent projects. The primary entry point
+keeps its original default. On the project page, **Other projects for this
+requirement** offers the other exact matches with the same public job ID,
+version and requirement index. Each destination rechecks the current posting
+and reviewed course. The downloadable Markdown brief includes the validated
+role link, starter instructions and rehearsal links when available. It treats
+the published wording as literal text and leaves unrelated URL parameters out.
+A stale or unavailable role retains the generic practice brief.

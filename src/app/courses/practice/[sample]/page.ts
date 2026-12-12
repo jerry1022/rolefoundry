@@ -17,6 +17,8 @@ import {
 } from "@/modules/learning/role-resources";
 import {
   courseWorkSamples,
+  courseWorkSamplesForRequirement,
+  courseWorkSampleRequirementHref,
   courseWorkSample,
   courseWorkSampleId,
   courseWorkSamplePageHref,
@@ -113,6 +115,13 @@ export default async function CourseWorkSamplePage({ params, searchParams }: Pro
     company: target.job.company,
     requirement: target.requirement.text,
     postingHref: publicRoleRequirementHref(target.job, target.index),
+    projectHref: courseWorkSampleRequirementHref(sample, target.job, target.index),
+    alternatives: courseWorkSamplesForRequirement(target.requirement)
+      .filter((other) => other !== sample)
+      .map((other) => ({
+        id: other,
+        href: courseWorkSampleRequirementHref(other, target.job, target.index),
+      })),
     practiceHref:
       resource &&
       requirementPracticeHref(
