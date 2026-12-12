@@ -166,9 +166,15 @@ function TargetPractice({ job, catalog }: { job: PublishedJob; catalog: Catalog 
   );
 }
 
-type Props = { target: PracticeRequirement; job: PublishedJob; catalog: Catalog };
+type Props = {
+  target: PracticeRequirement;
+  job: Pick<PublishedJob, "id" | "versionId">;
+  catalog: Catalog;
+  newTab?: boolean;
+};
+const externalTab = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-function RequirementOptions(props: Props) {
+export function RequirementOptions(props: Props) {
   const { t, locale } = useI18n();
   const { job, target } = props;
   const [choice, setChoice] = useState(0);
@@ -178,9 +184,12 @@ function RequirementOptions(props: Props) {
     ...target.topics.map((topic) =>
       t("Topic in the requirement · {topic}", { topic: topic.query }),
     ),
-    ...target.skills.map((skill) =>
-      t("Required skill · {skill}", { skill: t(skillLabel(skill, labels)) }),
-    ),
+    ...target.skills.map((skill) => {
+      const value = t(skillLabel(skill, labels));
+      return target.requirement.priority === "mandatory"
+        ? t("Required skill · {skill}", { skill: value })
+        : t("Preferred skill · {skill}", { skill: value });
+    }),
   ];
   return (
     <>
@@ -211,16 +220,18 @@ function RequirementOptions(props: Props) {
       )}
       <Link
         className="text-link"
+        {...(props.newTab && externalTab)}
         href={requirementPracticeHref(job, target.index)}
         prefetch={false}
       >
         {t("Practice this requirement")}
+        {props.newTab && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
       </Link>
     </>
   );
 }
 
-function TargetCourse({ job, target, catalog, choice }: Props & { choice: number }) {
+function TargetCourse({ job, target, catalog, choice, newTab }: Props & { choice: number }) {
   const { t, locale } = useI18n();
   const shortlist = useCourseShortlist();
   const [failed, setFailed] = useState(false);
@@ -260,6 +271,7 @@ function TargetCourse({ job, target, catalog, choice }: Props & { choice: number
       </p>
     );
   const { course, href, lesson } = result;
+  const hint = newTab && <span className="sr-only"> · {t("Opens in a new tab")}</span>;
   const topic = target.topics[choice];
   const workshop = topic && workshops[topic.key];
   const text = localizedCourseText(course, locale);
@@ -284,16 +296,19 @@ function TargetCourse({ job, target, catalog, choice }: Props & { choice: number
       </p>
       <p lang={text.lang}>{text.practicePrompt}</p>
       <div className="button-row">
-        <Link className="button primary" href={href} prefetch={false}>
+        <Link className="button primary" href={href} prefetch={false} {...(newTab && externalTab)}>
           {t("Rehearse this excerpt with the course")}
+          {hint}
         </Link>
         {workshop && (
           <Link
             className="button secondary"
+            {...(newTab && externalTab)}
             href={requirementExerciseHref(workshop.path, job, target.index)}
             prefetch={false}
           >
             {t(workshop.label)}
+            {hint}
           </Link>
         )}
         <button

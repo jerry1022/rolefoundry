@@ -24,7 +24,7 @@ export function comparisonJob(job: PublishedJob, observedAt?: number) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
     // Keep the published index even when mandatory and preferred items alternate.
     const items = job.requirements.flatMap((r, index) =>
-      r.priority === priority ? [{ index, text: r.text }] : [],
+      r.priority === priority ? [{ ...r, index }] : [],
     );
     return { priority, items };
   });

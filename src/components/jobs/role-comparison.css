@@ -4,6 +4,7 @@
 }
 .comparison-share {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.65rem;
   margin-block: 1rem;
 }
@@ -202,6 +203,7 @@
 }
 
 .comparison-review {
+  min-width: 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.85rem;
@@ -222,6 +224,11 @@
   height: 1.1rem;
   margin: 0.25rem 0 0;
 }
+.comparison-review summary {
+  padding-top: 0.9rem;
+  color: var(--accent-strong);
+}
+.comparison-review summary,
 .comparison-more summary {
   min-height: 44px;
   cursor: pointer;

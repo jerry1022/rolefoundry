@@ -10,12 +10,18 @@ import {
   roleCourses,
 } from "./role-resources";
 
+export function practiceRequirement(
+  requirement: PublishedJob["requirements"][number],
+  index: number,
+) {
+  const topics = requirementCourseMatches([requirement]).map(({ topic }) => topic);
+  return { requirement, index, topics, skills: [...new Set(requirement.skills)] };
+}
+
 export function practiceRequirements(job: PublishedJob) {
-  return job.requirements.flatMap((requirement, index) => {
-    if (requirement.priority !== "mandatory") return [];
-    const topics = requirementCourseMatches([requirement]).map(({ topic }) => topic);
-    return [{ requirement, index, topics, skills: [...new Set(requirement.skills)] }];
-  });
+  return job.requirements.flatMap((requirement, index) =>
+    requirement.priority === "mandatory" ? [practiceRequirement(requirement, index)] : [],
+  );
 }
 
 export type PracticeRequirement = ReturnType<typeof practiceRequirements>[number];
@@ -23,7 +29,7 @@ export type PracticeRequirement = ReturnType<typeof practiceRequirements>[number
 // Look up only the chosen public topic or tag. Never send the job, local filters or free text.
 export async function courseForTarget(
   catalog: Pick<CourseCatalog, "list">,
-  job: PublishedJob,
+  job: Pick<PublishedJob, "id" | "versionId">,
   target: PracticeRequirement,
   choice: number,
   signal: AbortSignal,

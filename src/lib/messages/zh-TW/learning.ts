@@ -2,6 +2,9 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Preferred skill · {skill}": "加分技能・{skill}",
+  "Practice a marked requirement": "練習已標記的條件",
+  "Choose a marked requirement": "選擇已標記的條件",
   "Choose a course for a job opening": "依職缺挑課",
   "Pick a role and a mandatory requirement. Check the original posting before applying.": "先選職缺，再選一項必備條件。投遞前請以雇主原始公告為準。",
   "Target role for course suggestions": "想投遞的職缺",
