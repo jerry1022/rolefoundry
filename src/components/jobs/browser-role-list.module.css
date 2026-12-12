@@ -40,3 +40,19 @@
   font-size: 1rem;
   line-height: 1.4;
 }
+.tracker {
+  margin-top: 0.6rem;
+  padding-inline: 0.8rem;
+  border-radius: 0.75rem;
+  background: var(--accent-soft);
+}
+.tracker summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 0.85rem;
+  font-weight: 650;
+  color: var(--accent-strong);
+}
+.tracker button {
+  margin-block: 0.6rem 1rem;
+}

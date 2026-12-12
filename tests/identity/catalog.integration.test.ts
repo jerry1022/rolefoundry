@@ -3301,6 +3301,20 @@ it("keeps guest browser roles separate from private bookmarks across tabs and si
     await webExpect(other.locator("#browser-roles")).toBeVisible();
     await other.reload();
     await webExpect(other.locator("#browser-roles li")).toHaveCount(2);
+    await list.getByText("Track these applications in a spreadsheet", { exact: true }).click();
+    const tracker = page.waitForEvent("download");
+    await list.getByRole("button", { name: "Download job tracker (CSV)" }).click();
+    const file = await tracker;
+    expect(file.suggestedFilename()).toBe("rolefoundry-job-tracker.csv");
+    const csv = await readFile(await file.path(), "utf8");
+    for (const item of [first, second]) {
+      expect(csv).toContain(item.job.title);
+      expect(csv).toContain(stack.origin + "/roles/" + item.id + "/");
+      expect(csv).toContain(stack.origin + "/prepare/?job=" + item.id);
+    }
+    expect(csv).not.toContain("?q=");
+    expect(csv).not.toContain(stored[0].versionId);
+    expect(csv).not.toContain(member.id);
     await list.getByRole("button", { name: "Check for roles to compare" }).click();
     await webExpect(list.getByRole("status")).toContainText("2 of 2");
     for (const box of await list.getByRole("checkbox").all()) await box.check();

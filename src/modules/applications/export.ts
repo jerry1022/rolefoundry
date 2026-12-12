@@ -29,6 +29,30 @@ export function applicationPipelineCsv(
       next ? new Date(next.dueAt).toISOString() : "",
     ];
   });
+  return spreadsheetCsv(headings, rows);
+}
+
+/** Use the saved snapshot for labels and public links for rechecking the latest opening. */
+export function savedOpeningTrackerCsv(
+  roles: readonly { id: string; title: string; company: string }[],
+  headings: [string, string, string, string, string, string, string, string, string],
+  site: string,
+) {
+  const rows = roles.map(({ id, title, company }) => [
+    title,
+    company,
+    "", // stage
+    "", // application date
+    "", // resume version
+    "", // next step
+    "", // follow-up date
+    new URL(`roles/${encodeURIComponent(id)}/`, site).href,
+    new URL(`prepare/?job=${encodeURIComponent(id)}`, site).href,
+  ]);
+  return spreadsheetCsv(headings, rows);
+}
+
+function spreadsheetCsv(headings: string[], rows: string[][]) {
   return (
     "\uFEFF" + [headings, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n"
   );
