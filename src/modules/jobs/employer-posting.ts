@@ -61,3 +61,10 @@ export function employerPostingUrl(posting: EmployerPosting) {
       return `https://jobs.lever.co/${board}/${postingId}`;
   }
 }
+
+export const openingAvailabilitySchema = z.object({
+  status: z.enum(["listed", "not-listed", "unavailable"]),
+  checkedAt: z.iso.datetime(),
+  url: z.url(),
+});
+export type OpeningAvailability = z.infer<typeof openingAvailabilitySchema>;

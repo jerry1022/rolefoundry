@@ -18,6 +18,7 @@ async function create(
   publish = true,
   extraRequirement?: string,
   details: {
+    employerUrl?: string;
     publisher?: string;
     title?: string;
     location?: string;
@@ -30,7 +31,9 @@ async function create(
     authorizationBasis:
       "Authored isolated fixture exercising public-source behavior, not a real opening.",
     rightsSummary: "Authored local fixture only",
-    allowedHosts: ["jobs.test.invalid"],
+    allowedHosts: [
+      details.employerUrl ? new URL(details.employerUrl).hostname : "jobs.test.invalid",
+    ],
     permittedFields: publicationFields,
     isDemo,
   });
@@ -65,7 +68,7 @@ async function create(
     source: {
       sourceId,
       externalId: crypto.randomUUID(),
-      url: "https://jobs.test.invalid/authored",
+      url: details.employerUrl ?? "https://jobs.test.invalid/authored",
     },
   });
   expect(response.status).toBe(201);
@@ -1464,6 +1467,66 @@ it("lets guests choose exact requirements when a published job is too long to co
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     await webExpect(page.getByRole("heading", { name: "Requirements and evidence" })).toBeVisible();
     expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("checks a supported public opening only on demand and keeps missing and unknown distinct", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/123456";
+  const id = await create(false, true, undefined, { employerUrl });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const params = new URLSearchParams({ version: job.versionId, source: job.sources[0].id });
+  const path = `jobs/${id}/availability`;
+  expect((await stack.request(`${path}?${params}&url=https://example.invalid`)).status).toBe(400);
+  expect((await stack.request(`${path}?${params}&source=${crypto.randomUUID()}`)).status).toBe(400);
+  expect(
+    (await stack.request(`${path}?version=${crypto.randomUUID()}&source=${job.sources[0].id}`))
+      .status,
+  ).toBe(404);
+  for (const other of [role, draft, expired, demo]) {
+    expect((await stack.request(`jobs/${other}/availability?${params}`)).status).toBe(404);
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    let calls = 0;
+    const statuses = ["not-listed", "unavailable", "listed"];
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      const status = statuses[calls++];
+      expect(route.request().method()).toBe("GET");
+      expect(new URL(route.request().url()).searchParams.toString()).toBe(params.toString());
+      await route.fulfill({
+        json: { data: { status, url: employerUrl, checkedAt: "2026-12-12T00:01:00.000Z" } },
+      });
+    });
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    const button = page.getByRole("button", { name: "Check the employer’s listing" });
+    const panel = page.locator(".opening-status");
+    await webExpect(button).toBeVisible();
+    expect(calls).toBe(0);
+    await button.click();
+    await webExpect(panel).toContainText("Posting was not found at the employer");
+    await webExpect(panel.getByRole("link", { name: "Find similar roles" })).toHaveAttribute(
+      "href",
+      "/jobs/?specialization=ai-llm-applications&sort=newest",
+    );
+    await button.click();
+    await webExpect(panel).toContainText("Employer posting could not be checked");
+    await webExpect(panel.getByRole("link")).toHaveCount(0);
+    await button.click();
+    await webExpect(panel).toContainText("Posting found at the employer");
+    await webExpect(panel.locator("time")).toHaveAttribute("datetime", "2026-12-12T00:01:00.000Z");
+    await webExpect(page.getByRole("link", { name: "View original opening" })).toHaveAttribute(
+      "href",
+      employerUrl,
+    );
+    expect(calls).toBe(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.goto(stack.origin + "/roles/" + role + "/");
+    await webExpect(button).toHaveCount(0);
   } finally {
     await browser.close();
   }

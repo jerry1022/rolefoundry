@@ -58,6 +58,19 @@ Ashby checks read the official public board with a 24 MiB response limit. A resp
 over that limit produces an unavailable result.
 Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.
 
+### Check an employer before preparing an application
+
+For an original Greenhouse, Lever or Ashby link, visitors can select **Check the employer’s listing**.
+The public GET endpoint at `/api/v1/jobs/{id}/availability?version={versionId}&source={sourceId}`
+loads the current published version and checks only its selected non-demo source. The server derives
+the posting identifier from the stored link and uses the existing provider adapter. It never accepts
+a visitor-supplied target URL. The result shows the observation time. A missing posting may have
+moved, and a network failure leaves availability unknown. Visitors can still follow the original link.
+
+Each server instance shares concurrent lookups for the same provider posting, limits simultaneous
+requests to three and retains up to 128 observations for ten minutes (30 seconds on failure).
+The check leaves the job, source history, scheduled checks and seven-day search filters unchanged.
+
 A job retains its company/title/version, requirements with mandatory/preferred priority, canonical skills, explicit conditions and source freshness. Missing location, workplace, level, salary, experience or authorization remain null/unknown. Salary stores positive bounds, currency and hour/month/year separately; undisclosed is null. This catalog does not imply market completeness, employer eligibility or hiring probability.
 
 Catalog searches can require a posted salary bound or stated work authorization terms. These

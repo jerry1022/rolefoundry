@@ -14,7 +14,7 @@ export function PublicRoleWorkspace({
 }: {
   job: PublishedJob;
   shareUrl: string;
-  opening: { url: string; recentlyVerified: boolean };
+  opening: { sourceId: string; url: string; recentlyVerified: boolean };
 }) {
   return (
     <PublicRolePage

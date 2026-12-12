@@ -1,4 +1,9 @@
 export const publicRole = {
+  "Check the employer’s listing": "查詢雇主刊登狀態",
+  "Checking the employer’s job board…": "正在查詢雇主的招募頁面…",
+  "Check the original link before spending time on this application.": "準備應徵前，請先開啟原始連結確認招募狀態。",
+  "Find similar roles": "尋找類似職缺",
+  "Open the original posting to check whether applications are still open.": "請開啟原始職缺頁，確認是否仍接受應徵。",
   "Success in the role": "這份工作的成功標準",
   "The team’s current approach": "團隊目前的做法",
   "How work is evaluated": "如何評估成果",

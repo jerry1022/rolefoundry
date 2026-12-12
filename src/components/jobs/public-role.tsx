@@ -1,4 +1,5 @@
 "use client";
+import { OpeningStatus } from "./opening-status";
 import { InterviewerQuestions } from "./interviewer-questions";
 import { RoleLearning } from "./role-learning";
 import { SearchRecovery } from "./search-recovery";
@@ -56,7 +57,7 @@ export function PublicRolePage({
 }: {
   job: PublishedJob;
   shareUrl: string;
-  opening: { url: string; recentlyVerified: boolean };
+  opening: { sourceId: string; url: string; recentlyVerified: boolean };
   client: BookmarkClient;
   reports: SourceReportClient;
 }) {
@@ -161,6 +162,7 @@ export function PublicRolePage({
           ? `${job.salary.currency} ${job.salary.min === null ? t("Unknown lower bound") : fmt.number(job.salary.min)} – ${job.salary.max === null ? t("Unknown upper bound") : fmt.number(job.salary.max)} / ${t(job.salary.interval)}`
           : t("Salary undisclosed")}
       </p>
+      <OpeningStatus key={opening.sourceId + opening.url} job={job} sourceId={opening.sourceId} />
       <div className="button-row">
         <a
           className="button primary"

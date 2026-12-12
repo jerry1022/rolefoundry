@@ -45,7 +45,11 @@ export default async function RolePage({ params }: Props) {
   const source = preferredOpeningSource(job.sources, now);
   return createElement(PublicRoleWorkspace, {
     job,
-    opening: { url: source.url, recentlyVerified: hasRecentSourceValidation([source], now) },
+    opening: {
+      sourceId: source.id,
+      url: source.url,
+      recentlyVerified: hasRecentSourceValidation([source], now),
+    },
     shareUrl: `${publicSiteOrigin()}/roles/${job.id}/`,
   });
 }

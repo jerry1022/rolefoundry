@@ -1,4 +1,9 @@
 export const publicRole = {
+  "Check the employer’s listing": "企業の掲載状況を確認",
+  "Checking the employer’s job board…": "企業の採用ページを確認しています…",
+  "Check the original link before spending time on this application.": "応募の準備を始める前に、元の掲載ページで募集状況をご確認ください。",
+  "Find similar roles": "類似の求人を探す",
+  "Open the original posting to check whether applications are still open.": "元の掲載ページで応募を受け付けているかご確認ください。",
   "Success in the role": "この職務での成功基準",
   "The team’s current approach": "チームの現在の進め方",
   "How work is evaluated": "成果の評価方法",

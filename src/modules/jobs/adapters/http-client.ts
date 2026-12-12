@@ -13,7 +13,7 @@ import {
   type SourceReportAdminClient,
   type SourceReportClient,
 } from "../source-reports";
-import { employerCheckAdminSchema } from "../employer-posting";
+import { employerCheckAdminSchema, openingAvailabilitySchema } from "../employer-posting";
 function params(input: Record<string, unknown>) {
   return new URLSearchParams(
     Object.entries(input)
@@ -95,4 +95,13 @@ export function createSourceReportAdminClient(
     review: async (input) =>
       z.boolean().parse((await request(path, { method: "PATCH", body: input })).data),
   };
+}
+
+export async function checkOpeningAvailability(id: string, version: string, source: string) {
+  const query = new URLSearchParams({ version, source });
+  const response = await createBrowserTransport()(
+    `jobs/${encodeURIComponent(id)}/availability?${query}`,
+    { signal: AbortSignal.timeout(12000) },
+  );
+  return openingAvailabilitySchema.parse(response.data);
 }

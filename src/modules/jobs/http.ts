@@ -1,4 +1,5 @@
 import "server-only";
+import { openingAvailability } from "./adapters/opening-availability";
 import { z } from "zod";
 import { publicCatalogContext, privateCatalogContext } from "./server";
 import { privateHeaders, errorResponse, readJsonBody, requireSameOrigin } from "../platform/http";
@@ -46,6 +47,17 @@ export async function catalogHttp(
           { headers: privateHeaders(requestId) },
         );
       if (action.length === 1) return send(await catalog.find(action[0]));
+      if (action.length === 2 && action[1] === "availability") {
+        const { version, source } = query(request, ["version", "source"]);
+        if (z.uuid().safeParse(version).success && z.uuid().safeParse(source).success)
+          return send(
+            await openingAvailability(
+              await catalog.find(action[0]),
+              String(version),
+              String(source),
+            ),
+          );
+      }
       throw new ApplicationError("RF_NOT_FOUND", 404, "The resource is unavailable.");
     }
     const { actor, config, bookmarks, admin, sourceReports } = await privateCatalogContext();
