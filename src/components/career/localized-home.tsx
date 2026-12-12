@@ -1,5 +1,6 @@
 import "server-only";
 import Link from "next/link";
+import { exampleSearchHref } from "@/modules/jobs/search-link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Radar, FileText, MessageSquare } from "lucide-react";
@@ -21,9 +22,9 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   const t = translator(locale);
   const steps = [
     {
-      title: t("Choose a role you can pursue"),
-      description: t("Check location, salary and requirements against your own constraints."),
-      href: "/radar/",
+      title: t("Find roles I can discuss"),
+      description: t("Choose skills you can show with examples and compare up to three openings."),
+      href: exampleSearchHref,
       Icon: Radar,
     },
     {

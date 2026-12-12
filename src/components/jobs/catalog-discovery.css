@@ -401,3 +401,6 @@
   margin: 1rem 0 0;
   padding-inline-start: 0.9rem;
 }
+.catalog-skills {
+  scroll-margin-block-start: 6rem;
+}

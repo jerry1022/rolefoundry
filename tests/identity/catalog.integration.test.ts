@@ -3015,3 +3015,34 @@ it("matches projects to untagged mandatory text and carries the chosen role and 
     }
   } finally { await browser.close(); }
 });
+
+it("opens a blank skill shortlist from all public home pages and keeps ordinary searches compact", async () => {
+  await published({ title: prefix + " Example here" }, await source(publicationFields, false));
+  await published({ title: prefix + " Example there" }, await source(publicationFields, false));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const panel = page.locator("details.catalog-skills");
+    for (const path of ["/", "/zh-tw/", "/ja/"]) {
+      await page.goto(stack.origin + path);
+      const start = page.locator('.landing-flow a[href="/jobs/#my-examples"]');
+      await webExpect(start).toBeVisible();
+      await start.click();
+      await webExpect(page).toHaveURL(stack.origin + "/jobs/#my-examples");
+      await webExpect(panel).toHaveAttribute("open", "");
+      const field = panel.locator("fieldset");
+      await webExpect(field).toBeInViewport();
+      await webExpect(field.locator("input:checked")).toHaveCount(0);
+      await field.getByRole("checkbox").first().check();
+      await webExpect(panel.getByRole("article").first()).toBeVisible();
+      await webExpect(page).toHaveURL(stack.origin + "/jobs/#my-examples");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await page.goto(stack.origin + "/jobs/");
+    await webExpect(panel.locator("summary")).toBeVisible();
+    await webExpect(panel).not.toHaveAttribute("open", "");
+    await webExpect(panel.locator("fieldset")).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

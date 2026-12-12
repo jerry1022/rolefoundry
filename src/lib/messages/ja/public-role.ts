@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Choose skills you can show with examples and compare up to three openings.": "具体例を話せるスキルを選び、最大3件の求人を比較できます。",
   "Roles missing from employer listings during this search are left out of these suggestions.": "今回の検索で雇用主の掲載が見つからなかった求人は、集計と提案から除外しています。",
   "Close and clear my selections": "選択を解除して閉じる",
   "Find roles I can discuss": "自分のスキルから求人を選ぶ",

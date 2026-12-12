@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Choose skills you can show with examples and compare up to three openings.": "勾選你能舉例的技能，挑出最多 3 筆職缺並排比較。",
   "Roles missing from employer listings during this search are left out of these suggestions.": "這次搜尋中查無雇主刊登的職缺，已從本區的統計和建議中排除。",
   "Close and clear my selections": "關閉並清除選擇",
   "Find roles I can discuss": "用我的技能挑職缺",

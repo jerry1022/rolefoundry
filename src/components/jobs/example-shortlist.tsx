@@ -16,12 +16,14 @@ const linkProps = { target: "_blank", rel: "noopener noreferrer", prefetch: fals
 export function ExampleShortlist({
   summary,
   asOf,
+  initialOpen,
 }: {
   summary: ReturnType<typeof searchSkills>;
   asOf: number;
+  initialOpen: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState(initialOpen);
   const [selected, setSelected] = useState(new Set<string>());
   const matches = exampleShortlist(summary.eligible, selected, asOf);
   const labels = new Map(

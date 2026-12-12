@@ -1,4 +1,6 @@
 import { querySchema, type JobQuery } from "./model";
+export const exampleSearchAnchor = "my-examples";
+export const exampleSearchHref = `/jobs/#${exampleSearchAnchor}`;
 export const jobSearchFields = [
   "q",
   "track",

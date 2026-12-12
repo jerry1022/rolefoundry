@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { exampleSearchAnchor } from "@/modules/jobs/search-link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ExampleShortlist } from "./example-shortlist";
 import { SearchProjects } from "./search-projects";
 import Link from "next/link";
@@ -26,6 +27,21 @@ export function SearchSkills({
   missing: ReadonlySet<string>;
 }) {
   const { t, locale } = useI18n();
+  const [requested, setRequested] = useState(false);
+  const panel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const navigate = () => setRequested(window.location.hash === "#" + exampleSearchAnchor);
+    navigate();
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    if (requested && panel.current) {
+      panel.current.open = true;
+      panel.current.querySelector("summary")?.focus({ preventScroll: true });
+      panel.current.scrollIntoView({ block: "start" });
+    }
+  }, [requested]);
   const [asOf, setAsOf] = useState<number | null>(null);
   const summary = useMemo(
     () =>
@@ -38,18 +54,24 @@ export function SearchSkills({
     [jobs, asOf, missing],
   );
   if (
-    jobs.length < 2 ||
-    !jobs.some(
-      (job) =>
-        job.sources.every((s) => !s.isDemo) &&
-        job.requirements.some((r) => r.priority === "mandatory"),
-    )
+    !requested &&
+    (jobs.length < 2 ||
+      !jobs.some(
+        (job) =>
+          job.sources.every((s) => !s.isDemo) &&
+          job.requirements.some((r) => r.priority === "mandatory"),
+      ))
   )
     return null;
   return (
     <details
       className="catalog-skills"
-      onToggle={(e) => setAsOf(e.currentTarget.open ? Date.now() : null)}
+      id={exampleSearchAnchor}
+      ref={panel}
+      onToggle={(e) => {
+        setAsOf(e.currentTarget.open ? Date.now() : null);
+        if (!e.currentTarget.open) setRequested(false);
+      }}
     >
       <summary>
         <ChartNoAxesColumn size={17} aria-hidden="true" />
@@ -73,7 +95,7 @@ export function SearchSkills({
             </p>
           )}
           {summary.choices.length > 0 && asOf !== null && (
-            <ExampleShortlist summary={summary} asOf={asOf} />
+            <ExampleShortlist summary={summary} asOf={asOf} initialOpen={requested} />
           )}
           {!summary.rows.length && <p>{t("No required skill tags in these public roles.")}</p>}
           <ol>

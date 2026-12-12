@@ -1,16 +1,20 @@
 "use client";
 import Link from "next/link";
+import { exampleSearchHref } from "@/modules/jobs/search-link";
 import { Radar, FileText, MessageSquare, ArrowUpRight } from "lucide-react";
 import { useI18n, msg } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { CareerOpenings } from "./openings";
 import { LandingPractice } from "./landing-practice";
 import "./landing.css";
+const publicCatalog = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
 const steps = [
   {
-    title: msg("Choose a role you can pursue"),
-    description: msg("Check location, salary and requirements against your own constraints."),
-    href: "/radar/",
+    title: publicCatalog ? msg("Find roles I can discuss") : msg("Choose a role you can pursue"),
+    description: publicCatalog
+      ? msg("Choose skills you can show with examples and compare up to three openings.")
+      : msg("Check location, salary and requirements against your own constraints."),
+    href: publicCatalog ? exampleSearchHref : "/radar/",
     icon: Radar,
   },
   {
