@@ -35,6 +35,7 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
 import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
+import { RequirementRehearsal } from "./requirement-rehearsal";
 import { PreparationLearning } from "./preparation-learning";
 import { PreparationRequirements } from "./preparation-requirements";
 import "./preparation.css";
@@ -505,6 +506,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     field.setSelectionRange(offset(start), offset(end));
     field.scrollIntoView({ block: "center" });
   }
+  const visibleRequirements =
+    plan?.requirements.filter((item) => !requiredOnly || item.priority === "mandatory") ?? [];
   function exportPacket() {
     if (!plan) return;
     const body = [
@@ -926,52 +929,55 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               })}
             </label>
           )}
+          <RequirementRehearsal
+            key={String(requiredOnly) + (record?.id ?? "")}
+            requirements={visibleRequirements}
+            catalog={Boolean(catalog)}
+          />
           <div className="preparation-evidence">
-            {plan.requirements
-              .filter((r) => !requiredOnly || r.priority === "mandatory")
-              .map((r) => (
-                <article key={r.start}>
-                  <div className="preparation-excerpt-actions">
-                    {r.priority && (
-                      <span className="tag">
-                        {r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={busy}
-                      onClick={() => showExcerpt(r.start, r.end)}
-                    >
-                      {t("Locate in job description")}
-                    </button>
-                  </div>
-                  <blockquote>{r.text}</blockquote>
-                  {r.factIds.length ? (
-                    r.factIds.map((id) => {
-                      const fact = plan.relevantFacts.find((f) => f.id === id)!;
-                      return (
-                        <div key={id}>
-                          <p>{fact.text}</p>
-                          <span className="tag">
-                            {fact.state === "learning"
-                              ? t("Learning goal")
-                              : fact.state === "in-progress"
-                                ? t("In progress")
-                                : fact.state === "completed"
-                                  ? t("Owner-reported complete")
-                                  : t("Owner-confirmed statement")}
-                          </span>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p className="muted">
-                      {t("No matching confirmed fact. Add a truthful example or plan practice.")}
-                    </p>
+            {visibleRequirements.map((r) => (
+              <article key={r.start}>
+                <div className="preparation-excerpt-actions">
+                  {r.priority && (
+                    <span className="tag">
+                      {r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}
+                    </span>
                   )}
-                </article>
-              ))}
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={busy}
+                    onClick={() => showExcerpt(r.start, r.end)}
+                  >
+                    {t("Locate in job description")}
+                  </button>
+                </div>
+                <blockquote>{r.text}</blockquote>
+                {r.factIds.length ? (
+                  r.factIds.map((id) => {
+                    const fact = plan.relevantFacts.find((f) => f.id === id)!;
+                    return (
+                      <div key={id}>
+                        <p>{fact.text}</p>
+                        <span className="tag">
+                          {fact.state === "learning"
+                            ? t("Learning goal")
+                            : fact.state === "in-progress"
+                              ? t("In progress")
+                              : fact.state === "completed"
+                                ? t("Owner-reported complete")
+                                : t("Owner-confirmed statement")}
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="muted">
+                    {t("No matching confirmed fact. Add a truthful example or plan practice.")}
+                  </p>
+                )}
+              </article>
+            ))}
           </div>
           {catalog && dictionary && <PreparationLearning plan={plan} dictionary={dictionary} />}
           <h3>{t("Resume focus")}</h3>

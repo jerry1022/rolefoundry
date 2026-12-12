@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
 import { chromium, expect as webExpect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -758,6 +759,87 @@ it("locates the exact required bullet after a long introduction without changing
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
+  } finally {
+    await browser.close();
+  }
+});
+
+it("rehearses one pasted excerpt locally and keeps the other excerpts and letter out of downloads", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || request.url().includes("private-marker"))
+        sent.push(request.url());
+    });
+    const selected = "Mandatory: Run Python scripts on CSV files.";
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill("Private fixture");
+    await page
+      .getByLabel("Job description", { exact: true })
+      .fill("Preferred: SQL experience private-marker\n" + selected);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    await letter.fill("private-marker letter");
+    const rehearsal = page
+      .locator("details")
+      .filter({ has: page.locator("summary", { hasText: "Rehearse one requirement" }) });
+    await rehearsal.locator("summary").click();
+    await webExpect(rehearsal.locator("blockquote")).toHaveText(selected);
+    const project = rehearsal.getByRole("link", { name: /Audit a CSV/ });
+    await webExpect(project).toHaveAttribute("href", "/courses/practice/python-csv/");
+    await webExpect(project).toHaveAttribute("rel", "noopener noreferrer");
+    const download = page.waitForEvent("download");
+    await rehearsal.getByRole("button", { name: /Download this excerpt/ }).click();
+    const notes = await readFile(await (await download).path(), "utf8");
+    expect(notes).toContain(selected);
+    expect(notes).toContain("repeated ticket");
+    expect(notes).toContain(stack.origin + "/courses/practice/python-csv/");
+    expect(notes).not.toContain("private-marker");
+    const timer = rehearsal.getByRole("timer");
+    await webExpect(timer).toHaveText("60 seconds remaining");
+    await rehearsal.getByRole("button", { name: "Start timer" }).click();
+    await webExpect(timer).not.toHaveText("60 seconds remaining");
+    await rehearsal.getByRole("button", { name: "Pause timer" }).click();
+    await rehearsal.getByRole("button", { name: "Resume timer" }).click();
+    await rehearsal.getByRole("button", { name: "Try the follow-up" }).click();
+    await webExpect(timer).toHaveText("30 seconds remaining");
+    await webExpect(rehearsal).toContainText("repeated ticket");
+    await rehearsal.getByRole("combobox").selectOption("1");
+    await webExpect(timer).toHaveText("60 seconds remaining");
+    await webExpect(project).toHaveCount(0);
+    await rehearsal.getByRole("button", { name: "Try the follow-up" }).click();
+    await webExpect(rehearsal).toContainText("missing or duplicated rows");
+    for (const [name, language] of [
+      ["中文 繁體中文", "zh-TW"],
+      ["日本語 日本語", "ja"],
+      ["EN English", "en"],
+    ]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await webExpect(page.locator("html")).toHaveAttribute("lang", language);
+      await webExpect(page.getByRole("timer")).toContainText("30");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    await page.getByRole("checkbox", { name: /Show only required items/ }).check();
+    await rehearsal.locator("summary").click();
+    await webExpect(rehearsal.getByRole("combobox").locator("option")).toHaveCount(1);
+    await webExpect(rehearsal.locator("blockquote")).toHaveText(selected);
+    await webExpect(letter).toHaveValue("private-marker letter");
+    await page.clock.install({ time: new Date("2026-12-11T10:00:00Z") });
+    await page.clock.pauseAt(new Date("2026-12-11T10:01:00Z"));
+    await rehearsal.getByRole("button", { name: "Start timer" }).click();
+    await page.clock.fastForward(15_000);
+    await webExpect(timer).toHaveText("45 seconds remaining");
+    await webExpect(rehearsal.locator('[aria-current="step"]')).toContainText("30 sec");
+    await page.clock.fastForward(45_000);
+    await webExpect(timer).toHaveText("0 seconds remaining");
+    await webExpect(rehearsal.getByRole("status")).toContainText("Time is up.");
+    await rehearsal.getByRole("button", { name: "Reset timer" }).click();
+    await webExpect(timer).toHaveText("60 seconds remaining");
+    expect(sent).toEqual([]);
   } finally {
     await browser.close();
   }
