@@ -209,3 +209,48 @@ it("tries dropping a single distinct keyword without weakening structured filter
     { ...adjusted, q: "engineer enginer" },
   ]);
 });
+
+it.each(["employer-confirmed", "recent-validation"])(
+  "previews a search without %s only when the other filters match",
+  async (freshness) => {
+    const query = querySchema.parse({
+      freshness,
+      preferredSkill: "sql",
+      location: "Taipei",
+      sort: "newest",
+      workAuthorizationDisclosure: "stated",
+      salaryDisclosure: "stated",
+      cursor: "old",
+    });
+    const older = preview({ lastValidatedAt: null });
+    const list = vi
+      .fn<CatalogClient["list"]>()
+      .mockImplementation(async (candidate) =>
+        candidate.freshness
+          ? page()
+          : page([
+              preview({ isDemo: true }),
+              preview({ employerCheck: { status: "not-listed" } }),
+              preview({ freshness: "uncertain" }),
+              { ...preview(), expiresAt: checkedAt },
+              older,
+            ]),
+      );
+    expect(await suggestJobSearch({ list }, query, signal)).toEqual({
+      kind: "without-verification",
+      query: { ...query, freshness: undefined, cursor: undefined, limit: 6 },
+      jobs: [older],
+    });
+    expect(query.freshness).toBe(freshness);
+    expect(query.cursor).toBe("old");
+  },
+);
+
+it("never suggests dropping verification for a failed or cancelled lookup", async () => {
+  const query = querySchema.parse({ freshness: "recent-validation" });
+  const list = vi.fn<CatalogClient["list"]>().mockRejectedValue(new Error("Unavailable"));
+  expect(await suggestJobSearch({ list }, query, signal)).toBeNull();
+  list.mockReset().mockResolvedValue(page([preview()]));
+  expect(await suggestJobSearch({ list }, query, AbortSignal.abort())).toBeNull();
+  expect(list).not.toHaveBeenCalled();
+});

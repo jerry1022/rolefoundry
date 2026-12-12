@@ -69,7 +69,12 @@ over to Job Radar.
 
 An empty catalog search can suggest a single filter to remove and show up to three public
 examples. The original search stays in place until the visitor chooses the suggestion.
-Salary and work authorization disclosure filters carry over. If no single adjustment
+Salary and work authorization disclosure filters carry over. When the verification
+window leaves a search empty, the visitor can preview published roles matching every
+other filter. This preview omits expired roles, demo sources, uncertain sources and
+postings missing from the employer board. It asks the visitor to check the original
+listing and leaves the seven-day rule intact until they explicitly remove the filter.
+If no single adjustment
 produces an example, the catalog can show recently verified roles across the catalog and
 labels the broader scope. The unavailable public role page can also offer this verified
 list. Its status and robots metadata stay intact, and the suggestions use only current

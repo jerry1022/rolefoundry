@@ -23,6 +23,7 @@ export type JobSearchSuggestion =
   | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "other-required-skill"; skill: string; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "source-verified"; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "without-verification"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "recent"; query: JobQuery; jobs: PublishedJob[] };
 
 export async function suggestJobSearch(
@@ -168,6 +169,19 @@ export async function suggestJobSearch(
     }
   }
   if (deadline.aborted) return null;
+  // Keep the user's geography, skill and disclosure criteria together. This is a
+  // separate preview only. Applying a less restrictive search requires a click.
+  if (query?.freshness) {
+    const alternative = querySchema.parse({
+      ...query,
+      freshness: undefined,
+      cursor: undefined,
+      limit: 6,
+    });
+    const jobs = await preview(alternative);
+    if (deadline.aborted) return null;
+    if (jobs.length) return { kind: "without-verification", query: alternative, jobs };
+  }
   const adjusted = widerJobSearch(query);
   const jobs = await preview(adjusted);
   return jobs.length && !signal.aborted ? { kind: "recent", query: adjusted, jobs } : null;

@@ -197,6 +197,10 @@ export const publicRole = {
     "勤務地、勤務形態、職位レベルが元の検索条件と異なる場合があります。",
   "Search with this change": "条件を変更して検索",
   "Browse verified roles": "確認済み求人を見る",
+  "Matches without the verification filter": "確認条件を外すと見つかる求人",
+  "Remove only the verification filter": "確認条件だけを外す",
+  "These roles match your other filters. Check the original posting before applying.":
+    "ほかの検索条件に一致する求人です。応募前に掲載元で募集状況をご確認ください。",
   "Matches with recent source verification": "掲載元が最近確認された該当求人",
   "Use source verification only": "掲載元の確認だけで絞り込む",
   "Keep your other filters and show roles with a successful source check in the past 7 days.":

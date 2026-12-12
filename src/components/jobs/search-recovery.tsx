@@ -60,6 +60,10 @@ export function SearchRecovery({
     heading = msg("Matches with recent source verification");
     action = msg("Use source verification only");
   }
+  if (suggestion.kind === "without-verification") {
+    heading = msg("Matches without the verification filter");
+    action = msg("Remove only the verification filter");
+  }
   let alternativeSkill: string | undefined;
   if (suggestion.kind === "other-required-skill") {
     const requirement = jobs[0]?.requirements.find(
@@ -104,6 +108,11 @@ export function SearchRecovery({
           {t(
             "Keep your other filters and show roles with a successful source check in the past 7 days.",
           )}
+        </p>
+      )}
+      {suggestion.kind === "without-verification" && (
+        <p>
+          {t("These roles match your other filters. Check the original posting before applying.")}
         </p>
       )}
       <ul className="detail-list">

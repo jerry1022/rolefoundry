@@ -187,6 +187,10 @@ export const publicRole = {
     "這些職缺的地點、工作型態或職等可能與原搜尋不同。",
   "Search with this change": "套用此變更並搜尋",
   "Browse verified roles": "瀏覽已驗證職缺",
+  "Matches without the verification filter": "取消驗證條件後符合的職缺",
+  "Remove only the verification filter": "只移除驗證條件",
+  "These roles match your other filters. Check the original posting before applying.":
+    "這些職缺符合其他篩選條件。投遞前，請先到原始職缺頁確認是否仍在招募。",
   "Matches with recent source verification": "符合條件且近期通過來源驗證的職缺",
   "Use source verification only": "改用來源驗證篩選",
   "Keep your other filters and show roles with a successful source check in the past 7 days.":

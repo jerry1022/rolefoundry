@@ -1219,6 +1219,47 @@ describe("module 03 published catalog and private bookmarks", () => {
     ).toBeUndefined();
   });
 
+  it("previews older matches without silently clearing the verification filter", async () => {
+    const location = "City" + crypto.randomUUID().replaceAll("-", "");
+    const company = "Company" + crypto.randomUUID().replaceAll("-", "");
+    const job = await published({ location, company }, await source(publicationFields, false));
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const params = new URLSearchParams({
+        q: company,
+        location,
+        freshness: "recent-validation",
+        sort: "newest",
+      });
+      await page.goto(stack.origin + "/jobs/?" + params);
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      const strict = page.getByRole("checkbox", { name: "Source verified in the past 7 days" });
+      const card = page
+        .locator(".catalog-job-card")
+        .filter({ has: page.locator(`a[href="/roles/${job.id}/"]`) });
+      await webExpect(
+        recovery.getByRole("heading", { name: "Matches without the verification filter" }),
+      ).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${job.id}/"]`)).toBeVisible();
+      await webExpect(strict).toBeChecked();
+      await webExpect(card).toHaveCount(0);
+      await recovery.getByRole("link", { name: "Remove only the verification filter" }).click();
+      await webExpect(card).toBeVisible();
+      await webExpect(strict).not.toBeChecked();
+      const updated = new URL(page.url()).searchParams;
+      expect(updated.has("freshness")).toBe(false);
+      expect(updated.get("location")).toBe(location);
+      expect(updated.get("q")).toBe(company.toLowerCase());
+      expect(updated.get("sort")).toBe("newest");
+      await page.goBack();
+      await webExpect(strict).toBeChecked();
+      await webExpect(recovery).toBeVisible();
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("shows actual source validation dates in public cards while retaining failed-check warnings", async () => {
     const job = await published({}, await source(publicationFields, false));
     const browser = await chromium.launch();
