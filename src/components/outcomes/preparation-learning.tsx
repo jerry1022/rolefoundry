@@ -208,9 +208,13 @@ export function RequirementPracticeOptions({
     if (!open || results) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    // The catalog request uses the vetted topic's public course title as its query.
-    void loadRequirementCourses(catalog, matches, signal).then((courses) => {
-      if (!controller.signal.aborted) setResults(courses);
+    // A newly mounted choice can be discarded before the first effect turn
+    // completes. Do not issue a catalog query for an already cancelled choice.
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      void loadRequirementCourses(catalog, matches, signal).then((courses) => {
+        if (!controller.signal.aborted) setResults(courses);
+      });
     });
     return () => controller.abort();
   }, [matches, open, results]);

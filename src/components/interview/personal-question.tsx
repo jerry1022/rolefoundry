@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import styles from "./warmup-revision.module.css";
 import { personalQuestionSchema } from "@/modules/outcomes/portable-warmup";
 
 export function PersonalQuestion({
@@ -17,7 +18,7 @@ export function PersonalQuestion({
   const input = useRef<HTMLTextAreaElement>(null);
   const [invalid, setInvalid] = useState(false);
   return (
-    <details className="warmup-guide" ref={panel}>
+    <details className={styles.panel} ref={panel}>
       <summary>{t("Practice my own question")}</summary>
       <p id="personal-question-hint">
         {t(
