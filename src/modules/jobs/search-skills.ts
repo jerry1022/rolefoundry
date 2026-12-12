@@ -34,11 +34,13 @@ export function searchSkills(loaded: PublishedJob[], now: number) {
       }
     }
   }
+  const ranked = [...rows.values()].sort(
+    (a, b) => b.count - a.count || a.skill.localeCompare(b.skill),
+  );
   return {
     total: jobs.size,
     eligible: [...jobs.values()],
-    rows: [...rows.values()]
-      .sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill))
-      .slice(0, 5),
+    choices: ranked,
+    rows: ranked.slice(0, 5),
   };
 }

@@ -88,3 +88,19 @@ it("separates project matches in mandatory text from counted skill tags", async 
     ["validate-llm-output", [["a", 1]]],
   ]);
 });
+
+it("shortlists distinct mandatory tags, exposes untagged requirements and breaks ties by recent checks", async () => {
+  const { exampleShortlist } = await import("../../src/modules/jobs/example-shortlist");
+  const a = role("a", ["python"]);
+  a.requirements[2].skills = [];
+  const recent = role("recent", ["python"]);
+  recent.sources[0].lastValidatedAt = "2026-12-09T02:00:00.000Z";
+  const both = role("both", ["python","sql"]);
+  const now = Date.parse("2026-12-11T02:00:00.000Z");
+  const { eligible } = searchSkills([a, a, recent, both, role("c", ["sql"]), role("d", [])], now);
+  for (const selected of [[], ["agents"]]) expect(exampleShortlist(eligible, new Set(selected), now)).toEqual([]);
+  const entries = exampleShortlist(eligible, new Set(["sql", "python"]), now);
+  expect(entries.map(row=>row.job.id)).toEqual(["both", "recent", "a"]);
+  expect(entries[0].matches).toEqual(["python","sql"]);
+  expect(entries[2]).toMatchObject({untagged:1,reviewIndex:2,exampleIndex:1,remaining:[]});
+});

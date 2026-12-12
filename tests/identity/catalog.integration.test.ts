@@ -2923,6 +2923,38 @@ it("summarizes only loaded public skills and opens a focused joint study plan", 
         390,
       );
     }
+    const originalUrl = page.url();
+    const storageSnapshot = () => page.evaluate(() =>
+      JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort()]));
+    const beforeSelection = await storageSnapshot();
+    const start = panel.getByRole("button", { name: "Find roles I can discuss" });
+    await start.click();
+    const choices = panel.getByRole("group", { name: "Which skills can you illustrate with an example?" });
+    const python = choices.getByRole("checkbox", { name: "Python" });
+    await python.check();
+    const shortlist = panel.getByRole("article");
+    await webExpect(shortlist).toHaveCount(2);
+    const mixed = shortlist.filter({ hasText: group + " A" });
+    await webExpect(mixed).toContainText("Other required tags · SQL");
+    await webExpect(mixed.getByRole("link", { name: /Check another requirement/ }))
+      .toHaveAttribute("href", `/roles/${first.id}/#requirement-${job.versionId}-2`);
+    await choices.getByRole("checkbox", { name: "SQL" }).check();
+    await webExpect(shortlist.first()).toContainText(group + " A");
+    await webExpect(shortlist.first()).not.toContainText("Other required tags");
+    const compare = panel.getByRole("link", { name: /Compare these roles/ });
+    await webExpect(compare).toHaveAttribute("href", `/compare/?jobs=${first.id},${second.id}`);
+    await webExpect(compare).toHaveAttribute("rel", "noopener noreferrer");
+    expect(page.url()).toBe(originalUrl);
+    expect(await storageSnapshot()).toBe(beforeSelection);
+    await panel.getByRole("button", { name: "Close and clear my selections" }).click();
+    await start.click();
+    await webExpect(python).not.toBeChecked();
+    await webExpect(shortlist).toHaveCount(0);
+    await python.check();
+    await panel.locator("summary").click();
+    await webExpect(choices).toHaveCount(0);
+    await panel.locator("summary").click();
+    await webExpect(start).toHaveAttribute("aria-expanded", "false");
     const study = rows.first().getByRole("link", { name: "Study across 2 roles" });
     const link = new URL((await study.getAttribute("href"))!, stack.origin);
     expect(link.searchParams.get("jobs")?.split(",").sort()).toEqual([first.id, second.id].sort());

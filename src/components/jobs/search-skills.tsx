@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ExampleShortlist } from "./example-shortlist";
 import { SearchProjects } from "./search-projects";
 import Link from "next/link";
 import { ChartNoAxesColumn, ChevronDown } from "lucide-react";
@@ -47,6 +48,9 @@ export function SearchSkills({ jobs, location }: { jobs: PublishedJob[]; locatio
               { count: summary.total },
             )}
           </p>
+          {summary.choices.length > 0 && asOf !== null && (
+            <ExampleShortlist summary={summary} asOf={asOf} />
+          )}
           {!summary.rows.length && <p>{t("No required skill tags in these public roles.")}</p>}
           <ol>
             {summary.rows.map(({ skill, count, examples }) => {
