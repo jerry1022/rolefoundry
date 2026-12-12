@@ -12,6 +12,7 @@ import {
 } from "@/modules/jobs/requirement-focus";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { PracticeCalendar, publicPracticeUrl } from "./practice-calendar";
+import { RequirementInquiry } from "./requirement-inquiry";
 import "./role-prep-checklist.css";
 
 const choices = {
@@ -31,6 +32,7 @@ const actionPrompts = {
 export function RolePrepChecklist({ job }: { job: PublishedJob }) {
   const { t, locale } = useI18n();
   const { details, open, setOpen } = useDetailsOpen(false);
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [selection, setSelection] = useState<Record<number, Choice>>({});
   if (!job.requirements.length) return null;
   const title = t("Build my preparation checklist");
@@ -134,7 +136,16 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
                 ))}
               </select>
             </label>
-            {choice !== "later" && <p className="muted">{t(actionPrompts[choice])}</p>}
+            {choice === "clarify" ? (
+              <RequirementInquiry
+                job={job}
+                index={index}
+                edit={edits[`${index}-${locale}`]}
+                onEdit={(text) => setEdits((prev) => ({ ...prev, [`${index}-${locale}`]: text }))}
+              />
+            ) : choice !== "later" ? (
+              <p className="muted">{t(actionPrompts[choice])}</p>
+            ) : null}
           </li>
         ))}
       </ol>

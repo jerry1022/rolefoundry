@@ -73,3 +73,38 @@
 .role-practice-calendar .muted {
   font-size: 0.875rem;
 }
+.role-inquiry > .text-link {
+  min-height: 44px;
+  text-align: start;
+  color: var(--accent-strong);
+  white-space: normal;
+}
+.role-inquiry label {
+  display: grid;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.role-inquiry textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border-radius: 0.7rem;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--surface);
+  padding: 0.65rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.role-inquiry .button-row {
+  flex-wrap: wrap;
+  margin-block: 0.85rem;
+}
+.role-inquiry .button {
+  margin: 0;
+  min-height: 44px;
+  white-space: normal;
+}

@@ -1669,7 +1669,7 @@ it("builds a local preparation checklist, prioritizes mandatory practice and exp
     ]) {
       await page.getByRole("button", { name: language, exact: true }).click();
       const download = page.waitForEvent("download");
-      await list.getByRole("button").click();
+      await list.locator(":scope > button").click();
       const file = await download;
       const text = await readFile(await file.path(), "utf8");
       expect(text).toContain(label);
@@ -3178,6 +3178,85 @@ it("keeps writing available but defers warm-up exports until the selected langua
     });
   } finally {
     release();
+    await browser.close();
+  }
+});
+
+it("keeps employer questions separate by requirement and language and out of checklist exports", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Optional Python", skills: ["python"], priority: "preferred" },
+      { text: "Write SQL joins and audit duplicate keys.", skills: ["sql"], priority: "mandatory" },
+    ],
+  });
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async () => {
+            throw new Error("not available");
+          },
+        },
+      });
+    });
+    const requests: string[] = [];
+    const marker = "unsent-private-inquiry";
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes(marker)) requests.push(r.url());
+    });
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    const list = page.locator(".role-prep-list");
+    const summary = list.locator("summary");
+    await summary.click();
+    const fields = list.getByRole("combobox");
+    await fields.last().selectOption("clarify");
+    const panel = list.locator(".role-inquiry").last();
+    await panel.locator("button[aria-expanded]").click();
+    const text = panel.getByRole("textbox");
+    await webExpect(text).toHaveValue(/Write SQL joins.*[\s\S]*work sample/);
+    expect(await text.inputValue()).not.toContain("Optional Python");
+    await text.fill(marker);
+    await panel.getByRole("button", { name: "Copy question" }).click();
+    await webExpect(panel.getByRole("status")).toContainText("Copy is unavailable");
+    await fields.first().selectOption("clarify");
+    const first = list.locator(".role-inquiry").first();
+    await first.locator("button[aria-expanded]").click();
+    await webExpect(first.getByRole("textbox")).toHaveValue(/Optional Python[\s\S]*after joining/);
+    await webExpect(text).toHaveValue(marker);
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(text).toHaveValue(/作品範例/);
+    expect((await new AxeBuilder({ page }).include(".role-inquiry").analyze()).violations).toEqual([]);
+    await text.fill("繁體中文草稿");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(text).toHaveValue(/どのような実績/);
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await webExpect(text).toHaveValue(marker);
+    const checklist = page.waitForEvent("download");
+    await list.getByRole("button", { name: "Download my checklist" }).click();
+    expect(await readFile(await (await checklist).path(), "utf8")).not.toMatch(
+      /繁體中文草稿|unsent-private-inquiry/,
+    );
+    await summary.click();
+    await summary.click();
+    await panel.locator("button[aria-expanded]").click();
+    await webExpect(text).toHaveValue(marker);
+    const download = page.waitForEvent("download");
+    await panel.getByRole("button", { name: "Download question (TXT)" }).click();
+    expect(await readFile(await (await download).path(), "utf8")).toBe(marker);
+    await text.fill(" ");
+    await webExpect(panel.getByRole("button", { name: "Copy question" })).toBeDisabled();
+    await webExpect(panel.getByRole("button", { name: "Download question (TXT)" })).toBeDisabled();
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.reload();
+    await summary.click();
+    await webExpect(panel).toHaveCount(0);
+  } finally {
     await browser.close();
   }
 });

@@ -332,7 +332,7 @@ export function PublicRolePage({
             >
               {t("Requirements")}
             </h2>
-            {hasPublicSource && <RolePrepChecklist job={job} />}
+            {hasPublicSource && <RolePrepChecklist key={job.versionId} job={job} />}
             {missingRequirement && (
               <p role="status">
                 {t(
