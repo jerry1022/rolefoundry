@@ -28,6 +28,7 @@ import { courseLessons } from "@/modules/learning/course-lessons";
 import { courseWorkSamples } from "@/modules/learning/course-work-samples";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
+import { WarmupResumeLine, type ResumeLineDraft } from "./warmup-resume-line";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 import { LlmRegressionLocalResults } from "../learning/llm-regression-local-results";
 
@@ -101,8 +102,18 @@ type RoleDraftScope = {
 type Draft = Record<(typeof fields)[number]["key"], string> & {
   checked: number[];
   scope?: RoleDraftScope;
+  resumeLine?: ResumeLineDraft;
+  imported?: "practice" | "simulation";
 };
-const empty = (): Draft => ({ context: "", action: "", evidence: "", next: "", checked: [] });
+const empty = (): Draft => ({
+  context: "",
+  action: "",
+  evidence: "",
+  next: "",
+  checked: [],
+  resumeLine: undefined,
+  imported: undefined,
+});
 const fieldLimit = 4000;
 
 export function InterviewWarmup() {
@@ -224,7 +235,10 @@ function WarmupPractice() {
     voiceDirty.current ||
     Boolean(requirementSource.current?.text.trim()) ||
     Object.values(draftSource.current).some(
-      (item) => item.checked.length > 0 || fields.some(({ key }) => item[key].trim()),
+      (item) =>
+        item.checked.length > 0 ||
+        Boolean(item.resumeLine?.text.trim()) ||
+        fields.some(({ key }) => item[key].trim()),
     );
   useNavigationCheck(() => {
     if (!hasWork()) return true;
@@ -352,13 +366,13 @@ function WarmupPractice() {
     setConfirmReset(null);
   }
   function reusableDraftText() {
-    const { checked, scope: _scope, ...values } = draft;
+    const { checked, context, action, evidence, next } = draft;
     const content = {
       format: "rolefoundry-interview-warmup" as const,
       locale,
       question: contextualQuestion ?? questionText,
       role: roleContext ? { title: roleContext.job.title, company: roleContext.job.company } : null,
-      fields: values,
+      fields: { context, action, evidence, next },
       checked,
     };
     return serializeWarmupDraft(
@@ -511,7 +525,7 @@ function WarmupPractice() {
   const evidenceAnswer = {
     evidence: draft.evidence,
     limit: fieldLimit,
-    onAppend: (evidence: string) => change({ evidence }),
+    onAppend: (evidence: string) => change({ evidence, imported: draft.imported ?? "practice" }),
   };
   return (
     <div className="interview-warmup">
@@ -605,7 +619,8 @@ function WarmupPractice() {
               type="button"
               disabled={simulatedEvidenceAdded || !simulatedEvidenceFits}
               onClick={() => {
-                if (simulatedEvidenceFits) change({ evidence: mergedEvidence });
+                if (simulatedEvidenceFits)
+                  change({ evidence: mergedEvidence, imported: "simulation" });
               }}
             >
               {t("Add simulated results to this answer")}
@@ -695,6 +710,15 @@ function WarmupPractice() {
             </label>
           ))}
         </fieldset>
+        <WarmupResumeLine
+          key={draftKey}
+          action={draft.action}
+          evidence={draft.evidence}
+          line={draft.resumeLine}
+          practice={Boolean(sample || course || lesson || draft.imported || simulation)}
+          simulation={draft.imported === "simulation"}
+          onChange={(resumeLine) => change({ resumeLine })}
+        />
         {sample && (
           <WorkSampleTalkingPoints
             key={draftKey}
@@ -761,7 +785,7 @@ function WarmupPractice() {
           )}
           <button
             className="button secondary"
-            disabled={!hasText && !draft.checked.length}
+            disabled={!hasText && !draft.checked.length && !draft.resumeLine}
             onClick={() => setConfirmReset(draftKey)}
           >
             {t("Clear this answer")}

@@ -79,7 +79,24 @@ export function RelatedJobResults({
       target?.scrollIntoView({ block: "nearest" });
     });
   }
-  if (!skills.size) return <p role="status">{empty}</p>;
+  const browse = (
+    <GuardedLink
+      className={`text-link ${styles.practice}`}
+      href="/jobs/"
+      prefetch={false}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {t("Search jobs")} <span className="sr-only">{t("Opens in a new tab")}</span>
+    </GuardedLink>
+  );
+  if (!skills.size)
+    return (
+      <>
+        <p role="status">{empty}</p>
+        {browse}
+      </>
+    );
   const names = new Map(
     dictionary.skills.map((skill) => [skill.id, localizedSkillName(skill, locale)]),
   );
@@ -291,15 +308,7 @@ export function RelatedJobResults({
             <span className="sr-only"> {t("Opens in a new tab")}</span>
           </GuardedLink>
         )}
-        <GuardedLink
-          className={`text-link ${styles.practice}`}
-          href="/jobs/"
-          prefetch={false}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("Search jobs")} <span className="sr-only">{t("Opens in a new tab")}</span>
-        </GuardedLink>
+        {browse}
       </div>
     </>
   );

@@ -609,3 +609,81 @@ test("prefers a verified workshop requirement over a broad required-skill result
   );
   expect(lookups.sort()).toEqual(["evaluation", "llm evaluation"]);
 });
+
+test("uses an edited resume line for local matching only on request and clears outdated cards", async ({
+  page,
+}) => {
+  let queries: string[] = [];
+  const leaks: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("private-marker") || req.method() !== "GET") leaks.push(req.url());
+  });
+  await page.route(/\/api\/v1\/jobs\/\?/, async (route) => {
+    queries.push(new URL(route.request().url()).search);
+    if (queries.length === 1)
+      return route.fulfill({
+        status: 503,
+        json: { error: { message: "temporarily unavailable" } },
+      });
+    return route.fulfill({
+      json: {
+        data: [job],
+        recipe: "lexical-v1",
+        revision: 1,
+        counts: {},
+        appliedFilters: {},
+        nextCursor: null,
+      },
+    });
+  });
+  await page.route(/\/api\/v1\/skills\/?$/, (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          version: 1,
+          createdAt: "2026-01-01T00:00:00Z",
+          skills: [
+            {
+              id: "python",
+              nameEn: "Python",
+              nameZhTw: "Python",
+              status: "active",
+              description: "",
+              redirectTo: null,
+            },
+          ],
+          relations: [],
+          trackSkills: [],
+          aliases: [],
+        },
+      },
+    }),
+  );
+  await page.goto("/warmup/");
+  await expect(page.locator(".command-trigger")).toHaveAttribute("aria-keyshortcuts", /Control/);
+  await page.locator("#warmup-action").fill("Built a report");
+  await page.locator("#warmup-evidence").fill("Validated six files");
+  const box = page.locator(".warmup-resume-line");
+  await box.locator("summary").click();
+  await box.getByRole("button", { name: "Combine action and result" }).click();
+  const line = box.getByLabel("Edit resume line");
+  await line.fill("使用Python處理資料 private-marker");
+  const find = box.getByRole("button", { name: "Find roles from this line privately" });
+  expect(queries).toEqual([]);
+  await find.click();
+  await box.getByRole("button", { name: /Retry search/ }).click();
+  const card = box.getByRole("article");
+  await expect(card).toContainText("Authored role");
+  await expect(card.getByRole("link", { name: /Review public role/ })).toHaveAttribute(
+    "target",
+    "_blank",
+  );
+  await line.fill("private-marker");
+  await expect(card).toHaveCount(0);
+  await expect(find).toHaveAttribute("aria-expanded", "false");
+  await find.click();
+  await expect(box.getByText(/No required skill tags matched/)).toBeVisible();
+  await expect(box.getByRole("link", { name: /Search jobs/ })).toHaveAttribute("href", "/jobs/");
+  expect(queries).toEqual(["?limit=50", "?limit=50", "?limit=50"]);
+  expect(leaks).toEqual([]);
+});
