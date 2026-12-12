@@ -123,7 +123,7 @@ test("opens only the selected published topic in a new tab while preserving the 
   await expect(link).toHaveAttribute("href", "/courses/?skill=python");
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
+  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}/`]);
   const opened = context.waitForEvent("page");
   await link.click();
   const tab = await opened;
@@ -178,7 +178,7 @@ test("updates resources with the chosen requirement and includes only its links 
   await expect(page.locator("#warmup-action")).toHaveValue(
     "My authored example remains unchanged.",
   );
-  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
+  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}/`]);
 });
 
 test("can retain separate drafts for two requirements and return to the shared draft", async ({
@@ -318,7 +318,7 @@ test("keeps localized topic labels and resource actions accessible in six mobile
     }
   }
   await resources(page).screenshot({ path: testInfo.outputPath("warmup-learning-ja-mobile.png") });
-  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
+  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}/`]);
 });
 
 test("ignores an old role version even if its requirement index still exists", async ({
@@ -340,7 +340,7 @@ test("ignores an old role version even if its requirement index still exists", a
   );
   await expect(resources(page)).toHaveCount(0);
   await expect(page.locator("#warmup-action")).toHaveValue("Keep my current answer.");
-  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}`]);
+  expect([...new Set(requests.map((r) => r.path))]).toEqual([`/api/v1/jobs/${id}/`]);
 });
 
 test("guides local LLM regression evidence into the selected role requirement notes", async ({ page }) => {
@@ -455,7 +455,7 @@ test("shows topical jobs after an empty required-skill search and checks each pr
   });
   const lookups: URL[] = [];
   let topicAttempts = 0;
-  await page.route("**/api/v1/jobs?**", async (route) => {
+  await page.route("**/api/v1/jobs/?**", async (route) => {
     const url = new URL(route.request().url());
     lookups.push(url);
     const topicSearch = url.searchParams.get("q") === "llm evaluation";
@@ -522,7 +522,7 @@ test("keeps the exact workshop match available when the required-skill search fa
       },
     ],
   });
-  await page.route("**/api/v1/jobs?**", async (route) => {
+  await page.route("**/api/v1/jobs/?**", async (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.has("requiredSkill")) {
       await route.fulfill({
@@ -579,7 +579,7 @@ test("prefers a verified workshop requirement over a broad required-skill result
     }],
   });
   const lookups: string[] = [];
-  await page.route("**/api/v1/jobs?**", async (route) => {
+  await page.route("**/api/v1/jobs/?**", async (route) => {
     const params = new URL(route.request().url()).searchParams;
     const topic = params.get("q");
     lookups.push(topic || params.get("requiredSkill") || "");

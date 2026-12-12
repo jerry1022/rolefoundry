@@ -295,7 +295,7 @@ export function CatalogScreen({
             >
               {t("My saved roles")}
             </button>
-            <Link className="button secondary" href="/radar/">
+            <Link className="button secondary" href="/radar/" prefetch={false}>
               {t("Personal job radar")}
             </Link>
           </div>

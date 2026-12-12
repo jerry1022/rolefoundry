@@ -345,7 +345,7 @@ const projects = [
 test("publishes distinct work-sample pages with shareable search metadata", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const roleReads: URL[] = [];
-  await page.route("**/api/v1/jobs?**", (route) => {
+  await page.route("**/api/v1/jobs/?**", (route) => {
     roleReads.push(new URL(route.request().url()));
     return route.fulfill({
       json: {
@@ -1284,7 +1284,7 @@ test("looks up required-skill roles on demand and preserves the search when vali
     return true;
   });
   const lookups: URL[] = [];
-  await page.route("**/api/v1/jobs?**", async (route) => {
+  await page.route("**/api/v1/jobs/?**", async (route) => {
     lookups.push(new URL(route.request().url()));
     if (lookups.length === 1) {
       await route.fulfill({

@@ -25,9 +25,9 @@ export function createCatalogClient(fetcher: typeof fetch = fetch): CatalogClien
   const request = createBrowserTransport(fetcher);
   return {
     list: async (query, signal) =>
-      catalogPageSchema.parse(await request(`jobs?${params(query)}`, { signal })),
+      catalogPageSchema.parse(await request(`jobs/?${params(query)}`, { signal })),
     find: async (id, signal) =>
-      publishedJobSchema.parse((await request(`jobs/${encodeURIComponent(id)}`, { signal })).data),
+      publishedJobSchema.parse((await request(`jobs/${encodeURIComponent(id)}/`, { signal })).data),
   };
 }
 export function createBookmarkClient(fetcher: typeof fetch = fetch): BookmarkClient {
@@ -100,7 +100,7 @@ export function createSourceReportAdminClient(
 export async function checkOpeningAvailability(id: string, version: string, source: string) {
   const query = new URLSearchParams({ version, source });
   const response = await createBrowserTransport()(
-    `jobs/${encodeURIComponent(id)}/availability?${query}`,
+    `jobs/${encodeURIComponent(id)}/availability/?${query}`,
     { signal: AbortSignal.timeout(12000) },
   );
   return openingAvailabilitySchema.parse(response.data);

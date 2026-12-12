@@ -195,7 +195,7 @@ describe("catalog contracts and replaceable adapters", () => {
       createCatalogClient(fetcher).list(querySchema.parse({ q: "Python" }), controller.signal),
     ).rejects.toMatchObject({ status: 409 });
     expect(fetcher).toHaveBeenCalledWith(
-      expect.stringContaining("jobs?"),
+      expect.stringMatching(/\/api\/v1\/jobs\/\?q=python&limit=20$/),
       expect.objectContaining({ signal: controller.signal, credentials: "same-origin" }),
     );
     expect(safeDatabaseError({ message: "private connection string" }).message).not.toContain(
