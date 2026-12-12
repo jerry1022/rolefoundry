@@ -371,11 +371,16 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       "Adding structure to your evaluations",
     );
     await evaluationPractice.close();
-    expect(searches.map((search) => Object.fromEntries(new URLSearchParams(search)))).toEqual([
+    const requests = searches.map((search) => Object.fromEntries(new URLSearchParams(search)));
+    expect(requests.slice(0, 4)).toEqual([
       { skill: "python" },
       { skill: "sql" },
       { skill: "sql" },
       { skill: "rag" },
+    ]);
+    // The SQL and agent topics are requested concurrently, using only curated course titles.
+    expect(requests.slice(4).sort((a, b) => a.q.localeCompare(b.q))).toEqual([
+      { q: "Data Analytics" },
       { q: evaluation.title },
     ]);
     await webExpect(page.getByLabel("Job description", { exact: true })).toHaveValue(description);
