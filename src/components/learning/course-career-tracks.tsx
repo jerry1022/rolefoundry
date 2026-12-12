@@ -130,42 +130,42 @@ export function CourseCareerTracks({
       <h3>{t("Guided work samples")}</h3>
       <ul className="learning-track-topics">
         <li>
-          <Link className="text-link" href={interviewBriefingHref}>
+          <Link className="text-link" href={interviewBriefingHref} prefetch={false}>
             {t("AI interview briefings")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={agentEvaluationPracticeHref}>
+          <Link className="text-link" href={agentEvaluationPracticeHref} prefetch={false}>
             {t("Practice evaluating AI agents")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={llmRegressionPracticeHref}>
+          <Link className="text-link" href={llmRegressionPracticeHref} prefetch={false}>
             {t("Practice LLM regression testing")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={sqlJoinPracticeHref}>
+          <Link className="text-link" href={sqlJoinPracticeHref} prefetch={false}>
             {t("Practice validating a SQL join")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={dataPipelineReplayHref}>
+          <Link className="text-link" href={dataPipelineReplayHref} prefetch={false}>
             {t("Practice replaying a data pipeline")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={vllmBenchmarkPracticeHref}>
+          <Link className="text-link" href={vllmBenchmarkPracticeHref} prefetch={false}>
             {t("Compare LLM inference configurations")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={mlMonitoringPracticeHref}>
+          <Link className="text-link" href={mlMonitoringPracticeHref} prefetch={false}>
             {t("Practice monitoring a model rollout")}
           </Link>
         </li>
         <li>
-          <Link className="text-link" href={aiProductPilotHref}>
+          <Link className="text-link" href={aiProductPilotHref} prefetch={false}>
             {t("Decide whether to launch an AI pilot")}
           </Link>
         </li>

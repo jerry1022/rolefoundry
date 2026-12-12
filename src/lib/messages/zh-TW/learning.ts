@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Course page shortcuts": "課程頁快速導覽",
   "Which decision did you leave to a person, and what did the workflow do when nobody replied?": "哪個決定留給人做？沒有人回覆時，流程會怎麼處理？",
   "Who would your community pilot miss, and how would you compare it with a simpler service?": "這個社區試辦方案可能漏掉哪些人？你會怎麼和較簡單的服務比較？",
   "Which AI suggestion did you discard after restarting the notebook and running every cell in order?": "重新啟動筆記本並依序執行所有儲存格後，你捨棄了哪項 AI 建議？",

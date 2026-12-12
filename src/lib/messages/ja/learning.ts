@@ -1,6 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Course page shortcuts": "講座ページのショートカット",
   "Which decision did you leave to a person, and what did the workflow do when nobody replied?": "どの判断を人に任せましたか。返事がない場合、処理はどうなりますか。",
   "Who would your community pilot miss, and how would you compare it with a simpler service?": "地域の試行で取りこぼすのは誰ですか。より簡単なサービスとどう比較しますか。",
   "Which AI suggestion did you discard after restarting the notebook and running every cell in order?": "ノートブックを再起動して全セルを順番に実行した後、どの AI 提案を採用しませんでしたか。",

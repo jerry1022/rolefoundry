@@ -31,6 +31,7 @@ export function PublicCourses() {
         }
       />
       <CourseCatalog
+        standalone
         client={courses}
         skills={skills}
         progress={null}

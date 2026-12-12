@@ -101,3 +101,35 @@ test("public course navigation works in three languages on desktop and mobile", 
     await page.setViewportSize({ width: 1280, height: 900 });
   }
 });
+
+test("brings mobile visitors to the filtered catalog while preserving explicit project links", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires the public catalog route.");
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route("**/api/v1/skills**", (route) => route.fulfill({ status: 503 }));
+  await page.route("**/api/v1/courses**", (route) =>
+    route.fulfill({ json: { data: [], nextCursor: null, revision: 1, dictionaryVersion: 1 } }),
+  );
+  await page.goto("/courses/?skill=python&jobLocation=Taipei");
+  const heading = page.getByRole("heading", { name: "Reviewed course resources", exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(page.getByLabel("Course skill filter")).toHaveValue("python");
+  await expect(page.getByLabel("Location for job links")).toHaveValue("Taipei");
+  await page.goto("/courses/?skill=sql#interview-projects");
+  const projects = page.locator("#interview-projects");
+  await expect(page.getByLabel("Course skill filter")).toHaveValue("sql");
+  await expect(projects).toBeInViewport();
+  await expect(heading).not.toBeFocused();
+  await page.goto("/courses/");
+  const links = page.getByRole("navigation", { name: "Course page shortcuts" });
+  await expect(links).toBeInViewport();
+  await links.getByRole("link", { name: "Course search" }).click();
+  const input = page.locator("#course-search");
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport();
+  await links.getByRole("link", { name: "Interview projects" }).click();
+  await expect(projects).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

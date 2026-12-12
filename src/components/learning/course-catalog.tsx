@@ -2,6 +2,8 @@
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { Search, PanelsTopLeft } from "lucide-react";
+import styles from "./course-entry.module.css";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -22,7 +24,11 @@ import {
   publicCoursePracticeHref,
   promptBenchmarkHref,
 } from "@/modules/learning/course-links";
-import { courseWorkSample, courseWorkSamplePageHref } from "@/modules/learning/course-work-samples";
+import {
+  courseProjectPickerAnchor,
+  courseWorkSample,
+  courseWorkSamplePageHref,
+} from "@/modules/learning/course-work-samples";
 import {
   courseraEnrollmentHref,
   reviewedCourseForTopic,
@@ -52,7 +58,9 @@ export function CourseCatalog({
   onProgress,
   version,
   privateEnabled,
+  standalone = false,
 }: {
+  standalone?: boolean;
   client: CourseClient;
   skills: SkillClient;
   progress: CourseProgress | null;
@@ -76,6 +84,10 @@ export function CourseCatalog({
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [reload, setReload] = useState(0);
+  function showResources() {
+    resultsHeading.current?.focus({ preventScroll: true });
+    resultsHeading.current?.scrollIntoView({ block: "start" });
+  }
   function changeFilters(next: CourseQuery) {
     setQuery(next);
     setInvalidFilter(false);
@@ -98,7 +110,15 @@ export function CourseCatalog({
     setSearch(initial?.q ?? "");
     setJobLocation(courseJobLocationFromSearch(window.location.search) ?? "");
     setFilterReady(true);
-  }, []);
+    // Only direct, filtered catalog visits should skip the introductory tracks. Preserve
+    // project anchors, browser scroll restoration and any interaction before hydration.
+    if (!standalone || !initial || !courseFilterKeys.some((key) => initial[key])) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (!window.location.hash && window.scrollY === 0 && document.activeElement === document.body)
+        showResources();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [standalone]);
   useEffect(() => {
     if (!filterReady) return;
     const current = ++epoch.current;
@@ -142,22 +162,32 @@ export function CourseCatalog({
   }, [skills, page?.dictionaryVersion, locale]);
   return (
     <section className="section-block">
-      <CourseCareerTracks
-        catalog={client}
-        ready={filterReady}
-        onChoose={(next) => {
-          setSearch(next.q ?? "");
-          changeFilters(next);
-          resultsHeading.current?.focus();
-        }}
-      />
+      <nav className={styles.links} aria-label={t("Course page shortcuts")}>
+        <a href="#course-search">
+          <Search size={17} aria-hidden="true" />
+          {t("Course search")}
+        </a>
+        <a href={`#${courseProjectPickerAnchor}`}>
+          <PanelsTopLeft size={17} aria-hidden="true" />
+          {t("Interview projects")}
+        </a>
+      </nav>
       <CourseShortlist
         courses={shortlist.courses}
         persistent={shortlist.persistent}
         catalog={client}
         location={jobLocation}
       />
-      <h2 ref={resultsHeading} tabIndex={-1}>
+      <CourseCareerTracks
+        catalog={client}
+        ready={filterReady}
+        onChoose={(next) => {
+          setSearch(next.q ?? "");
+          changeFilters(next);
+          showResources();
+        }}
+      />
+      <h2 ref={resultsHeading} className={styles.heading} tabIndex={-1}>
         {t("Reviewed course resources")}
       </h2>
       <p className="muted">
@@ -190,7 +220,7 @@ export function CourseCatalog({
           <input
             id="course-search"
             type="search"
-            className="text-input"
+            className={`text-input ${styles.search}`}
             maxLength={200}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
