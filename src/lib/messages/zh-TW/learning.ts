@@ -2,6 +2,19 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Plan one practice session for a job": "為一個職缺安排本次練習",
+  "Target job from these results": "從這些結果選擇目標職缺",
+  "Choose a job to plan your practice": "選擇要練習的職缺",
+  "Time for exercises only": "可用的動手練習時間",
+  "{used} of {limit} min · {count} of {total} required skill tags": "已安排 {used}／{limit} 分鐘 · 對應 {count}／{total} 個必備技能標籤",
+  "Uses exercises from your shortlist to match the most distinct required tags within your time. Course study time is separate. Check prerequisites before starting.": "從收藏課程選出在時間內能對應最多必備技能標籤的練習。上課時間另計，開始前請先核對先備知識。",
+  "Leave for another session": "下次再練",
+  "Missing from your shortlist": "收藏課程尚未涵蓋",
+  "Read these untagged requirements separately": "請另行核對這些未標記的必備條件",
+  "No required skill tags match your saved courses for this job.": "這筆職缺的必備技能標籤和收藏課程沒有交集。",
+  "The shortest matching exercise takes {minutes} minutes.": "最短的相符練習需要 {minutes} 分鐘。",
+  "Find courses for {skill}": "尋找「{skill}」課程",
+  "Download practice session (TXT)": "下載本次練習計畫（TXT）",
   "Course and job comparison": "課程與職缺比較",
   "Based on shared mandatory skill tags in the loaded jobs. Each job counts once per course. Check the original requirements and availability before applying.": "只比對已載入職缺的必備技能標籤，每門課對同一職缺只計一次。應徵前請核對原文與招募狀態。",
   "This sample uses the first 50 results only.": "這次只取前 50 筆搜尋結果。",

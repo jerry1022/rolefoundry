@@ -8,6 +8,7 @@ import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { compareCourseOpenings } from "@/modules/learning/course-openings";
 import type { LearningCourse } from "@/modules/learning/model";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import { CoursePracticeSession } from "./course-practice-session";
 import styles from "./course-openings.module.css";
 
 const catalog = createCatalogClient();
@@ -74,6 +75,13 @@ export default function CourseOpenings({
           total: report.total,
         })}
       </p>
+      {report.filtered > 0 && (
+        <CoursePracticeSession
+          key={location}
+          jobs={report.sample}
+          courses={report.rows.map((row) => row.course)}
+        />
+      )}
       {report.filtered === 0 ? (
         <p className="muted">
           {t("No eligible openings here. Try another location or browse all jobs.")}{" "}

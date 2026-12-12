@@ -1,6 +1,19 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Plan one practice session for a job": "求人に合わせて今回の練習を組む",
+  "Target job from these results": "検索結果から選ぶ応募先",
+  "Choose a job to plan your practice": "練習する求人を選択",
+  "Time for exercises only": "演習に使える時間",
+  "{used} of {limit} min · {count} of {total} required skill tags": "演習 {used}／{limit} 分 · 必須スキルタグ {count}／{total} 件に対応",
+  "Uses exercises from your shortlist to match the most distinct required tags within your time. Course study time is separate. Check prerequisites before starting.": "保存した講座から、時間内に最も多くの必須スキルタグに対応する演習を選びます。受講時間は別です。開始前に前提知識を確認してください。",
+  "Leave for another session": "次回に回すスキル",
+  "Missing from your shortlist": "保存した講座にないスキル",
+  "Read these untagged requirements separately": "タグのない必須条件は個別に確認してください",
+  "No required skill tags match your saved courses for this job.": "この求人の必須スキルタグと保存した講座に共通点がありません。",
+  "The shortest matching exercise takes {minutes} minutes.": "該当する最短の演習には {minutes} 分かかります。",
+  "Find courses for {skill}": "「{skill}」の講座を探す",
+  "Download practice session (TXT)": "今回の練習プランをダウンロード（TXT）",
   "Course and job comparison": "講座と求人の比較",
   "Based on shared mandatory skill tags in the loaded jobs. Each job counts once per course. Check the original requirements and availability before applying.": "読み込んだ求人の必須スキルタグを照合します。各講座で同じ求人は1件と数えます。応募前に募集要項と掲載状況を確認してください。",
   "This sample uses the first 50 results only.": "最初の50件の検索結果のみを使用します。",

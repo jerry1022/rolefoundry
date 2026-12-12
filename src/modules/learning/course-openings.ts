@@ -29,5 +29,5 @@ export function compareCourseOpenings(
     }));
     return { course, count: matches.length, examples };
   });
-  return { total, filtered: sample.length, rows };
+  return { total, filtered: sample.length, rows, sample };
 }
