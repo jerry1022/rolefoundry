@@ -291,50 +291,51 @@ test("shows provider access by reviewed course type", async ({ page }) => {
   await expect(card("Unavailable fixture").getByText(access)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+const projects = [
+  [
+    "advanced-rag-pipeline",
+    "Build a RAG evaluation report",
+    "Building and Evaluating Advanced RAG",
+    "rag",
+    "rag evaluation",
+    "rag-evaluation",
+  ],
+  [
+    "agent-evaluation",
+    "Build an agent evaluation report",
+    "Evaluating AI Agents",
+    "evaluation",
+    "agent evaluation",
+    "agent-evaluation",
+  ],
+  [
+    "validate-llm-output",
+    "Build an LLM output validation work sample",
+    "Pydantic for LLM Workflows",
+    "agents",
+    "structured output",
+    "structured-llm-outputs",
+  ],
+  [
+    "pytorch-classifier",
+    "Evaluate a PyTorch image classifier",
+    "PyTorch for Deep Learning",
+    "evaluation",
+    "pytorch",
+    "pytorch",
+  ],
+  [
+    "sql-analytics",
+    "Build a Data Analyst SQL report",
+    "Data Analytics",
+    "sql",
+    "sql analytics",
+    "sql-analytics",
+  ],
+] as const;
+
 test("publishes distinct work-sample pages with shareable search metadata", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const projects = [
-    [
-      "advanced-rag-pipeline",
-      "Build a RAG evaluation report",
-      "Building and Evaluating Advanced RAG",
-      "rag",
-      "rag evaluation",
-      "rag-evaluation",
-    ],
-    [
-      "agent-evaluation",
-      "Build an agent evaluation report",
-      "Evaluating AI Agents",
-      "evaluation",
-      "agent evaluation",
-      "agent-evaluation",
-    ],
-    [
-      "validate-llm-output",
-      "Build an LLM output validation work sample",
-      "Pydantic for LLM Workflows",
-      "agents",
-      "structured output",
-      "structured-llm-outputs",
-    ],
-    [
-      "pytorch-classifier",
-      "Evaluate a PyTorch image classifier",
-      "PyTorch for Deep Learning",
-      "evaluation",
-      "pytorch",
-      "pytorch",
-    ],
-    [
-      "sql-analytics",
-      "Build a Data Analyst SQL report",
-      "Data Analytics",
-      "sql",
-      "sql analytics",
-      "sql-analytics",
-    ],
-  ] as const;
   const roleReads: URL[] = [];
   await page.route("**/api/v1/jobs?**", (route) => {
     roleReads.push(new URL(route.request().url()));
@@ -1709,7 +1710,13 @@ test("lets guests open a hands-on exercise directly from the homepage", async ({
   await projectLink.click();
   await expect(page).toHaveURL(/\/courses\/#interview-projects$/);
   const picker = page.getByRole("region", { name: "Interview projects", exact: true });
-  await expect(picker.getByRole("heading", { level: 4 })).toHaveCount(4);
+  await expect(picker.getByRole("heading", { level: 4 })).toHaveCount(projects.length);
+  for (const [slug, name] of projects) {
+    await expect(picker.getByRole("link", { name, exact: true })).toHaveAttribute(
+      "href",
+      `/courses/practice/${slug}/`,
+    );
+  }
   const sql = picker.getByRole("link", { name: "Build a Data Analyst SQL report", exact: true });
   await expect(sql).toHaveAttribute("href", "/courses/practice/sql-analytics/");
   await sql.click();
