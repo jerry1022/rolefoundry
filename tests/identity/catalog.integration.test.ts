@@ -3184,3 +3184,123 @@ it("keeps late requirements and exports only selected original indexes in a sepa
     await browser.close();
   }
 });
+
+it("keeps guest browser roles separate from private bookmarks across tabs and sign-in", async () => {
+  const policy = await source(publicationFields, false);
+  const first = await published({ title: prefix + " BrowserA" }, policy);
+  const second = await published({ title: prefix + " BrowserB" }, policy);
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  const key = "rolefoundry:browser-roles:v1";
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    const url = stack.origin + "/jobs/?" + new URLSearchParams({ q: prefix + " BrowserA" });
+    const ready = page.waitForResponse(
+      (r) => r.url().includes("/api/v1/bookmarks") && r.status() === 401,
+    );
+    await page.goto(url);
+    await ready;
+    const calls: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") calls.push(r.method());
+    });
+    const save = page.getByRole("button", { name: "Save " + first.job.title, exact: true });
+    await save.click();
+    await webExpect(page.getByText(/Anyone using this browser/)).toBeVisible();
+    expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+    await page.getByRole("button", { name: "Save in this browser", exact: true }).click();
+    await webExpect(page.getByText("Saved in this browser.", { exact: true })).toBeVisible();
+    const stored = JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!);
+    expect(stored).toHaveLength(1);
+    expect(Object.keys(stored[0]).sort()).toEqual(["company", "id", "title", "versionId"]);
+    await page.getByRole("button", { name: "View browser list" }).click();
+    const list = page.locator("#browser-roles");
+    await webExpect(list).toBeFocused();
+    await webExpect(list.getByRole("link", { name: first.job.title })).toBeVisible();
+    const other = await context.newPage();
+    await other.goto(stack.origin + "/roles/" + second.id + "/");
+    await other.getByRole("button", { name: "Save role", exact: true }).click();
+    await other.getByRole("button", { name: "Save in this browser", exact: true }).click();
+    await webExpect(list.getByRole("link", { name: second.job.title })).toBeVisible();
+    await other.getByRole("link", { name: "View browser list" }).click();
+    await webExpect(other.locator("#browser-roles")).toBeVisible();
+    await other.reload();
+    await webExpect(other.locator("#browser-roles li")).toHaveCount(2);
+    await list.getByRole("button", { name: "Check for roles to compare" }).click();
+    await webExpect(list.getByRole("status")).toContainText("2 of 2");
+    for (const box of await list.getByRole("checkbox").all()) await box.check();
+    await webExpect(
+      page.getByRole("link", { name: "Find courses for selected roles" }),
+    ).toBeVisible();
+    await webExpect(page.getByRole("link", { name: "Compare selected roles" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(calls).toEqual([]);
+    await context.addCookies(
+      member.cookie.split("; ").map((entry) => {
+        const i = entry.indexOf("=");
+        return {
+          name: entry.slice(0, i),
+          value: entry.slice(i + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    await page.goto(stack.origin + "/jobs/#browser-roles");
+    await webExpect(page.getByText("No saved roles yet", { exact: true })).toBeVisible();
+    expect((await (await stack.request("bookmarks", member)).json()).data).toEqual([]);
+    expect((await stack.request("bookmarks/" + first.id, member, "PUT", {})).status).toBe(200);
+    await page.reload();
+    await webExpect(list.locator("li")).toHaveCount(2);
+    await list
+      .getByRole("button", { name: "Remove from this browser · " + second.job.title })
+      .click();
+    await webExpect(other.locator("#browser-roles li")).toHaveCount(1);
+    page.once("dialog", (d) => d.dismiss());
+    await list.getByRole("button", { name: "Clear browser list" }).click();
+    await webExpect(list.locator("li")).toHaveCount(1);
+    page.once("dialog", (d) => d.accept());
+    await list.getByRole("button", { name: "Clear browser list" }).click();
+    await webExpect(list).toHaveCount(0);
+    await webExpect(other.locator("#browser-roles")).toHaveCount(0);
+    expect(
+      (await (await stack.request("bookmarks", member)).json()).data.map(
+        (r: { jobId: string }) => r.jobId,
+      ),
+    ).toEqual([first.id]);
+    expect(calls).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("reports blocked browser storage without claiming a role was saved", async () => {
+  const item = await published(
+    { title: prefix + " NoStorage" },
+    await source(publicationFields, false),
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "rolefoundry:browser-roles:v1")
+          throw new DOMException("Unavailable", "QuotaExceededError");
+        return set.call(this, key, value);
+      };
+    });
+    await page.goto(stack.origin + "/roles/" + item.id + "/");
+    await page.getByRole("button", { name: "Save role", exact: true }).click();
+    await page.getByRole("button", { name: "Save in this browser", exact: true }).click();
+    await webExpect(page.getByText(/Could not update this browser/)).toBeVisible();
+    await webExpect(page.getByText("Saved in this browser.", { exact: true })).toHaveCount(0);
+    await webExpect(page.getByRole("link", { name: "Sign in to save roles" })).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});

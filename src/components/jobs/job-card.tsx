@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   localizedJobText,
   type jobLevels,
@@ -31,6 +32,8 @@ export function JobCard({
   onListingCheck,
   asOf,
   saved,
+  savedHere,
+  saveOffer,
   busy,
   onOpen,
   onSave,
@@ -43,6 +46,8 @@ export function JobCard({
   onListingCheck?: (version: string, listed: boolean) => void;
   asOf?: number | null;
   saved: boolean;
+  savedHere?: boolean;
+  saveOffer?: ReactNode;
   busy: boolean;
   onOpen: () => void;
   onSave: () => Promise<void>;
@@ -84,16 +89,20 @@ export function JobCard({
         <button
           className="button secondary"
           disabled={busy}
+          aria-expanded={saveOffer !== undefined ? Boolean(saveOffer) : undefined}
           aria-label={
-            saved
-              ? t("Unsave {title}", { title: text.title })
-              : t("Save {title}", { title: text.title })
+            savedHere
+              ? t("Manage {title} in this browser", { title: text.title })
+              : saved
+                ? t("Unsave {title}", { title: text.title })
+                : t("Save {title}", { title: text.title })
           }
           onClick={() => void onSave()}
         >
-          {saved ? t("Saved") : t("Save role")}
+          {savedHere ? t("Saved here") : saved ? t("Saved") : t("Save role")}
         </button>
       </div>
+      {saveOffer}
       <div className="tags">
         <span className="skill-tag">
           {job.workplace ? t(job.workplace) : t("Workplace not specified")}
