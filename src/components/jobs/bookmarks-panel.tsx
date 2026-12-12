@@ -64,9 +64,23 @@ export function BookmarksPanel({
       setBusy(false);
     }
   }
+  if (signedOut)
+    return (
+      <section className="section-block">
+        <h2>{t("Account bookmarks")}</h2>
+        <p className="muted">
+          {t(
+            "On a public job card, choose Save role and then Save in this browser to keep a local list.",
+          )}
+        </p>
+        <Link className="button secondary" href="/account/" prefetch={false}>
+          {t("Sign in to see saved roles")}
+        </Link>
+      </section>
+    );
   return (
     <section className="section-block">
-      <h2>{t("Your saved roles")}</h2>
+      <h2>{t("Account bookmarks")}</h2>
       <p className="muted">
         {t(
           "Private account bookmarks. Retired roles retain their saved title and source reference.",
@@ -75,22 +89,16 @@ export function BookmarksPanel({
       {error && (
         <div className="notice" role="alert">
           <p>{t(error)}</p>
-          {signedOut ? (
-            <Link className="button secondary" href="/account/">
-              {t("Sign in to see saved roles")}
-            </Link>
-          ) : (
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                void client.list({ limit: 20 }).then(setPage).catch(failed);
-              }}
-            >
-              {t("Reload saved roles")}
-            </button>
-          )}
+          <button
+            className="button secondary"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              void client.list({ limit: 20 }).then(setPage).catch(failed);
+            }}
+          >
+            {t("Reload saved roles")}
+          </button>
         </div>
       )}
       {!error && !page && <p role="status">{t("Loading saved roles…")}</p>}

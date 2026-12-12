@@ -157,6 +157,12 @@ and a review leave the original job and its source status intact.
 
 Apply `20261205210000_job_source_reports.sql` before deploying these controls.
 
+## Browser list for visitors
+
+Visitors can select **Save role** on a public opening and choose **Save in this browser**. The second action writes only the public role ID, version ID, title and company to `rolefoundry:browser-roles:v1` in local storage. The list holds up to twelve distinct roles and is visible to other people using that browser profile. If storage is unavailable, the page reports the failure. Signing in never copies this list into an account.
+
+**My saved roles** shows the browser list separately from account bookmarks. **Check for roles to compare** requests the latest 50 public roles without sending the list, and matches the saved IDs locally. Updated versions carry a notice. Missing rows can still be opened individually to check availability. Clearing the browser list leaves account bookmarks and the separate comparison selection intact.
+
 ## Private bookmarks
 
 | Method/path | Contract |

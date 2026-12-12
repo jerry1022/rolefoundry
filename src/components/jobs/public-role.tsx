@@ -1,5 +1,6 @@
 "use client";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
+import { BrowserSaveOffer } from "./browser-role-list";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
 import { ApplicationMentions } from "./application-mentions";
@@ -263,10 +264,14 @@ export function PublicRolePage({
           </Link>
         </p>
       )}
-      {login && (
-        <p className="notice">
-          <Link href={roleSignInHref(job.id)}>{t("Sign in to save roles")}</Link>
-        </p>
+      {login && hasPublicSource && job.sources.every((source) => !source.isDemo) ? (
+        <BrowserSaveOffer job={job} />
+      ) : (
+        login && (
+          <p className="notice">
+            <Link href={roleSignInHref(job.id)}>{t("Sign in to save roles")}</Link>
+          </p>
+        )
       )}
       {saveError && (
         <p className="notice" role="alert">

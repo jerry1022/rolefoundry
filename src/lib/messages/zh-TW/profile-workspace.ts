@@ -335,7 +335,6 @@ export const profileWorkspace = {
     "開啟連結或收藏這個職缺都不會送出應徵，也不代表任何錄取機率。職缺版本 {version}。",
 
   // Saved roles
-  "Your saved roles": "你收藏的職缺",
   "Private account bookmarks. Retired roles retain their saved title and source reference.":
     "帳號中的私人收藏。已下架的職缺會保留收藏時的職稱與來源參考。",
   "Unable to load saved roles.": "無法載入收藏的職缺。",

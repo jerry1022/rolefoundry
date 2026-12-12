@@ -1,0 +1,42 @@
+.offer,
+.list {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 5.5rem;
+  margin-block: 1rem;
+}
+.offer {
+  border-inline-start: 3px solid var(--accent);
+  padding: 0.75rem;
+  background: var(--accent-soft);
+}
+.offer p,
+.list p {
+  margin-block: 0.4rem;
+}
+.offer p:empty {
+  margin: 0;
+}
+.offer :is(a, button),
+.list :is(a, button) {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.list ul {
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  list-style: none;
+  margin-block: 1rem;
+}
+.list li {
+  min-width: 0;
+}
+.list h3 a {
+  font-size: 1rem;
+  line-height: 1.4;
+}

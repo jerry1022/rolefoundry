@@ -318,7 +318,6 @@ export const profileWorkspace = {
     "最終確認成功日：独立した確認はまだありません。",
   "Opening a link or saving this role does not submit an application. No hiring probability is implied. Job version {version}.":
     "リンクを開いたり保存したりしても応募は送信されません。採用確率は示しません。求人バージョン {version}。",
-  "Your saved roles": "保存した求人",
   "Private account bookmarks. Retired roles retain their saved title and source reference.":
     "アカウントの非公開ブックマーク。廃止された求人も保存時のタイトルと出典を保持します。",
   "Unable to load saved roles.": "保存した求人を読み込めません。",

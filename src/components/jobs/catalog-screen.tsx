@@ -31,6 +31,8 @@ import { LocationShortcuts } from "./location-shortcuts";
 import { SearchRecovery } from "./search-recovery";
 import { RegionalJobBoards } from "./regional-job-boards";
 import { BookmarksPanel } from "./bookmarks-panel";
+import { BrowserRoleList, BrowserSaveOffer } from "./browser-role-list";
+import { browserRolesAnchor, useBrowserRoles } from "./browser-roles";
 import {
   clearComparedRoles,
   removeComparedRole,
@@ -126,6 +128,17 @@ export function CatalogScreen({
     [login, setLogin] = useState(false),
     [tab, setTab] = useState<"catalog" | "saved">("catalog");
   const [saved, setSaved] = useState<Set<string>>(new Set());
+  const localRoles = useBrowserRoles();
+  const [guest, setGuest] = useState(false);
+  const [saveOffer, setSaveOffer] = useState<string | null>(null);
+  function showBrowserList() {
+    setTab("saved");
+    requestAnimationFrame(() => {
+      const target = document.getElementById(browserRolesAnchor);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    });
+  }
   function failed(error: unknown) {
     setError(
       error instanceof ApplicationError
@@ -137,8 +150,14 @@ export function CatalogScreen({
   function refreshSaved() {
     void bookmarks
       .list({ limit: 50 })
-      .then((value) => setSaved(new Set(value.data.map((item) => item.jobId))))
-      .catch(() => setSaved(new Set()));
+      .then((value) => {
+        setGuest(false);
+        setSaved(new Set(value.data.map((item) => item.jobId)));
+      })
+      .catch((error) => {
+        setGuest(error instanceof ApplicationError && error.status === 401);
+        setSaved(new Set());
+      });
   }
   useEffect(() => {
     refreshSaved();
@@ -215,9 +234,11 @@ export function CatalogScreen({
       setGuides(false);
       setQuery(value);
       setSelected(null);
-      setTab("catalog");
+      if (window.location.hash === "#" + browserRolesAnchor) showBrowserList();
+      else setTab("catalog");
       setNotice(next ? "" : msg("This search link is invalid. Showing all published roles."));
     };
+    if (window.location.hash === "#" + browserRolesAnchor) showBrowserList();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
@@ -242,6 +263,11 @@ export function CatalogScreen({
     }
   }
   async function save(job: PublishedJob) {
+    const eligible = job.sources.length > 0 && job.sources.every((source) => !source.isDemo);
+    if (guest && eligible) {
+      setSaveOffer((current) => (current === job.id ? null : job.id));
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -260,7 +286,10 @@ export function CatalogScreen({
           : msg("Role saved privately to your account. No application was sent."),
       );
     } catch (error) {
-      failed(error);
+      if (eligible && error instanceof ApplicationError && error.status === 401) {
+        setGuest(true);
+        setSaveOffer(job.id);
+      } else failed(error);
     } finally {
       setBusy(false);
     }
@@ -284,7 +313,15 @@ export function CatalogScreen({
             <button
               className={`button ${tab === "catalog" ? "primary" : "secondary"}`}
               aria-pressed={tab === "catalog"}
-              onClick={() => setTab("catalog")}
+              onClick={() => {
+                if (window.location.hash === "#" + browserRolesAnchor)
+                  window.history.replaceState(
+                    null,
+                    "",
+                    window.location.pathname + window.location.search,
+                  );
+                setTab("catalog");
+              }}
             >
               {t("Browse roles")}
             </button>
@@ -368,16 +405,23 @@ export function CatalogScreen({
         </section>
       )}
       {tab === "saved" ? (
-        <BookmarksPanel
-          client={bookmarks}
-          onOpen={open}
-          onChange={(id) => {
-            removeComparedRole(id);
-            refreshSaved();
-          }}
-          comparisonIds={comparisonIds}
-          onCompare={toggleComparedRole}
-        />
+        <>
+          <BrowserRoleList
+            catalog={catalog}
+            comparisonIds={comparisonIds}
+            onCompare={toggleComparedRole}
+          />
+          <BookmarksPanel
+            client={bookmarks}
+            onOpen={open}
+            onChange={(id) => {
+              removeComparedRole(id);
+              refreshSaved();
+            }}
+            comparisonIds={comparisonIds}
+            onCompare={toggleComparedRole}
+          />
+        </>
       ) : (
         <>
           <form
@@ -709,6 +753,14 @@ export function CatalogScreen({
                     asOf={asOf}
                     onListingCheck={listingCheck}
                     saved={saved.has(job.id)}
+                    savedHere={guest && localRoles.some((role) => role.id === job.id)}
+                    saveOffer={
+                      guest && job.sources.every((source) => !source.isDemo) ? (
+                        saveOffer === job.id ? (
+                          <BrowserSaveOffer job={job} onShow={showBrowserList} />
+                        ) : null
+                      ) : undefined
+                    }
                     busy={busy}
                     onOpen={() => void open(job.id)}
                     onSave={() => save(job)}
