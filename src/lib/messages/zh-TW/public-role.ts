@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Practice for saved roles · {count} of {total} included": "依收藏職缺練習 · 已納入 {count}/{total} 筆",
+  "Includes only loaded roles matching your saved versions. Up to three shared mandatory skills are shown. Each role counts once per skill.": "只納入已載入且與收藏版本一致的職缺。最多列出三項共同必備技能，同一職缺的每項技能只計一次。",
+  "Choose a role for each skill to tailor the practice links in your plan.": "為每項技能選擇職缺，計畫中的練習連結會對應到該職缺的要求。",
   "Review saved roles with my resume examples": "用我的經歷比對已收藏的職缺",
   "Review every requirement, including those without skill tags. Open a role to pair your own examples.": "展開職缺，為每項條件選擇自己的經歷。沒有技能標籤的條件也會列出。",
   "Check employer listings · {count} of {total}": "查詢刊登狀態 · {count}／{total} 筆",
@@ -11,7 +14,7 @@ export const publicRole = {
   "Save in this browser": "儲存在此瀏覽器",
   "View browser list": "查看瀏覽器清單",
   "Roles saved in this browser": "此瀏覽器收藏的職缺",
-  "Check up to 50 recent public openings to compare roles. An older link may still work even if it is missing here.": "從最近最多 50 筆公開職缺找出可比較的項目。較早的職缺可能仍可從原連結開啟。",
+  "Check up to 50 recent openings to compare roles and plan practice for two or more saved versions. You can look up older links individually.": "先查詢最近 50 筆以內的公開職缺。至少兩筆與收藏版本相符時，就能規劃共同練習。較舊的職缺可以逐筆查詢。",
   "Check for roles to compare": "查找可比較的職缺",
   "Clear the browser list? Account bookmarks and your separate comparison will stay in place.": "確定要清除瀏覽器清單嗎？帳號收藏和另外選取的比較職缺會保留。",
   "Account bookmarks": "帳號收藏",

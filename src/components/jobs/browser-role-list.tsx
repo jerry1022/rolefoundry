@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
@@ -22,6 +23,10 @@ import {
   clearBrowserRoles,
 } from "./browser-roles";
 import styles from "./browser-role-list.module.css";
+
+const BrowserRoleStudy = dynamic(() =>
+  import("./browser-role-study").then((module) => module.BrowserRoleStudy),
+);
 
 export function BrowserSaveOffer({ job, onShow }: { job: PublishedJob; onShow?: () => void }) {
   const { t } = useI18n();
@@ -94,6 +99,7 @@ export function BrowserRoleList({
   const roles = useBrowserRoles();
   const [failed, setFailed] = useState(false);
   const [sample, setSample] = useState<PublishedJob[]>();
+  const [individual, setIndividual] = useState<Record<string, PublishedJob>>({});
   const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(false);
 
@@ -101,6 +107,7 @@ export function BrowserRoleList({
     setRetry(false);
     setLoading(true);
     setSample(undefined);
+    setIndividual({});
     try {
       const result = await catalog.list(
         { q: "", sort: "newest", limit: 50 },
@@ -131,7 +138,7 @@ export function BrowserRoleList({
       </p>
       <p className="muted">
         {t(
-          "Check up to 50 recent public openings to compare roles. An older link may still work even if it is missing here.",
+          "Check up to 50 recent openings to compare roles and plan practice for two or more saved versions. You can look up older links individually.",
         )}
       </p>
       <div className="button-row">
@@ -177,12 +184,21 @@ export function BrowserRoleList({
           })}
         </p>
       )}
+      {sample && roles.length >= 2 && (
+        <BrowserRoleStudy
+          roles={roles}
+          sample={sample}
+          individual={individual}
+          missing={missing}
+        />
+      )}
       <ul>
         {roles.map((row) => (
           <SavedRoleRow
             key={row.id}
             row={row}
             sample={sample}
+            onResolved={(job) => setIndividual((current) => ({ ...current, [job.id]: job }))}
             catalog={catalog}
             comparisonIds={comparisonIds}
             onCompare={onCompare}
@@ -199,6 +215,7 @@ export function BrowserRoleList({
 function SavedRoleRow({
   row,
   sample,
+  onResolved,
   catalog,
   comparisonIds,
   onCompare,
@@ -208,11 +225,12 @@ function SavedRoleRow({
 }: BrowserListProps & {
   row: BrowserRole;
   sample?: PublishedJob[];
+  onResolved: (job: PublishedJob) => void;
   onRemove: () => void;
 }) {
   const { t, locale } = useI18n();
   const [updateFailed, setUpdateFailed] = useState(false);
-  const { job, lookup, checkOne } = useBrowserRoleLookup(row, sample, catalog);
+  const { job, lookup, checkOne } = useBrowserRoleLookup(row, sample, catalog, onResolved);
   const title = job ? localizedJobText(job, locale).title : row.title;
   const selected = comparisonIds.includes(row.id);
   const now = Date.now();

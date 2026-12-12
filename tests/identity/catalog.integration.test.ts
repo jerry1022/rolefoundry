@@ -3517,3 +3517,108 @@ it("reviews mandatory application mentions without losing the published row or c
     await browser.close();
   }
 });
+
+it("builds a shared practice plan only for current saved versions including explicit lookups", async () => {
+  const policy = await source(publicationFields, false);
+  const group = "SavedPractice-" + crypto.randomUUID();
+  const jobs: PublishedJob[] = [];
+  for (const label of ["First", "Second", "Third", "Fourth", "Changed"]) {
+    const item = await published(
+      {
+        title: group + " " + label,
+        requirements: [
+          baseJob.requirements[1],
+          baseJob.requirements[0],
+          { text: "Python unit tests", priority: "mandatory", skills: ["python"] },
+        ],
+      },
+      policy,
+    );
+    jobs.push((await (await find(item.id)).json()).data);
+  }
+  const last = jobs[3];
+  const rows = jobs.map(({ id, versionId, company, title }, i) => ({
+    id,
+    company,
+    title,
+    versionId: i === 4 ? crypto.randomUUID() : versionId,
+  }));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    await page.addInitScript(
+      (items) => localStorage.setItem("rolefoundry:browser-roles:v1", JSON.stringify(items)),
+      rows,
+    );
+    const calls: string[] = [];
+    const courses: string[] = [];
+    await page.route("**/api/v1/jobs/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (
+        url.pathname.replace(/\/$/, "") === "/api/v1/jobs" &&
+        url.searchParams.get("limit") === "50"
+      ) {
+        const response = await route.fetch();
+        const result = await response.json();
+        await route.fulfill({
+          response,
+          json: { ...result, data: result.data.filter((j: PublishedJob) => j.id !== last.id) },
+        });
+      } else await route.continue();
+    });
+    page.on("request", (r) => {
+      const url = new URL(r.url());
+      if (url.pathname.startsWith("/api/v1/courses")) courses.push(url.search);
+      if (r.method() !== "GET" || url.pathname.includes(last.id))
+        calls.push(r.method() + " " + url.pathname);
+    });
+    await page.goto(stack.origin + "/jobs/#browser-roles");
+    const list = page.locator("#browser-roles");
+    await list.getByRole("button", { name: "Check for roles to compare" }).click();
+    const panel = list.locator(".comparison-learning");
+    const summary = panel.locator(":scope > summary");
+    await webExpect(summary).toContainText("3 of 5 included");
+    expect(courses).toEqual([]);
+    expect(calls).toEqual([]);
+    await list.getByRole("button", { name: /Look up this role/ }).click();
+    await webExpect(summary).toContainText("4 of 5 included");
+    await summary.click();
+    const select = panel.getByLabel("Role for Python practice");
+    await webExpect(select.locator("option")).toHaveCount(4);
+    await webExpect(panel.locator(".comparison-learning-topic")).toHaveCount(1);
+    await select.selectOption(last.id);
+    const link = panel
+      .locator(".comparison-learning-topic")
+      .getByRole("link", { name: "Practice this requirement", exact: true });
+    await webExpect(link).toHaveAttribute(
+      "href",
+      `/warmup/?job=${last.id}&version=${last.versionId}&requirement=1`,
+    );
+    await panel.getByText("This week’s study plan", { exact: true }).click();
+    const pending = page.waitForEvent("download");
+    await panel.getByRole("button", { name: "Download this week’s plan" }).click();
+    const result = await readFile((await (await pending).path())!, "utf8");
+    expect(result).toContain(last.title);
+    expect(result).not.toContain(jobs[4].title);
+    expect(courses.length).toBeGreaterThan(0);
+    expect(
+      courses.every((query) => !query.includes(group) && !jobs.some((j) => query.includes(j.id))),
+    ).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("GET /api/v1/jobs/" + last.id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await list.getByRole("button", { name: "Remove from this browser · " + last.title }).click();
+    await webExpect(select.locator("option")).toHaveCount(3);
+    await webExpect(select).toHaveValue(jobs[0].id);
+    await webExpect(panel.locator(`a[href*="${last.id}"]`)).toHaveCount(0);
+    await webExpect(link).toHaveAttribute(
+      "href",
+      `/warmup/?job=${jobs[0].id}&version=${jobs[0].versionId}&requirement=1`,
+    );
+    expect(calls).toHaveLength(1);
+  } finally {
+    await browser.close();
+  }
+});

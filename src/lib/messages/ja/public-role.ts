@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Practice for saved roles · {count} of {total} included": "保存した求人で練習 · {total} 件中 {count} 件が対象",
+  "Includes only loaded roles matching your saved versions. Up to three shared mandatory skills are shown. Each role counts once per skill.": "読み込み済みで保存した版と一致する求人だけが対象です。共通の必須スキルを最大 3 件表示し、スキルごとに各求人を一度だけ数えます。",
+  "Choose a role for each skill to tailor the practice links in your plan.": "スキルごとに求人を選ぶと、プラン内の練習リンクがその求人の要件に合わせて変わります。",
   "Review saved roles with my resume examples": "履歴書の経験と保存した求人を照合する",
   "Review every requirement, including those without skill tags. Open a role to pair your own examples.": "求人を開き、各要件に合う経験を選びます。スキルタグのない要件も表示されます。",
   "Check employer listings · {count} of {total}": "企業の掲載状況を確認 · {total}件中{count}件が対象",
@@ -11,7 +14,7 @@ export const publicRole = {
   "Save in this browser": "このブラウザに保存",
   "View browser list": "ブラウザの保存一覧を見る",
   "Roles saved in this browser": "このブラウザに保存した求人",
-  "Check up to 50 recent public openings to compare roles. An older link may still work even if it is missing here.": "最近の公開求人を最大50件確認し、比較できる求人を探します。含まれていない過去の求人もリンクから開ける場合があります。",
+  "Check up to 50 recent openings to compare roles and plan practice for two or more saved versions. You can look up older links individually.": "最近の公開求人を最大 50 件確認します。保存した版と一致する求人が 2 件以上あれば、共通の練習を計画できます。古い求人は個別に確認できます。",
   "Check for roles to compare": "比較できる求人を確認",
   "Clear the browser list? Account bookmarks and your separate comparison will stay in place.": "ブラウザの保存一覧を消去しますか？アカウントの保存一覧と比較中の求人は残ります。",
   "Account bookmarks": "アカウントに保存した求人",

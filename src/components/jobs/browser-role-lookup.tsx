@@ -14,6 +14,7 @@ export function useBrowserRoleLookup(
   row: BrowserRole,
   sample: PublishedJob[] | undefined,
   catalog: CatalogClient,
+  onResolved?: (job: PublishedJob) => void,
 ) {
   const [lookup, setLookup] = useState<Lookup>();
   const request = useRef<AbortController | null>(null);
@@ -33,7 +34,11 @@ export function useBrowserRoleLookup(
       );
       if (controller.signal.aborted) return;
       if (result.id !== row.id) setLookup("offline");
-      else setLookup(searchSkills([result], Date.now()).eligible[0] ?? "ineligible");
+      else {
+        const job = searchSkills([result], Date.now()).eligible[0];
+        setLookup(job ?? "ineligible");
+        if (job) onResolved?.(job);
+      }
     } catch (error) {
       if (!controller.signal.aborted)
         setLookup(

@@ -19,10 +19,12 @@ export function ComparisonLearning({
   skills,
   eligible,
   initiallyOpen = false,
+  savedTotal,
 }: {
   skills: SharedSkill[];
   eligible: number;
   initiallyOpen?: boolean;
+  savedTotal?: number;
 }) {
   const { t, locale } = useI18n();
   const { details, open, setOpen } = useDetailsOpen(initiallyOpen);
@@ -68,16 +70,32 @@ export function ComparisonLearning({
     <details
       ref={details}
       className="panel comparison-learning"
-      id={comparisonStudyId}
+      id={savedTotal ? undefined : comparisonStudyId}
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>{t("Study for multiple roles")}</summary>
+      <summary>
+        {savedTotal
+          ? t("Practice for saved roles · {count} of {total} included", {
+              count: eligible,
+              total: savedTotal,
+            })
+          : t("Study for multiple roles")}
+      </summary>
+      {savedTotal !== undefined && (
+        <p className="muted">
+          {t(
+            "Includes only loaded roles matching your saved versions. Up to three shared mandatory skills are shown. Each role counts once per skill.",
+          )}
+        </p>
+      )}
       {skills.length === 0 ? (
         <p>{t("These roles have no shared tagged requirements.")}</p>
       ) : (
         <p className="muted">
-          {t("Start with skills required by the most roles in this comparison.")}
+          {savedTotal
+            ? t("Choose a role for each skill to tailor the practice links in your plan.")
+            : t("Start with skills required by the most roles in this comparison.")}
         </p>
       )}
       {open && skills.length > 0 && !results && (
