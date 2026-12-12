@@ -830,7 +830,21 @@ it("rehearses one pasted excerpt locally and keeps the other excerpts and letter
     const rehearsal = page
       .locator("details")
       .filter({ has: page.locator("summary", { hasText: "Rehearse one requirement" }) });
-    await rehearsal.locator("summary").click();
+    const practice = page.locator(".preparation-evidence").getByRole("button", {
+      name: "Practice this requirement",
+    });
+    await practice.first().click();
+    await webExpect(rehearsal.getByRole("combobox")).toBeFocused();
+    await webExpect(rehearsal.locator("blockquote")).toContainText("SQL experience");
+    await rehearsal.getByRole("button", { name: "Try the follow-up" }).click();
+    await rehearsal.getByRole("button", { name: "Start timer" }).click();
+    await rehearsal.getByRole("button", { name: "Back to this requirement and evidence" }).click();
+    await webExpect(practice.first()).toBeFocused();
+    await webExpect(practice.first()).toBeInViewport();
+    await webExpect(rehearsal.getByRole("button", { name: "Pause timer" })).toHaveCount(0);
+    await practice.last().click();
+    await webExpect(rehearsal.getByRole("combobox")).toBeFocused();
+    await webExpect(rehearsal.getByRole("timer")).toHaveText("60 seconds remaining");
     await webExpect(rehearsal.locator("blockquote")).toHaveText(selected);
     const project = rehearsal.getByRole("link", { name: /Audit a CSV/ });
     await webExpect(project).toHaveAttribute("href", "/courses/practice/python-csv/");

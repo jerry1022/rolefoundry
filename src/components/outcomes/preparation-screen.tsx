@@ -117,6 +117,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     [record, setRecord] = useState<ApplicationPacket | null>(null);
   const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const rehearse = useRef<((start: number) => void) | null>(null);
   const [requiredOnly, setRequiredOnly] = useState(false);
   const examplesDirty = useRef(false);
   const [{ plan, previewId }, setPlan] = useReducer(
@@ -958,7 +959,8 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               requiredOnly={requiredOnly} dirty={examplesDirty} />
           )}
           <RequirementRehearsal
-            key={String(requiredOnly) + (record?.id ?? "")}
+            key={`rehearsal-${previewId}-${requiredOnly}`}
+            ref={rehearse}
             requirements={visibleRequirements}
             catalog={Boolean(catalog)}
           />
@@ -971,6 +973,15 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                       {r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    className="text-link"
+                    id={`rehearse-excerpt-${r.start}`}
+                    disabled={busy}
+                    onClick={() => rehearse.current?.(r.start)}
+                  >
+                    {t("Practice this requirement")}
+                  </button>
                   <button
                     type="button"
                     className="text-link"

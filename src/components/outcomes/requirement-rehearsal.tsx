@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { ChevronDown, Timer } from "lucide-react";
 import { loadMessages, locales, msg, translate, useI18n, type Locale } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
@@ -37,9 +37,11 @@ function followUpFor({ skillIds }: RequirementEvidence) {
 }
 
 export function RequirementRehearsal({
+  ref,
   requirements,
   catalog,
 }: {
+  ref: Ref<(start: number) => void>;
   requirements: RequirementEvidence[];
   catalog: boolean;
 }) {
@@ -97,6 +99,18 @@ export function RequirementRehearsal({
     return () => window.clearInterval(handle);
   }, [deadline]);
 
+  const panel = useRef<HTMLDetailsElement>(null);
+  const picker = useRef<HTMLSelectElement>(null);
+  useImperativeHandle(ref, () => (start) => {
+    // Excerpts stay in source order, while the picker ranks mandatory items first.
+    const next = choices.findIndex((item) => item.start === start);
+    if (next < 0 || !panel.current) return;
+    setIndex(next);
+    reset(false);
+    panel.current.open = true;
+    picker.current?.focus({ preventScroll: true });
+    panel.current.scrollIntoView({ block: "start" });
+  });
   const selected = choices[index] ?? choices[0];
   if (!selected) return null;
   const [project] = courseWorkSamplesForRequirement(selected);
@@ -140,6 +154,7 @@ export function RequirementRehearsal({
   }
   return (
     <details
+      ref={panel}
       className={styles.rehearsal}
       onToggle={(event) => {
         if (!event.currentTarget.open) setDeadline(null);
@@ -158,6 +173,7 @@ export function RequirementRehearsal({
       <label>
         {t("Choose an excerpt to rehearse")}
         <select
+          ref={picker}
           value={index}
           onChange={(event) => {
             setIndex(Number(event.target.value));
@@ -265,6 +281,19 @@ export function RequirementRehearsal({
         {remaining === 0 ? t("Time is up. What evidence could you explain more clearly?") : ""}
       </p>
       <div className={styles.links}>
+        <button
+          className="text-link"
+          type="button"
+          onClick={() => {
+            const target = document.getElementById(`rehearse-excerpt-${selected.start}`);
+            if (!target) return;
+            setDeadline(null);
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "center" });
+          }}
+        >
+          {t("Back to this requirement and evidence")}
+        </button>
         <button className="text-link" type="button" onClick={download} disabled={loading}>
           {t("Download this excerpt and questions (TXT)")}
         </button>
