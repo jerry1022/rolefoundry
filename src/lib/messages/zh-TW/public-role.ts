@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Review saved roles with my resume examples": "用我的經歷比對已收藏的職缺",
+  "Review every requirement, including those without skill tags. Open a role to pair your own examples.": "展開職缺，為每項條件選擇自己的經歷。沒有技能標籤的條件也會列出。",
   "Check employer listings · {count} of {total}": "查詢刊登狀態 · {count}／{total} 筆",
   "Checking employer listings…": "正在查詢雇主刊登狀態…",
   "Found {listed} · Not found {missing} · Could not check {unknown}": "仍有刊登 {listed} · 查無刊登 {missing} · 無法確認 {unknown}",

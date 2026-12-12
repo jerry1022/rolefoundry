@@ -2753,3 +2753,104 @@ it("checks only supported employer listings in a comparison and retries failed r
     await browser.close();
   }
 });
+
+it("pairs local examples with saved versions even without skill overlap and looks up older roles only on request", async () => {
+  const requirement = "Explain project decisions to partners";
+  const untagged = await create(false, true, undefined, {
+    title: "Delivery lead",
+    requirements: [{ text: requirement, priority: "mandatory", skills: [] }],
+  });
+  const older = await create(false, true, undefined, { title: "ML engineer outside the sample" });
+  const jobs = await Promise.all(
+    [untagged, role, older].map(
+      async (id) => (await (await stack.request("jobs/" + id)).json()).data,
+    ),
+  );
+  const key = "rolefoundry:browser-roles:v1";
+  const saved = jobs.map(({ id, versionId, title, company }, i) => ({
+    id,
+    versionId: i === 1 ? crypto.randomUUID() : versionId,
+    title,
+    company,
+  }));
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const other = await context.newPage();
+    await other.goto(stack.origin + "/jobs/");
+    await other.evaluate(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), {
+      key,
+      saved,
+    });
+    const page = await context.newPage();
+    const lookups: string[] = [],
+      leaks: string[] = [];
+    const note = "Private-example-123";
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || request.url().includes(note)) leaks.push(request.url());
+      const path = new URL(request.url()).pathname;
+      if (path.match(/\/api\/v1\/jobs\/[a-f0-9-]+\/?$/)) lookups.push(path);
+    });
+    await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), data: jobs.slice(0, 2) },
+      });
+    });
+    await page.goto(stack.origin + "/resume/#saved-role-examples");
+    const mode = page.getByRole("checkbox", { name: /Review saved roles with my resume examples/ });
+    await webExpect(mode).toBeChecked();
+    await webExpect(mode).toBeFocused();
+    const area = page.getByRole("textbox", { name: "One example per line" });
+    await area.fill(note + "\nPresented a case study");
+    await page.getByRole("button", { name: "Compare examples", exact: true }).click();
+    const matches = page.getByRole("region", { name: "Roles saved in this browser" });
+    const rows = matches.locator("details");
+    await webExpect(rows).toHaveCount(3);
+    await rows.first().locator("summary").click();
+    const pair = rows.first().getByRole("combobox");
+    await webExpect(rows.first()).toContainText(requirement);
+    await webExpect(rows.first()).toContainText("No shared skill terms");
+    await pair.selectOption("1");
+    await rows.nth(1).locator("summary").click();
+    await webExpect(rows.nth(1)).toContainText("Updated since you saved it");
+    await webExpect(rows.nth(1).getByRole("combobox")).toHaveCount(0);
+    await webExpect(rows.nth(1).getByRole("link")).toHaveAttribute("href", "/jobs/#browser-roles");
+    await rows.last().locator("summary").click();
+    expect(lookups).toEqual([]);
+    await rows
+      .last()
+      .getByRole("button", { name: /Look up this role/ })
+      .click();
+    await webExpect(rows.last().getByRole("combobox")).toHaveValue("-1");
+    expect(lookups.map((x) => x.replace(/\/$/, ""))).toEqual(["/api/v1/jobs/" + older]);
+    await mode.uncheck();
+    await webExpect(matches).toHaveCount(0);
+    await mode.check();
+    await webExpect(pair).toHaveValue("1");
+    const file = page.waitForEvent("download");
+    await rows.first().getByRole("button", { name: "Download selected pairs (TXT)" }).click();
+    const text = await readFile(await (await file).path(), "utf8");
+    expect(text).toContain("Presented a case study");
+    expect(text).toContain("/roles/" + untagged + "/#requirement-" + jobs[0].versionId + "-0");
+    expect(text).not.toContain(note);
+    expect(text).not.toContain(older);
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(note);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await area.fill(note + " edited");
+    await webExpect(matches).toHaveCount(0);
+    await page.getByRole("button", { name: "Compare examples", exact: true }).click();
+    await rows.first().locator("summary").click();
+    await webExpect(pair).toHaveValue("-1");
+    await other.evaluate((key) => localStorage.removeItem(key), key);
+    await webExpect(mode).toHaveCount(0);
+    await webExpect(matches).toHaveCount(0);
+    await webExpect(area).toHaveValue(note + " edited");
+    expect(leaks).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

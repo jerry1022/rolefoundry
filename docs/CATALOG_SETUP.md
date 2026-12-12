@@ -170,6 +170,14 @@ Visitors can select **Save role** on a public opening and choose **Save in this 
 
 **My saved roles** shows the browser list separately from account bookmarks. **Check for roles to compare** requests the latest 50 public roles without sending the list, and matches the saved IDs locally. Updated versions carry a notice. Missing rows can still be opened individually to check availability. Clearing the browser list leaves account bookmarks and the separate comparison selection intact.
 
+**Review saved roles with my resume examples** opens the guest resume page
+with the saved view selected. It reuses the first 20 public roles and offers
+an explicit lookup for each missing ID. Only the saved publication version
+can be paired. Refresh a changed version in the browser list first. Visitors
+can pair examples with untagged requirements and download selected examples
+for one job at a time. Editing the examples clears the pairings. The browser
+list stores no resume examples or pairing choices.
+
 ## Private bookmarks
 
 | Method/path | Contract |

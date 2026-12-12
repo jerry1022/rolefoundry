@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { maxComparedRoles } from "@/modules/jobs/comparison";
 import { hasRecentSourceValidation, preferredOpeningSource } from "@/modules/jobs/source-checks";
-import { ApplicationError } from "@/modules/platform/errors";
+import { BrowserRoleLookup, useBrowserRoleLookup } from "./browser-role-lookup";
 import { OpeningStatus } from "./opening-status";
 import { searchSkills } from "@/modules/jobs/search-skills";
 import type { CatalogClient } from "@/modules/jobs/ports";
@@ -16,6 +16,7 @@ import {
   useBrowserRoles,
   browserRoleLimit,
   browserRolesAnchor,
+  savedExamplesAnchor,
   keepBrowserRole,
   forgetBrowserRole,
   clearBrowserRoles,
@@ -141,6 +142,9 @@ export function BrowserRoleList({
               ? t("Job list unavailable. Retry search")
               : t("Check for roles to compare")}
         </button>
+        <Link className="text-link" prefetch={false} href={`/resume/#${savedExamplesAnchor}`}>
+          {t("Review saved roles with my resume examples")}
+        </Link>
         <button
           type="button"
           className="text-link"
@@ -192,8 +196,6 @@ export function BrowserRoleList({
   );
 }
 
-type Lookup = "loading" | "offline" | "unpublished" | "ineligible" | PublishedJob;
-
 function SavedRoleRow({
   row,
   sample,
@@ -209,37 +211,8 @@ function SavedRoleRow({
   onRemove: () => void;
 }) {
   const { t, locale } = useI18n();
-  const [lookup, setLookup] = useState<Lookup>();
-  const request = useRef<AbortController | null>(null);
   const [updateFailed, setUpdateFailed] = useState(false);
-  useEffect(() => {
-    setLookup(undefined);
-    return () => request.current?.abort();
-  }, [sample]);
-  // The sample is anonymous. Looking up a specific public ID requires a separate click.
-  async function checkOne() {
-    const controller = new AbortController();
-    request.current = controller;
-    setLookup("loading");
-    try {
-      const result = await catalog.find(
-        row.id,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-      );
-      if (controller.signal.aborted) return;
-      if (result.id !== row.id) setLookup("offline");
-      else setLookup(searchSkills([result], Date.now()).eligible[0] ?? "ineligible");
-    } catch (error) {
-      if (!controller.signal.aborted)
-        setLookup(
-          error instanceof ApplicationError && error.status === 404 ? "unpublished" : "offline",
-        );
-    }
-  }
-
-  const job =
-    sample?.find((candidate) => candidate.id === row.id) ??
-    (typeof lookup === "object" ? lookup : undefined);
+  const { job, lookup, checkOne } = useBrowserRoleLookup(row, sample, catalog);
   const title = job ? localizedJobText(job, locale).title : row.title;
   const selected = comparisonIds.includes(row.id);
   const now = Date.now();
@@ -254,30 +227,7 @@ function SavedRoleRow({
         </Link>
       </h3>
       {sample && !job && (
-        <>
-          <p className="muted" aria-live="polite">
-            {lookup === "offline"
-              ? t("This role could not load. Please try again.")
-              : lookup === "unpublished"
-                ? t("This role is no longer publicly available.")
-                : lookup === "ineligible"
-                  ? t("This listing needs a source review before comparison.")
-                  : t("Outside this sample. Look up this saved role individually.")}
-          </p>
-          <button
-            className="text-link"
-            type="button"
-            disabled={lookup === "loading"}
-            onClick={checkOne}
-          >
-            {lookup === "loading"
-              ? t("Loading public requirements…")
-              : lookup
-                ? t("Check this role again")
-                : t("Look up this role")}
-            <span className="sr-only"> · {title}</span>
-          </button>
-        </>
+        <BrowserRoleLookup title={title} lookup={lookup} checkOne={checkOne} />
       )}
       {job && (
         <>

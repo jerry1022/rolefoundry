@@ -6,6 +6,7 @@ import type { PublishedJob } from "@/modules/jobs/model";
 const key = "rolefoundry:browser-roles:v1";
 const changed = "rolefoundry:browser-roles-changed";
 export const browserRoleLimit = 12;
+export const savedExamplesAnchor = "saved-role-examples";
 export const browserRolesAnchor = "browser-roles";
 const id = z.uuid().transform((value) => value.toLowerCase());
 const entry = z

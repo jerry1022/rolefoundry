@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Review saved roles with my resume examples": "履歴書の経験と保存した求人を照合する",
+  "Review every requirement, including those without skill tags. Open a role to pair your own examples.": "求人を開き、各要件に合う経験を選びます。スキルタグのない要件も表示されます。",
   "Check employer listings · {count} of {total}": "企業の掲載状況を確認 · {total}件中{count}件が対象",
   "Checking employer listings…": "企業の掲載状況を確認中…",
   "Found {listed} · Not found {missing} · Could not check {unknown}": "掲載あり {listed}件 · 掲載なし {missing}件 · 確認できず {unknown}件",

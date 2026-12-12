@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n";
 import { RelatedJobResults } from "../outcomes/related-job-results";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -7,6 +7,8 @@ import { taggedResumeExamples } from "@/modules/outcomes/resume-examples";
 import type { SkillDictionary } from "@/modules/skills/model";
 import { ExampleEntry } from "../outcomes/resume-examples";
 import styles from "../outcomes/resume-examples.module.css";
+import { savedExamplesAnchor, useBrowserRoles } from "../jobs/browser-roles";
+import { SavedRoleExamples } from "./saved-role-examples";
 import { RoleExampleReview } from "./role-example-review";
 
 type Catalog = { jobs: PublishedJob[]; dictionary: SkillDictionary };
@@ -16,10 +18,51 @@ export function ExampleRoleSearch({
   dirty,
 }: Catalog & { dirty: RefObject<boolean> }) {
   const { t } = useI18n();
+  const rows = useBrowserRoles();
+  const [saved, setSaved] = useState(false);
+  const toggle = useRef<HTMLInputElement>(null);
+  const entered = useRef(false);
+  const showSaved = saved && rows.length > 0;
+  useEffect(() => {
+    if (!rows.length) setSaved(false);
+    else if (!entered.current) {
+      entered.current = true;
+      if (window.location.hash === "#" + savedExamplesAnchor) {
+        setSaved(true);
+        toggle.current?.focus();
+      }
+    }
+  }, [rows.length]);
   return (
     <section className={styles.box} aria-label={t("Find roles from my examples")}>
-      <ExampleEntry dirty={dirty} action={t("Find roles from my examples")}>
-        {(text) => <Matches text={text} jobs={jobs} dictionary={dictionary} />}
+      {rows.length > 0 && (
+        <label className={styles.saved}>
+          <input
+            id={savedExamplesAnchor}
+            ref={toggle}
+            type="checkbox"
+            checked={showSaved}
+            onChange={(e) => setSaved(e.target.checked)}
+          />
+          {t("Review saved roles with my resume examples")} · {rows.length}
+        </label>
+      )}
+      <ExampleEntry
+        dirty={dirty}
+        action={showSaved ? t("Compare examples") : t("Find roles from my examples")}
+      >
+        {(text) => (
+          <>
+            {rows.length > 0 && (
+              <div hidden={!showSaved}>
+                <SavedRoleExamples jobs={jobs} dictionary={dictionary} text={text} rows={rows} />
+              </div>
+            )}
+            <div hidden={showSaved}>
+              <Matches text={text} jobs={jobs} dictionary={dictionary} />
+            </div>
+          </>
+        )}
       </ExampleEntry>
     </section>
   );
