@@ -1,4 +1,5 @@
 "use client";
+import { useDetailsOpen } from "./use-details-open";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -24,7 +25,7 @@ export function ComparisonLearning({
   initiallyOpen?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [open, setOpen] = useState(initiallyOpen);
+  const { details, open, setOpen } = useDetailsOpen(initiallyOpen);
   const [practiceTargets, setPracticeTargets] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Awaited<ReturnType<typeof loadRoleCourses>> | null>(null);
 
@@ -65,6 +66,7 @@ export function ComparisonLearning({
   });
   return (
     <details
+      ref={details}
       className="panel comparison-learning"
       id={comparisonStudyId}
       open={open}

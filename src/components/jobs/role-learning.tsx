@@ -1,7 +1,8 @@
 "use client";
+import { useDetailsOpen } from "./use-details-open";
 
 import { GuardedLink as Link } from "../ui/navigation-guard";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { workshops } from "@/lib/requirement-workshops";
 import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -49,10 +50,11 @@ export function RoleLearning({
   progress?: TrackedStudyProgress;
 }) {
   const { t, locale } = useI18n();
-  const [open, setOpen] = useState(initialOpen || Boolean(progress?.initialDeadlineId));
+  const { details, open, setOpen } = useDetailsOpen(
+    initialOpen || Boolean(progress?.initialDeadlineId),
+  );
   const [linked, setLinked] = useState(false);
   const [results, setResults] = useState<Resources | null>(null);
-  const details = useRef<HTMLDetailsElement>(null);
   const topics = useMemo(() => roleSkillTopics(job.requirements), [job.requirements]);
   const namedTopics = useMemo(() => requirementCourseMatches(job.requirements), [job.requirements]);
   const includesPreferred = namedTopics.some(

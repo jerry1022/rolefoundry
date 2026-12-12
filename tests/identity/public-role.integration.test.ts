@@ -2086,3 +2086,49 @@ it("keeps a guest resume review on the public role and guards local example text
     await browser.close();
   }
 });
+
+it("preserves native checklist and condition toggles opened before hydration", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      {
+        text: "Fluent English and Mandarin with Python",
+        skills: ["python"],
+        priority: "mandatory",
+      },
+    ],
+  });
+  const browser = await chromium.launch();
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  try {
+    const page = await browser.newPage();
+    await page.route("**/_next/static/**", async (route) => {
+      if (route.request().resourceType() === "script") await gate;
+      await route.continue();
+    });
+    await page.goto(stack.origin + "/roles/" + id + "/", { waitUntil: "commit" });
+    const checklist = page.locator(".role-prep-list"),
+      mentions = page.locator(".application-mentions");
+    for (const panel of [checklist, mentions]) {
+      await panel.locator("summary").click();
+      await webExpect(panel).toHaveJSProperty("open", true);
+    }
+    await webExpect(page.locator("[aria-keyshortcuts]")).toHaveCount(0);
+    resume();
+    await webExpect(page.locator(".command-trigger")).toHaveAttribute(
+      "aria-keyshortcuts",
+      /Control/,
+    );
+    await webExpect(checklist.getByRole("combobox")).toBeVisible();
+    await webExpect(mentions.getByRole("listitem")).toHaveCount(1);
+    await checklist.locator("summary").click();
+    await webExpect(checklist.getByRole("combobox")).toHaveCount(0);
+    await checklist.locator("summary").click();
+    await webExpect(checklist.getByRole("combobox")).toBeVisible();
+  } finally {
+    resume();
+    await browser.close();
+  }
+});

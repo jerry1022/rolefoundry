@@ -1,4 +1,5 @@
 "use client";
+import { useDetailsOpen } from "./use-details-open";
 import { useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { applicationTopics, type ApplicationTopic } from "@/modules/jobs/application-topics";
@@ -27,7 +28,7 @@ export function ApplicationMentions({
   comparison?: boolean;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const { details, open, setOpen } = useDetailsOpen(false);
   const [filter, setFilter] = useState<ApplicationTopic | null>(null);
   const matches = requirements
     .map(({ text, index }) => ({ text, index, topics: applicationTopics(text) }))
@@ -40,6 +41,7 @@ export function ApplicationMentions({
   const heading = t("Check before applying · {count}", { count: matches.length });
   return (
     <details
+      ref={details}
       className="application-mentions"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >

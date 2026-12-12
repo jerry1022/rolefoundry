@@ -1,4 +1,5 @@
 "use client";
+import { useDetailsOpen } from "./use-details-open";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -29,13 +30,17 @@ const actionPrompts = {
 
 export function RolePrepChecklist({ job }: { job: PublishedJob }) {
   const { t, locale } = useI18n();
-  const [open, setOpen] = useState(false);
+  const { details, open, setOpen } = useDetailsOpen(false);
   const [selection, setSelection] = useState<Record<number, Choice>>({});
   if (!job.requirements.length) return null;
   const title = t("Build my preparation checklist");
   if (!open)
     return (
-      <details className="role-prep-list" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <details
+        ref={details}
+        className="role-prep-list"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
         <summary>{title}</summary>
       </details>
     );
@@ -97,7 +102,11 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
     );
   }
   return (
-    <details className="role-prep-list" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details
+      ref={details}
+      className="role-prep-list"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>{title}</summary>
       <p className="muted">
         {t(
