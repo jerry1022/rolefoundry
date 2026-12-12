@@ -3966,3 +3966,62 @@ it("finishes an early course search jump when ready and respects later focus", a
     await browser.close();
   }
 });
+
+it("offers multilingual job titles after an empty search without sharing private filters", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 800 },
+      reducedMotion: "reduce",
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw Error("blocked");
+          },
+        },
+      });
+    });
+    const url = stack.origin + "/jobs/?q=PrivateFilter559&specialization=data-engineering";
+    await page.goto(url);
+    const summary = page.getByText("Job titles to try in three languages", { exact: true });
+    await summary.click();
+    const group = page.locator("details").filter({ has: summary });
+    const path = group.locator("select");
+    await webExpect(path).toHaveValue("data-engineering");
+    const fallback = group.getByLabel("Job title search text");
+    await group.getByRole("button", { name: /資料工程師/ }).click();
+    await webExpect(fallback).toHaveValue("資料工程師");
+    for (const item of careerPaths) {
+      await path.selectOption(item.id);
+      await webExpect(group.getByRole("button", { name: /^Copy title/ })).toHaveCount(6);
+      await group.getByRole("button", { name: "Copy all six with OR" }).click();
+      await webExpect(fallback).toHaveValue(/^"[^"]+"( OR "[^"]+"){5}$/);
+      expect(await fallback.inputValue()).not.toContain("PrivateFilter559");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    await path.selectOption("data-engineering");
+    await webExpect(fallback).toHaveCount(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            Reflect.set(window, "lastTitle", text);
+          },
+        },
+      });
+    });
+    await group.getByRole("button", { name: /Analytics Engineer/ }).click();
+    await webExpect(group.getByRole("status")).toContainText("Copied search text");
+    expect(await page.evaluate(() => Reflect.get(window, "lastTitle"))).toBe("Analytics Engineer");
+    expect(new URL(page.url()).searchParams.get("specialization")).toBe("data-engineering");
+    await webExpect(page.locator("#catalog-keyword")).toHaveValue(/privatefilter559/i);
+  } finally {
+    await browser.close();
+  }
+});

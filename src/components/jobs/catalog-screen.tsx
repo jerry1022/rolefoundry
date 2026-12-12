@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCatalogReview } from "./catalog-review";
 import { CatalogReturnTarget } from "./catalog-return-target";
 import { CatalogJump } from "./catalog-jump";
+import { RoleSearchTitles } from "./role-search-titles";
 import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
 import "./catalog-discovery.css";
@@ -808,6 +809,7 @@ export function CatalogScreen({
                     {t("Track a role from elsewhere")}
                   </Link>
                 )}
+                <RoleSearchTitles key={currentSearchHref} initial={selectedPath?.id} />
                 <SearchRecovery
                   key={currentSearchHref}
                   catalog={catalog}
