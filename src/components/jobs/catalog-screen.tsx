@@ -119,9 +119,8 @@ export function CatalogScreen({
     [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
     [selected, setSelected] = useState<PublishedJob | null>(null);
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    setMissing(new Set());
-  }, [query]);
+  // Keep observed misses across refinements of this search. A later positive
+  // check or a new publication version makes the role eligible again.
   const listingCheck = useCallback((version: string, listed: boolean) => {
     setMissing((previous) => {
       if (previous.has(version) === !listed) return previous;
@@ -758,6 +757,7 @@ export function CatalogScreen({
                   key={currentSearchHref}
                   catalog={catalog}
                   query={query}
+                  missing={missing}
                   onApply={(next) => {
                     const confirmed = { ...next, limit: query.limit };
                     setFilters(catalogFilters(confirmed));

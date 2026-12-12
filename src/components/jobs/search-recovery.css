@@ -1,0 +1,20 @@
+.catalog-suggested-filters .skill-tag {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+}
+.job-search-recovery .detail-list {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.job-search-recovery .detail-list li {
+  min-width: 0;
+}
+.job-search-recovery .text-link,
+.job-search-recovery .button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "./search-recovery.css";
 import { useEffect, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
@@ -22,21 +23,25 @@ const relaxedLabels = {
 export function SearchRecovery({
   catalog = catalogClient,
   query,
+  missing,
   onApply,
 }: {
   catalog?: CatalogClient;
   query?: JobQuery;
+  missing?: ReadonlySet<string>;
   onApply?: (query: JobQuery) => void;
 }) {
   const { t, locale } = useI18n();
   const [suggestion, setSuggestion] = useState<JobSearchSuggestion | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    void suggestJobSearch(catalog, query, controller.signal).then((result) => {
+    queueMicrotask(async () => {
+      if (controller.signal.aborted) return;
+      const result = await suggestJobSearch(catalog, query, controller.signal, missing);
       if (!controller.signal.aborted) setSuggestion(result);
     });
     return () => controller.abort();
-  }, [catalog, query]);
+  }, [catalog, query, missing]);
   if (!suggestion) return null;
   const { jobs } = suggestion;
   const Heading = query ? "h3" : "h2";
@@ -51,6 +56,10 @@ export function SearchRecovery({
   if (suggestion.kind === "preferred-skill") {
     heading = msg("Roles listing this skill as a plus");
     action = msg("Search roles with this preferred skill");
+  }
+  if (suggestion.kind === "structured") {
+    heading = msg("Matches using your search terms as filters");
+    action = msg("Search with this change");
   }
   if (suggestion.kind === "topic") {
     heading = msg("Openings found with a related English term");
@@ -84,8 +93,37 @@ export function SearchRecovery({
     action = msg("Search for this required skill");
   }
   return (
-    <section className="section-block" aria-label={t("Other published roles")}>
+    <section className="section-block job-search-recovery" aria-label={t("Other published roles")}>
       <Heading>{t(heading, alternativeSkill ? { skill: alternativeSkill } : undefined)}</Heading>
+      {suggestion.kind === "structured" && (
+        <>
+          <p>
+            {t("Preview these filters before applying them. Your other selections stay in place.")}
+          </p>
+          <div className="tags catalog-suggested-filters">
+            {suggestion.query.q && (
+              <span className="skill-tag">
+                {t("Search jobs")} · {suggestion.query.q}
+              </span>
+            )}
+            {suggestion.query.location && (
+              <span className="skill-tag">
+                {t("Location")} · {suggestion.query.location}
+              </span>
+            )}
+            {suggestion.query.workplace && (
+              <span className="skill-tag">
+                {t("Workplace")} · {t(suggestion.query.workplace)}
+              </span>
+            )}
+            {suggestion.query.level && (
+              <span className="skill-tag">
+                {t("Level")} · {t(suggestion.query.level)}
+              </span>
+            )}
+          </div>
+        </>
+      )}
       {suggestion.kind === "topic" && (
         <p>
           {t("Try “{keywords}” in English. Your other search filters stay in place.", {
