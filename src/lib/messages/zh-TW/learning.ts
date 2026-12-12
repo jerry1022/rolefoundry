@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Try “{topic}” in English": "改用英文「{topic}」搜尋",
   "Course page shortcuts": "課程頁快速導覽",
   "Which decision did you leave to a person, and what did the workflow do when nobody replied?": "哪個決定留給人做？沒有人回覆時，流程會怎麼處理？",
   "Who would your community pilot miss, and how would you compare it with a simpler service?": "這個社區試辦方案可能漏掉哪些人？你會怎麼和較簡單的服務比較？",

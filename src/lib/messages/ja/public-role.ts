@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Openings found with a related English term": "関連する英語のキーワードで見つかった求人",
+  "Try “{keywords}” in English. Your other search filters stay in place.": "英語で「{keywords}」を試せます。他の絞り込み条件は変わりません。",
   "48 hours before": "48時間前",
   "1 hour before": "1時間前",
   "No alert": "通知なし",

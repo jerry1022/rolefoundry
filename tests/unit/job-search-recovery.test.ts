@@ -254,3 +254,43 @@ it("never suggests dropping verification for a failed or cancelled lookup", asyn
   expect(await suggestJobSearch({ list }, query, AbortSignal.abort())).toBeNull();
   expect(list).not.toHaveBeenCalled();
 });
+
+it("previews a recognized topic before discarding verification or location filters", async () => {
+  const query = querySchema.parse({
+    q: "ＡＩ エージェント",
+    location: "Taipei",
+    workplace: "Hybrid",
+    salaryDisclosure: "stated",
+    workAuthorizationDisclosure: "stated",
+    freshness: "employer-confirmed",
+    cursor: "old-page",
+  });
+  const current = preview({ employerCheck: { status: "listed", checkedAt } });
+  const conflict = {
+    ...current,
+    sources: [
+      ...current.sources,
+      ...preview({ employerCheck: { status: "not-listed", checkedAt } }).sources,
+    ],
+  };
+  const list = vi.fn<CatalogClient["list"]>().mockResolvedValue(
+    page([preview(), preview({ isDemo: true }), conflict, current]),
+  );
+  const adjusted = { ...query, q: "agent", cursor: undefined };
+  expect(await suggestJobSearch({ list }, query, signal)).toEqual({
+    kind: "topic",
+    query: adjusted,
+    jobs: [current],
+  });
+  expect(list).toHaveBeenCalledExactlyOnceWith({ ...adjusted, limit: 6 }, expect.any(AbortSignal));
+  expect(query.q).toBe("ai エージェント");
+});
+
+it("skips a related topic when it has no usable listings", async () => {
+  const query = querySchema.parse({ q: "提示詞", location: "Tokyo" });
+  const list = vi.fn<CatalogClient["list"]>()
+    .mockResolvedValueOnce(page([preview({ isDemo: true }), preview({ freshness: "uncertain" })]))
+    .mockResolvedValue(page([preview()]));
+  expect((await suggestJobSearch({ list }, query, signal))?.kind).toBe("relaxed");
+  expect(list.mock.calls[0][0].q).toBe("prompt");
+});

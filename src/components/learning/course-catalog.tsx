@@ -35,6 +35,7 @@ import {
   isReviewedDeepLearningCourse,
 } from "@/modules/learning/role-resources";
 import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
+import { englishSearchTopic } from "@/modules/skills/search-topics";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { quickJobLocations } from "../jobs/location-shortcuts";
 import { CourseCareerTracks } from "./course-career-tracks";
@@ -84,6 +85,7 @@ export function CourseCatalog({
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [reload, setReload] = useState(0);
+  const alternative = englishSearchTopic(query.q);
   function showResources() {
     resultsHeading.current?.focus({ preventScroll: true });
     resultsHeading.current?.scrollIntoView({ block: "start" });
@@ -365,6 +367,21 @@ export function CourseCatalog({
               "No reviewed resources match these filters. This provider may not cover the topic; no course is invented to fill the list.",
             )}
           </p>
+          {alternative && alternative === englishSearchTopic(search) && (
+            <div className="learning-actions">
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  setSearch(alternative);
+                  changeFilters(courseQuerySchema.parse({ ...query, q: alternative }));
+                  showResources();
+                }}
+              >
+                {t("Try “{topic}” in English", { topic: alternative })}
+              </button>
+            </div>
+          )}
           {query.time && (
             <button
               type="button"

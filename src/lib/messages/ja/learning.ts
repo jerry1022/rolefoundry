@@ -1,6 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Try “{topic}” in English": "英語の「{topic}」で検索する",
   "Course page shortcuts": "講座ページのショートカット",
   "Which decision did you leave to a person, and what did the workflow do when nobody replied?": "どの判断を人に任せましたか。返事がない場合、処理はどうなりますか。",
   "Who would your community pilot miss, and how would you compare it with a simpler service?": "地域の試行で取りこぼすのは誰ですか。より簡単なサービスとどう比較しますか。",

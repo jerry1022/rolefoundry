@@ -2228,3 +2228,35 @@ test("switches to a localized course follow-up without speaking the draft or rel
   await expect(input).toHaveValue("private course draft");
   expect((await playbackHistory(page)).join(" ")).not.toContain("private course draft");
 });
+
+test("suggests an English topic only for empty course results and keeps filters on opt-in", async ({
+  page,
+}) => {
+  const requests: URL[] = [];
+  await setup(page, async (route, url) => {
+    requests.push(url);
+    await route.fulfill({ json: result(url.searchParams.get("q") === "prompt" ? [alpha] : []) });
+    return true;
+  });
+  const filters = { skill: "prompting", difficulty: "Beginner", time: "practice-30" };
+  const q = "プロンプト";
+  await page.goto("/courses/?" + new URLSearchParams({ q, ...filters, jobLocation: "Tokyo" }));
+  const suggestion = page.getByRole("button", { name: "Try “prompt” in English" });
+  await expect(suggestion).toBeVisible();
+  expect(requests.every((url) => url.searchParams.get("q") === q)).toBe(true);
+  const search = page.locator("#course-search");
+  await search.fill("私人查詢");
+  await expect(suggestion).toHaveCount(0);
+  await search.fill(q);
+  await suggestion.click();
+  await expect(search).toHaveValue("prompt");
+  await expect(page.getByRole("heading", { name: alpha.title })).toBeVisible();
+  await expect(suggestion).toHaveCount(0);
+  const applied = new URL(page.url()).searchParams;
+  for (const [key, value] of Object.entries({ q: "prompt", ...filters })) {
+    expect(applied.get(key)).toBe(value);
+    expect(requests.at(-1)?.searchParams.get(key)).toBe(value);
+  }
+  expect(applied.get("jobLocation")).toBe("Tokyo");
+  expect(requests.at(-1)?.searchParams.has("jobLocation")).toBe(false);
+});

@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Openings found with a related English term": "用相關英文關鍵字找到的職缺",
+  "Try “{keywords}” in English. Your other search filters stay in place.": "試試英文關鍵字「{keywords}」，其他篩選條件會保留。",
   "48 hours before": "提前 48 小時",
   "1 hour before": "提前 1 小時",
   "No alert": "不提醒",

@@ -52,6 +52,10 @@ export function SearchRecovery({
     heading = msg("Roles listing this skill as a plus");
     action = msg("Search roles with this preferred skill");
   }
+  if (suggestion.kind === "topic") {
+    heading = msg("Openings found with a related English term");
+    action = msg("Search with this change");
+  }
   if (suggestion.kind === "keyword") {
     heading = msg("Search with one fewer keyword");
     action = msg("Search with this change");
@@ -82,6 +86,13 @@ export function SearchRecovery({
   return (
     <section className="section-block" aria-label={t("Other published roles")}>
       <Heading>{t(heading, alternativeSkill ? { skill: alternativeSkill } : undefined)}</Heading>
+      {suggestion.kind === "topic" && (
+        <p>
+          {t("Try “{keywords}” in English. Your other search filters stay in place.", {
+            keywords: suggestion.query.q,
+          })}
+        </p>
+      )}
       {suggestion.kind === "keyword" && (
         <p>
           {t("Try “{keywords}” without “{removed}”. Your other search filters stay in place.", {

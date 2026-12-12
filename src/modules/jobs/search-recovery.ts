@@ -1,6 +1,11 @@
+import { englishSearchTopic } from "../skills/search-topics";
 import { querySchema, type JobQuery, type PublishedJob } from "./model";
 import type { CatalogClient } from "./ports";
-import { hasRecentSourceValidation, hasUsablePublicSource } from "./source-checks";
+import {
+  hasRecentSourceValidation,
+  hasUsablePublicSource,
+  headlineEmployerCheck,
+} from "./source-checks";
 
 const relaxedFilters = ["level", "q", "specialization", "track", "location", "workplace"] as const;
 type RelaxedFilter = (typeof relaxedFilters)[number];
@@ -19,6 +24,7 @@ export function widerJobSearch(query?: JobQuery) {
 
 export type JobSearchSuggestion =
   | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "topic"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "keyword"; removed: string; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "other-required-skill"; skill: string; query: JobQuery; jobs: PublishedJob[] }
@@ -52,6 +58,17 @@ export async function suggestJobSearch(
       return [];
     }
   };
+
+  // A topic suggestion keeps every filter intact, including employer verification.
+  const topic = englishSearchTopic(query?.q);
+  if (query && topic && !deadline.aborted) {
+    const adjusted = querySchema.parse({ ...query, q: topic, cursor: undefined });
+    const jobs = (await preview({ ...adjusted, limit: 6 }, 6))
+      .filter((job) => headlineEmployerCheck(job.sources)?.status !== "not-listed")
+      .slice(0, 3);
+    if (deadline.aborted) return null;
+    if (jobs.length) return { kind: "topic", query: adjusted, jobs };
+  }
 
   if (query?.freshness === "employer-confirmed" && !deadline.aborted) {
     const adjusted = querySchema.parse({

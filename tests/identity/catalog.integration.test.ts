@@ -717,6 +717,33 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 
+  it("offers a related English topic only after finding a matching opening", async () => {
+    const location = "Tokyo " + crypto.randomUUID();
+    const policy = await source(publicationFields, false);
+    const target = await published({ title: "Prompt engineer", location }, policy);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+      const filters = { location, workplace: "Remote", level: "Mid" };
+      const q = "提示詞";
+      await page.goto(stack.origin + "/jobs/?" + new URLSearchParams({ q, ...filters }));
+      const recovery = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(recovery.getByText("Openings found with a related English term")).toBeVisible();
+      await webExpect(recovery.getByText(/Try “prompt” in English/)).toBeVisible();
+      await webExpect(recovery.locator(`a[href="/roles/${target.id}/"]`)).toBeVisible();
+      expect(new URL(page.url()).searchParams.get("q")).toBe(q);
+      await recovery.getByRole("link", { name: "Search with this change" }).click();
+      await webExpect(
+        page.locator(`.catalog-job-card a[href="/roles/${target.id}/"]`),
+      ).toBeVisible();
+      const applied = new URL(page.url()).searchParams;
+      for (const [key, value] of Object.entries({ q: "prompt", ...filters }))
+        expect(applied.get(key)).toBe(value);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("offers one fewer keyword while preserving the location, workplace and disclosures", async () => {
     const title = `Retrieval engineer ${crypto.randomUUID()}`;
     const fixture = {
