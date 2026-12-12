@@ -3436,3 +3436,80 @@ it("reviews exact published versions privately across tabs and restores hidden c
     await browser.close();
   }
 });
+
+it("reviews mandatory application mentions without losing the published row or changing search URLs", async () => {
+  const policy = await source(publicationFields, false);
+  const q = prefix + " Conditions";
+  const text = "Fluent English for technical communication.";
+  const matched = await published(
+    {
+      title: q + " Required",
+      requirements: [
+        baseJob.requirements[0],
+        { text, priority: "mandatory", skills: [] },
+        { text: "Business-level Japanese is required.", priority: "mandatory", skills: [] },
+        { text: "Apply by the closing date.", priority: "mandatory", skills: [] },
+      ],
+    },
+    policy,
+  );
+  await published(
+    {
+      title: q + " Preferred",
+      requirements: [baseJob.requirements[0], { text, priority: "preferred", skills: [] }],
+    },
+    policy,
+  );
+  const item = (await (await find(matched.id)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    await page.goto(stack.origin + "/jobs/?" + new URLSearchParams({ q }));
+    const url = page.url();
+    const cards = page.locator(".catalog-job-card");
+    await webExpect(cards).toHaveCount(2);
+    await webExpect(cards.locator(".application-mentions")).toHaveCount(0);
+    await page.getByRole("button", { name: /^Review mode/ }).click();
+    const control = page.getByLabel("Filter by mentions in required qualifications");
+    await webExpect(control.locator('option[value="languages"]')).toContainText(
+      "Language skills · 1",
+    );
+    await webExpect(control.locator('option[value="deadlines"]')).toContainText(
+      "Application deadlines · 1",
+    );
+    await control.selectOption("languages");
+    await webExpect(cards).toHaveCount(1);
+    const panel = cards.locator(".application-mentions");
+    await webExpect(panel).toHaveAttribute("open", "");
+    await webExpect(panel.getByRole("listitem")).toHaveCount(2);
+    await webExpect(panel).toContainText(text);
+    await webExpect(panel).not.toContainText("closing date");
+    const link = panel.getByRole("link", { name: /View this requirement/ }).first();
+    await webExpect(link).toHaveAttribute(
+      "href",
+      `/roles/${matched.id}/#requirement-${item.versionId}-1`,
+    );
+    await webExpect(link).toHaveAttribute("target", "_blank");
+    await control.selectOption("deadlines");
+    await webExpect(panel).toHaveAttribute("open", "");
+    await webExpect(
+      panel.getByRole("button", { name: "Add a deadline to my calendar" }),
+    ).toBeVisible();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.getByRole("checkbox", { name: "Hide reviewed roles" }).check();
+    await cards.getByRole("button", { name: /^Reviewed/ }).click();
+    await webExpect(cards).toHaveCount(0);
+    await webExpect(page.getByText(/^No visible roles mention this topic/)).toBeVisible();
+    await control.selectOption("");
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards.locator(".application-mentions")).toHaveCount(0);
+    await page.getByRole("button", { name: /^Review mode/ }).click();
+    await webExpect(cards).toHaveCount(2);
+    expect(page.url()).toBe(url);
+  } finally {
+    await browser.close();
+  }
+});

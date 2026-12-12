@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   applicationTopics,
+  mandatoryApplicationMentions,
   applicationDescriptionLines,
   applicationContext,
 } from "../../src/modules/jobs/application-topics";
@@ -92,4 +93,15 @@ test("finds a late topic within one long line and never slices an emoji or a nor
   }
   const wide = "x ".repeat(255) + "Ｗｏｒｋ　ｖｉｓａ required.";
   expect(applicationContext(applicationDescriptionLines(wide)[0], "permit").text).toBe(wide);
+});
+
+test("filters mandatory conditions without shifting the posting links", () => {
+  const text = "Fluent English and Mandarin for on-site shifts.";
+  expect(
+    mandatoryApplicationMentions([
+      { text: "Japanese proficiency is a plus.", priority: "preferred" },
+      { text: "Build a language model.", priority: "mandatory" },
+      { text, priority: "mandatory" },
+    ]),
+  ).toEqual([{ index: 2, text, topics: ["schedule", "languages"] }]);
 });

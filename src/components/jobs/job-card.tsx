@@ -31,6 +31,7 @@ export function JobCard({
   job,
   compact = false,
   reviewAction,
+  applicationMentions,
   search,
   onListingCheck,
   asOf,
@@ -47,6 +48,7 @@ export function JobCard({
   job: PublishedJob;
   compact?: boolean;
   reviewAction?: ReactNode;
+  applicationMentions?: ReactNode;
   search?: JobQuery;
   onListingCheck?: (version: string, listed: boolean) => void;
   asOf?: number | null;
@@ -131,6 +133,7 @@ export function JobCard({
         )}
       </div>
       {search && <JobCardSkills job={job} query={search} />}
+      {applicationMentions}
       {!collapsed && <p lang={text.lang}>{text.summary}</p>}
       <div className="catalog-facts">
         {(!collapsed || salary) && (

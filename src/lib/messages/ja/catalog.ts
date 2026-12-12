@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Filter by mentions in required qualifications": "必須要件のキーワードで絞り込む",
+  "Counts cover the loaded roles after hiding reviewed ones. A missing keyword does not rule out a condition. Check the full posting.":
+    "読み込み済みで非表示にしていない求人を集計します。キーワードがなくても条件がある場合があります。求人全文をご確認ください。",
+  "No visible roles mention this topic. Select all topics or show reviewed roles.":
+    "表示中の求人に該当する記載はありません。すべてのトピックを選ぶか、確認済みの求人を再表示してください。",
   "Review mode": "確認モード",
   "{count} of {total} loaded roles reviewed": "読み込んだ {total} 件のうち {count} 件を確認済み",
   "Hide reviewed roles": "確認済みの求人を隠す",

@@ -522,3 +522,15 @@
   fill: var(--accent);
   color: var(--surface);
 }
+
+.catalog-review .review-condition {
+  margin-top: 0.8rem;
+  font-weight: 650;
+}
+
+.catalog-review .review-condition select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.95rem;
+}

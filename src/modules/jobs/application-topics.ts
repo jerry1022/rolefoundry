@@ -56,3 +56,14 @@ export function applicationContext(
   const excerpt = before + [...text.slice(first.index)].slice(0, 300).join("");
   return { text: excerpt, start: index + start, end: index + start + excerpt.length };
 }
+
+/** Match only the published mandatory rows. Keep original indices for deep links. */
+export function mandatoryApplicationMentions(
+  requirements: readonly { priority: string; text: string }[],
+) {
+  return requirements.flatMap(({ priority, text }, index) => {
+    if (priority !== "mandatory") return [];
+    const found = applicationTopics(text);
+    return found.length ? [{ index, text, topics: found }] : [];
+  });
+}

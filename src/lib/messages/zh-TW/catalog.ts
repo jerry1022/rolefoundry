@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Filter by mentions in required qualifications": "依必備條件中的關鍵字篩選",
+  "Counts cover the loaded roles after hiding reviewed ones. A missing keyword does not rule out a condition. Check the full posting.":
+    "只統計載入後未隱藏的職缺。沒找到關鍵字仍可能有相關要求，請核對完整職缺。",
+  "No visible roles mention this topic. Select all topics or show reviewed roles.":
+    "目前顯示的職缺未提到此主題。請選擇全部主題，或取消隱藏看過的職缺。",
   "Review mode": "檢視模式",
   "{count} of {total} loaded roles reviewed": "已載入 {total} 筆，已看過 {count} 筆",
   "Hide reviewed roles": "隱藏看過的職缺",

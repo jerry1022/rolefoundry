@@ -776,7 +776,9 @@ export function CatalogScreen({
             {!loading && page && page.data.length > 0 && review.options}
             {!loading && page && page.data.length > 0 && !review.visible.length && (
               <p role="status">
-                {t("All loaded roles are reviewed. Turn off the filter to see them again.")}
+                {review.conditionEmpty
+                  ? t("No visible roles mention this topic. Select all topics or show reviewed roles.")
+                  : t("All loaded roles are reviewed. Turn off the filter to see them again.")}
               </p>
             )}
             <div className="catalog-results">
@@ -786,6 +788,7 @@ export function CatalogScreen({
                     key={job.versionId}
                     compact={compact}
                     reviewAction={review.action(job, index)}
+                    applicationMentions={review.mentions(job)}
                     job={job}
                     search={query}
                     asOf={asOf}

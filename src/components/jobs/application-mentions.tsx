@@ -16,7 +16,7 @@ import "./application-mentions.css";
 
 const DeadlineCalendar = lazy(() => import("./deadline-calendar"));
 
-const labels: Record<ApplicationTopic, string> = {
+export const applicationTopicLabels: Record<ApplicationTopic, string> = {
   deadlines: msg("Application deadlines"),
   studies: msg("Enrollment and graduation"),
   permit: msg("Work permits and relocation"),
@@ -30,6 +30,7 @@ type Source =
       job: { id: string; versionId: string; company: string };
       requirements: { text: string; index: number }[];
       comparison?: boolean;
+      initiallyOpen?: boolean;
     }
   | {
       description: string;
@@ -45,7 +46,9 @@ export function ApplicationMentions(source: Source) {
   const [limit, setLimit] = useState(8);
 
   const { t } = useI18n();
-  const { details, open, setOpen } = useDetailsOpen(false);
+  const { details, open, setOpen } = useDetailsOpen(
+    "initiallyOpen" in source && source.initiallyOpen,
+  );
   const [filter, setFilter] = useState<ApplicationTopic | null>(null);
   const matches = useMemo(
     () =>
@@ -57,7 +60,7 @@ export function ApplicationMentions(source: Source) {
     [requirements, description],
   );
   if (!matches.length) return null;
-  const topics = (Object.keys(labels) as ApplicationTopic[]).filter((topic) =>
+  const topics = (Object.keys(applicationTopicLabels) as ApplicationTopic[]).filter((topic) =>
     matches.some((row) => row.topics.includes(topic)),
   );
   const visible = matches.filter((row) => !filter || row.topics.includes(filter));
@@ -66,11 +69,12 @@ export function ApplicationMentions(source: Source) {
     <details
       ref={details}
       className="application-mentions"
+      open={"initiallyOpen" in source ? open : undefined}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>
         {heading}
-        {!open && <span>{topics.map((x) => t(labels[x])).join(" · ")}</span>}
+        {!open && <span>{topics.map((x) => t(applicationTopicLabels[x])).join(" · ")}</span>}
       </summary>
       {open && (
         <>
@@ -109,7 +113,7 @@ export function ApplicationMentions(source: Source) {
                     setLimit(8);
                   }}
                 >
-                  {t(labels[topic])}
+                  {t(applicationTopicLabels[topic])}
                 </button>
               ))}
             </div>
@@ -123,7 +127,9 @@ export function ApplicationMentions(source: Source) {
                   : applicationContext(row, filter);
               return (
                 <li key={index}>
-                  <strong>{topics.map((topic) => t(labels[topic])).join(" · ")}</strong>
+                  <strong>
+                    {topics.map((topic) => t(applicationTopicLabels[topic])).join(" · ")}
+                  </strong>
                   <p lang={description === null ? "en" : undefined}>
                     {context.text !== row.text && context.start > index && "…"}
                     {context.text}
