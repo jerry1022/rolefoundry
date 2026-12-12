@@ -1,0 +1,109 @@
+.dialog:global(.catalog-dialog) {
+  --space: clamp(1rem, 4vw, 1.8rem);
+  padding: 0 var(--space) var(--space);
+  max-height: min(90dvh, 55rem);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-top: 5rem;
+  box-shadow: 0 22px 75px #0a234330;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.65rem var(--space);
+  margin-inline: calc(-1 * var(--space));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.header small {
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.header button {
+  flex-shrink: 0;
+}
+.dialog h2 {
+  font-size: clamp(1.25rem, 5vw, 1.7rem);
+  line-height: 1.24;
+  margin-block: 1.2rem 0.8rem;
+  text-wrap: balance;
+}
+.dialog :global(.skill-tag) {
+  height: auto;
+  white-space: normal;
+  max-width: 100%;
+}
+.dialog :global(.text-link),
+.dialog :global(.button) {
+  min-height: 44px;
+  white-space: normal;
+  max-width: 100%;
+  text-align: start;
+}
+.dialog svg {
+  flex-shrink: 0;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.7rem;
+}
+.dialog details {
+  border-top: 1px solid var(--line);
+}
+.dialog summary {
+  cursor: pointer;
+  padding: 0.9rem 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+.dialog ul {
+  padding-inline-start: 1.3rem;
+}
+.dialog dd {
+  margin-inline-start: 0;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.count small {
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dialog section p {
+  margin-block: 0.45rem;
+}
+.dialog section :global(.tags) {
+  margin-bottom: 0.2rem;
+}
+.dialog summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  list-style: none;
+}
+.dialog summary::-webkit-details-marker {
+  display: none;
+}
+.dialog summary::after {
+  content: "";
+  flex: none;
+  width: 0.48rem;
+  height: 0.48rem;
+  margin-inline-end: 0.3rem;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(45deg);
+}
+.dialog details[open] > summary::after {
+  transform: rotate(225deg);
+}

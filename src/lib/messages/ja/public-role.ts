@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Education, experience and work authorization": "学歴、経験年数、就労資格",
   "Practice for saved roles · {count} of {total} included": "保存した求人で練習 · {total} 件中 {count} 件が対象",
   "Includes only loaded roles matching your saved versions. Up to three shared mandatory skills are shown. Each role counts once per skill.": "読み込み済みで保存した版と一致する求人だけが対象です。共通の必須スキルを最大 3 件表示し、スキルごとに各求人を一度だけ数えます。",
   "Choose a role for each skill to tailor the practice links in your plan.": "スキルごとに求人を選ぶと、プラン内の練習リンクがその求人の要件に合わせて変わります。",

@@ -837,7 +837,15 @@ export function CatalogScreen({
           </section>
         </>
       )}
-      {selected && <JobDetails job={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <JobDetails
+          job={selected}
+          search={query}
+          asOf={asOf}
+          onListingCheck={listingCheck}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

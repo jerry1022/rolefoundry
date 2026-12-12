@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Education, experience and work authorization": "學歷、年資與工作許可",
   "Practice for saved roles · {count} of {total} included": "依收藏職缺練習 · 已納入 {count}/{total} 筆",
   "Includes only loaded roles matching your saved versions. Up to three shared mandatory skills are shown. Each role counts once per skill.": "只納入已載入且與收藏版本一致的職缺。最多列出三項共同必備技能，同一職缺的每項技能只計一次。",
   "Choose a role for each skill to tailor the practice links in your plan.": "為每項技能選擇職缺，計畫中的練習連結會對應到該職缺的要求。",
