@@ -3682,6 +3682,8 @@ tr:last-child td {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+.learning-actions .button,
+.learning-actions .text-link,
 .learning-project-choice .text-link,
 .course-shortlist .text-link,
 .course-shortlist .button,

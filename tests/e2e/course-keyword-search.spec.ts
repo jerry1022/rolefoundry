@@ -1950,6 +1950,14 @@ test("compares three prompt variants on the same tickets without sending model o
   await page.goto("/courses/");
   const link = page.getByRole("link", { name: "Compare three prompts on ten tickets" });
   await expect(link).toHaveCount(1);
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  const action = page.getByRole("link", { name: "10件のチケットで3つのプロンプトを比較" });
+  await expect(action).toBeVisible();
+  await expect.poll(() => action.evaluate((el) =>
+    el.getBoundingClientRect().right <= el.parentElement!.getBoundingClientRect().right + 1,
+  )).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
   await link.click();
   await expect(page).toHaveURL(/\/courses\/prompt-benchmark\/$/);
   const worksheet = page.getByRole("region", { name: "Prompt comparison worksheet" });
