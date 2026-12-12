@@ -1,8 +1,9 @@
 "use client";
 import { Mic, Square, Download, Trash2 } from "lucide-react";
-import { useImperativeHandle, type Ref } from "react";
+import { useImperativeHandle, useRef, type Ref } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useVoiceRehearsal, type VoiceClip } from "./use-voice-rehearsal";
+import { QuestionPlayback, type PlaybackHandle, type SpokenPrompt } from "./question-playback";
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)
     .toString()
@@ -13,16 +14,29 @@ export function VoiceRehearsal({
   ref,
   questionId,
   question,
+  prompt,
   onDirtyChange,
 }: {
   ref?: Ref<VoiceRehearsalHandle>;
   questionId: VoiceClip["questionId"];
   question: string;
+  prompt: SpokenPrompt | null;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t } = useI18n(),
+  const playback = useRef<PlaybackHandle>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const { t, locale } = useI18n(),
     voice = useVoiceRehearsal(questionId, onDirtyChange);
-  useImperativeHandle(ref, () => ({ stop: () => voice.stop() }), [voice.stop]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      stop: () => {
+        playback.current?.stop();
+        voice.stop();
+      },
+    }),
+    [voice.stop],
+  );
   const active = voice.phase !== "idle";
   const extension = voice.clip?.mime.includes("mp4")
     ? "m4a"
@@ -55,6 +69,14 @@ export function VoiceRehearsal({
         </p>
       )}
       <div className="button-row">
+        {!active && prompt && (
+          <QuestionPlayback
+            key={JSON.stringify([questionId, locale, prompt.text])}
+            ref={playback}
+            prompt={prompt}
+            beforePlay={() => audio.current?.pause()}
+          />
+        )}
         {voice.phase === "idle" && (
           <button
             className="button secondary"
@@ -67,6 +89,8 @@ export function VoiceRehearsal({
                 )
               )
                 return;
+              playback.current?.stop();
+              audio.current?.pause();
               void voice.begin(question);
             }}
           >
@@ -111,6 +135,8 @@ export function VoiceRehearsal({
           <p className="mini-label">{t("Recorded for this question")}</p>
           <p>{t(voice.clip.question)}</p>
           <audio
+            ref={audio}
+            onPlay={() => playback.current?.stop()}
             controls
             preload="metadata"
             src={voice.clip.url}

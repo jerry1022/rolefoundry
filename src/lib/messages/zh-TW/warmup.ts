@@ -1,5 +1,12 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "A device voice is ready. Press play again to listen.": "裝置語音已就緒。請再按一次朗讀。",
+  "Listen to the question": "朗讀題目",
+  "Stop reading": "停止朗讀",
+  "Listen in English": "聽英文題目",
+  "No device voice is available for this language. Check your installed voices or read the question on screen.": "裝置目前沒有支援此語言的語音。請檢查已安裝的語音，或閱讀畫面上的題目。",
+  "Playback stopped. You can retry or continue with the written question.": "朗讀已中斷。可以重試，或看著題目繼續練習。",
+  "Finish the current audio before playing the question.": "請先結束目前的語音播放，再朗讀題目。",
   "This requirement link could not be matched. Use the current role and choose a requirement to practice.":
     "無法比對連結中的要求。你可以使用目前的職缺版本，再選擇要練習的要求。",
   "Record the selected question": "錄下目前選擇的題目",

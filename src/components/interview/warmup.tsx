@@ -628,6 +628,21 @@ function WarmupPractice() {
         <VoiceRehearsal
           ref={voiceControl}
           questionId={voiceQuestionId}
+          prompt={
+            waitingForCourse
+              ? null
+              : {
+                  text: questionText,
+                  lang:
+                    courseText && !sample && !lesson
+                      ? courseText.lang === "zh-Hant"
+                        ? "zh-TW"
+                        : courseText.lang
+                      : locale,
+                  english:
+                    focusedCourse && !sample && !lesson ? focusedCourse.practice.prompt : question,
+                }
+          }
           question={roleRequirement ? (contextualQuestion ?? question) : question}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;

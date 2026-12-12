@@ -1,5 +1,12 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "A device voice is ready. Press play again to listen.": "端末の音声が利用できます。もう一度再生してください。",
+  "Listen to the question": "質問を読み上げる",
+  "Stop reading": "読み上げを停止",
+  "Listen in English": "英語で聞く",
+  "No device voice is available for this language. Check your installed voices or read the question on screen.": "この言語で使える端末の音声がありません。インストール済みの音声を確認するか、画面の質問を読んでください。",
+  "Playback stopped. You can retry or continue with the written question.": "読み上げが中断されました。再試行するか、画面の質問を読んで練習を続けてください。",
+  "Finish the current audio before playing the question.": "現在の音声が終了してから質問を再生してください。",
   "This requirement link could not be matched. Use the current role and choose a requirement to practice.":
     "リンク先の要件を特定できませんでした。現在の求人情報から練習する要件を選べます。",
   "Record the selected question": "選択中の質問を録音",
