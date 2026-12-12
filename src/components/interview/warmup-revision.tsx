@@ -21,13 +21,16 @@ import { findRevisionExercise, matchesExercise, type RevisionExercise } from "./
 import styles from "./warmup-revision.module.css";
 
 export type RevisionTarget = { file: PracticeFile } & (
-  { path?: CareerPathId; index: number; exercise?: never } | { exercise: RevisionExercise }
+  | { path?: CareerPathId; index: number; exercise?: never; personal?: never }
+  | { exercise: RevisionExercise; personal?: never }
+  | { personal: string; exercise?: never }
 );
 
 // Files contain the rendered question. Only an exact, unambiguous match can select
 // a preset. A role or course cannot be reconstructed from its display title.
 async function matchPreset(file: PracticeFile, general: readonly string[]) {
   const draft = practiceFileWarmup(file);
+  if (draft.version === 3) return { personal: draft.question, file };
   if (draft.version !== 1 || draft.role !== null) return null;
   await loadMessages(draft.locale);
   const matches: RevisionTarget[] = [];
@@ -173,6 +176,7 @@ export function WarmupRevision({
                 "Open a general or career warm-up draft or a reader’s review. The file stays in this tab. Only the original written fields can be copied.",
               )}
       </p>
+      {!activeExercise && <p>{t("You can also reopen your own questions here.")}</p>}
       <label>
         {t("Draft or review file (JSON)")}
         <input

@@ -567,3 +567,97 @@ test("compares only same-question takes and releases each recording separately",
   ).not.toContain("blob:");
   expect(writes).toEqual([]);
 });
+
+test("keeps personal questions local and isolated across recordings, exports and revisions", async ({
+  page,
+}) => {
+  await fakeVoice(page);
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url() + " " + (request.postData() ?? "")));
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/warmup/");
+  const action = page.locator("#warmup-action");
+  const choice = page.locator("#warmup-question");
+  const field = page.locator("#personal-question");
+  const practice = page.getByRole("button", { name: "Practice this question", exact: true });
+  const own = "PrivatePrompt478 how did you improve " + "A".repeat(120) + "?";
+  const mine = page.getByRole("heading", { name: own, exact: true });
+  await action.fill("Original draft");
+  await page.getByText("Practice my own question", { exact: true }).click();
+  await field.fill("   ");
+  await practice.click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await field.fill(own);
+  await practice.click();
+  await expect(mine).toBeFocused();
+  await expect(action).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Listen to the question" })).toHaveCount(0);
+  await action.fill("PersonalAnswer478");
+  await recordAndStop(page);
+  await page.getByRole("button", { name: "Keep this take and record a second one" }).click();
+  await page.getByRole("button", { name: "Stop recording", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Download second take" })).toBeVisible();
+  const recorded = await choice.inputValue();
+  await choice.selectOption("0");
+  await expect(action).toHaveValue("Original draft");
+  await choice.selectOption(recorded);
+  for (const [language, label] of [
+    ["中文 繁體中文", "移除此題"],
+    ["日本語 日本語", "この質問を削除"],
+    ["EN English", "Remove this question"],
+  ]) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
+    await expect(mine).toBeVisible();
+    await expect(action).toHaveValue("PersonalAnswer478");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+  const data = await readFile(await (await downloaded).path());
+  expect(JSON.parse(data.toString())).toMatchObject({
+    kind: "personal",
+    version: 3,
+    role: null,
+    question: own,
+    fields: { action: "PersonalAnswer478" },
+  });
+  expect(data.toString()).not.toContain("Original draft");
+  const upload = async () => {
+    await page.getByText("Continue a saved answer", { exact: true }).click();
+    await page
+      .getByLabel("Draft or review file (JSON)")
+      .setInputFiles({ name: "answer.json", mimeType: "application/json", buffer: data });
+  };
+  await upload();
+  await expect(page.getByRole("button", { name: "Compare without copying" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue editing this answer" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Compare without copying" }).click();
+  const remove = page.getByRole("button", { name: "Remove this question", exact: true });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await remove.click();
+  await expect(mine).toBeVisible();
+  const before = await voiceMetric(page, "revoked");
+  page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await expect(action).toHaveValue("Original draft");
+  await expect(page.locator(".warmup-voice audio")).toHaveCount(0);
+  expect(await voiceMetric(page, "revoked")).toHaveLength(before.length + 2);
+  await upload();
+  await page.getByRole("button", { name: "Continue editing this answer" }).click();
+  await expect(action).toHaveValue("PersonalAnswer478");
+  await expect(mine).toBeFocused();
+  expect(
+    (await new AxeBuilder({ page }).include(".interview-warmup").analyze()).violations,
+  ).toEqual([]);
+  expect(
+    [
+      page.url(),
+      ...requests,
+      await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+    ].join(" "),
+  ).not.toMatch(/PrivatePrompt478|PersonalAnswer478/);
+});

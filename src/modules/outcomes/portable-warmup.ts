@@ -41,8 +41,15 @@ const warmupContent = z
       .refine((v) => new Set(v).size === v.length),
   })
   .strict();
+export const personalQuestionSchema = text(2000).min(4).refine((value) => value === value.trim());
 export const portableWarmupSchema = z.discriminatedUnion("version", [
   warmupContent.extend({ version: z.literal(1) }),
+  warmupContent.extend({
+    version: z.literal(3),
+    kind: z.literal("personal"),
+    question: personalQuestionSchema,
+    role: z.null(),
+  }),
   warmupContent.extend({
     version: z.literal(2),
     course: z.object({ title: text(200).min(1), lesson: text(200).min(1).optional() }).strict(),

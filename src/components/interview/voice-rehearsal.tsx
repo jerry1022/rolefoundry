@@ -9,7 +9,10 @@ function clock(seconds: number) {
     .toString()
     .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
-export type VoiceRehearsalHandle = { stop: () => void };
+export type VoiceRehearsalHandle = {
+  stop: () => void;
+  forgetQuestion: (id: VoiceClip["questionId"]) => boolean;
+};
 export function VoiceRehearsal({
   ref,
   questionId: originalId,
@@ -42,13 +45,14 @@ export function VoiceRehearsal({
   useImperativeHandle(
     ref,
     () => ({
+      forgetQuestion: voice.forgetQuestion,
       stop: () => {
         playback.current?.stop();
         audio.current?.pause();
         voice.stop();
       },
     }),
-    [voice.stop],
+    [voice.stop, voice.forgetQuestion],
   );
   const active = voice.phase !== "idle";
   const [firstFor, setFirstFor] = useState<string | null>(null);
@@ -198,7 +202,11 @@ export function VoiceRehearsal({
       {!active && voice.clip && selected && (
         <div className="warmup-voice-clip">
           <p className="mini-label">{t("Recorded for this question")}</p>
-          <p>{t(voice.clip.question)}</p>
+          <p>
+            {String(voice.clip.questionId).startsWith("personal:")
+              ? voice.clip.question
+              : t(voice.clip.question)}
+          </p>
           {pair && (
             <>
               <div className="warmup-takes" role="group" aria-label={t("Compare two takes")}>
