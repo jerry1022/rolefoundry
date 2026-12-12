@@ -16,10 +16,27 @@ import {
 import { skillCoursesHref } from "@/modules/learning/course-links";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 
-export function SearchSkills({ jobs, location }: { jobs: PublishedJob[]; location?: string }) {
+export function SearchSkills({
+  jobs,
+  location,
+  missing,
+}: {
+  jobs: PublishedJob[];
+  location?: string;
+  missing: ReadonlySet<string>;
+}) {
   const { t, locale } = useI18n();
   const [asOf, setAsOf] = useState<number | null>(null);
-  const summary = useMemo(() => (asOf === null ? null : searchSkills(jobs, asOf)), [jobs, asOf]);
+  const summary = useMemo(
+    () =>
+      asOf === null
+        ? null
+        : searchSkills(
+            jobs.filter((job) => !missing.has(job.versionId)),
+            asOf,
+          ),
+    [jobs, asOf, missing],
+  );
   if (
     jobs.length < 2 ||
     !jobs.some(
@@ -48,6 +65,13 @@ export function SearchSkills({ jobs, location }: { jobs: PublishedJob[]; locatio
               { count: summary.total },
             )}
           </p>
+          {missing.size > 0 && (
+            <p className="muted">
+              {t(
+                "Roles missing from employer listings during this search are left out of these suggestions.",
+              )}
+            </p>
+          )}
           {summary.choices.length > 0 && asOf !== null && (
             <ExampleShortlist summary={summary} asOf={asOf} />
           )}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./opening-status.css";
 import Link from "next/link";
 import { CircleCheck, CircleHelp, SearchCheck } from "lucide-react";
@@ -14,15 +14,28 @@ export function OpeningStatus({
   job,
   sourceId,
   search,
+  onListingCheck,
 }: {
   job: PublishedJob;
   sourceId: string;
   search?: JobQuery;
+  onListingCheck?: (version: string, listed: boolean) => void;
 }) {
   const { t, locale } = useI18n();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<OpeningAvailability | "failed" | null>(null);
   const source = job.sources.find((item) => !item.isDemo && item.id === sourceId);
+  // Only the current mounted card can affect local suggestions. An unknown
+  // response must never undo an earlier explicit negative observation.
+  useEffect(() => {
+    if (
+      result &&
+      result !== "failed" &&
+      result.url === source?.url &&
+      result.status !== "unavailable"
+    )
+      onListingCheck?.(job.versionId, result.status === "listed");
+  }, [job.versionId, source?.url, result, onListingCheck]);
   if (!source || !parseEmployerPosting(source.url)) return null;
   const url = source.url;
   async function lookup() {

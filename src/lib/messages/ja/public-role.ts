@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Roles missing from employer listings during this search are left out of these suggestions.": "今回の検索で雇用主の掲載が見つからなかった求人は、集計と提案から除外しています。",
   "Close and clear my selections": "選択を解除して閉じる",
   "Find roles I can discuss": "自分のスキルから求人を選ぶ",
   "Which skills can you illustrate with an example?": "具体例を挙げて説明できるスキルはどれですか？",

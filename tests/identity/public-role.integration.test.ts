@@ -1504,9 +1504,19 @@ it("checks only the requested search card and keeps local filters when finding a
     await webExpect(button).toBeVisible();
     await webExpect(page.locator(".catalog-job-card")).toHaveCount(3);
     await webExpect(page.locator(".opening-status")).toHaveCount(1);
+    const skills = page.locator("details.catalog-skills");
+    await skills.locator("summary").click();
+    await webExpect(skills).toContainText("Based on 2 loaded public roles");
+    await skills.getByRole("button", {name:"Find roles I can discuss"}).click();
+    await skills.getByRole("checkbox",{name:"Python"}).check();
+    await webExpect(skills.getByRole("article")).toHaveCount(2);
     expect(calls).toEqual([]);
     await button.click();
     await webExpect(card).toContainText("Posting was not found at the employer");
+    await webExpect(skills.getByRole("article")).toHaveCount(1);
+    await webExpect(skills.getByRole("article")).toContainText("unsupported");
+    await webExpect(skills).toContainText("Based on 1 loaded public roles");
+    await webExpect(skills).toContainText("Roles missing from employer listings");
     expect(calls).toHaveLength(1);
     const check = new URL(calls[0]);
     expect(check.pathname).toMatch(new RegExp("/jobs/" + id + "/availability/?$"));
@@ -1521,11 +1531,14 @@ it("checks only the requested search card and keeps local filters when finding a
     await button.click();
     await webExpect(card).toContainText("Employer posting could not be checked");
     await webExpect(alternatives).toHaveCount(0);
+    await webExpect(skills.getByRole("article")).toHaveCount(1);
     const original = card.getByRole("link", { name: /View original opening/ });
     await webExpect(original).toHaveAttribute("href", employerUrl);
     await webExpect(original).toHaveAttribute("rel", "noopener noreferrer");
     await button.click();
     await webExpect(card).toContainText("Posting found at the employer");
+    await webExpect(skills.getByRole("article")).toHaveCount(2);
+    await webExpect(skills).not.toContainText("Roles missing from employer listings");
     for (const [name, lang] of [["中文 繁體中文", "zh-TW"], ["日本語 日本語", "ja"]]) {
       await page.getByRole("button", { name, exact: true }).click();
       await webExpect(page.locator("html")).toHaveAttribute("lang", lang);

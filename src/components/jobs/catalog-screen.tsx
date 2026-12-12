@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin } from "lucide-react";
 import "./catalog-discovery.css";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeading } from "../ui/page-heading";
 import { CareerPathBrowser } from "../career-path-browser";
 import { careerPaths, careerPathIds, type CareerPathId } from "@/modules/jobs/specializations";
@@ -97,6 +97,19 @@ export function CatalogScreen({
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
     [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
     [selected, setSelected] = useState<PublishedJob | null>(null);
+  const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    setMissing(new Set());
+  }, [query]);
+  const listingCheck = useCallback((version: string, listed: boolean) => {
+    setMissing((previous) => {
+      if (previous.has(version) === !listed) return previous;
+      const next = new Set(previous);
+      if (listed) next.delete(version);
+      else next.add(version);
+      return next;
+    });
+  }, []);
   // Use one browser timestamp for each set of results, after server hydration.
   const [asOf, setAsOf] = useState<number | null>(null);
   useEffect(() => {
@@ -622,7 +635,12 @@ export function CatalogScreen({
             )}
 
             {!loading && page && pageFor === currentSearchHref && (
-              <SearchSkills key={currentSearchHref} jobs={page.data} location={query.location} />
+              <SearchSkills
+                key={currentSearchHref}
+                jobs={page.data}
+                location={query.location}
+                missing={missing}
+              />
             )}
             <details
               className="catalog-paths"
@@ -689,6 +707,7 @@ export function CatalogScreen({
                     job={job}
                     search={query}
                     asOf={asOf}
+                    onListingCheck={listingCheck}
                     saved={saved.has(job.id)}
                     busy={busy}
                     onOpen={() => void open(job.id)}

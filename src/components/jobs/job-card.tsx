@@ -28,6 +28,7 @@ const intervalLabels = { hour: msg("hour"), month: msg("month"), year: msg("year
 export function JobCard({
   job,
   search,
+  onListingCheck,
   asOf,
   saved,
   busy,
@@ -39,6 +40,7 @@ export function JobCard({
 }: {
   job: PublishedJob;
   search?: JobQuery;
+  onListingCheck?: (version: string, listed: boolean) => void;
   asOf?: number | null;
   saved: boolean;
   busy: boolean;
@@ -144,6 +146,7 @@ export function JobCard({
             job={job}
             sourceId={opening.id}
             search={search}
+            onListingCheck={onListingCheck}
           />
         )}
       </div>
