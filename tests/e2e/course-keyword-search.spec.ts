@@ -325,6 +325,14 @@ const projects = [
     "pytorch",
   ],
   [
+    "python-csv",
+    "Audit a CSV export with Python",
+    "AI Python for Beginners",
+    "python",
+    "python",
+    "python-files",
+  ],
+  [
     "sql-analytics",
     "Build a Data Analyst SQL report",
     "Data Analytics",
@@ -1861,5 +1869,51 @@ test("checks PyTorch classifier errors privately in three languages", async ({ p
   }
   await panel.getByRole("button", { name: "数値を消去" }).click();
   await expect(result).not.toContainText("100/100");
+  expect(writes).toEqual([]);
+});
+
+test("checks fictional CSV totals in three languages without sharing the answers", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const writes: string[] = [];
+  page.on("request", request => {
+    if (request.method() !== "GET" && new URL(request.url()).pathname.startsWith("/api/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto("/courses/practice/python-csv/");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download Python CSV starter" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("rolefoundry-ticket-audit.py");
+  const source = await readFile(await download.path(), "utf8");
+  expect(source).toContain("A,12\nB,8\nA,20\nC,\nD,0\nB,-2\nC,5\n,7");
+  const audit = page.locator("details").filter({ hasText: "Try the ticket audit" });
+  await audit.locator("summary").click();
+  const first = page.getByLabel("Keep the first valid row");
+  const last = page.getByLabel("Keep the last valid row");
+  const check = page.getByRole("button", { name: "Check my totals" });
+  await first.fill("-1");
+  await last.fill("33");
+  await expect(check).toBeDisabled();
+  await first.fill("37");
+  await check.click();
+  await expect(audit.getByRole("status")).toContainText("Keep 12 for A");
+  await expect(audit.getByRole("status")).not.toContainText("Keep 20 for A");
+  await first.fill("２５");
+  await expect(audit.getByRole("status")).toBeEmpty();
+  await check.click();
+  await expect(audit.getByRole("status")).toContainText("Without timestamps");
+  for (const [name, result] of [
+    ["中文 繁體中文", "沒有時間戳記"],
+    ["日本語 日本語", "時刻の記録"],
+    ["EN English", "Without timestamps"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByText(result, { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await audit.getByRole("button", { name: "Start over" }).click();
+  await expect(first).toHaveValue("");
+  await expect(last).toHaveValue("");
   expect(writes).toEqual([]);
 });

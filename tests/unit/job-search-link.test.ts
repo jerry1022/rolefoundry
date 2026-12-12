@@ -117,8 +117,10 @@ it("carries a single learning skill and source freshness into the radar", () => 
     q: "structured output",
     freshness: "recent-validation",
   });
+  expect(radarCatalogSearch("?from=learning&requiredSkill=python")?.requiredSkill).toBe("python");
+  expect(radarCatalogSearch("?from=learning&topic=python-files")?.q).toBe("python");
   for (const search of [
-    "?from=learning&requiredSkill=python",
+    "?from=learning&requiredSkill=unknown",
     "?from=learning&requiredSkill=sql&requiredSkill=rag",
     "?from=learning&requiredSkill=sql&freshness=employer-confirmed",
     "?from=learning&requiredSkill=sql&location=Taipei",

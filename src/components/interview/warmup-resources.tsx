@@ -1,4 +1,5 @@
 "use client";
+import { PythonCsvAudit } from "../learning/python-csv-audit";
 import { PytorchResults } from "../learning/pytorch-results";
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
@@ -205,6 +206,7 @@ export function WarmupCourseExercise({
         <strong>{t("Completion criteria")}</strong>{" "}
         <span lang={exercise.lang}>{exercise.completionCriteria}</span>
       </p>
+      {workSample === "python-csv" && <PythonCsvAudit />}
       {workSample === "pytorch-classifier" && <PytorchResults />}
       {workSample === "validate-llm-output" && (
         <StructuredOutputPractice

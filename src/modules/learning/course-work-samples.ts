@@ -45,6 +45,13 @@ export const courseWorkSamples = {
     skill: "sql",
     lesson: undefined,
   },
+  "python-csv": {
+    topic: "python-files",
+    search: "AI Python for Beginners",
+    path: courseLessons["python-file-handling"].path,
+    skill: "python",
+    lesson: "python-file-handling",
+  },
 } as const;
 
 export type CourseWorkSample = keyof typeof courseWorkSamples;

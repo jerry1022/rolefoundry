@@ -64,8 +64,12 @@ it("keeps only a known practice skill or topic after radar sign-in", () => {
     kind: "learning-radar",
     href: "/radar/?from=learning&topic=model-monitoring",
   });
+  expect(accountReturnTarget("?returnLearningRadar=python")).toEqual({
+    kind: "learning-radar",
+    href: "/radar/?from=learning&requiredSkill=python",
+  });
   for (const search of [
-    "?returnLearningRadar=python",
+    "?returnLearningRadar=python-extra",
     "?returnLearningRadar=rag&returnLearningRadar=sql",
     "?returnLearningRadar=rag&next=https://external.invalid",
     "?returnLearningRadar=https%3A%2F%2Fexternal.invalid",

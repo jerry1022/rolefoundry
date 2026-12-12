@@ -55,6 +55,25 @@ export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
       "Which response was valid JSON but unsafe to route, and how did your validation change that decision?",
     ),
   },
+  "python-csv": {
+    title: msg("Audit a CSV export with Python"),
+    prompt: msg(
+      "Check a fictional support queue. Keep one valid duration per ticket, flag bad rows and compare two ways to handle repeated IDs.",
+    ),
+    criteria: msg(
+      "Save your script, a test you added and the total minutes under each rule. Explain which rule you would use and what information is missing.",
+    ),
+    question: msg(
+      "How could a repeated ticket change your recommendation, and how would you tell a correction from a duplicate?",
+    ),
+    starter: {
+      path: "/resources/rolefoundry-ticket-audit.py",
+      label: msg("Download Python CSV starter"),
+      instructions: msg(
+        "Run python3 rolefoundry-ticket-audit.py with Python 3. No extra packages or downloads are needed. Add a test for an empty export.",
+      ),
+    },
+  },
   "pytorch-classifier": {
     title: msg("Evaluate a PyTorch image classifier"),
     prompt: msg(

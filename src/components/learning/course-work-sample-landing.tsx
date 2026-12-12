@@ -1,5 +1,6 @@
 "use client";
 
+import { PythonCsvAudit } from "./python-csv-audit";
 import { PytorchResults } from "./pytorch-results";
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
@@ -24,6 +25,7 @@ const relatedTopicLabels = {
   "agent-evaluation": msg("Browse roles mentioning agent evaluation"),
   "validate-llm-output": msg("Browse roles mentioning structured outputs"),
   "pytorch-classifier": msg("Browse roles mentioning PyTorch"),
+  "python-csv": msg("Browse roles mentioning Python"),
   "sql-analytics": msg("Browse roles mentioning SQL analytics"),
 } satisfies Record<CourseWorkSample, string>;
 
@@ -225,6 +227,7 @@ export function CourseWorkSampleLanding({
         </Link>
       </div>
       {copy.starter && <p className="muted">{t(copy.starter.instructions)}</p>}
+      {sample === "python-csv" && <PythonCsvAudit />}
       {sample === "pytorch-classifier" && <PytorchResults />}
       <PracticeRelatedRoles
         skill={course.skill}

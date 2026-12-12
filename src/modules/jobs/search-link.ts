@@ -69,7 +69,7 @@ export function radarSearchHref(query: JobQuery) {
   return params.size > 1 ? `/radar/?${params.toString()}` : null;
 }
 
-export const learningRadarSkills = ["rag", "evaluation", "sql", "product", "agents"] as const;
+export const learningRadarSkills = ["rag", "evaluation", "sql", "product", "agents", "python"] as const;
 export type LearningRadarSkill = (typeof learningRadarSkills)[number];
 
 export function learningRadarSkill(value: string | null): LearningRadarSkill | undefined {
@@ -88,6 +88,7 @@ export const learningRadarTopics = {
   "rag-evaluation": "rag evaluation",
   "agent-evaluation": "agent evaluation",
   pytorch: "pytorch",
+  "python-files": "python",
   "sql-analytics": "sql analytics",
 } as const;
 export type LearningRadarTopic = keyof typeof learningRadarTopics;

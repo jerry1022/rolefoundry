@@ -1,7 +1,12 @@
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
-import { dataAnalyticsCourse, pydanticWorkflowsCourse, pytorchCourse } from "./course-lessons";
+import {
+  courseLessons,
+  dataAnalyticsCourse,
+  pydanticWorkflowsCourse,
+  pytorchCourse,
+} from "./course-lessons";
 
 export type RoleSkillTopic = {
   skill: string;
@@ -115,6 +120,13 @@ const requirementCourseTopics = [
     query: dataAnalyticsCourse.title,
     path: dataAnalyticsCourse.path,
   },
+  {
+    key: "python-files",
+    pattern: /\bpython(?:3(?:\.\d+)?)?\b/i,
+    query: "AI Python for Beginners",
+    path: courseLessons["python-file-handling"].path,
+    lessonSkill: "python",
+  },
 ] as const;
 type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
 type RoleRequirement = PublishedJob["requirements"][number];
@@ -124,6 +136,14 @@ function matchesRequirement(
   topic: RequirementCourseTopic,
 ) {
   const text = requirement.text.normalize("NFKC");
+  // Reserve this introductory project for file, scripting and data tasks.
+  if (
+    topic.key === "python-files" &&
+    !/\b(?:csv|files?|scripts?|scripting|automation|automate|data (?:processing|cleaning|wrangling|validation)|etl)\b|檔案|文件處理|脚本|腳本|自動化|資料(?:清理|處理|驗證)|データ(?:処理|整形|検証)|ファイル|スクリプト/i.test(
+      text,
+    )
+  )
+    return false;
   if (
     topic.key === "structured-llm-outputs" &&
     !/\b(?:llms?|pydantic|ai agents?|language models?)\b|語言模型|语言模型|言語モデル|AI\s*(?:代理|エージェント)/i.test(

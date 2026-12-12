@@ -90,6 +90,22 @@ async function course(overrides: Partial<CourseDraft> = {}, publish = true) {
   }
   return record;
 }
+let pythonCourse: CourseRecord | undefined;
+async function publishedPythonCourse() {
+  return pythonCourse ??= await course({
+    sourceId: await source(false),
+    title: "AI Python for Beginners",
+    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+    skills: ["python"],
+    officialMinutes: 690,
+    practice: {
+      prompt: "Build a broader Python automation project.",
+      completionCriteria: "Document each part of the automation.",
+      minutes: 90,
+    },
+  });
+}
+
 async function publishedAgentEvaluationCourse() {
   return (agentEvaluationCourse ??= await course({
     sourceId: await source(false),
@@ -2718,17 +2734,7 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
       }),
     ),
   );
-  const reviewed = await course({
-    sourceId: reviewedSource,
-    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners",
-    skills: ["python"],
-    officialMinutes: 690,
-    practice: {
-      prompt: "Build a broader Python automation project.",
-      completionCriteria: "Document each part of the automation.",
-      minutes: 90,
-    },
-  });
+  const reviewed = await publishedPythonCourse();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -3731,6 +3737,41 @@ it("switches projects for one published requirement and downloads only validated
     await page.goto(stack.origin + path("validate-llm-output"));
     await webExpect(region).toHaveCount(0);
     await webExpect(page.getByText("Other projects for this requirement")).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("keeps the exact Python scripting requirement in the CSV exercise and mock interview", async () => {
+  const requirement = "Automate CSV file checks with Python.";
+  const role = await job(["python"], false, requirement);
+  const reviewed = await publishedPythonCourse();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    await page.getByRole("group", { name: requirement, exact: true })
+      .getByRole("link", { name: "Build a project for this requirement" }).click();
+    await webExpect(page).toHaveURL(/\/courses\/practice\/python-csv\//);
+    const version = new URL(page.url()).searchParams.get("version");
+    await webExpect(page.getByRole("link", { name: /^Open official course outline/ }))
+      .toHaveAttribute("href", reviewed.draft.url);
+    await page.getByRole("link", { name: "Practise the selected requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+      job: role, version, requirement: "0", course: reviewed.id, topic: "python-files", workSample: "1",
+    });
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const project = page.locator(".warmup-course-exercise");
+    await webExpect(project).toContainText("Audit a CSV export with Python");
+    await project.getByText("Try the ticket audit", { exact: true }).click();
+    await project.getByLabel("Keep the first valid row").fill("25");
+    await project.getByLabel("Keep the last valid row").fill("33");
+    await project.getByRole("button", { name: "Check my totals" }).click();
+    await webExpect(project).toContainText("Without timestamps");
+    await webExpect(page.getByLabel("Outcome and supporting evidence", { exact: true })).toHaveValue("");
+    await webExpect(page.getByRole("link", { name: /^Mock interview for this requirement/ }))
+      .toHaveAttribute("href", `/interviews/?job=${role}&version=${version}&requirement=0`);
   } finally {
     await browser.close();
   }

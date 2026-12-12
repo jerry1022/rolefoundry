@@ -213,3 +213,22 @@ it("matches adjacent agent and evaluation skills in a requirement without matchi
     ),
   ).not.toContain("agent-evaluation");
 });
+
+it("requires both Python and a relevant file or scripting task before suggesting the CSV project", () => {
+  for (const text of [
+    "Process CSV exports with Ｐｙｔｈｏｎ.",
+    "Use Python3 for scripting.",
+    "熟悉 Python 資料處理",
+    "Pythonでファイルを検証する",
+    "Linux and infrastructure automation with Bash/Python.",
+  ]) {
+    expect(requirementCourseMatches([{ priority: "mandatory", text }])[0].topic.key).toBe("python-files");
+  }
+  for (const text of ["CPython file internals", "Use Python for ML", "Support CSV uploads with Java"]) {
+    expect(requirementCourseMatches([{ priority: "mandatory", text }])).toHaveLength(0);
+  }
+  const combined = requirementCourseMatches([
+    { priority: "mandatory", text: "Train with PyTorch and use Python for CSV processing." },
+  ]);
+  expect(combined.map(({ topic }) => topic.key)).toEqual(["pytorch", "python-files"]);
+});
