@@ -3676,6 +3676,7 @@ it("jumps from deep mobile results to filters and search without sending pending
     });
     await webExpect(jump).toHaveCount(0);
     await input.fill("pending-input");
+    await webExpect(input).toBeInViewport();
     const end = () =>
       page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await end();
@@ -3699,12 +3700,24 @@ it("jumps from deep mobile results to filters and search without sending pending
     await choices.getByRole("button", { name: "Back to job results" }).click();
     await webExpect(page.getByRole("heading", { name: "Roles shown · 4" })).toBeFocused();
     await webExpect(jump).toHaveCount(0);
-    await end();
+    const card = page.locator(".catalog-job-card").nth(2);
+    await card.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    const title = card.locator(".catalog-title");
     await jump.click();
     await choices.getByRole("button", { name: "Search jobs" }).click();
     await webExpect(input).toBeFocused();
     await webExpect(input).toHaveValue("pending-input");
     await webExpect(jump).toHaveCount(0);
+    await input.fill("pending-input-edited");
+    await webExpect(input).toBeInViewport();
+    const resume = choices.getByRole("button", { name: /^Return to / });
+    await webExpect(resume).toHaveAccessibleName(new RegExp((await title.innerText()).trim()));
+    await resume.focus();
+    await page.keyboard.press("Enter");
+    await webExpect(title).toBeFocused();
+    await webExpect(title).toBeInViewport();
+    await webExpect(resume).toHaveCount(0);
+    await webExpect(input).toHaveValue("pending-input-edited");
     expect(page.url()).toBe(original);
     expect(reads).toEqual([]);
   } finally {

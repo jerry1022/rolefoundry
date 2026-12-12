@@ -28,6 +28,7 @@ export const catalog = {
   "This opening is no longer in these results. Review your filters or check the original listing.": "現在の検索結果にこの求人はありません。検索条件や元の掲載ページを確認してください。",
   "Check the next page": "次のページを確認",
   "Back to my search": "検索結果に戻る",
+  "Return to {company} · {title}": "{company} の「{title}」に戻る",
   "Job search shortcuts": "求人検索のショートカット",
   "Back to job results": "求人一覧に戻る",
   "Filters and sorting": "絞り込みと並べ替え",

@@ -738,7 +738,11 @@ export function CatalogScreen({
           <div className="catalog-results-tools" id="catalog-results-tools">
             {!loading && page && page.data.length > 0 && (
               <div className="catalog-view-tools">
-                <CatalogJump openFilters={() => setAdvanced(true)} />
+                <CatalogJump
+                  key={pageFor}
+                  jobs={review.visible}
+                  openFilters={() => setAdvanced(true)}
+                />
                 <h2 id="catalog-result-count" tabIndex={-1}>
                   {t("Roles shown · {n}", { n: review.visible.length })}
                 </h2>

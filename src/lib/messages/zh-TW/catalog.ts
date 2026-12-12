@@ -29,6 +29,7 @@ export const catalog = {
   "This opening is no longer in these results. Review your filters or check the original listing.": "目前的結果中沒有這筆職缺。請檢查篩選條件或原始刊登頁。",
   "Check the next page": "查找下一頁",
   "Back to my search": "回到我的搜尋",
+  "Return to {company} · {title}": "回到 {company} 的「{title}」職缺",
   "Job search shortcuts": "職缺搜尋捷徑",
   "Back to job results": "回到職缺結果",
   "Filters and sorting": "篩選與排序",
