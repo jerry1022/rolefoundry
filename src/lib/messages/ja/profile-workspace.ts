@@ -1,6 +1,14 @@
 import type { Messages } from "../zh-TW/types";
 
 export const profileWorkspace = {
+  "Job titles to try in three languages": "3か国語の職種名で探す",
+  "Try one title on a job board or copy all six for a search that supports OR. These examples do not indicate open positions.": "求人サイトで職種名を一つずつ試すか、OR 検索に対応している場合は 6 件すべてをコピーできます。現在の募集状況を示すものではありません。",
+  "Choose a direction for job titles": "職種名を探す分野を選択",
+  "Copy title": "職種名をコピー",
+  "Copy all six with OR": "6 件を OR でつないでコピー",
+  "Copied search text": "検索用のテキストをコピーしました",
+  "Automatic copy is unavailable. Select the search text below to copy it manually.": "自動コピーができません。下の検索テキストを選んで手動でコピーしてください。",
+  "Job title search text": "職種名の検索テキスト",
   "Shorten the context to {limit} characters before saving.":
     "保存する前に、背景説明を {limit} 文字以内に短くしてください。",
   "This warm-up draft could not be exported. Keep the text download or review your entries.":
