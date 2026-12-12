@@ -2484,3 +2484,93 @@ test("starts an exact reviewed lesson from the catalog with a localized exercise
   await expect(page.locator("main")).not.toContainText("Keep the inputs and scoring rule fixed");
   await expect(activity).toHaveCount(0);
 });
+
+test("compares fictional RAG routes, diagnoses retrieval and adds only labeled evidence on request", async ({
+  page,
+}) => {
+  const course = {
+    ...alpha,
+    source: { ...alpha.source, isDemo: false },
+    title: "Building Agentic RAG with Llamaindex",
+    url: "https://www.deeplearning.ai/courses/building-agentic-rag-with-llamaindex",
+  };
+  await setup(page, async (route) => {
+    await route.fulfill({ json: { data: course } });
+    return true;
+  });
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") writes.push(r.url());
+  });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(
+    "/warmup/?" +
+      new URLSearchParams({
+        course: course.id,
+        courseVersion: course.versionId,
+        lesson: "rag-query-routing",
+      }),
+  );
+  const exercise = page
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: "Diagnose six RAG requests" }) });
+  await exercise.locator("summary").click();
+  const lab = page
+    .locator(".warmup-course-exercise details[open]")
+    .filter({ has: page.locator("ol fieldset") });
+  const labels = lab.locator("ol fieldset");
+  const evidence = page.getByLabel("Outcome and supporting evidence", { exact: true });
+  const button = lab.getByRole("button", { name: "Compare routing decisions" });
+  const add = lab.getByRole("button", { name: "Add simulated results to this answer" });
+  await expect(labels).toHaveCount(6);
+  await expect(button).toBeDisabled();
+  const correct = ["lookup", "summary", "lookup", "summary", "summary", "lookup"];
+  for (const [i, value] of correct.entries())
+    await labels.nth(i).locator(`input[value="${i === 0 ? "summary" : value}"]`).check();
+  await button.click();
+  await expect(lab).toContainText("Your choices matched 5 of 6");
+  await expect(lab).toContainText("The router matched 4 of 6");
+  const issue = lab.getByLabel(/Case 3 used the correct route/);
+  await issue.selectOption("generation");
+  await expect(lab).toContainText("Check the retrieved passages");
+  await expect(add).toHaveCount(0);
+  await labels.first().locator('input[value="lookup"]').check();
+  await expect(issue).toHaveCount(0);
+  await expect(lab).not.toContainText("The router matched");
+  await button.click();
+  await expect(lab).toContainText("Your choices matched 6 of 6");
+  await expect(issue).toHaveValue("");
+  await issue.selectOption("retrieval");
+  await expect(evidence).toHaveValue("");
+  for (const [name, phrase] of [
+    ["中文 繁體中文", "分流器有 4／6"],
+    ["日本語 日本語", "ルーターの処理は6件中4件"],
+    ["EN English", "The router matched 4 of 6"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(lab).toContainText(phrase);
+    await expect(labels.first().locator('input[value="lookup"]')).toBeChecked();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+      .toBeLessThanOrEqual(0);
+  }
+  const limit = Number(await evidence.getAttribute("maxlength"));
+  expect(limit).toBeGreaterThan(100);
+  await evidence.fill("x".repeat(limit));
+  await expect(add).toBeDisabled();
+  const note = "Private essay fragment";
+  await evidence.fill(note);
+  const wait = page.waitForEvent("download");
+  await lab.getByRole("button", { name: "Download comparison results (TXT)" }).click();
+  const file = await wait;
+  const text = await readFile(await file.path(), "utf8");
+  expect(text).toContain("Your choices matched 6 of 6");
+  expect(text).toContain("The router matched 4 of 6");
+  expect(text).toContain("Simulated route · Summarize documents");
+  expect(text).not.toContain(note);
+  await add.click();
+  await expect(add).toBeDisabled();
+  await expect(evidence).toHaveValue(/^Private essay fragment\n\nSimulated RAG exercise/);
+  expect(await evidence.inputValue()).not.toContain("Your choices");
+  expect(writes).toEqual([]);
+});

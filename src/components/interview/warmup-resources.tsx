@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { lessonBenchmark } from "@/modules/interview/next-actions";
 import { warmupPracticeReturnSource } from "@/modules/interview/practice-portfolio";
 import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
@@ -27,6 +28,8 @@ import {
   courseWorkSampleHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
+
+const RagRouting = dynamic(() => import("./rag-routing"));
 
 type Requirement = PublishedJob["requirements"][number];
 /** Only the published skill identifier enters the link; answers and role details never do. */
@@ -217,6 +220,9 @@ export function WarmupCourseExercise({
         <strong>{t("Completion criteria")}</strong>{" "}
         <span lang={exercise.lang}>{exercise.completionCriteria}</span>
       </p>
+      {lesson === "rag-query-routing" && !sample && (
+        <RagRouting answer={structuredOutputAnswer} />
+      )}
       {workSample === "python-csv" && <PythonCsvAudit />}
       {workSample === "pytorch-classifier" && <PytorchResults />}
       {workSample === "validate-llm-output" && (

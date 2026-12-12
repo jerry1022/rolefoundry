@@ -12,6 +12,22 @@ requires a current public source without a missing-posting warning. Check the or
 posting before applying. The toggle leaves Job Radar settings unchanged. Reopening the
 panel starts with recently verified roles again.
 
+## Lesson practice and interview evidence
+
+Choose **Practice this lesson** on a reviewed course with a matching lesson.
+The warm-up checks the published course version, path and skill before displaying
+the exercise. The report can reserve study time for a matching lesson that fits
+the practice budget. Practice examples and interview prompts are written by
+RoleFoundry. They do not report enrollment, course completion or a credential.
+
+For [Building Agentic RAG with LlamaIndex](https://www.deeplearning.ai/courses/building-agentic-rag-with-llamaindex),
+open **Diagnose six RAG requests**. Choose which requests need a passage lookup
+and which call for a summary. The comparison separates your choices from a
+fictional router's decisions. Diagnose the retrieval case to download the
+comparison or explicitly append the simulated findings to your answer.
+The comparison download excludes the private answer. The exercise runs in
+the browser and never calls a model.
+
 ## PyTorch classifier practice
 
 The independent project at `/courses/practice/pytorch-classifier/` pairs the reviewed
