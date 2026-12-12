@@ -168,7 +168,7 @@ it("preserves an anonymous JD draft when initial authorization finishes after ty
       "href",
       "/courses/?skill=sql",
     );
-    await page.getByText("Find a 30-minute practice", { exact: true }).click();
+    await page.getByText("Find an exercise by skill", { exact: true }).click();
     await webExpect(page.getByLabel("Practice topic")).toHaveValue("sql");
     await webExpect(
       page.getByRole("button", { name: "Save preparation", exact: true }),
@@ -264,6 +264,14 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       url: "https://www.deeplearning.ai/courses/evaluating-ai-agents",
       skills: ["evaluation", "agents"],
     };
+    const memory = {
+      ...course,
+      id: crypto.randomUUID(),
+      versionId: crypto.randomUUID(),
+      title: "Building Memory-Aware Agents",
+      url: "https://www.deeplearning.ai/courses/agent-memory-building-memory-aware-agents",
+      skills: ["agents"],
+    };
     const searches: string[] = [];
     let sqlUnavailable = true;
     await context.route("**/api/v1/courses**", (route) => {
@@ -273,6 +281,10 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       if (url.pathname.replace(/\/$/, "").endsWith(evaluation.id))
         return route.fulfill({ json: { data: evaluation } });
       searches.push(url.search);
+      if (url.searchParams.get("q") === memory.title)
+        return route.fulfill({
+          json: { data: [memory], nextCursor: null, revision: 1, dictionaryVersion: 1 },
+        });
       if (url.searchParams.get("q") === evaluation.title)
         return route.fulfill({
           json: {
@@ -304,7 +316,7 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
     await page.goto(`${stack.origin}/prepare/`);
     await page.getByLabel("Role title", { exact: true }).fill("Authored external role");
     const requirement = `Preferred: Evaluate AI agents. ${marker}`;
-    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience.\n${requirement}`;
+    const description = `Python experience is required.\nSQL analytics for reporting.\nRAG (Retrieval-Augmented Generation) experience.\n${requirement}\nPreferred: Agent memory.`;
     await page.getByLabel("Job description", { exact: true }).fill(description);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     const practice = page.locator(".preparation-quick-practice");
@@ -314,7 +326,12 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
     const topic = practice.getByLabel("Practice topic");
     await webExpect(topic).toHaveValue("python");
     await webExpect(practice).toContainText("Using files in Python");
+    const time = practice.getByLabel("Time for one exercise");
+    await webExpect(time).toHaveValue("30");
     await webExpect(practice).toContainText("Hands-on practice · 25 min");
+    await time.selectOption("90");
+    await webExpect(practice).toContainText("Hands-on practice · 85 min");
+    expect(searches).toEqual(["?skill=python"]);
     const link = practice.getByRole("link", { name: /^Practice with this course/ });
     const open = page.waitForEvent("popup");
     await link.click();
@@ -355,15 +372,34 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
     await page.setViewportSize({ width: 320, height: 844 });
     const mapped = page.locator(".preparation-requirement-practice");
     await mapped.locator("summary").click();
-    await webExpect(mapped.getByRole("blockquote")).toHaveText(requirement);
+    await webExpect(mapped.getByRole("blockquote")).toHaveText([
+      requirement,
+      "Preferred: Agent memory.",
+    ]);
+    const longer = mapped.locator("div").filter({ hasText: "Preferred: Agent memory." });
+    const memoryPractice = longer.getByRole("link", { name: /^Practice with this course/ });
+    await webExpect(longer).toContainText("Choose 60 minutes to include the full lesson");
+    await webExpect(memoryPractice).not.toHaveAttribute("href", /lesson=/);
     await webExpect(mapped.getByRole("link", { name: /^Evaluating AI Agents/ })).toHaveAttribute(
       "href",
       evaluation.url,
     );
     await webExpect(mapped).toContainText("Adding structure to your evaluations");
     await webExpect(mapped).toContainText("Hands-on practice · 23 min");
+    const optionTime = mapped.getByLabel("Time for one exercise");
+    await webExpect(optionTime).toHaveValue("30");
+    await optionTime.selectOption("60");
+    await webExpect(mapped).toContainText("Hands-on practice · 53 min");
+    await webExpect(longer).not.toContainText("Choose 60 minutes");
+    await webExpect(longer).toContainText("Hands-on practice · 43 min");
+    await webExpect(memoryPractice).toHaveAttribute("href", /lesson=agent-tool-memory/);
+    await webExpect(time).toHaveValue("90");
     const evaluationTab = page.waitForEvent("popup");
-    await mapped.getByRole("link", { name: /^Practice with this course/ }).click();
+    await mapped
+      .locator("div")
+      .filter({ hasText: requirement })
+      .getByRole("link", { name: /^Practice with this course/ })
+      .click();
     const evaluationPractice = await evaluationTab;
     const params = new URL(evaluationPractice.url()).searchParams;
     expect(Object.fromEntries(params)).toEqual({
@@ -382,8 +418,9 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       { skill: "sql" },
       { skill: "rag" },
     ]);
-    // The SQL and agent topics are requested concurrently, using only curated course titles.
+    // Changing the budget reuses the results of these three public catalog searches.
     expect(requests.slice(4).sort((a, b) => a.q.localeCompare(b.q))).toEqual([
+      { q: memory.title },
       { q: "Data Analytics" },
       { q: evaluation.title },
     ]);

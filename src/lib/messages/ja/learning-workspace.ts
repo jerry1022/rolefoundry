@@ -167,7 +167,12 @@ export const learningWorkspace = {
   "Keep a README, the before-and-after results, and one failure you can explain. Be ready to describe what changed, how you measured it, and when you would skip reranking.":
     "README、変更前後の結果、説明できる失敗例を1つ残します。変更点、測り方、再ランキングを省く条件を説明できるようにしておきます。",
   "Open the RAG work sample template": "RAG の制作物テンプレートを開く",
-  "Find a 30-minute practice": "30分の練習を探す",
+  "Find an exercise by skill": "スキルから練習を探す",
+  "Time for one exercise": "1 回の練習に使える時間",
+  "Choose one option below. Each includes study and practice.":
+    "以下から一つ選んでください。各プランには学習と実践の時間が含まれます。",
+  "Choose {budget} minutes to include the full lesson and leave time to practice.":
+    "{budget} 分を選ぶと、レッスンを最後まで学んでから実践できます。",
   "Required topics without a completed resume example come first, then other topics still missing an example.":
     "職務経歴書に完了した実績例がない必須テーマを先に、その後に実績例がないほかのテーマを表示します。",
   "Practice topic": "練習テーマ",

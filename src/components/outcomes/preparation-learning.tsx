@@ -4,7 +4,12 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
-import { planComparisonWeek } from "@/modules/learning/comparison-week";
+import {
+  comparisonWeekBudgets,
+  planComparisonWeek,
+  type ComparisonWeekBudget,
+} from "@/modules/learning/comparison-week";
+import { courseLessons, matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
   courseWorkSampleHref,
   publicCoursePracticeHref,
@@ -93,6 +98,36 @@ export function PreparationLearning({
   );
 }
 
+function PracticeTime({
+  value,
+  onChange,
+}: {
+  value: ComparisonWeekBudget;
+  onChange: (value: ComparisonWeekBudget) => void;
+}) {
+  const { t } = useI18n();
+  const id = useId();
+  return (
+    <div className="preparation-practice-time">
+      <label htmlFor={id}>{t("Time for one exercise")}</label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          const minutes = comparisonWeekBudgets.find((n) => n === Number(event.target.value));
+          if (minutes) onChange(minutes);
+        }}
+      >
+        {comparisonWeekBudgets.map((minutes) => (
+          <option key={minutes} value={minutes}>
+            {t("{minutes} minutes", { minutes })}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function PreparationRequirementPractice({
   requirements,
   matches,
@@ -102,6 +137,7 @@ function PreparationRequirementPractice({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [budget, setBudget] = useState<ComparisonWeekBudget>(30);
   const [results, setResults] = useState<Awaited<ReturnType<typeof loadRequirementCourses>> | null>(
     null,
   );
@@ -132,6 +168,14 @@ function PreparationRequirementPractice({
           </button>
         </>
       )}
+      {hasCourse && (
+        <>
+          <PracticeTime value={budget} onChange={setBudget} />
+          {results && results.filter((result) => result.course).length > 1 && (
+            <p className="muted">{t("Choose one option below. Each includes study and practice.")}</p>
+          )}
+        </>
+      )}
       {results?.map(({ key, requirementIndex, course }) => {
         if (!course) return null;
         const [step] = planComparisonWeek(
@@ -143,7 +187,7 @@ function PreparationRequirementPractice({
               course,
             },
           ],
-          30,
+          budget,
         );
         return (
           <div key={key}>
@@ -160,6 +204,7 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
   const { t } = useI18n();
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [budget, setBudget] = useState<ComparisonWeekBudget>(30);
   const [activeSkill, setActiveSkill] = useState(options[0].id);
   const [lookup, setLookup] = useState<Awaited<ReturnType<typeof loadRoleCourses>>[number] | null>(
     null,
@@ -180,7 +225,7 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
   const result = lookup?.skill === activeSkill ? lookup : null;
   const [step] = planComparisonWeek(
     [{ skill: activeSkill, label, practiceHref: "/warmup/", courses: result?.courses }],
-    30,
+    budget,
   );
   const course = step.course;
 
@@ -189,7 +234,7 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
       className="preparation-quick-practice"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>{t("Find a 30-minute practice")}</summary>
+      <summary>{t("Find an exercise by skill")}</summary>
       <p className="muted">
         {t(
           "Required topics without a completed resume example come first, then other topics still missing an example.",
@@ -210,6 +255,7 @@ function PreparationQuickPractice({ options }: { options: { id: string; label: s
           </option>
         ))}
       </select>
+      <PracticeTime value={budget} onChange={setBudget} />
       {!result && <p role="status">{t("Checking courses for this role…")}</p>}
       {result?.failed && (
         <p role="status">
@@ -259,6 +305,11 @@ function PreparationCoursePractice({
 }) {
   const { t, locale } = useI18n();
   const courseText = localizedCourseText(course, locale);
+  const deferred = !step.lesson && matchingCourseLesson(course.url, step.skill);
+  const longerLesson = deferred ? courseLessons[deferred] : undefined;
+  const longerBudget = longerLesson
+    ? comparisonWeekBudgets.find((minutes) => minutes / 2 >= longerLesson.minutes)
+    : undefined;
   const practiceHref = publicCoursePracticeHref(course, undefined, step.lessonId);
   const sampleHref = courseWorkSample(course)
     ? courseWorkSampleHref(publicCoursePracticeHref(course))
@@ -280,7 +331,18 @@ function PreparationCoursePractice({
           <span className="sr-only"> · {t("Opens in a new tab")}</span>
         </a>
       </p>
-      <p>{t("Hands-on practice · {minutes} min", { minutes: step.practiceMinutes })}</p>
+      <p aria-live="polite">
+        {t("Hands-on practice · {minutes} min", { minutes: step.practiceMinutes })}
+      </p>
+      {longerLesson && longerBudget && (
+        <p className="muted">
+          {t("Choose {budget} minutes to include the full lesson and leave time to practice.", {
+            budget: longerBudget,
+          })}{" "}
+          <span lang="en">{longerLesson.title}</span> ·{" "}
+          {t("{minutes} minutes", { minutes: longerLesson.minutes })}
+        </p>
+      )}
       <p lang={step.lessonId ? locale : courseText.lang}>
         {step.lessonId ? t(lessonPractice[step.lessonId]) : courseText.practicePrompt}
       </p>

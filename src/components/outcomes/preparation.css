@@ -126,6 +126,22 @@
   font-weight: 600;
 }
 
+.preparation-practice-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+}
+
+.preparation-practice-time label {
+  margin: 0;
+}
+
+.preparation-practice-time select {
+  width: auto;
+}
+
 .preparation-learning .button {
   min-width: 0;
   max-width: 100%;
