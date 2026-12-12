@@ -11,7 +11,18 @@ import { widerJobSearch } from "@/modules/jobs/search-recovery";
 import { headlineEmployerCheck } from "@/modules/jobs/source-checks";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { Copy, Compass } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  Copy,
+  Compass,
+  ListChecks,
+  Files,
+  FileText,
+  Target,
+  Sparkles,
+} from "lucide-react";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import { useI18n, msg } from "@/lib/i18n";
@@ -131,10 +142,35 @@ export function PublicRolePage({
   }
   return (
     <article className="public-role">
-      <Link className="text-link" prefetch={false} href="/jobs/">
-        <Compass size={16} aria-hidden="true" />
-        {t("Browse roles")}
-      </Link>
+      <div className="role-topbar">
+        <Link className="text-link" prefetch={false} href="/jobs/">
+          <Compass size={16} aria-hidden="true" />
+          {t("Browse roles")}
+        </Link>
+
+        <button
+          className="text-link"
+          type="button"
+          onClick={() => void copy()}
+          aria-label={t("Copy public role link")}
+          title={t("Copy public role link")}
+        >
+          <Copy size={16} aria-hidden="true" />
+        </button>
+        <button
+          className="text-link"
+          type="button"
+          disabled={saving || saved}
+          onClick={() => void save()}
+        >
+          {saved ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Bookmark size={16} aria-hidden="true" />
+          )}
+          {saved ? t("Saved") : t("Save role")}
+        </button>
+      </div>
       <header className="page-heading">
         <div>
           <p className="eyebrow">{job.company}</p>
@@ -163,14 +199,10 @@ export function PublicRolePage({
           : t("Salary undisclosed")}
       </p>
       <OpeningStatus key={opening.sourceId + opening.url} job={job} sourceId={opening.sourceId} />
-      <div className="button-row">
-        <a
-          className="button primary"
-          href={opening.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+      <div className="button-row role-next-actions">
+        <a className="button primary" href={opening.url} target="_blank" rel="noopener noreferrer">
           {t("View original opening")}
+          <ArrowUpRight size={16} aria-hidden="true" />
         </a>
         <Link className="button secondary" prefetch={false} href={`/prepare/?job=${job.id}`}>
           {t("Prepare for this role")}
@@ -180,68 +212,49 @@ export function PublicRolePage({
             {t("Practice for this role")}
           </a>
         )}
-        {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && hasPublicSource && (
-          <Link className="button secondary" prefetch={false} href={`/interviews/?job=${job.id}`}>
-            {t("Mock interview for this role")}
-          </Link>
-        )}
-        {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
-          job.sources.some((source) => !source.isDemo) && (
-            <Link
-              className="button secondary"
-              prefetch={false}
-              href={`/applications/?job=${job.id}`}
-            >
-              {t("Prepare a tracking record")}
-            </Link>
-          )}
-        <Link className="button primary" prefetch={false} href={`/matches/?job=${job.id}`}>
-          {t("Compare with my evidence")}
-        </Link>
-        <Link className="button secondary" prefetch={false} href={`/resume/?job=${job.id}`}>
-          {t("Review resume for this role")}
-        </Link>
-        <button className="button secondary" onClick={() => void copy()}>
-          <Copy size={16} aria-hidden="true" />
-          {t("Copy public role link")}
-        </button>
-        <button className="button secondary" disabled={saving || saved} onClick={() => void save()}>
-          {saved ? t("Saved") : t("Save role")}
-        </button>
       </div>
-      {hasPublicSource && (
-        <section className="public-role-comparison" aria-label={t("Role comparison selection")}>
-          <label className="public-role-comparison-toggle">
-            <input
-              type="checkbox"
-              aria-label={t("Compare {title}", { title: text.title })}
-              checked={selectedForComparison}
-              disabled={comparisonFull}
-              onChange={() => toggleComparedRole(job.id, job.title)}
-            />
-            {t("Add to comparison")}
-          </label>
-          {compared.length > 0 && (
-            <span className="muted" role="status">
-              {t("{n} of 3 roles selected", { n: compared.length })}
-            </span>
-          )}
-          {compared.length >= 2 && (
-            <Link
-              className="text-link"
-              prefetch={false}
-              href={comparisonHref(compared.map(({ id }) => id))}
-            >
-              {t("Compare selected roles")}
-            </Link>
-          )}
-          {comparisonFull && (
-            <Link className="text-link" prefetch={false} href="/jobs/">
-              {t("Edit comparison selection")}
-            </Link>
-          )}
-        </section>
-      )}
+      <div className="role-quick-links">
+        <a className="text-link" href="#requirements">
+          <ListChecks size={16} aria-hidden="true" />
+          {t("Requirements")} · {job.requirements.length}
+        </a>
+        <a className="text-link" href="#application-tools">
+          {t("Application tools")}
+        </a>
+        {hasPublicSource && (
+          <section className="public-role-comparison" aria-label={t("Role comparison selection")}>
+            <label className="public-role-comparison-toggle">
+              <input
+                type="checkbox"
+                aria-label={t("Compare {title}", { title: text.title })}
+                checked={selectedForComparison}
+                disabled={comparisonFull}
+                onChange={() => toggleComparedRole(job.id, job.title)}
+              />
+              {t("Add to comparison")}
+            </label>
+            {compared.length > 0 && (
+              <span className="muted" role="status">
+                {t("{n} of 3 roles selected", { n: compared.length })}
+              </span>
+            )}
+            {compared.length >= 2 && (
+              <Link
+                className="text-link"
+                prefetch={false}
+                href={comparisonHref(compared.map(({ id }) => id))}
+              >
+                {t("Compare selected roles")}
+              </Link>
+            )}
+            {comparisonFull && (
+              <Link className="text-link" prefetch={false} href="/jobs/">
+                {t("Edit comparison selection")}
+              </Link>
+            )}
+          </section>
+        )}
+      </div>
       {employerCheck && <EmployerCheckStatus check={employerCheck} />}
       {hasPublicSource && !opening.recentlyVerified && (
         <p className="muted">
@@ -292,6 +305,7 @@ export function PublicRolePage({
             <h2
               ref={requirementsHeading}
               tabIndex={-1}
+              id="requirements"
               className="public-role-requirements-heading"
             >
               {t("Requirements")}
@@ -377,6 +391,34 @@ export function PublicRolePage({
           )}
         </div>
         <div>
+          <section
+            id="application-tools"
+            tabIndex={-1}
+            className="panel role-application-tools"
+            aria-label={t("Application tools")}
+          >
+            <h2>{t("Application tools")}</h2>
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && hasPublicSource && (
+              <Link className="text-link" prefetch={false} href={`/interviews/?job=${job.id}`}>
+                <Sparkles size={17} aria-hidden="true" />
+                {t("Mock interview for this role")}
+              </Link>
+            )}
+            {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && hasPublicSource && (
+              <Link className="text-link" prefetch={false} href={`/applications/?job=${job.id}`}>
+                <Files size={17} aria-hidden="true" />
+                {t("Prepare a tracking record")}
+              </Link>
+            )}
+            <Link className="text-link" prefetch={false} href={`/matches/?job=${job.id}`}>
+              <Target size={17} aria-hidden="true" />
+              {t("Compare with my evidence")}
+            </Link>
+            <Link className="text-link" prefetch={false} href={`/resume/?job=${job.id}`}>
+              <FileText size={17} aria-hidden="true" />
+              {t("Review resume for this role")}
+            </Link>
+          </section>
           <section className="panel">
             <h2>{t("Conditions")}</h2>
             <dl>

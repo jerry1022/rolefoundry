@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Application tools": "應徵工具",
   "Check the employer’s listing": "查詢雇主刊登狀態",
   "Checking the employer’s job board…": "正在查詢雇主的招募頁面…",
   "Check the original link before spending time on this application.": "準備應徵前，請先開啟原始連結確認招募狀態。",

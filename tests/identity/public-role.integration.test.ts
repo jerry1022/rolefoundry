@@ -1226,6 +1226,10 @@ it("copies only selected requirements into mock interview setup and starts only 
       if (path.startsWith("/api/v1/jobs/")) jobReads.push(path);
     });
     await page.goto(`${stack.origin}/roles/${job}/`);
+    await page.getByRole("link",{name:"Application tools",exact:true}).click();
+    const tools=page.getByRole("region",{name:"Application tools",exact:true});
+    await webExpect(tools).toBeFocused();
+    await webExpect(tools.getByRole("link",{name:"Review resume for this role"})).toHaveAttribute("href",`/resume/?job=${job}`);
     const interview = page.getByRole("link", { name: "Mock interview for this role", exact: true });
     await webExpect(interview).toHaveAttribute("href", `/interviews/?job=${job}`);
     await interview.click();

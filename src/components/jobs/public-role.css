@@ -2,9 +2,6 @@
   max-width: 1200px;
   overflow-wrap: anywhere;
 }
-.public-role > .page-heading {
-  margin-top: 1.5rem;
-}
 .public-role .button-row {
   flex-wrap: wrap;
   margin: 1.25rem 0;
@@ -144,4 +141,96 @@
 .opening-status time {
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.role-topbar,
+.role-quick-links,
+.role-topbar .text-link,
+.role-quick-links > a,
+.role-application-tools a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+}
+.role-topbar,
+.role-quick-links {
+  flex-wrap: wrap;
+}
+.role-topbar > a {
+  margin-right: auto;
+}
+.role-topbar button {
+  background: none;
+  border: 0;
+  padding: 0 0.45rem;
+  cursor: pointer;
+  justify-content: center;
+  min-width: 44px;
+}
+.role-topbar button:disabled {
+  cursor: default;
+}
+.public-role > .page-heading {
+  margin-block: 1rem;
+}
+.public-role > .page-heading h1 {
+  font-size: clamp(1.6rem, 2.4vw, 2.25rem);
+}
+.public-role > .page-heading .page-description {
+  font-size: 0.95rem;
+}
+.public-role > .tags {
+  margin-bottom: 0.55rem;
+}
+.public-role > .role-next-actions {
+  margin: 0.7rem 0;
+  gap: 0.55rem;
+}
+.role-quick-links {
+  gap: 0 1.2rem;
+  font-size: 0.86rem;
+}
+.role-quick-links .public-role-comparison {
+  margin: 0;
+}
+.role-application-tools {
+  scroll-margin-top: 6rem;
+}
+.role-application-tools a {
+  border-top: 1px solid var(--line);
+  gap: 0.65rem;
+}
+.role-application-tools a svg {
+  flex-shrink: 0;
+}
+.role-application-tools:target,
+.public-role-requirements-heading:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.25rem;
+}
+.public-role-requirement .button-row {
+  margin: 0.25rem 0 0;
+  gap: 0 1rem;
+}
+@media (max-width: 760px) {
+  .public-role > .role-next-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .role-next-actions .primary {
+    grid-column: 1/-1;
+  }
+  .role-next-actions .button {
+    padding: 0.55rem 0.4rem;
+    white-space: normal;
+    text-align: center;
+    font-size: 0.83rem;
+  }
+  .role-quick-links {
+    gap: 0 0.85rem;
+  }
+  .role-quick-links > a {
+    font-size: 0.81rem;
+  }
 }

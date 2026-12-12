@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Application tools": "応募準備ツール",
   "Check the employer’s listing": "企業の掲載状況を確認",
   "Checking the employer’s job board…": "企業の採用ページを確認しています…",
   "Check the original link before spending time on this application.": "応募の準備を始める前に、元の掲載ページで募集状況をご確認ください。",
