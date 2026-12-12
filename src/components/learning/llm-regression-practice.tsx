@@ -1,7 +1,8 @@
 "use client";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n } from "@/lib/i18n";
 import {
@@ -30,14 +31,7 @@ export function LlmRegressionPractice() {
   const { t, fmt } = useI18n();
   const [decision, setDecision] = useState<LlmRegressionDecision>();
   const [reviewed, setReviewed] = useState(false);
-  const [returnHash, setReturnHash] = useState("");
-  useEffect(() => {
-    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnHash(window.location.hash);
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
+  const returnHash = usePracticeReturnHash();
   const returnToPractice = warmupPracticeReturnHref(returnHash);
   const warmupParams = decision && reviewed ? llmRegressionWarmupSearch(decision) : undefined;
   const localWarmupParams = llmRegressionWarmupSearch("local");

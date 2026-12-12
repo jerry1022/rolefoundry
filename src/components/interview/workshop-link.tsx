@@ -1,7 +1,10 @@
+import { lessonRetakeCriteria } from "@/lib/course-lesson-practice";
 import { msg, useI18n } from "@/lib/i18n";
 import {
   agentEvaluationPracticeHref,
   llmRegressionPracticeHref,
+  promptBenchmarkHref,
+  vllmBenchmarkPracticeHref,
 } from "@/modules/learning/course-links";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import type { interviewPracticeWorkshop } from "@/modules/interview/next-actions";
@@ -12,6 +15,11 @@ import {
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const workshops = {
+  prompt: { path: promptBenchmarkHref, label: msg("Compare three prompts on ten tickets") },
+  inference: {
+    path: vllmBenchmarkPracticeHref,
+    label: msg("Compare LLM inference configurations"),
+  },
   rag: { path: ragPortfolioPathHref, label: msg("Build a RAG portfolio project") },
   regression: {
     path: llmRegressionPracticeHref,
@@ -21,6 +29,8 @@ const workshops = {
 };
 
 export const workshopPracticePrompts = {
+  prompt: lessonRetakeCriteria["prompt-iteration"],
+  inference: lessonRetakeCriteria["inference-benchmark"],
   rag: msg(
     "Compare the same six questions before and after reranking. Use your results and one failure case in your next answer.",
   ),
@@ -36,7 +46,7 @@ export function InterviewWorkshopLink({
   className = "text-link",
 }: {
   workshop: NonNullable<ReturnType<typeof interviewPracticeWorkshop>>;
-  source: PracticeSource;
+  source?: PracticeSource | null;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -44,7 +54,7 @@ export function InterviewWorkshopLink({
   return (
     <Link
       className={className}
-      href={`${path}#${warmupPracticeReturnFragment(source)}`}
+      href={source ? `${path}#${warmupPracticeReturnFragment(source)}` : path}
       prefetch={false}
       target="_blank"
       rel="noopener noreferrer"

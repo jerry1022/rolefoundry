@@ -1,4 +1,6 @@
 "use client";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
+import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
@@ -42,6 +44,7 @@ const prompt = msg(
 );
 
 export function VllmBenchmarkPractice() {
+  const returnToPractice = warmupPracticeReturnHref(usePracticeReturnHash());
   const { t, fmt, locale } = useI18n();
   const catalogEnabled = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
   const [workloadId, setWorkloadId] = useState(workloads[0].id);
@@ -130,8 +133,12 @@ export function VllmBenchmarkPractice() {
         )}
         action={
           catalogEnabled ? (
-            <Link className="button secondary" href="/courses/">
-              {t("Course resources")}
+            <Link
+              className="button secondary"
+              href={returnToPractice ?? "/courses/"}
+              prefetch={false}
+            >
+              {returnToPractice ? t("Back to interview practice task") : t("Course resources")}
             </Link>
           ) : undefined
         }

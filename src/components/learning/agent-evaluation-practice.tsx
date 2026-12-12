@@ -1,7 +1,8 @@
 "use client";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 
 import { GuardedLink as Link } from "../ui/navigation-guard";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   agentEvaluationCases,
   agentEvaluationLabels,
@@ -37,14 +38,7 @@ export function AgentEvaluationPractice() {
   const { t, fmt, locale } = useI18n();
   const [answers, setAnswers] = useState<AgentTraceAnswers>({});
   const [review, setReview] = useState(false);
-  const [returnHash, setReturnHash] = useState("");
-  useEffect(() => {
-    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnHash(window.location.hash);
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
+  const returnHash = usePracticeReturnHash();
   const complete = agentEvaluationCases.every(({ id }) => answers[id]);
   const correct = agentTraceScore(answers);
   const catalog = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";

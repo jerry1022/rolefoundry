@@ -1,4 +1,5 @@
 "use client";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useSearchParams } from "next/navigation";
 import { downloadFile } from "@/lib/download-file";
@@ -211,14 +212,7 @@ function WarmupPractice() {
         : previous,
     );
   }, [tracked.id, tracked.current?.role, trackedOwner]);
-  const [returnHash, setReturnHash] = useState("");
-  useEffect(() => {
-    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnHash(window.location.hash);
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
+  const returnHash = usePracticeReturnHash();
   const returnToPractice = warmupPracticeReturnHref(returnHash);
   const returnToProject = projectPracticeReturnHref(returnHash);
   const [transferError, setTransferError] = useState("");

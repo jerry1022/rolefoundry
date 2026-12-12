@@ -1,4 +1,8 @@
 "use client";
+import { lessonBenchmark } from "@/modules/interview/next-actions";
+import { warmupPracticeReturnSource } from "@/modules/interview/practice-portfolio";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
+import { InterviewWorkshopLink } from "./workshop-link";
 import { PythonCsvAudit } from "../learning/python-csv-audit";
 import { PytorchResults } from "../learning/pytorch-results";
 import Link from "next/link";
@@ -109,6 +113,8 @@ export function WarmupCourseExercise({
   const sample = workSample ? workSampleCopy[workSample] : undefined;
   const sampleConfig = workSample ? courseWorkSamples[workSample] : undefined;
   const suggestedLesson = sampleConfig?.lesson ?? lesson;
+  const benchmark = !sample && lessonBenchmark(lesson);
+  const source = warmupPracticeReturnSource(usePracticeReturnHash());
   const exercise = sample
     ? { lang: locale, practicePrompt: t(sample.prompt), completionCriteria: t(sample.criteria) }
     : lesson
@@ -151,6 +157,11 @@ export function WarmupCourseExercise({
         <p className="muted">
           <span lang="en">{courseLessons[suggestedLesson].title}</span> ·{" "}
           {t("{minutes} minutes", { minutes: courseLessons[suggestedLesson].minutes })}
+        </p>
+      )}
+      {benchmark && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+        <p>
+          <InterviewWorkshopLink workshop={benchmark} source={source} />
         </p>
       )}
       {sample?.module && <p className="muted">{t(sample.module)}</p>}

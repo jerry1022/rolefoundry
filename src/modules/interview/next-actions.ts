@@ -16,10 +16,16 @@ export function practiceLessonId(
   return undefined;
 }
 
+export function lessonBenchmark(lessonId?: CourseLessonId) {
+  if (lessonId === "prompt-iteration") return "prompt";
+  if (lessonId === "inference-benchmark") return "inference";
+}
+
 export function interviewPracticeWorkshop(skill?: string, lessonId?: CourseLessonId) {
-  // A course-specific exercise fits these lessons better than a generic trace
-  // or retrieval worksheet. Keep the lesson and report return link together.
-  if (lessonId === "inference-benchmark" || lessonId === "rag-query-routing" || lessonId === "answer-guardrail") return undefined;
+  const benchmark = lessonBenchmark(lessonId);
+  if (benchmark) return benchmark;
+  // These have their own exercise in the course warmup.
+  if (lessonId === "rag-query-routing" || lessonId === "answer-guardrail") return undefined;
   if (lessonId === "model-graded-evals") return "regression";
   const lessonSkill = lessonId && courseLessons[lessonId].skill;
   if (lessonSkill === "rag") return "rag";

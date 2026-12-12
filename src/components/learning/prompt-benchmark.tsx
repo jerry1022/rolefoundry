@@ -1,4 +1,6 @@
 "use client";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
+import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { useState } from "react";
 import Link from "next/link";
 import { downloadFile } from "@/lib/download-file";
@@ -16,6 +18,7 @@ import styles from "./prompt-benchmark.module.css";
 
 const courseUrl = "https://www.deeplearning.ai" + promptCourse.path;
 export function PromptBenchmark() {
+  const returnToPractice = warmupPracticeReturnHref(usePracticeReturnHash());
   const { t } = useI18n();
   const [picked, setPicked] = useState("");
   const [custom, setCustom] = useState("");
@@ -96,8 +99,12 @@ export function PromptBenchmark() {
         title={title}
         description={intro}
         action={
-          <Link className="button secondary" href="/courses/">
-            {t("Course resources")}
+          <Link
+            className="button secondary"
+            href={returnToPractice ?? "/courses/"}
+            prefetch={false}
+          >
+            {returnToPractice ? t("Back to interview practice task") : t("Course resources")}
           </Link>
         }
       />

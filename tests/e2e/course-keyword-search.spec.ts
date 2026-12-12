@@ -344,23 +344,23 @@ const projects = [
   ],
 ] as const;
 
-test("publishes distinct work-sample pages with shareable search metadata", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const roleReads: URL[] = [];
-  await page.route("**/api/v1/jobs/?**", (route) => {
-    roleReads.push(new URL(route.request().url()));
-    return route.fulfill({
-      json: {
-        data: [],
-        nextCursor: null,
-        revision: 1,
-        recipe: "lexical-v1",
-        appliedFilters: {},
-        counts: {},
-      },
+for (const [slug, title, course, skill, query, topic] of projects) {
+  test(`publishes the ${slug} work sample with shareable search metadata`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const roleReads: URL[] = [];
+    await page.route("**/api/v1/jobs/?**", (route) => {
+      roleReads.push(new URL(route.request().url()));
+      return route.fulfill({
+        json: {
+          data: [],
+          nextCursor: null,
+          revision: 1,
+          recipe: "lexical-v1",
+          appliedFilters: {},
+          counts: {},
+        },
+      });
     });
-  });
-  for (const [slug, title, course, skill, query, topic] of projects) {
     const path = `/courses/practice/${slug}/`;
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
@@ -414,12 +414,11 @@ test("publishes distinct work-sample pages with shareable search metadata", asyn
     expect(
       roleReads.every((url) => url.searchParams.get("freshness") === "recent-validation"),
     ).toBe(true);
-    roleReads.length = 0;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
-  }
-});
+  });
+}
 
 test("downloads a project brief in the selected language", async ({ page }) => {
   const translations = [
@@ -2459,6 +2458,10 @@ test("starts an exact reviewed lesson from the catalog with a localized exercise
   await link.click();
   const activity = page.locator(".warmup-course-exercise");
   await expect(activity).toContainText("Iterative · 13 minutes");
+  const worksheet = activity.getByRole("link", { name: /Compare three prompts on ten tickets/ });
+  await expect(worksheet).toHaveAttribute("href", "/courses/prompt-benchmark/");
+  await expect(worksheet).toHaveAttribute("target", "_blank");
+  await expect(worksheet).toHaveAttribute("rel", "noopener noreferrer");
   const qa = activity.getByRole("link", { name: /DeepLearning.AI course Q&A/ });
   await expect(qa).toHaveAttribute(
     "href",

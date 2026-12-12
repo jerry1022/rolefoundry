@@ -1306,3 +1306,109 @@ it("carries lesson practice into a private portfolio draft and repeats its origi
     await browser.close();
   }
 });
+
+it("returns from the inference benchmark to the exact private interview task", async () => {
+  const started = await stack.request(
+    "interviews",
+    owner,
+    "POST",
+    { locale: "en", level: "mid", weeklyHours: 1 },
+    { "Idempotency-Key": crypto.randomUUID() },
+  );
+  const { id } = sessionSchema.parse((await started.json()).data);
+  const courseId = crypto.randomUUID();
+  const quote = "Private benchmark answer fixture.";
+  const practice = "Compare deployment settings on held-out requests.";
+  const report = {
+    feedback: {
+      reviews: [
+        {
+          answerRef: "evaluation",
+          quote,
+          strength: null,
+          improvement: "Quantify latency.",
+          practice,
+        },
+      ],
+    },
+    provider: "authored-local-fixture",
+    model: "no-external-call",
+    templateVersion: "interview-report-v1",
+    generatedAt: new Date().toISOString(),
+    courses: [
+      {
+        id: courseId,
+        versionId: crypto.randomUUID(),
+        title: "Authored inference course",
+        url: "https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm",
+        skill: "evaluation",
+        language: "English",
+        minutes: 80,
+      },
+    ],
+    plan: [
+      {
+        week: 1,
+        answerRef: "evaluation",
+        practice,
+        minutes: 30,
+        studyMinutes: 15,
+        lesson: "inference-benchmark",
+        courseId,
+      },
+    ],
+  };
+  await stack.sql.query(
+    "update public.interview_sessions set state='completed',report=$2,answers=$3 where id=$1",
+    [id, report, { evaluation: quote }],
+  );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await context.addCookies(
+      owner.cookie
+        .split("; ")
+        .filter(Boolean)
+        .map((part) => {
+          const i = part.indexOf("=");
+          return { name: part.slice(0, i), value: part.slice(i + 1), url: stack.origin };
+        }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${stack.origin}/interviews/?session=${id}`);
+    const next = page.getByRole("region", { name: "Next practice", exact: true });
+    const link = next.getByRole("link", { name: /^Compare LLM inference configurations/ });
+    const hash = `#practiceSession=${id}&practiceTask=0`;
+    await webExpect(link).toHaveAttribute("href", `/courses/vllm-benchmark/${hash}`);
+    await webExpect(next.getByRole("link", { name: /evaluating AI agents/ })).toHaveCount(0);
+    const opened = page.waitForEvent("popup");
+    await link.click();
+    const worksheet = await opened;
+    const back = worksheet.getByRole("link", { name: "Back to interview practice task" });
+    await webExpect(back).toHaveAttribute(
+      "href",
+      `/interviews/?session=${id}#interview-practice-0`,
+    );
+    expect(await worksheet.evaluate(() => document.referrer)).toBe("");
+    await worksheet.getByLabel("Target workload").selectOption("batch");
+    const file = worksheet.waitForEvent("download");
+    await worksheet
+      .getByRole("button", { name: "Download portfolio draft (JSON)" })
+      .first()
+      .click();
+    const text = await readFile(await (await file).path(), "utf8");
+    expect(text).not.toContain(id);
+    expect(text).not.toContain(quote);
+    await worksheet.evaluate(() => {
+      location.hash += "&practiceTask=4";
+    });
+    await webExpect(back).toHaveCount(0);
+    await worksheet.evaluate((value) => {
+      location.hash = value;
+    }, hash);
+    await back.click();
+    await webExpect(worksheet.getByRole("article", { name: practice })).toBeFocused();
+  } finally {
+    await browser.close();
+  }
+});

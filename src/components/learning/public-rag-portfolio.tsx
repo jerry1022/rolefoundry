@@ -1,7 +1,8 @@
 "use client";
+import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
@@ -17,14 +18,7 @@ export function PublicRagPortfolio({ canonical }: { canonical: string }) {
   const { t } = useI18n();
   const [share, setShare] = useState<"copied" | "manual" | null>(null);
   const shareInput = useRef<HTMLInputElement>(null);
-  const [returnHash, setReturnHash] = useState("");
-  useEffect(() => {
-    if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return;
-    const read = () => setReturnHash(window.location.hash);
-    read();
-    window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
-  }, []);
+  const returnHash = usePracticeReturnHash();
   const returnToPractice = warmupPracticeReturnHref(returnHash);
 
   async function copyProjectLink() {

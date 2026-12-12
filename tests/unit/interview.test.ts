@@ -9,6 +9,7 @@ import { InterviewService } from "../../src/modules/interview/service";
 import type { InterviewRepository } from "../../src/modules/interview/ports";
 import {
   dueInterviewActions,
+  interviewPracticeWorkshop,
   nextPracticeActions,
   reportPracticeSchedule,
 } from "../../src/modules/interview/next-actions";
@@ -624,3 +625,12 @@ it.each([
     expect(first.lesson).toBe(duration > 10 ? undefined : lesson);
   },
 );
+
+it("routes reviewed benchmarks before generic skill workshops", () => {
+  expect(interviewPracticeWorkshop("evaluation", "inference-benchmark")).toBe("inference");
+  expect(interviewPracticeWorkshop("prompting", "prompt-iteration")).toBe("prompt");
+  expect(interviewPracticeWorkshop("evaluation", "answer-guardrail")).toBeUndefined();
+  expect(interviewPracticeWorkshop("rag", "rag-query-routing")).toBeUndefined();
+  expect(interviewPracticeWorkshop("evaluation")).toBe("agent");
+  expect(interviewPracticeWorkshop("rag")).toBe("rag");
+});
