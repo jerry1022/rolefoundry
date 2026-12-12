@@ -1,4 +1,5 @@
 "use client";
+import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
 import { OpeningStatus } from "./opening-status";
 import { InterviewerQuestions } from "./interviewer-questions";
@@ -291,6 +292,7 @@ export function PublicRolePage({
           />
         </label>
       )}
+      {hasPublicSource && <RelatedRoles key={job.versionId} job={job} />}
       <div className="public-role-columns">
         <div>
           <section className="panel">
