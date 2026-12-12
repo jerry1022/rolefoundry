@@ -1,0 +1,68 @@
+.calendar {
+  margin-block: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.calendar summary {
+  padding: 0.9rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--accent-strong);
+}
+.calendar fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 1rem 1rem;
+  border: none;
+  display: grid;
+  gap: 0.85rem;
+}
+.calendar legend {
+  width: 100%;
+  padding: 0 0 0.5rem;
+}
+.calendar p {
+  margin: 0;
+}
+.calendar label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-weight: 650;
+}
+.calendar input[type="checkbox"] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent-strong);
+}
+.when {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.4rem;
+}
+.calendar .when input {
+  margin-top: 0;
+  padding-inline: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 21rem;
+  font-size: 1rem;
+}
+.slot {
+  padding-block: 0.8rem;
+  border-block-start: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+.slot time,
+.slot span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}

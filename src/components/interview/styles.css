@@ -333,6 +333,13 @@
 .interview-report {
   grid-column: 2;
 }
+.interview-report .button,
+.interview-plan > .badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 .interview-report > h3 {
   padding-top: 1.2rem;
   margin-top: 1.5rem;

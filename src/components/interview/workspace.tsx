@@ -1,6 +1,8 @@
 "use client";
 import "./styles.css";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
+import { InterviewPlanCalendar } from "./plan-calendar";
+import { downloadFile } from "@/lib/download-file";
 import { InterviewPracticeTask } from "./practice-task";
 import { InterviewCreditWallet, readCheckoutReport } from "./credit-wallet";
 import { InterviewCreditHistory } from "./credit-history";
@@ -34,7 +36,7 @@ import type { AgentTraceAnswers } from "@/lib/agent-evaluation-cases";
 import type { RagWorksheetCheckpoint } from "@/modules/learning/rag-benchmark";
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, BookOpen, CheckCircle2, Clock3, RotateCcw, Trash2 } from "lucide-react";
-import { msg, useI18n } from "@/lib/i18n";
+import { msg, useI18n, useLocaleChange } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { ObsoleteInterviewRequest, useInterviewOwnerScope } from "./use-owner-scope";
 import { ApplicationError } from "@/modules/platform/errors";
@@ -76,6 +78,7 @@ const listing = z.object({
 });
 export function InterviewWorkspace() {
   const { t, locale, fmt } = useI18n();
+  const { loading: switchingLanguage } = useLocaleChange();
   const connected = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
   const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [session, setSession] = useState<InterviewSession | null>(null);
@@ -555,6 +558,24 @@ export function InterviewWorkspace() {
   const q = qs[index];
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const report = session?.report;
+  function withSavedReport(
+    save: (fresh: NonNullable<InterviewSession["report"]>, text: string) => void,
+  ) {
+    if (!session) return;
+    const id = session.id;
+    void work(async () => {
+      const current = sessionSchema.parse((await request(`interviews/${id}`)).data);
+      if (!isCurrent() || latest.current.session?.id !== id || current.id !== id) return;
+      const text = offlineInterviewReport(current, t);
+      if (!current.report || text === null)
+        throw new ApplicationError(
+          "RF_CONFLICT",
+          409,
+          msg("This saved report could not be downloaded. Reload and try again."),
+        );
+      save(current.report, text);
+    });
+  }
   const originalCheckoutInterview =
     enabled &&
     creditWalletMode &&
@@ -1307,29 +1328,11 @@ export function InterviewWorkspace() {
               />
               <button
                 className="button secondary"
-                disabled={busy}
+                disabled={busy || !!switchingLanguage}
                 onClick={() =>
-                  void work(async () => {
-                    const id = session.id;
-                    const current = sessionSchema.parse((await request(`interviews/${id}`)).data);
-                    if (!isCurrent() || latest.current.session?.id !== id || current.id !== id)
-                      return;
-                    const text = offlineInterviewReport(current, t);
-                    if (text === null)
-                      throw new ApplicationError(
-                        "RF_CONFLICT",
-                        409,
-                        msg("This saved report could not be downloaded. Reload and try again."),
-                      );
-                    const url = URL.createObjectURL(
-                      new Blob([text], { type: "text/plain;charset=utf-8" }),
-                    );
-                    const anchor = document.createElement("a");
-                    anchor.href = url;
-                    anchor.download = "rolefoundry-interview-report.txt";
-                    anchor.click();
-                    URL.revokeObjectURL(url);
-                  })
+                  withSavedReport((_, text) =>
+                    downloadFile("rolefoundry-interview-report.txt", text, "text/plain;charset=utf-8"),
+                  )
                 }
               >
                 {t("Download practice report (TXT)")}
@@ -1433,6 +1436,12 @@ export function InterviewWorkspace() {
                   "Evidence links stay private. Review reminders follow a 1, 3, 7, then 14 day schedule; they are practice prompts, not ability scores.",
                 )}
               </p>
+              <InterviewPlanCalendar
+                key={session.id}
+                report={report}
+                busy={busy}
+                withSavedReport={withSavedReport}
+              />
               {report.plan.map((item, i) => {
                 const course = report.courses.find((entry) => entry.id === item.courseId);
                 const progress = session.practice[String(i)];

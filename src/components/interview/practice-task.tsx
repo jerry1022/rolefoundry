@@ -71,6 +71,7 @@ export function InterviewPracticeTask({
   return (
     <article className="interview-plan" id={id} tabIndex={-1} aria-labelledby={`${id}-description`}>
       <span className="badge">
+        {t("Practice task {number}", { number: practiceSource.taskIndex + 1 })} ·{" "}
         {t("Week {number}", { number: item.week })} ·{" "}
         {t("{minutes} minutes", { minutes: item.minutes })}
       </span>

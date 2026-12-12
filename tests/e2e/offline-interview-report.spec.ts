@@ -437,52 +437,162 @@ for (const status of [401, 404])
     await expect(button).toHaveCount(0);
     expect(downloads).toEqual([]);
   });
-test("a delayed report read cannot download after a new verified owner replaces the page", async ({
+for (const kind of ["report", "calendar"])
+  test(`a delayed ${kind} read cannot download after a new verified owner replaces the page`, async ({
+    page,
+  }) => {
+    const session = offlineReportFixture(),
+      downloads: string[] = [];
+    let currentOwner = ownerA,
+      release: () => void = () => {},
+      captured = false;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    page.on("download", () => downloads.push("unexpected"));
+    await page.route("**/api/v1/**", async (route) => {
+      const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+      if (path === "/api/v1/interviews")
+        return route.fulfill({
+          json: {
+            data: {
+              ownerId: currentOwner,
+              sessions: currentOwner === ownerA ? [session] : [],
+              reportEnabled: false,
+              recipients: [],
+            },
+          },
+        });
+      if (path.includes(session.id)) {
+        captured = true;
+        await gate;
+        await route.fulfill({ json: { data: session } }).catch(() => {});
+        return;
+      }
+      await route.fulfill({
+        status: 401,
+        json: { error: { code: "RF_UNAUTHORIZED", message: "Sign in to continue." } },
+      });
+    });
+    await page.goto("/interviews/?session=" + session.id);
+    if (kind === "calendar")
+      await page.getByText("Schedule practice in my calendar", { exact: true }).click();
+    const button = page.getByRole("button", {
+      name: kind === "report" ? "Download practice report (TXT)" : "Download practice plan (ICS)",
+      exact: true,
+    });
+    await button.click();
+    await expect.poll(() => captured).toBe(true);
+    currentOwner = ownerB;
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(button).toHaveCount(0);
+    release();
+    await expect(
+      page.getByRole("heading", { name: "Your practice report", exact: true }),
+    ).toHaveCount(0);
+    expect(downloads).toEqual([]);
+  });
+
+test("previews calendar times, confirms a fresh plan and includes only opted-in public lessons", async ({
   page,
 }) => {
-  const session = offlineReportFixture(),
-    downloads: string[] = [];
-  let currentOwner = ownerA,
-    release: () => void = () => {},
-    captured = false;
-  const gate = new Promise<void>((r) => {
-    release = r;
+  const session = offlineLessonReportFixture();
+  const report = session.report!;
+  report.plan.push({
+    ...report.plan[0],
+    week: 2,
+    lesson: undefined,
+    practice: "Private task two.",
   });
-  page.on("download", () => downloads.push("unexpected"));
-  await page.route("**/api/v1/**", async (route) => {
+  report.courses[0].url += "?personal=hidden";
+  const downloads: string[] = [],
+    writes: string[] = [];
+  let changed = false;
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  await page.route("**/api/v1/**", (route) => {
     const path = new URL(route.request().url()).pathname.replace(/\/$/, "");
+    if (route.request().method() !== "GET") writes.push(path);
     if (path === "/api/v1/interviews")
       return route.fulfill({
         json: {
-          data: {
-            ownerId: currentOwner,
-            sessions: currentOwner === ownerA ? [session] : [],
-            reportEnabled: false,
-            recipients: [],
-          },
+          data: { ownerId: ownerA, sessions: [session], reportEnabled: false, recipients: [] },
         },
       });
     if (path.includes(session.id)) {
-      captured = true;
-      await gate;
-      await route.fulfill({ json: { data: session } }).catch(() => {});
-      return;
+      const current = structuredClone(session);
+      if (changed) current.report!.plan[0].minutes = 45;
+      return route.fulfill({ json: { data: current } });
     }
-    await route.fulfill({
+    return route.fulfill({
       status: 401,
       json: { error: { code: "RF_UNAUTHORIZED", message: "Sign in to continue." } },
     });
   });
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/interviews/?session=" + session.id);
-  const button = page.getByRole("button", { name: "Download practice report (TXT)", exact: true });
-  await button.click();
-  await expect.poll(() => captured).toBe(true);
-  currentOwner = ownerB;
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(button).toHaveCount(0);
-  release();
-  await expect(
-    page.getByRole("heading", { name: "Your practice report", exact: true }),
-  ).toHaveCount(0);
+  const summary = page.getByText("Schedule practice in my calendar", { exact: true });
+  await summary.click();
+  const calendar = page.locator("details").filter({ has: summary });
+  const first = page.getByLabel("Start time for task 1");
+  const second = page.getByLabel("Start time for task 2");
+  const button = page.getByRole("button", { name: "Download practice plan (ICS)" });
+  const date = page.getByLabel("Date for task 1");
+  await date.fill("2020-01-01");
+  await expect(button).toBeDisabled();
+  await date.fill("2090-03-02");
+  await first.fill("19:00");
+  await page.getByLabel("Date for task 2").fill("2090-03-02");
+  await second.fill("19:10");
+  await expect(calendar).toContainText("Two practice sessions overlap");
+  await expect(button).toBeDisabled();
+  await second.fill("19:30");
+  await expect(calendar).toContainText("2 selected · 60 minutes");
+  await page.getByRole("checkbox", { name: "Practice task 2", exact: true }).uncheck();
+  await expect(calendar).toContainText("1 selected · 30 minutes");
   expect(downloads).toEqual([]);
+  for (const [lang, label, title] of [
+    ["EN English", "Download practice plan (ICS)", "Practice task 1"],
+    ["中文 繁體中文", "下載練習計畫（ICS）", "練習任務 1"],
+    ["日本語 日本語", "練習計画をダウンロード（ICS）", "練習課題 1"],
+  ]) {
+    const include = lang !== "EN English";
+    await page.getByRole("button", { name: lang, exact: true }).click();
+    const save = page.getByRole("button", { name: label, exact: true });
+    await expect(save).toBeEnabled();
+    const file = page.waitForEvent("download");
+    await save.click();
+    const text = (await readFile(await (await file).path(), "utf8")).replace(/\r\n /g, "");
+    expect(text).toContain("SUMMARY:" + title);
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(text.includes("https://www.deeplearning.ai/courses/evaluating-ai-agents")).toBe(include);
+    expect(text.includes("Adding structure to your evaluations")).toBe(include);
+    for (const hidden of [
+      session.id,
+      report.plan[0].practice,
+      "?personal",
+      "Private task two.",
+      session.practice["0"].evidenceUrl,
+    ])
+      expect(text).not.toContain(hidden);
+    if (!include)
+      await page.getByRole("checkbox", { name: /Include verified DeepLearning.AI/ }).check();
+    if (lang === "中文 繁體中文")
+      await page.locator("details[open]").filter({ has: save }).last()
+        .screenshot({ path: test.info().outputPath("calendar-zh-mobile.png") });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await expect(date).toHaveValue("2090-03-02");
+  await expect(first).toHaveValue("19:00");
+  await expect(button).toBeEnabled();
+  expect(
+    (await new AxeBuilder({ page }).include("details[open] fieldset").analyze()).violations,
+  ).toEqual([]);
+  changed = true;
+  await button.click();
+  await expect(calendar).toContainText("The saved plan changed");
+  expect(downloads).toHaveLength(3);
+  expect(writes).toEqual([]);
 });

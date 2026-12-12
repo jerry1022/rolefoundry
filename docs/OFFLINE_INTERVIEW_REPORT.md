@@ -9,3 +9,11 @@ Full answers, private practice evidence URLs, account/session identifiers and hi
 Only completed reports with quotes grounded in their saved answer references are exported. An unfinished, missing or inconsistent report yields no file. Existing reports are read without requiring another AI consent or an enabled generation route; private account access is still required. This feature adds no schema migration or API endpoint.
 
 Validation covers genuine loopback owner reads/downloads, unchanged source records, unauthenticated refusal, exact follow-up pairing, minimized contact quotes, Unicode and multiline feedback, metadata exclusion, all three interface languages, six mobile theme/language accessibility combinations, fresh reads instead of cached reports, 401/404 refusal and delayed prior-owner replies. Fixtures do not call an external model. Production verification remains anonymous and read-only.
+
+## Practice calendar
+
+Open **Schedule practice in my calendar** under the two-week plan. Suggestions start tomorrow at 19:00 local time and spread tasks over the two weeks. Select tasks, adjust each start and check the date and zone shown for each session. The planned duration includes study time. Empty selections, past times, skipped or repeated local times during a clock change, and overlapping sessions prevent export. Conflict checks cover only the selected practice tasks. The site cannot see other calendar events.
+
+**Download practice plan (ICS)** rechecks the saved report with the same access and validity checks as the text download. A changed plan requires a fresh preview. The browser creates a private event per selected task with a random identifier, generic task number, start and duration. The calendar excludes task text, report and account identifiers, feedback, answers and private links. An optional checkbox adds the public lesson title and canonical DeepLearning.AI course URL for recognized lessons. Both come from the reviewed lesson list. No saved URL parameters are copied.
+
+Import the file once into a calendar of your choice. A new export gets new event identifiers and can create duplicates on import. This feature does not read or write a calendar, set alarms, invite people, change review due dates or synchronize changes. The calendar app controls sharing and default alerts.
