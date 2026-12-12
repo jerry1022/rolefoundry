@@ -1,3 +1,4 @@
+import { addReviewedTag, requirementTagReview } from "../../src/modules/ingestion/requirement-tags";
 import { describe, it, expect } from "vitest";
 import { sanitizeImport, normalizeSourceUrl } from "../../src/modules/ingestion/input";
 import { parseCsv } from "../../src/modules/ingestion/csv";
@@ -672,5 +673,46 @@ describe("deployment-approved feed network boundary", () => {
     controller.abort();
     await expect(pending).rejects.toMatchObject({ code: "timeout" });
     expect(net.calls).toHaveLength(0);
+  });
+});
+
+describe("editorial skill tag review", () => {
+  it("separates mandatory and preferred matches without tagging ambiguous or previously mapped terms", () => {
+    const review = requirementTagReview({
+      ...dictionary,
+      aliases: dictionary.skills.map(({ id }) => ({
+        skillId: id,
+        alias: "shared",
+        normalizedAlias: "shared",
+        locale: "en",
+      })),
+    });
+    const rows = review([
+      { text: "使用Ｐｙｔｈｏｎ和Retrieval整理資料", priority: "mandatory", skills: ["python"] },
+      { text: "Pythonで分析", priority: "preferred", skills: [] },
+      { text: "A shared requirement", priority: "mandatory", skills: [] },
+      { text: "Python", priority: "mandatory", skills: ["unknown"] },
+      { text: "Python", priority: "mandatory", skills: ["python", "python"] },
+      null,
+    ]);
+    expect(rows).toMatchObject([
+      { index: 0, priority: "mandatory", known: ["python"], suggestions: ["rag"] },
+      { index: 1, priority: "preferred", known: [], suggestions: ["python"] },
+      { index: 2, suggestions: [] },
+      { index: 3, invalidIds: ["unknown"], suggestions: [] },
+      { index: 4, invalid: true },
+      { index: 5, invalid: true },
+    ]);
+  });
+  it("retains the exact wording and rejects duplicate, invalid and over-limit tag edits", () => {
+    const row = { text: "  Python with retrieval  ", priority: "mandatory", skills: ["python"] };
+    const full = { ...row, skills: Array.from({ length: 9 }, (_, i) => "tag" + i) };
+    const rows = [row, full];
+    expect(addReviewedTag(rows, 0, "rag")).toEqual([{ ...row, skills: ["python", "rag"] }, full]);
+    expect(row.skills).toEqual(["python"]);
+    expect(addReviewedTag(rows, 0, "python")).toBeNull();
+    expect(addReviewedTag(rows, 0, "wrong-id!")).toBeNull();
+    expect(addReviewedTag(rows, 1, "python")).toBeNull();
+    expect(addReviewedTag(rows, 2, "python")).toBeNull();
   });
 });

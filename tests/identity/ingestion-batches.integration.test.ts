@@ -1899,3 +1899,87 @@ it("reuses one editorial package across opening reviews without publishing or sh
     await browser.close();
   }
 });
+
+it("suggests reviewed tags on demand and only edits the chosen draft requirement", async () => {
+  const batch = await submit([
+    data("tag-review", {
+      requirements: [
+        { text: "Explicit Python requirement", priority: "mandatory", skills: ["Python"] },
+        { text: "A preferred report", priority: "preferred", skills: [] },
+      ],
+    }),
+  ]);
+  await worker();
+  const item = await review((await find(batch.id)).items[0].id);
+  const browser = await chromium.launch();
+  try {
+    const page = await browserPage(browser, admin);
+    await page.goto(stack.origin + "/admin/?review=" + item.id + "#publication-review");
+    const editor = page.getByRole("region", { name: "Import record review", exact: true });
+    const first = editor.getByLabel("Requirements 1 / Requirement text", { exact: true });
+    const second = editor.getByLabel("Requirements 2 / Requirement text", { exact: true });
+    await webExpect(first).toHaveValue("Explicit Python requirement");
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (
+        r.url().includes("draft-marker") ||
+        (r.method() !== "GET" && r.url().includes("/api/v1/admin/"))
+      )
+        sent.push(r.url());
+    });
+    let reads = 0;
+    await page.route(/\/api\/v1\/skills\/?$/, async (route) => {
+      reads++;
+      if (reads === 1)
+        return route.fulfill({ status: 503, json: { error: { message: "unavailable" } } });
+      await route.continue();
+    });
+    await first.fill("使用Python和SQL產生報表 draft-marker");
+    await second.fill("SQLで集計");
+    const toggle = editor.getByText("Review skill tags for job matching", { exact: true });
+    await webExpect(toggle).toBeVisible();
+    expect(reads).toBe(0);
+    await toggle.click();
+    await editor.getByRole("button", { name: /Skill dictionary unavailable/ }).click();
+    const add = editor.getByRole("button", { name: "Add SQL to requirement 1", exact: true });
+    await webExpect(add).toBeVisible();
+    await webExpect(editor.getByRole("button", { name: "Add SQL to requirement 2" })).toBeVisible();
+    await webExpect(editor.getByRole("button", { name: /Add Python/ })).toHaveCount(0);
+    const original = editor.getByLabel("Requirements 1 / Canonical skill IDs 1", { exact: true });
+    const added = editor.getByLabel("Requirements 1 / Canonical skill IDs 2", { exact: true });
+    await webExpect(original).toHaveValue("python");
+    await webExpect(added).toHaveCount(0);
+    await add.click();
+    await webExpect(added).toHaveValue("sql");
+    await webExpect(
+      editor.getByLabel("Requirements 2 / Canonical skill IDs 1", { exact: true }),
+    ).toHaveCount(0);
+    const undo = editor.getByRole("button", { name: "Undo adding SQL" });
+    await webExpect(undo).toBeFocused();
+    await editor.getByLabel("Role title", { exact: true }).fill("Keep this draft");
+    await undo.click();
+    await webExpect(added).toHaveCount(0);
+    await webExpect(original).toHaveValue("python");
+    await webExpect(editor.getByLabel("Role title", { exact: true })).toHaveValue(
+      "Keep this draft",
+    );
+    await add.click();
+    await second.fill("A preferred report");
+    await webExpect(undo).toHaveCount(0);
+    await webExpect(added).toHaveValue("sql");
+    await webExpect(editor.getByRole("button", { name: /Add SQL/ })).toHaveCount(0);
+    expect(sent).toEqual([]);
+    expect(reads).toBe(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const stored = await review(item.id);
+    expect(stored.revision).toBe(item.revision);
+    expect(stored.normalized.candidate.requirements).toEqual(
+      item.normalized.candidate.requirements,
+    );
+    expect(stored.state).toBe("pending");
+  } finally {
+    await browser.close();
+  }
+});

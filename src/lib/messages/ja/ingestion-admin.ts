@@ -1,6 +1,17 @@
 import type { Messages } from "../zh-TW/types";
 
 export const ingestionAdmin = {
+  "Review skill tags for job matching": "求人マッチング用のスキルタグを確認",
+  "Only required tags count toward a shortlist. Check the original wording before adding a tag, especially if a skill is optional or explicitly excluded. Changes stay in this draft.": "求人の候補は必須条件のタグで絞り込みます。追加前に原文を読み、歓迎条件や不要と明記されたスキルに注意してください。変更はこの下書きだけに反映されます。",
+  "Skill dictionary unavailable. Retry": "スキル辞書を読み込めません。再試行",
+  "Required items with recognized skill tags · {count} of {total}": "有効なスキルタグ付きの必須条件 · {total}件中{count}件",
+  "Undo adding {skill}": "「{skill}」の追加を取り消す",
+  "No additional skill terms detected. Check the full posting before publishing.": "ほかに候補のスキルは見つかりませんでした。公開前に募集要項の全文を確認してください。",
+  "Check the wording, priority and skill IDs in requirement {n}.": "要件{n}の文章、優先度、スキルIDを確認してください。",
+  "Requirement {n}": "要件{n}",
+  "Check inactive or unknown skill IDs · {ids}": "無効または不明なスキルIDを確認 · {ids}",
+  "No recognized tags on this item.": "この要件には認識できるタグがありません。",
+  "Add {skill} to requirement {n}": "要件{n}に「{skill}」を追加",
   "This publication review link is invalid.": "この掲載レビューのリンクは無効です。",
   "Open direct review link": "このレビューを直接開く",
   "Review next opening": "次の求人を審査",

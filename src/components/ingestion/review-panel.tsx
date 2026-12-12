@@ -7,6 +7,7 @@ import { jobDraftSchema } from "@/modules/jobs/model";
 import { courseDraftSchema } from "@/modules/learning/model";
 import { msg, useI18n } from "@/lib/i18n";
 import { ApplicationError } from "@/modules/platform/errors";
+import { RequirementTagReview } from "./requirement-tag-review";
 import { ImportDraftEditor } from "./draft-editor";
 import { EditorialDraftFile } from "./editorial-draft-file";
 import { TableScroll } from "../ui/table-scroll";
@@ -305,6 +306,13 @@ export function ImportReviewPanel({
                     onApply={setDraft}
                   />
                 )}
+              {current && review.kind === "jobs" && (
+                <RequirementTagReview
+                  key={review.previewId}
+                  requirements={draft.requirements}
+                  onChange={(requirements) => setDraft({ ...draft, requirements })}
+                />
+              )}
               <ImportDraftEditor
                 kind={review.kind}
                 draft={draft}

@@ -2,6 +2,17 @@ import type { Messages } from "./types";
 
 /** Source imports, approved feeds, source registration and publication review (administrators). */
 export const ingestionAdmin = {
+  "Review skill tags for job matching": "檢查職缺配對用的技能標籤",
+  "Only required tags count toward a shortlist. Check the original wording before adding a tag, especially if a skill is optional or explicitly excluded. Changes stay in this draft.": "職缺推薦只比對必備條件的標籤。新增前請核對原文，尤其要注意加分項目與明示不需要的技能。修改只會套用到這份草稿。",
+  "Skill dictionary unavailable. Retry": "技能字典載入失敗，重新載入",
+  "Required items with recognized skill tags · {count} of {total}": "含有效技能標籤的必備條件 · {count}／{total} 項",
+  "Undo adding {skill}": "復原新增的「{skill}」標籤",
+  "No additional skill terms detected. Check the full posting before publishing.": "目前沒有其他可建議的技能。發布前請核對完整職缺。",
+  "Check the wording, priority and skill IDs in requirement {n}.": "請檢查第 {n} 項條件的文字、優先順序與技能 ID。",
+  "Requirement {n}": "第 {n} 項條件",
+  "Check inactive or unknown skill IDs · {ids}": "請核對已停用或無法辨識的技能 ID · {ids}",
+  "No recognized tags on this item.": "這項條件沒有可辨識的標籤。",
+  "Add {skill} to requirement {n}": "為第 {n} 項條件新增「{skill}」",
   "This publication review link is invalid.": "這個刊登審核連結無效。",
   "Open direct review link": "開啟這筆審核的直接連結",
   "Review next opening": "審查下一個職缺",
