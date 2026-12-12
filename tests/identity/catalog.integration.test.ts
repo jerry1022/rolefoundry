@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { readFile } from "node:fs/promises";
-import { chromium, expect as webExpect } from "@playwright/test";
+import { chromium, expect as webExpect, type Page } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { applicationAgenda } from "../../src/modules/applications/agenda";
 import { applicationSchema } from "../../src/modules/applications/model";
@@ -15,6 +15,25 @@ import { careerPaths } from "../../src/modules/jobs/specializations";
 import { emptyRadarPreferences } from "../../src/modules/outcomes/radar";
 let stack: LocalFixtures, admin: LocalMember, owner: LocalMember, other: LocalMember;
 const prefix = `rf-cat-${crypto.randomUUID()}`;
+
+// These two flows assert exact counts for newly published fixtures. Other suites can
+// add unrelated rows to the same DB. Avoid depending on where they fall in the scan.
+// Restrict only broad scans to this fixture set while retaining real list requests,
+// cursor validation, source metadata and the client-side preference checks.
+async function scopeRadarFixtures(page: Page, fixture: string) {
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/jobs\/?$/.test(url.pathname) &&
+      url.searchParams.get("limit") === "50" &&
+      !url.searchParams.has("q"),
+    (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set("q", fixture);
+      return route.continue({ url: url.href });
+    },
+  );
+}
+
 let sequence = 0;
 const baseJob: JobDraft = {
   canonicalKey: "",
@@ -2608,6 +2627,7 @@ describe("module 03 published catalog and private bookmarks", () => {
         }),
       );
       const page = await context.newPage();
+      await scopeRadarFixtures(page, tag);
       await page.goto(`${stack.origin}/radar/#saved-radar-searches`);
       const options = page.getByLabel("Choose a radar search", { exact: true });
       await webExpect(
@@ -2939,6 +2959,7 @@ it("filters explicit disclosures and carries them into private Radar and named s
       "href",
       /salaryDisclosure=stated.*workAuthorizationDisclosure=stated/,
     );
+    await scopeRadarFixtures(page, q);
     // Retain only public catalog status and page metadata in failure diagnostics.
     const scans: string[] = [];
     page.on("response", async (response) => {
