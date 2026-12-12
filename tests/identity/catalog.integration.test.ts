@@ -3439,7 +3439,8 @@ it("reviews exact published versions privately across tabs and restores hidden c
 
 it("reviews mandatory application mentions without losing the published row or changing search URLs", async () => {
   const policy = await source(publicationFields, false);
-  const q = prefix + " Conditions";
+  // Search matches terms across company and title. Other fixtures share the company prefix.
+  const q = `reviewmentions-${crypto.randomUUID()}`;
   const text = "Fluent English for technical communication.";
   const matched = await published(
     {
@@ -3470,7 +3471,10 @@ it("reviews mandatory application mentions without losing the published row or c
     await webExpect(cards).toHaveCount(2);
     await webExpect(cards.locator(".application-mentions")).toHaveCount(0);
     await page.getByRole("button", { name: /^Review mode/ }).click();
-    const control = page.getByLabel("Filter by mentions in required qualifications");
+    const control = page.getByRole("combobox", {
+      name: "Filter by mentions in required qualifications",
+      exact: true,
+    });
     await webExpect(control.locator('option[value="languages"]')).toContainText(
       "Language skills · 1",
     );
