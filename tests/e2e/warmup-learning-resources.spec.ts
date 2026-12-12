@@ -671,7 +671,10 @@ test("uses an edited resume line for local matching only on request and clears o
   const find = box.getByRole("button", { name: "Find roles from this line privately" });
   expect(queries).toEqual([]);
   await find.click();
-  await box.getByRole("button", { name: /Retry search/ }).click();
+  const retry = box.getByRole("button", { name: /Retry search/ });
+  await expect(retry).toBeVisible();
+  expect(queries).toEqual(["?limit=50"]);
+  await retry.click();
   const card = box.getByRole("article");
   await expect(card).toContainText("Authored role");
   await expect(card.getByRole("link", { name: /Review public role/ })).toHaveAttribute(

@@ -713,7 +713,7 @@ function WarmupPractice() {
           ))}
         </fieldset>
         <WarmupResumeLine
-          key={draftKey}
+          key={`resume-line:${draftKey}`}
           action={draft.action}
           evidence={draft.evidence}
           line={draft.resumeLine}

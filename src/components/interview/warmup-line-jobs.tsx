@@ -20,16 +20,21 @@ export default function WarmupLineJobs({ line }: { line: string }) {
   useEffect(() => {
     if (failed) return;
     const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-    const skills = createSkillClient((input, init) => fetch(input, { ...init, signal }));
-    // Both requests are identical for every guest. Match terms only after the catalog is loaded.
-    void Promise.all([catalog.list({ q: "", limit: 50 }, signal), skills.get()])
-      .then(([page, dictionary]) => {
-        if (!controller.signal.aborted) setList({ jobs: page.data, dictionary });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
+    // A lazy panel may unmount and mount again in the same turn. Only the
+    // surviving effect should consume the initial request (including a failure).
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+      const skills = createSkillClient((input, init) => fetch(input, { ...init, signal }));
+      // Both requests are identical for every guest. Match terms only after the catalog is loaded.
+      void Promise.all([catalog.list({ q: "", limit: 50 }, signal), skills.get()])
+        .then(([page, dictionary]) => {
+          if (!controller.signal.aborted) setList({ jobs: page.data, dictionary });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setFailed(true);
+        });
+    });
     return () => controller.abort();
   }, [failed]);
   const tags = useMemo(

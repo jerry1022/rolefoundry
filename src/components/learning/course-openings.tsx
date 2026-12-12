@@ -27,15 +27,23 @@ export default function CourseOpenings({
   useEffect(() => {
     if (failed) return;
     const controller = new AbortController();
-    void catalog
-      .list({ q: "", limit: 50 }, AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
-      .then((page) => {
-        if (!controller.signal.aborted)
-          setResult({ jobs: page.data, now: Date.now(), more: Boolean(page.nextCursor) });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
+    // A lazy panel may unmount and mount again in the same turn. Only the
+    // surviving effect should consume the initial request (including a failure).
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      void catalog
+        .list(
+          { q: "", limit: 50 },
+          AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+        )
+        .then((page) => {
+          if (!controller.signal.aborted)
+            setResult({ jobs: page.data, now: Date.now(), more: Boolean(page.nextCursor) });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setFailed(true);
+        });
+    });
     return () => controller.abort();
   }, [failed]);
   const report = useMemo(

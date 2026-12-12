@@ -2110,7 +2110,10 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await expect(list).toContainText("This course is no longer available.");
   expect(requests).toEqual([]);
   await list.getByRole("button", { name: "Compare courses with public jobs" }).click();
-  await list.getByRole("button", { name: /Retry search/ }).click();
+  const retry = list.getByRole("button", { name: /Retry search/ });
+  await expect(retry).toBeVisible();
+  expect(requests).toEqual(["?limit=50"]);
+  await retry.click();
   const region = list.getByRole("region", { name: "Course and job comparison" });
   const cards = region.getByRole("article");
   await expect(cards).toHaveCount(2);
