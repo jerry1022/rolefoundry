@@ -116,6 +116,13 @@ includes a generic prompt and links to the exercise and published requirement.
 It omits employer text, personal answers and other checklist choices. Choosing a
 different priority exercise resets the time. The site schedules no notifications.
 
+On public jobs and comparisons, **Check before applying** highlights mandatory
+requirements that mention deadlines, enrollment, relocation or work permits,
+attendance or travel, language skills, or an experience cap. The filters match
+keywords and may miss other phrasing. Readers can follow the original requirement
+link and verify dates and conditions with the employer. Multiple applicant groups
+and cohorts stay separate. These highlights have no effect on ranking or matching.
+
 ## Search recovery
 
 An empty catalog search can suggest a single filter to remove and show up to three public

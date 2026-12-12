@@ -146,6 +146,8 @@
     display: block;
   }
   .role-comparison-grid {
+    /* Keep absolutely positioned accessibility labels in the scrolling card strip. */
+    position: relative;
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x proximity;

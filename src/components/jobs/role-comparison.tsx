@@ -9,6 +9,7 @@ import {
 } from "@/modules/jobs/requirement-focus";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
+import { ApplicationMentions } from "./application-mentions";
 import { OpeningStatus } from "./opening-status";
 import { employerStatusLabel } from "./employer-status-label";
 import type { OpeningAvailability } from "@/modules/jobs/employer-posting";
@@ -373,6 +374,17 @@ export function RoleComparison({
                     </div>
                   ))}
                 </dl>
+                {entry.job.sources.some((source) => !source.isDemo) && (
+                  <ApplicationMentions
+                    key={entry.job.versionId}
+                    job={entry.job}
+                    comparison
+                    requirements={
+                      entry.job.requirements.find((group) => group.priority === "mandatory")
+                        ?.items ?? []
+                    }
+                  />
+                )}
                 {entry.job.requirements.map((group) => (
                   <section key={group.priority}>
                     <h3>{priorityLabel(group.priority)}</h3>

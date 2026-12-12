@@ -2,6 +2,7 @@
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
+import { ApplicationMentions } from "./application-mentions";
 import { OpeningStatus } from "./opening-status";
 import { InterviewerQuestions } from "./interviewer-questions";
 import { RoleLearning } from "./role-learning";
@@ -288,6 +289,15 @@ export function PublicRolePage({
             value={shareUrl}
           />
         </label>
+      )}
+      {hasPublicSource && (
+        <ApplicationMentions
+          key={"mentions-" + job.versionId}
+          job={job}
+          requirements={job.requirements.flatMap((r, index) =>
+            r.priority === "mandatory" ? [{ text: r.text, index }] : [],
+          )}
+        />
       )}
       {hasPublicSource && <RelatedRoles key={job.versionId} job={job} />}
       <div className="public-role-columns">

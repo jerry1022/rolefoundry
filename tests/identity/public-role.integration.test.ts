@@ -1961,3 +1961,65 @@ it("schedules the selected workshop in local time and keeps checklist choices ou
     await browser.close();
   }
 });
+it("surfaces late mandatory application rules with original anchors and preserves every cohort date", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Fluent Japanese preferred", skills: [], priority: "preferred" },
+      { text: "Proficiency in a programming language", skills: ["python"], priority: "mandatory" },
+      { text: "Fluent English and Mandarin", skills: [], priority: "mandatory" },
+      { text: "Review other systems", skills: [], priority: "mandatory" },
+      { text: "Experience in machine learning", skills: [], priority: "mandatory" },
+      { text: "Work on systems", skills: [], priority: "mandatory" },
+      {
+        text: "June cohort deadlines (JST) depend on work permit status.",
+        skills: [],
+        priority: "mandatory",
+      },
+      { text: "August cohort deadlines vary by group.", skills: [], priority: "mandatory" },
+    ],
+  });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const target = `#requirement-${job.versionId}-6`;
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    const panel = page.locator(".application-mentions");
+    await webExpect(panel.locator("summary")).toContainText("Check before applying · 3");
+    await panel.locator("summary").click();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(3);
+    await webExpect(panel).not.toContainText("Fluent Japanese preferred");
+    await panel.getByRole("button", { name: "Application deadlines" }).click();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(2);
+    await webExpect(panel).toContainText("June cohort");
+    await webExpect(panel).toContainText("August cohort");
+    await panel.getByRole("button", { name: "Work permits and relocation" }).click();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(1);
+    await webExpect(panel.getByRole("link")).toHaveAttribute("href", target);
+    await webExpect(page).toHaveURL(stack.origin + "/roles/" + id + "/");
+    expect(
+      (await new AxeBuilder({ page }).include(".application-mentions").analyze()).violations,
+    ).toEqual([]);
+    await panel.getByRole("link").click();
+    await webExpect(page.locator(target)).toBeFocused();
+    await webExpect(page.locator(target)).toHaveAttribute("aria-current", "location");
+    await page.goto(stack.origin + "/compare/?jobs=" + role + "," + id);
+    await webExpect(panel).toHaveCount(1);
+    await panel.locator("summary").click();
+    await panel.getByRole("button", { name: "Application deadlines" }).click();
+    await webExpect(panel.getByRole("link").first()).toHaveAttribute(
+      "href",
+      "/roles/" + id + "/" + target,
+    );
+    await webExpect(panel.getByRole("link").first()).toHaveAttribute("target", "_blank");
+    await panel.getByRole("button", { name: "All topics" }).click();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(3);
+    await webExpect(page.locator(".comparison-more")).not.toHaveAttribute("open", "");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+});
