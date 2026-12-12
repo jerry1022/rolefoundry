@@ -143,6 +143,4 @@ export const warmup = {
   "Continue your preparation": "準備を続ける",
   "AI mock interview · sign in required": "AI模擬面接・ログインが必要",
   "Record real interview feedback · sign in required": "実際の面接の振り返りを記録・ログインが必要",
-  "Practice an answer from your own experience and download your next improvement. No account required.":
-    "自分の経験をもとに回答を練習し、次の改善点をダウンロードできます。アカウントは不要です。",
 } satisfies Messages;

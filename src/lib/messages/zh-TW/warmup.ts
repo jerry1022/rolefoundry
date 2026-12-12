@@ -141,6 +141,4 @@ export const warmup = {
   "Continue your preparation": "繼續準備",
   "AI mock interview · sign in required": "AI 模擬面試・需登入",
   "Record real interview feedback · sign in required": "記錄實際面試回饋・需登入",
-  "Practice an answer from your own experience and download your next improvement. No account required.":
-    "用自己的經驗練習回答，下載待改善事項，不需登入。",
 } satisfies Messages;

@@ -5,7 +5,14 @@ the private Career command center for every visitor. `/workspace/` remains the a
 workspace. Existing users have an explicit link back to it; anonymous visitors can browse a
 real role or try JD preparation before deciding whether to sign in and save their work.
 
-The primary Browse roles action jumps directly to the live preview. The homepage reads one
+The public search form accepts a role, employer or skill and a location. Both
+fields are optional. Submitting opens the standard jobs page with only the
+public search terms in the URL, including when scripts are off. Separate links
+lead to local resume matching, pasting a job description, browsing by skill,
+and interview warm-up. The connected catalog enables these public search
+controls immediately. Private workspace controls retain their readiness checks.
+
+**Browse roles** jumps directly to the live preview. The homepage reads one
 anonymous `catalog_recent_jobs(6)` batch, ordered by `jobs.published_at` descending and
 UUID ascending for ties. It excludes demo/expired roles and requires an active, permitted,
 valid non-demo source before limiting the result to six. The visible section label says “Recently added

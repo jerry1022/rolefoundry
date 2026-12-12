@@ -1,22 +1,19 @@
 export const landing = {
+  "Paste a few resume lines. Compare matching requirements privately.": "貼幾行履歷，在此頁對照職缺的必備條件。",
+  "Pick skills you can demonstrate and compare up to three roles.": "勾選能舉例的技能，並排比較最多三份職缺。",
+  "Practice an interview answer": "練習回答面試題",
+  "Answer one question, review it and download your notes.": "先答一題，自己檢視回答，再下載練習筆記。",
+  "Explore openings, check the requirements and practice with examples from your own work.": "找職缺、核對應徵條件，再用自己的經歷練習面試。",
+  "Role, company or skill": "職稱、公司或技能",
+  "TRY WITHOUT SIGNING IN": "免登入立即試用",
   "Choose a role you can pursue": "選擇值得投入的職缺",
   "Check location, salary and requirements against your own constraints.":
     "依自己的條件，核對地點、薪資與職缺要求。",
-  "Prepare with your own evidence": "用自己的經歷準備申請",
-  "Turn a job description into a checklist and a draft grounded in confirmed resume facts.":
-    "將職缺描述整理成檢查清單與草稿，內容以確認過的履歷事實為依據。",
-  "Practice what needs work": "練習需要加強的部分",
   "AI JOB SEARCH · FROM ROLE TO ACTION": "AI 求職・從職缺走向行動",
   "Find AI roles worth your time.": "找到值得投入的 AI 職缺。",
-  "Start with a real opening or paste a job description. Build an application from your own evidence, then practice what needs work.":
-    "從真實職缺開始，或貼上已有的職缺描述。用自己的經歷準備申請，再練習需要補強的部分。",
   "Paste a job description": "貼上職缺描述",
-  "Browse openings and preview JD preparation without an account. Sign in when you want to save your work.":
-    "免登入即可看職缺、試用申請準備；需要儲存成果時再登入。",
-  "Already using RoleFoundry?": "已經在使用 RoleFoundry？",
   "Open my workspace": "開啟我的工作區",
   "From a role to your next action": "從職缺走向下一步行動",
-  "ONE ROLE. A CLEAR NEXT STEP.": "一個職缺，明確的下一步。",
   "Recently added to RoleFoundry": "最近加入 RoleFoundry 的職缺",
   "Start with an opening.": "先找到一個機會。",
   "See the published catalog": "查看已發布職缺",

@@ -4,6 +4,7 @@ import { navigationSearch } from "@/lib/navigation-search";
 import type { practiceShortcuts } from "@/lib/practice-shortcuts";
 import "./shell-ai.css";
 import { usePathname } from "next/navigation";
+import { homeLocalePaths } from "@/lib/home-locales";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
@@ -142,7 +143,10 @@ function ShellContent({ children }: { children: ReactNode }) {
   const { ready, storageWarning } = useWorkspace();
   // Public GET search is usable before browser-only demo storage initializes.
   const controlsReady =
-    ready || (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && /^\/jobs\/?$/.test(path));
+    ready ||
+    (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
+      (/^\/jobs\/?$/.test(path) ||
+        Object.values(homeLocalePaths).includes(path.endsWith("/") ? path : path + "/")));
   const [menu, setMenu] = useState(false);
   const [groupChoice, setGroupChoice] = useState<{ path: string; id: string | null }>();
   const [command, setCommand] = useState(false);

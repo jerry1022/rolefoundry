@@ -1,22 +1,19 @@
 export const landing = {
+  "Paste a few resume lines. Compare matching requirements privately.": "経歴を数行貼り付け、求人の必須要件とこのページで照合します。",
+  "Pick skills you can demonstrate and compare up to three roles.": "実例を示せるスキルを選び、最大 3 件の求人を比較します。",
+  "Practice an interview answer": "面接の回答を練習する",
+  "Answer one question, review it and download your notes.": "1 問に回答して振り返り、練習メモをダウンロードできます。",
+  "Explore openings, check the requirements and practice with examples from your own work.": "求人を探して応募条件を確認し、自分の経験を使って面接の練習ができます。",
+  "Role, company or skill": "職種・企業・スキル",
+  "TRY WITHOUT SIGNING IN": "ログイン不要で試せます",
   "Choose a role you can pursue": "取り組む価値のある求人を選ぶ",
   "Check location, salary and requirements against your own constraints.":
     "勤務地・給与・要件を自分の希望条件と照らし合わせます。",
-  "Prepare with your own evidence": "自分の実績をもとに応募準備",
-  "Turn a job description into a checklist and a draft grounded in confirmed resume facts.":
-    "求人票をチェックリストと下書きに整理し、確認済みの経歴を根拠に準備します。",
-  "Practice what needs work": "改善したい部分を練習する",
   "AI JOB SEARCH · FROM ROLE TO ACTION": "AI分野の転職活動・求人から行動へ",
   "Find AI roles worth your time.": "時間をかける価値のあるAI求人を。",
-  "Start with a real opening or paste a job description. Build an application from your own evidence, then practice what needs work.":
-    "実際の求人を探すか、手元の求人票を貼り付けましょう。自分の実績で応募を準備し、改善が必要な部分を練習できます。",
   "Paste a job description": "求人票を貼り付ける",
-  "Browse openings and preview JD preparation without an account. Sign in when you want to save your work.":
-    "ログインせずに求人の閲覧と応募準備を試せます。成果を保存するときにログインしてください。",
-  "Already using RoleFoundry?": "RoleFoundryをご利用中ですか？",
   "Open my workspace": "自分のワークスペースを開く",
   "From a role to your next action": "求人から次の行動へ",
-  "ONE ROLE. A CLEAR NEXT STEP.": "一つの求人から、明確な次の一歩へ。",
   "Recently added to RoleFoundry": "RoleFoundry に最近追加された求人",
   "Start with an opening.": "一つの求人から始めましょう。",
   "See the published catalog": "公開済みの求人を見る",

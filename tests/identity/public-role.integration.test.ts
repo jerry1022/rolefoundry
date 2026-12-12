@@ -2332,3 +2332,50 @@ it("compares a pasted JD with public tags on demand without sending private sear
     await browser.close();
   }
 });
+
+it("searches the public catalog directly from all home languages with and without scripts", async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const javaScriptEnabled of [true, false]) {
+      const context = await browser.newContext({
+        javaScriptEnabled,
+        viewport: { width: 320, height: 844 },
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      const requests: string[] = [];
+      page.on("request", (r) => {
+        if (r.method() !== "GET") requests.push(r.url());
+      });
+      for (const [path, place] of [
+        ["/", "Singapore"],
+        ["/zh-tw/", "新加坡"],
+        ["/ja/", "シンガポール"],
+      ]) {
+        await page.goto(stack.origin + path);
+        const search = page.locator("form.landing-search");
+        await webExpect(search).toBeVisible();
+        await webExpect(search).toHaveAttribute("action", "/jobs/");
+        await webExpect(page.locator('.landing-flow a[href="/resume/"]')).toBeVisible();
+        await webExpect(page.locator('.landing-shortcuts a[href="/prepare/"]')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        await search.locator('[name="q"]').fill(prefix);
+        await search.locator('[name="location"]').fill(place);
+        if (javaScriptEnabled) await search.locator('[name="location"]').press("Enter");
+        else await search.getByRole("button").click();
+        await webExpect(page).toHaveURL(
+          stack.origin + "/jobs/?" + new URLSearchParams({ q: prefix, location: place }),
+        );
+        await webExpect(page.locator(".catalog-query input[name=q]")).toHaveValue(prefix);
+        await webExpect(page.locator(".catalog-query input[name=location]")).toHaveValue(place);
+        await webExpect(page.locator("main")).toContainText("Authored AI engineer");
+      }
+      expect(requests).toEqual([]);
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});

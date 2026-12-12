@@ -1,9 +1,8 @@
 import "server-only";
 import Link from "next/link";
-import { exampleSearchHref } from "@/modules/jobs/search-link";
+import { LandingHero } from "./landing-hero";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Radar, FileText, MessageSquare } from "lucide-react";
 import { zhTW } from "@/lib/messages/zh-TW/index";
 import { ja } from "@/lib/messages/ja/index";
 import type { Locale } from "@/lib/i18n";
@@ -20,81 +19,9 @@ function translator(locale: HomeLocale) {
 }
 export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   const t = translator(locale);
-  const steps = [
-    {
-      title: t("Find roles I can discuss"),
-      description: t("Choose skills you can show with examples and compare up to three openings."),
-      href: exampleSearchHref,
-      Icon: Radar,
-    },
-    {
-      title: t("Prepare with your own evidence"),
-      description: t(
-        "Turn a job description into a checklist and a draft grounded in confirmed resume facts.",
-      ),
-      href: "/prepare/",
-      Icon: FileText,
-    },
-    {
-      title: t("Practice what needs work"),
-      description: t(
-        "Practice an answer from your own experience and download your next improvement. No account required.",
-      ),
-      href: "/warmup/",
-      Icon: MessageSquare,
-    },
-  ];
   return (
     <div className="career-landing" lang={locale === "zh-TW" ? "zh-Hant" : "ja"}>
-      <section className="landing-hero">
-        <div className="landing-intro">
-          <p className="eyebrow">{t("AI JOB SEARCH · FROM ROLE TO ACTION")}</p>
-          <h1>{t("Find AI roles worth your time.")}</h1>
-          <p className="page-description">
-            {t(
-              "Start with a real opening or paste a job description. Build an application from your own evidence, then practice what needs work.",
-            )}
-          </p>
-          <div className="button-row">
-            <a className="button primary" href="#openings">
-              {t("Browse roles")}
-            </a>
-            <Link prefetch={false} className="button secondary" href="/prepare/">
-              {t("Paste a job description")}
-            </Link>
-          </div>
-          <p className="landing-access">
-            {t(
-              "Browse openings and preview JD preparation without an account. Sign in when you want to save your work.",
-            )}
-          </p>
-          <p className="muted">
-            {t("Already using RoleFoundry?")}{" "}
-            <Link prefetch={false} href="/workspace/">
-              {t("Open my workspace")}
-            </Link>
-          </p>
-        </div>
-        <aside className="panel landing-flow" aria-label={t("From a role to your next action")}>
-          <p className="eyebrow">{t("ONE ROLE. A CLEAR NEXT STEP.")}</p>
-          <ol>
-            {steps.map(({ title, description, href, Icon }, i) => (
-              <li key={href}>
-                <span className="landing-step-number" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div>
-                  <Icon size={21} aria-hidden="true" />
-                  <Link prefetch={false} href={href}>
-                    {title}
-                  </Link>
-                  <p>{description}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      </section>
+      <LandingHero t={t} />
       <LandingPractice t={t} />
       <div id="openings">
         <Suspense
