@@ -2929,3 +2929,73 @@ it("prioritizes unpaired mandatory requirements and exports public practice with
     await browser.close();
   }
 });
+
+it("previews a career focus after sign-in without transferring answers or replacing edits", async () => {
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const writes: string[] = [];
+    context.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        (path.startsWith("/api/v1/") && request.method() !== "GET") ||
+        request.url().includes("warmup-private-marker")
+      )
+        writes.push(path);
+    });
+    await page.goto(`${stack.origin}/warmup/?path=data-engineering`);
+    const answer = page.locator("#warmup-action");
+    await answer.fill("warmup-private-marker");
+    const popup = context.waitForEvent("page");
+    await page.getByRole("link", { name: /Mock interview for this career path/ }).click();
+    const interview = await popup;
+    interview.setDefaultTimeout(8000);
+    const target = `${stack.origin}/interviews/?path=data-engineering`;
+    await webExpect(interview).toHaveURL(target);
+    await interview.getByRole("link", { name: "Sign in to practice this career path" }).click();
+    await webExpect(interview).toHaveURL(`${stack.origin}/account/?returnInterviewPath=data-engineering`);
+    await context.addCookies(
+      member.cookie.split("; ").map((cookie) => {
+        const separator = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, separator),
+          value: cookie.slice(separator + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    await interview.reload();
+    await interview.getByRole("link", { name: "Continue to this mock interview" }).click();
+    await webExpect(interview).toHaveURL(target);
+    const roleText = interview.getByLabel("Target role or job description (optional)", { exact: true });
+    const preview = interview.locator(".interview-career-offer");
+    const language = interview.getByRole("combobox", { name: "Interview language", exact: true });
+    await webExpect(preview).toContainText("Data modeling and storage design");
+    await webExpect(roleText).toHaveValue("");
+    await language.selectOption("ja");
+    await webExpect(preview).toContainText("データモデリングと保存設計");
+    const apply = preview.getByRole("button", { name: "Use this career focus" });
+    await apply.click();
+    await webExpect(roleText).toHaveValue(/データモデリングと保存設計/);
+    await language.selectOption("zh-TW");
+    await webExpect(preview).toContainText("資料建模與儲存設計");
+    await webExpect(roleText).toHaveValue(/データモデリングと保存設計/);
+    await roleText.fill("My existing description");
+    interview.once("dialog", (dialog) => dialog.dismiss());
+    await apply.click();
+    await webExpect(roleText).toHaveValue("My existing description");
+    interview.once("dialog", (dialog) => dialog.accept());
+    await apply.click();
+    await webExpect(roleText).toHaveValue(/資料建模與儲存設計/);
+    expect(await roleText.inputValue()).not.toContain("warmup-private-marker");
+    await webExpect(answer).toHaveValue("warmup-private-marker");
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

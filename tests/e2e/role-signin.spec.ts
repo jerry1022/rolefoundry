@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 test.skip(
   process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true" ||
@@ -7,10 +7,8 @@ test.skip(
 );
 test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
 const id = "00000000-0000-4000-8000-0000000000a1";
-test("returns to the exact public mock requirement after signing in", async ({ page }) => {
+async function mockSignIn(page: Page) {
   let signedIn = false;
-  const version = "00000000-0000-4000-8000-0000000000b2";
-  const query = `job=${id}&version=${version}&requirement=2`;
   const writes: string[] = [];
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -29,18 +27,40 @@ test("returns to the exact public mock requirement after signing in", async ({ p
       await route.fulfill({ status: 401, json: { error: { message: "Sign in to continue." } } });
     }
   });
-  await page.goto(`/account/?returnInterviewRequirement=1&${query}`);
-  await expect(
-    page.getByText("After signing in, you can practice the requirement you selected."),
-  ).toBeVisible();
+  return writes;
+}
+
+async function enterTestCode(page: Page) {
   await page.getByLabel("Email address", { exact: true }).fill("applicant@example.invalid");
   await page.getByRole("button", { name: "Send sign-in code", exact: true }).click();
   await page.getByLabel("Sign-in code", { exact: true }).fill("123456");
   await page.getByRole("button", { name: "Verify and sign in", exact: true }).click();
+}
+
+test("returns to the exact public mock requirement after signing in", async ({ page }) => {
+  const writes = await mockSignIn(page);
+  const version = "00000000-0000-4000-8000-0000000000b2";
+  const query = `job=${id}&version=${version}&requirement=2`;
+  await page.goto(`/account/?returnInterviewRequirement=1&${query}`);
+  await expect(
+    page.getByText("After signing in, you can practice the requirement you selected."),
+  ).toBeVisible();
+  await enterTestCode(page);
   await expect.poll(() => {
     const url = new URL(page.url());
     return url.pathname + url.search;
   }).toBe(`/interviews/?${query}`);
+  expect(writes).toEqual(["/api/v1/identity/signin", "/api/v1/identity/verify"]);
+});
+
+test("returns to the selected career path after signing in", async ({ page }) => {
+  const writes = await mockSignIn(page);
+  await page.goto("/account/?returnInterviewPath=data-engineering");
+  await expect(
+    page.getByText("After signing in, you can preview your career focus before starting a mock interview."),
+  ).toBeVisible();
+  await enterTestCode(page);
+  await expect(page).toHaveURL(/\/interviews\/\?path=data-engineering$/);
   expect(writes).toEqual(["/api/v1/identity/signin", "/api/v1/identity/verify"]);
 });
 

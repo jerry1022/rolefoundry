@@ -4,6 +4,7 @@ import {
   learningRadarTopic,
   learningRadarTopicHref,
 } from "../modules/jobs/search-link";
+import { careerInterviewHref, careerInterviewPath } from "../modules/jobs/career-interview";
 import { roleReturnTarget } from "../modules/jobs/role-signin";
 import {
   interviewRequirementTarget,
@@ -18,6 +19,12 @@ import {
 export function accountReturnTarget(search: string, hash = "") {
   if (search.length > 4096) return null;
   const params = new URLSearchParams(search);
+  if (params.has("returnInterviewPath")) {
+    const path = careerInterviewPath(params, "returnInterviewPath");
+    return path && !hash
+      ? { kind: "interview-path" as const, href: careerInterviewHref(path) }
+      : null;
+  }
   if (params.has("returnInterviewRequirement")) {
     if (params.size !== 4 || hash || params.get("returnInterviewRequirement") !== "1") return null;
     const target = interviewRequirementTarget(params);

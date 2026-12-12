@@ -99,13 +99,15 @@ function AccountReturnNotice({ signedIn }: { signedIn: boolean }) {
     );
   }
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return null;
-  if (target.kind === "interview-requirement") {
+  if (target.kind === "interview-requirement" || target.kind === "interview-path") {
     return (
       <div className="notice">
         {signedIn ? (
           <Link className="text-link" prefetch={false} href={target.href}>
             {t("Continue to this mock interview")}
           </Link>
+        ) : target.kind === "interview-path" ? (
+          t("After signing in, you can preview your career focus before starting a mock interview.")
         ) : (
           t("After signing in, you can practice the requirement you selected.")
         )}
@@ -363,6 +365,7 @@ export function AccountScreen() {
                         (target?.kind === "work-sample" ||
                           (process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" &&
                             (target?.kind === "learning-radar" ||
+                              target?.kind === "interview-path" ||
                               target?.kind === "interview-requirement")))
                       ) {
                         router.replace(target.href);

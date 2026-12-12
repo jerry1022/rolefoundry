@@ -214,3 +214,17 @@ it("rebuilds a public shortlist after sign-in from distinct role IDs only", () =
   expect(roleReturnTarget(`?returnComparison=${id},${other}&returnRole=${id}`)).toBeNull();
   expect(roleReturnTarget(`?returnComparison=${id},https://external.invalid`)).toBeNull();
 });
+
+it("only returns to a single public interview path without extra context", () => {
+  const search = "?returnInterviewPath=data-engineering";
+  expect(accountReturnTarget(search)).toEqual({
+    kind: "interview-path",
+    href: "/interviews/?path=data-engineering",
+  });
+  for (const extra of ["&returnInterviewPath=data-engineering", "&job=x", "&answer=test", "&returnRole=" + id]) {
+    expect(accountReturnTarget(search + extra)).toBeNull();
+  }
+  expect(accountReturnTarget(search, "#untrusted")).toBeNull();
+  expect(accountReturnTarget("?returnInterviewPath=//example.org")).toBeNull();
+  expect(accountReturnTarget("?returnInterviewPath=unknown")).toBeNull();
+});

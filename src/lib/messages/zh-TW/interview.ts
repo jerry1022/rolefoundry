@@ -1,4 +1,12 @@
 export const interview = {
+  "After signing in, you can preview your career focus before starting a mock interview.": "登入後可以先預覽職涯方向，再開始模擬面試。",
+  "Sign in to practice this career path": "登入以練習此職涯方向",
+  "Mock interview for this career path · sign in required": "此方向的模擬面試・需登入",
+  "Career focus from your warm-up": "暖身時選擇的職涯方向",
+  "Only the career guide text above will be copied. Your warm-up answers and recording stay on the original page. You can edit the text before starting.": "只會複製上方的職涯指南文字。暖身回答與錄音會留在原頁面，面試開始前可以編輯背景文字。",
+  "Replace the current interview context with this career focus?": "要用此職涯方向取代目前的面試背景嗎？",
+  "Career focus added": "已加入職涯方向",
+  "Use this career focus": "套用這個職涯方向",
   "You can use your existing credits while purchases are paused.": "暫停購買期間，你仍可使用已有的點數。",
   "The credit checkout changed. Refresh before trying again.":
     "點數結帳設定已變更。請重新整理後再試一次。",

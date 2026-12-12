@@ -17,6 +17,7 @@ import {
 } from "@/modules/interview/next-actions";
 import { InterviewVoiceInput } from "./voice-input";
 import { InterviewGrowth } from "./growth";
+import { InterviewCareerOffer } from "./career-offer";
 import { InterviewRoleOffer, InterviewSignInLink } from "./role-offer";
 import {
   InterviewTrackedRoleOffer,
@@ -790,6 +791,18 @@ export function InterviewWorkspace() {
               />
             </label>
           </div>
+          {connected && ready && ownerId && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+            <Suspense fallback={null}>
+              <InterviewCareerOffer
+                language={language}
+                current={roleContext}
+                disabled={busy}
+                onApply={(text) => {
+                  if (isCurrent()) changeSetup({ roleContext: text });
+                }}
+              />
+            </Suspense>
+          )}
           {connected && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
             <InterviewRoleOffer
               disabled={busy || !ready}
