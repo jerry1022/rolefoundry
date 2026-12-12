@@ -1,5 +1,17 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Replace the second take? Your first take will stay here.": "要取代第二次錄音嗎？第一次錄音會保留。",
+  "Replace both recordings with an answer to the selected question?": "要用目前題目的新回答取代兩次錄音嗎？",
+  "Record a new second take": "重錄第二次回答",
+  "Keep this take and record a second one": "保留這次錄音，再錄第二次",
+  "Compare two takes": "比較兩次錄音",
+  "First take": "第一次錄音",
+  "Second take": "第二次錄音",
+  "Listen for where you explain your own decision and its result. Which version makes that connection clearer?": "聽聽看自己在哪裡講到做了什麼決定，以及後來的結果。哪一版把兩者的關係說得更清楚？",
+  "Download first take": "下載第一次錄音",
+  "Download second take": "下載第二次錄音",
+  "Clear first take": "清除第一次錄音",
+  "Clear second take": "清除第二次錄音",
   "One example, two audiences": "同一段經驗，兩種說法",
   "Hiring manager · 30 seconds": "用人主管版・30 秒",
   "Lead with the outcome. Explain who benefited, what you decided and what remains uncertain.": "先說結果，再說明誰受益、你做了什麼決定，以及還有哪些不確定性。",

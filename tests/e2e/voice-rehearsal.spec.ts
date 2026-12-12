@@ -474,3 +474,96 @@ test("switching career paths stops recording and preserves the original question
   await expect(page.getByRole("heading", { name: /An AI editor changes/ })).toBeVisible();
   expect(await voiceMetric(page, "stopped")).toBe(1);
 });
+
+test("compares only same-question takes and releases each recording separately", async ({
+  page,
+}) => {
+  await fakeVoice(page);
+  await page.setViewportSize({ width: 320, height: 760 });
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (!["GET", "HEAD", "OPTIONS"].includes(r.method())) writes.push(r.url());
+  });
+  await page.goto("/warmup/");
+  await recordAndStop(page);
+  const panel = page.locator(".warmup-voice"),
+    audio = panel.locator("audio");
+  const original = await audio.getAttribute("src");
+  const record = panel.getByRole("button", { name: "Keep this take and record a second one" });
+  const stop = panel.getByRole("button", { name: "Stop recording", exact: true });
+  await voiceMode(page, "denied");
+  await record.click();
+  await expect(panel.getByText(/Microphone access or recording is unavailable/)).toBeVisible();
+  await expect(audio).toHaveAttribute("src", original!);
+  await voiceMode(page, "ok");
+  await record.click();
+  await stop.click();
+  const group = panel.getByRole("group", { name: "Compare two takes" });
+  const first = group.getByRole("button").first(),
+    second = group.getByRole("button").last();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  const latest = await audio.getAttribute("src");
+  expect(latest).not.toBe(original);
+  await expect(panel.getByRole("link", { name: "Download second take" })).toHaveAttribute(
+    "href",
+    latest!,
+  );
+  await first.click();
+  await expect(audio).toHaveAttribute("src", original!);
+  await expect(panel.getByRole("link", { name: "Download first take" })).toHaveAttribute(
+    "href",
+    original!,
+  );
+  await expect(audio).toHaveCount(1);
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(panel.getByRole("link", { name: "下載第一次錄音" })).toHaveAttribute(
+    "href",
+    original!,
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).include(".warmup-voice").analyze()).violations).toEqual(
+    [],
+  );
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await page.locator("#warmup-question").selectOption("1");
+  await expect(record).toHaveCount(0);
+  page.once("dialog", (d) => d.dismiss());
+  await panel.getByRole("button", { name: "Record the selected question" }).click();
+  expect(await voiceMetric(page, "requests")).toBe(3);
+  await expect(audio).toHaveAttribute("src", original!);
+  await page.locator("#warmup-question").selectOption("0");
+  await voiceMode(page, "empty");
+  page.once("dialog", (d) => d.accept());
+  const retry = panel.getByRole("button", { name: "Record a new second take" });
+  await retry.click();
+  await stop.click();
+  await expect(panel.getByText(/No audio was recorded/)).toBeVisible();
+  await second.click();
+  await expect(audio).toHaveAttribute("src", latest!);
+  await voiceMode(page, "ok");
+  page.once("dialog", (d) => d.accept());
+  await retry.click();
+  await stop.click();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(audio).not.toHaveAttribute("src", latest!);
+  const replacement = await audio.getAttribute("src");
+  expect(await voiceMetric(page, "revoked")).toContain(latest);
+  expect(await voiceMetric(page, "revoked")).not.toContain(original);
+  page.once("dialog", (d) => d.accept());
+  await panel.getByRole("button", { name: "Clear second take" }).click();
+  await expect(audio).toHaveAttribute("src", original!);
+  await expect(group).toHaveCount(0);
+  expect(await voiceMetric(page, "revoked")).toContain(replacement);
+  await record.click();
+  await stop.click();
+  await first.click();
+  page.once("dialog", (d) => d.accept());
+  await panel.getByRole("button", { name: "Clear first take" }).click();
+  await expect(group).toHaveCount(0);
+  await expect(audio).toBeVisible();
+  expect(await voiceMetric(page, "revoked")).toContain(original);
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
+  ).not.toContain("blob:");
+  expect(writes).toEqual([]);
+});
