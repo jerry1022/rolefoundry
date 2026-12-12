@@ -269,3 +269,26 @@
 .warmup-career {
   margin-bottom: 1rem;
 }
+
+.warmup-guide {
+  margin-block: 0.75rem;
+  padding-inline: 0.85rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.warmup-guide summary {
+  padding-block: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--accent);
+}
+.warmup-guide[open] {
+  padding-block-end: 0.75rem;
+}
+.warmup-guide a {
+  display: block;
+  white-space: normal;
+  padding-block: 0.65rem;
+  min-height: 44px;
+}

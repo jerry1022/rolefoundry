@@ -291,8 +291,9 @@ function WarmupPractice() {
   const career = standalone ? careerPaths.find(({ id }) => id === params.get("path")) : undefined;
   const family = career?.id ?? "general";
   const selected = questionIndices[family] ?? 0;
+  const guide = career && careerWarmup[career.id][selected];
   const practiceQuestions = career
-    ? careerWarmup[career.id]
+    ? careerWarmup[career.id].map((item) => item.question)
     : roleRequirement || focusText
       ? requirementQuestions
       : questions;
@@ -628,6 +629,36 @@ function WarmupPractice() {
               )}
             </p>
             <h2>{questionText}</h2>
+            {guide && (
+              <details className="warmup-guide" key={guide.question}>
+                <summary>{t("What evidence would make this answer stronger?")}</summary>
+                <p>{t(guide.hint)}</p>
+                {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && (
+                  <div>
+                    <a
+                      className="text-link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/courses/?${new URLSearchParams({ q: guide.course })}`}
+                    >
+                      {t("Related DeepLearning.AI course")} · <span lang="en">{guide.course}</span>
+                      <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                    </a>
+                    {guide.exercise && (
+                      <a
+                        className="text-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}${guide.exercise}`}
+                      >
+                        {t("Try a related hands-on exercise")}
+                        <span className="sr-only"> · {t("Opens in a new tab")}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </details>
+            )}
           </>
         )}
         {roleContext && !sample && (

@@ -1,5 +1,68 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "What evidence would make this answer stronger?": "回答の説得力を高めるには？",
+  "Related DeepLearning.AI course": "関連する DeepLearning.AI の講座",
+  "Try a related hands-on exercise": "関連する実習に挑戦する",
+  "Trace one wrong answer from the retrieved passage to the final claim. Point to the first unsupported sentence.":
+    "誤答を一つ選び、検索した段落から結論までをたどって、根拠がない最初の文を示しましょう。",
+  "Time the same questions before and after one change. Compare slow requests and count citations that still support the answer.":
+    "一つだけ設定を変え、同じ質問で前後を計測します。遅いリクエストの所要時間と、回答の裏付けになる引用の数を比べましょう。",
+  "Pair an unanswerable question with a similar one that has a source. Show when to ask for clarification and when to answer.":
+    "資料に答えがある質問と、よく似ていて答えがない質問を用意し、聞き返す場合と回答する場合を示しましょう。",
+  "Draw a training cutoff, then compare error rates on older and newer records. Check whether any features used future data.":
+    "学習データの締め日を示し、古いデータと新しいデータの誤り率を比べます。特徴量に未来の情報が混ざっていないか確認しましょう。",
+  "Use the same held-out cases. Report the extra correct decisions per thousand alongside added latency and cost.":
+    "同じテストデータを使い、千件当たり何件多く正解できるかを、増えた待ち時間や費用と並べましょう。",
+  "Compare two thresholds on the same examples. Translate false alarms and misses into review effort and missed cases.":
+    "同じ事例で二つのしきい値を比較し、誤検知で増える確認作業と見逃す件数を示しましょう。",
+  "Reconcile revenue with order count and average order value. Split by channel to look for a change in the sales mix.":
+    "注文数と平均注文額から売上を照合し、チャネル別に販売構成の変化を調べましょう。",
+  "Agree on an activity event, time zone and unique user key. Show a user counted by only one dashboard.":
+    "対象の操作、タイムゾーン、ユーザー識別子をそろえ、片方だけで集計される利用者の例を示しましょう。",
+  "Show the uncertainty around the lift and the smallest effect worth shipping. Name a metric that would stop the rollout.":
+    "改善幅の不確かさと、導入に値する最小の効果を示し、展開を中止する判断に使う指標を挙げましょう。",
+  "Replay the same batch twice. Compare distinct order IDs and revenue with the source after each run.":
+    "同じバッチを二度再実行し、その都度、注文 ID の重複を除いた件数と売上を元データと照合しましょう。",
+  "Give one value that breaks the expected type. Show where it is isolated and which verified report stays available.":
+    "想定した型に合わない値を一つ挙げ、どこで隔離し、どの検証済みレポートを引き続き提供するか示しましょう。",
+  "Follow one late event through a provisional total and a correction. Explain how readers know when a day is final.":
+    "遅れて届いた一件を例に速報値と修正値を示し、日次集計の確定を読者にどう伝えるか説明しましょう。",
+  "Compare the 95th percentile by version and request size. State how long a breach must last before rollback.":
+    "バージョンとリクエストの大きさ別に遅延の95パーセンタイルを比較し、何分の超過で切り戻すか示しましょう。",
+  "Save a data snapshot, split, seed and environment. Repeat the run and report how much the metric still varies.":
+    "データのスナップショット、分割、乱数シード、環境を保存して再実行し、残った指標のばらつきを示しましょう。",
+  "Pick an early warning signal and a normal seasonal change. Check old alerts against labels once they arrive.":
+    "早期警戒の指標と通常の季節変動を一つずつ挙げ、ラベルが届いたら過去のアラートと照合しましょう。",
+  "Photograph the same parts under different lighting. Compare misses by lighting condition while keeping the camera fixed.":
+    "カメラを固定して同じ部品を異なる照明で撮影し、照明ごとの見逃し件数を比べましょう。",
+  "Time both options on the device with the same images. Include the small objects each option misses.":
+    "同じ画像を使って実機で両案の処理時間を測り、それぞれが見落とす小さな物体も示しましょう。",
+  "Show two borderline examples. Ask two reviewers to label them independently before and after revising the rule.":
+    "判断が分かれる例を二つ用意し、ルールの改訂前後で二人に別々にラベルを付けてもらいましょう。",
+  "Estimate frequency and handling time for one task. Compare the assistant with a template on time saved and corrections.":
+    "一つの作業の頻度と所要時間を見積もり、アシスタントとテンプレートで短縮時間と修正件数を比べましょう。",
+  "Measure time to approved copy, including edits. Split new and experienced users and set a pilot exit criterion.":
+    "修正も含めて原稿が承認されるまでの時間を測り、初心者と熟練者に分けて試験導入の終了条件を決めましょう。",
+  "Write one test each team would accept. Name who decides when a failed case blocks release.":
+    "両チームがそれぞれ納得できるテストを一つずつ書き、失敗時に誰がリリースの可否を決めるか示しましょう。",
+  "Show a form missing its amount, the review screen and a safe restart after correction.":
+    "金額が抜けた帳票と確認画面を示し、修正後にどこから安全に再開するか説明しましょう。",
+  "Replay a timed-out request with the same identifier. Reconcile original requests with unique tickets and unresolved items.":
+    "同じ識別子でタイムアウトした依頼を再送し、元の依頼を重複のないチケットと未処理の項目に照らして確認しましょう。",
+  "Count minutes saved and minutes spent on rework per hundred items. Include the cost of a serious error.":
+    "百件当たりの短縮時間と手直しにかかった時間を集計し、重大な誤り一件のコストも含めましょう。",
+  "Recreate the baseline with the reported split. List deviations from the paper and variation across runs.":
+    "論文と同じデータ分割でベースラインを再現し、論文との差異と実行ごとのばらつきを示しましょう。",
+  "Compare at equal compute budgets, then plot quality against cost. Explain where the preferred method changes.":
+    "同じ計算予算で比較してから品質とコストの関係を図示し、どこで選択が変わるか説明しましょう。",
+  "Restore the removed component and rerun the baseline. State which part of the original claim the results still support.":
+    "取り除いた構成要素を戻してベースラインを再実行し、当初の主張のどこまでを結果が裏付けるか示しましょう。",
+  "Show an edit that changes a fact. Demonstrate how a reader spots it, rejects it and recovers the original.":
+    "事実関係が変わる編集例を示し、読み手が変更に気づき、却下して原文に戻すまでを説明しましょう。",
+  "Give reviewers two anonymous drafts for each audience. Agree on a tone rubric and keep a counterexample.":
+    "読者層ごとに匿名の原稿を二つ用意し、語調の評価基準をそろえて、基準に合わない例も残しましょう。",
+  "Mark generated passages with text as well as color. Test finding and reviewing them with a keyboard and screen reader.":
+    "生成箇所を色と文字で示し、キーボードとスクリーンリーダーで見つけて確認できるか試しましょう。",
   "A document assistant cites the right page but gives the wrong answer. How would you isolate the failed step?":
     "文書アシスタントは正しいページを引用していますが、回答が誤っています。どの工程に問題があるか、どう切り分けますか？",
   "Your team wants quicker replies without losing accurate citations. Which change would you test first, and what would you measure?":

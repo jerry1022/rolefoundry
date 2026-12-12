@@ -2644,3 +2644,16 @@ test("compares acceptance rules and shares only labeled simulated outcomes on re
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(writes).toEqual([]);
 });
+
+test("prioritizes a complete course title and preserves the order of related matches", async ({
+  page,
+}) => {
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([later, beta, alpha]) });
+    return true;
+  });
+  await page.goto("/courses/?q=Alpha+Fixture");
+  await expect(page.locator(".learning-card h3")).toHaveText([alpha.title, later.title, beta.title]);
+  await page.getByRole("button", { name: "Reset course filters" }).click();
+  await expect(page.locator(".learning-card h3")).toHaveText([later.title, beta.title, alpha.title]);
+});
