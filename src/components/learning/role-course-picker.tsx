@@ -10,14 +10,12 @@ import {
   useCourseShortlist,
 } from "@/lib/course-shortlist";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
+import type { PublishedJob } from "@/modules/jobs/model";
 import {
   publicRoleRequirementHref,
   requirementExerciseHref,
   requirementPracticeHref,
 } from "@/modules/jobs/requirement-focus";
-import { searchSkills } from "@/modules/jobs/search-skills";
-import { hasRecentSourceValidation } from "@/modules/jobs/source-checks";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { localizedCourseText } from "@/modules/learning/model";
@@ -27,94 +25,25 @@ import {
   practiceRequirements,
   type PracticeRequirement,
 } from "@/modules/learning/role-course-picker";
-import { useBrowserRoles } from "../jobs/browser-roles";
-import styles from "./role-course-picker.module.css";
+import OpeningPicker from "../jobs/opening-picker";
+import styles from "../jobs/opening-picker.module.css";
 
 const jobs = createCatalogClient();
 type Catalog = Pick<CourseCatalog, "list">;
 
 export default function RoleCoursePicker({ catalog }: { catalog: Catalog }) {
-  const { t, locale } = useI18n();
-  const saved = useBrowserRoles();
-  const [selected, setSelected] = useState("");
-  const [failed, setFailed] = useState(false);
-  const [sample, setSample] = useState<{ jobs: PublishedJob[]; more: boolean; now: number }>();
-  useEffect(() => {
-    if (failed) return;
-    const controller = new AbortController();
-    queueMicrotask(() => {
-      if (controller.signal.aborted) return;
-      void jobs
-        .list(
-          { q: "", sort: "newest", limit: 50 },
-          AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-        )
-        .then((page) => {
-          if (controller.signal.aborted) return;
-          const now = Date.now();
-          setSample({ jobs: searchSkills(page.data, now).eligible, now, more: !!page.nextCursor });
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setFailed(true);
-        });
-    });
-    return () => controller.abort();
-  }, [failed]);
-  if (failed)
-    return (
-      <button className="text-link" type="button" onClick={() => setFailed(false)}>
-        {t("Job list unavailable. Retry search")}
-      </button>
-    );
-  if (!sample) return <p role="status">{t("Loading public requirements…")}</p>;
-  const current = sample.jobs.find((job) => job.versionId === selected);
-  const isSaved = (job: PublishedJob) =>
-    saved.some((row) => row.id === job.id && row.versionId === job.versionId);
-  const title = (job: PublishedJob) =>
-    [job.company, localizedJobText(job, locale).title, job.location].filter(Boolean).join(" · ");
+  const { t } = useI18n();
   return (
-    <div className={styles.picker}>
-      <p>
-        {t("Pick a role and a mandatory requirement. Check the original posting before applying.")}
-      </p>
-      {sample.more && <p className="muted">{t("This sample uses the first 50 results only.")}</p>}
-      {sample.jobs.length ? (
-        <label>
-          {t("Target role for course suggestions")}
-          <select
-            className="text-input"
-            value={selected}
-            onChange={(event) => setSelected(event.target.value)}
-          >
-            <option value="">{t("Choose a published role")}</option>
-            {[...sample.jobs]
-              .sort((a, b) => Number(isSaved(b)) - Number(isSaved(a)))
-              .map((job) => (
-                <option key={job.versionId} value={job.versionId}>
-                  {isSaved(job) ? t("Saved in this browser.") + " · " : ""}
-                  {title(job)}
-                </option>
-              ))}
-          </select>
-        </label>
-      ) : (
-        <p role="status">{t("No published roles available")}</p>
+    <OpeningPicker
+      jobs={jobs}
+      heading="h2"
+      label={t("Target role for course suggestions")}
+      prompt={t(
+        "Pick a role and a mandatory requirement. Check the original posting before applying.",
       )}
-      {current && (
-        <>
-          <h2>{title(current)}</h2>
-          <span className="muted">
-            {hasRecentSourceValidation(current.sources, sample.now)
-              ? t("Source verified in the past 7 days")
-              : t("No recent verification")}
-          </span>
-          <TargetPractice key={current.versionId} job={current} catalog={catalog} />
-        </>
-      )}
-      <Link href="/jobs/" prefetch={false} className="text-link">
-        {t("Search jobs")}
-      </Link>
-    </div>
+    >
+      {(job) => <TargetPractice key={job.versionId} job={job} catalog={catalog} />}
+    </OpeningPicker>
   );
 }
 

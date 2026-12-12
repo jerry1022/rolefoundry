@@ -220,3 +220,20 @@
 .packet-jumps button:is(:hover, :focus-visible) {
   border-color: var(--accent);
 }
+
+.packet-picker {
+  margin: 0.85rem 0;
+  border-block: 1px solid var(--line);
+}
+.packet-picker summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+.packet-picker label {
+  margin: 0;
+}
+.packet-picker[open] {
+  padding-bottom: 1rem;
+}

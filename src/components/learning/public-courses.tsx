@@ -1,7 +1,7 @@
 "use client";
 import { lazy, Suspense } from "react";
 import { useDetailsOpen } from "../jobs/use-details-open";
-import styles from "./role-course-picker.module.css";
+import styles from "../jobs/opening-picker.module.css";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";

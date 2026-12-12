@@ -1,4 +1,8 @@
 export const outcomes = {
+  "Start with a published opening": "公開求人から始める",
+  "Opening for application preparation": "応募準備をする求人",
+  "Preview the original posting without a resume. Check the employer’s site before applying.": "履歴書を使わず、求人の原文から応募準備の内容を確認できます。応募前に企業のサイトで募集状況をご確認ください。",
+  "Preview this application packet": "応募準備の内容をプレビュー",
   "Remove unsupported characters from this field and try again.": "この欄の制御文字を削除してから、もう一度お試しください。",
   "Preparation shortcuts": "応募準備のショートカット",
   "Oral practice": "面接練習",

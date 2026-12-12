@@ -3260,3 +3260,64 @@ it("keeps employer questions separate by requirement and language and out of che
     await browser.close();
   }
 });
+
+it("starts a preparation preview from a chosen opening only while the packet is empty", async () => {
+  const id = await create(false, true, undefined, {
+    title: "Published preview role",
+    requirements: [
+      { text: "Write Python scripts for CSV files.", priority: "mandatory", skills: ["python"] },
+    ],
+  });
+  const job = (await (await stack.request("jobs/" + id)).json()).data;
+  const sample = (await (await stack.request("jobs/" + demo)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 730 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const sent: string[] = [],
+      reads: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("draft-marker")) sent.push(r.url());
+      if (r.url().includes("/api/v1/jobs/")) reads.push(r.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    const panel = page.locator(".packet-picker");
+    const title = page.getByLabel("Role title", { exact: true });
+    const description = page.getByLabel("Job description", { exact: true });
+    await webExpect(panel).toBeVisible();
+    expect(reads).toEqual([]);
+    await title.fill("draft-marker");
+    await webExpect(panel).toHaveCount(0);
+    await title.clear();
+    await panel.locator("summary").click();
+    const select = panel.getByRole("combobox");
+    await select.selectOption(job.versionId);
+    await webExpect(select.locator(`option[value="${sample.versionId}"]`)).toHaveCount(0);
+    await webExpect(panel.getByRole("link", { name: /Review public role/ })).toHaveAttribute(
+      "href",
+      "/roles/" + id + "/",
+    );
+    await webExpect(description).toHaveValue("");
+    await webExpect(title).toHaveValue("");
+    expect((await new AxeBuilder({ page }).include(".packet-picker").analyze()).violations).toEqual(
+      [],
+    );
+    await panel.getByRole("button", { name: "Preview this application packet" }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "Requirements and evidence", exact: true }),
+    ).toBeFocused();
+    await webExpect(panel).toHaveCount(0);
+    await webExpect(title).toHaveValue(job.title);
+    await webExpect(description).toHaveValue(/Mandatory: Write Python scripts for CSV files\./);
+    expect(await description.inputValue()).toContain(job.sources[0].url);
+    await webExpect(page.getByLabel("Confirmed resume version", { exact: true })).toHaveValue("");
+    expect(sent).toEqual([]);
+    expect(reads).toHaveLength(1);
+    expect(page.url()).toBe(stack.origin + "/prepare/");
+  } finally {
+    await browser.close();
+  }
+});

@@ -1,4 +1,8 @@
 export const outcomes = {
+  "Start with a published opening": "從公開職缺開始",
+  "Opening for application preparation": "要準備申請的職缺",
+  "Preview the original posting without a resume. Check the employer’s site before applying.": "用職缺原文預覽申請準備內容，無需履歷。投遞前請到雇主網站確認。",
+  "Preview this application packet": "預覽這份申請準備包",
   "Remove unsupported characters from this field and try again.": "請移除這個欄位中的特殊控制字元，再試一次。",
   "Preparation shortcuts": "申請準備捷徑",
   "Oral practice": "面試口說",

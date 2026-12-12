@@ -7,7 +7,7 @@ import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { practiceRequirement } from "@/modules/learning/role-course-picker";
 import { RequirementOptions } from "../learning/role-course-picker";
-import styles from "../learning/role-course-picker.module.css";
+import styles from "./opening-picker.module.css";
 
 const catalog = createCourseClient();
 

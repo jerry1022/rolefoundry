@@ -35,6 +35,7 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
 import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
+import { PacketPicker } from "./packet-picker";
 import { ApplicationMentions } from "../jobs/application-mentions";
 import { RelatedJobSearch } from "./related-job-search";
 import { ResumeExamples } from "./resume-examples";
@@ -417,10 +418,14 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       return;
     }
     if (!confirmPreview()) return;
-    const result = preparePacket(parsed.data, version, dictionary);
+    buildPacket(parsed.data, version);
+  }
+  function buildPacket(target: PacketInput, resume: ResumeVersion | null) {
+    if (!dictionary) return;
+    const result = preparePacket(target, resume, dictionary);
     savedInput.current = null;
     previewBaseline.current = { letter: result.draftLetter, checked: [] };
-    setInput(parsed.data);
+    setInput(target);
     setRequiredOnly(false);
     setPlan(result);
     setLetter(result.draftLetter);
@@ -800,6 +805,19 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       <div className="preparation-columns">
         <section className="panel preparation-input">
           <h2>{t("Target role")}</h2>
+          {catalog && !linkedRole && !trackedRole && !record && !plan && !portable && !hasUnsaved() &&
+            !input.title && !input.company && !input.description && !input.resumeVersionId && (
+              <PacketPicker
+                catalog={catalog}
+                busy={busy || !dictionary}
+                onPreview={(job, next) => {
+                  if (locked.current || !dictionary || hasUnsavedNow.current()) return;
+                  resetForTarget(next);
+                  setDraftRoleId(job.id);
+                  buildPacket(next, null);
+                }}
+              />
+            )}
           {draftRoleId &&
             !trackedApplication &&
             process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
