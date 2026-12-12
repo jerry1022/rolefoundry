@@ -6,7 +6,7 @@ import { CatalogJump } from "./catalog-jump";
 import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
 import "./catalog-discovery.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PageHeading } from "../ui/page-heading";
 import { CareerPathBrowser } from "../career-path-browser";
 import { careerPaths, careerPathIds, type CareerPathId } from "@/modules/jobs/specializations";
@@ -59,6 +59,20 @@ function catalogFilters(query?: JobQuery) {
     workAuthorizationDisclosure: query?.workAuthorizationDisclosure ?? "",
   };
 }
+// The server form is usable before the client bundle loads. Capture edits
+// before the first client-rendered update can replace its input values.
+function readCatalogForm(form: HTMLFormElement) {
+  const fields = new FormData(form);
+  const values = catalogFilters();
+  for (const key of Object.keys(values) as (keyof typeof values)[]) {
+    const value = fields.get(key);
+    if (typeof value === "string") values[key] = value;
+  }
+  if (fields.getAll("freshness").includes("employer-confirmed"))
+    values.freshness = "employer-confirmed";
+  return values;
+}
+
 function advancedCount(filters: ReturnType<typeof catalogFilters>) {
   return Object.entries(filters).filter(
     ([key, value]) => key !== "q" && key !== "location" && value,
@@ -99,6 +113,15 @@ export function CatalogScreen({
   const comparisonIds = compared.map((job) => job.id);
   const [filters, setFilters] = useState(() => catalogFilters(initialQuery));
   const [advanced, setAdvanced] = useState(() => advancedCount(catalogFilters(initialQuery)) > 0);
+  const searchForm = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    const form = searchForm.current;
+    if (!form) return;
+    const values = readCatalogForm(form);
+    setFilters(values);
+    const extra = form.querySelector("details");
+    if (extra) setAdvanced(extra.open);
+  }, []);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     try {
@@ -347,13 +370,24 @@ export function CatalogScreen({
             >
               {t("Browse roles")}
             </button>
-            <button
+            <a
+              href={`#${browserRolesAnchor}`}
+              role="button"
               className={`button ${tab === "saved" ? "primary" : "secondary"}`}
               aria-pressed={tab === "saved"}
-              onClick={() => setTab("saved")}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                setTab("saved");
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== " ") return;
+                event.preventDefault();
+                setTab("saved");
+              }}
             >
               {t("My saved roles")}
-            </button>
+            </a>
             <Link className="button secondary" href="/radar/" prefetch={false}>
               {t("Personal job radar")}
             </Link>
@@ -449,12 +483,15 @@ export function CatalogScreen({
       ) : (
         <>
           <form
+            ref={searchForm}
             className="panel catalog-search section-block"
             method="get"
             action="/jobs/"
             onSubmit={(event) => {
               event.preventDefault();
-              apply();
+              const values = readCatalogForm(event.currentTarget);
+              setFilters(values);
+              apply(undefined, values);
             }}
           >
             {query.specialization && (

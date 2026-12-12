@@ -3787,3 +3787,60 @@ it("offers another result page before concluding a return link is absent", async
     await browser.close();
   }
 });
+
+it("hydrates catalog fields and an early saved tab visit without dropping visitor actions", async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const action of ["search", "saved"]) {
+      const page = await browser.newPage();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+        await gate;
+        await route.continue();
+      });
+      const ready = page.waitForRequest((r) => r.url().includes("/api/v1/bookmarks/"));
+      await page.goto(stack.origin + "/jobs/", { waitUntil: "commit" });
+      const saved = page.getByRole("button", { name: "My saved roles", exact: true });
+      const keyword = page.locator("#catalog-keyword");
+      const location = page.locator('input[name="location"]');
+      await webExpect(saved).toBeVisible();
+      if (action === "saved") await saved.click();
+      else {
+        await keyword.fill("Sample Role");
+        await location.fill("Tokyo");
+        await page.locator("#catalog-filters").click();
+        await page.locator('select[name="workplace"]').selectOption("Remote");
+        await page.locator('input[name="salaryDisclosure"]').check();
+      }
+      release();
+      await ready;
+      await page.waitForLoadState("load");
+      if (action === "saved") {
+        await webExpect(saved).toHaveAttribute("aria-pressed", "true");
+        await page.getByRole("button", { name: "Browse roles", exact: true }).click();
+        await webExpect(keyword).toBeVisible();
+        await saved.press("Space");
+        await webExpect(saved).toHaveAttribute("aria-pressed", "true");
+      } else {
+        await webExpect(keyword).toHaveValue("Sample Role");
+        await webExpect(location).toHaveValue("Tokyo");
+        await webExpect(page.locator('select[name="workplace"]')).toHaveValue("Remote");
+        await webExpect(page.locator('input[name="salaryDisclosure"]')).toBeChecked();
+        await page.getByRole("button", { name: "Search published roles", exact: true }).click();
+        const query = Object.fromEntries(new URL(page.url()).searchParams);
+        expect(query).toEqual({
+          q: "sample role",
+          location: "Tokyo",
+          workplace: "Remote",
+          salaryDisclosure: "stated",
+        });
+      }
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
