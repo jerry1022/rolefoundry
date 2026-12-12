@@ -96,7 +96,9 @@ test("declines unrelated, corrupt and oversized files without changing the activ
   const input = page.getByLabel("Draft or review file (JSON)");
   for (const data of [
     { ...draft, role: { title: "Example", company: "Example" } },
-    { ...draft, version: 2, course: { title: "Unknown course" } },
+    ...(process.env.ROLEFOUNDRY_CATALOG_ENABLED === "true"
+      ? []
+      : [{ ...draft, version: 2, course: { title: "Unknown course" } }]),
     { ...draft, question: "Unknown question" },
   ]) {
     await input.setInputFiles(file(data));

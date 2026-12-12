@@ -1,5 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Preview the current exercise in a new tab": "現在の練習を新しいタブで確認する",
+  "This file does not match a single current exercise. Check the course, lesson and question or open it in reader feedback.": "現在の練習を一つに特定できません。コース、レッスン、質問を確認するか、読者フィードバックツールで開いてください。",
+  "The full course catalog could not be checked. Try again.": "コース一覧全体を確認できませんでした。もう一度お試しください。",
+  "Compare a saved answer or reader review for this exercise in this tab. Only the original written fields can be copied.": "このタブで同じ練習の保存済み回答や読者のコメントを比較します。コピーできるのは元の回答欄の文章だけです。",
+  "Choose a general, career or course answer, or a reader’s review. The file stays in this tab. Only the original written fields can be copied.": "一般・職種別・コース練習の回答や読者のコメントを選べます。このタブだけでファイルを読み込み、元の回答欄の文章だけをコピーできます。",
+  "Saved files omit the course version. Check the current exercise before continuing.": "保存ファイルにはコースの版が記録されていません。現在の練習内容を確認してから続けてください。",
+  "Load the public course list to match the title, lesson and question on this device. No file contents are sent.": "公開コース一覧を読み込み、この端末でコース名、レッスン、質問を照合します。ファイルの内容は送信しません。",
+  "Find the matching exercise": "一致する練習を探す",
+  "Back to my other questions": "他の練習問題に戻る",
+  "Return to {course} · {unit}": "{course} · {unit} に戻る",
   "Continue a saved answer": "保存した回答の続きを書く",
   "Open a general or career warm-up draft or a reader’s review. The file stays in this tab. Only the original written fields can be copied.": "一般・職種別の練習の下書きや読者のコメントを開けます。ファイルはこのタブだけで読み込み、元の回答欄の文章だけをコピーできます。",
   "Draft or review file (JSON)": "下書きまたはコメントのファイル（JSON）",

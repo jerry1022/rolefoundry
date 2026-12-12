@@ -2,6 +2,7 @@
 import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 import { careerPaths, type CareerPathId } from "@/lib/career-paths";
 import { careerInterviewHref } from "@/modules/jobs/career-interview";
+import { exerciseDraftKey, type RevisionExercise } from "./revision-exercise";
 import { EarlierAnswer, WarmupRevision, type RevisionTarget } from "./warmup-revision";
 import { practiceFileWarmup, type PracticeFile } from "@/modules/outcomes/portable-review";
 import { CareerReview } from "./career-review";
@@ -204,7 +205,15 @@ function WarmupPractice() {
   const params = useSearchParams();
   const regression = llmRegressionWarmupMode(params);
   const simulation = warmupSimulation(params, regression, t, fmt.number);
-  const publicCourse = useWarmupPublicCourse();
+  const linkedCourse = useWarmupPublicCourse();
+  const [reopened, setReopened] = useState<{ search: string; exercise: RevisionExercise } | null>(
+    null,
+  );
+  const [recentExercises, setRecentExercises] = useState<Record<string, RevisionExercise>>({});
+  const localExercise = reopened?.search === params.toString() ? reopened.exercise : undefined;
+  const publicCourse = localExercise
+    ? { ...localExercise, status: "ready" as const, jobLocation: undefined }
+    : linkedCourse;
   const tracked = useWarmupTrackedRole();
   const trackedOwner = tracked.current?.role?.ownerId;
   const [trackedRequirement, setTrackedRequirement] = useState<{
@@ -326,18 +335,15 @@ function WarmupPractice() {
         ? `${questionText}\n\n${t("Your practice requirement")}\n${focusText}`
         : null;
   const waitingForCourse = publicCourse.status === "loading";
-  const sharedDraftKey =
-    workSample && course
+  const sharedDraftKey = focusedCourse
+    ? exerciseDraftKey({ course: focusedCourse, lesson, workSample })
+    : workSample && course
       ? `work-sample:${course.id}:${course.versionId}:${roleContext?.job.versionId ?? "standalone"}:${roleContext?.focus ?? ""}`
-      : focusedCourse && lesson
-        ? `lesson:${focusedCourse.id}:${focusedCourse.versionId}:${lesson}`
-        : focusedCourse
-          ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
-          : tracked.id
-            ? `tracked:${tracked.id}:${selected}`
-            : career
-              ? careerDraftKey(selected)
-              : String(selected);
+      : tracked.id
+        ? `tracked:${tracked.id}:${selected}`
+        : career
+          ? careerDraftKey(selected)
+          : String(selected);
   const roleScope =
     separateDrafts && roleContext && roleContext.focus !== null && !sample
       ? {
@@ -405,8 +411,13 @@ function WarmupPractice() {
     setTransferError("");
   }
 
-  function canRestore({ index, path }: RevisionTarget) {
-    const current = drafts[presetKey(index, path)];
+  function revisionKey(target: RevisionTarget) {
+    return target.exercise
+      ? exerciseDraftKey(target.exercise)
+      : presetKey(target.index, target.path);
+  }
+  function canRestore(target: RevisionTarget) {
+    const current = drafts[revisionKey(target)];
     return (
       !current ||
       (!current.checked.length &&
@@ -416,8 +427,8 @@ function WarmupPractice() {
   }
 
   function revise(target: RevisionTarget, restore: boolean) {
-    const { index, path, file } = target;
-    const key = presetKey(index, path);
+    const { file } = target;
+    const key = revisionKey(target);
     const old = draftSource.current;
     const updated: Draft = {
       ...(old[key] ?? empty()),
@@ -426,8 +437,27 @@ function WarmupPractice() {
     };
     draftSource.current = { ...old, [key]: updated };
     setDrafts(draftSource.current);
-    setQuestionIndices({ ...questionIndices, [path ?? "general"]: index });
-    selectFamily(path);
+    if (target.exercise) {
+      if (standalone) {
+        setRecentExercises({ ...recentExercises, [key]: target.exercise });
+        showExercise(target.exercise);
+        return;
+      }
+    } else {
+      const { path, index } = target;
+      setQuestionIndices({ ...questionIndices, [path ?? "general"]: index });
+      selectFamily(path);
+    }
+    focusPrompt();
+  }
+
+  function showExercise(exercise?: RevisionExercise) {
+    setReopened(exercise ? { search: params.toString(), exercise } : null);
+    setConfirmReset(null);
+    setTransferError("");
+    focusPrompt();
+  }
+  function focusPrompt() {
     window.requestAnimationFrame(() => {
       questionHeading.current?.focus({ preventScroll: true });
       questionHeading.current?.scrollIntoView({ block: "center" });
@@ -634,12 +664,47 @@ function WarmupPractice() {
       )}
       <section className="panel" hidden={waitingForCourse}>
         {focusedCourse || lesson || sample ? (
-          <h2>{sample ? t("Rehearse your work sample") : t("Record your course exercise")}</h2>
+          <>
+            <h2 ref={questionHeading} tabIndex={-1}>
+              {sample ? t("Rehearse your work sample") : t("Record your course exercise")}
+            </h2>
+            {localExercise && (
+              <button className="button secondary" type="button" onClick={() => showExercise()}>
+                {t("Back to my other questions")}
+              </button>
+            )}
+            {publicCourse.status === "ready" && (
+              <WarmupRevision
+                key={draftKey}
+                activeExercise={publicCourse}
+                general={questions}
+                canRestore={canRestore}
+                onApply={revise}
+              />
+            )}
+          </>
         ) : (
           <>
             {standalone && (
               <div className="warmup-career">
                 <WarmupRevision general={questions} canRestore={canRestore} onApply={revise} />
+                {Object.entries(recentExercises).map(([key, exercise]) => {
+                  const unit = exercise.workSample
+                    ? t(workSampleCopy[exercise.workSample].title)
+                    : exercise.lesson
+                      ? courseLessons[exercise.lesson].title
+                      : t("Reviewed course exercise");
+                  return (
+                    <button
+                      className="button secondary"
+                      type="button"
+                      key={key}
+                      onClick={() => showExercise(exercise)}
+                    >
+                      {t("Return to {course} · {unit}", { course: exercise.course.title, unit })}
+                    </button>
+                  );
+                })}
                 <label htmlFor="warmup-career">{t("Practice by career path")}</label>
                 <select
                   id="warmup-career"
@@ -763,7 +828,7 @@ function WarmupPractice() {
             <LlmRegressionLocalResults answer={evidenceAnswer} />
           </details>
         )}
-        {standalone && draft.previous && (
+        {(standalone || focusedCourse) && draft.previous && (
           <EarlierAnswer
             key={draftKey}
             file={draft.previous}

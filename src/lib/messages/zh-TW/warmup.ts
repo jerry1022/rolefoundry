@@ -1,5 +1,15 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Preview the current exercise in a new tab": "在新分頁預覽目前的練習",
+  "This file does not match a single current exercise. Check the course, lesson and question or open it in reader feedback.": "無法比對到唯一的現有練習。請核對課程、單元及題目，也可用讀者回饋工具開啟檔案。",
+  "The full course catalog could not be checked. Try again.": "未能核對完整課程清單，請再試一次。",
+  "Compare a saved answer or reader review for this exercise in this tab. Only the original written fields can be copied.": "在這個分頁對照同一練習的舊回答或讀者回饋。只會複製原本的文字回答。",
+  "Choose a general, career or course answer, or a reader’s review. The file stays in this tab. Only the original written fields can be copied.": "選擇通用題、職涯題、課程練習的回答或讀者回饋檔。檔案只在此分頁讀取，只會複製原本的文字回答。",
+  "Saved files omit the course version. Check the current exercise before continuing.": "檔案未記錄課程版本。請先確認目前的練習內容再繼續。",
+  "Load the public course list to match the title, lesson and question on this device. No file contents are sent.": "載入公開課程清單，在這部裝置比對課名、單元與題目。檔案內容不會上傳。",
+  "Find the matching exercise": "尋找相符練習",
+  "Back to my other questions": "回到其他練習題",
+  "Return to {course} · {unit}": "回到 {course} · {unit}",
   "Continue a saved answer": "繼續編輯已下載的回答",
   "Open a general or career warm-up draft or a reader’s review. The file stays in this tab. Only the original written fields can be copied.": "開啟通用題、職涯題的暖身草稿或讀者回饋檔。檔案只在此分頁讀取，只會複製原本的文字回答。",
   "Draft or review file (JSON)": "草稿或回饋檔（JSON）",

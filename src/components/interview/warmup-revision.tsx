@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { publicCoursePracticeHref, courseWorkSampleHref } from "@/modules/learning/course-links";
 import { useEffect, useRef, useState } from "react";
 import { loadMessages, msg, translate, useI18n } from "@/lib/i18n";
 import { careerPaths, type CareerPathId } from "@/lib/career-paths";
@@ -15,9 +17,12 @@ import {
   warmupFieldLabels,
   type PortableWarmup,
 } from "@/modules/outcomes/portable-warmup";
+import { findRevisionExercise, matchesExercise, type RevisionExercise } from "./revision-exercise";
 import styles from "./warmup-revision.module.css";
 
-export type RevisionTarget = { path?: CareerPathId; index: number; file: PracticeFile };
+export type RevisionTarget = { file: PracticeFile } & (
+  { path?: CareerPathId; index: number; exercise?: never } | { exercise: RevisionExercise }
+);
 
 // Files contain the rendered question. Only an exact, unambiguous match can select
 // a preset. A role or course cannot be reconstructed from its display title.
@@ -38,10 +43,12 @@ async function matchPreset(file: PracticeFile, general: readonly string[]) {
 
 export function WarmupRevision({
   general,
+  activeExercise,
   canRestore,
   onApply,
 }: {
   general: readonly string[];
+  activeExercise?: RevisionExercise;
   canRestore: (target: RevisionTarget) => boolean;
   onApply: (target: RevisionTarget, restore: boolean) => void;
 }) {
@@ -50,17 +57,49 @@ export function WarmupRevision({
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const epoch = useRef(0);
+  const [pending, setPending] = useState<PracticeFile | null>(null);
+  const inFlight = useRef<AbortController | null>(null);
+  const catalog = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(
     () => () => {
       epoch.current++;
+      inFlight.current?.abort();
     },
     [],
   );
   const invalid = msg(
     "Choose a valid RoleFoundry warm-up or reader-review JSON file of 64 KiB or less.",
   );
+  const mismatch = msg(
+    "This file does not match a single current exercise. Check the course, lesson and question or open it in reader feedback.",
+  );
+  async function lookup(file: PracticeFile) {
+    const version = ++epoch.current;
+    setError("");
+    setReading(true);
+    const controller = new AbortController();
+    inFlight.current = controller;
+    try {
+      const exercise = await findRevisionExercise(
+        practiceFileWarmup(file),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      );
+      if (version !== epoch.current) return;
+      setPending(null);
+      if (exercise) setPreview({ file, exercise });
+      else setError(mismatch);
+    } catch {
+      if (version === epoch.current)
+        setError(msg("The full course catalog could not be checked. Try again."));
+    } finally {
+      if (version === epoch.current) setReading(false);
+    }
+  }
+
   async function read(file: File) {
+    inFlight.current?.abort();
+    setPending(null);
     const version = ++epoch.current;
     setError("");
     setPreview(null);
@@ -68,6 +107,16 @@ export function WarmupRevision({
     try {
       if (file.size > warmupDraftMaxBytes) throw new Error();
       const parsed = parsePracticeFile(new Uint8Array(await file.arrayBuffer()));
+      const draft = practiceFileWarmup(parsed);
+      if (activeExercise || (catalog && draft.version === 2 && !draft.role)) {
+        await loadMessages(draft.locale);
+        if (version !== epoch.current) return;
+        if (!activeExercise) setPending(parsed);
+        else if (matchesExercise(draft, activeExercise))
+          setPreview({ file: parsed, exercise: activeExercise });
+        else setError(mismatch);
+        return;
+      }
       const match = await matchPreset(parsed, general);
       if (version !== epoch.current) return;
       if (match) setPreview(match);
@@ -85,6 +134,8 @@ export function WarmupRevision({
   }
   function close() {
     epoch.current++;
+    inFlight.current?.abort();
+    setPending(null);
     setPreview(null);
     setError("");
     setReading(false);
@@ -95,7 +146,11 @@ export function WarmupRevision({
     close();
     if (panel.current) panel.current.open = false;
   }
+  const exercise = preview?.exercise;
+  const exerciseHref =
+    exercise && publicCoursePracticeHref(exercise.course, undefined, exercise.lesson);
   const original = preview && practiceFileWarmup(preview.file);
+  const courseFile = pending ? practiceFileWarmup(pending) : original;
   return (
     <details
       className={styles.panel}
@@ -106,9 +161,17 @@ export function WarmupRevision({
     >
       <summary>{t("Continue a saved answer")}</summary>
       <p>
-        {t(
-          "Open a general or career warm-up draft or a reader’s review. The file stays in this tab. Only the original written fields can be copied.",
-        )}
+        {activeExercise
+          ? t(
+              "Compare a saved answer or reader review for this exercise in this tab. Only the original written fields can be copied.",
+            )
+          : catalog
+            ? t(
+                "Choose a general, career or course answer, or a reader’s review. The file stays in this tab. Only the original written fields can be copied.",
+              )
+            : t(
+                "Open a general or career warm-up draft or a reader’s review. The file stays in this tab. Only the original written fields can be copied.",
+              )}
       </p>
       <label>
         {t("Draft or review file (JSON)")}
@@ -122,7 +185,49 @@ export function WarmupRevision({
           }}
         />
       </label>
-      {reading && <p role="status">{t("Reading your warm-up draft…")}</p>}
+      {courseFile?.version === 2 && (
+        <div>
+          <strong>{courseFile.course.title}</strong>
+          {courseFile.course.lesson && <p>{courseFile.course.lesson}</p>}
+          <p>
+            {t(
+              "Saved files omit the course version. Check the current exercise before continuing.",
+            )}
+          </p>
+          {exerciseHref && !activeExercise && (
+            <Link
+              href={exercise?.workSample ? courseWorkSampleHref(exerciseHref) : exerciseHref}
+              prefetch={false}
+              rel="noreferrer noopener"
+              target="_blank"
+            >
+              {t("Preview the current exercise in a new tab")}
+            </Link>
+          )}
+          {pending && (
+            <>
+              <p>
+                {t(
+                  "Load the public course list to match the title, lesson and question on this device. No file contents are sent.",
+                )}
+              </p>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={reading}
+                onClick={() => void lookup(pending)}
+              >
+                {t("Find the matching exercise")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {reading && (
+        <p role="status">
+          {pending ? t("Checking DeepLearning.AI courses…") : t("Reading your warm-up draft…")}
+        </p>
+      )}
       {error && <p role="alert">{t(error)}</p>}
       {preview && original && (
         <>

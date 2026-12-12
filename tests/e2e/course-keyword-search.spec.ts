@@ -2657,3 +2657,82 @@ test("prioritizes a complete course title and preserves the order of related mat
   await page.getByRole("button", { name: "Reset course filters" }).click();
   await expect(page.locator(".learning-card h3")).toHaveText([later.title, beta.title, alpha.title]);
 });
+
+test("reopens the exact lesson from a saved answer using only public catalog pages", async ({
+  page,
+}) => {
+  const course = {
+    ...alpha,
+    url: "https://www.deeplearning.ai/courses/building-your-own-database-agent",
+    skills: ["sql"],
+    source: { ...alpha.source, isDemo: false },
+  };
+  let mode = "exact";
+  const queries: string[] = [];
+  await setup(page, async (route, url) => {
+    queries.push(url.search);
+    const json = url.pathname.includes(course.id)
+      ? { data: course }
+      : url.searchParams.has("cursor")
+        ? {
+            ...result(mode === "duplicate" ? [course, { ...course, id: beta.id }] : [course]),
+            revision: mode === "changed" ? 2 : 1,
+          }
+        : result([alpha], "next");
+    await route.fulfill({ json });
+    return true;
+  });
+  await page.goto(
+    `/warmup/?course=${course.id}&courseVersion=${course.versionId}&lesson=sql-database-connection`,
+  );
+  const field = page.locator("#warmup-action");
+  const label = "Draft or review file (JSON)";
+  const entry = page.getByText("Continue a saved answer", { exact: true });
+  const input = page.getByLabel(label);
+  await expect(entry).toBeVisible();
+  await field.fill("lesson-evidence-marker");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download reusable draft (JSON)" }).click();
+  const bytes = await readFile((await (await pending).path())!);
+  const file = { name: "lesson.json", mimeType: "application/json", buffer: bytes };
+  const decoded = JSON.parse(bytes.toString());
+  expect(decoded.course.lesson).toEqual("Connecting to a SQL Database");
+  await entry.click();
+  await input.setInputFiles(file);
+  await expect(page.getByRole("button", { name: "Compare without copying" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue editing this answer" })).toHaveCount(0);
+  await input.setInputFiles({
+    ...file,
+    buffer: Buffer.from(JSON.stringify({ ...decoded, question: "This is a different question." })),
+  });
+  await expect(page.getByText(/does not match a single current/)).toBeVisible();
+  await expect(field).toHaveValue("lesson-evidence-marker");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.goto("/warmup/?path=data-engineering");
+  await expect(page.locator("#warmup-career")).toHaveValue("data-engineering");
+  await field.fill("general-marker");
+  queries.length = 0;
+  await entry.click();
+  await input.setInputFiles(file);
+  const find = page.getByRole("button", { name: "Find the matching exercise" });
+  await expect(find).toBeVisible();
+  expect(queries).toEqual([]);
+  mode = "changed";
+  await find.click();
+  await expect(page.getByText(/full course catalog could not/)).toBeVisible();
+  mode = "duplicate";
+  await find.click();
+  await expect(page.getByText(/does not match a single current/)).toBeVisible();
+  await expect(field).toHaveValue("general-marker");
+  mode = "exact";
+  await input.setInputFiles(file);
+  await find.click();
+  await page.getByRole("button", { name: "Continue editing this answer" }).click();
+  await expect(field).toHaveValue("lesson-evidence-marker");
+  await field.fill("new result marker");
+  await page.getByRole("button", { name: "Back to my other questions" }).click();
+  await expect(field).toHaveValue("general-marker");
+  await page.getByRole("button", { name: /Return to Alpha fixture/ }).click();
+  await expect(field).toHaveValue("new result marker");
+  expect(queries).toEqual(["", "?cursor=next", "", "?cursor=next", "", "?cursor=next"]);
+});
