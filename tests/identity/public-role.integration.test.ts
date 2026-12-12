@@ -2132,3 +2132,112 @@ it("preserves native checklist and condition toggles opened before hydration", a
     await browser.close();
   }
 });
+
+it("discovers roles locally from resume lines with no sign-in alert and keeps pairings separate", async () => {
+  const make = async (title: string) =>
+    create(false, true, undefined, {
+      title,
+      requirements: [
+        { text: "Write SQL queries", priority: "preferred", skills: ["sql"] },
+        { text: "Develop the Python data pipelines", priority: "mandatory", skills: ["python"] },
+      ],
+    });
+  const ids = [await make("Data pipeline developer"), await make("Pipeline maintainer")];
+  const roles = await Promise.all(
+    [...ids, demo].map(async (id) => (await (await stack.request("jobs/" + id)).json()).data),
+  );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), data: [...roles, roles[0]] },
+      });
+    });
+    const writes: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() !== "GET" || req.url().includes("private-marker")) writes.push(req.url());
+    });
+    await page.goto(stack.origin + "/resume/");
+    const section = page.getByRole("region", { name: "Find roles from my examples" });
+    const area = section.getByRole("textbox");
+    const search = section.getByRole("button", { name: "Find roles from my examples" });
+    await webExpect(area).toBeVisible();
+    await webExpect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    await area.fill("SQLで集計 private-marker");
+    await search.click();
+    await webExpect(section.getByRole("status")).toContainText("No required skill tags matched");
+    await area.fill("SQLで集計 private-marker\n使用Python輸出報表");
+    await search.click();
+    const cards = section.getByRole("article");
+    await webExpect(cards).toHaveCount(2);
+    await webExpect(section).toContainText("Compared 2 public roles");
+    for (const [i, id] of ids.entries()) {
+      const card = cards.nth(i);
+      await webExpect(card.getByRole("link")).toHaveAttribute(
+        "href",
+        "/roles/" + id + "/#requirement-" + roles[i].versionId + "-1",
+      );
+      await card.locator("summary").click();
+      const project = card.locator('a[href^="/courses/practice/sql-analytics/"]');
+      await webExpect(project).toHaveAttribute(
+        "href",
+        `/courses/practice/sql-analytics/?job=${id}&version=${roles[i].versionId}&requirement=0`,
+      );
+      await webExpect(project).toHaveAttribute("target", "_blank");
+      await card.getByRole("checkbox").check();
+      await webExpect(project).toHaveCount(0);
+      await webExpect(card.locator("li a")).toHaveAttribute(
+        "href",
+        new RegExp(`^/courses/[^?]+\\?job=${id}&version=${roles[i].versionId}&requirement=1$`),
+      );
+      await webExpect(card.getByRole("combobox")).toHaveValue("-1");
+      await card.getByRole("combobox").selectOption(String(1 - i));
+    }
+    await cards.first().locator("summary").click();
+    await cards.first().locator("summary").click();
+    await webExpect(cards.first().getByRole("combobox")).toHaveValue("1");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      cards
+        .first()
+        .getByRole("button", { name: /Download selected/ })
+        .click(),
+    ]);
+    const notes = await readFile(await file.path(), "utf8");
+    expect(notes).toContain("使用Python輸出報表");
+    expect(notes).not.toContain("private-marker");
+    expect(notes).not.toContain(ids[1]);
+    expect(notes).toContain(ids[0]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await webExpect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    page.once("dialog", (d) => d.dismiss());
+    await page.getByRole("link", { name: /Compare examples with a pasted/ }).click();
+    await webExpect(area).toHaveValue(/private-marker/);
+    await area.fill("Python");
+    await webExpect(cards).toHaveCount(0);
+    await search.click();
+    await cards.first().locator("summary").click();
+    await webExpect(cards.first().getByRole("combobox").first()).toHaveValue("-1");
+    await section.getByRole("button", { name: "Clear examples and pairings" }).click();
+    await webExpect(area).toHaveValue("");
+    await webExpect(cards).toHaveCount(0);
+    expect(writes).toEqual([]);
+    await page.unrouteAll({ behavior: "wait" });
+    await page.goto(stack.origin + "/resume/?document=" + crypto.randomUUID());
+    await webExpect(page.getByRole("main").getByRole("alert")).toContainText("Sign in");
+    await webExpect(section).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

@@ -16,17 +16,22 @@ export function resumeExampleLines(input: string) {
   ];
 }
 
+export function taggedResumeExamples(input: string, dictionary: SkillDictionary) {
+  if (!input.trim() || input.length > maxExampleCharacters) return [];
+  const lines = resumeExampleLines(input);
+  if (lines.length > maxExampleLines) return [];
+  const match = preparationSkillMatcher(dictionary);
+  return lines.map((text, index) => ({ text, index, skills: match(text, 20) }));
+}
+
 /** Show overlaps, never add an unconfirmed example to a resume fact or a packet. */
 export function compareResumeExamples<T extends ExampleRequirement>(
   input: string,
   requirements: readonly T[],
   dictionary: SkillDictionary,
 ) {
-  if (!input.trim() || input.length > maxExampleCharacters) return [];
-  const lines = resumeExampleLines(input);
-  if (lines.length > maxExampleLines) return [];
-  const match = preparationSkillMatcher(dictionary);
-  const examples = lines.map((text, index) => ({ text, index, skills: match(text, 20) }));
+  const examples = taggedResumeExamples(input, dictionary);
+  if (!examples.length) return [];
   return requirements.map((requirement, position) => ({
     position,
     requirement,

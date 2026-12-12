@@ -84,6 +84,9 @@ export function ResumeWorkspaceScreen({
     [incoming, setIncoming] = useState<{ factId: string; text: string; nonce: number } | null>(
       null,
     );
+  const [guest, setGuest] = useState<"role" | "discover" | null>(null);
+  const guestDirty = useRef(false);
+  const [comparisonUnavailable, setComparisonUnavailable] = useState(false);
   const epoch = useRef(0),
     targetEpoch = useRef(0),
     deleted = useRef(new Set<string>()),
@@ -125,6 +128,8 @@ export function ResumeWorkspaceScreen({
   }
   async function reloadHistory() {
     const result = await client.list();
+    if (guestDirty.current) return;
+    setGuest(null);
     setHistory({ ...result, data: result.data.filter((item) => !deleted.current.has(item.id)) });
     setLogin(false);
   }
@@ -183,13 +188,25 @@ export function ResumeWorkspaceScreen({
   }
   useEffect(() => {
     let present = true;
+    const params = new URL(window.location.href).searchParams,
+      versionId = params.get("version"),
+      documentId = params.get("document");
+    const publicEntry =
+      catalogEnabled &&
+      !params.has("document") &&
+      !params.has("version") &&
+      !params.has("portfolio");
     void client
       .list()
       .then((result) => {
         if (present) setHistory(result);
       })
       .catch((error) => {
-        if (present) fail(error);
+        if (!present) return;
+        if (publicEntry && error instanceof ApplicationError && error.status === 401) {
+          setLogin(true);
+          setGuest(params.has("job") ? "role" : "discover");
+        } else fail(error);
       });
     if (catalogEnabled) {
       void catalog
@@ -205,15 +222,15 @@ export function ResumeWorkspaceScreen({
         .then((result) => {
           if (present) setDictionary(result);
         })
-        .catch(() => {});
+        .catch(() => {
+          if (present) setComparisonUnavailable(true);
+        });
     }
-    const params = new URL(window.location.href).searchParams,
-      versionId = params.get("version"),
-      documentId = params.get("document");
     const jobsRequested = params.getAll("job");
     const jobId = z
       .uuid()
       .safeParse(jobsRequested.length === 1 ? jobsRequested[0].toLowerCase() : null);
+    if (params.has("job") && !jobId.success) setComparisonUnavailable(true);
     const references = params.getAll("portfolio");
     if (
       references.length === 1 &&
@@ -226,7 +243,10 @@ export function ResumeWorkspaceScreen({
       void catalog
         .find(jobId.data)
         .then((result) => {
-          if (present && targetEpoch.current === 0 && result.id === jobId.data) setTarget(result);
+          if (!present || targetEpoch.current !== 0) return;
+          if (result.id === jobId.data) setTarget(result);
+          if (result.id !== jobId.data || result.sources.some((source) => source.isDemo))
+            setComparisonUnavailable(true);
         })
         .catch((error) => {
           if (present) fail(error);
@@ -271,12 +291,16 @@ export function ResumeWorkspaceScreen({
   }, [active?.id, working, polling, client]);
   useEffect(() => {
     const focus = () => {
-      void reloadHistory().catch(fail);
+      if (guestDirty.current) return;
+      void reloadHistory().catch((error) => {
+        if (guest && error instanceof ApplicationError && error.status === 401) return;
+        fail(error);
+      });
       if (active) void refresh(active.id);
     };
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
-  }, [active?.id, client]);
+  }, [active?.id, client, guest]);
   useEffect(() => {
     if (!proposal || !active) return;
     const summary = active.proposals.find((item) => item.id === proposal.id);
@@ -465,20 +489,36 @@ export function ResumeWorkspaceScreen({
   }
   return (
     <>
-      <PageHeading
-        eyebrow={t("PRIVATE SOURCES · CONFIRMED FACTS")}
-        title={t("Express your experience with facts you can stand behind.")}
-        description={t(
-          "Review extracted statements, save confirmed versions and choose how they fit a target role. Proposals preserve your facts; exports refer to a fixed version.",
-        )}
-      />
+      {guest ? (
+        <PageHeading
+          eyebrow={t("RESUME · NO SIGN-IN NEEDED")}
+          title={
+            guest === "discover"
+              ? t("Which roles use skills you’ve demonstrated?")
+              : t("Compare your experience with the role")
+          }
+          description={t(
+            "Paste a few examples without contact details. They stay in this tab and disappear when you leave.",
+          )}
+        />
+      ) : (
+        <PageHeading
+          eyebrow={t("PRIVATE SOURCES · CONFIRMED FACTS")}
+          title={t("Express your experience with facts you can stand behind.")}
+          description={t(
+            "Review extracted statements, save confirmed versions and choose how they fit a target role. Proposals preserve your facts; exports refer to a fixed version.",
+          )}
+        />
+      )}
       {error && (
         <div className="notice" role="alert">
           <p>{t(error)}</p>
           {login ? (
-            <Link className="button secondary" href="/account/">
-              {t("Sign in to your private workspace")}
-            </Link>
+            !guest && (
+              <Link className="button secondary" href="/account/">
+                {t("Sign in to your private workspace")}
+              </Link>
+            )
           ) : (
             <button
               className="button secondary"
@@ -493,14 +533,45 @@ export function ResumeWorkspaceScreen({
           )}
         </div>
       )}
-      {login && catalogEnabled && (
-        target && dictionary && target.sources.some(source => !source.isDemo) ? (
-          <GuestRoleExamples key={target.versionId} job={target} dictionary={dictionary} />
-        ) : (
-          <Link className="text-link" href="/prepare/" prefetch={false}>
-            {t("Compare examples with a pasted job description without signing in")}
-          </Link>
-        )
+      {guest && (
+        <>
+          {comparisonUnavailable ? (
+            <p role="status">
+              {t(
+                "This comparison is unavailable. Try a pasted description or choose a public job.",
+              )}{" "}
+              <Link className="text-link" href="/jobs/">
+                {t("Search jobs")}
+              </Link>
+            </p>
+          ) : dictionary &&
+            (guest === "discover"
+              ? jobs
+              : target && target.sources.every((source) => !source.isDemo)) ? (
+            <GuestRoleExamples
+              key={target?.versionId ?? "discover"}
+              job={target}
+              jobs={jobs?.data ?? []}
+              dictionary={dictionary}
+              dirty={guestDirty}
+            />
+          ) : (
+            !error && <p role="status">{t("Loading public requirements…")}</p>
+          )}
+          <div className="button-row section-block">
+            <Link
+              className="text-link"
+              style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
+              href="/prepare/"
+              prefetch={false}
+            >
+              {t("Compare examples with a pasted job description without signing in")}
+            </Link>
+            <Link className="button secondary" href="/account/">
+              {t("Sign in to your private workspace")}
+            </Link>
+          </div>
+        </>
       )}
       {notice && (
         <p className="notice" role="status">

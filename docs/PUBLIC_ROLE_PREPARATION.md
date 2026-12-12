@@ -47,6 +47,18 @@ languages preserves the current question and remaining time.
 
 ## Local resume examples
 
+On the resume page, visitors can enter a few examples and select **Find roles
+from my examples**. The browser compares recognized skills with mandatory tags
+from the first 20 public results already requested by the workspace. Only
+eligible, distinct jobs count. Demo, expired and delisted entries are excluded.
+Up to three results show the shared terms and a source excerpt. Recent checks
+break ties. Review the full role and verify availability before applying.
+
+Expand each suggestion to pair examples independently. Practice opens in a new
+tab using the public job ID, version and original requirement index. A relevant
+project or scenario takes priority over the general interview warm-up. No
+resume lines or selected answers are sent to those pages.
+
 Visitors arriving at the resume workspace from a public role can compare short
 experience bullets without signing in. Visitors building a preparation packet
 without a linked resume can do the same in **Requirements and evidence**. Use one

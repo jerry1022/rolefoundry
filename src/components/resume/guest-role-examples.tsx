@@ -1,31 +1,24 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { SkillDictionary } from "@/modules/skills/model";
 import type { PublishedJob } from "@/modules/jobs/model";
-import { preparationSkillMatcher } from "@/modules/outcomes/preparation-skills";
+import { ExampleRoleSearch } from "./example-role-search";
 import { GuardedLink, useNavigationCheck } from "../ui/navigation-guard";
-import { ResumeExamples } from "../outcomes/resume-examples";
+import { RoleExampleReview } from "./role-example-review";
 
 export function GuestRoleExamples({
   job,
+  jobs,
   dictionary,
+  dirty,
 }: {
-  job: PublishedJob;
+  job: PublishedJob | null;
+  jobs: PublishedJob[];
   dictionary: SkillDictionary;
+  dirty: RefObject<boolean>;
 }) {
   const { t } = useI18n();
-  const dirty = useRef(false);
-  const [requiredOnly, setRequiredOnly] = useState(false);
-  const requirements = useMemo(() => {
-    const match = preparationSkillMatcher(dictionary);
-    return job.requirements.map(({ text, priority }) => ({
-      text,
-      priority,
-      skillIds: match(text, 20),
-    }));
-  }, [job, dictionary]);
-  const mandatory = requirements.filter((r) => r.priority === "mandatory").length;
   useNavigationCheck(
     () => !dirty.current || window.confirm(t("Leave without keeping your local examples?")),
   );
@@ -38,6 +31,7 @@ export function GuestRoleExamples({
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, []);
+  if (!job) return <ExampleRoleSearch jobs={jobs} dictionary={dictionary} dirty={dirty} />;
   return (
     <section
       className="panel"
@@ -48,23 +42,7 @@ export function GuestRoleExamples({
       <p lang="en">
         {job.company} · {job.title}
       </p>
-      {mandatory > 0 && mandatory < requirements.length && (
-        <label className="preparation-check">
-          <input
-            type="checkbox"
-            checked={requiredOnly}
-            onChange={(e) => setRequiredOnly(e.target.checked)}
-          />
-          {t("Show only required items in this preview ({count})", { count: mandatory })}
-        </label>
-      )}
-      <ResumeExamples
-        job={job}
-        requirements={requirements}
-        requiredOnly={requiredOnly}
-        dirty={dirty}
-        dictionary={dictionary}
-      />
+      <RoleExampleReview job={job} dictionary={dictionary} dirty={dirty} />
       <GuardedLink className="text-link" prefetch={false} href={`/roles/${job.id}/`}>
         {t("Review public role")}
       </GuardedLink>
