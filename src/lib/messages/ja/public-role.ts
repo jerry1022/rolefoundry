@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Compare one condition across roles": "項目ごとに求人を比較",
+  "Condition to compare": "比較する項目",
+  "Jump to full comparison card": "比較カードの詳細へ移動",
   "Track these applications in a spreadsheet": "応募状況を表計算ソフトで管理する",
   "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.": "このブラウザに保存した全 {count} 件の求人を、公開リンクと進捗記入用の空欄付きでダウンロードします。応募前に募集状況を再確認してください。",
   "Download job tracker (CSV)": "応募管理表をダウンロード（CSV）",

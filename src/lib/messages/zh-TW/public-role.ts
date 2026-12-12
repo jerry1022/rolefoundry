@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Compare one condition across roles": "逐項比較職缺條件",
+  "Condition to compare": "要比較的條件",
+  "Jump to full comparison card": "前往完整職缺比較卡",
   "Track these applications in a spreadsheet": "用試算表追蹤這些職缺",
   "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.": "下載這個瀏覽器收藏的全部 {count} 筆職缺，包含公開連結及空白的進度欄位。投遞前請再次確認徵才狀態。",
   "Download job tracker (CSV)": "下載求職追蹤表（CSV）",

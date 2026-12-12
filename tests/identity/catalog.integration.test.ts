@@ -1833,6 +1833,33 @@ describe("module 03 published catalog and private bookmarks", () => {
         "Last successful validation: Not yet independently validated.",
       );
       await webExpect(demoCard.locator(".comparison-source-check")).toHaveCount(0);
+      const condition = page.locator(".comparison-condition");
+      const before = page.url();
+      await condition.locator("summary").click();
+      const field = condition.getByLabel("Condition to compare");
+      const values = condition.locator("dd");
+      await webExpect(values).toHaveText([
+        "Singapore",
+        "Tokyo",
+        /Location not specified.*Demonstration listing/,
+      ]);
+      await field.selectOption({ label: "Salary" });
+      await webExpect(values).toHaveText([
+        "USD 80,000 – 120,000 / year",
+        "JPY 500,000 – Unknown upper bound / month",
+        /Salary undisclosed.*Demonstration listing/,
+      ]);
+      expect((await new AxeBuilder({ page }).include(".comparison-condition").analyze()).violations).toEqual([]);
+      await field.selectOption({ label: "Work authorization" });
+      await webExpect(values.first()).toHaveText("Not stated by the source");
+      await condition.getByRole("button").nth(1).click();
+      await webExpect(secondCard).toBeFocused();
+      await webExpect(secondCard).toBeInViewport();
+      await webExpect.poll(() => secondCard.evaluate((card) => card.getBoundingClientRect().left))
+        .toBeGreaterThanOrEqual(0);
+      expect(page.url()).toBe(before);
+      await condition.locator("summary").click();
+      await webExpect(values).toHaveCount(0);
       await webExpect(page).toHaveTitle(/Compare published roles/);
       await page.evaluate(() => {
         const url = new URL(location.href);
