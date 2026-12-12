@@ -1,3 +1,5 @@
+import { fakePlayback, playbackHistory } from "../support/question-playback";
+import { fakeVoice, voiceMetric } from "../support/voice-rehearsal";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -2176,4 +2178,50 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await expect(cards).toHaveCount(0);
   await expect(region.getByRole("link", { name: "Search jobs" })).toBeVisible();
   expect(requests).toEqual(["?limit=50", "?limit=50"]);
+});
+
+test("switches to a localized course follow-up without speaking the draft or relabeling a recording", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await fakeVoice(page);
+  await fakePlayback(page);
+  const course = {
+    ...alpha,
+    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners/",
+    source: { ...alpha.source, isDemo: false },
+  };
+  await page.route(new RegExp(`/api/v1/courses/${course.id}/?$`), (route) =>
+    route.fulfill({ json: { data: course } }),
+  );
+  await page.goto(`/warmup/?course=${course.id}&courseVersion=${course.versionId}`);
+  const panel = page.locator(".warmup-voice");
+  const toggle = panel.getByRole("checkbox", { name: "Rehearse the course follow-up aloud" });
+  await expect(toggle).not.toBeChecked();
+  const input = page.locator("#warmup-action");
+  await input.fill("private course draft");
+  const play = panel.getByRole("button", { name: "Listen to the question" });
+  await play.click();
+  expect((await playbackHistory(page)).at(-1)).toBe("true|en-GB|" + course.practice.prompt);
+  await toggle.check();
+  expect((await playbackHistory(page)).at(-1)).toBe("cancel");
+  await expect(panel).toContainText("How would you measure the time a file script saves");
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await panel.getByRole("button", { name: "朗讀題目", exact: true }).click();
+  expect((await playbackHistory(page)).at(-1)).toMatch(/^true\|zh-TW\|把處理例外/);
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await panel.getByRole("button", { name: "質問を読み上げる", exact: true }).click();
+  expect((await playbackHistory(page)).at(-1)).toMatch(/^true\|ja-JP\|例外への対応/);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  expect(await voiceMetric(page, "requests")).toBe(0);
+  await panel.getByRole("button", { name: "Record my answer" }).click();
+  await expect(toggle).toBeDisabled();
+  await panel.getByRole("button", { name: "Stop recording", exact: true }).click();
+  const clip = panel.locator(".warmup-voice-clip");
+  await expect(clip).toContainText("How would you measure the time a file script saves");
+  await toggle.uncheck();
+  await expect(clip).toContainText("How would you measure the time a file script saves");
+  await expect(panel.getByRole("button", { name: "Record the selected question" })).toBeVisible();
+  await expect(input).toHaveValue("private course draft");
+  expect((await playbackHistory(page)).join(" ")).not.toContain("private course draft");
 });

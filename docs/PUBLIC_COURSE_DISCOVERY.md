@@ -52,3 +52,11 @@ join the scores in the text download. Drafts clear when the visitor leaves.
 A public role link carries only its public ID, version and requirement index. The page
 rechecks the published text before showing job context or linking to a focused warm-up.
 Pasted descriptions open the same practice route without query parameters.
+
+## From a saved course to a job interview
+
+Open the browser shortlist on the public courses page and select **Compare courses with public jobs**. The comparison requests up to 50 published jobs. It excludes demo entries, duplicates, expired or unusable sources and known missing employer listings. The location field narrows this sample locally. Counts describe mandatory skill tags in the sample. They cannot establish whether someone is qualified or whether a posting is still open.
+
+**Plan one practice session for a job** compares subsets of up to six reviewed courses. It maximizes distinct mandatory tags, then minimizes exercise minutes and the number of exercises. Course study and prerequisites are separate. A saved exercise can have several practice links but counts only once toward time. Check untagged conditions such as work authorization and required experience separately. The text download includes the selected public job, exercises, matching links and any additional skills to investigate.
+
+For supported DeepLearning.AI course URLs, expand **Practice outcome** to preview an original RoleFoundry interview follow-up. On the warm-up page, accept the public job when prompted and use **Rehearse the course follow-up aloud**. This changes the spoken question only. The written draft stays with its original question. A recording retains its question when switching back. The follow-up also appears in the session download. These prompts are separate from reviewed course translations and provider materials.

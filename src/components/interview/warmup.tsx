@@ -1,4 +1,5 @@
 "use client";
+import { courseFollowUp } from "@/lib/course-follow-up";
 import { useSearchParams } from "next/navigation";
 import { downloadFile } from "@/lib/download-file";
 import { agentTraceEvidence, agentTraceWarmupAnswers } from "@/lib/agent-evaluation-cases";
@@ -643,6 +644,7 @@ function WarmupPractice() {
         <VoiceRehearsal
           ref={voiceControl}
           questionId={voiceQuestionId}
+          followUp={course ? courseFollowUp(course) : undefined}
           prompt={
             waitingForCourse
               ? null

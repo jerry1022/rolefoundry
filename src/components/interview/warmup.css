@@ -236,3 +236,32 @@
   white-space: normal;
   margin-block: 0.35rem;
 }
+
+.warmup-follow-up {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.85rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.warmup-follow-up label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.65rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.warmup-follow-up input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+.warmup-follow-up strong {
+  display: block;
+  margin-block: 0.35rem;
+  color: var(--accent);
+}
+.warmup-follow-up p + p {
+  margin-top: 0.6rem;
+}

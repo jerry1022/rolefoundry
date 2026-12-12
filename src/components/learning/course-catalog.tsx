@@ -1,4 +1,5 @@
 "use client";
+import { courseFollowUp } from "@/lib/course-follow-up";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import type { CourseClient } from "@/modules/learning/ports";
@@ -354,6 +355,7 @@ export function CourseCatalog({
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
           const reviewed = isReviewedDeepLearningCourse(course);
+          const followUp = courseFollowUp(course);
           const courseraHref = courseraEnrollmentHref(course);
           const shortlisted = shortlist.courses.some(({ id }) => id === course.id);
           const shortCourse = course.format.trim().toLowerCase() === "short course";
@@ -480,6 +482,11 @@ export function CourseCatalog({
                 <summary>{t("Practice outcome")}</summary>
                 <p lang={text.lang}>{text.practicePrompt}</p>
                 <p lang={text.lang}>{text.completionCriteria}</p>
+                {followUp && (
+                  <p>
+                    <strong>{t("RoleFoundry interview follow-up")}</strong> {t(followUp)}
+                  </p>
+                )}
                 {workSample && (
                   <Link
                     className="text-link"
