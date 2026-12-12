@@ -199,3 +199,16 @@ NEXT_PUBLIC_BASE_PATH=/rolefoundry npm run build:pages
 ```
 
 The integration suite covers anonymous/SSR reads, no-service-key operation, bilingual combined filters, deduplication, permission withdrawal, network failure versus closure, immutable/conflicting edits, stable cursors, private concurrent bookmarks, retired snapshots and actual mobile browsing/saving. Dictionary aliases and historical canonical projections are integrated in module 04; personalized ranking, real ingestion and application-history integration are tracked in modules 06/09/10; lexical search is the working fallback while embeddings are unavailable.
+
+### Comparing nearby openings
+
+**Compare similar openings** on a public posting runs only when expanded.
+It checks the newest 12 results in the same specialization and up to two
+mandatory skill searches of the same size. It keeps up to three alternatives
+and groups shared mandatory skills ahead of specialization-only results.
+Within each group it prioritizes recent source checks, skill overlap, the
+same specialization and exact location. Each displayed skill opens the
+corresponding requirement. Two-role comparisons and shared practice open in
+a separate tab without changing the saved comparison selection. The panel
+excludes duplicate URLs, fictional, expired, disputed and uncertain-only
+listings. It shows when a source lacks a recent check.

@@ -1604,3 +1604,69 @@ it("builds a local preparation checklist, prioritizes mandatory practice and exp
     await browser.close();
   }
 });
+
+it("compares the same required skills on demand and keeps existing comparison choices untouched", async () => {
+  const reference = await create(false, true, undefined, {
+    employerUrl: "https://jobs.test.invalid/reference",
+  });
+  const second = await create(false, true, undefined, {
+    employerUrl: "https://jobs.test.invalid/sibling",
+    title: "Related Python role",
+    requirements: [
+      { text: "Preferred spreadsheet skills", priority: "preferred", skills: [] },
+      { text: "Build Python and SQL pipelines", priority: "mandatory", skills: ["python", "sql"] },
+    ],
+  });
+  const data = (await (await stack.request(`jobs/${second}`)).json()).data;
+  const catalog = await (await stack.request("jobs?requiredSkill=python")).json();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const reads: URL[] = [];
+    let partial = true;
+    await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+      const url = new URL(route.request().url());
+      reads.push(url);
+      if (partial && url.searchParams.has("specialization")) return route.abort();
+      return route.fulfill({ json: { ...catalog, data: [data], nextCursor: null } });
+    });
+    await page.goto(`${stack.origin}/roles/${reference}/`);
+    const panel = page.locator("details.role-alternatives");
+    const summary = panel.locator("summary");
+    await webExpect(summary).toBeVisible();
+    expect(reads).toHaveLength(0);
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await webExpect(panel.getByRole("listitem")).toHaveCount(1);
+    await webExpect(panel).toContainText("Some related searches could not be loaded.");
+    partial = false;
+    await panel.getByRole("button", { name: "Try again" }).click();
+    await webExpect(panel.getByRole("listitem")).toHaveCount(1);
+    await webExpect(panel).not.toContainText("Some related searches could not be loaded.");
+    await webExpect(panel).toContainText("Also required in this posting");
+    await webExpect(panel.getByRole("link", { name: /^Python/ })).toHaveAttribute(
+      "href",
+      `/roles/${second}/#requirement-${data.versionId}-1`,
+    );
+    await webExpect(panel.getByRole("link", { name: /^Compare these two roles/ })).toHaveAttribute(
+      "href",
+      `/compare/?jobs=${reference},${second}`,
+    );
+    const [study] = await Promise.all([
+      page.waitForEvent("popup"),
+      panel.getByRole("link", { name: /^Practice for both roles/ }).click(),
+    ]);
+    await webExpect(study.locator("#shared-role-study")).toHaveAttribute("open", "");
+    await webExpect(study.getByLabel("Role for Python practice")).toHaveValue(reference);
+    await study.close();
+    await webExpect(page.locator(".public-role-comparison-toggle input")).not.toBeChecked();
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(panel).toContainText("兩個職缺都要求");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    expect(reads).toHaveLength(4);
+  } finally {
+    await browser.close();
+  }
+});
