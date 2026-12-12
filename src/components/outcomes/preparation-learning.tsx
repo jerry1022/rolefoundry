@@ -32,18 +32,23 @@ import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCourseClient();
 
+export function packetTopics(plan: ReturnType<typeof preparePacket>) {
+  const topics = preparationPracticeTopics(plan);
+  const matches = requirementCourseMatches(plan.requirements);
+  return topics.length || matches.length ? { topics, matches } : null;
+}
+
 export function PreparationLearning({
   plan,
+  suggestions,
   dictionary,
 }: {
   plan: ReturnType<typeof preparePacket>;
+  suggestions: NonNullable<ReturnType<typeof packetTopics>>;
   dictionary: SkillDictionary;
 }) {
   const { t, locale } = useI18n();
-  const topics = preparationPracticeTopics(plan);
-  const matches = useMemo(() => requirementCourseMatches(plan.requirements), [plan.requirements]);
-  if (!topics.length && !matches.length) return null;
-
+  const { topics, matches } = suggestions;
   const options = topics.map(({ id, missingRequired }) => {
     const skill = dictionary.skills.find((item) => item.id === id);
     return { id, label: skill ? localizedSkillName(skill, locale) : id, missingRequired };
@@ -68,7 +73,7 @@ export function PreparationLearning({
   );
   return (
     <section className="panel preparation-learning">
-      <h3>{t("Resources for detected JD topics")}</h3>
+      <h3 id="packet-learning" tabIndex={-1}>{t("Resources for detected JD topics")}</h3>
       <p className="muted">
         {t(
           "These topics were detected in the JD. Resource links do not assess your ability or mark anything complete.",

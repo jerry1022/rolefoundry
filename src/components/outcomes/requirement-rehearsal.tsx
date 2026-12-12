@@ -155,6 +155,7 @@ export function RequirementRehearsal({
   }
   return (
     <details
+      id="packet-rehearsal"
       ref={panel}
       className={styles.rehearsal}
       onToggle={(event) => {

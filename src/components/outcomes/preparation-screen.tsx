@@ -39,9 +39,14 @@ import { ApplicationMentions } from "../jobs/application-mentions";
 import { RelatedJobSearch } from "./related-job-search";
 import { ResumeExamples } from "./resume-examples";
 import { RequirementRehearsal } from "./requirement-rehearsal";
-import { PreparationLearning } from "./preparation-learning";
+import { PreparationLearning, packetTopics } from "./preparation-learning";
 import { PreparationRequirements } from "./preparation-requirements";
 import "./preparation.css";
+
+function showPacketSection(target: HTMLElement | null) {
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "start" });
+}
 
 const checkLabels = {
   source: msg("Verify the original opening, location and work authorization."),
@@ -116,6 +121,10 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   const [records, setRecords] = useState<ApplicationPacket[]>([]),
     [record, setRecord] = useState<ApplicationPacket | null>(null);
   const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
+  const titleRef = useRef<HTMLInputElement>(null);
+  const companyRef = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLHeadingElement>(null);
+  const [issue, setIssue] = useState<{ id: number; field: string; message: string }>();
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const rehearse = useRef<((start: number) => void) | null>(null);
   const [requiredOnly, setRequiredOnly] = useState(false);
@@ -124,6 +133,23 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     (current, plan: ReturnType<typeof preparePacket> | null) => ({ plan, previewId: current.previewId + 1 }),
     { plan: null as ReturnType<typeof preparePacket> | null, previewId: 0 },
   );
+  const invalid = issue?.id === previewId ? issue : null;
+  const topics = useMemo(() => (plan && catalog ? packetTopics(plan) : null), [plan, catalog]);
+  useEffect(() => {
+    showPacketSection(results.current);
+  }, [previewId]);
+  function fieldAlert(field: string) {
+    return invalid?.field === field ? (
+      <p id="packet-input-error" className="notice warning" role="alert">
+        {t(invalid.message)}
+      </p>
+    ) : null;
+  }
+  function fieldValidity(field: string) {
+    return invalid?.field === field
+      ? { "aria-invalid": true, "aria-describedby": "packet-input-error" }
+      : {};
+  }
   const [letter, setLetter] = useState("");
   const [checked, setChecked] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
@@ -376,7 +402,18 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
     if (!dictionary) return;
     const parsed = packetInputSchema.safeParse({ ...input, locale });
     if (!parsed.success) {
-      setError(msg("Enter a role title and at least 30 characters of job description."));
+      const first = parsed.error.issues[0];
+      const field = String(first.path[0]);
+      const target =
+        field === "title" ? titleRef : field === "company" ? companyRef : descriptionRef;
+      setIssue({
+        id: previewId,
+        field,
+        message: first.code === "too_small"
+          ? msg("Enter a role title and at least 30 characters of job description.")
+          : msg("Remove unsupported characters from this field and try again."),
+      });
+      showPacketSection(target.current);
       return;
     }
     if (!confirmPreview()) return;
@@ -782,25 +819,32 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           <label>
             {t("Role title")}
             <input
+              ref={titleRef}
+              {...fieldValidity("title")}
               maxLength={200}
               value={input.title}
               disabled={busy}
               onChange={(e) => change({ title: e.target.value })}
             />
           </label>
+          {fieldAlert("title")}
           <label>
             {t("Company")}
             <input
+              ref={companyRef}
+              {...fieldValidity("company")}
               maxLength={200}
               value={input.company}
               disabled={busy}
               onChange={(e) => change({ company: e.target.value })}
             />
           </label>
+          {fieldAlert("company")}
           <label>
             {t("Job description")}
             <textarea
               ref={descriptionRef}
+              {...fieldValidity("description")}
               aria-label={t("Job description")}
               rows={12}
               maxLength={20000}
@@ -809,6 +853,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               onChange={(e) => change({ description: e.target.value })}
             />
           </label>
+          {fieldAlert("description")}
           <label>
             {t("Confirmed resume version")}
             <select
@@ -914,7 +959,33 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
       </div>
       {plan && (
         <section className="panel preparation-result">
-          <h2>{t("Requirements and evidence")}</h2>
+          <h2 ref={results} tabIndex={-1}>{t("Requirements and evidence")}</h2>
+          <div className="packet-jumps" role="group" aria-label={t("Preparation shortcuts")}>
+            {visibleRequirements.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const panel = document.getElementById("packet-rehearsal");
+                  if (!(panel instanceof HTMLDetailsElement)) return;
+                  panel.open = true;
+                  showPacketSection(panel.querySelector("summary"));
+                }}
+              >
+                {t("Oral practice")}
+              </button>
+            )}
+            {topics && dictionary && (
+              <button type="button" onClick={() => showPacketSection(document.getElementById("packet-learning"))}>
+                {t("Study options")}
+              </button>
+            )}
+            <button type="button" onClick={() => showPacketSection(document.getElementById("packet-letter"))}>
+              {t("Draft letter")}
+            </button>
+            <button type="button" onClick={() => showPacketSection(document.getElementById("packet-checks"))}>
+              {t("Final checks")}
+            </button>
+          </div>
           <p className="muted">
             {t(
               "Keyword overlap suggests relevance, not proven ability. Review up to 20 source excerpts; long lines are shortened.",
@@ -1018,7 +1089,9 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               </article>
             ))}
           </div>
-          {catalog && dictionary && <PreparationLearning plan={plan} dictionary={dictionary} />}
+          {topics && dictionary && (
+            <PreparationLearning plan={plan} dictionary={dictionary} suggestions={topics} />
+          )}
           <h3>{t("Resume focus")}</h3>
           <p>
             {t("Consider moving these relevant facts earlier. Your saved resume is unchanged.")}
@@ -1031,6 +1104,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
           <label>
             {t("Editable cover-letter draft")}
             <textarea
+              id="packet-letter"
               aria-label={t("Editable cover-letter draft")}
               rows={12}
               maxLength={12000}
@@ -1072,7 +1146,7 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               {t(letterNotice)}
             </p>
           )}
-          <fieldset disabled={busy}>
+          <fieldset id="packet-checks" tabIndex={-1} disabled={busy}>
             <legend>{t("Preparation checklist")}</legend>
             {packetChecks.map((id) => (
               <label key={id} className="preparation-check">

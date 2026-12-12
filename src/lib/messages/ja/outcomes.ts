@@ -1,4 +1,10 @@
 export const outcomes = {
+  "Remove unsupported characters from this field and try again.": "この欄の制御文字を削除してから、もう一度お試しください。",
+  "Preparation shortcuts": "応募準備のショートカット",
+  "Oral practice": "面接練習",
+  "Study options": "学習候補",
+  "Draft letter": "応募文",
+  "Final checks": "応募前の確認",
   "Filter by location or workplace": "勤務地・勤務形態で絞り込む",
   "Use a location named in the posting. Remote jobs can still have location restrictions.": "求人に記載された地名で検索してください。リモートでも勤務地が制限される場合があります。",
   "No matching roles with these filters. Try a different location or workplace.": "条件に合う求人がありません。ほかの勤務地や勤務形態をお試しください。",

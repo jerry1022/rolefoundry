@@ -1205,3 +1205,74 @@ it("locates application conditions beyond the preparation preview, locally and w
     await browser.close();
   }
 });
+
+it("takes a mobile applicant to invalid fields and then to the selected packet section", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 620 },
+      reducedMotion: "reduce",
+    });
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("applicant-marker")) sent.push(r.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    const build = page.getByRole("button", { name: "Build preparation packet", exact: true });
+    const title = page.getByLabel("Role title", { exact: true });
+    const description = page.getByLabel("Job description", { exact: true });
+    await build.click();
+    await webExpect(title).toBeFocused();
+    await webExpect(title).toHaveAttribute("aria-invalid", "true");
+    await webExpect(title).toHaveAccessibleDescription(/Enter a role title/);
+    await title.fill("applicant-marker");
+    await description.fill("too short");
+    await build.click();
+    await webExpect(description).toBeFocused();
+    await webExpect(description).toHaveAttribute("aria-invalid", "true");
+    await webExpect(page.locator("#packet-input-error")).toBeInViewport();
+    await description.fill("Required: Review the editorial calendar every month.");
+    await build.click();
+    const heading = page.getByRole("heading", { name: "Requirements and evidence", exact: true });
+    await webExpect(heading).toBeFocused();
+    await webExpect(heading).toBeInViewport();
+    const shortcuts = page.getByRole("group", { name: "Preparation shortcuts" });
+    await webExpect(shortcuts.getByText("Study options")).toHaveCount(0);
+    await description.fill(
+      Array.from(
+        { length: 20 },
+        (_, i) => `Required: Run Python scripts on CSV files for project ${i}.`,
+      ).join("\n"),
+    );
+    await build.click();
+    await webExpect(heading).toBeFocused();
+    await webExpect(page.locator("#packet-input-error")).toHaveCount(0);
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    for (const [name, target] of [
+      ["Draft letter", letter],
+      ["Study options", page.locator("#packet-learning")],
+      ["Oral practice", page.locator("#packet-rehearsal summary")],
+      ["Final checks", page.locator("#packet-checks")],
+    ] as const) {
+      await shortcuts.getByRole("button", { name }).click();
+      await webExpect(target).toBeFocused();
+      await webExpect(target).toBeInViewport();
+      await webExpect
+        .poll(() =>
+          target.evaluate(
+            (el) =>
+              el.getBoundingClientRect().top -
+              document.querySelector(".topbar")!.getBoundingClientRect().bottom,
+          ),
+        )
+        .toBeGreaterThanOrEqual(0);
+      if (name === "Draft letter") await letter.fill("applicant-marker private letter");
+    }
+    await webExpect(letter).toHaveValue("applicant-marker private letter");
+    await webExpect(page.locator("#packet-rehearsal")).toHaveAttribute("open", "");
+    expect(page.url()).toBe(stack.origin + "/prepare/");
+    expect(sent).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

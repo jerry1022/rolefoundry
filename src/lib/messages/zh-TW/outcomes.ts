@@ -1,4 +1,10 @@
 export const outcomes = {
+  "Remove unsupported characters from this field and try again.": "請移除這個欄位中的特殊控制字元，再試一次。",
+  "Preparation shortcuts": "申請準備捷徑",
+  "Oral practice": "面試口說",
+  "Study options": "補強課程",
+  "Draft letter": "求職信",
+  "Final checks": "送出前檢查",
   "Filter by location or workplace": "依地點或工作型態篩選",
   "Use a location named in the posting. Remote jobs can still have location restrictions.": "請輸入職缺上列出的地名。遠端職缺也可能限制工作地點。",
   "No matching roles with these filters. Try a different location or workplace.": "沒有符合篩選條件的職缺。請試試其他地點或工作型態。",

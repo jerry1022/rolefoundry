@@ -194,3 +194,29 @@
   flex-wrap: wrap;
   margin-bottom: 0.8rem;
 }
+
+.preparation-input :is(input, textarea),
+.preparation-result :is(h2, #packet-learning, #packet-letter, #packet-checks),
+#packet-rehearsal summary {
+  scroll-margin-top: 6.5rem;
+}
+.packet-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.8rem 0 1rem;
+}
+.packet-jumps button {
+  flex: 1 1 7.5rem;
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.packet-jumps button:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
