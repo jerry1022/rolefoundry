@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   courseShortlistAnchor,
   courseShortlistLimit,
@@ -20,6 +20,8 @@ import {
   isReviewedDeepLearningCourse,
 } from "@/modules/learning/role-resources";
 
+const CourseOpenings = lazy(() => import("./course-openings"));
+
 export function CourseShortlist({
   courses,
   catalog,
@@ -32,6 +34,7 @@ export function CourseShortlist({
   persistent: boolean;
 }) {
   const { t, fmt } = useI18n();
+  const [compare, setCompare] = useState(false);
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDetailsElement>(null);
   const hasCourses = courses.length > 0;
@@ -82,6 +85,7 @@ export function CourseShortlist({
 
   if (!courses.length) return null;
   const current = resolved?.ids === ids ? resolved.courses : undefined;
+  const reviewedCourses = current?.filter((item) => typeof item === "object") ?? [];
   return (
     <details
       className="panel course-shortlist"
@@ -102,6 +106,23 @@ export function CourseShortlist({
           : t("Browser storage is unavailable. This shortlist lasts until you reload.")}
       </p>
       {open && !current && <p role="status">{t("Checking shortlisted courses…")}</p>}
+      {reviewedCourses.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="button secondary"
+            aria-expanded={compare}
+            onClick={() => setCompare(!compare)}
+          >
+            {t("Compare courses with public jobs")}
+          </button>
+          {compare && open && (
+            <Suspense fallback={<p role="status">{t("Loading public requirements…")}</p>}>
+              <CourseOpenings courses={reviewedCourses} initialLocation={location} />
+            </Suspense>
+          )}
+        </>
+      )}
       <ul>
         {courses.map((saved, index) => {
           const course = current?.[index];

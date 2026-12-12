@@ -2018,3 +2018,127 @@ test("compares three prompt variants on the same tickets without sending model o
   }
   expect(calls).toEqual([]);
 });
+
+test("compares reviewed courses with distinct required tags and preserves exact role and course versions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const courses = [alpha, beta, later].map((course, i) => ({
+    ...course,
+    skills: [["python", "sql"], ["rag"], ["python"]][i],
+    source: { ...course.source, isDemo: false },
+  }));
+  await setup(page, async (route, url) => {
+    const detail = courses.find((course) => url.pathname.replace(/\/$/, "").endsWith(course.id));
+    await route.fulfill({
+      json: detail
+        ? { data: detail === courses[2] ? { ...detail, availability: "retired" } : detail }
+        : result(courses),
+    });
+    return true;
+  });
+  const make = (n: number, location: string) => {
+    const { id, versionId } = resource(n, "Fixture");
+    return {
+      id,
+      versionId,
+      version: 1,
+      revision: 1,
+      title: "Engineer " + n,
+      company: "Fixture",
+      track: "Engineering & data",
+      specialization: "ai-llm-applications",
+      location,
+      workplace: "Remote",
+      level: "Entry",
+      salary: null,
+      summary: "Authored local browser fixture",
+      responsibilities: [],
+      conditions: { workAuthorization: null, education: null, experienceYears: null },
+      expiresAt: null,
+      publishedAt: "2026-12-04T00:00:00Z",
+      dictionaryVersion: 1,
+      sourceDictionaryVersion: 1,
+      requirements: ["rag", "python", "sql"].map((skill, i) => ({
+        text: "Work with " + skill,
+        priority: i === 0 ? "preferred" : "mandatory",
+        skills: [skill],
+        sourceSkills: [skill],
+        skillLabels: { python: "Python", sql: "SQL" },
+      })),
+      sources: [
+        {
+          ...alpha.source,
+          isDemo: false,
+          url: "https://jobs.test.invalid/" + n,
+          firstSeenAt: "2026-12-04T00:00:00Z",
+          lastSeenAt: "2026-12-04T00:00:00Z",
+          lastValidatedAt: null,
+          freshness: "current",
+        },
+      ],
+    };
+  };
+  const first = make(41, "Taipei"),
+    second = make(42, "Tokyo"),
+    demo = make(43, "Tokyo");
+  demo.sources[0].isDemo = true;
+  const requests: string[] = [];
+  await page.route(/\/api\/v1\/jobs\/\?/, async (route) => {
+    requests.push(new URL(route.request().url()).search);
+    if (requests.length === 1)
+      return route.fulfill({ status: 503, json: { error: { message: "unavailable" } } });
+    await route.fulfill({
+      json: {
+        data: [first, second, first, demo],
+        nextCursor: null,
+        revision: 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/");
+  for (const course of courses)
+    await page.getByRole("button", { name: "Shortlist " + course.title, exact: true }).click();
+  const list = page.locator("#course-shortlist");
+  await list.locator("summary").click();
+  await expect(list).toContainText("This course is no longer available.");
+  expect(requests).toEqual([]);
+  await list.getByRole("button", { name: "Compare courses with public jobs" }).click();
+  await list.getByRole("button", { name: /Retry search/ }).click();
+  const region = list.getByRole("region", { name: "Course and job comparison" });
+  const cards = region.getByRole("article");
+  await expect(cards).toHaveCount(2);
+  const card = cards.first();
+  await expect(card).toContainText("Roles sharing a required skill · 2");
+  await expect(card).toContainText("Work with python");
+  await expect(cards.last()).toContainText("Roles sharing a required skill · 0");
+  await card.getByRole("combobox").selectOption(second.versionId);
+  const practice = card.getByRole("link", { name: /Practice Python for this opening/ });
+  await expect(practice).toHaveAttribute(
+    "href",
+    "/warmup/?" +
+      new URLSearchParams({
+        job: second.id,
+        version: second.versionId,
+        requirement: "1",
+        course: alpha.id,
+        courseVersion: alpha.versionId,
+        skill: "python",
+      }),
+  );
+  await expect(practice).toHaveAttribute("rel", "noopener noreferrer");
+  await region.getByRole("searchbox").fill("臺北");
+  await expect(card).toContainText("Roles sharing a required skill · 1");
+  await expect(card.getByRole("link", { name: /Review public role/ })).toHaveAttribute(
+    "href",
+    "/roles/" + first.id + "/#requirement-" + first.versionId + "-1",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await region.getByRole("searchbox").fill("absent");
+  await expect(cards).toHaveCount(0);
+  await expect(region.getByRole("link", { name: "Search jobs" })).toBeVisible();
+  expect(requests).toEqual(["?limit=50", "?limit=50"]);
+});
