@@ -1,0 +1,46 @@
+.practice,
+.cards,
+.card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.practice {
+  margin-block: 1rem;
+}
+.practice blockquote {
+  margin: 0.85rem 0;
+  padding-inline-start: 1rem;
+  white-space: pre-wrap;
+  border-inline-start: 3px solid var(--accent);
+}
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: var(--surface-2);
+  align-content: start;
+  font-size: 0.9rem;
+}
+.card label {
+  color: var(--accent-strong);
+}
+.clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.practice button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  justify-self: start;
+}
