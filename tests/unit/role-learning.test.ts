@@ -251,3 +251,21 @@ it("links SQL analysis tasks to the reporting exercise without matching database
     "Advanced SQL administration", "SQL Server operations",
   ]) expect(topics(text)).not.toContain("sql-analytics");
 });
+
+it("suggests pilot decisions for AI product delivery without assuming generic product expertise", () => {
+  const matches = (text: string) => requirementCourseMatches([{ priority: "mandatory", text }])
+    .find(({ topic }) => topic.key === "ai-product-pilot")?.topic.path;
+  for (const text of [
+    "Ship an AI feature to real customers",
+    "Hands-on delivery of an agent-based AI prototype or feature",
+    "7+ years in product management, including shipping at least one AI product from concept to real users.",
+    "Evaluate AI pilots",
+    "推動 AI 產品上線",
+    "AIプロダクトの導入を担当",
+  ]) expect(matches(text)).toBe("/courses/ai-for-everyone");
+  for (const text of [
+    "Experience working with AI product managers.",
+    "Product manager with 5 years of experience.",
+    "AI product marketing", "AI tools for presentations", "AI產品經理", "AI製品の営業",
+  ]) expect(matches(text)).toBeUndefined();
+});

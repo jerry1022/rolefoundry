@@ -23,6 +23,7 @@ type ProjectTopic =
   | "data-engineering"
   | "production-ml-monitoring"
   | "llm-regression-testing"
+  | "ai-product-pilot"
   | "vllm";
 
 type PracticeRoleOptions = { topic: ProjectTopic; warmupParams?: string; showWarmup?: boolean };

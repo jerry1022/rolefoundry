@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Try a practice scenario": "実践シナリオに挑戦する",
   "This posting changed. Reload the review list before continuing.": "求人または確認設定が変更されました。一覧を再読み込みしてください。",
   "Find direct postings without scheduled checks": "定期確認が未設定の企業求人を探す",
   "Direct postings to review": "確認待ちの企業求人",

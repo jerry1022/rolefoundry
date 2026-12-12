@@ -843,3 +843,33 @@ it("rehearses one pasted excerpt locally and keeps the other excerpts and letter
     await browser.close();
   }
 });
+
+it("opens a fixed pilot workshop from pasted text without including the applicant's details", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || request.url().includes("private-marker"))
+        sent.push(request.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill("private-marker");
+    await page.getByLabel("Job description", { exact: true })
+      .fill("Required: Deliver an AI prototype for private-marker customers.");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const rehearsal = page.locator("details")
+      .filter({ has: page.locator("summary", { hasText: "Rehearse one requirement" }) });
+    await rehearsal.locator("summary").click();
+    const link = rehearsal.getByRole("link", { name: /Decide whether to launch an AI pilot/ });
+    await webExpect(link).toHaveAttribute("href", "/courses/ai-product-pilot/");
+    await webExpect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const [workshop] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+    await webExpect(workshop.getByRole("region", { name: "AI product pilot worksheet" })).toBeVisible();
+    expect(await workshop.evaluate(() => document.referrer)).toBe("");
+    expect(await workshop.locator("body").innerText()).not.toContain("private-marker");
+    expect(sent).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

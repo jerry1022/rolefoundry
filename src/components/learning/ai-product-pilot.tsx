@@ -6,6 +6,7 @@ import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n } from "@/lib/i18n";
 import { portableWarmupSchema, serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { PageHeading } from "../ui/page-heading";
+import { PracticeRoleRequirement } from "./practice-role-requirement";
 import { PracticeRelatedRoles } from "./practice-related-roles";
 
 const course = { title: "AI for Everyone", lesson: "Building AI Projects" };
@@ -77,6 +78,7 @@ export function AiProductPilot() {
           </Link>
         }
       />
+      <PracticeRoleRequirement topic="ai-product-pilot" />
       <section
         className="panel learning-product-pilot"
         aria-label={t("AI product pilot worksheet")}

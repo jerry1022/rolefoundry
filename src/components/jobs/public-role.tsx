@@ -1,4 +1,5 @@
 "use client";
+import { requirementWorkshop } from "@/lib/requirement-workshops";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
 import { OpeningStatus } from "./opening-status";
@@ -323,6 +324,10 @@ export function PublicRolePage({
             )}
             {job.requirements.map((r, i) => {
               const project = hasPublicSource && courseWorkSampleForRequirement(r);
+              const workshop = hasPublicSource && !project && requirementWorkshop(r);
+              const exerciseHref = project
+                ? courseWorkSampleRequirementHref(project, job, i)
+                : workshop && requirementExerciseHref(workshop.path, job, i);
               return (
                 <div
                   className="public-role-requirement"
@@ -360,14 +365,16 @@ export function PublicRolePage({
                       >
                         {t("Practice this requirement")}
                       </a>
-                      {project && (
+                      {exerciseHref && (
                         <Link
                           className="text-link public-role-practice"
                           aria-describedby={`${requirementLabel}-${i}`}
-                          href={courseWorkSampleRequirementHref(project, job, i)}
+                          href={exerciseHref}
                           prefetch={false}
                         >
-                          {t("Build a project for this requirement")}
+                          {project
+                            ? t("Build a project for this requirement")
+                            : t("Try a practice scenario")}
                         </Link>
                       )}
                       {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
