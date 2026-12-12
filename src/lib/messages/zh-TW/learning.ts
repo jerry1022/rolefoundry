@@ -2,6 +2,14 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Choose a course for a job opening": "依職缺挑課",
+  "Pick a role and a mandatory requirement. Check the original posting before applying.": "先選職缺，再選一項必備條件。投遞前請以雇主原始公告為準。",
+  "Target role for course suggestions": "想投遞的職缺",
+  "Which requirement do you want to practice?": "想練習哪一項必備條件？",
+  "Topic in the requirement · {topic}": "條件提到的主題・{topic}",
+  "Required skill · {skill}": "必備技能・{skill}",
+  "Choose a study topic": "選擇學習主題",
+  "No reviewed course mapping for this requirement. You can still rehearse it.": "這項要求尚無對應的已審核課程，仍可直接練習。",
   "All listeners": "全部聽眾",
   "New listeners": "新聽眾",
   "Returning listeners": "回訪聽眾",

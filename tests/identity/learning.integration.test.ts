@@ -4069,3 +4069,90 @@ it("takes an untagged model deployment requirement into the exact exercise witho
     await browser.close();
   }
 });
+
+it("chooses a course by public requirement on demand and discards stale topic matches", async () => {
+  const text = "Experience deploying machine learning models in production environments.";
+  const first = await job(["python"], false, text);
+  const second = await job([], false, "Run weekly stakeholder meetings.");
+  const demo = await job([], true, text);
+  const lookup = async (id: string) =>
+    publishedJobSchema.parse((await (await stack.request(`jobs/${id}`)).json()).data);
+  const [one, two, excluded] = await Promise.all([lookup(first), lookup(second), lookup(demo)]);
+  const course = await publishedProductionMLCourse();
+  const current = courseSchema.parse((await (await stack.request(`courses/${course.id}`)).json()).data);
+  const browser = await chromium.launch();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
+    const page = await context.newPage();
+    const writes: string[] = [],
+      reads: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") writes.push(r.method());
+      if (r.url().includes("/api/v1/jobs/")) reads.push(r.url());
+    });
+    await page.goto(stack.origin + "/courses/");
+    const summary = page.getByText("Choose a course for a job opening", { exact: true });
+    const panel = page.locator("details").filter({ has: summary });
+    await webExpect(summary).toBeVisible();
+    expect(reads).toEqual([]);
+    await summary.click();
+    const picker = panel.getByLabel("Target role for course suggestions");
+    await webExpect(picker).toBeVisible();
+    await webExpect(picker.locator(`option[value="${excluded.versionId}"]`)).toHaveCount(0);
+    let pending = false;
+    await page.route("**/api/v1/courses/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (
+        url.searchParams.get("q")?.toLowerCase() === "machine learning in production" &&
+        !pending
+      ) {
+        pending = true;
+        await wait;
+      }
+      await route.continue();
+    });
+    await picker.selectOption(one.versionId);
+    await webExpect.poll(() => pending).toBe(true);
+    await picker.selectOption(two.versionId);
+    await webExpect(panel).toContainText("No reviewed course mapping");
+    release();
+    await webExpect(panel.getByRole("link", { name: "Practice this requirement" })).toHaveAttribute(
+      "href",
+      new RegExp(second),
+    );
+    await webExpect(panel.getByRole("article")).toHaveCount(0);
+    await picker.selectOption(one.versionId);
+    await webExpect(
+      panel.getByRole("heading", { name: /Machine Learning in Production/ }),
+    ).toBeVisible();
+    const rehearsal = panel.getByRole("link", { name: "Rehearse this excerpt with the course" });
+    const link = new URL((await rehearsal.getAttribute("href"))!, stack.origin);
+    expect(Object.fromEntries(link.searchParams)).toMatchObject({
+      job: first,
+      version: one.versionId,
+      requirement: "0",
+      topic: "production-ml-deployment",
+      course: course.id,
+      courseVersion: current.versionId,
+    });
+    await webExpect(panel.locator("blockquote")).toHaveText(text);
+    expect(reads).toHaveLength(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).include("details[open]").analyze()).violations).toEqual([]);
+    await rehearsal.click();
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      course.draft.practice.prompt,
+    );
+    expect(writes).toEqual([]);
+  } finally {
+    release();
+    await browser.close();
+  }
+});

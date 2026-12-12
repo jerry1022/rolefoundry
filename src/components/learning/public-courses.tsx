@@ -1,14 +1,19 @@
 "use client";
+import { lazy, Suspense } from "react";
+import { useDetailsOpen } from "../jobs/use-details-open";
+import styles from "./role-course-picker.module.css";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { PageHeading } from "../ui/page-heading";
 import { CourseCatalog } from "./course-catalog";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { createSkillClient } from "@/modules/skills/adapters/http-client";
+const RoleCoursePicker = lazy(() => import("./role-course-picker"));
 const courses = createCourseClient(),
   skills = createSkillClient();
 export function PublicCourses() {
   const { t } = useI18n();
+  const { details, open, setOpen } = useDetailsOpen();
   return (
     <div className="learning-workspace">
       <PageHeading
@@ -30,6 +35,18 @@ export function PublicCourses() {
           </div>
         }
       />
+      <details
+        className={styles.panel}
+        ref={details}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
+        <summary>{t("Choose a course for a job opening")}</summary>
+        {open && (
+          <Suspense fallback={<p role="status">{t("Loading public requirements…")}</p>}>
+            <RoleCoursePicker catalog={courses} />
+          </Suspense>
+        )}
+      </details>
       <CourseCatalog
         standalone
         client={courses}

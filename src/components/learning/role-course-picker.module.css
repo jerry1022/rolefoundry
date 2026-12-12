@@ -1,0 +1,70 @@
+.panel {
+  margin-bottom: 1rem;
+  padding: 1rem 1.2rem;
+  background: var(--surface);
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  scroll-margin-block-start: 6rem;
+}
+.panel summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.picker,
+.picker article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.picker {
+  padding-top: 1rem;
+}
+.picker label {
+  font-weight: 600;
+}
+.picker select {
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  border-color: var(--line);
+  border-radius: 0.75rem;
+  color: var(--ink);
+  background: var(--surface-2);
+  max-width: 100%;
+}
+.picker :is(p, h2, h3, blockquote) {
+  margin: 0;
+}
+.picker h2 {
+  font-size: 1rem;
+}
+.picker blockquote {
+  padding: 0.3rem 0.9rem;
+  border-inline-start: 3px solid var(--accent);
+}
+.picker article {
+  padding: 1rem;
+  background: var(--accent-soft);
+  border-radius: 0.85rem;
+}
+.picker h3 {
+  font-size: 1.05rem;
+}
+.picker :is(a, button) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.picker > :is(a, button) {
+  justify-self: start;
+  text-align: start;
+}
+
+.duration {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
