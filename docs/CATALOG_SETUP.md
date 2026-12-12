@@ -76,6 +76,13 @@ the posting identifier from the stored link and uses the existing provider adapt
 a visitor-supplied target URL. The result shows the observation time. A missing posting may have
 moved, and a network failure leaves availability unknown. Visitors can still follow the original link.
 
+Within one tab, search results, browser-saved roles and role details share an
+on-demand check for the same job, published version, source ID and exact URL.
+Results remain in memory for up to ten minutes after receipt, or thirty seconds
+for failed or unavailable checks. The timestamp remains the original observation
+time. Retrying replaces the previous result. Reloading clears the tab history
+of checks. Comparisons and practice downloads use their own observations.
+
 The search cards and the comparison page offer the same on-demand check as
 the role page. Each comparison card checks just its selected public source.
 A completed observation appears in the general comparison download with its

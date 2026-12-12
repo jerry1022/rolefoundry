@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useCatalogChecks } from "./catalog-checks";
 import { checkOpeningAvailability } from "@/modules/jobs/adapters/http-client";
 import { parseEmployerPosting, type OpeningAvailability } from "@/modules/jobs/employer-posting";
 import type { PublishedJob } from "@/modules/jobs/model";
@@ -10,9 +11,11 @@ type Opening = Pick<PublishedJob, "id" | "versionId"> & {
 };
 type Result = OpeningAvailability | "failed" | "checking";
 
-export function useOpeningChecks() {
+export function useOpeningChecks(shareInCatalog = false) {
+  const context = useCatalogChecks();
+  const shared = shareInCatalog ? context : null;
   const [results, setResults] = useState<Record<string, Result>>({});
-  const pending = useRef(new Set<string>());
+  const localPending = useRef(new Set<string>());
 
   // A result belongs only to this publication and its selected employer link.
   return function getCheck(job: Opening, sourceId?: string) {
@@ -20,13 +23,15 @@ export function useOpeningChecks() {
     if (!source || !parseEmployerPosting(source.url)) return;
     const { id, url } = source;
     const key = JSON.stringify([job.id, job.versionId, id, url]);
-    const result = results[key];
+    const result = shared ? shared.results.get(key)?.value : results[key];
     function update(value: Result) {
+      if (shared) return shared.update(key, value);
       setResults((previous) => ({ ...previous, [key]: value }));
     }
     async function run(onObservation?: (result: OpeningAvailability | null) => void) {
-      if (pending.current.has(key)) return;
-      pending.current.add(key);
+      const pending = shared?.pending ?? localPending.current;
+      if (pending.has(key)) return;
+      pending.add(key);
       update("checking");
       onObservation?.(null);
       try {
@@ -37,7 +42,7 @@ export function useOpeningChecks() {
       } catch {
         update("failed");
       } finally {
-        pending.current.delete(key);
+        pending.delete(key);
       }
     }
     return { url, result, run };

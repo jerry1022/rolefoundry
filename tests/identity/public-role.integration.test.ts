@@ -2999,3 +2999,79 @@ it("previews a career focus after sign-in without transferring answers or replac
     await browser.close();
   }
 });
+
+it("shares one exact employer observation across a search and its role until a retry or expiry", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/900347";
+  const keyword = "Continuity-" + crypto.randomUUID();
+  const id = await create(false, true, undefined, { title: keyword, employerUrl });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await page.clock.install();
+    const calls: string[] = [];
+    let unblock!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      calls.push(route.request().url());
+      if (calls.length === 1) await gate;
+      await route.fulfill({
+        json: {
+          data: {
+            url: calls.length === 3 ? "https://example.invalid/moved" : employerUrl,
+            status: calls.length === 2 ? "not-listed" : "listed",
+            checkedAt: new Date().toISOString(),
+          },
+        },
+      });
+    });
+    const search = stack.origin + "/jobs/?q=" + keyword;
+    await page.goto(search);
+    const card = page.locator("#opening-" + id);
+    const details = page.locator(`.catalog-job-card a[href="/roles/${id}/"]`).last();
+    await webExpect(card).toBeVisible();
+    const check = page.getByRole("button", { name: /Check the employer’s listing/ });
+    const badge = page.locator(".opening-status .opening-observation");
+    await check.click();
+    await webExpect(check).toBeDisabled();
+    await details.click();
+    await webExpect(page).toHaveURL(stack.origin + "/roles/" + id + "/");
+    await webExpect(check).toBeDisabled();
+    unblock();
+    await webExpect(badge).toContainText("Posting found at the employer");
+    expect(calls).toHaveLength(1);
+    const observed = await badge.locator("time").getAttribute("datetime");
+    const back = page.getByRole("link", { name: "Back to my search" });
+    await back.click();
+    await webExpect(card).toBeFocused();
+    await webExpect(badge.locator("time")).toHaveAttribute("datetime", observed!);
+    await check.click();
+    await webExpect(badge).toContainText("Posting was not found");
+    await details.click();
+    await webExpect(back).toBeVisible();
+    await webExpect(badge).toContainText("Posting was not found");
+    await check.click();
+    await webExpect(badge).toContainText("Employer posting could not be checked");
+    await back.click();
+    await webExpect(card).toBeVisible();
+    await webExpect(badge).toContainText("Employer posting could not be checked");
+    await page.clock.fastForward(31_000);
+    await webExpect(badge).toHaveCount(0);
+    await check.click();
+    await webExpect(badge).toContainText("Posting found at the employer");
+    await page.clock.fastForward(601_000);
+    await webExpect(badge).toHaveCount(0);
+    await check.click();
+    await webExpect(badge).toContainText("Posting found at the employer");
+    await page.reload();
+    await webExpect(card).toBeVisible();
+    await webExpect(badge).toHaveCount(0);
+    expect(calls).toHaveLength(5);
+    expect(
+      await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])),
+    ).not.toContain(employerUrl);
+  } finally {
+    await browser.close();
+  }
+});

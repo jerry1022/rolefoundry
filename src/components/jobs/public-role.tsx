@@ -201,7 +201,12 @@ export function PublicRolePage({
           ? `${job.salary.currency} ${job.salary.min === null ? t("Unknown lower bound") : fmt.number(job.salary.min)} – ${job.salary.max === null ? t("Unknown upper bound") : fmt.number(job.salary.max)} / ${t(job.salary.interval)}`
           : t("Salary undisclosed")}
       </p>
-      <OpeningStatus key={opening.sourceId + opening.url} job={job} sourceId={opening.sourceId} />
+      <OpeningStatus
+        shareInCatalog
+        key={opening.sourceId + opening.url}
+        job={job}
+        sourceId={opening.sourceId}
+      />
       <div className="button-row role-next-actions">
         <a className="button primary" href={opening.url} target="_blank" rel="noopener noreferrer">
           {t("View original opening")}
