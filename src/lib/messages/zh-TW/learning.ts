@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Other projects for this requirement": "符合這項要求的其他作品練習",
   "No errors in this split. Check for overlap with training images and evaluate a harder held-out set.": "這組資料全對。請確認與訓練圖片沒有重疊，再用難度更高的保留資料評估。",
   "Evaluate a PyTorch image classifier": "評估 PyTorch 圖片分類模型",
   "Train a small network on noisy images of horizontal and vertical stripes. Compare it with always predicting horizontal on the same 100 images.": "用帶有雜訊的橫條紋與直條紋圖片訓練小型神經網路。用同一批 100 張圖片，比較模型和一律猜橫條紋的結果。",

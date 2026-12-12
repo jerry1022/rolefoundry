@@ -231,7 +231,10 @@ export function courseraEnrollmentHref(course: LearningCourse) {
   return courseraEnrollmentByCoursePath.get(url.pathname.replace(/\/$/, ""));
 }
 
-export function requirementMatchesCourseTopic(requirement: RoleRequirement, key: string) {
+export function requirementMatchesCourseTopic(
+  requirement: Pick<RoleRequirement, "text">,
+  key: string,
+) {
   const topic = requirementCourseTopics.find((entry) => entry.key === key);
   return Boolean(topic && matchesRequirement(requirement, topic));
 }

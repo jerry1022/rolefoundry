@@ -65,10 +65,16 @@ export function courseWorkSampleCatalogHref(id: CourseWorkSample) {
   return `/courses/?${new URLSearchParams({ q: courseWorkSamples[id].search })}`;
 }
 
-export function courseWorkSampleForRequirement(requirement: PublishedJob["requirements"][number]) {
-  return courseWorkSampleIds.find((id) =>
+export function courseWorkSamplesForRequirement(
+  requirement: Pick<PublishedJob["requirements"][number], "text">,
+) {
+  return courseWorkSampleIds.filter((id) =>
     requirementMatchesCourseTopic(requirement, courseWorkSamples[id].topic),
   );
+}
+
+export function courseWorkSampleForRequirement(requirement: PublishedJob["requirements"][number]) {
+  return courseWorkSamplesForRequirement(requirement)[0];
 }
 
 export function courseWorkSampleRequirementHref(
