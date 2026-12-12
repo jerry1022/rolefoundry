@@ -102,5 +102,5 @@ it("shortlists distinct mandatory tags, exposes untagged requirements and breaks
   const entries = exampleShortlist(eligible, new Set(["sql", "python"]), now);
   expect(entries.map(row=>row.job.id)).toEqual(["both", "recent", "a"]);
   expect(entries[0].matches).toEqual(["python","sql"]);
-  expect(entries[2]).toMatchObject({untagged:1,reviewIndex:2,exampleIndex:1,remaining:[]});
+  expect(entries[2]).toMatchObject({untagged: [2], reviewIndex: undefined, exampleIndex: 1, remaining: []});
 });

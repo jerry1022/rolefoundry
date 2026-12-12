@@ -49,19 +49,55 @@
   border-inline-start: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 4%, var(--surface));
   padding: 0.85rem 1rem;
-  margin-block: 0.75rem;
+  min-width: 0;
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 .tool article h4 {
   margin: 0;
+  line-height: 1.5;
+}
+.tool article h4 a {
+  display: inline;
 }
 .tool article p {
   margin-block: 0.35rem;
   font-size: 0.88rem;
 }
-.actions a {
+.actions :is(a, button) {
   display: inline-flex;
   align-items: center;
   font-size: 0.84rem;
   min-height: 38px;
+}
+.results:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+  align-items: start;
+}
+.review button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+.review svg {
+  flex: none;
+}
+.review button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.review ol {
+  margin: 0;
+}
+.review li {
+  padding-block: 0.5rem;
+}
+.review li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  font-size: 0.83rem;
 }

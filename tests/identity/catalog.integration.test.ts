@@ -2883,6 +2883,9 @@ it("summarizes only loaded public skills and opens a focused joint study plan", 
         { text: "Python fundamentals", priority: "mandatory", skills: ["python"] },
         { text: "Python processes", priority: "mandatory", skills: ["python"] },
         { text: "SQL analysis", priority: "mandatory", skills: ["sql"] },
+        { text: "Meet in Taipei twice per week.", priority: "mandatory", skills: [] },
+        { text: "An optional detail.", priority: "preferred", skills: [] },
+        { text: "Fluent English and Mandarin.", priority: "mandatory", skills: [] },
       ],
     },
     await source(publicationFields, false),
@@ -2936,6 +2939,18 @@ it("summarizes only loaded public skills and opens a focused joint study plan", 
     await webExpect(shortlist).toHaveCount(2);
     const mixed = shortlist.filter({ hasText: group + " A" });
     await webExpect(mixed).toContainText("Other required tags · SQL");
+    const review = mixed.getByRole("button", { name: "Mandatory requirements without tags · 2" });
+    await webExpect(review).toHaveAttribute("aria-expanded", "false");
+    await review.click();
+    await webExpect(mixed.getByRole("listitem")).toHaveCount(2);
+    await webExpect(mixed).toContainText("Meet in Taipei twice per week.");
+    await webExpect(mixed).not.toContainText("An optional detail.");
+    await webExpect(mixed.getByRole("listitem").last().getByRole("link"))
+      .toHaveAttribute("href", `/roles/${first.id}/#requirement-${job.versionId}-5`);
+    await webExpect(mixed.getByRole("listitem").last().getByRole("link"))
+      .toHaveAttribute("rel", "noopener noreferrer");
+    await review.click();
+    await webExpect(mixed.getByRole("listitem")).toHaveCount(0);
     await webExpect(mixed.getByRole("link", { name: /Check another requirement/ }))
       .toHaveAttribute("href", `/roles/${first.id}/#requirement-${job.versionId}-2`);
     await choices.getByRole("checkbox", { name: "SQL" }).check();
@@ -2944,6 +2959,18 @@ it("summarizes only loaded public skills and opens a focused joint study plan", 
     const compare = panel.getByRole("link", { name: /Compare these roles/ });
     await webExpect(compare).toHaveAttribute("href", `/compare/?jobs=${first.id},${second.id}`);
     await webExpect(compare).toHaveAttribute("rel", "noopener noreferrer");
+    await mixed.getByRole("button", { name: /Skip this suggestion/ }).click();
+    await webExpect(shortlist).toHaveCount(1);
+    await webExpect(shortlist.locator("h4 a")).toBeFocused();
+    await webExpect(compare).toHaveCount(0);
+    await shortlist.getByRole("button", { name: /Skip this suggestion/ }).click();
+    await webExpect(shortlist).toHaveCount(0);
+    const restore = panel.getByRole("button", { name: "Restore skipped suggestions · 2" });
+    await webExpect(restore).toBeFocused();
+    await restore.click();
+    await webExpect(shortlist).toHaveCount(2);
+    await webExpect(shortlist.first().locator("h4 a")).toBeFocused();
+    await webExpect(compare).toHaveAttribute("href", `/compare/?jobs=${first.id},${second.id}`);
     expect(page.url()).toBe(originalUrl);
     expect(await storageSnapshot()).toBe(beforeSelection);
     await panel.getByRole("button", { name: "Close and clear my selections" }).click();

@@ -11,14 +11,10 @@ export function exampleShortlist(
   if (!selected.size) return [];
   const choices = eligible.flatMap((job) => {
     const tags = new Map<string, number>();
-    let untagged = 0;
-    let untaggedIndex: number | undefined;
+    const untagged: number[] = [];
     for (const [index, row] of job.requirements.entries()) {
       if (row.priority !== "mandatory") continue;
-      if (!row.skills.length) {
-        untagged++;
-        untaggedIndex ??= index;
-      }
+      if (!row.skills.length) untagged.push(index);
       for (const skill of row.skills) if (!tags.has(skill)) tags.set(skill, index);
     }
     const matches = [...tags.keys()].filter((id) => selected.has(id));
@@ -31,7 +27,7 @@ export function exampleShortlist(
         remaining,
         untagged,
         exampleIndex: tags.get(matches[0])!,
-        reviewIndex: tags.get(remaining[0]) ?? untaggedIndex,
+        reviewIndex: tags.get(remaining[0]),
         recent: hasRecentSourceValidation(job.sources, now),
       },
     ];

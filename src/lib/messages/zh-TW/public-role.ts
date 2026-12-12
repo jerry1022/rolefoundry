@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Restore skipped suggestions · {count}": "還原已略過的 {count} 筆推薦",
+  "Skip this suggestion": "略過這筆推薦",
   "Try a practice scenario": "試做情境練習",
   "This posting changed. Reload the review list before continuing.": "職缺或查核設定已變更，請重新載入待核對清單。",
   "Find direct postings without scheduled checks": "找出尚未排程查核的雇主原始刊登",

@@ -240,7 +240,11 @@ requirement preserves its role, published version and original position.
 **Find roles I can discuss** lets a visitor select skills they can illustrate
 with examples. It shows up to three matches. A missing employer listing
 observed during this search removes that version from these suggestions.
-Closing the selection clears the choices. The homepage opens the picker
+Expand untagged mandatory requirements to see their original wording.
+Skipping a suggestion fills its place from the other matches when possible.
+This leaves the catalog results unchanged. Restore skipped suggestions
+in the same panel. Closing the selection clears the choices and skipped
+versions. The homepage opens the picker
 with a blank selection through the public `#my-examples` fragment.
 
 ### Revisiting individual requirements
