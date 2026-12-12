@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspace } from "@/lib/workspace";
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
@@ -72,6 +73,8 @@ export function CourseCatalog({
   privateEnabled: boolean;
 }) {
   const { t, locale } = useI18n();
+  const { ready } = useWorkspace();
+  const searchInput = useRef<HTMLInputElement>(null);
   const shortlist = useCourseShortlist();
   const locationOptionsId = useId();
   const epoch = useRef(0);
@@ -117,6 +120,14 @@ export function CourseCatalog({
       error instanceof ApplicationError ? error.message : t("The course catalog is unavailable."),
     );
   }
+  // The shortcut works before hydration, while the workspace fieldset is still
+  // disabled. Finish that native fragment jump once the input can accept focus.
+  useEffect(() => {
+    if (!standalone || !ready || window.location.hash !== "#course-search") return;
+    const active = document.activeElement;
+    if (active === document.body || active?.matches('a[href="#course-search"]'))
+      searchInput.current?.focus({ preventScroll: true });
+  }, [ready, standalone]);
   useEffect(() => {
     const initial = courseFiltersFromSearch(window.location.search);
     setInvalidFilter(initial === null);
@@ -214,6 +225,7 @@ export function CourseCatalog({
         <label htmlFor="course-search">{t("Search course titles, topics and skills")}</label>
         <div className="learning-filter-row">
           <input
+            ref={searchInput}
             id="course-search"
             type="search"
             className={`text-input ${styles.search}`}

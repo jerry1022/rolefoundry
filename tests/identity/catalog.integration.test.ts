@@ -3926,3 +3926,43 @@ it("hydrates catalog fields and an early saved tab visit without dropping visito
     await browser.close();
   }
 });
+
+it("finishes an early course search jump when ready and respects later focus", async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const moveOn of [false, true]) {
+      const page = await browser.newPage({
+        viewport: { width: 320, height: 800 },
+        reducedMotion: "reduce",
+      });
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+        await gate;
+        await route.continue();
+      });
+      const link = page.getByRole("link", { name: "Course search", exact: true });
+      const input = page.locator("#course-search");
+      const projects = page.getByRole("link", { name: "Interview projects", exact: true });
+      try {
+        await page.goto(stack.origin + "/courses/?q=sql", { waitUntil: "commit" });
+        await webExpect(link).toBeVisible();
+        await webExpect(input).toBeDisabled();
+        await link.click();
+        await webExpect(page).toHaveURL(/#course-search$/);
+        if (moveOn) await projects.focus();
+      } finally {
+        release();
+      }
+      await webExpect(input).toBeEnabled();
+      await webExpect(input).toHaveValue("sql");
+      await webExpect(moveOn ? projects : input).toBeFocused();
+      if (!moveOn) await webExpect(input).toBeInViewport();
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
