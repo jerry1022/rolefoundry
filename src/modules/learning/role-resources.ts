@@ -198,9 +198,16 @@ const requirementCourseTopics = [
     path: "/courses/machine-learning-in-production",
   },
   {
+    key: "recommendation-systems",
+    pattern:
+      /\b(?:recommender systems?|recommendation (?:systems?|engines?)|collaborative filtering)\b|推薦系統|推荐系统|協同過濾|協調フィルタリング|レコメン[ドダ]ー?システム/i,
+    query: "Machine Learning Specialization",
+    path: "/specializations/machine-learning",
+  },
+  {
     key: "applied-ml",
     pattern:
-      /\b(?:(?:ml|machine learning) (?:experiments?|experimentation|model (?:selection|evaluation|validation))|evaluat(?:e|ing) (?:ml|machine learning) models?|recommender systems?|recommendation (?:systems?|engines?)|collaborative filtering)\b|(?:機器學習|机器学习|機械学習|ML)\s*(?:的|の)?\s*(?:實驗|实验|実験|模型評估|模型评估|モデル評価)|推薦系統|推荐系统|協同過濾|協調フィルタリング|レコメン[ドダ]ー?システム/i,
+      /\b(?:(?:ml|machine learning) (?:experiments?|experimentation|model (?:selection|evaluation|validation))|evaluat(?:e|ing) (?:ml|machine learning) models?)\b|(?:機器學習|机器学习|機械学習|ML)\s*(?:的|の)?\s*(?:實驗|实验|実験|模型評估|模型评估|モデル評価)/i,
     query: "Machine Learning Specialization",
     path: "/specializations/machine-learning",
   },

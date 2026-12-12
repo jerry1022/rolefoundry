@@ -388,7 +388,7 @@ it.each([
     "/specializations/machine-learning",
   ],
   [
-    "applied-ml",
+    "recommendation-systems",
     "Build recommendation systems",
     "建立推薦系統",
     "協調フィルタリング",

@@ -1,11 +1,11 @@
-import type { PublishedJob } from "@/modules/jobs/model";
-import { requirementExerciseHref } from "@/modules/jobs/requirement-focus";
+import type { PublishedJob } from "../modules/jobs/model";
+import { requirementExerciseHref } from "../modules/jobs/requirement-focus";
 import {
   courseWorkSampleForRequirement,
   courseWorkSampleRequirementHref,
-} from "@/modules/learning/course-work-samples";
+} from "../modules/learning/course-work-samples";
 import { msg } from "./i18n";
-import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
+import { requirementMatchesCourseTopic } from "../modules/learning/role-resources";
 import {
   aiProductPilotHref,
   promptBenchmarkHref,
@@ -13,8 +13,9 @@ import {
   dataPipelineReplayHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
+  recommendationPracticeHref,
   vllmBenchmarkPracticeHref,
-} from "@/modules/learning/course-links";
+} from "../modules/learning/course-links";
 
 export const workshops: Record<string, { path: string; label: string } | undefined> = {
   "prompt-benchmark": {
@@ -40,6 +41,10 @@ export const workshops: Record<string, { path: string; label: string } | undefin
   vllm: {
     path: vllmBenchmarkPracticeHref,
     label: msg("Compare LLM inference configurations"),
+  },
+  "recommendation-systems": {
+    path: recommendationPracticeHref,
+    label: msg("Compare two recommenders"),
   },
   "production-ml-monitoring": {
     path: mlMonitoringPracticeHref,

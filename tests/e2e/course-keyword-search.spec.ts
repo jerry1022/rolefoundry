@@ -2736,3 +2736,54 @@ test("reopens the exact lesson from a saved answer using only public catalog pag
   await expect(field).toHaveValue("new result marker");
   expect(queries).toEqual(["", "?cursor=next", "", "?cursor=next", "", "?cursor=next"]);
 });
+
+test("checks recommendation hits by group, reproduces counts and previews a labeled decision", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") writes.push(request.url());
+  });
+  await page.goto("/courses/recommendation-review/");
+  await expect(page.getByRole("heading", { name: "Compare two recommenders" })).toBeVisible();
+  const check = page.getByRole("button", { name: "Check my rollout decision" });
+  await expect(check).toBeDisabled();
+  await expect(page.getByText("6/8 · 75%")).toBeVisible();
+  await page.getByText("Check the eight ranks").click();
+  const py = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Reproduce the hit counts in Python" }).click();
+  const result = spawnSync("python3", [(await (await py).path())!], { encoding: "utf8" });
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("Hit@3 all: 4/8 -> 6/8");
+  expect(result.stdout).toContain("Hit@3 new: 3/3 -> 1/3");
+  expect(result.stdout).toContain("Hit@1 all: 3/8 -> 2/8");
+  await page.getByLabel("Switch everyone to the proposed model").check();
+  await check.click();
+  await expect(page.getByText("Check the new listener group again.")).toBeVisible();
+  await page.getByLabel("First track only").check();
+  await expect(check).toBeDisabled();
+  const explain = page.getByRole("link", { name: "Explain my recommendation decision" });
+  await expect(explain).toHaveCount(0);
+  await page.getByLabel(/investigate new listeners/).check();
+  await check.click();
+  await expect(page.getByText(/overall hits fall from 3 to 2/)).toBeVisible();
+  const txt = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download my recommendation review" }).click();
+  const notes = await readFile((await (await txt).path())!, "utf8");
+  expect(notes).toContain("Simulation only");
+  expect(notes).toContain("New listeners · Current 2/3 · Proposed 0/3");
+  for (const language of ["中文 繁體中文", "日本語 日本語", "EN English"]) {
+    await page.getByRole("button", { name: language, exact: true }).click();
+    await expect(page.locator('a[href="/warmup/?ranking=1-hold"]')).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+      .toBeLessThanOrEqual(0);
+  }
+  await explain.click();
+  await expect(page.locator("#warmup-evidence")).toBeEmpty();
+  await page.getByText("Preview simulated recommendation results").click();
+  await page.getByRole("button", { name: "Add simulated results to this answer" }).click();
+  await expect(page.locator("#warmup-evidence")).toHaveValue(notes);
+  expect(writes).toEqual([]);
+});

@@ -3565,6 +3565,16 @@ it.each([
     worksheet: "AI product pilot worksheet",
   },
   {
+    requirement: "Compare recommendation systems on a time-based split.",
+    title: "Machine Learning Specialization",
+    sitePath: "/specializations/machine-learning",
+    skills: ["python", "evaluation"],
+    link: "Compare two recommenders",
+    exercisePath: "/courses/recommendation-review/",
+    worksheet: "Did we recommend the next track?",
+    chooseRanking: true,
+  },
+  {
     requirement: "Monitor deployed ML models for concept drift.",
     title: "Machine Learning in Production",
     sitePath: "/courses/machine-learning-in-production",
@@ -3658,6 +3668,11 @@ it.each([
     const warmupHref =
       `/warmup/?job=${role}&version=${project.searchParams.get("version")}&requirement=0`;
     await webExpect(warmup).toHaveAttribute("href", warmupHref);
+    if (entry.chooseRanking) {
+      await worksheet.getByLabel(/investigate new listeners/).check();
+      await worksheet.getByRole("button", { name: "Check my rollout decision" }).click();
+      await webExpect(warmup).toHaveAttribute("href", warmupHref + "&ranking=3-hold");
+    }
     if (entry.chooseRollout) {
       for (const [index, choice] of ["continue", "hold", "rollback"].entries()) {
         await worksheet.getByLabel(`Decision for window ${index + 1}`).selectOption(choice);
@@ -3721,6 +3736,11 @@ it.each([
       page.once("dialog", (dialog) => void dialog.accept());
     }
 
+    if (entry.chooseRanking) {
+      await page.getByText("Preview simulated recommendation results", { exact: true }).click();
+      await webExpect(page.getByText(/Simulation only · Recommendation review/)).toBeVisible();
+      await webExpect(page.locator("#warmup-evidence")).toBeEmpty();
+    }
     if (entry.chooseRollout) {
       await page.getByText("Preview simulated rollout results", { exact: true }).click();
       await webExpect(page.getByText(/Your decision: Roll back to the baseline/)).toBeVisible();

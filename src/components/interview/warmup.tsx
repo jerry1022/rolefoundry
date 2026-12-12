@@ -16,6 +16,7 @@ import {
   llmRegressionPrompt,
   llmRegressionWarmupMode,
 } from "@/lib/llm-regression-work";
+import { recommendationAnswer, rankingEvidence } from "@/lib/recommendation-work";
 import { monitoringEvidence, monitoringWarmupChoices } from "@/lib/ml-monitoring-work";
 import { replayEvidence, replayWarmupChoice } from "@/lib/pipeline-replay-work";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
@@ -190,6 +191,12 @@ function warmupSimulation(
     return {
       preview: msg("Preview simulated replay results"),
       evidence: replayEvidence(replay, t, number),
+    };
+  const ranking = recommendationAnswer(params);
+  if (ranking)
+    return {
+      preview: msg("Preview simulated recommendation results"),
+      evidence: rankingEvidence(ranking, t),
     };
   const rollout = monitoringWarmupChoices(params);
   if (rollout)
