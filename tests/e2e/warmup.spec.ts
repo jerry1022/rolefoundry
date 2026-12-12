@@ -153,3 +153,61 @@ test("labels hypothetical career answers on edited resume line downloads", async
   const text = await readFile((await (await pending).path())!, "utf8");
   expect(text.trim()).toBe("Simulated exercise · Compared two approaches to a fictional pilot.");
 });
+
+test("reviews three career drafts, focuses gaps and exports answers only by choice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || r.url().includes("private-marker")) writes.push(r.method());
+  });
+  await page.goto("/warmup/?path=machine-learning");
+  const action = page.locator("#warmup-action");
+  await action.fill("private-marker other path");
+  await page.locator("#warmup-career").selectOption("data-engineering");
+  const plan = page.locator(".warmup-career-review");
+  const summary = plan.locator("summary");
+  await expect(summary).toContainText("0 of 3 questions started");
+  await summary.click();
+  await expect(plan.getByRole("listitem")).toHaveCount(3);
+  await expect(plan.getByRole("checkbox")).toHaveCount(0);
+  const context = page.locator("#warmup-context");
+  await context.fill("private-marker first context");
+  await action.fill("private-marker first action");
+  await expect(plan.getByRole("listitem").first()).toContainText(
+    "Add a missing detail · Outcome and supporting evidence",
+  );
+  const optIn = plan.getByRole("checkbox");
+  await optIn.check();
+  await plan.getByRole("button", { name: "Practice question 2" }).click();
+  await expect(context).toBeFocused();
+  await action.fill("private-marker second action");
+  await expect(summary).toContainText("2 of 3 questions started");
+  await expect(optIn).not.toBeChecked();
+  await plan.getByRole("button", { name: "Practice question 1" }).click();
+  await expect(page.locator("#warmup-evidence")).toBeFocused();
+  await expect(context).toHaveValue("private-marker first context");
+  const exportPlan = async (name: string) => {
+    const pending = page.waitForEvent("download");
+    await plan.getByRole("button", { name }).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe("rolefoundry-data-engineering-practice.txt");
+    return readFile((await download.path())!, "utf8");
+  };
+  const plain = await exportPlan("Download plan without answers");
+  expect(plain).toContain("Simulated interview practice");
+  expect(plain).toContain("Replay the same batch twice");
+  expect(plain).toContain("Follow one late event");
+  expect(plain).not.toContain("private-marker");
+  await optIn.check();
+  const withAnswers = await exportPlan("Download plan with answers");
+  expect(withAnswers).toContain("private-marker first action");
+  expect(withAnswers).toContain("private-marker second action");
+  expect(withAnswers).not.toContain("private-marker other path");
+  await expect(optIn).not.toBeChecked();
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(summary).toContainText("3 問中 2 問に着手");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(writes).toEqual([]);
+});

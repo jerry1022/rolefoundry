@@ -1,5 +1,18 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Start with the situation and its constraints.": "まず状況と制約を説明しましょう。",
+  "Add a missing detail · {field}": "次に補う項目は「{field}」です。",
+  "Check your answer against the self-review points.": "自己チェック項目に沿って回答を確認しましょう。",
+  "Read your answer aloud and test your explanation against the evidence.": "声に出して答え、根拠と説明が合っているか確かめましょう。",
+  "{fields}/4 fields filled · {checks}/4 self-checks": "入力 {fields}/4 項目 · 自己チェック {checks}/4 項目",
+  "Practice plan · {count} of 3 questions started": "練習プラン · 3 問中 {count} 問に着手",
+  "This plan uses filled fields and your own checks. It does not evaluate the quality of an answer.": "記入状況と自己チェックに基づいて次の手順を示します。回答の質は採点しません。",
+  "Simulated interview practice": "模擬面接の練習",
+  "Practice question {number}": "第 {number} 問を練習",
+  "Download the prompts and evidence tips for this path. Recordings and resume lines are always excluded.": "この分野の質問と、根拠を示すヒントをダウンロードします。録音と履歴書用の文は含みません。",
+  "Include my written answers for these three questions": "この 3 問に入力した回答も含める",
+  "Download plan with answers (TXT)": "回答付きのプランをダウンロード（TXT）",
+  "Download plan without answers (TXT)": "回答なしのプランをダウンロード（TXT）",
   "What evidence would make this answer stronger?": "回答の説得力を高めるには？",
   "Related DeepLearning.AI course": "関連する DeepLearning.AI の講座",
   "Try a related hands-on exercise": "関連する実習に挑戦する",

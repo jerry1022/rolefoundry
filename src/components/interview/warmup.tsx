@@ -2,6 +2,7 @@
 import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
 import { careerPaths } from "@/lib/career-paths";
 import { careerInterviewHref } from "@/modules/jobs/career-interview";
+import { CareerReview } from "./career-review";
 import { careerWarmup } from "@/lib/career-warmup";
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useSearchParams } from "next/navigation";
@@ -299,6 +300,8 @@ function WarmupPractice() {
   const family = career?.id ?? "general";
   const selected = questionIndices[family] ?? 0;
   const guide = career && careerWarmup[career.id][selected];
+  const careerDraftKey = (index: number) => `career:${family}:${index}`;
+  const questionHeading = useRef<HTMLHeadingElement>(null);
   const practiceQuestions = career
     ? careerWarmup[career.id].map((item) => item.question)
     : roleRequirement || focusText
@@ -325,7 +328,7 @@ function WarmupPractice() {
           : tracked.id
             ? `tracked:${tracked.id}:${selected}`
             : career
-              ? `career:${career.id}:${selected}`
+              ? careerDraftKey(selected)
               : String(selected);
   const roleScope =
     separateDrafts && roleContext && roleContext.focus !== null && !sample
@@ -635,7 +638,7 @@ function WarmupPractice() {
                 "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
               )}
             </p>
-            <h2>{questionText}</h2>
+            <h2 ref={questionHeading} tabIndex={career ? -1 : undefined}>{questionText}</h2>
             {guide && (
               <details className="warmup-guide" key={guide.question}>
                 <summary>{t("What evidence would make this answer stronger?")}</summary>
@@ -788,6 +791,22 @@ function WarmupPractice() {
             </label>
           ))}
         </fieldset>
+        {career && (
+          <CareerReview
+            key={family}
+            path={career}
+            answers={careerWarmup[career.id].map((_, i) => drafts[careerDraftKey(i)])}
+            onSelect={(index, field) => {
+              setQuestionIndices({ ...questionIndices, [family]: index });
+              setConfirmReset(null);
+              window.requestAnimationFrame(() => {
+                const target = field ? document.getElementById(`warmup-${field}`) : questionHeading.current;
+                target?.focus({ preventScroll: true });
+                target?.scrollIntoView({ block: "center" });
+              });
+            }}
+          />
+        )}
         <WarmupResumeLine
           key={`resume-line:${draftKey}`}
           action={draft.action}

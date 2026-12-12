@@ -1,5 +1,18 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Start with the situation and its constraints.": "先說明情境和限制。",
+  "Add a missing detail · {field}": "下一步補上「{field}」",
+  "Check your answer against the self-review points.": "對照自評項目，逐一檢查回答。",
+  "Read your answer aloud and test your explanation against the evidence.": "大聲說一次，再核對你的證據能否支持這個解釋。",
+  "{fields}/4 fields filled · {checks}/4 self-checks": "已填 {fields}/4 欄 · 自評 {checks}/4 項",
+  "Practice plan · {count} of 3 questions started": "練習計畫 · 已開始 {count}/3 題",
+  "This plan uses filled fields and your own checks. It does not evaluate the quality of an answer.": "依填寫進度和自評勾選提供建議。這份計畫不會評分。",
+  "Simulated interview practice": "模擬面試練習",
+  "Practice question {number}": "練習第 {number} 題",
+  "Download the prompts and evidence tips for this path. Recordings and resume lines are always excluded.": "下載此方向的問題與舉證提示。檔案不包含錄音和履歷句子。",
+  "Include my written answers for these three questions": "一併下載這三題的文字回答",
+  "Download plan with answers (TXT)": "下載含回答的計畫（TXT）",
+  "Download plan without answers (TXT)": "只下載計畫，不含回答（TXT）",
   "What evidence would make this answer stronger?": "怎麼用具體證據加強回答？",
   "Related DeepLearning.AI course": "相關的 DeepLearning.AI 課程",
   "Try a related hands-on exercise": "試做相關實作練習",

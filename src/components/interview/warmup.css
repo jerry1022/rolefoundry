@@ -292,3 +292,31 @@
   padding-block: 0.65rem;
   min-height: 44px;
 }
+
+.warmup-career-review {
+  margin-block: 1rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.warmup-career-review summary {
+  padding-block: 0.8rem;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+.warmup-career-review ol {
+  padding-inline-start: 1.3rem;
+}
+.warmup-career-review li {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--line);
+}
+.warmup-career-review li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+.warmup-career-review .button {
+  margin-block: 0.75rem;
+}
