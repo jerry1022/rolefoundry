@@ -68,6 +68,10 @@ export const interview = {
   "Your latest answers are not saved yet. Leave this page?":
     "最新の回答はまだ保存されていません。このページを離れますか？",
   "Quick navigation": "クイックナビゲーション",
+  "Try CV, SQL or PyTorch": "履歴書、SQL、PyTorch など",
+  "Practice exercises": "実践演習",
+  "Loading practice links…": "練習へのリンクを読み込んでいます…",
+  "No matching pages. Try a shorter search.": "該当するページがありません。短いキーワードで検索してください。",
   "Find a workspace page": "ワークスペースのページを検索",
   "Mock interview feedback": "模擬面接のフィードバック",
   "interview feedback": "面接フィードバック",

@@ -357,3 +357,17 @@
     transition: none;
   }
 }
+:root .app-shell.ai-shell .command-content .command-practice-label {
+  margin: 0.45rem 0 0.25rem;
+  padding-inline: 0.65rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+:root .app-shell.ai-shell .command-content nav a span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root .app-shell.ai-shell .command-content nav a svg {
+  flex-shrink: 0;
+}

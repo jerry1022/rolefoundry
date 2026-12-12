@@ -1,5 +1,7 @@
 "use client";
 import { GuardedLink as Link, NavigationGuardProvider } from "./ui/navigation-guard";
+import { navigationSearch } from "@/lib/navigation-search";
+import type { practiceShortcuts } from "@/lib/practice-shortcuts";
 import "./shell-ai.css";
 import { usePathname } from "next/navigation";
 import {
@@ -146,6 +148,7 @@ function ShellContent({ children }: { children: ReactNode }) {
   const [command, setCommand] = useState(false);
   const [shortcutReady, setShortcutReady] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
+  const [exercises, setExercises] = useState<typeof practiceShortcuts | null>(null);
   const commandDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     setCommand(false);
@@ -153,6 +156,7 @@ function ShellContent({ children }: { children: ReactNode }) {
   }, [path]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
         setCommand(false);
         return;
@@ -173,6 +177,22 @@ function ShellContent({ children }: { children: ReactNode }) {
     } else commandDialog.current?.close();
   }, [command]);
   const { t } = useI18n();
+  useEffect(() => {
+    if (!command || !liveCatalog || exercises) return;
+    void import("@/lib/practice-shortcuts")
+      .then((module) => setExercises(module.practiceShortcuts))
+      .catch(() => setExercises([]));
+  }, [command, exercises]);
+  const matches = navigationSearch(commandQuery);
+  const searching = Boolean(commandQuery.trim());
+  const pages = searching
+    ? navigation.filter((item) => matches(item.href, item.label, t(item.label)))
+    : navigation;
+  const practices = searching
+    ? (exercises?.filter((item) =>
+        matches(item.href, item.label, t(item.label), item.keywords + " practice 練習 実践"),
+      ) ?? [])
+    : [];
   const offCanvas = useMediaQuery("(max-width: 760px)");
   const drawerOpen = menu && offCanvas;
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -300,6 +320,26 @@ function ShellContent({ children }: { children: ReactNode }) {
       <dialog
         ref={commandDialog}
         className="command-dialog"
+        onKeyDown={(event) => {
+          if (
+            event.nativeEvent.isComposing ||
+            event.nativeEvent.keyCode === 229 ||
+            event.altKey ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            !["ArrowUp", "ArrowDown"].includes(event.key)
+          )
+            return;
+          const elements = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>("#command-query, nav a"),
+          );
+          const index = elements.indexOf(event.target as HTMLElement);
+          if (index < 0 || elements.length < 2) return;
+          event.preventDefault();
+          const direction = event.key === "ArrowDown" ? 1 : -1;
+          elements[(index + direction + elements.length) % elements.length].focus();
+        }}
         onCancel={() => setCommand(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) setCommand(false);
@@ -318,29 +358,47 @@ function ShellContent({ children }: { children: ReactNode }) {
             autoFocus
             id="command-query"
             type="search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={liveCatalog ? t("Try CV, SQL or PyTorch") : undefined}
             value={commandQuery}
             onChange={(event) => setCommandQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
+              if (
+                event.key === "Enter" &&
+                !event.nativeEvent.isComposing &&
+                event.nativeEvent.keyCode !== 229
+              ) {
                 event.preventDefault();
                 commandDialog.current?.querySelector<HTMLAnchorElement>("nav a")?.click();
               }
             }}
           />
           <nav aria-label={t("Quick navigation")}>
-            {navigation
-              .filter((item) =>
-                `${t(item.label)} ${item.label}`
-                  .toLocaleLowerCase()
-                  .includes(commandQuery.toLocaleLowerCase()),
-              )
-              .map((item) => (
-                <Link key={item.href} href={item.href} prefetch={false}>
-                  <item.icon size={18} aria-hidden="true" />
-                  <span>{t(item.label)}</span>
-                  <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
-                </Link>
-              ))}
+            {pages.map((item) => (
+              <Link key={item.href} href={item.href} prefetch={false}>
+                <item.icon size={18} aria-hidden="true" />
+                <span>{t(item.label)}</span>
+                <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
+              </Link>
+            ))}
+            {practices.length > 0 && (
+              <p className="command-practice-label">{t("Practice exercises")}</p>
+            )}
+            {practices.map((item) => (
+              <Link key={item.href} href={item.href} prefetch={false}>
+                <BookOpen size={18} aria-hidden="true" />
+                <span>{t(item.label)}</span>
+                <ArrowUpRight size={14} className="command-result-arrow" aria-hidden="true" />
+              </Link>
+            ))}
+            {searching && !pages.length && !practices.length && (
+              <p role="status" className="muted">
+                {liveCatalog && !exercises
+                  ? t("Loading practice links…")
+                  : t("No matching pages. Try a shorter search.")}
+              </p>
+            )}
           </nav>
         </div>
       </dialog>

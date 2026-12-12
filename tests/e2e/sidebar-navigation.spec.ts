@@ -151,3 +151,84 @@ test("mobile navigation keeps keyboard focus inside the menu and resumes focus o
   await expect(page.getByRole("main")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("quick navigation accepts multilingual task names and navigates results by keyboard", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/jobs/");
+  await expect(page.locator(".command-trigger")).toHaveAttribute("aria-keyshortcuts", /Control/);
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Quick navigation" });
+  const search = dialog.getByRole("searchbox");
+  await expect(search).toBeFocused();
+  for (const term of ["CV", "履歴書", "履歷", "résumé"]) {
+    await search.fill(term);
+    await expect(dialog.getByRole("link")).toHaveCount(1);
+    await expect(dialog.getByRole("link")).toHaveAttribute("href", "/resume/");
+  }
+  await search.fill("letter cover");
+  await expect(dialog.getByRole("link")).toHaveAttribute("href", "/prepare/");
+  await search.fill("no-page-matches-this");
+  await expect(dialog.getByRole("status")).toContainText("No matching pages");
+  await search.press("Enter");
+  await expect(dialog).toBeVisible();
+  await search.fill("interview");
+  const links = dialog.getByRole("link");
+  await search.press("ArrowDown");
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(links.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(search).toBeFocused();
+  await search.press("ArrowUp");
+  await expect(links.last()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(search).toBeFocused();
+  await search.fill("履歷");
+  await search.evaluate((el) =>
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  await expect(page).toHaveURL(/\/jobs\/$/);
+  await expect(dialog).toBeVisible();
+  await search.press("Escape");
+  await expect(dialog).not.toBeVisible();
+});
+
+test("finds focused exercises only on demand when the public catalog is available", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/jobs/");
+  await expect(page.locator(".command-trigger")).toHaveAttribute("aria-keyshortcuts", /Control/);
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Quick navigation" });
+  const search = dialog.getByRole("searchbox");
+  await expect(dialog.locator('a[href*="/courses/practice/"]')).toHaveCount(0);
+  await search.fill("ＳＱＬ");
+  if (process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true") {
+    await expect(dialog.getByRole("status")).toContainText("No matching pages");
+    await expect(dialog.getByRole("link")).toHaveCount(0);
+    return;
+  }
+  const exercise = dialog.getByRole("link");
+  await expect(exercise).toHaveAttribute("href", "/courses/practice/sql-analytics/");
+  await search.fill("提示詞");
+  await expect(exercise).toHaveAttribute("href", "/courses/prompt-benchmark/");
+  await search.fill("画像分類");
+  await expect(exercise).toHaveAttribute("href", "/courses/practice/pytorch-classifier/");
+  await search.fill("csv python");
+  await expect(exercise).toHaveAttribute("href", "/courses/practice/python-csv/");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/courses\/practice\/python-csv\/$/);
+  await expect(dialog).not.toBeVisible();
+});
