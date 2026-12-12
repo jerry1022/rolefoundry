@@ -43,6 +43,93 @@ function MarkedPractice({ jobs, marks }: { jobs: ComparisonJob[]; marks: Set<str
   );
 }
 
+function CompareCondition({
+  entries,
+  facts,
+  notListed,
+}: {
+  entries: ComparisonEntry[];
+  facts: (job: ComparisonJob) => string[][];
+  notListed: (job: ComparisonJob) => boolean;
+}) {
+  const { t } = useI18n();
+  const { details, open, setOpen } = useDetailsOpen();
+  const [field, setField] = useState(0);
+  const available = entries.filter((entry) => entry.state === "available");
+  if (available.length < 2) return null;
+  return (
+    <details
+      ref={details}
+      className="comparison-condition"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("Compare one condition across roles")}</summary>
+      {open && (
+        <>
+          <label>
+            {t("Condition to compare")}
+            <select
+              className="text-input"
+              value={field}
+              onChange={(event) => setField(Number(event.target.value))}
+            >
+              {facts(available[0].job).map(([label], index) => (
+                <option key={index} value={index}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <dl aria-live="polite" aria-atomic="true">
+            {entries.map((entry, index) => {
+              if (entry.state !== "available")
+                return (
+                  <div key={entry.id}>
+                    <dt>{t("Selected role {n}", { n: index + 1 })}</dt>
+                    <dd>
+                      {entry.state === "unavailable"
+                        ? t("This role is no longer publicly available.")
+                        : t("This role could not load. Please try again.")}
+                    </dd>
+                  </div>
+                );
+              const { job } = entry;
+              return (
+                <div key={entry.id}>
+                  <dt>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => {
+                        const card = document.getElementById(`compared-${entry.id}`);
+                        card?.focus({ preventScroll: true });
+                        card?.scrollIntoView({ block: "start", inline: "start" });
+                      }}
+                    >
+                      {job.company} · <span lang="en">{job.title}</span>
+                      <span className="sr-only"> · {t("Jump to full comparison card")}</span>
+                    </button>
+                  </dt>
+                  <dd>
+                    {facts(job)[field][1]}
+                    {job.sources.some((source) => source.isDemo) && (
+                      <small>{t("Demonstration listing")}</small>
+                    )}
+                    {job.sources.some((source) => source.freshness === "uncertain") && (
+                      <small>{t("Freshness uncertain")}</small>
+                    )}
+                    {notListed(job) && <small>{t("Posting was not found at the employer")}</small>}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </>
+      )}
+    </details>
+  );
+}
+
 export function RoleComparison({
   entries,
   openStudy = false,
@@ -359,6 +446,17 @@ export function RoleComparison({
             <ComparisonTracking key={shortlistPath} jobs={publicJobs} />
           )}
         </section>
+      )}
+      {entries && (
+        <CompareCondition
+          entries={entries}
+          facts={facts}
+          notListed={(job) => {
+            const result = checks(job, job.openingId)?.result;
+            if (typeof result === "object") return result.status === "not-listed";
+            return job.sources.some((source) => source.employerCheck?.status === "not-listed");
+          }}
+        />
       )}
       {entries && learning && (
         <ComparisonLearning

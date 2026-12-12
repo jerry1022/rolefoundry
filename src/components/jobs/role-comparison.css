@@ -269,3 +269,61 @@
 .role-comparison-grid article[id] {
   scroll-margin-block-start: 5rem;
 }
+
+.comparison-condition {
+  margin-block: 1rem;
+  padding-inline: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.comparison-condition summary {
+  cursor: pointer;
+  padding-block: 1rem;
+  font-weight: 650;
+  color: var(--accent-strong);
+}
+.comparison-condition label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  max-width: 22rem;
+}
+.comparison-condition select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.comparison-condition dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.65rem;
+  margin-block: 1rem;
+}
+.comparison-condition dl > div {
+  min-width: 0;
+  background: var(--surface-2);
+  padding: 0.6rem 0.85rem 0.9rem;
+  border-radius: 0.7rem;
+}
+.comparison-condition .text-link {
+  display: block;
+  text-align: start;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+.comparison-condition dd {
+  margin: 0.3rem 0 0;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.comparison-condition small {
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+}
