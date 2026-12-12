@@ -2023,3 +2023,66 @@ it("surfaces late mandatory application rules with original anchors and preserve
     await browser.close();
   }
 });
+it("keeps a guest resume review on the public role and guards local example text", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Write SQL reports", priority: "preferred", skills: ["sql"] },
+      { text: "Analyze CSV files with Python", priority: "mandatory", skills: ["python"] },
+    ],
+  });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("example-marker")) sent.push(r.url());
+    });
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    await page.getByRole("link", { name: "Review resume for this role" }).click();
+    const section = page.getByRole("region", { name: "Review examples without signing in" });
+    await webExpect(section).toContainText(job.title);
+    await section.locator("summary").click();
+    const area = section.getByRole("textbox");
+    await area.fill("Query results with SQL\nBuilt a Python report example-marker");
+    await section.getByRole("button", { name: "Compare examples" }).click();
+    await section.getByRole("checkbox", { name: /Show only required/ }).check();
+    await webExpect(section.getByRole("combobox")).toHaveCount(1);
+    await section.getByRole("combobox").selectOption("1");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      section.getByRole("button", { name: /Download selected pairs/ }).click(),
+    ]);
+    const notes = await readFile(await file.path(), "utf8");
+    expect(notes).toContain("example-marker");
+    expect(notes).toContain(
+      stack.origin + "/roles/" + id + "/#requirement-" + job.versionId + "-1",
+    );
+    expect(notes).not.toContain("SQL");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const account = page.getByRole("link", { name: "Sign in to your private workspace" });
+    page.once("dialog", (d) => d.dismiss());
+    await account.click();
+    await webExpect(area).toHaveValue(/example-marker/);
+    await section.getByRole("button", { name: "Clear examples and pairings" }).click();
+    await section.getByRole("link", { name: "Review public role" }).click();
+    await webExpect(page).toHaveURL(stack.origin + "/roles/" + id + "/");
+    for (const suffix of ["", "?job=" + draft, "?job=" + demo, "?job=" + id + "&job=" + id]) {
+      await page.goto(stack.origin + "/resume/" + suffix);
+      await webExpect(
+        page.getByRole("link", { name: /Compare examples with a pasted/ }),
+      ).toHaveAttribute("href", "/prepare/");
+      await webExpect(section).toHaveCount(0);
+    }
+    expect(sent).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

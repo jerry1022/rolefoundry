@@ -515,7 +515,7 @@ it("round trips a guest private draft locally and requires confirmation before r
         true,
       );
     }
-    await webExpect(page.locator(".preparation-result textarea")).toHaveValue(letter);
+    await webExpect(page.locator(".preparation-result textarea[aria-label]")).toHaveValue(letter);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.screenshot({ path: ".local/portable-draft-mobile.png", fullPage: true });
     expect(writes).toEqual([]);
@@ -933,6 +933,100 @@ it("rehearses in another language without changing the site, the selected excerp
       true,
     );
     expect(sent).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("pairs private examples locally and exports only explicitly selected visible lines", async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || request.url().includes("private-marker"))
+        writes.push(request.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill("Data role");
+    await page
+      .getByLabel("Job description", { exact: true })
+      .fill("Mandatory: Analyze CSV files with Python.\nPreferred: Write SQL reports.");
+    const build = page.getByRole("button", { name: "Build preparation packet", exact: true });
+    await build.click();
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    const baseline = await letter.inputValue();
+    const box = page
+      .locator("details")
+      .filter({ has: page.locator("summary", { hasText: "Compare resume examples privately" }) });
+    await box.locator("summary").click();
+    const area = box.getByRole("textbox");
+    const compare = box.getByRole("button", { name: "Compare examples", exact: true });
+    const lines = [
+      "Prepared private-marker SQL queries.",
+      "我用Python處理工單 private-marker A.",
+      "Presented results to my team private-marker B.",
+    ].join("\n");
+    await area.fill("x".repeat(6001));
+    await webExpect(compare).toBeDisabled();
+    await webExpect(box.getByRole("alert")).toBeVisible();
+    await area.fill(lines);
+    await compare.click();
+    const pairs = box.getByRole("combobox");
+    await webExpect(pairs).toHaveCount(2);
+    const download = box.getByRole("button", { name: /Download selected pairs/ });
+    await webExpect(download).toBeDisabled();
+    await webExpect(box.locator("blockquote").first()).toContainText("private-marker A");
+    await pairs.first().selectOption("2");
+    await webExpect(box.getByRole("listitem").first()).toContainText("No shared skill terms");
+    await pairs.first().selectOption("1");
+    await pairs.last().selectOption("0");
+    const required = page.getByRole("checkbox", { name: /Show only required/ });
+    await required.check();
+    await webExpect(box.getByRole("status")).toContainText("1 of 1");
+    const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+    const selected = await readFile(await file.path(), "utf8");
+    expect(selected).toContain("private-marker A");
+    expect(selected).toContain("Analyze CSV files");
+    expect(selected).not.toMatch(/SQL|private-marker B/);
+    await required.uncheck();
+    await webExpect(box.getByRole("status")).toContainText("2 of 2");
+    await webExpect(letter).toHaveValue(baseline);
+    await page.locator(".preparation-transfer summary").click();
+    const [draft] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download private draft" }).click(),
+    ]);
+    expect(await readFile(await draft.path(), "utf8")).not.toContain("private-marker");
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+      "private-marker",
+    );
+    expect(
+      (await new AxeBuilder({ page }).include(".preparation-result").analyze()).violations,
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    page.once("dialog", (d) => d.dismiss());
+    await build.click();
+    await webExpect(area).toHaveValue(lines);
+    await area.fill("Edited Python bullet");
+    await webExpect(pairs).toHaveCount(0);
+    await compare.click();
+    await webExpect(download).toBeDisabled();
+    await box.getByRole("button", { name: "Clear examples and pairings" }).click();
+    await webExpect(area).toHaveValue("");
+    await area.fill("private-marker");
+    page.once("dialog", (d) => d.accept());
+    await build.click();
+    await webExpect(box).not.toHaveAttribute("open", "");
+    await box.locator("summary").click();
+    await webExpect(area).toHaveValue("");
+    expect(writes).toEqual([]);
   } finally {
     await browser.close();
   }

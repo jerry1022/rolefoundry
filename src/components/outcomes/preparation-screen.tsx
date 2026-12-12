@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { GuardedLink as Link, useNavigationCheck } from "../ui/navigation-guard";
 import { useSearchParams } from "next/navigation";
 import { PageHeading } from "../ui/page-heading";
@@ -35,6 +35,7 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
 import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
+import { ResumeExamples } from "./resume-examples";
 import { RequirementRehearsal } from "./requirement-rehearsal";
 import { PreparationLearning } from "./preparation-learning";
 import { PreparationRequirements } from "./preparation-requirements";
@@ -115,8 +116,12 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
   const [choices, setChoices] = useState<ResumeChoicePage>({ data: [], nextCursor: null });
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const [requiredOnly, setRequiredOnly] = useState(false);
-  const [plan, setPlan] = useState<ReturnType<typeof preparePacket> | null>(null),
-    [letter, setLetter] = useState("");
+  const examplesDirty = useRef(false);
+  const [{ plan, previewId }, setPlan] = useReducer(
+    (current, plan: ReturnType<typeof preparePacket> | null) => ({ plan, previewId: current.previewId + 1 }),
+    { plan: null as ReturnType<typeof preparePacket> | null, previewId: 0 },
+  );
+  const [letter, setLetter] = useState("");
   const [checked, setChecked] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [ready, setReady] = useState(false),
@@ -140,14 +145,15 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
         input.description !== saved.description ||
         input.resumeVersionId !== saved.resumeVersionId
       : !!(input.title || input.company || input.description || input.resumeVersionId);
-    return targetChanged || editedPreview();
+    return targetChanged || editedPreview() || examplesDirty.current;
   };
   const confirmLeave = () =>
     !hasUnsaved() ||
     window.confirm(t("You have unsaved application preparation. Leave this draft?"));
   const confirmPreview = () =>
-    !editedPreview() ||
-    window.confirm(t("Discard the unsaved letter and checklist changes for this preview?"));
+    examplesDirty.current
+      ? window.confirm(t("Discard the local examples and any unsaved preview edits?"))
+      : !editedPreview() || window.confirm(t("Discard the unsaved letter and checklist changes for this preview?"));
   useNavigationCheck(confirmLeave);
   const hasUnsavedNow = useRef(hasUnsaved);
   hasUnsavedNow.current = hasUnsaved;
@@ -928,6 +934,10 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 count: plan.requirements.filter((r) => r.priority === "mandatory").length,
               })}
             </label>
+          )}
+          {dictionary && !version && (
+            <ResumeExamples key={previewId} dictionary={dictionary} requirements={plan.requirements}
+              requiredOnly={requiredOnly} dirty={examplesDirty} />
           )}
           <RequirementRehearsal
             key={String(requiredOnly) + (record?.id ?? "")}

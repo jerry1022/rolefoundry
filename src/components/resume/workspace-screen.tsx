@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { GuardedLink as Link } from "../ui/navigation-guard";
+import { GuestRoleExamples } from "./guest-role-examples";
 import type { ResumeClient } from "@/modules/resume/ports";
 import type {
   ResumeDocument,
@@ -491,6 +492,15 @@ export function ResumeWorkspaceScreen({
             </button>
           )}
         </div>
+      )}
+      {login && catalogEnabled && (
+        target && dictionary && target.sources.some(source => !source.isDemo) ? (
+          <GuestRoleExamples key={target.versionId} job={target} dictionary={dictionary} />
+        ) : (
+          <Link className="text-link" href="/prepare/" prefetch={false}>
+            {t("Compare examples with a pasted job description without signing in")}
+          </Link>
+        )
       )}
       {notice && (
         <p className="notice" role="status">

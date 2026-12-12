@@ -1,0 +1,49 @@
+.box {
+  margin-block: 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.box summary {
+  padding-block: 0.55rem;
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+}
+.box label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  min-width: 0;
+  font-weight: 600;
+}
+.box :is(select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  font-weight: 400;
+}
+.box p {
+  margin-block: 0.65rem;
+}
+.box ol {
+  margin-bottom: 0;
+  padding-inline-start: 1.4rem;
+}
+.box li {
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.box blockquote {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--accent);
+  margin: 0.65rem 0;
+}
+.box button {
+  max-width: 100%;
+  white-space: normal;
+  min-height: 44px;
+}

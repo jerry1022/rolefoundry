@@ -44,3 +44,21 @@ When the two languages differ, enable both to include the translation in the reh
 and its text download. The file includes only the chosen excerpt, prompts and an optional
 public exercise link. The timer runs locally, without recording audio, and switching
 languages preserves the current question and remaining time.
+
+## Local resume examples
+
+Visitors arriving at the resume workspace from a public role can compare short
+experience bullets without signing in. Visitors building a preparation packet
+without a linked resume can do the same in **Requirements and evidence**. Use one
+example per line, up to 12 distinct lines and 6,000 characters. Remove personal
+contact details first.
+
+Shared dictionary terms put potentially relevant lines first. They do not establish
+ability. Select an example manually to include the pair in a separate text download.
+Only visible requirements with an explicit choice are included. Downloads from a
+public role include links to the corresponding published requirement version. Turning
+off the mandatory-only filter brings back hidden choices.
+
+Changing the input clears selections. Clearing, rebuilding or leaving discards this
+page-local comparison. The examples are excluded from saved records, private draft
+transfers, resume facts and the cover-letter template.
