@@ -42,7 +42,7 @@ export function OpeningStatus({
   }, [job.versionId, source?.url, result, onListingCheck]);
   if (!source || !parseEmployerPosting(source.url)) return null;
   const url = source.url;
-  const inList = Boolean(search || onObservation);
+  const inList = Boolean(search || onObservation || onListingCheck);
   async function lookup() {
     setBusy(true);
     onObservation?.(null);

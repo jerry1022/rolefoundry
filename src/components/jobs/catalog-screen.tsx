@@ -426,6 +426,8 @@ export function CatalogScreen({
         <>
           <BrowserRoleList
             catalog={catalog}
+            missing={missing}
+            onListingCheck={listingCheck}
             comparisonIds={comparisonIds}
             onCompare={toggleComparedRole}
           />

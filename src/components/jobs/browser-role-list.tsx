@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { maxComparedRoles } from "@/modules/jobs/comparison";
+import { hasRecentSourceValidation, preferredOpeningSource } from "@/modules/jobs/source-checks";
+import { ApplicationError } from "@/modules/platform/errors";
+import { OpeningStatus } from "./opening-status";
 import { searchSkills } from "@/modules/jobs/search-skills";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import {
+  type BrowserRole,
   useBrowserRoles,
   browserRoleLimit,
   browserRolesAnchor,
@@ -70,16 +74,22 @@ export function BrowserSaveOffer({ job, onShow }: { job: PublishedJob; onShow?: 
   );
 }
 
+type BrowserListProps = {
+  catalog: Pick<CatalogClient, "list" | "find">;
+  comparisonIds: readonly string[];
+  onCompare: (id: string, title: string) => void;
+  missing: ReadonlySet<string>;
+  onListingCheck: (version: string, listed: boolean) => void;
+};
+
 export function BrowserRoleList({
   catalog,
   comparisonIds,
   onCompare,
-}: {
-  catalog: Pick<CatalogClient, "list">;
-  comparisonIds: readonly string[];
-  onCompare: (id: string, title: string) => void;
-}) {
-  const { t, locale } = useI18n();
+  missing,
+  onListingCheck,
+}: BrowserListProps) {
+  const { t } = useI18n();
   const roles = useBrowserRoles();
   const [failed, setFailed] = useState(false);
   const [sample, setSample] = useState<PublishedJob[]>();
@@ -91,7 +101,10 @@ export function BrowserRoleList({
     setLoading(true);
     setSample(undefined);
     try {
-      const result = await catalog.list({ q: "", limit: 50 }, AbortSignal.timeout(10000));
+      const result = await catalog.list(
+        { q: "", sort: "newest", limit: 50 },
+        AbortSignal.timeout(10000),
+      );
       setSample(searchSkills(result.data, Date.now()).eligible);
     } catch {
       setRetry(true);
@@ -161,50 +174,154 @@ export function BrowserRoleList({
         </p>
       )}
       <ul>
-        {roles.map((row) => {
-          const job = sample?.find((candidate) => candidate.id === row.id);
-          const selected = comparisonIds.includes(row.id);
-          const title = job ? localizedJobText(job, locale).title : row.title;
-          return (
-            <li key={row.id} className="panel">
-              <small>{job?.company ?? row.company}</small>
-              <h3>
-                <Link className="text-link" prefetch={false} href={"/roles/" + row.id + "/"}>
-                  {title}
-                </Link>
-              </h3>
-              {sample && !job && (
-                <p className="muted">
-                  {t("Outside this sample. Open the role to check its status.")}
-                </p>
-              )}
-              {job && row.versionId !== job.versionId && (
-                <p>{t("Updated since you saved it. Review the current requirements.")}</p>
-              )}
-              {job && (
-                <label className="catalog-compare-toggle">
-                  <input
-                    type="checkbox"
-                    disabled={!selected && comparisonIds.length >= maxComparedRoles}
-                    checked={selected}
-                    aria-label={t("Compare {title}", { title })}
-                    onChange={() => onCompare(job.id, job.title)}
-                  />
-                  {t("Add to comparison")}
-                </label>
-              )}
-              <button
-                className="text-link"
-                type="button"
-                onClick={() => setFailed(!forgetBrowserRole(row.id))}
-              >
-                {t("Remove from this browser")}
-                <span className="sr-only"> · {title}</span>
-              </button>
-            </li>
-          );
-        })}
+        {roles.map((row) => (
+          <SavedRoleRow
+            key={row.id + row.versionId}
+            row={row}
+            sample={sample}
+            catalog={catalog}
+            comparisonIds={comparisonIds}
+            onCompare={onCompare}
+            onRemove={() => setFailed(!forgetBrowserRole(row.id))}
+            missing={missing}
+            onListingCheck={onListingCheck}
+          />
+        ))}
       </ul>
     </section>
+  );
+}
+
+type Lookup = "loading" | "offline" | "unpublished" | "ineligible" | PublishedJob;
+
+function SavedRoleRow({
+  row,
+  sample,
+  catalog,
+  comparisonIds,
+  onCompare,
+  onRemove,
+  missing,
+  onListingCheck,
+}: BrowserListProps & {
+  row: BrowserRole;
+  sample?: PublishedJob[];
+  onRemove: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const [lookup, setLookup] = useState<Lookup>();
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setLookup(undefined);
+    return () => request.current?.abort();
+  }, [sample]);
+  // The sample is anonymous. Looking up a specific public ID requires a separate click.
+  async function checkOne() {
+    const controller = new AbortController();
+    request.current = controller;
+    setLookup("loading");
+    try {
+      const result = await catalog.find(
+        row.id,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      );
+      if (controller.signal.aborted) return;
+      if (result.id !== row.id) setLookup("offline");
+      else setLookup(searchSkills([result], Date.now()).eligible[0] ?? "ineligible");
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setLookup(
+          error instanceof ApplicationError && error.status === 404 ? "unpublished" : "offline",
+        );
+    }
+  }
+
+  const job =
+    sample?.find((candidate) => candidate.id === row.id) ??
+    (typeof lookup === "object" ? lookup : undefined);
+  const title = job ? localizedJobText(job, locale).title : row.title;
+  const selected = comparisonIds.includes(row.id);
+  const now = Date.now();
+  const opening = job && preferredOpeningSource(job.sources, now);
+  const notListed = job && missing.has(job.versionId);
+  return (
+    <li className="panel">
+      <small>{job?.company ?? row.company}</small>
+      <h3>
+        <Link className="text-link" prefetch={false} href={"/roles/" + row.id + "/"}>
+          {title}
+        </Link>
+      </h3>
+      {sample && !job && (
+        <>
+          <p className="muted" aria-live="polite">
+            {lookup === "offline"
+              ? t("This role could not load. Please try again.")
+              : lookup === "unpublished"
+                ? t("This role is no longer publicly available.")
+                : lookup === "ineligible"
+                  ? t("This listing needs a source review before comparison.")
+                  : t("Outside this sample. Look up this saved role individually.")}
+          </p>
+          <button
+            className="text-link"
+            type="button"
+            disabled={lookup === "loading"}
+            onClick={checkOne}
+          >
+            {lookup === "loading"
+              ? t("Loading public requirements…")
+              : lookup
+                ? t("Check this role again")
+                : t("Look up this role")}
+            <span className="sr-only"> · {title}</span>
+          </button>
+        </>
+      )}
+      {job && (
+        <>
+          <p className="muted">
+            {job.location || t("Location not specified")} ·{" "}
+            {job.workplace ? t(job.workplace) : t("Workplace not specified")}
+          </p>
+          {row.versionId !== job.versionId && (
+            <p>{t("Updated since you saved it. Review the current requirements.")}</p>
+          )}
+          <p className="muted" aria-live="polite">
+            {notListed
+              ? t(
+                  "This role was missing from the employer’s site. Check it again before comparing.",
+                )
+              : hasRecentSourceValidation(job.sources, now)
+                ? t("Source verified in the past 7 days")
+                : t("No recent verification")}
+          </p>
+          {opening && (
+            <OpeningStatus
+              key={job.versionId + opening.id + opening.url}
+              job={job}
+              sourceId={opening.id}
+              onListingCheck={onListingCheck}
+            />
+          )}
+        </>
+      )}
+      {(job || selected) && (
+        <label className="catalog-compare-toggle">
+          <input
+            type="checkbox"
+            disabled={!selected && (notListed || comparisonIds.length >= maxComparedRoles)}
+            checked={selected}
+            aria-label={t("Compare {title}", { title })}
+            onChange={() => onCompare(row.id, job?.title ?? row.title)}
+          />
+          {t("Add to comparison")}
+        </label>
+      )}
+      <button className="text-link" type="button" onClick={onRemove}>
+        {t("Remove from this browser")}
+        <span className="sr-only"> · {title}</span>
+      </button>
+    </li>
   );
 }

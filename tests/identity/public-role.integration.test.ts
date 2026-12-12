@@ -2560,3 +2560,105 @@ it("checks a suggested posting only on request and retains exclusions and pairs 
     await browser.close();
   }
 });
+
+it("looks up only the requested saved opening outside the sample and distinguishes missing, failed and updated versions", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/87933";
+  const target = await create(false, true, undefined, {
+    employerUrl,
+    title: "Revised remote opening",
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const key = "rolefoundry:browser-roles:v1";
+    const entries = [target, expired, demo].map((id, i) => ({
+      id,
+      versionId: crypto.randomUUID(),
+      company: "Saved company",
+      title: "Saved opening " + i,
+    }));
+    await page.addInitScript(
+      ({ key, entries }) => localStorage.setItem(key, JSON.stringify(entries)),
+      { key, entries },
+    );
+    const reads: string[] = [];
+    const writes: string[] = [];
+    const checks: string[] = [];
+    const empty = await (await stack.request("jobs/?q=" + crypto.randomUUID())).json();
+    expect(empty.data).toHaveLength(0);
+    await page.route("**/api/v1/jobs/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === "/api/v1/jobs/") {
+        reads.push(url.search);
+        return route.fulfill({ json: empty });
+      }
+      if (url.pathname.includes("availability")) {
+        checks.push(url.pathname);
+        return route.fulfill({
+          json: {
+            data: {
+              status: checks.length === 1 ? "not-listed" : "listed",
+              url: employerUrl,
+              checkedAt: "2026-12-12T01:01:00.000Z",
+            },
+          },
+        });
+      }
+      reads.push(url.pathname);
+      if (reads.length === 2) return route.fulfill({ status: 503, json: {} });
+      if (reads.length === 3)
+        return route.fulfill({ json: await (await stack.request("jobs/" + role)).json() });
+      return route.continue();
+    });
+    page.on("request", (req) => {
+      if (req.method() !== "GET") writes.push(req.method());
+    });
+    await page.goto(stack.origin + "/jobs/#browser-roles");
+    const list = page.locator("#browser-roles");
+    await webExpect(list.locator("li")).toHaveCount(3);
+    expect(reads).toEqual([]);
+    await list.getByRole("button", { name: "Check for roles to compare" }).click();
+    await webExpect(list.getByRole("status")).toContainText("0 of 3");
+    expect(reads).toEqual(["?sort=newest&limit=50"]);
+    const item = list.locator("li").first();
+    await item.getByRole("button", { name: /Look up this role/ }).click();
+    const retry = item.getByRole("button", { name: /Check this role again/ });
+    await webExpect(item).toContainText("This role could not load.");
+    await retry.click();
+    await webExpect(retry).toBeEnabled();
+    await webExpect(item).toContainText("This role could not load.");
+    await retry.click();
+    await webExpect(item).toContainText("Updated since you saved it.");
+    await webExpect(item).toContainText("Singapore");
+    await webExpect(item.getByRole("link", { name: "Revised remote opening" })).toBeVisible();
+    expect(reads.slice(1)).toEqual(Array(3).fill("/api/v1/jobs/" + target + "/"));
+    expect(checks).toEqual([]);
+    const verify = item.getByRole("button", { name: /Check the employer/ });
+    await verify.click();
+    await webExpect(item.getByRole("checkbox")).toBeDisabled();
+    await webExpect(item.getByRole("link", { name: /Find similar roles/ })).toBeVisible();
+    await verify.click();
+    await webExpect(item.getByRole("checkbox")).toBeEnabled();
+    await item.getByRole("checkbox").check();
+    for (const [i, message] of [
+      [1, "no longer publicly available"],
+      [2, "needs a source review"],
+    ] as const) {
+      const row = list.locator("li").nth(i);
+      await row.getByRole("button", { name: /Look up this role/ }).click();
+      await webExpect(row).toContainText(message);
+      await webExpect(row.getByRole("checkbox")).toHaveCount(0);
+    }
+    await webExpect(item.getByRole("checkbox")).toBeChecked();
+    expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!)).toEqual(
+      entries,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(writes).toEqual([]);
+    expect(checks).toHaveLength(2);
+  } finally {
+    await browser.close();
+  }
+});
