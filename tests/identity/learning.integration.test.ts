@@ -2911,7 +2911,16 @@ it("opens the reviewed course exercise for a named, untagged requirement", async
     const url = new URL(page.url());
     expect(url.searchParams.get("course")).toBe(matching.id);
     expect(url.searchParams.get("topic")).toBe("vllm");
+    expect(url.searchParams.get("lesson")).toBe("inference-benchmark");
     expect(url.searchParams.has("skill")).toBe(false);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      "Compare two serving configurations on the same requests.",
+    );
+    await webExpect(page.locator('.warmup-course-exercise a[href="/courses/vllm-benchmark/"]')).toBeVisible();
+    // Older links without a lesson still use the reviewed course-level exercise.
+    url.searchParams.delete("lesson");
+    await page.goto(url.href);
     await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
     await webExpect(page.locator(".warmup-course-exercise")).toContainText(
       "Compare two serving configurations.",
@@ -2948,6 +2957,17 @@ it.each([
     skill: "rag",
     prompt: "Run the same five search queries with keyword search and embedding search.",
     practiceMinutes: 25,
+  },
+  {
+    requirement: "Implement RAG query routing.",
+    topic: "rag-query-routing",
+    title: "Building Agentic RAG with LlamaIndex",
+    path: "building-agentic-rag-with-llamaindex",
+    lesson: "rag-query-routing",
+    lessonName: "Router Query Engine",
+    skill: "rag",
+    prompt: "Label six questions for either document lookup or summarization.",
+    practiceMinutes: 21,
   },
   {
     requirement: "Own RAG evaluation on a fixed benchmark.",

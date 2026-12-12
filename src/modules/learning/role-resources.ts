@@ -15,6 +15,9 @@ export type RoleSkillTopic = {
   requirementIndex: number;
 };
 
+const dataAgentObservations =
+  /\b(?:(?:data|sql|analytics) agents? (?:observability|performance|evaluation|evals?|traces?)|(?:evaluat(?:e|ing)|trac(?:e|ing)|monitor(?:ing)?|benchmark(?:ing)?) (?:sql |analytics |data )agents?)\b|(?:資料|数据|データ|SQL)\s*(?:代理|智能体|エージェント)\s*(?:的|の)?\s*(?:效能|評估|评估|性能|追蹤|評価|トレース)/i;
+
 const requirementCourseTopics = [
   {
     key: "llm-regression-testing",
@@ -23,6 +26,45 @@ const requirementCourseTopics = [
     query: "Automated Testing for LLMOps",
     path: "/courses/automated-testing-llmops",
     lessonSkill: "evaluation",
+  },
+  {
+    key: "rag-query-routing",
+    pattern:
+      /\b(?:rag (?:query )?rout(?:er|ing)|router query engine|query rout(?:ing|ers?) (?:in|for|with) (?:agentic )?rag)\b|RAG\s*(?:的|の)?\s*(?:查詢|查询|クエリ)?\s*(?:分流|路由|ルーティング|振り分け)/i,
+    query: "Building Agentic RAG",
+    path: courseLessons["rag-query-routing"].path,
+    lessonSkill: courseLessons["rag-query-routing"].skill,
+  },
+  {
+    key: "data-agent-observations",
+    pattern: dataAgentObservations,
+    query: "Building and Evaluating Data Agents",
+    path: courseLessons["data-agent-observations"].path,
+    lessonSkill: courseLessons["data-agent-observations"].skill,
+  },
+  {
+    key: "answer-guardrail",
+    pattern:
+      /\b(?:(?:llm|generative ai|ai (?:output|response)|llm (?:output|response)) guardrails?|guardrails? for (?:llms?|generative ai|ai (?:responses|outputs)))\b|(?:LLM|生成式\s*AI|生成AI)\s*(?:的|の)?\s*(?:輸出|输出|出力)?\s*(?:護欄|护栏|ガードレール)/i,
+    query: "Safe and reliable AI via guardrails",
+    path: courseLessons["answer-guardrail"].path,
+    lessonSkill: courseLessons["answer-guardrail"].skill,
+  },
+  {
+    key: "feature-validation",
+    pattern:
+      /\b(?:spec(?:ification)?[- ]driven development|(?:coding|code) agent (?:specifications?|acceptance (?:tests?|criteria)))\b|(?:規格|規範|规格)驅動開發|规格驱动开发|仕様駆動開発/i,
+    query: "Spec-Driven Development",
+    path: courseLessons["feature-validation"].path,
+    lessonSkill: courseLessons["feature-validation"].skill,
+  },
+  {
+    key: "support-handoff",
+    pattern:
+      /\b(?:crewai|multi[- ]agent (?:support|customer service|handoffs?)|(?:ai|llm) agent handoffs?)\b|(?:多代理|多智能体|マルチエージェント)\s*(?:的|の)?\s*(?:客服|交接|移交|引き継ぎ|サポート)/i,
+    query: "Multi AI Agent Systems",
+    path: courseLessons["support-handoff"].path,
+    lessonSkill: courseLessons["support-handoff"].skill,
   },
   {
     key: "rag-evaluation",
@@ -50,7 +92,8 @@ const requirementCourseTopics = [
     key: "vllm",
     pattern: /\bvllm\b/i,
     query: "vLLM",
-    path: "/courses/fast-and-efficient-llm-inference-with-vllm",
+    path: courseLessons["inference-benchmark"].path,
+    lessonSkill: courseLessons["inference-benchmark"].skill,
   },
   {
     key: "multimodal-pipelines",
@@ -80,9 +123,11 @@ const requirementCourseTopics = [
   },
   {
     key: "agent-memory",
-    pattern: /\b(?:agent memory|memory[- ]aware agents?|cross[- ]session memory)\b/i,
+    pattern:
+      /\b(?:agent memory|memory[- ]aware agents?|cross[- ]session memory|semantic tool memory)\b|(?:AI\s*代理|智慧體|智能体|エージェント)\s*(?:的|の)?\s*(?:長期|短期)?(?:記憶|记忆|メモリ)/i,
     query: "Building Memory-Aware Agents",
-    path: "/courses/agent-memory-building-memory-aware-agents",
+    path: courseLessons["agent-tool-memory"].path,
+    lessonSkill: courseLessons["agent-tool-memory"].skill,
   },
   {
     key: "structured-llm-outputs",
@@ -169,6 +214,10 @@ function matchesRequirement(
     )
   )
     return false;
+  // A data agent evaluation is a narrower topic. Preserve separate agent
+  // evaluation mentions elsewhere in the same requirement.
+  if (topic.key === "agent-evaluation")
+    return topic.pattern.test(text.replace(new RegExp(dataAgentObservations.source, "gi"), " "));
   return topic.pattern.test(
     topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
   );

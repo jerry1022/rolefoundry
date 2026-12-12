@@ -25,7 +25,12 @@ export function interviewPracticeWorkshop(skill?: string, lessonId?: CourseLesso
   const benchmark = lessonBenchmark(lessonId);
   if (benchmark) return benchmark;
   // These have their own exercise in the course warmup.
-  if (lessonId === "rag-query-routing" || lessonId === "answer-guardrail") return undefined;
+  if (
+    lessonId === "rag-query-routing" ||
+    lessonId === "answer-guardrail" ||
+    lessonId === "data-agent-observations"
+  )
+    return undefined;
   if (lessonId === "model-graded-evals") return "regression";
   const lessonSkill = lessonId && courseLessons[lessonId].skill;
   if (lessonSkill === "rag") return "rag";

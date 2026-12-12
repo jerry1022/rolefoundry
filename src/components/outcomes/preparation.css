@@ -126,6 +126,20 @@
   font-weight: 600;
 }
 
+.preparation-learning .button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.preparation-learning .text-link {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .preparation-requirement-practice blockquote {
   border-inline-start: 2px solid var(--line);
   margin: 0.65rem 0;

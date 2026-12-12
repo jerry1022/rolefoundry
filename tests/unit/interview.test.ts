@@ -629,8 +629,75 @@ it.each([
 it("routes reviewed benchmarks before generic skill workshops", () => {
   expect(interviewPracticeWorkshop("evaluation", "inference-benchmark")).toBe("inference");
   expect(interviewPracticeWorkshop("prompting", "prompt-iteration")).toBe("prompt");
+  expect(interviewPracticeWorkshop("evaluation", "data-agent-observations")).toBeUndefined();
   expect(interviewPracticeWorkshop("evaluation", "answer-guardrail")).toBeUndefined();
   expect(interviewPracticeWorkshop("rag", "rag-query-routing")).toBeUndefined();
   expect(interviewPracticeWorkshop("evaluation")).toBe("agent");
   expect(interviewPracticeWorkshop("rag")).toBe("rag");
 });
+
+it.each([
+  [
+    "retrieval",
+    "rag",
+    "building-agentic-rag-with-llamaindex",
+    "rag-query-routing",
+    "advanced-retrieval-for-ai",
+    ["RAG query routing", "RAG 查詢分流", "RAGのクエリルーティング"],
+  ],
+  [
+    "evaluation",
+    "evaluation",
+    "building-and-evaluating-data-agents",
+    "data-agent-observations",
+    "evaluating-ai-agents",
+    ["Data agent evals", "資料代理評估", "データエージェントの評価"],
+  ],
+  [
+    "evaluation",
+    "evaluation",
+    "safe-and-reliable-ai-via-guardrails",
+    "answer-guardrail",
+    "evaluating-ai-agents",
+    ["LLM guardrails", "LLM 護欄", "LLMのガードレール"],
+  ],
+  [
+    "evaluation",
+    "evaluation",
+    "fast-and-efficient-llm-inference-with-vllm",
+    "inference-benchmark",
+    "evaluating-ai-agents",
+    ["Benchmark vLLM", "量測 vLLM", "ｖＬＬＭ で測定"],
+  ],
+  [
+    "project",
+    "product",
+    "spec-driven-development-with-coding-agents",
+    "feature-validation",
+    "ai-for-everyone",
+    ["Spec-driven development", "規格驅動開發", "仕様駆動開発"],
+  ],
+] as const)(
+  "uses %s feedback to prefer a specific %s lesson on %s",
+  (answerRef, skill, path, lesson, alternate, clues) => {
+    const makeCourse = (slug: string, officialMinutes: number) =>
+      reviewedCourse({
+        skills: [skill],
+        url: "https://www.deeplearning.ai/courses/" + slug,
+        officialMinutes,
+      });
+    const specific = makeCourse(path, 90);
+    const shorter = makeCourse(alternate, 25);
+    for (const improvement of clues) {
+      const report = buildReport(
+        session,
+        { reviews: [{ ...review, answerRef, improvement }] },
+        [shorter, specific],
+        "lunaroute",
+        "test",
+        "2026-12-01",
+      );
+      expect(report.plan[0], improvement).toMatchObject({ courseId: specific.id, lesson });
+    }
+  },
+);

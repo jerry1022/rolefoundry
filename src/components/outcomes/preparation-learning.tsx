@@ -62,7 +62,7 @@ export function PreparationLearning({
     </div>
   );
   return (
-    <section className="panel">
+    <section className="panel preparation-learning">
       <h3>{t("Resources for detected JD topics")}</h3>
       <p className="muted">
         {t(

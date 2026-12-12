@@ -276,7 +276,10 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
       if (url.searchParams.get("q") === evaluation.title)
         return route.fulfill({
           json: {
-            data: [{ ...evaluation, url: course.url }, evaluation],
+            data: [
+              { ...evaluation, url: course.url },
+              { ...evaluation, title: evaluation.title + " with long example course names" },
+            ],
             nextCursor: null,
             revision: 1,
             dictionaryVersion: 1,
@@ -349,6 +352,7 @@ it("turns a pasted JD into reviewed practice using only public identifiers and c
     await webExpect(portfolio.getByText("RAG benchmark worksheet", { exact: true })).toBeVisible();
     await portfolio.close();
 
+    await page.setViewportSize({ width: 320, height: 844 });
     const mapped = page.locator(".preparation-requirement-practice");
     await mapped.locator("summary").click();
     await webExpect(mapped.getByRole("blockquote")).toHaveText(requirement);

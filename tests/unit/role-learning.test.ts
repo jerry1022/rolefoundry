@@ -269,3 +269,105 @@ it("suggests pilot decisions for AI product delivery without assuming generic pr
     "AI product marketing", "AI tools for presentations", "AI產品經理", "AI製品の営業",
   ]) expect(matches(text)).toBeUndefined();
 });
+
+it.each([
+  [
+    "rag-query-routing",
+    "rag",
+    "RAG query routing",
+    "RAG 查詢分流",
+    "RAGのクエリルーティング",
+    "Configure IP routing on network switches.",
+  ],
+  [
+    "data-agent-observations",
+    "evaluation",
+    "Trace SQL agents",
+    "資料代理的效能",
+    "データエージェントの評価",
+    "Review the data analyst's performance.",
+  ],
+  [
+    "support-handoff",
+    "automation",
+    "Multi-agent handoffs",
+    "多代理交接",
+    "マルチエージェントの引き継ぎ",
+    "Handoff between support shifts",
+  ],
+  [
+    "feature-validation",
+    "product",
+    "Spec-driven development",
+    "規格驅動開發",
+    "仕様駆動開発",
+    "Draft a product specification.",
+  ],
+  [
+    "answer-guardrail",
+    "evaluation",
+    "LLM output guardrails",
+    "LLM 輸出護欄",
+    "LLMの出力ガードレール",
+    "Inspect guardrails on roads.",
+  ],
+  [
+    "agent-memory",
+    "agents",
+    "Semantic tool memory",
+    "AI 代理長期記憶",
+    "エージェントのメモリ",
+    "Compare server memory usage.",
+  ],
+  [
+    "vllm",
+    "evaluation",
+    "vLLM inference",
+    "量測 vLLM",
+    "ｖＬＬＭ で測定",
+    "Compare general LLM workflows",
+  ],
+])(
+  "matches only specific %s terms in three languages to its reviewed lesson",
+  (key, skill, en, zh, ja, negative) => {
+    for (const text of [en, zh, ja]) {
+      const [match] = requirementCourseMatches([{ text, priority: "mandatory" }]);
+      expect(match?.topic.key).toBe(key);
+      expect(requirementCourseTeachingSkill(key)).toBe(skill);
+      const url = "https://www.deeplearning.ai" + match.topic.path;
+      const lesson =
+        key === "agent-memory" ? "agent-tool-memory" : key === "vllm" ? "inference-benchmark" : key;
+      expect(matchingCourseLesson(url, skill)).toBe(lesson);
+      const course = {
+        providerId: "deeplearning-ai",
+        source: { isDemo: false },
+        availability: "available",
+        url,
+      } as LearningCourse;
+      const row: PublishedJob["requirements"][number] = {
+        text,
+        priority: "mandatory",
+        skills: [],
+        sourceSkills: [],
+        skillLabels: {},
+      };
+      expect(courseMatchesRequirement(course, row, key)).toBe(true);
+      expect(courseMatchesRequirement({ ...course, url: url + "-other" }, row, key)).toBe(false);
+      expect(courseMatchesRequirement({ ...course, availability: "retired" }, row, key)).toBe(
+        false,
+      );
+    }
+    expect(requirementCourseMatches([{ text: negative, priority: "mandatory" }])).toEqual([]);
+  },
+);
+
+it("keeps a second agent evaluation only when independently mentioned", () => {
+  const matches = (text: string) =>
+    requirementCourseMatches([{ text, priority: "mandatory" }]).map(({ topic }) => topic.key);
+  expect(matches("Data agent evals and SQL agent evals")).toEqual(["data-agent-observations"]);
+  expect(matches("データエージェントの評価")).toEqual(["data-agent-observations"]);
+  expect(matches("Data agent evals and AI agent evaluation")).toEqual([
+    "data-agent-observations",
+    "agent-evaluation",
+  ]);
+});
