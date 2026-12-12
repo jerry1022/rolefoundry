@@ -1,5 +1,7 @@
 "use client";
 import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
+import { careerPaths } from "@/lib/career-paths";
+import { careerWarmup } from "@/lib/career-warmup";
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useSearchParams } from "next/navigation";
 import { downloadFile } from "@/lib/download-file";
@@ -217,7 +219,7 @@ function WarmupPractice() {
   const returnToProject = projectPracticeReturnHref(returnHash);
   const [transferError, setTransferError] = useState("");
   const [copiedDraft, setCopiedDraft] = useState<Draft | null>(null);
-  const [selected, setSelected] = useState(0),
+  const [questionIndices, setQuestionIndices] = useState<Record<string, number>>({}),
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
     [confirmReset, setConfirmReset] = useState<string | null>(null);
   const [acceptedRole, setRoleContext] = useState<WarmupRole | null>(null);
@@ -279,7 +281,21 @@ function WarmupPractice() {
       ? trackedRequirement.text
       : "";
   const focusText = privateRequirement.trim();
-  const practiceQuestions = roleRequirement || focusText ? requirementQuestions : questions;
+  // Job, course, application and simulation links retain their own questions.
+  const standalone =
+    !course &&
+    !roleContext &&
+    !tracked.id &&
+    !focusText &&
+    (params.size === 0 || (params.size === 1 && params.has("path")));
+  const career = standalone ? careerPaths.find(({ id }) => id === params.get("path")) : undefined;
+  const family = career?.id ?? "general";
+  const selected = questionIndices[family] ?? 0;
+  const practiceQuestions = career
+    ? careerWarmup[career.id]
+    : roleRequirement || focusText
+      ? requirementQuestions
+      : questions;
   const question =
     sample?.question ??
     (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? practiceQuestions[selected]));
@@ -300,7 +316,9 @@ function WarmupPractice() {
           ? `course:${focusedCourse.id}:${focusedCourse.versionId}`
           : tracked.id
             ? `tracked:${tracked.id}:${selected}`
-            : String(selected);
+            : career
+              ? `career:${career.id}:${selected}`
+              : String(selected);
   const roleScope =
     separateDrafts && roleContext && roleContext.focus !== null && !sample
       ? {
@@ -465,6 +483,7 @@ function WarmupPractice() {
             "",
           ]
         : []),
+      ...(career ? [t(career.title)] : []),
       ...(!focusedCourse && !lesson && !sample ? [questionText, ""] : []),
       ...(focusText ? [t("Your practice requirement"), focusText, ""] : []),
       ...(course && exercise
@@ -562,13 +581,38 @@ function WarmupPractice() {
           <h2>{sample ? t("Rehearse your work sample") : t("Record your course exercise")}</h2>
         ) : (
           <>
+            {standalone && (
+              <div className="warmup-career">
+                <label htmlFor="warmup-career">{t("Practice by career path")}</label>
+                <select
+                  id="warmup-career"
+                  autoComplete="off"
+                  value={career?.id ?? ""}
+                  onChange={(event) => {
+                    const next = careerPaths.find(({ id }) => id === event.target.value);
+                    const url = new URL(window.location.href);
+                    url.search = next ? new URLSearchParams({ path: next.id }).toString() : "";
+                    window.history.replaceState(null, "", url);
+                    setConfirmReset(null);
+                    setTransferError("");
+                  }}
+                >
+                  <option value="">{t("General interview questions")}</option>
+                  {careerPaths.map((path) => (
+                    <option key={path.id} value={path.id}>
+                      {t(path.title)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <label htmlFor="warmup-question">{t("Choose a practice question")}</label>
             <select
               id="warmup-question"
               autoComplete="off"
               value={selected}
               onChange={(e) => {
-                setSelected(Number(e.target.value));
+                setQuestionIndices({ ...questionIndices, [family]: Number(e.target.value) });
                 setConfirmReset(null);
               }}
             >
@@ -711,8 +755,8 @@ function WarmupPractice() {
           action={draft.action}
           evidence={draft.evidence}
           line={draft.resumeLine}
-          practice={Boolean(sample || course || lesson || draft.imported || simulation)}
-          simulation={draft.imported === "simulation"}
+          practice={Boolean(career || sample || course || lesson || draft.imported || simulation)}
+          simulation={!!career || draft.imported === "simulation"}
           onChange={(resumeLine) => change({ resumeLine })}
         />
         {sample && (

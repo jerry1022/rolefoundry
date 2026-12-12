@@ -125,6 +125,13 @@ export function CareerPathBrowser({
               <p>{current.project}</p>
             </div>
           </div>
+          <Link
+            className="button secondary"
+            prefetch={false}
+            href={`/warmup/?path=${current.id}`}
+          >
+            {t("Practice questions for this career path")}
+          </Link>
           <p className="career-guide-note">
             {t(
               "A starting framework from the career playbook. Actual job requirements and learning time vary; course completion alone does not verify ability.",
