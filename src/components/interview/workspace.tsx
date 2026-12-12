@@ -1437,7 +1437,7 @@ export function InterviewWorkspace() {
                 )}
               </p>
               <InterviewPlanCalendar
-                key={session.id}
+                key={`calendar:${session.id}`}
                 report={report}
                 busy={busy}
                 withSavedReport={withSavedReport}
