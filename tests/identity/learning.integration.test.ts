@@ -4156,3 +4156,56 @@ it("chooses a course by public requirement on demand and discards stale topic ma
     await browser.close();
   }
 });
+
+it("checks a named DeepLearning.AI course only after opening marked practice and keeps selection out of public links", async () => {
+  const requirement = "Deploying machine learning models in production.";
+  const role = await job([], false, requirement);
+  const other = await job([], false, "Meet project stakeholders.");
+  const course = await publishedProductionMLCourse();
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
+    const page = await context.newPage();
+    const reads: string[] = [],
+      writes: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/courses/")) reads.push(r.url());
+      if (r.method() !== "GET") writes.push(r.method());
+    });
+    const comparison = stack.origin + "/compare/?jobs=" + role + "," + other;
+    await page.goto(comparison);
+    await page.getByRole("button", { name: "Mark requirements to revisit" }).click();
+    await page.getByRole("checkbox", { name: requirement, exact: true }).check();
+    expect(reads).toEqual([]);
+    await page.getByText("Practice a marked requirement", { exact: true }).click();
+    const panel = page.locator(".comparison-review");
+    const exercise = panel.getByRole("link", { name: /Rehearse this excerpt with the course/ });
+    await webExpect(exercise).toBeVisible();
+    expect(reads).toHaveLength(1);
+    expect(new URL(reads[0]).searchParams.get("q")?.toLowerCase()).toBe(
+      "machine learning in production",
+    );
+    expect(reads[0]).not.toContain(role);
+    const url = new URL((await exercise.getAttribute("href"))!, stack.origin);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      job: role,
+      requirement: "0",
+      course: course.id,
+      topic: "production-ml-deployment",
+    });
+    expect(url.searchParams.has("marks")).toBe(false);
+    await webExpect(exercise).toHaveAttribute("target", "_blank");
+    expect(
+      (await new AxeBuilder({ page }).include(".comparison-review").analyze()).violations,
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.getByRole("button", { name: "Close and clear my selections" }).click();
+    await webExpect(panel).toHaveCount(0);
+    expect(page.url()).toBe(comparison);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

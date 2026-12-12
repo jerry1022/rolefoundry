@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { CircleCheck, CircleHelp, CircleMinus, SearchCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
 import {
@@ -24,6 +24,25 @@ import {
   type ComparisonJob,
 } from "@/modules/jobs/comparison";
 import "./role-comparison.css";
+import { useDetailsOpen } from "./use-details-open";
+
+const ReviewPractice = lazy(() => import("./marked-practice"));
+
+function MarkedPractice({ jobs, marks }: { jobs: ComparisonJob[]; marks: Set<string> }) {
+  const { t } = useI18n();
+  const { details, open, setOpen } = useDetailsOpen();
+  return (
+    <details ref={details} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{t("Practice a marked requirement")}</summary>
+      {open && (
+        <Suspense fallback={<p role="status">{t("Loading public requirements…")}</p>}>
+          <ReviewPractice jobs={jobs} marks={marks} />
+        </Suspense>
+      )}
+    </details>
+  );
+}
+
 export function RoleComparison({
   entries,
   openStudy = false,
@@ -318,6 +337,7 @@ export function RoleComparison({
                   {t("Download marked requirements")}
                 </button>
               </div>
+              {marks.size > 0 && <MarkedPractice jobs={publicJobs} marks={marks} />}
             </div>
           )}
           {shareResult && !shareResult.fallbackUrl && (

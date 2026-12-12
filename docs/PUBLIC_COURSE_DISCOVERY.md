@@ -68,3 +68,7 @@ On the public courses page, expand **Choose a course for a job opening** to requ
 Select a mandatory requirement to see its original wording. The picker offers explicit text topics and published skill tags separately. Only the selected fixed course query or skill goes to the public course catalog. An explicit topic requires a reviewed match to the official course path. A skill lookup requires the published tag on the course. No public match leaves the original requirement available for rehearsal. A failed lookup has a retry action.
 
 The exercise link pins both public versions, the requirement index, and one named topic or skill. The warm-up checks the relationship again before using the course. A matching original workshop also links to the exercise for that requirement. None of these actions signs a visitor in, reports progress, or changes a skill tag.
+
+### Practice marked requirements while comparing jobs
+
+On a public comparison, choose **Mark requirements to revisit** and check an original requirement. Open **Practice a marked requirement** to choose one excerpt. Only opening this panel starts a course lookup for a mapped topic or skill. The picker retains the mandatory or preferred label and original index, including when the posting interleaves the two. Exercise and workshop links open in a separate tab. The comparison URL and ordinary notes exclude the visitor's selections. The separate marked-requirements file includes only selected requirements. Closing and clearing the selections removes the review panel.

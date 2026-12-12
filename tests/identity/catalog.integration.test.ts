@@ -3228,6 +3228,24 @@ it("keeps late requirements and exports only selected original indexes in a sepa
     for (const excluded of ["Task 0", "Preferred extra", otherRole.id, demo.id])
       expect(marked).not.toContain(excluded);
     expect(await exportNotes("Download comparison notes")).toEqual(standard);
+    await page.getByText("Practice a marked requirement", { exact: true }).click();
+    const review = page.locator(".comparison-review");
+    await webExpect(review.locator("blockquote")).toHaveText(text);
+    const practice = review.getByRole("link", { name: /Practice this requirement/ });
+    await webExpect(practice).toHaveAttribute("target", "_blank");
+    await webExpect(practice).toHaveAttribute(
+      "href",
+      "/warmup/?job=" + first.id + "&version=" + role.versionId + "&requirement=6",
+    );
+    const extra = card.getByRole("checkbox", { name: "Preferred extra", exact: true });
+    await extra.check();
+    await review.getByLabel("Choose a marked requirement").selectOption({ index: 1 });
+    await webExpect(review.locator("blockquote")).toHaveText("Preferred extra");
+    await webExpect(review.getByText("Preferred", { exact: true })).toBeVisible();
+    await webExpect(practice).toHaveAttribute("href", /requirement=0$/);
+    await extra.uncheck();
+    await webExpect(review.locator("blockquote")).toHaveText(text);
+    expect(await exportNotes("Download comparison notes")).toEqual(standard);
     expect(page.url()).toBe(url);
     expect(await storage()).toEqual(before);
     expect(sent).toEqual([]);
