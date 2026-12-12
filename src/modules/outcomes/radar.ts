@@ -256,6 +256,25 @@ export function radarScanKey({
   return JSON.stringify([employerConfirmed ?? false, requiredSkill ?? "", preferredSkill ?? ""]);
 }
 
+class CatalogRevisionChanged extends Error {}
+
+/** A publication during pagination invalidates every page. Start once more from
+ * page one, keeping the requested filters and cancellation signal. */
+export async function refreshRadarCatalog(
+  catalog: Pick<CatalogClient, "list">,
+  signal: AbortSignal,
+  filters: RadarScanFilters = {},
+) {
+  signal.throwIfAborted();
+  try {
+    return await loadRadarCatalog(catalog, signal, filters);
+  } catch (error) {
+    if (!(error instanceof CatalogRevisionChanged)) throw error;
+    signal.throwIfAborted();
+    return loadRadarCatalog(catalog, signal, filters);
+  }
+}
+
 /** Bounded, revision-consistent catalog scan. Apply selective criteria before the scan cap. */
 export async function loadRadarCatalog(
   catalog: Pick<CatalogClient, "list">,
@@ -285,7 +304,8 @@ export async function loadRadarCatalog(
       preferredSkill !== result.appliedFilters.preferredSkill
     )
       throw new Error("The catalog did not apply the requested skill filter.");
-    if (revision !== undefined && result.revision !== revision) throw new Error("catalog changed");
+    if (revision !== undefined && result.revision !== revision)
+      throw new CatalogRevisionChanged("catalog changed");
     revision = result.revision;
     for (const job of result.data) jobs.set(job.id, job);
     if (!result.nextCursor) return { jobs: [...jobs.values()], truncated: false, revision };
