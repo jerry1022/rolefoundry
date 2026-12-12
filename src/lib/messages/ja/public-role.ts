@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Practice shared skills · {skills}": "複数の求人に共通するスキルを練習 · {skills}",
+  "You skipped all matching suggestions. Restore them to review again.": "該当する候補をすべてスキップしました。元に戻すと再度確認できます。",
+  "Excluded from comparison until the employer lists this role again.": "この求人は比較の対象外です。企業の掲載を再確認できたら比較に戻ります。",
   "Restore skipped suggestions · {count}": "スキップした {count} 件を戻す",
   "Skip this suggestion": "この候補をスキップ",
   "Try a practice scenario": "実践シナリオに挑戦する",

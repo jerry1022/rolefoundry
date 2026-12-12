@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Practice shared skills · {skills}": "練習多個職缺都需要的技能 · {skills}",
+  "You skipped all matching suggestions. Restore them to review again.": "符合條件的推薦都已略過。還原後就能重新查看。",
+  "Excluded from comparison until the employer lists this role again.": "這筆職缺已從比較中排除。再次查到雇主刊登時會重新加入。",
   "Restore skipped suggestions · {count}": "還原已略過的 {count} 筆推薦",
   "Skip this suggestion": "略過這筆推薦",
   "Try a practice scenario": "試做情境練習",

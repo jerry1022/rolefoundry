@@ -1,13 +1,21 @@
 "use client";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
-import { comparisonHref, maxComparedRoles } from "@/modules/jobs/comparison";
+import {
+  comparisonHref,
+  comparisonJob,
+  comparisonStudyHref,
+  maxComparedRoles,
+  sharedRequiredSkills,
+} from "@/modules/jobs/comparison";
 import { locationMatches } from "@/modules/jobs/location";
 import { rankedExampleRoles } from "@/modules/jobs/example-shortlist";
 import { workplaces, localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import { searchSkills } from "@/modules/jobs/search-skills";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model";
+import { preferredOpeningSource } from "@/modules/jobs/source-checks";
+import { OpeningStatus } from "../jobs/opening-status";
 import { GuardedLink } from "../ui/navigation-guard";
 import styles from "./resume-examples.module.css";
 
@@ -31,18 +39,47 @@ export function RelatedJobResults({
   const [location, setLocation] = useState("");
   const [workplace, setWorkplace] = useState("");
   const [visited, setVisited] = useState(new Set<string>());
+  const [skipped, setSkipped] = useState(new Set<string>());
+  const [checks, setChecks] = useState(new Map<string, "pending" | "listed" | "not-listed">());
+  const restore = useRef<HTMLButtonElement>(null);
+  const headings = useRef(new Map<string, HTMLElement>());
   const filtered = Boolean(location.trim() || workplace);
   const { total, ranked } = useMemo(() => {
     const { eligible, total } = searchSkills(jobs, asOf);
     return { total, ranked: rankedExampleRoles(eligible, skills, asOf) };
   }, [skills, jobs, asOf]);
-  const roles = ranked
-    .filter(
-      ({ job }) =>
-        (!workplace || job.workplace === workplace) &&
-        (!location.trim() || locationMatches(job.location ?? "", location)),
-    )
+  const matching = ranked.filter(
+    ({ job }) =>
+      (!workplace || job.workplace === workplace) &&
+      (!location.trim() || locationMatches(job.location ?? "", location)),
+  );
+  const roles = matching
+    .filter(({ job }) => !skipped.has(job.versionId))
     .slice(0, maxComparedRoles);
+  const comparable = roles.filter(({ job }) => checks.get(job.versionId) !== "not-listed");
+  const ids = comparable.map(({ job }) => job.id);
+  // Match the study page exactly. Its URL includes public role IDs only, never the visitor's terms.
+  const shared =
+    ids.length > 1
+      ? sharedRequiredSkills(
+          comparable.map(({ job }) => ({
+            id: job.id,
+            state: "available",
+            job: comparisonJob(job),
+          })),
+        ).skills
+      : [];
+  function focusResult(position: number) {
+    requestAnimationFrame(() => {
+      const visible = [...headings.current.values()].filter(
+        (element) => !element.closest("[hidden]"),
+      );
+      const target = visible[Math.min(position, visible.length - 1)] ?? restore.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest" });
+    });
+  }
+  if (!skills.size) return <p role="status">{empty}</p>;
   const names = new Map(
     dictionary.skills.map((skill) => [skill.id, localizedSkillName(skill, locale)]),
   );
@@ -106,9 +143,11 @@ export function RelatedJobResults({
       <p role="status">
         {roles.length
           ? t("Roles to review · {count}", { count: roles.length })
-          : filtered
-            ? t("No matching roles with these filters. Try a different location or workplace.")
-            : empty}
+          : matching.length
+            ? t("You skipped all matching suggestions. Restore them to review again.")
+            : filtered
+              ? t("No matching roles with these filters. Try a different location or workplace.")
+              : empty}
       </p>
       <p className="muted">
         {t(
@@ -116,15 +155,39 @@ export function RelatedJobResults({
           { count: total },
         )}
       </p>
-      {/* Only previously opened reviews need to survive outside the three visible results. */}
+      {skipped.size > 0 && (
+        <button
+          ref={restore}
+          type="button"
+          className="text-link"
+          onClick={() => {
+            setSkipped(new Set());
+            focusResult(0);
+          }}
+        >
+          {t("Restore skipped suggestions · {count}", { count: skipped.size })}
+        </button>
+      )}
+      {/* Keep checked cards and opened reviews mounted as filters or skips change. */}
       {ranked.map((item) => {
         const { job, matches, exampleIndex } = item;
         const viewed = visited.has(job.versionId);
-        if (!roles.includes(item) && !viewed) return null;
+        const check = checks.get(job.versionId);
+        const position = roles.indexOf(item);
+        if (position < 0 && !viewed && !check) return null;
         const content = localizedJobText(job, locale);
         return (
-          <article key={job.versionId} className={styles.match} hidden={!roles.includes(item)}>
-            <Heading lang={content.lang}>{content.title}</Heading>
+          <article key={job.versionId} className={styles.match} hidden={position < 0}>
+            <Heading
+              lang={content.lang}
+              tabIndex={-1}
+              ref={(element) => {
+                if (element) headings.current.set(job.versionId, element);
+                else headings.current.delete(job.versionId);
+              }}
+            >
+              {content.title}
+            </Heading>
             <p>
               {job.company} · {job.location || t("Location not specified")} ·{" "}
               {job.workplace ? t(job.workplace) : t("Workplace not specified")}
@@ -135,15 +198,59 @@ export function RelatedJobResults({
               })}
             </strong>
             <blockquote lang="en">{job.requirements[exampleIndex].text}</blockquote>
-            <GuardedLink
-              className="text-link"
-              href={publicRoleRequirementHref(job, exampleIndex)}
-              target="_blank"
-              rel="noopener noreferrer"
-              prefetch={false}
-            >
-              {t("Review public role")} <span className="sr-only">{t("Opens in a new tab")}</span>
-            </GuardedLink>
+            <div className={styles.active}>
+              <GuardedLink
+                className="text-link"
+                href={publicRoleRequirementHref(job, exampleIndex)}
+                target="_blank"
+                rel="noopener noreferrer"
+                prefetch={false}
+              >
+                {t("Review public role")} <span className="sr-only">{t("Opens in a new tab")}</span>
+              </GuardedLink>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  setSkipped(new Set(skipped).add(job.versionId));
+                  focusResult(position);
+                }}
+              >
+                {t("Skip this suggestion")}
+                <span className="sr-only">
+                  {" "}
+                  · {job.company} · {content.title}
+                </span>
+              </button>
+            </div>
+            {!check && (
+              <small className="muted">
+                {item.recent
+                  ? t("Source verified in the past 7 days")
+                  : t("No recent verification")}
+              </small>
+            )}
+            <OpeningStatus
+              job={job}
+              sourceId={preferredOpeningSource(job.sources, asOf).id}
+              onObservation={(result) => {
+                // An error or inconclusive retry must not undo an earlier negative check.
+                setChecks((current) => {
+                  const status = result?.status;
+                  const previous = current.get(job.versionId);
+                  const next =
+                    status === "listed" || status === "not-listed"
+                      ? status
+                      : (previous ?? "pending");
+                  return previous === next ? current : new Map(current).set(job.versionId, next);
+                });
+              }}
+            />
+            {check === "not-listed" && (
+              <p className="muted">
+                {t("Excluded from comparison until the employer lists this role again.")}
+              </p>
+            )}
             {review && (
               <details
                 onToggle={(event) => {
@@ -159,15 +266,29 @@ export function RelatedJobResults({
         );
       })}
       <div className="button-row">
-        {roles.length >= 2 && (
+        {comparable.length >= 2 && (
           <GuardedLink
             className={`text-link ${styles.practice}`}
-            href={comparisonHref(roles.map(({ job }) => job.id))}
+            href={comparisonHref(ids)}
             prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
           >
             {t("Compare these roles")} <span className="sr-only">{t("Opens in a new tab")}</span>
+          </GuardedLink>
+        )}
+        {shared.length > 0 && (
+          <GuardedLink
+            className={`text-link ${styles.practice}`}
+            href={comparisonStudyHref(ids)}
+            prefetch={false}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("Practice shared skills · {skills}", {
+              skills: shared.map(({ skill }) => names.get(skill) ?? skill).join(" · "),
+            })}
+            <span className="sr-only"> {t("Opens in a new tab")}</span>
           </GuardedLink>
         )}
         <GuardedLink

@@ -48,18 +48,30 @@ export function RelatedJobSearch({
       });
     return () => controller.abort();
   }, [open, catalog, jobs, failed, originId]);
-  if (!skills.size && !open) return null;
+  if (!skills.size && !open && !jobs) return null;
   return (
     <details className={styles.box} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t("Find public jobs with similar requirements")}</summary>
-      {open && (
+      {(open || jobs) && (
         <>
           <p>
             {t(
               "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.",
             )}
           </p>
-          {!skills.size ? (
+          {jobs ? (
+            <RelatedJobResults
+              jobs={jobs}
+              dictionary={dictionary}
+              skills={skills}
+              heading="h3"
+              empty={
+                skills.size
+                  ? t("No shared required tags found in these jobs. Try the full job list.")
+                  : t("No skill terms found in these excerpts. Try showing all requirements.")
+              }
+            />
+          ) : !skills.size ? (
             <p role="status">
               {t("No skill terms found in these excerpts. Try showing all requirements.")}
             </p>
@@ -67,14 +79,6 @@ export function RelatedJobSearch({
             <button type="button" className="button secondary" onClick={() => setFailed(false)}>
               {t("Job list unavailable. Retry search")}
             </button>
-          ) : jobs ? (
-            <RelatedJobResults
-              jobs={jobs}
-              dictionary={dictionary}
-              skills={skills}
-              heading="h3"
-              empty={t("No shared required tags found in these jobs. Try the full job list.")}
-            />
           ) : (
             <p role="status">{t("Loading public requirements…")}</p>
           )}

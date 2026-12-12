@@ -2319,6 +2319,7 @@ it("compares a pasted JD with public tags on demand without sending private sear
       "href",
       "/roles/" + sql + "/#requirement-" + items[1].versionId + "-0",
     );
+    await webExpect(box.getByRole("link", { name: /Practice shared skills/ })).toHaveCount(0);
     const required = page.getByRole("checkbox", { name: /Show only required/ });
     await required.check();
     await webExpect(cards).toHaveCount(1);
@@ -2326,8 +2327,13 @@ it("compares a pasted JD with public tags on demand without sending private sear
     await webExpect(compare).toHaveCount(0);
     await required.uncheck();
     await webExpect(cards).toHaveCount(2);
+    await cards.first().getByRole("button", { name: /Skip this suggestion/ }).click();
+    await webExpect(cards).toHaveCount(1);
     await box.locator(":scope > summary").click();
     await box.locator(":scope > summary").click();
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards).toContainText("Data analyst");
+    await box.getByRole("button", { name: /Restore skipped suggestions/ }).click();
     await webExpect(cards).toHaveCount(2);
     expect(requests).toEqual(["?limit=50", "?limit=50"]);
     await webExpect(letter).toHaveValue("private jd-marker");
@@ -2385,6 +2391,132 @@ it("searches the public catalog directly from all home languages with and withou
       expect(requests).toEqual([]);
       await context.close();
     }
+  } finally {
+    await browser.close();
+  }
+});
+
+it("checks a suggested posting only on request and retains exclusions and pairs through skips", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/78354";
+  const candidateIds = await Promise.all(
+    ["First", "Second", "Third", "Fourth"].map((title, index) =>
+      create(false, true, undefined, {
+        title: title + " Python role",
+        employerUrl: index === 0 ? employerUrl : undefined,
+        location: index === 0 ? "Taipei" : "Singapore",
+      }),
+    ),
+  );
+  const jobs = await Promise.all(
+    candidateIds.map(async (id) => (await (await stack.request("jobs/" + id)).json()).data),
+  );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const requests: string[] = [];
+    const leaked: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() !== "GET" || req.url().includes("private-marker")) leaked.push(req.url());
+    });
+    await page.route(/\/api\/v1\/jobs\/\?/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), data: jobs } });
+    });
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      requests.push(route.request().url());
+      await route.fulfill({
+        json: {
+          data: {
+            status: ["not-listed", "unavailable", "listed"][requests.length - 1],
+            checkedAt: "2026-12-12T00:01:00.000Z",
+            url: employerUrl,
+          },
+        },
+      });
+    });
+
+    await page.goto(stack.origin + "/resume/");
+    const section = page.getByRole("region", { name: "Find roles from my examples" });
+    await section.getByRole("textbox").fill("A Python example private-marker");
+    await section.getByRole("button", { name: "Find roles from my examples" }).click();
+    const cards = section.getByRole("article");
+    const study = section.getByRole("link", { name: /Practice shared skills · Python/ });
+    const check = cards.getByRole("button", { name: /Check the employer’s listing/ });
+    const compare = section.getByRole("link", { name: /Compare these roles/ });
+    const first = cards.first();
+    const skip = first.getByRole("button", { name: /Skip this suggestion/ });
+    const restore = section.getByRole("button", { name: /Restore skipped suggestions/ });
+    const excluded = first.getByText(/Excluded from comparison/);
+    await webExpect(cards).toHaveCount(3);
+    await webExpect(check).toHaveCount(1);
+    await webExpect(first).toContainText("No recent verification");
+    await first.locator("summary").click();
+    const pair = first.getByRole("combobox");
+    await pair.selectOption("0");
+    const compareUrl = (ids: string[]) => "/compare/?jobs=" + ids.join(",");
+    await webExpect(compare).toHaveAttribute("href", compareUrl(candidateIds.slice(0, 3)));
+    await webExpect(study).toHaveAttribute(
+      "href",
+      compareUrl(candidateIds.slice(0, 3)) + "&study=1#shared-role-study",
+    );
+    expect(requests).toEqual([]);
+    await check.click();
+    await webExpect(excluded).toBeVisible();
+    await webExpect(compare).toHaveAttribute("href", compareUrl(candidateIds.slice(1, 3)));
+    await webExpect(study).toHaveAttribute(
+      "href",
+      compareUrl(candidateIds.slice(1, 3)) + "&study=1#shared-role-study",
+    );
+    const original = first.getByRole("link", { name: /View original opening/ });
+    await webExpect(original).toHaveAttribute("href", employerUrl);
+    await webExpect(original).toHaveAttribute("rel", "noopener noreferrer");
+    await skip.click();
+    await webExpect(first.getByRole("heading")).toBeFocused();
+    await webExpect(first).toContainText("Second Python role");
+    await webExpect(compare).toHaveAttribute("href", compareUrl(candidateIds.slice(1)));
+    await restore.click();
+    await webExpect(first.getByRole("heading")).toBeFocused();
+    await webExpect(pair).toHaveValue("0");
+    await webExpect(excluded).toBeVisible();
+    await section.getByText("Filter by location or workplace").click();
+    const location = section.getByRole("searchbox");
+    await location.fill("Singapore");
+    await webExpect(check).toHaveCount(0);
+    await location.fill("臺北");
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(study).toHaveCount(0);
+    await skip.click();
+    await webExpect(restore).toBeFocused();
+    await webExpect(section.getByRole("status")).toContainText(
+      "You skipped all matching suggestions.",
+    );
+    await restore.click();
+    await section.getByRole("button", { name: "Reset filters" }).click();
+    await webExpect(pair).toHaveValue("0");
+    await check.click();
+    await webExpect(first).toContainText("Employer posting could not be checked");
+    await webExpect(excluded).toBeVisible();
+    await webExpect(compare).toHaveAttribute("href", compareUrl(candidateIds.slice(1, 3)));
+    await check.click();
+    await webExpect(first).toContainText("Posting found at the employer");
+    await webExpect(excluded).toHaveCount(0);
+    await webExpect(compare).toHaveAttribute("href", compareUrl(candidateIds.slice(0, 3)));
+    const params = new URLSearchParams({
+      version: jobs[0].versionId,
+      source: jobs[0].sources[0].id,
+    });
+    expect(requests).toEqual(
+      Array(3).fill(stack.origin + "/api/v1/jobs/" + candidateIds[0] + "/availability/?" + params),
+    );
+    expect(leaked).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   } finally {
     await browser.close();
   }
