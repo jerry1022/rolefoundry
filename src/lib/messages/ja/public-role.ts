@@ -1,4 +1,12 @@
 export const publicRole = {
+  "This posting changed. Reload the review list before continuing.": "求人または確認設定が変更されました。一覧を再読み込みしてください。",
+  "Find direct postings without scheduled checks": "定期確認が未設定の企業求人を探す",
+  "Direct postings to review": "確認待ちの企業求人",
+  "Reviewed {scanned} search results. Direct posting links without scheduled checks · {count}": "検索結果{scanned}件を調べました。定期確認が未設定の企業求人リンクは{count}件です。",
+  "Only the newest 50 results were scanned. Narrow your search for other postings.": "最新の50件のみを調べました。ほかの求人を探すには検索条件を絞り込んでください。",
+  "Confirm the employer, role and location on the original board before saving. Reviewing a link schedules nothing.": "保存前に企業の採用ページで会社名、職種、勤務地を確認してください。リンクを開くだけでは定期確認は開始されません。",
+  "Back to the review list": "確認待ち一覧に戻る",
+  "Review this posting": "この求人を確認する",
   "Choose skills you can show with examples and compare up to three openings.": "具体例を話せるスキルを選び、最大3件の求人を比較できます。",
   "Roles missing from employer listings during this search are left out of these suggestions.": "今回の検索で雇用主の掲載が見つからなかった求人は、集計と提案から除外しています。",
   "Close and clear my selections": "選択を解除して閉じる",

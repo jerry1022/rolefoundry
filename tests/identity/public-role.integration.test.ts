@@ -1745,3 +1745,75 @@ it("compares the same required skills on demand and keeps existing comparison ch
     await browser.close();
   }
 });
+
+it("reviews only eligible direct postings and rechecks a scheduled link before saving", async () => {
+  const keyword = "review" + crypto.randomUUID().slice(0, 8);
+  const url = "https://job-boards.greenhouse.io/example/jobs/12345";
+  const details = { title: keyword + " direct", employerUrl: url + "?utm_source=test" };
+  const id = await create(false, true, undefined, details);
+  await create(true, true, undefined, { ...details, title: keyword + " demo" });
+  await create(false, true, undefined, { title: keyword + " other" });
+  const { data: job } = await (await stack.request(`jobs/${id}`)).json();
+  const endpoint = `admin/catalog/employer-checks/${job.sources[0].id}`;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.context().addCookies(
+      admin.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return { name: part.slice(0, i), value: part.slice(i + 1), url: stack.origin };
+      }),
+    );
+    const writes: string[] = [];
+    page.on("response", (response) => {
+      const r = response.request();
+      if (
+        r.url().includes("employer-checks/") &&
+        r.method() !== "GET" &&
+        ![307, 308].includes(response.status())
+      )
+        writes.push(r.method());
+    });
+    await page.goto(stack.origin + "/admin/");
+    await page.getByText("Employer posting checks", { exact: true }).click();
+    await page.getByLabel("Find a published job", { exact: true }).fill(keyword);
+    const load = page.getByRole("button", {
+      name: "Find direct postings without scheduled checks",
+    });
+    const results = page.getByRole("region", { name: "Direct postings to review" });
+    await load.click();
+    await webExpect(results).toContainText("Reviewed 3 search results");
+    await webExpect(results.getByRole("article")).toHaveCount(1);
+    await webExpect(results.getByRole("link")).toHaveAttribute("href", url);
+    await webExpect(results.getByRole("link")).toHaveAttribute("rel", "noopener noreferrer");
+    const review = results.getByRole("button", { name: "Review this posting" });
+    const save = page.getByRole("button", { name: "Save employer posting" });
+    await review.click();
+    const input = page.getByLabel("Employer posting URL");
+    await webExpect(input).toHaveValue(url);
+    await webExpect(input).not.toBeEditable();
+    expect(writes).toEqual([]);
+    const configure = (value: string | null) =>
+      stack.request(endpoint, admin, "PATCH", { jobId: id, url: value });
+    expect((await configure(url + "6")).status).toBe(200);
+    await save.click();
+    await webExpect(
+      page.getByText("This posting changed. Reload the review list before continuing."),
+    ).toBeVisible();
+    expect(writes).toEqual([]);
+    expect((await configure(null)).status).toBe(200);
+    await load.click();
+    await review.click();
+    await save.click();
+    await webExpect(page.getByText("Employer posting check saved.")).toBeVisible();
+    expect(writes).toEqual(["PATCH"]);
+    await load.click();
+    await webExpect(load).toBeEnabled();
+    await webExpect(results).toContainText("without scheduled checks · 0");
+    const check = (await (await stack.request(endpoint, admin)).json()).data;
+    expect(check).toMatchObject({ status: "pending", posting: { postingId: "12345" } });
+    expect((await configure(null)).status).toBe(200);
+  } finally {
+    await browser.close();
+  }
+});

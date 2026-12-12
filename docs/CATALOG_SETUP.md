@@ -58,6 +58,15 @@ Ashby checks read the official public board with a 24 MiB response limit. A resp
 over that limit produces an unavailable result.
 Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.
 
+In **Employer posting checks**, use **Find direct postings without scheduled checks**
+to review the newest 50 results for an optional search term. The list includes supported
+direct links from current, non-demo sources on unexpired jobs. It skips links with
+existing checks. Opening the list or selecting a row does not schedule a check.
+Confirm the employer, role and location on the linked board before saving each row.
+The form rechecks the job version, source link and existing association before saving.
+A new association starts as pending. Only a separate successful source validation and
+a recent listed observation can qualify the source for the seven-day filter.
+
 ### Check an employer before preparing an application
 
 For an original Greenhouse, Lever or Ashby link, visitors can select **Check the employer’s listing**.

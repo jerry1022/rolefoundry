@@ -1,4 +1,12 @@
 export const publicRole = {
+  "This posting changed. Reload the review list before continuing.": "職缺或查核設定已變更，請重新載入待核對清單。",
+  "Find direct postings without scheduled checks": "找出尚未排程查核的雇主原始刊登",
+  "Direct postings to review": "待核對的雇主原始刊登",
+  "Reviewed {scanned} search results. Direct posting links without scheduled checks · {count}": "已掃描 {scanned} 筆搜尋結果，其中有 {count} 個雇主原始連結尚未排程查核。",
+  "Only the newest 50 results were scanned. Narrow your search for other postings.": "只掃描最新 50 筆結果。請縮小搜尋範圍以查看其他職缺。",
+  "Confirm the employer, role and location on the original board before saving. Reviewing a link schedules nothing.": "儲存前請到原始徵才頁確認雇主、職位及地點。查看連結不會啟用排程。",
+  "Back to the review list": "返回待核對清單",
+  "Review this posting": "核對這筆職缺",
   "Choose skills you can show with examples and compare up to three openings.": "勾選你能舉例的技能，挑出最多 3 筆職缺並排比較。",
   "Roles missing from employer listings during this search are left out of these suggestions.": "這次搜尋中查無雇主刊登的職缺，已從本區的統計和建議中排除。",
   "Close and clear my selections": "關閉並清除選擇",
