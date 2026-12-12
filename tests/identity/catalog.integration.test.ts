@@ -744,6 +744,41 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 
+  it("previews structured terms before dropping keywords and applies them only on request", async () => {
+    const location = "Tokyo, Japan (Nihonbashi) " + crypto.randomUUID();
+    const policy = await source(publicationFields, false);
+    const target = await published({ title: "Prompt engineer " + "x".repeat(80), location }, policy);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+      const q = "遠端 提示詞";
+      const url = stack.origin + "/jobs/?" + new URLSearchParams({ q, location, level: "Mid" });
+      const reads: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/api/v1/jobs/") reads.push(request.url());
+      });
+      await page.goto(url);
+      const region = page.getByRole("region", { name: "Other published roles" });
+      await webExpect(region.getByText("Matches using your search terms as filters")).toBeVisible();
+      await webExpect(region.locator(`a[href="/roles/${target.id}/"]`)).toBeVisible();
+      await webExpect(region.getByText("Workplace · Remote")).toBeVisible();
+      await webExpect(region.getByText("Search jobs · prompt")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect(reads).toHaveLength(1);
+      expect(page.url()).toBe(url);
+      await region.getByRole("link", { name: "Search with this change" }).click();
+      await webExpect(page.locator(`.catalog-job-card a[href="/roles/${target.id}/"]`)).toBeVisible();
+      expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+        q: "prompt", location, level: "Mid", workplace: "Remote",
+      });
+      await page.goBack();
+      await webExpect(region.getByText("Workplace · Remote")).toBeVisible();
+      await webExpect(page.getByRole("textbox", { name: "Search jobs" })).toHaveValue(q);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("offers one fewer keyword while preserving the location, workplace and disclosures", async () => {
     const title = `Retrieval engineer ${crypto.randomUUID()}`;
     const fixture = {

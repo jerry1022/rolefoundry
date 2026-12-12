@@ -17,6 +17,8 @@ export const publicRole = {
   "Updated since you saved it. Review the current requirements.": "職缺在收藏後有更新，請核對最新要求。",
   "Manage {title} in this browser": "管理此瀏覽器收藏的「{title}」",
   "Saved here": "已存本機",
+  "Matches using your search terms as filters": "把關鍵字改成篩選條件後找到的職缺",
+  "Preview these filters before applying them. Your other selections stay in place.": "先看看這組條件是否符合需求。套用後會保留其他已選條件。",
   "Openings found with a related English term": "用相關英文關鍵字找到的職缺",
   "Try “{keywords}” in English. Your other search filters stay in place.": "試試英文關鍵字「{keywords}」，其他篩選條件會保留。",
   "48 hours before": "提前 48 小時",

@@ -17,6 +17,8 @@ export const publicRole = {
   "Updated since you saved it. Review the current requirements.": "保存後に更新されました。最新の応募条件をご確認ください。",
   "Manage {title} in this browser": "このブラウザの「{title}」を管理",
   "Saved here": "端末に保存済み",
+  "Matches using your search terms as filters": "検索語を絞り込み条件に使った場合の求人",
+  "Preview these filters before applying them. Your other selections stay in place.": "条件を確認してから適用できます。他の選択は保持されます。",
   "Openings found with a related English term": "関連する英語のキーワードで見つかった求人",
   "Try “{keywords}” in English. Your other search filters stay in place.": "英語で「{keywords}」を試せます。他の絞り込み条件は変わりません。",
   "48 hours before": "48時間前",

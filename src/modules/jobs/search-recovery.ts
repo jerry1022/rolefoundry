@@ -1,4 +1,5 @@
 import { englishSearchTopic } from "../skills/search-topics";
+import { searchTermsAsFilters } from "./search-terms";
 import { querySchema, type JobQuery, type PublishedJob } from "./model";
 import type { CatalogClient } from "./ports";
 import {
@@ -24,6 +25,7 @@ export function widerJobSearch(query?: JobQuery) {
 
 export type JobSearchSuggestion =
   | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
+  | { kind: "structured"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "topic"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "keyword"; removed: string; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "preferred-skill"; query: JobQuery; jobs: PublishedJob[] }
@@ -36,13 +38,30 @@ export async function suggestJobSearch(
   catalog: Pick<CatalogClient, "list">,
   query: JobQuery | undefined,
   signal: AbortSignal,
+  missing?: ReadonlySet<string>,
 ): Promise<JobSearchSuggestion | null> {
+  // An empty unfiltered catalog cannot yield a narrower, recently validated match.
+  // A missing public role has no query and can still offer the catalog preview.
+  if (
+    signal.aborted ||
+    (query &&
+      !query.requiredSkill &&
+      !query.preferredSkill &&
+      !query.freshness &&
+      !relaxedFilters.some((field) => query[field]))
+  )
+    return null;
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
   const preview = async (candidate: JobQuery, maximum = 3) => {
     try {
       const page = await catalog.list(candidate, deadline);
       const now = Date.now();
       return page.data
+        .filter(
+          (job) =>
+            !missing?.has(job.versionId) &&
+            headlineEmployerCheck(job.sources)?.status !== "not-listed",
+        )
         .filter((job) =>
           candidate.freshness
             ? (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
@@ -59,13 +78,18 @@ export async function suggestJobSearch(
     }
   };
 
+  const structured = query && searchTermsAsFilters(query);
+  if (structured) {
+    const jobs = await preview({ ...structured, limit: 6 });
+    if (deadline.aborted) return null;
+    if (jobs.length) return { kind: "structured", query: structured, jobs };
+  }
+
   // A topic suggestion keeps every filter intact, including employer verification.
   const topic = englishSearchTopic(query?.q);
   if (query && topic && !deadline.aborted) {
     const adjusted = querySchema.parse({ ...query, q: topic, cursor: undefined });
-    const jobs = (await preview({ ...adjusted, limit: 6 }, 6))
-      .filter((job) => headlineEmployerCheck(job.sources)?.status !== "not-listed")
-      .slice(0, 3);
+    const jobs = await preview({ ...adjusted, limit: 6 });
     if (deadline.aborted) return null;
     if (jobs.length) return { kind: "topic", query: adjusted, jobs };
   }
