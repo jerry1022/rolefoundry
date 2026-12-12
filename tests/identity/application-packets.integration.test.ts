@@ -878,3 +878,62 @@ it("opens a fixed pilot workshop from pasted text without including the applican
     await browser.close();
   }
 });
+it("rehearses in another language without changing the site, the selected excerpt or the running stage", async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" || request.url().includes("private-marker"))
+        sent.push(request.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    const selected = "Required: Run Python scripts on CSV files.";
+    await page.getByLabel("Role title", { exact: true }).fill("private-marker");
+    await page
+      .getByLabel("Job description", { exact: true })
+      .fill(selected + "\nPreferred: private-marker");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const rehearsal = page.locator('details:has([role="timer"])');
+    await rehearsal.locator("summary").click();
+    const group = rehearsal.getByRole("group", { name: "Question language" });
+    const japanese = group.getByRole("button", { name: "日本語", exact: true });
+    await japanese.click();
+    await webExpect(japanese).toHaveAttribute("aria-pressed", "true");
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "en");
+    await webExpect(rehearsal.locator("blockquote")).toHaveText(selected);
+    await webExpect(rehearsal.locator("ol")).toContainText("目標と制約");
+    await webExpect(rehearsal.locator("ol")).not.toContainText("What was the goal");
+    await group.getByRole("checkbox").check();
+    await webExpect(rehearsal.locator("ol")).toContainText("What was the goal");
+    await rehearsal.getByRole("button", { name: "Try the follow-up" }).click();
+    await webExpect(rehearsal.locator('p [lang="ja"]')).toContainText("同じチケット");
+    await webExpect(rehearsal.locator('p [lang="en"]')).toContainText("repeated ticket");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      rehearsal.getByRole("button", { name: /Download this excerpt/ }).click(),
+    ]);
+    const text = await readFile(await download.path(), "utf8");
+    expect(text).toContain(selected);
+    expect(text).toContain("同じチケット");
+    expect(text).toContain("repeated ticket");
+    expect(text).toContain("目標と制約");
+    expect(text).not.toContain("private-marker");
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+    await webExpect(rehearsal.locator('p [lang="ja"]')).toContainText("同じチケット");
+    await webExpect(rehearsal.locator('p [lang="zh-TW"]')).toContainText("同一張工單");
+    await webExpect(rehearsal.getByRole("timer")).toContainText("30");
+    await rehearsal.getByRole("button", { name: "跟隨介面", exact: true }).click();
+    await webExpect(rehearsal.locator('p [lang="ja"]')).toHaveCount(0);
+    await webExpect(rehearsal.locator('p [lang="zh-TW"]')).toHaveCount(1);
+    await webExpect(rehearsal.locator("blockquote")).toHaveText(selected);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(sent).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

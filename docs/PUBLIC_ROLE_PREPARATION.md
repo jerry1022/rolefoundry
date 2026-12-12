@@ -32,3 +32,15 @@ public-link parsing; actual anonymous role-to-preparation navigation and preview
 responses, cancel, query changes and invalid/unavailable recovery; private-record conflicts
 and owner refresh; original saved-packet/privacy tests; trilingual mobile and full-page
 accessibility; normal/static builds, then genuine production read-only verification.
+
+## Rehearsal languages
+
+Under **Rehearse one requirement**, select the language of the prompts independently
+of the interface. English, Traditional Chinese and Japanese are available. The first
+answer, timed cues and follow-up use the selected language. The excerpt stays in its
+original wording. Selecting **Same as interface** restores the default.
+
+When the two languages differ, enable both to include the translation in the rehearsal
+and its text download. The file includes only the chosen excerpt, prompts and an optional
+public exercise link. The timer runs locally, without recording audio, and switching
+languages preserves the current question and remaining time.
