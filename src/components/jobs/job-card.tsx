@@ -29,6 +29,14 @@ export const levelLabels = {
   Lead: msg("Lead"),
 } satisfies Record<(typeof jobLevels)[number], string>;
 const intervalLabels = { hour: msg("hour"), month: msg("month"), year: msg("year") };
+export function PublishedSalary({ salary }: { salary: PublishedJob["salary"] }) {
+  const { t, fmt } = useI18n();
+  if (!salary) return t("Salary undisclosed");
+  const lower = salary.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
+  const upper = salary.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
+  return `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`;
+}
+
 export function JobCard({
   job,
   compact = false,
@@ -64,7 +72,7 @@ export function JobCard({
   compareDisabled?: boolean;
   onCompare?: () => void;
 }) {
-  const { t, fmt, locale } = useI18n();
+  const { t, locale } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const collapsed = compact && !expanded;
   const text = localizedJobText(job, locale);
@@ -85,8 +93,6 @@ export function JobCard({
   const checkDate = lastCheck ? dateFormat.format(Date.parse(lastCheck)) + " UTC" : null;
   const remember = useRememberSearch();
   const addedAt = Date.parse(job.publishedAt);
-  const lower = salary?.min == null ? t("Unknown lower bound") : fmt.number(salary.min);
-  const upper = salary?.max == null ? t("Unknown upper bound") : fmt.number(salary.max);
   return (
     <article
       data-compact={collapsed || undefined}
@@ -146,9 +152,7 @@ export function JobCard({
       <div className="catalog-facts">
         {(!collapsed || salary) && (
           <p className="muted">
-            {salary
-              ? `${salary.currency} ${lower} – ${upper} / ${t(intervalLabels[salary.interval])}`
-              : t("Salary undisclosed")}
+            <PublishedSalary salary={salary} />
           </p>
         )}
         {!!job.conditions.workAuthorization?.trim() && (

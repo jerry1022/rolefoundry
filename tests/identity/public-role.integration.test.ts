@@ -3075,3 +3075,64 @@ it("shares one exact employer observation across a search and its role until a r
     await browser.close();
   }
 });
+
+it("keeps quick view on the selected version and returns to the submitted search", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/900643";
+  const title = "Quickview-" + crypto.randomUUID();
+  const id = await create(false, true, undefined, { employerUrl, title });
+  const job = (await (await stack.request("jobs/" + id)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    const calls: string[] = [];
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      calls.push(route.request().url());
+      await route.fulfill({
+        json: { data: { url: employerUrl, status: "listed", checkedAt: new Date().toISOString() } },
+      });
+    });
+    await page.goto(stack.origin + "/jobs/?q=" + title);
+    const button = page.locator("#opening-" + id);
+    const dialog = page.getByRole("dialog");
+    await button.click();
+    await webExpect(dialog).toBeVisible();
+    await webExpect(dialog.getByRole("link", { name: /View original opening/ })).toHaveAttribute(
+      "href",
+      employerUrl,
+    );
+    await dialog.getByText("Prepare for this role", { exact: true }).click();
+    await webExpect(
+      dialog.getByRole("link", { name: "Review resume for this role" }),
+    ).toHaveAttribute("href", "/resume/?job=" + id);
+    const practice = dialog.getByRole("link", { name: /Practice this requirement/ });
+    await webExpect(practice).toHaveCount(job.requirements.length);
+    await webExpect(practice.first()).toHaveAttribute(
+      "href",
+      `/warmup/?job=${id}&version=${job.versionId}&requirement=0`,
+    );
+    const popup = page.waitForEvent("popup");
+    await practice.first().click();
+    const rehearsal = await popup;
+    await webExpect(rehearsal.locator(".warmup-role-offer")).toContainText(
+      job.requirements[0].text,
+    );
+    await rehearsal.close();
+    expect(calls).toHaveLength(0);
+    await webExpect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: /Check the employer/ }).click();
+    await webExpect(dialog.locator(".opening-observation")).toContainText("Posting found");
+    await page.keyboard.press("Escape");
+    await webExpect(dialog).toHaveCount(0);
+    await webExpect(button).toBeFocused();
+    await button.click();
+    await dialog.getByRole("link", { name: "Open public role page" }).click();
+    await webExpect(page).toHaveURL(stack.origin + "/roles/" + id + "/");
+    await webExpect(page.locator(".opening-observation")).toContainText("Posting found");
+    await page.getByRole("link", { name: "Back to my search" }).click();
+    await webExpect(button).toBeFocused();
+    expect(new URL(page.url()).searchParams.get("q")).toBe(title.toLowerCase());
+    expect(calls).toHaveLength(1);
+  } finally {
+    await browser.close();
+  }
+});
