@@ -3666,6 +3666,12 @@ tr:last-child td {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.learning-card :is(.skill-tag, .pill) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .learning-card h3,
 .learning-career-track h3 {
   margin-bottom: 12px;
