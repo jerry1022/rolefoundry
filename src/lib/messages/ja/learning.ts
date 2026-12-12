@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Skill names are unavailable. You can still search courses.": "スキル名を読み込めません。講座の検索は引き続き利用できます。",
+  "Retry loading skill names": "スキル名を再読み込み",
   "Only roles saved in this browser": "このブラウザに保存した求人のみ",
   "Saved versions in this sample · {count} of {total}": "今回の結果で保存時と同じ版の求人 · {count}／{total} 件",
   "Updated roles excluded · {count}": "更新された求人を除外 · {count} 件",

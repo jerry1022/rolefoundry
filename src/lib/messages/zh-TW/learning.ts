@@ -2,6 +2,8 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Skill names are unavailable. You can still search courses.": "目前無法載入技能名稱，仍可搜尋課程。",
+  "Retry loading skill names": "重新載入技能名稱",
   "Only roles saved in this browser": "只看此瀏覽器收藏的職缺",
   "Saved versions in this sample · {count} of {total}": "這批結果中版本相符的收藏 · {count}／{total} 筆",
   "Updated roles excluded · {count}": "已排除 {count} 筆更新過的職缺",

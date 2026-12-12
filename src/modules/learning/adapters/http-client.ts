@@ -16,12 +16,12 @@ export function createCourseClient(fetcher: typeof fetch = fetch): CourseClient 
     list: async (query, signal) =>
       coursePageSchema.parse(
         await request(
-          `courses${Object.keys(query).length ? `?${new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined) as [string, string][])}` : ""}`,
+          `courses/${Object.keys(query).length ? `?${new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined) as [string, string][])}` : ""}`,
           { signal },
         ),
       ),
     find: async (id, signal) =>
-      courseSchema.parse((await request(`courses/${encodeURIComponent(id)}`, { signal })).data),
+      courseSchema.parse((await request(`courses/${encodeURIComponent(id)}/`, { signal })).data),
   };
 }
 export function createLearningClient(fetcher: typeof fetch = fetch): LearningClient {

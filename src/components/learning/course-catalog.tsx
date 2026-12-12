@@ -7,7 +7,8 @@ import styles from "./course-entry.module.css";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
-import { localizedSkillName, skillLabel } from "@/modules/skills/model";
+import { useCourseSkillLabels } from "./use-course-skill-labels";
+import { skillLabel } from "@/modules/skills/model";
 import {
   courseQuerySchema,
   courseTimeOptions,
@@ -81,7 +82,6 @@ export function CourseCatalog({
   const [jobLocation, setJobLocation] = useState("");
   const [page, setPage] = useState<CoursePage | null>(null),
     [query, setQuery] = useState<CourseQuery>({}),
-    [labels, setLabels] = useState<Record<string, string>>({}),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [reload, setReload] = useState(0);
@@ -143,25 +143,7 @@ export function CourseCatalog({
       present = false;
     };
   }, [client, query, reload, version, filterReady]);
-  useEffect(() => {
-    let present = true;
-    void skills
-      .get(page?.dictionaryVersion)
-      .then((dictionary) => {
-        if (present)
-          setLabels(
-            Object.fromEntries(
-              dictionary.skills
-                .filter((skill) => skill.status === "active")
-                .map((skill) => [skill.id, localizedSkillName(skill, locale)]),
-            ),
-          );
-      })
-      .catch(() => {});
-    return () => {
-      present = false;
-    };
-  }, [skills, page?.dictionaryVersion, locale]);
+  const { labels, retry: retrySkills } = useCourseSkillLabels(skills, page?.dictionaryVersion, locale);
   return (
     <section className="section-block">
       <nav className={styles.links} aria-label={t("Course page shortcuts")}>
@@ -308,6 +290,14 @@ export function CourseCatalog({
           </select>
         </label>
       </div>
+      {retrySkills && (
+        <div role="status">
+          <p>{t("Skill names are unavailable. You can still search courses.")}</p>
+          <button type="button" className="button secondary" onClick={retrySkills}>
+            {t("Retry loading skill names")}
+          </button>
+        </div>
+      )}
       {error && (
         <div className="notice" role="alert">
           <p>{t(error)}</p>

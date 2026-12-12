@@ -2341,3 +2341,81 @@ test("suggests an English topic only for empty course results and keeps filters 
   expect(applied.get("jobLocation")).toBe("Tokyo");
   expect(requests.at(-1)?.searchParams.has("jobLocation")).toBe(false);
 });
+
+test("uses one versioned skill dictionary across languages and filters and retries mismatches independently", async ({
+  page,
+}) => {
+  const skills: string[] = [];
+  const pages: string[] = [];
+  let version = 1;
+  await page.route("**/api/v1/courses**", async (route) => {
+    const url = new URL(route.request().url());
+    pages.push(url.pathname + url.search);
+    await route.fulfill({
+      json: { ...result([{ ...alpha, dictionaryVersion: version }]), dictionaryVersion: version },
+    });
+  });
+  await page.route("**/api/v1/skills**", async (route) => {
+    const url = new URL(route.request().url());
+    skills.push(url.pathname + url.search);
+    const returned = skills.length === 2 ? 1 : version;
+    await route.fulfill({
+      json: {
+        data: {
+          version: returned,
+          createdAt: "2026-12-04T00:00:00Z",
+          skills: [
+            {
+              id: "rag",
+              nameEn: "Retrieval " + returned,
+              nameZhTw: "檢索 " + returned,
+              description: "Fixture",
+              status: "active",
+              redirectTo: null,
+            },
+          ],
+          aliases: [],
+          relations: [],
+          trackSkills: [],
+        },
+      },
+    });
+  });
+  await page.goto("/courses/?q=alpha");
+  const label = page.locator('.learning-filter-row select option[value="rag"]');
+  await expect(label).toHaveText("Retrieval 1");
+  for (const [name, text] of [
+    ["中文 繁體中文", "檢索 1"],
+    ["日本語 日本語", "Retrieval 1"],
+    ["EN English", "Retrieval 1"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(label).toHaveText(text);
+  }
+  const select = page.getByLabel("Course skill filter");
+  await select.selectOption("rag");
+  await expect(page.locator(".learning-card h3")).toHaveText("Alpha fixture");
+  await expect(label).toHaveText("Retrieval 1");
+  expect(skills).toEqual(["/api/v1/skills/?version=1"]);
+  version = 2;
+  await page.locator("#course-search").fill("new");
+  await page.getByRole("button", { name: "Search courses", exact: true }).click();
+  const retry = page.getByRole("button", { name: "Retry loading skill names" });
+  await expect(retry).toBeVisible();
+  await expect(label).toHaveText("rag");
+  await expect(select).toHaveValue("rag");
+  await expect(page.locator(".learning-card h3")).toHaveText("Alpha fixture");
+  const before = page.url();
+  await retry.click();
+  await expect(label).toHaveText("Retrieval 2");
+  await expect(retry).toHaveCount(0);
+  await expect(select).toHaveValue("rag");
+  expect(page.url()).toBe(before);
+  expect(skills).toEqual([
+    "/api/v1/skills/?version=1",
+    "/api/v1/skills/?version=2",
+    "/api/v1/skills/?version=2",
+  ]);
+  expect(pages).toHaveLength(3);
+  expect(pages.every((url) => url.startsWith("/api/v1/courses/?"))).toBe(true);
+});

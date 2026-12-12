@@ -34,7 +34,7 @@ export function createBookmarkClient(fetcher: typeof fetch = fetch): BookmarkCli
   const request = createBrowserTransport(fetcher);
   const result = z.object({ revision: z.number().int().nonnegative() });
   return {
-    list: async (query) => bookmarkPageSchema.parse(await request(`bookmarks?${params(query)}`)),
+    list: async (query) => bookmarkPageSchema.parse(await request(`bookmarks/?${params(query)}`)),
     save: async (id) =>
       result.parse(
         (await request(`bookmarks/${encodeURIComponent(id)}`, { method: "PUT", body: {} })).data,

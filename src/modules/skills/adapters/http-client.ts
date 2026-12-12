@@ -6,7 +6,7 @@ export function createSkillClient(fetcher: typeof fetch = fetch): SkillClient {
   const request = createBrowserTransport(fetcher);
   return {
     get: async (version) =>
-      dictionarySchema.parse((await request(`skills${version ? `?version=${version}` : ""}`)).data),
+      dictionarySchema.parse((await request(`skills/${version ? `?version=${version}` : ""}`)).data),
     resolve: async (input) =>
       resolutionSchema.parse(
         (
