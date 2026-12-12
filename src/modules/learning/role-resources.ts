@@ -190,9 +190,79 @@ const requirementCourseTopics = [
     path: courseLessons["python-file-handling"].path,
     lessonSkill: "python",
   },
+  {
+    key: "production-ml-deployment",
+    pattern:
+      /\b(?:production (?:ml|machine learning) (?:systems?|models?|services?|pipelines?)|(?:ml|machine learning) (?:models?|systems?|services?) in production|deploy(?:ing|ed|ment of)? (?:real[- ]time )?(?:ml|machine learning) (?:models?|systems?)|(?:ml|machine learning) model deployment)\b|(?:機器學習|机器学习|機械学習|ML)\s*(?:模型|系統|模型系统|モデル|システム)\s*(?:的|の|を)?\s*(?:部署|上線|上线|本番運用|本番環境|デプロイ)/i,
+    query: "Machine Learning in Production",
+    path: "/courses/machine-learning-in-production",
+  },
+  {
+    key: "applied-ml",
+    pattern:
+      /\b(?:(?:ml|machine learning) (?:experiments?|experimentation|model (?:selection|evaluation|validation))|evaluat(?:e|ing) (?:ml|machine learning) models?|recommender systems?|recommendation (?:systems?|engines?)|collaborative filtering)\b|(?:機器學習|机器学习|機械学習|ML)\s*(?:的|の)?\s*(?:實驗|实验|実験|模型評估|模型评估|モデル評価)|推薦系統|推荐系统|協同過濾|協調フィルタリング|レコメン[ドダ]ー?システム/i,
+    query: "Machine Learning Specialization",
+    path: "/specializations/machine-learning",
+  },
+  {
+    key: "llm-development",
+    pattern:
+      /\b(?:(?:llm|large language model) (?:development|fine[- ]tuning|pre[- ]?training)|(?:fine[- ]tun(?:e|ing|ed)|pre[- ]?train(?:ing|ed)?) (?:llms?|large language models?))\b|(?:大型語言模型|大语言模型|大規模言語モデル|LLM)\s*(?:的|の|を)?\s*(?:開發|开发|開発|微調|微调|ファインチューニング)|(?:微調|微调)\s*(?:LLM|大型語言模型|大语言模型)/i,
+    query: "Generative AI with Large Language Models",
+    path: "/courses/generative-ai-with-llms",
+  },
+  {
+    key: "ai-assisted-coding",
+    pattern:
+      /\b(?:ai[- ]assisted (?:programming|coding|software development)|ai (?:coding (?:assistants?|tools?)|development tools? (?:like|such as|including) (?:claude code|cursor|github copilot))|(?:generative ai|llms?) for (?:coding|software development|unit testing))\b|AI\s*(?:輔助|辅助)\s*(?:程式設計|編程|编程|軟體開發)|AI\s*(?:支援(?:による)?(?:コーディング|開発)|コーディング支援)/i,
+    query: "Generative AI for Software Development",
+    path: "/specializations/generative-ai-for-software-development",
+  },
+  {
+    key: "agent-workflows",
+    pattern:
+      /\b(?:agentic workflows?|(?:ai|llm) agent (?:workflows?|frameworks?|orchestration)|agent frameworks?(?=[^.!?\n]{0,55}\b(?:llm|mcp|generative ai)\b)|(?:llm apis?|mcp)[^.!?\n]{0,55}\bagent frameworks?)\b|(?:AI\s*代理|智慧體|智能体|AI\s*エージェント)\s*(?:的|の)?\s*(?:工作流|流程編排|框架|ワークフロー|フレームワーク)/i,
+    query: "Agentic AI",
+    path: "/courses/agentic-ai",
+  },
+  {
+    key: "generative-ai-tools",
+    pattern:
+      /\b(?:use|using|apply|applying|proficiency (?:in|with)|experience (?:using|with)) (?:generative ai|genai) tools?\b|(?:運用|使用|活用)\s*(?:生成式\s*AI|生成AI)\s*(?:工具|ツール)|生成AIツール(?:の|を)(?:活用|使用)/i,
+    query: "Generative AI for Everyone",
+    path: "/courses/generative-ai-for-everyone",
+  },
 ] as const;
 type RequirementCourseTopic = (typeof requirementCourseTopics)[number];
 type RoleRequirement = PublishedJob["requirements"][number];
+
+// Skip an explicit waiver in the same clause. Keep independent requirements
+// such as “No PyTorch experience required, but deploy ML models.”
+function mentionsTopic(text: string, pattern: RegExp) {
+  const first = pattern.exec(text);
+  if (!first) return false;
+  if (
+    !/\b(?:no|not|without|needn't|don't|doesn't)\b|不需|無需|无需|不要求|不必|不要|不問|必要ありません|必要はありませ|必須では/i.test(
+      text,
+    )
+  )
+    return true;
+  for (const match of text.matchAll(new RegExp(pattern.source, "gi"))) {
+    const before = text.slice(Math.max(0, match.index - 80), match.index);
+    const after = text.slice(match.index + match[0].length, match.index + match[0].length + 80);
+    if (
+      /\b(?:no(?: prior)?(?: experience (?:of|with|in)| knowledge of)?|(?:do not|don't|doesn't|does not) (?:need|require)(?: (?:prior )?experience (?:of|with|in))?|without (?:prior )?experience (?:with|in)|not responsible for)\s*$|(?:不需要?|無需|无需|不要求|不必)(?:具備|具备|熟悉|掌握|有)?\s*$/i.test(
+        before,
+      ) ||
+      /^\s*(?:(?:experience|knowledge|expertise|skills?)\s+)?(?:(?:is|are)\s+)?not (?:needed|necessary|required|expected)\b|^\s*(?:的|の)?(?:相關|相关|実務)?(?:知識|经验|經驗|経験|スキル)?(?:は|が)?(?:不需|無需|无需|不要求|不要|不問|不必|必要ありません|必須ではありませ)/i.test(
+        after,
+      )
+    )
+      continue;
+    return true;
+  }
+  return false;
+}
 
 function matchesRequirement(
   requirement: Pick<RoleRequirement, "text">,
@@ -217,9 +287,13 @@ function matchesRequirement(
   // A data agent evaluation is a narrower topic. Preserve separate agent
   // evaluation mentions elsewhere in the same requirement.
   if (topic.key === "agent-evaluation")
-    return topic.pattern.test(text.replace(new RegExp(dataAgentObservations.source, "gi"), " "));
-  return topic.pattern.test(
+    return mentionsTopic(
+      text.replace(new RegExp(dataAgentObservations.source, "gi"), " "),
+      topic.pattern,
+    );
+  return mentionsTopic(
     topic.key === "data-engineering" ? text.replace(/\bmultimodal data pipelines?\b/gi, "") : text,
+    topic.pattern,
   );
 }
 
@@ -237,7 +311,7 @@ export function requirementCourseMatches(
     for (const topic of requirementCourseTopics) {
       if (
         !matchesRequirement(requirement, topic) ||
-        matches.some((entry) => entry.topic.key === topic.key)
+        matches.some((entry) => entry.topic.path === topic.path)
       )
         continue;
       matches.push({ topic, requirementIndex });

@@ -4004,3 +4004,41 @@ it("previews an AI pilot decision only after explicit transfer and preserves not
     await browser.close();
   }
 });
+
+it("takes an untagged model deployment requirement into the exact exercise without changing its skill tags", async () => {
+  const requirement = "Experience deploying machine learning models in production environments.";
+  const role = await job([], false, requirement);
+  const match = await course({
+    sourceId: await source(false),
+    title: "Machine Learning in Production fixture",
+    url: "https://www.deeplearning.ai/courses/machine-learning-in-production",
+    skills: ["evaluation"],
+    practice: {
+      prompt: "Prepare a rollback decision for a staged model rollout.",
+      completionCriteria: "Name one rollback trigger and an observable signal.",
+      minutes: 20,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    const section = page.locator("details.public-role-learning");
+    await section.getByText("Courses for required skills", { exact: true }).click();
+    await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
+    await section.getByRole("link", { name: /^Practice with this course/ }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    const query = new URL(page.url()).searchParams;
+    expect(query.get("course")).toBe(match.id);
+    expect(query.get("topic")).toBe("production-ml-deployment");
+    expect(query.has("skill")).toBe(false);
+    expect(query.has("lesson")).toBe(false);
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    await webExpect(page.locator(".warmup-course-exercise")).toContainText(
+      match.draft.practice.prompt,
+    );
+    await webExpect(page.locator("#warmup-action")).toBeEmpty();
+  } finally {
+    await browser.close();
+  }
+});

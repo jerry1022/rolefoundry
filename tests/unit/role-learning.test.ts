@@ -371,3 +371,109 @@ it("keeps a second agent evaluation only when independently mentioned", () => {
     "agent-evaluation",
   ]);
 });
+
+it.each([
+  [
+    "production-ml-deployment",
+    "Deploying machine learning models",
+    "機器學習模型部署",
+    "機械学習モデルの本番運用",
+    "/courses/machine-learning-in-production",
+  ],
+  [
+    "applied-ml",
+    "Design ML experiments and evaluate ML models",
+    "規劃機器學習實驗",
+    "機械学習モデル評価",
+    "/specializations/machine-learning",
+  ],
+  [
+    "applied-ml",
+    "Build recommendation systems",
+    "建立推薦系統",
+    "協調フィルタリング",
+    "/specializations/machine-learning",
+  ],
+  [
+    "llm-development",
+    "Practical LLM development",
+    "微調大型語言模型",
+    "LLMのファインチューニング",
+    "/courses/generative-ai-with-llms",
+  ],
+  [
+    "ai-assisted-coding",
+    "Daily fluency with AI development tools like Claude Code",
+    "使用 AI 輔助程式設計",
+    "AI コーディング支援",
+    "/specializations/generative-ai-for-software-development",
+  ],
+  [
+    "agent-workflows",
+    "LLM APIs, MCP, agent frameworks",
+    "規劃 AI 代理工作流",
+    "AI エージェントのワークフロー",
+    "/courses/agentic-ai",
+  ],
+  [
+    "generative-ai-tools",
+    "Use generative AI tools effectively",
+    "使用生成式 AI 工具",
+    "生成AIツールの活用",
+    "/courses/generative-ai-for-everyone",
+  ],
+])(
+  "matches %s in three languages and validates the exact published course for %s",
+  (key, en, zh, ja, path) => {
+    const resource = {
+      providerId: "deeplearning-ai",
+      availability: "available",
+      url: "https://www.deeplearning.ai" + path,
+      source: { isDemo: false },
+    } as LearningCourse;
+    for (const text of [en, zh, ja]) {
+      const requirement = { text, priority: "mandatory" } as PublishedJob["requirements"][number];
+      expect(requirementCourseMatches([requirement]).map(({ topic }) => topic.key)).toEqual([key]);
+      expect(courseMatchesRequirement(resource, requirement, key)).toBe(true);
+      expect(
+        courseMatchesRequirement({ ...resource, url: resource.url + "-other" }, requirement, key),
+      ).toBe(false);
+      expect(
+        courseMatchesRequirement(
+          { ...resource, availability: "retired" },
+          requirement,
+          key,
+        ),
+      ).toBe(false);
+    }
+  },
+);
+
+it("leaves generic, unrelated and explicitly waived experience out of named course suggestions", () => {
+  for (const text of [
+    "Prepare recommendations for customers",
+    "Production systems deployment",
+    "Computer science degree including ML",
+    "Develop agent relationships and APIs",
+    "No prior experience with recommendation systems required",
+    "ML model deployment experience is not required",
+    "不需要具備推薦系統經驗",
+    "LLM開発の経験は不問",
+    "No PyTorch experience required",
+    "Assess recruiting agents",
+    "No SQL joins required",
+  ]) {
+    expect(requirementCourseMatches([{ text, priority: "mandatory" }]), text).toHaveLength(0);
+  }
+  expect(
+    requirementCourseMatches([
+      { text: "No PyTorch experience required, but deploy ML models.", priority: "mandatory" },
+    ]).map(({ topic }) => topic.key),
+  ).toEqual(["production-ml-deployment"]);
+  expect(
+    requirementCourseMatches([
+      { text: "Monitor deployed ML models for drift.", priority: "mandatory" },
+      { text: "Work with production ML systems", priority: "preferred" },
+    ]).map(({ topic }) => topic.key),
+  ).toEqual(["production-ml-monitoring"]);
+});
