@@ -1,6 +1,11 @@
 import type { PublishedJob } from "../jobs/model";
 import { requirementExerciseHref } from "../jobs/requirement-focus";
-import { courseLessons, dataAnalyticsCourse, pydanticWorkflowsCourse } from "./course-lessons";
+import {
+  courseLessons,
+  dataAnalyticsCourse,
+  pydanticWorkflowsCourse,
+  pytorchCourse,
+} from "./course-lessons";
 import type { LearningCourse } from "./model";
 import { isReviewedDeepLearningCourse, requirementMatchesCourseTopic } from "./role-resources";
 
@@ -25,6 +30,13 @@ export const courseWorkSamples = {
     path: courseLessons["validate-llm-output"].path,
     skill: courseLessons["validate-llm-output"].skill,
     lesson: "validate-llm-output",
+  },
+  "pytorch-classifier": {
+    topic: "pytorch",
+    search: pytorchCourse.title,
+    path: pytorchCourse.path,
+    skill: "evaluation",
+    lesson: undefined,
   },
   "sql-analytics": {
     topic: "sql-analytics",

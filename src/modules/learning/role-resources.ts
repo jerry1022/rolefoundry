@@ -1,7 +1,7 @@
 import type { PublishedJob } from "../jobs/model";
 import type { CoursePage, LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
-import { dataAnalyticsCourse, pydanticWorkflowsCourse } from "./course-lessons";
+import { dataAnalyticsCourse, pydanticWorkflowsCourse, pytorchCourse } from "./course-lessons";
 
 export type RoleSkillTopic = {
   skill: string;
@@ -36,8 +36,8 @@ const requirementCourseTopics = [
   {
     key: "pytorch",
     pattern: /\bpytorch\b/i,
-    query: "PyTorch for Deep Learning",
-    path: "/specializations/pytorch-for-deep-learning-professional-certificate",
+    query: pytorchCourse.title,
+    path: pytorchCourse.path,
   },
   {
     key: "vllm",
@@ -219,7 +219,7 @@ const courseraEnrollmentByCoursePath = new Map([
     "https://www.coursera.org/specializations/machine-learning-introduction",
   ],
   [
-    "/specializations/pytorch-for-deep-learning-professional-certificate",
+    pytorchCourse.path,
     "https://www.coursera.org/professional-certificates/pytorch-for-deep-learning",
   ],
 ]);

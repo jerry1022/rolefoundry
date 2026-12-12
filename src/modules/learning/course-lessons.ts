@@ -1,3 +1,8 @@
+export const pytorchCourse = {
+  title: "PyTorch for Deep Learning",
+  path: "/specializations/pytorch-for-deep-learning-professional-certificate",
+} as const;
+
 export const dataAnalyticsCourse = {
   title: "Data Analytics",
   path: "/specializations/data-analytics",

@@ -1,5 +1,6 @@
 "use client";
 
+import { PytorchResults } from "./pytorch-results";
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
@@ -21,6 +22,7 @@ const relatedTopicLabels = {
   "advanced-rag-pipeline": msg("Browse roles mentioning RAG evaluation"),
   "agent-evaluation": msg("Browse roles mentioning agent evaluation"),
   "validate-llm-output": msg("Browse roles mentioning structured outputs"),
+  "pytorch-classifier": msg("Browse roles mentioning PyTorch"),
   "sql-analytics": msg("Browse roles mentioning SQL analytics"),
 } satisfies Record<CourseWorkSample, string>;
 
@@ -161,6 +163,8 @@ export function CourseWorkSampleLanding({
           {t("Find the course in the catalog")}
         </Link>
       </div>
+      {copy.starter && <p className="muted">{t(copy.starter.instructions)}</p>}
+      {sample === "pytorch-classifier" && <PytorchResults />}
       <PracticeRelatedRoles
         skill={course.skill}
         topicalSearch={{ topic, requirementTopic: topic, label: relatedTopicLabels[sample] }}

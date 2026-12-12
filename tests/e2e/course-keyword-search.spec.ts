@@ -319,6 +319,14 @@ test("publishes distinct work-sample pages with shareable search metadata", asyn
       "structured-llm-outputs",
     ],
     [
+      "pytorch-classifier",
+      "Evaluate a PyTorch image classifier",
+      "PyTorch for Deep Learning",
+      "evaluation",
+      "pytorch",
+      "pytorch",
+    ],
+    [
       "sql-analytics",
       "Build a Data Analyst SQL report",
       "Data Analytics",
@@ -1805,4 +1813,46 @@ test("compares strict ticket validation in a versioned work sample and exports d
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
   await expect(page.getByRole("heading", { name: "JSON の解析と厳格な検証を比較" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("checks PyTorch classifier errors privately in three languages", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET" && request.url().includes("/api/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto("/courses/practice/pytorch-classifier/");
+  const downloadLink = page.getByRole("link", { name: "Download PyTorch starter" });
+  const [download] = await Promise.all([page.waitForEvent("download"), downloadLink.click()]);
+  expect(download.suggestedFilename()).toBe("rolefoundry-pytorch-classifier.py");
+  expect(await readFile((await download.path())!, "utf8")).toContain("torch.inference_mode()");
+  const panel = page.locator("details").filter({ has: page.locator("input[inputmode=numeric]") });
+  await panel.locator("summary").click();
+  const result = panel.getByRole("status");
+  await panel.getByRole("button", { name: /Try example counts/ }).click();
+  await expect(result).toContainText("Classifier 69/100");
+  await expect(result).toContainText("Missed 17 horizontal and 14 vertical images");
+  await panel.getByLabel("Horizontal correct").fill("51");
+  await expect(result).toContainText("Enter two whole numbers");
+  await panel.getByLabel("Horizontal correct").fill("14");
+  await expect(result).toContainText("did not beat the baseline");
+  await panel.getByLabel("Horizontal correct").fill("36");
+  await expect(result).toContainText("same error count");
+  await panel.getByLabel("Horizontal correct").fill("50");
+  await panel.getByLabel("Vertical correct").fill("50");
+  await expect(result).toContainText("No errors in this split");
+  for (const [name, text] of [
+    ["中文 繁體中文", "分類模型 100/100"],
+    ["日本語 日本語", "分類モデル 100/100"],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(result).toContainText(text);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  }
+  await panel.getByRole("button", { name: "数値を消去" }).click();
+  await expect(result).not.toContainText("100/100");
+  expect(writes).toEqual([]);
 });

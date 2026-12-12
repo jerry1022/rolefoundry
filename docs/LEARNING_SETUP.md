@@ -12,6 +12,18 @@ requires a current public source without a missing-posting warning. Check the or
 posting before applying. The toggle leaves Job Radar settings unchanged. Reopening the
 panel starts with recently verified roles again.
 
+## PyTorch classifier practice
+
+The independent project at `/courses/practice/pytorch-classifier/` pairs the reviewed
+[PyTorch for Deep Learning](https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate)
+course with a CPU exercise using synthetic stripe images. The downloadable Python
+starter requires PyTorch. Run it with Python to compare a network and a constant
+baseline on the same validation examples. Keep the test split for a final run
+with `--test`. The two input counts are the diagonal entries of the classifier
+matrix for a balanced 100-image split. The example counts support browser-only
+practice. Neither example nor entered counts populate evidence, update course
+completion or leave the page. Users write their own observations in rehearsal.
+
 ## Run locally
 
 Follow [identity setup](IDENTITY_SETUP.md), [catalog setup](CATALOG_SETUP.md) and [profile setup](PROFILE_SETUP.md), then:

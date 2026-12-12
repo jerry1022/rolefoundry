@@ -1,4 +1,5 @@
 "use client";
+import { PytorchResults } from "../learning/pytorch-results";
 import Link from "next/link";
 import { msg, useI18n } from "@/lib/i18n";
 import {
@@ -204,6 +205,7 @@ export function WarmupCourseExercise({
         <strong>{t("Completion criteria")}</strong>{" "}
         <span lang={exercise.lang}>{exercise.completionCriteria}</span>
       </p>
+      {workSample === "pytorch-classifier" && <PytorchResults />}
       {workSample === "validate-llm-output" && (
         <StructuredOutputPractice
           heading={standalone ? "h3" : "h4"}

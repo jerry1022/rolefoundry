@@ -55,6 +55,25 @@ export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
       "Which response was valid JSON but unsafe to route, and how did your validation change that decision?",
     ),
   },
+  "pytorch-classifier": {
+    title: msg("Evaluate a PyTorch image classifier"),
+    prompt: msg(
+      "Train a small network on noisy images of horizontal and vertical stripes. Compare it with always predicting horizontal on the same 100 images.",
+    ),
+    criteria: msg(
+      "Record the seed, split, settings and both scores. Inspect three errors, try one change on validation data and reserve the test set for the final model.",
+    ),
+    question: msg(
+      "Which stripe direction did the model miss more often, and how would you check whether your change helped on unseen images?",
+    ),
+    starter: {
+      path: "/resources/rolefoundry-pytorch-classifier.py",
+      label: msg("Download PyTorch starter"),
+      instructions: msg(
+        "With Python and PyTorch installed, run python rolefoundry-pytorch-classifier.py on CPU. Compare settings on validation data. Add --test only for the final run.",
+      ),
+    },
+  },
   "sql-analytics": {
     title: msg("Build a Data Analyst SQL report"),
     module: msg("Course 4, Module 4 · Preprocessing, validation, and joins with SQL"),

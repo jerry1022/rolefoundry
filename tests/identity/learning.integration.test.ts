@@ -3626,3 +3626,60 @@ it.each([
     await browser.close();
   }
 });
+
+it("rehearses the PyTorch classifier against the selected untagged role requirement", async () => {
+  const requirement = "Develop PyTorch classifiers on labeled images.";
+  const role = await job([], false, requirement);
+  const reviewed = await course({
+    sourceId: await source(false),
+    title: "PyTorch for Deep Learning",
+    url: "https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate",
+    skills: ["evaluation"],
+  });
+  const published = publishedJobSchema.parse(
+    (await (await stack.request(`jobs/${role}`)).json()).data,
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${stack.origin}/roles/${role}/`);
+    await page
+      .getByRole("group", { name: requirement, exact: true })
+      .getByRole("link", { name: "Build a project for this requirement" })
+      .click();
+    await webExpect(page).toHaveURL(/\/courses\/practice\/pytorch-classifier\//);
+    await webExpect(
+      page.getByRole("region", { name: "Requirement from the job posting" }),
+    ).toContainText(requirement);
+    await webExpect(
+      page.getByRole("link", { name: /^Open official course outline/ }),
+    ).toHaveAttribute("href", reviewed.draft.url);
+    await page.getByRole("link", { name: "Practise the selected requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+      job: role,
+      version: published.versionId,
+      requirement: "0",
+      course: reviewed.id,
+      topic: "pytorch",
+      workSample: "1",
+    });
+    await page.getByRole("button", { name: "Use this role for practice", exact: true }).click();
+    const project = page.locator(".warmup-course-exercise");
+    await webExpect(project).toContainText("Evaluate a PyTorch image classifier");
+    await project.getByText("Read the classifier results", { exact: true }).click();
+    await project.getByRole("button", { name: /Try example counts/ }).click();
+    await webExpect(project).toContainText("Classifier 69/100");
+    await webExpect(
+      page.getByLabel("Outcome and supporting evidence", { exact: true }),
+    ).toHaveValue("");
+    await webExpect(
+      page.getByRole("link", { name: /^Mock interview for this requirement/ }),
+    ).toHaveAttribute(
+      "href",
+      `/interviews/?job=${role}&version=${published.versionId}&requirement=0`,
+    );
+  } finally {
+    await browser.close();
+  }
+});

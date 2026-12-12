@@ -87,6 +87,7 @@ export const learningRadarTopics = {
   "structured-llm-outputs": "structured output",
   "rag-evaluation": "rag evaluation",
   "agent-evaluation": "agent evaluation",
+  pytorch: "pytorch",
   "sql-analytics": "sql analytics",
 } as const;
 export type LearningRadarTopic = keyof typeof learningRadarTopics;
