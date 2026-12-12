@@ -60,3 +60,22 @@ it("requires the exact public course path for text matches", () => {
   ).rows;
   expect(rows.map((r) => r.related.length)).toEqual([1, 0, 0]);
 });
+
+it("keeps only exact saved versions and keeps location independent of the saved count", () => {
+  const moved = { ...job, id: crypto.randomUUID(), versionId: crypto.randomUUID() };
+  const other = { ...job, id: crypto.randomUUID(), versionId: crypto.randomUUID() };
+  const expired = { ...other, id: crypto.randomUUID(), expiresAt: "2020-01-01T00:00:00Z" };
+  const saved = [job, { id: moved.id, versionId: crypto.randomUUID() }, expired];
+  const all = [moved, job, other, job, expired];
+  const report = compareCourseOpenings([course], all, "東京", Date.now(), saved);
+  expect(report).toMatchObject({ total: 1, updated: 1, filtered: 1, sample: [job] });
+  expect(report.rows[0].related.map((item) => item.job.id)).toEqual([job.id]);
+  expect(compareCourseOpenings([course], all, "Taipei", Date.now(), saved)).toMatchObject({
+    total: 1,
+    updated: 1,
+    filtered: 0,
+    sample: [],
+  });
+  expect(compareCourseOpenings([course], all, "", Date.now(), []).sample).toEqual([]);
+  expect(compareCourseOpenings([course], all, "", Date.now()).total).toEqual(3);
+});

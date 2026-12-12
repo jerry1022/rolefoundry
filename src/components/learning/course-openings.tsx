@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
@@ -8,6 +8,7 @@ import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { compareCourseOpenings } from "@/modules/learning/course-openings";
 import type { LearningCourse } from "@/modules/learning/model";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import { browserRolesAnchor, useBrowserRoles } from "../jobs/browser-roles";
 import { CoursePracticeSession } from "./course-practice-session";
 import styles from "./course-openings.module.css";
 
@@ -21,6 +22,9 @@ export default function CourseOpenings({
   initialLocation: string;
 }) {
   const { t } = useI18n();
+  const saved = useBrowserRoles();
+  const [savedOnly, setSavedOnly] = useState(false);
+  const locationInput = useRef<HTMLInputElement>(null);
   const [location, setLocation] = useState(initialLocation);
   const [result, setResult] = useState<{ jobs: PublishedJob[]; now: number; more: boolean }>();
   const [failed, setFailed] = useState(false);
@@ -33,7 +37,7 @@ export default function CourseOpenings({
       if (controller.signal.aborted) return;
       void catalog
         .list(
-          { q: "", limit: 50 },
+          { q: "", sort: "newest", limit: 50 },
           AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
         )
         .then((page) => {
@@ -47,8 +51,16 @@ export default function CourseOpenings({
     return () => controller.abort();
   }, [failed]);
   const report = useMemo(
-    () => result && compareCourseOpenings(courses, result.jobs, location, result.now),
-    [courses, result, location],
+    () =>
+      result &&
+      compareCourseOpenings(
+        courses,
+        result.jobs,
+        location,
+        result.now,
+        savedOnly ? saved : undefined,
+      ),
+    [courses, result, location, savedOnly, saved],
   );
   if (failed)
     return (
@@ -65,9 +77,48 @@ export default function CourseOpenings({
         )}
       </p>
       {result.more && <p className="muted">{t("This sample uses the first 50 results only.")}</p>}
+      {(saved.length > 0 || savedOnly) && (
+        <div className={styles.saved}>
+          <label>
+            <input
+              type="checkbox"
+              checked={savedOnly}
+              onChange={(event) => {
+                if (!event.currentTarget.checked && !saved.length) locationInput.current?.focus();
+                setSavedOnly(event.currentTarget.checked);
+              }}
+            />
+            {t("Only roles saved in this browser")}
+          </label>
+          {savedOnly && (
+            <>
+              <p aria-live="polite">
+                {t("Saved versions in this sample · {count} of {total}", {
+                  count: report.total,
+                  total: saved.length,
+                })}
+                {report.updated > 0 && (
+                  <> · {t("Updated roles excluded · {count}", { count: report.updated })}</>
+                )}
+              </p>
+              <Link
+                className="text-link"
+                prefetch={false}
+                href={"/jobs/#" + browserRolesAnchor}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("View browser list")}
+                <span className="sr-only"> · {t("Opens in a new tab")}</span>
+              </Link>
+            </>
+          )}
+        </div>
+      )}
       <label>
         {t("Filter these examples by location")}
         <input
+          ref={locationInput}
           type="search"
           className="text-input"
           autoComplete="off"
@@ -85,14 +136,18 @@ export default function CourseOpenings({
       </p>
       {report.filtered > 0 && (
         <CoursePracticeSession
-          key={location}
+          key={JSON.stringify([location, savedOnly])}
           jobs={report.sample}
           courses={report.rows.map((row) => row.course)}
         />
       )}
       {report.filtered === 0 ? (
         <p className="muted">
-          {t("No eligible openings here. Try another location or browse all jobs.")}{" "}
+          {savedOnly
+            ? t(
+                "No saved versions match here. Change the location or turn off the saved role filter.",
+              )
+            : t("No eligible openings here. Try another location or browse all jobs.")}{" "}
           <Link href="/jobs/" className="text-link" prefetch={false}>
             {t("Search jobs")}
           </Link>

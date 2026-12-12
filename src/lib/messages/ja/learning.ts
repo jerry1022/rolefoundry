@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Only roles saved in this browser": "このブラウザに保存した求人のみ",
+  "Saved versions in this sample · {count} of {total}": "今回の結果で保存時と同じ版の求人 · {count}／{total} 件",
+  "Updated roles excluded · {count}": "更新された求人を除外 · {count} 件",
+  "No saved versions match here. Change the location or turn off the saved role filter.": "保存時と同じ版の求人が見つかりません。勤務地を変更するか、保存した求人の絞り込みを解除してください。",
+  "Replace saved version in this browser": "このブラウザの保存内容を現在の版に更新",
   "Related untagged requirements · {count}": "関連するタグなしの条件 · {count} 件",
   "These excerpts mention the topic. Check the exact wording. They do not increase the skill tag count.": "これらの必須条件は講座のテーマに関連しています。原文を確認してください。スキルタグの件数には含めていません。",
   "Rehearse this excerpt with the course": "この講座でこの条件を練習する",

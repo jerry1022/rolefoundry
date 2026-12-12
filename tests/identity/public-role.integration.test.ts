@@ -2656,6 +2656,16 @@ it("looks up only the requested saved opening outside the sample and distinguish
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    await item.getByRole("button", { name: /Replace saved version in this browser/ }).click();
+    await webExpect(item).not.toContainText("Updated since you saved it.");
+    const updated = JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!);
+    expect(updated).toHaveLength(3);
+    expect(updated[0].id).toBe(target);
+    expect(updated[0].title).toBe("Revised remote opening");
+    expect(updated[0].versionId).not.toBe(entries[0].versionId);
+    expect(updated.slice(1)).toEqual(entries.slice(1));
+    await webExpect(verify).toBeVisible();
+    await webExpect(item.getByRole("checkbox")).toBeChecked();
     expect(writes).toEqual([]);
     expect(checks).toHaveLength(2);
   } finally {

@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Only roles saved in this browser": "只看此瀏覽器收藏的職缺",
+  "Saved versions in this sample · {count} of {total}": "這批結果中版本相符的收藏 · {count}／{total} 筆",
+  "Updated roles excluded · {count}": "已排除 {count} 筆更新過的職缺",
+  "No saved versions match here. Change the location or turn off the saved role filter.": "沒有符合的收藏版本，請更改地點或取消只看收藏。",
+  "Replace saved version in this browser": "將此瀏覽器的收藏更新為目前版本",
   "Related untagged requirements · {count}": "相關的未標記條件 · {count} 條",
   "These excerpts mention the topic. Check the exact wording. They do not increase the skill tag count.": "這些必備條件提到課程主題，請核對原文。這些項目不計入技能標籤數。",
   "Rehearse this excerpt with the course": "用這門課練習這項條件",

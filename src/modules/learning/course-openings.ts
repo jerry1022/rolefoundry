@@ -37,9 +37,17 @@ export function compareCourseOpenings(
   jobs: PublishedJob[],
   location: string,
   asOf: number,
+  saved?: readonly Pick<PublishedJob, "id" | "versionId">[],
 ) {
-  const { eligible, total } = searchSkills(jobs, asOf);
-  const sample = eligible.filter(
+  const { eligible } = searchSkills(jobs, asOf);
+  const versions = saved && new Map(saved.map((row) => [row.id, row.versionId]));
+  const current = versions
+    ? eligible.filter((job) => versions.get(job.id) === job.versionId)
+    : eligible;
+  const updated = versions
+    ? eligible.filter((job) => versions.has(job.id) && versions.get(job.id) !== job.versionId).length
+    : 0;
+  const sample = current.filter(
     (job) => !location.trim() || locationMatches(job.location ?? "", location),
   );
   const rows = courses.filter(isReviewedDeepLearningCourse).map((course) => {
@@ -58,5 +66,5 @@ export function compareCourseOpenings(
       related: relatedUntaggedExercises(course, sample),
     };
   });
-  return { total, filtered: sample.length, rows, sample };
+  return { total: current.length, updated, filtered: sample.length, rows, sample };
 }

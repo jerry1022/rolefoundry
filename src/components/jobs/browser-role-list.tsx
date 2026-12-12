@@ -176,7 +176,7 @@ export function BrowserRoleList({
       <ul>
         {roles.map((row) => (
           <SavedRoleRow
-            key={row.id + row.versionId}
+            key={row.id}
             row={row}
             sample={sample}
             catalog={catalog}
@@ -211,6 +211,7 @@ function SavedRoleRow({
   const { t, locale } = useI18n();
   const [lookup, setLookup] = useState<Lookup>();
   const request = useRef<AbortController | null>(null);
+  const [updateFailed, setUpdateFailed] = useState(false);
   useEffect(() => {
     setLookup(undefined);
     return () => request.current?.abort();
@@ -285,7 +286,26 @@ function SavedRoleRow({
             {job.workplace ? t(job.workplace) : t("Workplace not specified")}
           </p>
           {row.versionId !== job.versionId && (
-            <p>{t("Updated since you saved it. Review the current requirements.")}</p>
+            <>
+              <p>{t("Updated since you saved it. Review the current requirements.")}</p>
+              {!notListed && (
+                <button
+                  className="text-link"
+                  type="button"
+                  onClick={() => setUpdateFailed(!keepBrowserRole(job))}
+                >
+                  {t("Replace saved version in this browser")}
+                  <span className="sr-only"> · {title}</span>
+                </button>
+              )}
+              {updateFailed && (
+                <p role="alert">
+                  {t(
+                    "Could not update this browser’s list. Check storage settings or keep the public link.",
+                  )}
+                </p>
+              )}
+            </>
           )}
           <p className="muted" aria-live="polite">
             {notListed

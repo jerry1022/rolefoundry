@@ -2103,6 +2103,13 @@ test("compares reviewed courses with distinct required tags and preserves exact 
     skills: [],
     sourceSkills: [],
   });
+  const savedKey = "rolefoundry:browser-roles:v1";
+  const saved = [first, second, demo].map(({ id, versionId, title, company }) => ({
+    id, versionId: id === second.id ? first.versionId : versionId, title, company,
+  }));
+  await page.addInitScript(({ savedKey, saved }) => {
+    localStorage.setItem(savedKey, JSON.stringify(saved));
+  }, { savedKey, saved });
   const requests: string[] = [];
   await page.route(/\/api\/v1\/jobs\/\?/, async (route) => {
     requests.push(new URL(route.request().url()).search);
@@ -2129,7 +2136,7 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await list.getByRole("button", { name: "Compare courses with public jobs" }).click();
   const retry = list.getByRole("button", { name: /Retry search/ });
   await expect(retry).toBeVisible();
-  expect(requests).toEqual(["?limit=50"]);
+  expect(requests).toEqual(["?sort=newest&limit=50"]);
   await retry.click();
   const region = list.getByRole("region", { name: "Course and job comparison" });
   const cards = region.getByRole("article");
@@ -2138,6 +2145,32 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await expect(card).toContainText("Roles sharing a required skill · 2");
   await expect(card).toContainText("Work with python");
   await expect(cards.last()).toContainText("Roles sharing a required skill · 0");
+  const savedOnly = region.getByRole("checkbox", { name: "Only roles saved in this browser" });
+  await savedOnly.check();
+  await expect(region).toContainText("Saved versions in this sample · 1 of 3");
+  await expect(region).toContainText("Updated roles excluded · 1");
+  await expect(card).toContainText("Roles sharing a required skill · 1");
+  await expect(card).toContainText(first.title);
+  await expect(region).not.toContainText(second.title);
+  await expect(region.getByRole("link", { name: /View browser list/ })).toHaveAttribute(
+    "href", "/jobs/#browser-roles",
+  );
+  await region.getByRole("searchbox").fill("Tokyo");
+  await expect(cards).toHaveCount(0);
+  await expect(region).toContainText("No saved versions match here.");
+  await region.getByRole("searchbox").fill("");
+  await expect(cards).toHaveCount(2);
+  await page.evaluate((key) => {
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, savedKey);
+  await expect(savedOnly).toBeChecked();
+  await expect(cards).toHaveCount(0);
+  await savedOnly.click();
+  await expect(savedOnly).toHaveCount(0);
+  await expect(region.getByRole("searchbox")).toBeFocused();
+  await expect(card).toContainText("Roles sharing a required skill · 2");
+  expect(requests).toEqual(["?sort=newest&limit=50", "?sort=newest&limit=50"]);
   await card.getByRole("combobox").selectOption(second.versionId);
   const practice = card.getByRole("link", { name: /Practice Python for this opening/ });
   await expect(practice).toHaveAttribute(
@@ -2228,7 +2261,7 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await region.getByRole("searchbox").fill("absent");
   await expect(cards).toHaveCount(0);
   await expect(region.getByRole("link", { name: "Search jobs" })).toBeVisible();
-  expect(requests).toEqual(["?limit=50", "?limit=50"]);
+  expect(requests).toEqual(["?sort=newest&limit=50", "?sort=newest&limit=50"]);
 });
 
 test("switches to a localized course follow-up without speaking the draft or relabeling a recording", async ({
