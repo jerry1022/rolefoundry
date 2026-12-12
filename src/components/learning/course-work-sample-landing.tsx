@@ -1,5 +1,6 @@
 "use client";
 
+import { SqlJoinWorksheet } from "./sql-join-practice";
 import { PythonCsvAudit } from "./python-csv-audit";
 import { PytorchResults } from "./pytorch-results";
 import Link from "next/link";
@@ -227,6 +228,12 @@ export function CourseWorkSampleLanding({
         </Link>
       </div>
       {copy.starter && <p className="muted">{t(copy.starter.instructions)}</p>}
+      {sample === "sql-analytics" && (
+        <details className="panel">
+          <summary>{t("Practice validating a SQL join")}</summary>
+          <SqlJoinWorksheet embedded />
+        </details>
+      )}
       {sample === "python-csv" && <PythonCsvAudit />}
       {sample === "pytorch-classifier" && <PytorchResults />}
       <PracticeRelatedRoles

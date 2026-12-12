@@ -90,6 +90,16 @@ async function course(overrides: Partial<CourseDraft> = {}, publish = true) {
   }
   return record;
 }
+let analyticsCourse: CourseRecord | undefined;
+async function publishedAnalyticsCourse() {
+  return analyticsCourse ??= await course({
+    sourceId: await source(false),
+    title: "Data Analytics",
+    url: "https://www.deeplearning.ai/specializations/data-analytics/",
+    skills: ["sql", "python"],
+  });
+}
+
 let pythonCourse: CourseRecord | undefined;
 async function publishedPythonCourse() {
   return pythonCourse ??= await course({
@@ -2436,12 +2446,7 @@ it("connects a published SQL analytics requirement to a dataset-backed work samp
     "update public.job_sources set last_validated_at=now(), freshness='current' where job_id=$1",
     [matchingRole],
   );
-  const resource = await course({
-    sourceId: await source(false),
-    title: "Data Analytics",
-    url: "https://www.deeplearning.ai/specializations/data-analytics/",
-    skills: ["sql", "python"],
-  });
+  const resource = await publishedAnalyticsCourse();
   const dataset = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page";
   const learner = await stack.member();
   const browser = await chromium.launch();
@@ -3772,6 +3777,39 @@ it("keeps the exact Python scripting requirement in the CSV exercise and mock in
     await webExpect(page.getByLabel("Outcome and supporting evidence", { exact: true })).toHaveValue("");
     await webExpect(page.getByRole("link", { name: /^Mock interview for this requirement/ }))
       .toHaveAttribute("href", `/interviews/?job=${role}&version=${version}&requirement=0`);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("keeps SQL and Python options on one requirement while checking a join without installing tools", async () => {
+  const requirement = "Experimental design, Python, advanced SQL and distributed data processing.";
+  const id = await job(["python", "sql"], false, requirement);
+  const resource = await publishedAnalyticsCourse();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    await page.goto(stack.origin + "/roles/" + id + "/");
+    await page.getByRole("group", { name: requirement, exact: true })
+      .getByRole("link", { name: "Build a project for this requirement" }).click();
+    await webExpect(page).toHaveURL(/\/courses\/practice\/sql-analytics\//);
+    const query = new URL(page.url()).search;
+    await webExpect(page.getByRole("link", { name: /Audit a CSV export/ }))
+      .toHaveAttribute("href", "/courses/practice/python-csv/" + query);
+    await page.getByText("Practice validating a SQL join", { exact: true }).click();
+    const sheet = page.getByRole("region", { name: "SQL join worksheet" });
+    await webExpect(sheet.getByRole("table")).toHaveCount(2);
+    for (const [i, n] of [6, 6, 2, 1, 8].entries())
+      await sheet.getByRole("textbox").nth(i).fill(String(n));
+    await sheet.getByRole("button", { name: "Check SQL results" }).click();
+    await webExpect(sheet.getByRole("status")).toHaveText("5 of 5 SQL counts match.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("link", { name: "Practise the selected requirement" }).click();
+    await webExpect(page).toHaveURL(/\/warmup\/\?/);
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+      job: id, version: new URLSearchParams(query).get("version"), requirement: "0",
+      course: resource.id, topic: "sql-analytics", workSample: "1",
+    });
   } finally {
     await browser.close();
   }

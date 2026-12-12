@@ -233,3 +233,21 @@ it("requires both Python and a relevant file or scripting task before suggesting
   ]);
   expect(combined.map(({ topic }) => topic.key)).toEqual(["pytorch", "python-files"]);
 });
+
+it("links SQL analysis tasks to the reporting exercise without matching database names", () => {
+  const topics = (text: string) =>
+    requirementCourseMatches([{ text, priority: "mandatory" }]).map(({ topic }) => topic.key);
+  for (const text of [
+    "Use SQL and data analysis independently to check decisions.",
+    "Write SQL queries for stakeholders.",
+    "用ＳＱＬ進行資料分析",
+    "SQLでデータ分析を行う",
+    "SQL joins and aggregation",
+  ]) expect(topics(text)).toContain("sql-analytics");
+  expect(topics("Experimental design, Python, advanced SQL and distributed data processing."))
+    .toEqual(["sql-analytics", "python-files"]);
+  for (const text of [
+    "PostgreSQL queries", "NoSQL analytics", "MySQL查詢", "SQL and Java",
+    "Advanced SQL administration", "SQL Server operations",
+  ]) expect(topics(text)).not.toContain("sql-analytics");
+});

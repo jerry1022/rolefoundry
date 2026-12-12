@@ -559,8 +559,6 @@ export const learningWorkspace = {
   "Open the starter in a fresh DuckDB session. Use a LEFT JOIN from pickups to zones. Count unmatched IDs separately from rows that join successfully but have an unknown borough.":
     "在新的 DuckDB 工作階段開啟範例。以 LEFT JOIN 從上車紀錄連接區域資料，分開計算沒有對應區域的紀錄，以及連接成功但行政區未知的紀錄。",
   "Download fictional DuckDB dataset": "下載虛構 DuckDB 資料集",
-  "For the last check, run this statement once and repeat the audit.":
-    "最後一項檢查請執行這行指令一次，再重新核對筆數。",
   "Expected: {count}": "預期筆數：{count}",
   "Check SQL results": "核對 SQL 結果",
   "{correct} of {total} SQL counts match.": "{total} 項 SQL 筆數中有 {correct} 項正確。",

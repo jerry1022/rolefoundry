@@ -1,14 +1,21 @@
 // Fictional data shared by the downloadable DuckDB starter and its reference query.
+export const pickupZones = [3, 3, 7, 99, null, 8] as const;
+export const boroughs = [
+  [3, "Queens"],
+  [7, "Unknown"],
+  [8, "Brooklyn"],
+] as const;
+
 export const taxiJoinFixture = `-- RoleFoundry fictional taxi join fixture
 -- Run in DuckDB, then write your own audit query.
 CREATE TEMP TABLE fixture_pickups AS
 SELECT * FROM (VALUES
-  (1, 3), (2, 3), (3, 7), (4, 99), (5, NULL), (6, 8)
+  ${pickupZones.map((zone, i) => `(${i + 1}, ${zone ?? "NULL"})`).join(", ")}
 ) AS trips(trip_id, pickup_zone_id);
 
 CREATE TEMP TABLE fixture_zones AS
 SELECT * FROM (VALUES
-  (3, 'Queens'), (7, 'Unknown'), (8, 'Brooklyn')
+  ${boroughs.map(([id, name]) => `(${id}, '${name}')`).join(", ")}
 ) AS zones(zone_id, borough);
 `;
 

@@ -1,6 +1,11 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "Join pickups to zones with a LEFT JOIN. Use the fictional tables below or run the SQL file. Count missing zones separately from matched zones labeled Unknown.": "LEFT JOIN で乗車記録にエリアを結合します。下の架空の表を使うか、SQL ファイルを実行してください。対応するエリアがない行と、対応するエリアの地区名が Unknown の行を分けて数えます。",
+  "Run the exercise in DuckDB": "DuckDB で実行する",
+  "For the last count only, add a second copy of zone 3 and repeat the join.": "最後の設問だけ、エリア 3 の行をもう 1 行追加して結合し直してください。",
+  "Trips 4 and 5 have no match. Trip 3 matches zone 7, whose borough is Unknown.": "乗車 4 と 5 には対応するエリアがありません。乗車 3 はエリア 7 に一致しますが、地区名が Unknown です。",
+  "Trips 1 and 2 each match two rows after the change. The extra two rows would inflate a trip count. Check that zone IDs are unique before reporting totals.": "変更後は乗車 1 と 2 がそれぞれ 2 行に一致し、乗車数が 2 件過大になります。集計結果を報告する前に、エリア ID の重複がないか確認してください。",
   "Audit a CSV export with Python": "Python で CSV の出力内容を検証する",
   "Check a fictional support queue. Keep one valid duration per ticket, flag bad rows and compare two ways to handle repeated IDs.": "架空のサポート履歴を確認します。チケットごとに有効な対応時間を1件残し、不正な行を特定して、重複 ID の扱い方を2通り比較します。",
   "Save your script, a test you added and the total minutes under each rule. Explain which rule you would use and what information is missing.": "スクリプト、追加したテスト、各ルールでの合計時間を保存します。どちらのルールを選ぶか、どんな情報が不足しているかを説明してください。",

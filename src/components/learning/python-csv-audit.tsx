@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
-import styles from "./python-csv-audit.module.css";
+import styles from "./data-audit.module.css";
 
 const tickets = [
   ["A", "12"],

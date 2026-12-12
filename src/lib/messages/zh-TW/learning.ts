@@ -2,6 +2,11 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Join pickups to zones with a LEFT JOIN. Use the fictional tables below or run the SQL file. Count missing zones separately from matched zones labeled Unknown.": "用 LEFT JOIN 把上車紀錄連到地區表。可直接看下方模擬資料作答，或執行 SQL 檔。請分開統計找不到地區和有對應地區但標示為 Unknown 的紀錄。",
+  "Run the exercise in DuckDB": "用 DuckDB 執行練習",
+  "For the last count only, add a second copy of zone 3 and repeat the join.": "只有最後一題需要多加一筆編號 3 的相同地區資料，再重新結合。",
+  "Trips 4 and 5 have no match. Trip 3 matches zone 7, whose borough is Unknown.": "第 4、5 趟找不到對應地區。第 3 趟能對應到編號 7，但行政區標示為 Unknown。",
+  "Trips 1 and 2 each match two rows after the change. The extra two rows would inflate a trip count. Check that zone IDs are unique before reporting totals.": "加入重複資料後，第 1、2 趟各對應兩列，總趟數會因此多算兩趟。報告總數前，先確認地區編號沒有重複。",
   "Audit a CSV export with Python": "用 Python 檢查 CSV 匯出資料",
   "Check a fictional support queue. Keep one valid duration per ticket, flag bad rows and compare two ways to handle repeated IDs.": "檢查模擬客服工單。每張工單只保留一筆有效處理時間，標記有問題的資料，並比較兩種處理重複編號的方法。",
   "Save your script, a test you added and the total minutes under each rule. Explain which rule you would use and what information is missing.": "保存程式、你新增的測試，以及兩種規則算出的總分鐘數。說明你會採用哪個規則，還需要哪些資訊。",
