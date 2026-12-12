@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Check employer listings · {count} of {total}": "企業の掲載状況を確認 · {total}件中{count}件が対象",
+  "Checking employer listings…": "企業の掲載状況を確認中…",
+  "Found {listed} · Not found {missing} · Could not check {unknown}": "掲載あり {listed}件 · 掲載なし {missing}件 · 確認できず {unknown}件",
   "Anyone using this browser can see these saved roles. They stay separate from your account.": "このブラウザを使う人は誰でもこの一覧を閲覧できます。アカウントの保存一覧とは別に管理されます。",
   "Your browser list is full. Remove a role before saving another.": "ブラウザの保存上限です。先に一件削除してください。",
   "Could not update this browser’s list. Check storage settings or keep the public link.": "ブラウザの一覧を更新できません。保存設定を確認するか、公開リンクを控えてください。",

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CircleCheck, CircleHelp, CircleMinus, SearchCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
@@ -12,7 +13,7 @@ import { levelLabels } from "./job-card";
 import { ApplicationMentions } from "./application-mentions";
 import { OpeningStatus } from "./opening-status";
 import { employerStatusLabel } from "./employer-status-label";
-import type { OpeningAvailability } from "@/modules/jobs/employer-posting";
+import { useOpeningChecks } from "./use-opening-checks";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { ComparisonLearning } from "./comparison-learning";
 import { ComparisonTracking } from "./comparison-tracking";
@@ -45,14 +46,22 @@ export function RoleComparison({
   );
   const shortlistPath = comparisonHref(publicJobs.map((job) => job.id));
   const shareResult = share?.path === shortlistPath ? share : null;
-  const [observations, setObservations] = useState<Record<string, OpeningAvailability | null>>({});
+  const checks = useOpeningChecks();
+  const supported = publicJobs.flatMap((job) => {
+    const check = checks(job, job.openingId);
+    return check ? [{ job, ...check }] : [];
+  });
+  const checking = supported.some(({ result }) => result === "checking");
+  const completed = supported.every(({ result }) => result && result !== "checking");
+  const listed = supported.filter(
+    ({ result }) => typeof result === "object" && result.status === "listed",
+  ).length;
+  const missing = supported.filter(
+    ({ result }) => typeof result === "object" && result.status === "not-listed",
+  ).length;
   function employerObservation(job: ComparisonJob) {
-    const observation = observations[job.versionId];
-    if (
-      !observation ||
-      !job.sources.some((source) => source.id === job.openingId && source.url === observation.url)
-    )
-      return [];
+    const observation = checks(job, job.openingId)?.result;
+    if (typeof observation !== "object") return [];
     return [
       employerStatusLabel(observation.status, t) + " · " + observation.checkedAt,
       observation.url,
@@ -220,7 +229,23 @@ export function RoleComparison({
       </p>
       {publicJobs.length >= 2 && (
         <section className="comparison-share" aria-label={t("Published role comparison")}>
-          <div className="button-row">
+          <div className="button-row comparison-actions">
+            {supported.length >= 2 && (
+              <button
+                type="button"
+                className="button primary"
+                disabled={checking}
+                onClick={() => supported.forEach((check) => void check.run())}
+              >
+                <SearchCheck size={18} aria-hidden="true" />
+                <span>
+                  {t("Check employer listings · {count} of {total}", {
+                    count: supported.length,
+                    total: publicJobs.length,
+                  })}
+                </span>
+              </button>
+            )}
             <button className="button secondary" type="button" onClick={() => void copyShortlist()}>
               {t("Copy shortlist link")}
             </button>
@@ -236,6 +261,43 @@ export function RoleComparison({
               {marks ? t("Close and clear my selections") : t("Mark requirements to revisit")}
             </button>
           </div>
+          {supported.length >= 2 && (checking || completed) && (
+            <div className="comparison-checks-summary" role="status">
+              {checking
+                ? t("Checking employer listings…")
+                : t("Found {listed} · Not found {missing} · Could not check {unknown}", {
+                    listed,
+                    missing,
+                    unknown: supported.length - listed - missing,
+                  })}
+            </div>
+          )}
+          {supported.length >= 2 && completed && (
+            <ul className="comparison-listings">
+              {supported.map(({ job, result }) => {
+                const status = typeof result === "object" ? result.status : "unavailable";
+                const Icon =
+                  status === "listed"
+                    ? CircleCheck
+                    : status === "not-listed"
+                      ? CircleMinus
+                      : CircleHelp;
+                return (
+                  <li key={job.versionId}>
+                    <a href={`#compared-${job.id}`}>
+                      <span className="text-link">
+                        {job.company} · {job.title}
+                      </span>
+                      <span className="comparison-listing-status">
+                        <Icon size={16} aria-hidden="true" />
+                        {employerStatusLabel(status, t)}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {marks && (
             <div className="comparison-review">
               <p>
@@ -318,7 +380,7 @@ export function RoleComparison({
                 </Link>
               </article>
             ) : (
-              <article className="panel" key={entry.id}>
+              <article className="panel" key={entry.id} id={`compared-${entry.id}`} tabIndex={-1}>
                 <small>{entry.job.company}</small>
                 <h2 lang="en">
                   <Link href={`/roles/${entry.id}/`}>{entry.job.title}</Link>
@@ -343,12 +405,7 @@ export function RoleComparison({
                     key={entry.job.versionId + entry.job.openingId}
                     job={entry.job}
                     sourceId={entry.job.openingId}
-                    onObservation={(result) =>
-                      setObservations((previous) => ({
-                        ...previous,
-                        [entry.job.versionId]: result,
-                      }))
-                    }
+                    checks={checks}
                   />
                 )}
                 {entry.job.sources.some((source) => source.employerCheck) && (

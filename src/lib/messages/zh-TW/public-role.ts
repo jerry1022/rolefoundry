@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Check employer listings · {count} of {total}": "查詢刊登狀態 · {count}／{total} 筆",
+  "Checking employer listings…": "正在查詢雇主刊登狀態…",
+  "Found {listed} · Not found {missing} · Could not check {unknown}": "仍有刊登 {listed} · 查無刊登 {missing} · 無法確認 {unknown}",
   "Anyone using this browser can see these saved roles. They stay separate from your account.": "使用同一瀏覽器的人都能看到這些職缺。此清單與帳號收藏分開。",
   "Your browser list is full. Remove a role before saving another.": "瀏覽器清單已滿，請先移除一筆職缺。",
   "Could not update this browser’s list. Check storage settings or keep the public link.": "無法更新瀏覽器清單。請檢查儲存設定或自行保留公開連結。",

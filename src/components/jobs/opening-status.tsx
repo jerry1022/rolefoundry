@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import "./opening-status.css";
 import Link from "next/link";
 import { CircleCheck, CircleHelp, SearchCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { checkOpeningAvailability } from "@/modules/jobs/adapters/http-client";
-import { parseEmployerPosting, type OpeningAvailability } from "@/modules/jobs/employer-posting";
+import type { OpeningAvailability } from "@/modules/jobs/employer-posting";
+import { useOpeningChecks } from "./use-opening-checks";
 import { querySchema, type JobQuery, type PublishedJob } from "@/modules/jobs/model";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import { employerStatusLabel } from "./employer-status-label";
@@ -15,57 +15,42 @@ export function OpeningStatus({
   sourceId,
   search,
   onListingCheck,
+  checks,
   onObservation,
 }: {
   job: Pick<PublishedJob, "id" | "versionId" | "title" | "company" | "specialization"> & {
     sources: Pick<PublishedJob["sources"][number], "id" | "isDemo" | "url">[];
   };
-  onObservation?: (observation: OpeningAvailability | null) => void;
+  onObservation?: (value: OpeningAvailability | null) => void;
+  checks?: ReturnType<typeof useOpeningChecks>;
   sourceId: string;
   search?: JobQuery;
   onListingCheck?: (version: string, listed: boolean) => void;
 }) {
   const { t, locale } = useI18n();
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<OpeningAvailability | "failed" | null>(null);
-  const source = job.sources.find((item) => !item.isDemo && item.id === sourceId);
-  // Only the current mounted card can affect local suggestions. An unknown
-  // response must never undo an earlier explicit negative observation.
+  const localChecks = useOpeningChecks();
+  const check = (checks ?? localChecks)(job, sourceId);
+  const result = check?.result;
+  const response = typeof result === "object" ? result : null;
+  // Unknown results must never undo an explicit negative observation.
   useEffect(() => {
-    if (
-      result &&
-      result !== "failed" &&
-      result.url === source?.url &&
-      result.status !== "unavailable"
-    )
-      onListingCheck?.(job.versionId, result.status === "listed");
-  }, [job.versionId, source?.url, result, onListingCheck]);
-  if (!source || !parseEmployerPosting(source.url)) return null;
-  const url = source.url;
-  const inList = Boolean(search || onObservation || onListingCheck);
-  async function lookup() {
-    setBusy(true);
-    onObservation?.(null);
-    try {
-      const value = await checkOpeningAvailability(job.id, job.versionId, sourceId);
-      if (value.url !== url) {
-        setResult("failed");
-        return;
-      }
-      setResult(value);
-      onObservation?.(value);
-    } catch {
-      setResult("failed");
-    } finally {
-      setBusy(false);
-    }
-  }
-  const response = result && result !== "failed" ? result : null;
+    if (response && response.status !== "unavailable")
+      onListingCheck?.(job.versionId, response.status === "listed");
+  }, [job.versionId, response, onListingCheck]);
+  if (!check) return null;
+  const { url, run } = check;
+  const busy = result === "checking";
+  const inList = Boolean(search || checks || onObservation || onListingCheck);
   const status = response?.status ?? "unavailable";
   const Icon = status === "listed" ? CircleCheck : CircleHelp;
   return (
     <div className="opening-status">
-      <button className="text-link" type="button" onClick={() => void lookup()} disabled={busy}>
+      <button
+        className="text-link"
+        type="button"
+        onClick={() => void run(onObservation)}
+        disabled={busy}
+      >
         <SearchCheck size={17} aria-hidden="true" />
         {t("Check the employer’s listing")}
         {inList && (

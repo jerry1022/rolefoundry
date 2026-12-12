@@ -83,6 +83,13 @@ timestamp and URL. Retrying clears that entry first. An invalid or failed
 response cannot restore the old observation. Copied shortlist links and
 downloads of marked requirements omit the observations.
 
+When at least two comparison cards support a check, **Check employer listings**
+requests the selected source on each supported card, up to three. The count
+shows how many of the public roles support a lookup. The summary links to each
+card and distinguishes a missing listing from a failed check. Retry any one
+card to replace only its result. These lookups run on request and have no
+effect on scheduled checks or the seven-day filter.
+
 Each server instance shares concurrent lookups for the same provider posting, limits simultaneous
 requests to three and retains up to 128 observations for ten minutes (30 seconds on failure).
 The check leaves the job, source history, scheduled checks and seven-day search filters unchanged.

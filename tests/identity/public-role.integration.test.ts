@@ -2672,3 +2672,84 @@ it("looks up only the requested saved opening outside the sample and distinguish
     await browser.close();
   }
 });
+
+it("checks only supported employer listings in a comparison and retries failed rows independently", async () => {
+  const urls = [8911, 8912, 8913].map((n) => "https://job-boards.greenhouse.io/example/jobs/" + n);
+  const ids: string[] = [];
+  for (const [i, employerUrl] of urls.entries()) {
+    ids.push(
+      await create(false, true, undefined, { title: "Comparison posting " + i, employerUrl }),
+    );
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 812 } });
+    const requests: number[] = [];
+    const checkedAt = "2026-12-12T04:05:00.000Z";
+    let release!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const i = ids.findIndex((id) => path.endsWith("/" + id + "/availability/"));
+      requests.push(i);
+      if (i === 1) await waiting;
+      const retry = requests.length > 3;
+      await route.fulfill({
+        json: {
+          data: {
+            url: i === 2 && !retry ? urls[0] : urls[i],
+            status: i === 1 ? "not-listed" : "listed",
+            checkedAt,
+          },
+        },
+      });
+    });
+    const href = stack.origin + "/compare/?jobs=" + ids.join(",");
+    await page.goto(href);
+    const group = page.getByRole("region", { name: "Published role comparison" });
+    const all = group.getByRole("button", { name: "Check employer listings · 3 of 3" });
+    const cards = page.locator(".role-comparison-grid article");
+    const buttons = cards.getByRole("button", { name: /Check the employer’s listing/ });
+    await webExpect(all).toBeVisible();
+    expect(requests).toEqual([]);
+    await all.click();
+    await webExpect(all).toBeDisabled();
+    await webExpect(buttons.nth(1)).toBeDisabled();
+    await webExpect(cards.first()).toContainText("Posting found at the employer");
+    await webExpect(cards.last()).toContainText("Employer posting could not be checked");
+    release();
+    await webExpect(group.getByRole("status")).toHaveText(
+      "Found 1 · Not found 1 · Could not check 1",
+    );
+    await webExpect(cards.nth(1)).toContainText("Posting was not found at the employer");
+    expect([...requests].sort()).toEqual([0, 1, 2]);
+    await buttons.last().click();
+    await webExpect(group.getByRole("status")).toHaveText(
+      "Found 2 · Not found 1 · Could not check 0",
+    );
+    expect(requests.slice(3)).toEqual([2]);
+    const file = page.waitForEvent("download");
+    await group.getByRole("button", { name: "Download comparison notes" }).click();
+    const notes = await readFile(await (await file).path(), "utf8");
+    expect(notes.split(checkedAt)).toHaveLength(4);
+    expect(page.url()).toBe(href);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const missing = group.getByRole("link", { name: /Comparison posting 1/ });
+    await webExpect(missing).toContainText("Posting was not found at the employer");
+    await missing.click();
+    await webExpect(cards.nth(1)).toBeFocused();
+    await webExpect(cards.nth(1)).toBeInViewport();
+    await page.goto(stack.origin + "/compare/?jobs=" + [...ids.slice(0, 2), role].join(","));
+    await webExpect(
+      group.getByRole("button", { name: "Check employer listings · 2 of 3" }),
+    ).toBeVisible();
+    await webExpect(buttons).toHaveCount(2);
+    expect(requests).toHaveLength(4);
+  } finally {
+    await browser.close();
+  }
+});
