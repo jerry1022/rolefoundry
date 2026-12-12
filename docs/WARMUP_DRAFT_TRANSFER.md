@@ -19,6 +19,8 @@ Its strict schema accepts only the locale, question, public title/company labels
 claims and other authority fields are rejected. Invalid input produces a fixed local error
 without echoing file contents. Nothing is automatically uploaded or stored in browser storage.
 
+Version 2 adds a public course title and optional lesson. Version 3 identifies a personal question with the literal kind `personal`, a null role and a trimmed question of 4 to 2,000 UTF-16 code units. It accepts no course metadata. General, career and role exports retain version 1. Personal questions do not participate in preset or course matching, even if the visible wording coincides. Reader feedback wraps the same validated draft. Continuing an answer copies the four original fields and leaves the prior self-review available for comparison.
+
 The existing feedback API retains its 4,000-character answer and reflection limits. Combining
 warm-up sections can exceed them: the full imported text remains visible, saving is disabled,
 and the owner must explicitly condense the fields. Neither import nor conversion truncates

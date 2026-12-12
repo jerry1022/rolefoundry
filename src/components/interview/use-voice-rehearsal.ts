@@ -240,6 +240,16 @@ export function useVoiceRehearsal(
       publish("idle");
     }
   }
+  function forgetQuestion(id: VoiceClip["questionId"]) {
+    if (state.current !== "idle") return false;
+    if (saved.current?.questionId === id) {
+      replaceClip(null);
+      setSeconds(0);
+      setMessage("");
+      publish("idle");
+    }
+    return true;
+  }
   function clear(url: string) {
     const pair = saved.current;
     if (state.current !== "idle" || !pair) return;
@@ -280,5 +290,5 @@ export function useVoiceRehearsal(
     if (state.current === "requesting" && requestedQuestion.current !== questionId) cancelRequest();
     else if (current.current && current.current.questionId !== questionId) stop("question");
   }, [questionId]);
-  return { available, phase, clip, seconds, message, begin, stop, cancelRequest, clear };
+  return { available, phase, clip, seconds, message, begin, stop, cancelRequest, clear, forgetQuestion };
 }

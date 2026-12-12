@@ -5,6 +5,7 @@ import { careerInterviewHref } from "@/modules/jobs/career-interview";
 import { exerciseDraftKey, type RevisionExercise } from "./revision-exercise";
 import { EarlierAnswer, WarmupRevision, type RevisionTarget } from "./warmup-revision";
 import { practiceFileWarmup, type PracticeFile } from "@/modules/outcomes/portable-review";
+import { PersonalQuestion } from "./personal-question";
 import { AudiencePractice } from "./audience-practice";
 import type { AudienceNotes } from "@/modules/interview/audience-practice";
 import { CareerReview } from "./career-review";
@@ -115,6 +116,7 @@ type Draft = Record<(typeof fields)[number]["key"], string> & {
   checked: number[];
   scope?: RoleDraftScope;
   previous?: PracticeFile;
+  personal?: string;
   audience?: AudienceNotes;
   resumeLine?: ResumeLineDraft;
   imported?: "practice" | "simulation";
@@ -253,6 +255,11 @@ function WarmupPractice() {
   const [questionIndices, setQuestionIndices] = useState<Record<string, number>>({}),
     [drafts, setDrafts] = useState<Record<string, Draft>>({}),
     [confirmReset, setConfirmReset] = useState<string | null>(null);
+  const [ownInput, setOwnInput] = useState("");
+  const [ownKey, setOwnKey] = useState<string | null>(null);
+  const ownSequence = useRef(0);
+  const ownInputRef = useRef(ownInput);
+  ownInputRef.current = ownInput;
   const [acceptedRole, setRoleContext] = useState<WarmupRole | null>(null);
   const [separateDrafts, setSeparateDrafts] = useState(false);
   const voiceControl = useRef<VoiceRehearsalHandle | null>(null);
@@ -261,9 +268,11 @@ function WarmupPractice() {
   draftSource.current = drafts;
   const hasWork = () =>
     voiceDirty.current ||
+    Boolean(ownInputRef.current.trim()) ||
     Boolean(requirementSource.current?.text.trim()) ||
     Object.values(draftSource.current).some(
       (item) =>
+        Boolean(item.personal) ||
         item.checked.length > 0 ||
         Boolean(item.resumeLine?.text.trim()) ||
         Boolean(item.audience) ||
@@ -327,6 +336,10 @@ function WarmupPractice() {
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"
       ? careerInterviewHref(career.id)
       : requirementInterviewHref;
+  const ownQuestions = Object.entries(drafts).flatMap(([key, item]) =>
+    item.personal ? [{ key, text: item.personal }] : [],
+  );
+  const personal = standalone && !career ? ownQuestions.find(({ key }) => key === ownKey) : undefined;
   const family = career?.id ?? "general";
   const selected = questionIndices[family] ?? 0;
   const guide = career && careerWarmup[career.id][selected];
@@ -340,7 +353,7 @@ function WarmupPractice() {
   const question =
     sample?.question ??
     (lesson ? lessonPractice[lesson] : (courseText?.practicePrompt ?? practiceQuestions[selected]));
-  const questionText = sample || lesson || !courseText ? t(question) : question;
+  const questionText = personal?.text ?? (sample || lesson || !courseText ? t(question) : question);
   const contextualQuestion =
     roleRequirement && !sample && !lesson
       ? `${questionText}\n\n${t("Requirement from the job posting")}\n${roleRequirement.text}`
@@ -370,7 +383,7 @@ function WarmupPractice() {
   const scopedDraftKey = roleScope
     ? `requirement:${roleScope.jobId}:${roleScope.versionId}:${roleScope.requirement}:${course?.versionId ?? ""}:${lesson ?? sharedDraftKey}`
     : undefined;
-  const draftKey = scopedDraftKey ?? sharedDraftKey;
+  const draftKey = personal?.key ?? scopedDraftKey ?? sharedDraftKey;
   const roleRequirementVoiceId =
     roleContext?.focus != null && !sample && !lesson
       ? `role:${roleContext.job.versionId}:${roleContext.focus}:${selected}`
@@ -417,6 +430,7 @@ function WarmupPractice() {
     setConfirmReset(null);
   }
   function selectFamily(path?: CareerPathId) {
+    setOwnKey(null);
     const url = new URL(window.location.href);
     url.search = path ? new URLSearchParams({ path }).toString() : "";
     window.history.replaceState(null, "", url);
@@ -424,7 +438,41 @@ function WarmupPractice() {
     setTransferError("");
   }
 
+  function personalKey(text: string) {
+    return ownQuestions.find((item) => item.text === text)?.key ?? `personal:${ownSequence.current}`;
+  }
+
+  function practicePersonal(text: string) {
+    const key = personalKey(text);
+    if (!draftSource.current[key]) {
+      ownSequence.current++;
+      draftSource.current = { ...draftSource.current, [key]: { ...empty(), personal: text } };
+      setDrafts(draftSource.current);
+    }
+    selectFamily();
+    setOwnKey(key);
+    focusPrompt();
+  }
+
+  function removePersonal() {
+    if (!personal || !window.confirm(t("Remove this personal question, its answers and its recordings from this tab?"))) return;
+    if (!voiceControl.current?.forgetQuestion(personal.key)) {
+      window.alert(t("Finish or cancel recording before removing a question."));
+      return;
+    }
+    const next = { ...draftSource.current };
+    delete next[personal.key];
+    draftSource.current = next;
+    setDrafts(next);
+    setCopiedDraft(null);
+    setConfirmReset(null);
+    setTransferError("");
+    setOwnKey(null);
+    focusPrompt();
+  }
+
   function revisionKey(target: RevisionTarget) {
+    if (target.personal !== undefined) return personalKey(target.personal);
     return target.exercise
       ? exerciseDraftKey(target.exercise)
       : presetKey(target.index, target.path);
@@ -448,10 +496,15 @@ function WarmupPractice() {
       ...(old[key] ?? empty()),
       ...(restore ? practiceFileWarmup(file).fields : {}),
       previous: file,
+      personal: target.personal,
     };
     draftSource.current = { ...old, [key]: updated };
     setDrafts(draftSource.current);
-    if (target.exercise) {
+    if (target.personal !== undefined) {
+      if (!old[key]) ownSequence.current++;
+      selectFamily();
+      setOwnKey(key);
+    } else if (target.exercise) {
       if (standalone) {
         setRecentExercises({ ...recentExercises, [key]: target.exercise });
         showExercise(target.exercise);
@@ -488,6 +541,8 @@ function WarmupPractice() {
       fields: { context, action, evidence, next },
       checked,
     };
+    if (personal)
+      return serializeWarmupDraft({ ...content, version: 3, role: null, kind: "personal" });
     return serializeWarmupDraft(
       course
         ? {
@@ -701,6 +756,7 @@ function WarmupPractice() {
           <>
             {standalone && (
               <div className="warmup-career">
+                <PersonalQuestion value={ownInput} onChange={setOwnInput} onPractice={practicePersonal} />
                 <WarmupRevision general={questions} canRestore={canRestore} onApply={revise} />
                 {Object.entries(recentExercises).map(([key, exercise]) => {
                   const unit = exercise.workSample
@@ -741,9 +797,15 @@ function WarmupPractice() {
             <select
               id="warmup-question"
               autoComplete="off"
-              value={selected}
+              value={personal?.key ?? selected}
               onChange={(e) => {
-                setQuestionIndices({ ...questionIndices, [family]: Number(e.target.value) });
+                const key = e.currentTarget.value;
+                if (ownQuestions.some((item) => item.key === key)) setOwnKey(key);
+                else {
+                  setOwnKey(null);
+                  setQuestionIndices({ ...questionIndices, [family]: Number(key) });
+                }
+                setTransferError("");
                 setConfirmReset(null);
               }}
             >
@@ -752,15 +814,27 @@ function WarmupPractice() {
                   {t(question)}
                 </option>
               ))}
+              {standalone && !career && ownQuestions.length > 0 && (
+                <optgroup label={t("My questions")}>
+                  {ownQuestions.map(({ key, text }) => (
+                    <option key={key} value={key}>{t("My question · {question}", { question: text })}</option>
+                  ))}
+                </optgroup>
+              )}
             </select>
             <p className="muted">
-              {t(
-                "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
-              )}
+              {personal
+                ? t("Find your questions under General interview questions. Switching questions keeps each draft in this tab.")
+                : t("These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.")}
             </p>
             <h2 ref={questionHeading} tabIndex={standalone ? -1 : undefined}>
               {questionText}
             </h2>
+            {personal && (
+              <button className="button secondary" type="button" onClick={removePersonal}>
+                {t("Remove this question")}
+              </button>
+            )}
             {guide && (
               <details className="warmup-guide" key={guide.question}>
                 <summary>{t("What evidence would make this answer stronger?")}</summary>
@@ -858,7 +932,7 @@ function WarmupPractice() {
           questionId={voiceQuestionId}
           followUp={course ? courseFollowUp(course) : undefined}
           prompt={
-            waitingForCourse
+            waitingForCourse || personal
               ? null
               : {
                   text: questionText,
@@ -872,7 +946,7 @@ function WarmupPractice() {
                     focusedCourse && !sample && !lesson ? focusedCourse.practice.prompt : question,
                 }
           }
-          question={roleRequirement ? (contextualQuestion ?? question) : question}
+          question={personal?.text ?? (roleRequirement ? (contextualQuestion ?? question) : question)}
           onDirtyChange={(dirty) => {
             voiceDirty.current = dirty;
           }}

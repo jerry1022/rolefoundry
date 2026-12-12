@@ -1,5 +1,17 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Practice my own question": "練習自己的題目",
+  "My interview question": "我的面試題",
+  "Leave out confidential details. Your question stays in this tab unless you copy or download it. Read-aloud is off for personal questions.": "請略去機密資訊。除非你複製或下載，題目只會留在此分頁。自訂題不提供語音朗讀。",
+  "Use 4–2,000 characters of plain text.": "請輸入 4 到 2,000 個字元的純文字。",
+  "Practice this question": "開始練習這一題",
+  "My questions": "我的題目",
+  "My question · {question}": "自訂題 · {question}",
+  "Find your questions under General interview questions. Switching questions keeps each draft in this tab.": "自訂題會列在「通用面試題」下。切換題目時，各題的草稿會保留在此分頁。",
+  "Remove this question": "移除此題",
+  "Remove this personal question, its answers and its recordings from this tab?": "要從此分頁移除這道自訂題、相關回答及錄音嗎？",
+  "Finish or cancel recording before removing a question.": "請先結束或取消錄音，再移除題目。",
+  "You can also reopen your own questions here.": "你也可以在這裡重新開啟自訂題。",
   "Replace the second take? Your first take will stay here.": "要取代第二次錄音嗎？第一次錄音會保留。",
   "Replace both recordings with an answer to the selected question?": "要用目前題目的新回答取代兩次錄音嗎？",
   "Record a new second take": "重錄第二次回答",

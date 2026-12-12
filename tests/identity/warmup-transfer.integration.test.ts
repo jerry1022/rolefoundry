@@ -15,7 +15,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await stack?.close();
 });
-it("downloads guest work, returns reader feedback and explicitly imports/saves it as owned practice and pins the same question in linked practice", async () => {
+it.each(["preset", "personal"])("downloads guest work for a %s question, returns reader feedback and explicitly imports/saves it as owned practice and pins the same question in linked practice", async (kind) => {
   const browser = await chromium.launch();
   try {
     const guest = await browser.newContext({
@@ -28,6 +28,12 @@ it("downloads guest work, returns reader feedback and explicitly imports/saves i
       if (r.method() !== "GET") guestWrites.push(r.method());
     });
     await page.goto(stack.origin + "/warmup/");
+    const personal = "How did you verify the quality of the held-out evaluation? 測試問題";
+    if (kind === "personal") {
+      await page.getByText("Practice my own question", { exact: true }).click();
+      await page.locator("#personal-question").fill(personal);
+      await page.getByRole("button", { name: "Practice this question", exact: true }).click();
+    }
     await page.locator("#warmup-context").fill("Authored local context: a constrained evaluation.");
     await page.locator("#warmup-action").fill("I compared two approaches using held-out cases.");
     await page
@@ -40,6 +46,8 @@ it("downloads guest work, returns reader feedback and explicitly imports/saves i
     expect(download.suggestedFilename()).toBe("rolefoundry-warmup.json");
     const raw = await readFile((await download.path())!),
       draft = parseWarmupDraft(raw);
+    if (kind === "personal")
+      expect(draft).toMatchObject({ version: 3, kind, role: null, question: personal });
     expect(draft.fields.action).toContain("I compared two approaches");
     await page.getByRole("button", { name: "Copy reusable draft (JSON)", exact: true }).click();
     await webExpect(page.getByRole("status").filter({ hasText: "Draft copied." })).toBeVisible();

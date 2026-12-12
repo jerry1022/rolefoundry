@@ -114,3 +114,16 @@ it("keeps instruction-shaped and HTML-shaped user text as untrusted content rath
   expect(restored.fields.action).toBe(v.fields.action);
   expect(warmupFeedbackDraft(restored, (k) => k).origin).toBe("practice");
 });
+
+it("keeps a personal question distinct from published exercises and rejects invalid prompts", () => {
+  const personal = { ...sample(), version: 3 as const, kind: "personal" as const, role: null };
+  const draft = parseWarmupDraft(new TextEncoder().encode(serializeWarmupDraft(personal)));
+  expect(draft).toEqual(personal);
+  expect(warmupCourseReference(draft)).toBeUndefined();
+  expect(warmupFeedbackDraft(draft, (key) => key).origin).toBe("practice");
+  for (const extra of [
+    { role: sample().role }, { kind: "employer" }, { course: { title: "SQL" } },
+    { question: "    " }, { question: "abc" }, { question: "題".repeat(2001) },
+    { question: "bad\u0000question" },
+  ]) expect(() => parseWarmupDraft(bytes({ ...personal, ...extra }))).toThrow("Invalid warm-up file");
+});
