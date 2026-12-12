@@ -327,6 +327,14 @@ const projects = [
     "pytorch",
   ],
   [
+    "feature-validation",
+    "Test an AI feature against its specification",
+    "Spec-Driven Development with Coding Agents",
+    "product",
+    "spec-driven development",
+    "feature-validation",
+  ],
+  [
     "python-csv",
     "Audit a CSV export with Python",
     "AI Python for Beginners",
@@ -2572,5 +2580,67 @@ test("compares fictional RAG routes, diagnoses retrieval and adds only labeled e
   await expect(add).toBeDisabled();
   await expect(evidence).toHaveValue(/^Private essay fragment\n\nSimulated RAG exercise/);
   expect(await evidence.inputValue()).not.toContain("Your choices");
+  expect(writes).toEqual([]);
+});
+
+test("compares acceptance rules and shares only labeled simulated outcomes on request", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const sample = {
+    ...alpha,
+    title: "Spec-Driven Development with Coding Agents",
+    url: "https://www.deeplearning.ai/courses/spec-driven-development-with-coding-agents",
+    skills: ["agents", "product"],
+    source: { ...alpha.source, isDemo: false },
+  };
+  await page.route(new RegExp(`/api/v1/courses/${sample.id}/?$`), (route) =>
+    route.fulfill({ json: { data: sample } }),
+  );
+  const writes: string[] = [];
+  const note = "private request note";
+  page.on("request", (r) => {
+    if (
+      (r.method() !== "GET" && r.url().includes("/api/")) ||
+      decodeURIComponent(r.url()).includes(note)
+    )
+      writes.push(r.method());
+  });
+  await page.goto(`/warmup/?course=${sample.id}&courseVersion=${sample.versionId}&workSample=1`);
+  const evidence = page.getByLabel("Outcome and supporting evidence");
+  await evidence.fill(note);
+  const lab = page
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: "Run six acceptance tests" }) });
+  await lab.locator("summary").click();
+  const compare = lab.getByRole("button", { name: "Compare rules" });
+  await compare.click();
+  await expect(lab).toContainText("Failing cases · C, D");
+  await lab.getByLabel("Require permission").check();
+  await expect(lab).not.toContainText("Failing cases");
+  await lab.getByLabel("Minimum score for a draft").selectOption("80");
+  const approved = lab.getByLabel("Require an approved reference");
+  await approved.uncheck();
+  await compare.click();
+  await expect(lab).toContainText("Previously passing cases that now fail · E");
+  const add = lab.getByRole("button", { name: "Add simulated results to this answer" });
+  await expect(add).toHaveCount(0);
+  await approved.check();
+  await compare.click();
+  await expect(lab).toContainText("the original rule passed 4 and your rule passed 6");
+  await expect(evidence).toHaveValue(note);
+  await add.click();
+  await expect(add).toBeDisabled();
+  await expect(evidence).toHaveValue(/^private request note\n\nSimulation · Of 6 tests/);
+  const pending = page.waitForEvent("download");
+  await lab.getByRole("button", { name: "Download comparison results (TXT)" }).click();
+  const contents = await readFile((await (await pending).path())!, "utf8");
+  expect(contents).toContain("C · Permission confirmed · Approved reference · 80");
+  expect(contents).not.toContain(note);
+  await lab.getByRole("button", { name: "Restore original rule" }).click();
+  await expect(add).toHaveCount(0);
+  await expect(evidence).toHaveValue(/Simulation · Of 6 tests/);
+  await expect(lab.getByRole("combobox")).toHaveValue("81");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(writes).toEqual([]);
 });

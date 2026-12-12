@@ -29,6 +29,7 @@ import {
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
 
+const FeatureValidation = dynamic(() => import("../learning/feature-validation"));
 const RagRouting = dynamic(() => import("./rag-routing"));
 
 type Requirement = PublishedJob["requirements"][number];
@@ -222,6 +223,9 @@ export function WarmupCourseExercise({
       </p>
       {lesson === "rag-query-routing" && !sample && (
         <RagRouting answer={structuredOutputAnswer} />
+      )}
+      {(workSample === "feature-validation" || lesson === "feature-validation") && (
+        <FeatureValidation answer={structuredOutputAnswer} />
       )}
       {workSample === "python-csv" && <PythonCsvAudit />}
       {workSample === "pytorch-classifier" && <PytorchResults />}

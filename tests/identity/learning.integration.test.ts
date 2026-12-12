@@ -2959,6 +2959,23 @@ it.each([
     practiceMinutes: 25,
   },
   {
+    requirement: "Use spec-driven development for customer tools.",
+    topic: "feature-validation",
+    title: "Spec-Driven Development with Coding Agents",
+    path: "spec-driven-development-with-coding-agents",
+    lesson: "feature-validation",
+    lessonName: "Feature validation",
+    skill: "product",
+    prompt: "Turn a sample feature request into three acceptance criteria.",
+    practiceMinutes: 26,
+    sample: {
+      title: "Test an AI feature against its specification",
+      translatedTitle: "依規格驗收 AI 功能",
+      criteria: "Add a new boundary test",
+      question: "Which test exposed a requirement",
+    },
+  },
+  {
     requirement: "Implement RAG query routing.",
     topic: "rag-query-routing",
     title: "Building Agentic RAG with LlamaIndex",

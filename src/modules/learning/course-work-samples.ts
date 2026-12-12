@@ -45,6 +45,13 @@ export const courseWorkSamples = {
     skill: "sql",
     lesson: undefined,
   },
+  "feature-validation": {
+    topic: "feature-validation",
+    search: "Spec-Driven Development with Coding Agents",
+    path: courseLessons["feature-validation"].path,
+    skill: courseLessons["feature-validation"].skill,
+    lesson: "feature-validation",
+  },
   "python-csv": {
     topic: "python-files",
     search: "AI Python for Beginners",

@@ -1,5 +1,6 @@
 "use client";
 
+import FeatureValidation from "./feature-validation";
 import { SqlJoinWorksheet } from "./sql-join-practice";
 import { PythonCsvAudit } from "./python-csv-audit";
 import { PytorchResults } from "./pytorch-results";
@@ -26,6 +27,7 @@ const relatedTopicLabels = {
   "agent-evaluation": msg("Browse roles mentioning agent evaluation"),
   "validate-llm-output": msg("Browse roles mentioning structured outputs"),
   "pytorch-classifier": msg("Browse roles mentioning PyTorch"),
+  "feature-validation": msg("Browse roles mentioning spec-driven development"),
   "python-csv": msg("Browse roles mentioning Python"),
   "sql-analytics": msg("Browse roles mentioning SQL analytics"),
 } satisfies Record<CourseWorkSample, string>;
@@ -234,6 +236,7 @@ export function CourseWorkSampleLanding({
           <SqlJoinWorksheet embedded />
         </details>
       )}
+      {sample === "feature-validation" && <FeatureValidation />}
       {sample === "python-csv" && <PythonCsvAudit />}
       {sample === "pytorch-classifier" && <PytorchResults />}
       <PracticeRelatedRoles

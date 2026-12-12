@@ -90,6 +90,7 @@ export const learningRadarTopics = {
   "rag-evaluation": "rag evaluation",
   "agent-evaluation": "agent evaluation",
   pytorch: "pytorch",
+  "feature-validation": "spec-driven development",
   "python-files": "python",
   "sql-analytics": "sql analytics",
 } as const;

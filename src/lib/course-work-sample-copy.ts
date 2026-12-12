@@ -55,6 +55,25 @@ export const workSampleCopy: Record<CourseWorkSample, WorkSampleCopy> = {
       "Which response was valid JSON but unsafe to route, and how did your validation change that decision?",
     ),
   },
+  "feature-validation": {
+    title: msg("Test an AI feature against its specification"),
+    prompt: msg(
+      "A support tool may suggest a reply only with permission, an approved reference and a score of at least 80. Otherwise it must request human review.",
+    ),
+    criteria: msg(
+      "Write one acceptance criterion per condition. Compare the original and corrected rules on six fictional tickets. Add a new boundary test and record the results.",
+    ),
+    question: msg(
+      "Which test exposed a requirement the implementation missed, and what would you check before releasing it?",
+    ),
+    starter: {
+      path: "/resources/rolefoundry-acceptance-tests.py",
+      label: msg("Download Python acceptance tests"),
+      instructions: msg(
+        "Run python3 rolefoundry-acceptance-tests.py locally. Complete your rule and add one test. The starter uses only the Python standard library.",
+      ),
+    },
+  },
   "python-csv": {
     title: msg("Audit a CSV export with Python"),
     prompt: msg(

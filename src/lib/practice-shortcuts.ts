@@ -7,6 +7,7 @@ import { workshops } from "./requirement-workshops";
 
 const topics: Record<string, string> = {
   "sql-analytics": "SQL join 資料分析 分析 データ分析",
+  "feature-validation": "spec driven development acceptance tests product 產品驗收 規格 受け入れテスト 仕様",
   "python-csv": "Python CSV 試算表 表計算",
   "pytorch-classifier": "PyTorch 影像分類 画像分類",
   "advanced-rag-pipeline": "RAG retrieval 檢索 検索",
