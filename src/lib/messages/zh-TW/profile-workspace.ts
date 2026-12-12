@@ -5,6 +5,14 @@ import type { Messages } from "./types";
  * dictionary and its administration, and the published job catalog with saved roles.
  */
 export const profileWorkspace = {
+  "Job titles to try in three languages": "用三種語言找職稱",
+  "Try one title on a job board or copy all six for a search that supports OR. These examples do not indicate open positions.": "在求職網站試用一個職稱，或複製全部六個到支援 OR 的搜尋欄。這些是搜尋範例，不代表目前有職缺。",
+  "Choose a direction for job titles": "選擇要查職稱的方向",
+  "Copy title": "複製職稱",
+  "Copy all six with OR": "用 OR 串起六個職稱並複製",
+  "Copied search text": "已複製搜尋文字",
+  "Automatic copy is unavailable. Select the search text below to copy it manually.": "目前無法自動複製，請選取下方的搜尋文字手動複製。",
+  "Job title search text": "職稱搜尋文字",
   "Shorten the context to {limit} characters before saving.":
     "儲存前，請將背景說明縮短至 {limit} 字元以內。",
   "This warm-up draft could not be exported. Keep the text download or review your entries.":

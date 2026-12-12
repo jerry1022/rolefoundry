@@ -1,4 +1,5 @@
 export const outcomes = {
+  "Select next placeholder": "選取下一個範本提示",
   "Start with a published opening": "從公開職缺開始",
   "Opening for application preparation": "要準備申請的職缺",
   "Preview the original posting without a resume. Check the employer’s site before applying.": "用職缺原文預覽申請準備內容，無需履歷。投遞前請到雇主網站確認。",

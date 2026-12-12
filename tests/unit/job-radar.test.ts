@@ -9,6 +9,7 @@ import {
   shortlistJobs,
   countRadarMatches,
   loadRadarCatalog,
+  refreshRadarCatalog,
 } from "../../src/modules/outcomes/radar";
 function job(patch: Partial<PublishedJob> = {}): PublishedJob {
   return publishedJobSchema.parse({
@@ -240,4 +241,40 @@ it("uses separate employer-confirmed pages before enforcing the scan limit", asy
   await expect(loadRadarCatalog(catalog, signal, { employerConfirmed: true })).rejects.toThrow(
     "requested employer filter",
   );
+});
+
+it("restarts a changed radar scan once, never mixing revisions or dropping skill filters", async () => {
+  const stale = job(), latest = job();
+  const page = (revision: number, data: PublishedJob[], nextCursor: string | null = null) => ({
+    data, nextCursor, revision, appliedFilters: { requiredSkill: "python" },
+  });
+  const list = vi.fn()
+    .mockResolvedValueOnce(page(12, [stale], "second"))
+    .mockResolvedValueOnce(page(13, [latest]))
+    .mockResolvedValueOnce(page(14, [latest]));
+  const signal = new AbortController().signal;
+  const filters = { requiredSkill: "python" };
+  expect(await refreshRadarCatalog({ list }, signal, filters)).toEqual({
+    revision: 14, jobs: [latest], truncated: false,
+  });
+  expect(list.mock.calls.map(([q]) => q.cursor)).toEqual([undefined, "second", undefined]);
+  expect(list.mock.calls.every(([q, seen]) => q.requiredSkill === "python" && seen === signal)).toBe(true);
+  list.mockReset();
+  let version = 14;
+  list.mockImplementation(async () => page(++version, [stale], "again"));
+  await expect(refreshRadarCatalog({ list }, signal, filters)).rejects.toThrow("catalog changed");
+  expect(list).toHaveBeenCalledTimes(4);
+});
+
+it("does not retry ordinary radar errors, repeated cursors or cancelled scans", async () => {
+  const controller = new AbortController();
+  const list = vi.fn().mockRejectedValueOnce(new Error("offline"));
+  await expect(refreshRadarCatalog({ list }, controller.signal)).rejects.toThrow("offline");
+  expect(list).toHaveBeenCalledTimes(1);
+  list.mockReset().mockResolvedValue({ revision: 1, nextCursor: "loop", data: [], appliedFilters: {} });
+  await expect(refreshRadarCatalog({ list }, controller.signal)).rejects.toThrow("repeated catalog cursor");
+  expect(list).toHaveBeenCalledTimes(2);
+  controller.abort();
+  await expect(refreshRadarCatalog({ list }, controller.signal)).rejects.toMatchObject({name: "AbortError"});
+  expect(list).toHaveBeenCalledTimes(2);
 });

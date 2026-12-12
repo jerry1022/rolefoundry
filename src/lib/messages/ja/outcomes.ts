@@ -1,4 +1,5 @@
 export const outcomes = {
+  "Select next placeholder": "次のプレースホルダーを選択",
   "Start with a published opening": "公開求人から始める",
   "Opening for application preparation": "応募準備をする求人",
   "Preview the original posting without a resume. Check the employer’s site before applying.": "履歴書を使わず、求人の原文から応募準備の内容を確認できます。応募前に企業のサイトで募集状況をご確認ください。",

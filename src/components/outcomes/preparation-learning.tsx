@@ -188,11 +188,13 @@ export function RehearsalCourses({
   );
 }
 
-function RequirementPracticeOptions({
+export function RequirementPracticeOptions({
+  personal = false,
   open,
   matches,
   requirements,
 }: {
+  personal?: boolean;
   open: boolean;
   matches: ReturnType<typeof requirementCourseMatches>;
   requirements?: ReturnType<typeof preparePacket>["requirements"];
@@ -206,9 +208,13 @@ function RequirementPracticeOptions({
     if (!open || results) return;
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    // The catalog request uses the vetted topic's public course title as its query.
-    void loadRequirementCourses(catalog, matches, signal).then((courses) => {
-      if (!controller.signal.aborted) setResults(courses);
+    // A newly mounted choice can be discarded before the first effect turn
+    // completes. Do not issue a catalog query for an already cancelled choice.
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      void loadRequirementCourses(catalog, matches, signal).then((courses) => {
+        if (!controller.signal.aborted) setResults(courses);
+      });
     });
     return () => controller.abort();
   }, [matches, open, results]);
@@ -216,10 +222,18 @@ function RequirementPracticeOptions({
   const hasCourse = results?.some(({ course }) => course);
   return (
     <>
-      {!results && <p role="status">{t("Checking courses for this role…")}</p>}
+      {!results && (
+        <p role="status">
+          {personal ? t("Checking DeepLearning.AI courses…") : t("Checking courses for this role…")}
+        </p>
+      )}
       {results && !hasCourse && (
         <>
-          <p role="status">{t("No reviewed course could be loaded for these requirements.")}</p>
+          <p role="status">
+            {personal
+              ? t("No reviewed exercise was found for this topic.")
+              : t("No reviewed course could be loaded for these requirements.")}
+          </p>
           <button type="button" className="button secondary" onClick={() => setResults(null)}>
             {t("Retry course suggestions")}
           </button>
@@ -250,6 +264,11 @@ function RequirementPracticeOptions({
           <div key={key}>
             {requirements && <blockquote>{requirements[requirementIndex].text}</blockquote>}
             <PreparationCoursePractice course={course} step={step} />
+            {personal && (
+              <p className="muted">
+                {t("After practicing, revisit your answer. What did you check, what happened, and what is still uncertain? Label any exercise as practice.")}
+              </p>
+            )}
           </div>
         );
       })}

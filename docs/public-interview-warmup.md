@@ -14,6 +14,12 @@ Public role pages can suggest a role through `/warmup/?job=<public UUID>`. A sma
 
 The selected role's title, company, RoleFoundry version, original source links, structured education/work-authorization/minimum-experience fields and selected requirement are included in the explicit text download. Unknown values stay unknown. The rest of the role's requirements remain available through its public detail link. Invalid, duplicate, expired, demo-only or delayed suggestions do not overwrite answers or an already chosen context. The static demo retains generic practice without making live catalog requests. No answers or private identifiers are put in links, sent to AI, saved to an account or stored automatically.
 
+## Practice a question of your own
+
+Open **Practice my own question** on the general or career warm-up. Enter a non-confidential question and choose **Practice this question**. The general question menu now includes your own prompts. Identical personal prompts reopen the existing answer. A personal prompt that happens to match a preset has a separate draft. The site keeps your wording when you change languages and omits read-aloud. Inputs stay in the tab until an explicit copy or download. No question is added to a URL.
+
+**Remove this question** asks before dropping the prompt, its draft and any recordings for that prompt. Finish or cancel a live recording first. Ordinary answer clearing leaves the question and recordings available. Previously downloaded copies are independent. Use **Continue a saved answer** to reopen an exported personal draft or its reader review. The file preview never replaces a populated answer.
+
 ## Learning from a selected requirement
 
 In live catalog deployments, choosing a requirement reveals its mapped skill topics and links to the existing public course catalog filtered by the canonical skill ID. The links open a new tab with `noopener noreferrer`, keeping the rehearsal open. They carry only the public skill identifier, never answers, employer labels or private context. Rendering the links makes no additional API request. The catalog can return no reviewed resources; the UI does not invent a match or describe the topics as assessed weaknesses.
@@ -47,3 +53,9 @@ After adding actions and evidence, expand **One example, two audiences**. Draft 
 The page highlights numeric forms in each script that do not appear in the action and evidence fields. Full-width digits are normalized. Signs, percentages and separators matter. The reminder cannot verify a claim, compare units, interpret numbers written in words or determine whether two versions mean the same thing.
 
 Each question keeps its scripts in memory. Clearing that answer clears both scripts. Download the audience notes separately to keep the versions and their follow-up prompts. The ordinary answer, reusable JSON, feedback and career checklist exports omit these scripts. The practice label stays on the separate download for course and simulated work.
+
+## Practice after a personal question
+
+For a personal prompt with a recognized course topic, **DeepLearning.AI practice for my question** lists up to three public search terms. The page matches the question text locally. Expanding the suggestions makes no catalog request. Selecting one sends only that displayed term to the RoleFoundry catalog. A topic search can reveal a general area of interest. No answer, question, file, role, or recording is included.
+
+Only a reviewed matching course can lead to an exercise. Choose 30, 60, or 90 minutes to divide between studying and practicing. Course and work sample links open separately, keeping the draft available. Switching questions removes the previous lookup. An unmatched question keeps the regular writing and recording controls without a course card.

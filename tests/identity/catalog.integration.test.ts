@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { readFile } from "node:fs/promises";
-import { chromium, expect as webExpect } from "@playwright/test";
+import { chromium, expect as webExpect, type Page } from "@playwright/test";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
 import { applicationAgenda } from "../../src/modules/applications/agenda";
 import { applicationSchema } from "../../src/modules/applications/model";
@@ -15,6 +15,25 @@ import { careerPaths } from "../../src/modules/jobs/specializations";
 import { emptyRadarPreferences } from "../../src/modules/outcomes/radar";
 let stack: LocalFixtures, admin: LocalMember, owner: LocalMember, other: LocalMember;
 const prefix = `rf-cat-${crypto.randomUUID()}`;
+
+// These two flows assert exact counts for newly published fixtures. Other suites can
+// add unrelated rows to the same DB. Avoid depending on where they fall in the scan.
+// Restrict only broad scans to this fixture set while retaining real list requests,
+// cursor validation, source metadata and the client-side preference checks.
+async function scopeRadarFixtures(page: Page, fixture: string) {
+  await page.route(
+    (url) =>
+      /^\/api\/v1\/jobs\/?$/.test(url.pathname) &&
+      url.searchParams.get("limit") === "50" &&
+      !url.searchParams.has("q"),
+    (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set("q", fixture);
+      return route.continue({ url: url.href });
+    },
+  );
+}
+
 let sequence = 0;
 const baseJob: JobDraft = {
   canonicalKey: "",
@@ -2608,6 +2627,7 @@ describe("module 03 published catalog and private bookmarks", () => {
         }),
       );
       const page = await context.newPage();
+      await scopeRadarFixtures(page, tag);
       await page.goto(`${stack.origin}/radar/#saved-radar-searches`);
       const options = page.getByLabel("Choose a radar search", { exact: true });
       await webExpect(
@@ -2939,6 +2959,16 @@ it("filters explicit disclosures and carries them into private Radar and named s
       "href",
       /salaryDisclosure=stated.*workAuthorizationDisclosure=stated/,
     );
+    await scopeRadarFixtures(page, q);
+    // Retain only public catalog status and page metadata in failure diagnostics.
+    const scans: string[] = [];
+    page.on("response", async (response) => {
+      if (!/^\/api\/v1\/jobs\/?$/.test(new URL(response.url()).pathname)) return;
+      const data = await response.json().catch(() => null);
+      scans.push(
+        [response.status(), data?.revision, data?.data?.length, Boolean(data?.nextCursor)].join("/"),
+      );
+    });
     await radarLink.click();
     await page.getByRole("button", { name: "Use these filters", exact: true }).click();
     await webExpect(
@@ -2947,9 +2977,17 @@ it("filters explicit disclosures and carries them into private Radar and named s
     await webExpect(
       page.getByRole("checkbox", { name: "Work authorization details stated", exact: true }),
     ).toBeChecked();
-    await webExpect(
-      page.getByRole("region", { name: "Radar shortlist" }).locator(".catalog-job-card"),
-    ).toHaveCount(1);
+    const shortlist = page.getByRole("region", { name: "Radar shortlist" });
+    await webExpect
+      .poll(async () => {
+        const count = await shortlist.locator(".catalog-job-card").count();
+        if (count === 1) return "matched";
+        const loading = await shortlist.getByText("Checking published roles…", { exact: true }).isVisible();
+        const empty = await shortlist.getByRole("heading", { name: "No shortlist yet" }).isVisible();
+        const errors = await page.getByRole("alert").count();
+        return JSON.stringify({ count, loading, empty, errors, scans });
+      }, { timeout: 15_000 })
+      .toBe("matched");
     await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
 
     const preferences = {
@@ -3962,6 +4000,65 @@ it("finishes an early course search jump when ready and respects later focus", a
       if (!moveOn) await webExpect(input).toBeInViewport();
       await page.close();
     }
+  } finally {
+    await browser.close();
+  }
+});
+
+it("offers multilingual job titles after an empty search without sharing private filters", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 800 },
+      reducedMotion: "reduce",
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw Error("blocked");
+          },
+        },
+      });
+    });
+    const url = stack.origin + "/jobs/?q=PrivateFilter559&specialization=data-engineering";
+    await page.goto(url);
+    const summary = page.getByText("Job titles to try in three languages", { exact: true });
+    await summary.click();
+    const group = page.locator("details").filter({ has: summary });
+    const path = group.locator("select");
+    await webExpect(path).toHaveValue("data-engineering");
+    const fallback = group.getByLabel("Job title search text");
+    await group.getByRole("button", { name: /資料工程師/ }).click();
+    await webExpect(fallback).toHaveValue("資料工程師");
+    for (const item of careerPaths) {
+      await path.selectOption(item.id);
+      await webExpect(group.getByRole("button", { name: /^Copy title/ })).toHaveCount(6);
+      await group.getByRole("button", { name: "Copy all six with OR" }).click();
+      await webExpect(fallback).toHaveValue(/^"[^"]+"( OR "[^"]+"){5}$/);
+      expect(await fallback.inputValue()).not.toContain("PrivateFilter559");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    await path.selectOption("data-engineering");
+    await webExpect(fallback).toHaveCount(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            Reflect.set(window, "lastTitle", text);
+          },
+        },
+      });
+    });
+    await group.getByRole("button", { name: /Analytics Engineer/ }).click();
+    await webExpect(group.getByRole("status")).toContainText("Copied search text");
+    expect(await page.evaluate(() => Reflect.get(window, "lastTitle"))).toBe("Analytics Engineer");
+    expect(new URL(page.url()).searchParams.get("specialization")).toBe("data-engineering");
+    await webExpect(page.locator("#catalog-keyword")).toHaveValue(/privatefilter559/i);
   } finally {
     await browser.close();
   }
