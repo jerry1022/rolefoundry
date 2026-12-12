@@ -8,6 +8,7 @@ import {
   interviewBriefingHref,
   llmRegressionPracticeHref,
   mlMonitoringPracticeHref,
+  recommendationPracticeHref,
   vllmBenchmarkPracticeHref,
   sqlJoinPracticeHref,
 } from "@/modules/learning/course-links";
@@ -157,6 +158,11 @@ export function CourseCareerTracks({
         <li>
           <Link className="text-link" href={vllmBenchmarkPracticeHref} prefetch={false}>
             {t("Compare LLM inference configurations")}
+          </Link>
+        </li>
+        <li>
+          <Link className="text-link" href={recommendationPracticeHref} prefetch={false}>
+            {t("Compare two recommenders")}
           </Link>
         </li>
         <li>

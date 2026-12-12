@@ -17,6 +17,7 @@ const topics: Record<string, string> = {
   "ai-product-pilot": "AI product PM 產品決策 プロダクト",
   "llm-regression-testing": "LLM regression 回歸測試 回帰テスト",
   "data-engineering": "pipeline 資料工程 データエンジニアリング",
+  "recommendation-systems": "ranking recommender hit rate 推薦系統 命中率 レコメンド",
   "production-ml-monitoring": "monitoring drift 監控 監視",
   vllm: "inference vLLM 推論",
 };

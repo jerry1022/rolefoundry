@@ -35,6 +35,7 @@ export function requirementBriefingHref(
 }
 
 export const llmRegressionPracticeHref = "/courses/llm-regression/";
+export const recommendationPracticeHref = "/courses/recommendation-review/";
 export const mlMonitoringPracticeHref = "/courses/ml-monitoring/";
 export const sqlJoinPracticeHref = "/courses/sql-join-check/";
 export const vllmBenchmarkPracticeHref = "/courses/vllm-benchmark/";

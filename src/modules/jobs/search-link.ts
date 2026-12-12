@@ -84,6 +84,7 @@ export function learningRadarHref(skill: LearningRadarSkill) {
 
 export const learningRadarTopics = {
   "data-pipelines": "data pipeline",
+  "recommendation-systems": "recommendation systems",
   "model-monitoring": "model monitoring",
   "llm-evaluation": "llm evaluation",
   "structured-llm-outputs": "structured output",

@@ -1,0 +1,137 @@
+.lab {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab p {
+  line-height: 1.65;
+  margin-block: 0.8rem;
+}
+.lab fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 1rem 0;
+}
+.lab legend,
+.lab summary {
+  font-weight: 650;
+}
+.lab label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  min-height: 44px;
+  margin: 0;
+}
+.lab input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+  flex: none;
+}
+.lab .switcher {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.8rem;
+}
+.metric {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  min-width: 0;
+}
+.metric h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.row {
+  margin-top: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  flex-basis: 100%;
+  display: flex;
+  gap: 4px;
+}
+.bar span {
+  flex: 1;
+  background: var(--line);
+  height: 0.55rem;
+  border-radius: 0.18rem;
+}
+.bar [data-value="baseline"] {
+  background: var(--muted);
+}
+.bar [data-value="candidate"] {
+  background: var(--accent);
+}
+.raw {
+  margin-block: 1rem;
+  padding-block: 0.4rem;
+  border-block: 1px solid var(--line);
+}
+.raw summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 0.7rem;
+}
+.raw table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-block: 1rem;
+}
+.raw th,
+.raw td {
+  text-align: center;
+  padding: 0.45rem 0.15rem;
+  border-bottom: 1px solid var(--line);
+}
+.actions label {
+  padding: 0.4rem 0.75rem;
+  margin: 0.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+.actions label:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.feedback {
+  margin-block: 1rem;
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 1rem;
+}
+.lab button,
+.lab :global(.button) {
+  max-width: 100%;
+  white-space: normal;
+}
+.raw th,
+.raw td {
+  white-space: normal;
+  color: inherit;
+  font-size: 0.875rem;
+  background: transparent;
+  min-width: 0;
+}
+.lab legend {
+  max-width: 100%;
+  white-space: normal;
+}
+.lab a:global(.text-link) {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -631,6 +631,15 @@ it.each([
     skill: "rag",
   },
   {
+    path: "recommendation-review",
+    link: "Use this topic in job radar",
+    parameter: "topic=recommendation-systems",
+    returnValue: "recommendation-systems",
+    summary: "recommendation systems",
+    query: "recommendation systems",
+    skill: "",
+  },
+  {
     path: "ml-monitoring",
     link: "Use this topic in job radar",
     parameter: "topic=model-monitoring",

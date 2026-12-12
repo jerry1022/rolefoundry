@@ -21,6 +21,7 @@ type ProjectTopic =
   | "rag"
   | "agent-evaluation"
   | "data-engineering"
+  | "recommendation-systems"
   | "production-ml-monitoring"
   | "llm-regression-testing"
   | "ai-product-pilot"
