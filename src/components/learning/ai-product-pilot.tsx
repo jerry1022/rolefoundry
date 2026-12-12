@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { stageWorkshopPortfolioDraft } from "@/lib/workshop-portfolio-transfer";
+import { workshopPortfolioRoutes } from "@/modules/outcomes/work-sample-portfolio";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n } from "@/lib/i18n";
 import { portableWarmupSchema, serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
@@ -45,6 +47,7 @@ export function AiProductPilot() {
   const { t, fmt, locale } = useI18n();
   const [decision, setDecision] = useState<Decision | null>(null);
   const [review, setReview] = useState(false);
+  const [transferFailed, setTransferFailed] = useState(false);
   const [brief, setBrief] = useState({ context: "", action: "", evidence: "", next: "" });
 
   const ready = review && fields.every((field) => brief[field].trim());
@@ -65,6 +68,35 @@ export function AiProductPilot() {
       },
       checked: [],
     });
+
+  const instructions = t(
+    "Each option was tested on the same 50 fictional support tickets. A pilot must save at least two minutes per ticket and miss zero urgent tickets in this test.",
+  );
+  const metrics = (choice: Decision) =>
+    t("Average minutes per ticket {time} · Urgent tickets missed {missed}", {
+      time: fmt.number(options[choice].minutes),
+      missed: fmt.number(options[choice].missed),
+    });
+
+  function decisionNotes(choice: Decision) {
+    const lines = [
+      t("Decide whether to launch an AI pilot"),
+      course.title + " · " + course.lesson,
+      "https://www.deeplearning.ai/courses/ai-for-everyone/",
+      "",
+      t(scenario),
+      instructions,
+      ...choices.map((key) => t(options[key].label) + " · " + metrics(key)),
+      "",
+      t("My pilot decision") + " · " + t(options[choice].label),
+      ...fields.flatMap((key) => ["", t(notes[key]), brief[key].trim()]),
+      "",
+      t("Feedback on the fictional case"),
+      t(feedback[choice]),
+      "",
+    ];
+    downloadFile("rolefoundry-pilot-decision.txt", lines.join("\n"), "text/plain;charset=utf-8");
+  }
 
   return (
     <div className="learning-workspace">
@@ -95,11 +127,7 @@ export function AiProductPilot() {
           </a>{" "}
           · <span lang="en">{course.lesson}</span>
         </p>
-        <p>
-          {t(
-            "Each option was tested on the same 50 fictional support tickets. A pilot must save at least two minutes per ticket and miss zero urgent tickets in this test.",
-          )}
-        </p>
+        <p>{instructions}</p>
         <fieldset>
           <legend>{t("Choose a pilot based on the evidence")}</legend>
           {choices.map((choice) => (
@@ -109,18 +137,14 @@ export function AiProductPilot() {
                 name="product-pilot-choice"
                 checked={decision === choice}
                 onChange={() => {
+                  setTransferFailed(false);
                   setDecision(choice);
                   setReview(false);
                 }}
               />
               <span>
                 <strong>{t(options[choice].label)}</strong>
-                <span>
-                  {t("Average minutes per ticket {time} · Urgent tickets missed {missed}", {
-                    time: fmt.number(options[choice].minutes),
-                    missed: fmt.number(options[choice].missed),
-                  })}
-                </span>
+                <span>{metrics(choice)}</span>
               </span>
             </label>
           ))}
@@ -157,21 +181,61 @@ export function AiProductPilot() {
             "Review a decision and fill all four prompts to download a reusable draft. Your notes stay in this tab until you download them.",
           )}
         </p>
-        <button
-          className="button primary"
-          type="button"
-          disabled={!draft || !draft.success}
-          onClick={() => {
-            if (draft && draft.success)
-              downloadFile(
-                "rolefoundry-ai-product-pilot.json",
-                serializeWarmupDraft(draft.data),
-                "application/json;charset=utf-8",
-              );
-          }}
-        >
-          {t("Download reusable draft (JSON)")}
-        </button>
+        <div className="button-row">
+          <button
+            className="button primary"
+            type="button"
+            disabled={!draft || !draft.success}
+            onClick={() => {
+              if (draft && draft.success)
+                downloadFile(
+                  "rolefoundry-ai-product-pilot.json",
+                  serializeWarmupDraft(draft.data),
+                  "application/json;charset=utf-8",
+                );
+            }}
+          >
+            {t("Download reusable draft (JSON)")}
+          </button>
+          {draft && draft.success && decision && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => decisionNotes(decision)}
+            >
+              {t("Download decision notes (TXT)")}
+            </button>
+          )}
+        </div>
+        {draft && draft.success && process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
+          <>
+            <p className="muted">
+              {t(
+                "Preview your four answers and the fictional scenario in this tab, even if you need to sign in. Review them before adding anything to your profile.",
+              )}
+            </p>
+            <Link
+              className="text-link"
+              href={workshopPortfolioRoutes["ai-product-pilot"].href}
+              prefetch={false}
+              onNavigate={(event) => {
+                if (!stageWorkshopPortfolioDraft("ai-product-pilot", draft.data)) {
+                  event.preventDefault();
+                  setTransferFailed(true);
+                }
+              }}
+            >
+              {t("Preview my answers in my portfolio")}
+            </Link>
+            {transferFailed && (
+              <p role="alert">
+                {t(
+                  "This browser could not carry your answers to the preview. Download the JSON draft to keep your work.",
+                )}
+              </p>
+            )}
+          </>
+        )}
       </section>
       <PracticeRelatedRoles skill="product" />
     </div>

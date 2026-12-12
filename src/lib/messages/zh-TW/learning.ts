@@ -2,6 +2,12 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "My pilot decision": "我的試行決策",
+  "Feedback on the fictional case": "模擬案例回饋",
+  "Download decision notes (TXT)": "下載決策筆記（TXT）",
+  "Preview your four answers and the fictional scenario in this tab, even if you need to sign in. Review them before adding anything to your profile.": "四個回答和模擬情境會暫存在這個分頁，登入後也能繼續預覽。確認內容後再決定是否加入個人資料。",
+  "Preview my answers in my portfolio": "在作品集中預覽我的回答",
+  "This browser could not carry your answers to the preview. Download the JSON draft to keep your work.": "瀏覽器無法將回答帶到預覽頁。請下載 JSON 草稿以保留內容。",
   "Join pickups to zones with a LEFT JOIN. Use the fictional tables below or run the SQL file. Count missing zones separately from matched zones labeled Unknown.": "用 LEFT JOIN 把上車紀錄連到地區表。可直接看下方模擬資料作答，或執行 SQL 檔。請分開統計找不到地區和有對應地區但標示為 Unknown 的紀錄。",
   "Run the exercise in DuckDB": "用 DuckDB 執行練習",
   "For the last count only, add a second copy of zone 3 and repeat the join.": "只有最後一題需要多加一筆編號 3 的相同地區資料，再重新結合。",

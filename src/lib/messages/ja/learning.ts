@@ -1,6 +1,12 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learning = {
+  "My pilot decision": "試験導入に関する自分の判断",
+  "Feedback on the fictional case": "架空の事例へのフィードバック",
+  "Download decision notes (TXT)": "判断メモをダウンロード（TXT）",
+  "Preview your four answers and the fictional scenario in this tab, even if you need to sign in. Review them before adding anything to your profile.": "4 つの回答と架空のシナリオはこのタブに一時保存され、ログイン後もプレビューできます。内容を確認してからプロフィールに追加してください。",
+  "Preview my answers in my portfolio": "ポートフォリオで回答をプレビュー",
+  "This browser could not carry your answers to the preview. Download the JSON draft to keep your work.": "ブラウザーからプレビューに回答を渡せませんでした。内容を残すには JSON 下書きをダウンロードしてください。",
   "Join pickups to zones with a LEFT JOIN. Use the fictional tables below or run the SQL file. Count missing zones separately from matched zones labeled Unknown.": "LEFT JOIN で乗車記録にエリアを結合します。下の架空の表を使うか、SQL ファイルを実行してください。対応するエリアがない行と、対応するエリアの地区名が Unknown の行を分けて数えます。",
   "Run the exercise in DuckDB": "DuckDB で実行する",
   "For the last count only, add a second copy of zone 3 and repeat the join.": "最後の設問だけ、エリア 3 の行をもう 1 行追加して結合し直してください。",

@@ -3829,3 +3829,90 @@ it("keeps SQL and Python options on one requirement while checking a join withou
     await browser.close();
   }
 });
+
+it("previews an AI pilot decision only after explicit transfer and preserves notes if storage fails", async () => {
+  const member = await stack.member();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        request.url().includes("pilot-marker") ||
+        (path.startsWith("/api/v1/") &&
+          !path.startsWith("/api/v1/identity/") &&
+          request.method() !== "GET")
+      )
+        writes.push(path);
+    });
+    await page.goto(stack.origin + "/courses/ai-product-pilot/");
+    const sheet = page.getByRole("region", { name: "AI product pilot worksheet" });
+    const preview = sheet.getByRole("link", { name: "Preview my answers in my portfolio" });
+    await webExpect(preview).toHaveCount(0);
+    await sheet.getByRole("radio").nth(1).check();
+    await sheet.getByRole("button", { name: "Check the pilot decision" }).click();
+    for (const [i, value] of [
+      "pilot-marker context",
+      "Review every urgent ticket",
+      "Only fifty cases",
+      "Stop on the first miss",
+    ].entries())
+      await sheet.getByRole("textbox").nth(i).fill(value);
+    await webExpect(preview).toHaveAttribute(
+      "href",
+      "/skills/?draft=ai-product-pilot#capability-evidence",
+    );
+    const key = "rolefoundry.ai-product-pilot-portfolio";
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      sheet.getByRole("button", { name: "Download decision notes (TXT)" }).click(),
+    ]);
+    const summary = await readFile(await file.path(), "utf8");
+    for (const phrase of [
+      "Fictional pilot.",
+      "pilot-marker context",
+      "2.5 minutes",
+      "Stop on the first miss",
+      "AI for Everyone",
+    ])
+      expect(summary).toContain(phrase);
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
+    await page.evaluate(() => {
+      Object.defineProperty(sessionStorage, "setItem", {
+        configurable: true,
+        value: () => {
+          throw Error("Unavailable");
+        },
+      });
+    });
+    await preview.click();
+    await webExpect(sheet.getByRole("alert")).toContainText("Download the JSON draft");
+    await webExpect(sheet.getByRole("textbox").first()).toHaveValue("pilot-marker context");
+    await page.evaluate(() => {
+      Reflect.deleteProperty(sessionStorage, "setItem");
+    });
+    await preview.click();
+    const signIn = page.getByRole("link", { name: "Sign in to your account" });
+    await webExpect(signIn).toHaveAttribute("href", "/account/?returnWorkSample=ai-product-pilot");
+    await signIn.click();
+    await page.getByLabel("Email address").fill(member.email);
+    await page.getByRole("button", { name: "Send sign-in code" }).click();
+    await page.getByLabel("Sign-in code").fill(await stack.mailCode(member));
+    await page.getByRole("button", { name: "Verify and sign in" }).click();
+    await webExpect(page).toHaveURL(
+      stack.origin + "/skills/?draft=ai-product-pilot#capability-evidence",
+    );
+    const context = page.getByLabel("Context", { exact: true });
+    await webExpect(context).toHaveValue("");
+    await webExpect(page.getByText(/pilot-marker context/)).toBeVisible();
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), key)).toBeNull();
+    await page.getByRole("button", { name: "Use this warm-up draft" }).click();
+    await webExpect(context).toHaveValue(/Fictional pilot/);
+    await webExpect(context).toHaveValue(/pilot-marker context/);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

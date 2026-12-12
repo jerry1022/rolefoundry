@@ -36,6 +36,10 @@ it("uses only fixed work-sample draft destinations", () => {
     kind: "work-sample",
     href: "/skills/?draft=work-sample#capability-evidence",
   });
+  expect(accountReturnTarget("?returnWorkSample=ai-product-pilot")).toEqual({
+    kind: "work-sample",
+    href: "/skills/?draft=ai-product-pilot#capability-evidence",
+  });
   expect(accountReturnTarget("?returnWorkSample=rag-benchmark")).toEqual({
     kind: "work-sample",
     href: "/skills/?draft=rag-benchmark#capability-evidence",

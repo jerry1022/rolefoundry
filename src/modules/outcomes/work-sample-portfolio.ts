@@ -2,6 +2,10 @@ export const workSamplePortfolioHref = "/skills/?draft=work-sample#capability-ev
 export const workSamplePortfolioSignInHref = "/account/?returnWorkSample=1";
 
 export const workshopPortfolioRoutes = {
+  "ai-product-pilot": {
+    href: "/skills/?draft=ai-product-pilot#capability-evidence",
+    signIn: "/account/?returnWorkSample=ai-product-pilot",
+  },
   "rag-benchmark": {
     href: "/skills/?draft=rag-benchmark#capability-evidence",
     signIn: "/account/?returnWorkSample=rag-benchmark",
