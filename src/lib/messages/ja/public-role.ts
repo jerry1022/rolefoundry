@@ -1,4 +1,10 @@
 export const publicRole = {
+  "Skill breakdown": "スキル内訳",
+  "Required skills in these results": "検索結果の必須スキル",
+  "Based on {count} loaded public roles with usable sources. Each role counts once per required skill. Check postings before applying.": "読み込み済みで参照できる掲載元がある公開求人{count}件を集計しています。必須スキル別に同じ求人を1回だけ数えます。応募前に元の求人をご確認ください。",
+  "No required skill tags in these public roles.": "対象の公開求人には必須スキルのタグがありません。",
+  "See a requirement at {company}": "{company} の要件を見る",
+  "Study across {count} roles": "{count}件の求人をまとめて対策",
   "Compare similar openings": "似ている求人を比較する",
   "See up to three openings with shared required skills or the same specialization. Check the original postings before applying.": "共通する必須スキルや同じ専門分野から最大3件を表示します。応募前に元の求人を確認してください。",
   "Looking for similar roles…": "似ている求人を検索中…",

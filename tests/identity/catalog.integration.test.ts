@@ -2838,3 +2838,64 @@ it("filters explicit disclosures and carries them into private Radar and named s
     await browser.close();
   }
 });
+
+it("summarizes only loaded public skills and opens a focused joint study plan", async () => {
+  const group = "Breakdown-" + crypto.randomUUID();
+  const first = await published(
+    {
+      title: group + " A",
+      requirements: [
+        { text: "Python fundamentals", priority: "mandatory", skills: ["python"] },
+        { text: "Python processes", priority: "mandatory", skills: ["python"] },
+        { text: "SQL analysis", priority: "mandatory", skills: ["sql"] },
+      ],
+    },
+    await source(publicationFields, false),
+  );
+  const second = await published({ title: group + " B" }, await source(publicationFields, false));
+  await published({ title: group + " Sample" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(
+      stack.origin + "/jobs/?" + new URLSearchParams({ q: group, location: "Taipei" }),
+    );
+    const panel = page.locator("details.catalog-skills");
+    const card = page.locator(".catalog-job-card").first();
+    await webExpect(card).toBeInViewport();
+    await panel.locator("summary").click();
+    await webExpect(panel).toContainText("Based on 2 loaded public roles");
+    const rows = panel.getByRole("listitem");
+    await webExpect(rows).toHaveCount(2);
+    await webExpect(rows.first()).toContainText("Python");
+    await webExpect(rows.first()).toContainText("2 / 2");
+    await webExpect(rows.last()).toContainText("1 / 2");
+    await webExpect(rows.last().getByRole("link", { name: "Explore SQL courses" })).toHaveAttribute(
+      "href",
+      "/courses/?skill=sql&jobLocation=Taipei",
+    );
+    const job = (await (await find(first.id)).json()).data;
+    await webExpect(
+      rows.last().getByRole("link", { name: "Practice this requirement" }),
+    ).toHaveAttribute("href", `/warmup/?job=${first.id}&version=${job.versionId}&requirement=2`);
+    for (const lang of ["中文 繁體中文", "日本語 日本語", "EN English"]) {
+      await page.getByRole("button", { name: lang, exact: true }).click();
+      await webExpect(page.locator("html")).toHaveAttribute(
+        "lang",
+        lang.startsWith("中") ? "zh-TW" : lang.startsWith("日") ? "ja" : "en",
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      );
+    }
+    const study = rows.first().getByRole("link", { name: "Study across 2 roles" });
+    const link = new URL((await study.getAttribute("href"))!, stack.origin);
+    expect(link.searchParams.get("jobs")?.split(",").sort()).toEqual([first.id, second.id].sort());
+    expect(link.searchParams.get("skill")).toBe("python");
+    await study.click();
+    await webExpect(page.locator("#shared-role-study")).toHaveAttribute("open", "");
+    await webExpect(page.getByLabel("Role for Python practice")).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});

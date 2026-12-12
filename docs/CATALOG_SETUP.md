@@ -212,3 +212,15 @@ corresponding requirement. Two-role comparisons and shared practice open in
 a separate tab without changing the saved comparison selection. The panel
 excludes duplicate URLs, fictional, expired, disputed and uncertain-only
 listings. It shows when a source lacks a recent check.
+
+### Skills in the current result set
+
+Expand **Skill breakdown** to see the five most frequent required skills
+among the public results currently loaded with usable sources. Each job
+counts once per mandatory skill, including when separate requirements mention
+it. The denominator includes eligible roles without tags. Results describe
+this selection only. They exclude demo, expired and employer-disputed roles.
+The chart makes no additional requests. A single example links to its exact
+warm-up. For repeated skills the shared study link compares up to three
+examples and prioritizes the selected skill if at least two still require it.
+The course link carries the current posted-location filter when applicable.

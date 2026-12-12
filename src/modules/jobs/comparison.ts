@@ -16,8 +16,9 @@ export function comparisonHref(ids: readonly string[]) {
   return `/compare/?jobs=${ids.map(encodeURIComponent).join(",")}`;
 }
 export const comparisonStudyId = "shared-role-study";
-export function comparisonStudyHref(ids: readonly string[]) {
-  return `${comparisonHref(ids)}&study=1#${comparisonStudyId}`;
+export function comparisonStudyHref(ids: readonly string[], skill?: string) {
+  const focus = skill ? "&skill=" + encodeURIComponent(skill) : "";
+  return `${comparisonHref(ids)}&study=1${focus}#${comparisonStudyId}`;
 }
 export function comparisonJob(job: PublishedJob) {
   const requirements = (["mandatory", "preferred"] as const).map((priority) => {
@@ -82,7 +83,7 @@ export type SharedSkill = Pick<
   roles: SkillRole[];
 };
 
-export function sharedRequiredSkills(entries: ComparisonEntry[]) {
+export function sharedRequiredSkills(entries: ComparisonEntry[], focus?: string) {
   const bySkill = new Map<string, SharedSkill>();
   let eligible = 0;
   for (const entry of entries) {
@@ -99,7 +100,11 @@ export function sharedRequiredSkills(entries: ComparisonEntry[]) {
   }
   const skills = [...bySkill.values()]
     .filter(({ roles }) => roles.length >= 2)
-    .sort((left, right) => right.roles.length - left.roles.length)
+    .sort(
+      (left, right) =>
+        Number(right.skill === focus) - Number(left.skill === focus) ||
+        right.roles.length - left.roles.length,
+    )
     .slice(0, 3);
   return { eligible, skills };
 }

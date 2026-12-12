@@ -1,3 +1,4 @@
+import { skillIdSchema } from "@/modules/skills/model";
 import { createElement } from "react";
 import { notFound } from "next/navigation";
 import { publicCatalogContext } from "@/modules/jobs/server";
@@ -14,7 +15,8 @@ export default async function ComparePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
-  const { jobs, study } = await searchParams;
+  const { jobs, study, skill } = await searchParams;
+  const focus = skillIdSchema.safeParse(skill);
   const ids = comparisonIds(jobs);
   if (!ids) return createElement(RoleComparison, { entries: null });
   const catalog = publicCatalogContext();
@@ -36,5 +38,9 @@ export default async function ComparePage({
       }
     }),
   );
-  return createElement(RoleComparison, { entries, openStudy: study === "1" });
+  return createElement(RoleComparison, {
+    entries,
+    openStudy: study === "1",
+    focus: study === "1" && focus.success ? focus.data : undefined,
+  });
 }
