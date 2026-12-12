@@ -1,4 +1,10 @@
 export const publicRole = {
+  "104 AI jobs in Taipei": "104 台北 AI 職缺",
+  "104 AI software roles": "104 AI 軟體工程職缺",
+  "104 AI marketing and project roles": "104 AI 行銷、企劃與專案職缺",
+  "These links open preset searches or careers pages. Your search terms stay here.": "下列連結會開啟預設搜尋或企業徵才頁，不會帶入你輸入的關鍵字。",
+  "Found a role elsewhere? Paste the listing to prepare a checklist and practice without signing in.": "在其他網站找到職缺了嗎？貼上職缺內容，就能免登入建立準備清單並練習。",
+  "More places to look for jobs in this region": "探索這個地區的其他求職網站",
   "Skill breakdown": "技能分布",
   "Required skills in these results": "搜尋結果中的必備技能",
   "Based on {count} loaded public roles with usable sources. Each role counts once per required skill. Check postings before applying.": "統計目前載入且來源可用的 {count} 筆公開職缺。每個職缺的同一項必備技能只計一次。投遞前請確認原始刊登。",

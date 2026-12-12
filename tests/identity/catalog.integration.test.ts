@@ -584,6 +584,41 @@ describe("module 03 published catalog and private bookmarks", () => {
     }
   });
 
+  it("offers regional job boards below matched roles and keeps the search when preparing elsewhere", async () => {
+    const title = `Local search ${crypto.randomUUID()}`;
+    const job = await published({ title, location: "Taipei" }, await source(publicationFields, false));
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const page = await context.newPage();
+      const search = `${stack.origin}/jobs/?${new URLSearchParams({ q: title, location: "Taipei" })}`;
+      await page.goto(search);
+      await webExpect(page.locator(`.catalog-job-card a[href="/roles/${job.id}/"]`)).toBeVisible();
+      const panels = page.locator(".regional-options");
+      const board = panels.getByRole("link", { name: /104 AI jobs in Taipei/ });
+      await webExpect(panels.locator("summary")).toBeVisible();
+      await webExpect(board).toBeHidden();
+      await panels.locator("summary").click();
+      await webExpect(board).toBeVisible();
+      await webExpect(board).toHaveAttribute("href", "https://www.104.com.tw/jobs/search/?area=6001001000&keyword=AI");
+      await webExpect(board).toHaveAttribute("rel", "noopener noreferrer");
+      await webExpect(panels.getByRole("link", { name: /104 AI software/ })).toHaveAttribute("href", "https://www.104.com.tw/jobs/search/?jobcat=2007001000&keyword=AI");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const opened = context.waitForEvent("page");
+      await panels.getByRole("link", { name: /Paste a job description/ }).click();
+      const prepare = await opened;
+      await webExpect(prepare).toHaveURL(stack.origin + "/prepare/");
+      await webExpect(prepare.getByLabel("Job description", { exact: true })).toHaveValue("");
+      expect(await prepare.evaluate(() => document.referrer)).toBe("");
+      expect(new URL(page.url()).searchParams.get("q")).toBe(title);
+      await page.goto(`${stack.origin}/jobs/?${new URLSearchParams({ q: title, location: "高雄市" })}`);
+      await webExpect(page.getByRole("link", { name: /104 AI software/ })).toBeVisible();
+      await webExpect(page.getByRole("link", { name: /104 AI jobs in Taipei/ })).toHaveCount(0);
+    } finally {
+      await browser.close();
+    }
+  });
+
   it("opens relevant regional job boards without sharing the candidate's search", async () => {
     const browser = await chromium.launch();
     try {

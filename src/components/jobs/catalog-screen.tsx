@@ -704,6 +704,9 @@ export function CatalogScreen({
                 {t("Load more roles")}
               </button>
             )}
+            {!loading && page && page.data.length > 0 && pageFor === currentSearchHref && (
+              <RegionalJobBoards key={currentSearchHref} location={query.location} collapsible />
+            )}
           </section>
         </>
       )}

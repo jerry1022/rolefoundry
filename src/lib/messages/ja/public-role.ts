@@ -1,4 +1,10 @@
 export const publicRole = {
+  "104 AI jobs in Taipei": "104 台北の AI 求人",
+  "104 AI software roles": "104 AI ソフトウェア開発求人",
+  "104 AI marketing and project roles": "104 AI マーケティング・企画・プロジェクト求人",
+  "These links open preset searches or careers pages. Your search terms stay here.": "以下のリンクは設定済みの検索結果や採用ページを開きます。入力した検索語は引き継ぎません。",
+  "Found a role elsewhere? Paste the listing to prepare a checklist and practice without signing in.": "ほかのサイトで求人を見つけたら、募集内容を貼り付けて、ログインせずにチェックリストの作成や練習ができます。",
+  "More places to look for jobs in this region": "この地域のほかの求人サイトを見る",
   "Skill breakdown": "スキル内訳",
   "Required skills in these results": "検索結果の必須スキル",
   "Based on {count} loaded public roles with usable sources. Each role counts once per required skill. Check postings before applying.": "読み込み済みで参照できる掲載元がある公開求人{count}件を集計しています。必須スキル別に同じ求人を1回だけ数えます。応募前に元の求人をご確認ください。",
