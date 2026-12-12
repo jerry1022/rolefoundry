@@ -37,3 +37,11 @@ This is self-practice, with no upload, automatic persistence, transcription, voi
 The additional `tests/e2e/voice-microphone-permission.spec.ts` gate targets Linux Chromium in CI and calls the original browser microphone API using its documented fake-device flags. It checks explicit activation, fake-device labels, stopped input tracks and a valid downloaded container. The local macOS fake-device backend stayed pending even on independent blank control pages with granted permission; that extra gate is not reported as a local pass. Cross-engine native encoding and playback use the synthetic Web Audio source instead. Neither path opens a physical microphone.
 
 The CI audio probe (`scripts/probe-browser-audio.mjs`) reports native chunks, decoded sample duration/peak and actual muted playback time for an authored oscillator in each engine. It does not call microphone APIs, visit application routes or substitute for the E2E release gate. Linux diagnostics run before and after routing ALSA clients through the PulseAudio plugin to the virtual sink, following the [PulseAudio ALSA setup documentation](https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/PerfectSetup/#alsa-applications). This configuration applies only to the ephemeral CI runner.
+
+## One example, two audiences
+
+After adding actions and evidence, expand **One example, two audiences**. Draft a 30-second explanation for a hiring manager and a 90-second explanation for a technical teammate. The timer starts only on request and never activates a microphone. Finish early or let the countdown expire to reveal the follow-up question. Reset the timer before starting another round.
+
+The page highlights numeric forms in each script that do not appear in the action and evidence fields. Full-width digits are normalized. Signs, percentages and separators matter. The reminder cannot verify a claim, compare units, interpret numbers written in words or determine whether two versions mean the same thing.
+
+Each question keeps its scripts in memory. Clearing that answer clears both scripts. Download the audience notes separately to keep the versions and their follow-up prompts. The ordinary answer, reusable JSON, feedback and career checklist exports omit these scripts. The practice label stays on the separate download for course and simulated work.

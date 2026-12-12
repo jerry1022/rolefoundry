@@ -211,3 +211,64 @@ test("reviews three career drafts, focuses gaps and exports answers only by choi
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(writes).toEqual([]);
 });
+
+test("rehearses one example for two audiences with isolated notes, local timers and separate exports", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const requests: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() !== "GET" || req.url().includes("private-marker")) requests.push(req.method());
+  });
+  await page.goto("/warmup/");
+  const summary = page.getByText("One example, two audiences", { exact: true });
+  await expect(summary).toHaveCount(0);
+  await page.locator("#warmup-action").fill("I tested two approaches. private-marker original");
+  await page.locator("#warmup-evidence").fill("I tested 80 cases and saved 5 minutes.");
+  await summary.click();
+  const panel = page.locator("details").filter({ has: summary });
+  const manager = page.locator("#rehearsal-manager");
+  const peer = page.locator("#rehearsal-peer");
+  await manager.fill("private-marker manager 80% of cases");
+  await expect(panel.getByText("80%", { exact: true })).toBeVisible();
+  await manager.fill("private-marker manager saved ５ minutes");
+  await expect(panel.getByText(/Check these figures/)).toHaveCount(0);
+  await peer.fill("private-marker engineer 80 cases");
+  await page.getByRole("button", { name: "Start 30-second rehearsal" }).click();
+  await expect(panel.getByRole("timer")).toBeVisible();
+  await page.clock.fastForward(31000);
+  await expect(panel.getByText(/What decision would you recommend/)).toBeVisible();
+  await panel.getByRole("button", { name: "Reset timer" }).click();
+  await page.getByRole("button", { name: "Start 90-second rehearsal" }).click();
+  await panel.getByRole("button", { name: "Finish early" }).click();
+  await expect(panel.getByText(/Which test would change/)).toBeVisible();
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "下載練習講稿（TXT）" }).click();
+  const text = await readFile(await (await download).path(), "utf8");
+  expect(text).toContain("用人主管版");
+  expect(text).toContain("private-marker manager");
+  expect(text).toContain("private-marker engineer");
+  expect(text).not.toContain("private-marker original");
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  for (const name of ["Download this practice", "Download reusable draft (JSON)"]) {
+    const waiting = page.waitForEvent("download");
+    await page.getByRole("button", { name, exact: true }).click();
+    const answer = await readFile(await (await waiting).path(), "utf8");
+    expect(answer).toContain("private-marker original");
+    expect(answer).not.toContain("private-marker manager");
+    expect(answer).not.toContain("private-marker engineer");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const question = page.locator("#warmup-question");
+  await question.selectOption("1");
+  await expect(summary).toHaveCount(0);
+  await question.selectOption("0");
+  await summary.click();
+  await expect(peer).toHaveValue("private-marker engineer 80 cases");
+  await page.getByRole("button", { name: "Clear this answer" }).click();
+  await page.getByRole("button", { name: "Confirm clear" }).click();
+  await expect(summary).toHaveCount(0);
+  expect(requests).toEqual([]);
+});

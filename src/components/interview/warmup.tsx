@@ -5,6 +5,8 @@ import { careerInterviewHref } from "@/modules/jobs/career-interview";
 import { exerciseDraftKey, type RevisionExercise } from "./revision-exercise";
 import { EarlierAnswer, WarmupRevision, type RevisionTarget } from "./warmup-revision";
 import { practiceFileWarmup, type PracticeFile } from "@/modules/outcomes/portable-review";
+import { AudiencePractice } from "./audience-practice";
+import type { AudienceNotes } from "@/modules/interview/audience-practice";
 import { CareerReview } from "./career-review";
 import { careerWarmup } from "@/lib/career-warmup";
 import { courseFollowUp } from "@/lib/course-follow-up";
@@ -113,6 +115,7 @@ type Draft = Record<(typeof fields)[number]["key"], string> & {
   checked: number[];
   scope?: RoleDraftScope;
   previous?: PracticeFile;
+  audience?: AudienceNotes;
   resumeLine?: ResumeLineDraft;
   imported?: "practice" | "simulation";
 };
@@ -124,6 +127,7 @@ const empty = (): Draft => ({
   checked: [],
   previous: undefined,
   resumeLine: undefined,
+  audience: undefined,
   imported: undefined,
 });
 const fieldLimit = 4000;
@@ -262,6 +266,7 @@ function WarmupPractice() {
       (item) =>
         item.checked.length > 0 ||
         Boolean(item.resumeLine?.text.trim()) ||
+        Boolean(item.audience) ||
         fields.some(({ key }) => item[key].trim()),
     );
   useNavigationCheck(() => {
@@ -430,6 +435,7 @@ function WarmupPractice() {
       !current ||
       (!current.checked.length &&
         !current.resumeLine &&
+        !current.audience &&
         fields.every(({ key }) => !current[key].length))
     );
   }
@@ -934,6 +940,15 @@ function WarmupPractice() {
             }}
           />
         )}
+        {((draft.action.trim() && draft.evidence.trim()) || draft.audience) && (
+          <AudiencePractice
+            key={`audience:${draftKey}`}
+            source={[draft.action, draft.evidence].filter(Boolean).join("\n\n")}
+            simulated={Boolean(career || sample || course || lesson || draft.imported || simulation)}
+            notes={draft.audience}
+            onChange={(audience) => change({ audience })}
+          />
+        )}
         <WarmupResumeLine
           key={`resume-line:${draftKey}`}
           action={draft.action}
@@ -1016,7 +1031,7 @@ function WarmupPractice() {
           )}
           <button
             className="button secondary"
-            disabled={!hasText && !draft.checked.length && !draft.resumeLine}
+            disabled={!hasText && !draft.checked.length && !draft.resumeLine && !draft.audience}
             onClick={() => setConfirmReset(draftKey)}
           >
             {t("Clear this answer")}
