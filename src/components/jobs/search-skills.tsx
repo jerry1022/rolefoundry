@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { SearchProjects } from "./search-projects";
 import Link from "next/link";
 import { ChartNoAxesColumn, ChevronDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -17,16 +18,16 @@ import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 export function SearchSkills({ jobs, location }: { jobs: PublishedJob[]; location?: string }) {
   const { t, locale } = useI18n();
   const [asOf, setAsOf] = useState<number | null>(null);
+  const summary = useMemo(() => (asOf === null ? null : searchSkills(jobs, asOf)), [jobs, asOf]);
   if (
     jobs.length < 2 ||
     !jobs.some(
       (job) =>
         job.sources.every((s) => !s.isDemo) &&
-        job.requirements.some((r) => r.priority === "mandatory" && r.skills.length),
+        job.requirements.some((r) => r.priority === "mandatory"),
     )
   )
     return null;
-  const summary = asOf === null ? null : searchSkills(jobs, asOf);
   return (
     <details
       className="catalog-skills"
@@ -100,6 +101,7 @@ export function SearchSkills({ jobs, location }: { jobs: PublishedJob[]; locatio
               );
             })}
           </ol>
+          <SearchProjects eligible={summary.eligible} />
         </div>
       )}
     </details>

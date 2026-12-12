@@ -11,7 +11,7 @@ type DemandRow = {
 /** Describe only the public results already loaded. Each role contributes at most once per skill. */
 export function searchSkills(loaded: PublishedJob[], now: number) {
   const rows = new Map<string, DemandRow>();
-  const jobs = new Set<string>();
+  const jobs = new Map<string, PublishedJob>();
   for (const job of loaded) {
     if (
       jobs.has(job.id) ||
@@ -20,7 +20,7 @@ export function searchSkills(loaded: PublishedJob[], now: number) {
       headlineEmployerCheck(job.sources)?.status === "not-listed"
     )
       continue;
-    jobs.add(job.id);
+    jobs.set(job.id, job);
     const seen = new Set<string>();
     for (const [index, item] of job.requirements.entries()) {
       if (item.priority !== "mandatory") continue;
@@ -36,6 +36,7 @@ export function searchSkills(loaded: PublishedJob[], now: number) {
   }
   return {
     total: jobs.size,
+    eligible: [...jobs.values()],
     rows: [...rows.values()]
       .sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill))
       .slice(0, 5),

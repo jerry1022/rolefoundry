@@ -61,3 +61,30 @@ it("brings a selected shared requirement into view and ignores preferred-only or
       "rag",
     ]);
 });
+
+it("separates project matches in mandatory text from counted skill tags", async () => {
+  const { searchProjects } = await import("../../src/modules/learning/search-projects");
+  const a = role("a", []);
+  a.requirements[0].text = "Use Python for scripting";
+  a.requirements[1].text = "Evaluate AI agents with Pydantic";
+  a.requirements[2].text = "Evaluate AI agents again";
+  const demo = { ...a, id: "demo", sources: [{ ...a.sources[0], isDemo: true }] };
+  const missing = {
+    ...a,
+    id: "missing",
+    sources: [
+      { ...a.sources[0], employerCheck: { status: "not-listed" as const, checkedAt: null } },
+    ],
+  };
+  const result = searchSkills([demo, missing, a, a], Date.now());
+  expect(result.rows).toEqual([]);
+  expect(
+    searchProjects(result.eligible).map((group) => [
+      group.id,
+      group.examples.map((e) => [e.job.id, e.index]),
+    ]),
+  ).toEqual([
+    ["agent-evaluation", [["a", 1]]],
+    ["validate-llm-output", [["a", 1]]],
+  ]);
+});

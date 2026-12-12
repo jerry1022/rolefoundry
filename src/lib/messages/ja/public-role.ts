@@ -1,4 +1,8 @@
 export const publicRole = {
+  "Projects matched to required experience": "必須要件に関連するプロジェクト",
+  "These suggestions use wording in mandatory requirements, including those without skill tags. Review the excerpt before choosing a project.": "スキルタグのない項目も含め、必須要件の文面から候補を選びました。原文を確認してから課題を選んでください。",
+  "Practice project and matching roles": "練習課題と該当する求人数",
+  "Choose a matching role": "該当する求人を選択",
   "104 AI jobs in Taipei": "104 台北の AI 求人",
   "104 AI software roles": "104 AI ソフトウェア開発求人",
   "104 AI marketing and project roles": "104 AI マーケティング・企画・プロジェクト求人",

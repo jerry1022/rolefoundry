@@ -2934,3 +2934,52 @@ it("summarizes only loaded public skills and opens a focused joint study plan", 
     await browser.close();
   }
 });
+
+it("matches projects to untagged mandatory text and carries the chosen role and requirement", async () => {
+  const group = "Project-" + crypto.randomUUID();
+  const mandatory = (text: string) => ({ text, priority: "mandatory" as const, skills: [] });
+  const first = await published({
+    title: group + " First",
+    requirements: [
+      { text: "SQL joins", priority: "preferred", skills: [] },
+      mandatory("Build models with PyTorch."),
+      mandatory("Train more PyTorch models."),
+    ],
+  }, await source(publicationFields, false));
+  const second = await published({
+    title: group + " Second",
+    requirements: [mandatory("Use PyTorch for classification."), mandatory("Validate CSV files in Python.")],
+  }, await source(publicationFields, false));
+  await published({ title: group + " Demo", requirements: [mandatory("SQL joins")] });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(stack.origin + "/jobs/?" + new URLSearchParams({ q: group }));
+    const panel = page.locator("details.catalog-skills");
+    await panel.locator("summary").click();
+    await webExpect(panel).toContainText("No required skill tags");
+    const projects = panel.getByLabel("Practice project and matching roles");
+    const roles = panel.getByLabel("Choose a matching role");
+    await webExpect(projects.locator("option")).toHaveCount(2);
+    await webExpect(projects).toHaveValue("pytorch-classifier");
+    await webExpect(roles.locator("option")).toHaveCount(2);
+    await roles.selectOption(first.id);
+    const original = (await (await find(first.id)).json()).data;
+    const project = panel.locator(".catalog-projects a").first();
+    await webExpect(panel.locator("blockquote")).toHaveText("Build models with PyTorch.");
+    await webExpect(project).toHaveAttribute("href", `/courses/practice/pytorch-classifier/?job=${first.id}&version=${original.versionId}&requirement=1`);
+    await projects.selectOption("python-csv");
+    await webExpect(roles).toHaveValue(second.id);
+    const chosen = (await (await find(second.id)).json()).data;
+    await webExpect(project).toHaveAttribute("href", `/courses/practice/python-csv/?job=${second.id}&version=${chosen.versionId}&requirement=1`);
+    await webExpect(project).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(panel.locator(".catalog-projects a").last()).toContainText(group + " Second");
+    await webExpect(panel.locator(".catalog-projects a").last()).toHaveAttribute("href", `/roles/${second.id}/#requirement-${chosen.versionId}-1`);
+    for (const [name, lang] of [["中文 繁體中文", "zh-TW"], ["日本語 日本語", "ja"]]) {
+      await page.getByRole("button", {name,exact:true}).click();
+      await webExpect(page.locator("html")).toHaveAttribute("lang",lang);
+      await webExpect(panel.locator("blockquote")).toHaveText("Validate CSV files in Python.");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  } finally { await browser.close(); }
+});

@@ -369,3 +369,35 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.catalog-projects {
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.catalog-project-fields .text-input {
+  color: var(--ink);
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+.catalog-project-fields {
+  margin-top: 0.85rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.8rem;
+}
+.catalog-project-fields label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.catalog-project-fields :is(label, select) {
+  width: 100%;
+  min-width: 0;
+}
+.catalog-projects blockquote {
+  border-inline-start: 3px solid var(--accent);
+  margin: 1rem 0 0;
+  padding-inline-start: 0.9rem;
+}
