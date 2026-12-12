@@ -2,6 +2,10 @@ import type { Messages } from "./types";
 
 /** Learning path. */
 export const learning = {
+  "Related untagged requirements · {count}": "相關的未標記條件 · {count} 條",
+  "These excerpts mention the topic. Check the exact wording. They do not increase the skill tag count.": "這些必備條件提到課程主題，請核對原文。這些項目不計入技能標籤數。",
+  "Rehearse this excerpt with the course": "用這門課練習這項條件",
+  "Optional practice outside the time plan · {course} · {minutes} min": "額外選練，不含在計畫時間內 · {course} · {minutes} 分鐘",
   "Try “{topic}” in English": "改用英文「{topic}」搜尋",
   "Course page shortcuts": "課程頁快速導覽",
   "Which decision did you leave to a person, and what did the workflow do when nobody replied?": "哪個決定留給人做？沒有人回覆時，流程會怎麼處理？",

@@ -2027,6 +2027,9 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await page.setViewportSize({ width: 320, height: 844 });
   const courses = [alpha, beta, later].map((course, i) => ({
     ...course,
+    url: i === 1
+      ? "https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate/"
+      : course.url,
     practice: { ...course.practice, minutes: 30 },
     skills: [["python", "sql"], ["rag"], ["python"]][i],
     source: { ...course.source, isDemo: false },
@@ -2086,6 +2089,12 @@ test("compares reviewed courses with distinct required tags and preserves exact 
     second = make(42, "Tokyo"),
     demo = make(43, "Tokyo");
   demo.sources[0].isDemo = true;
+  second.requirements.push({
+    ...second.requirements[1],
+    text: "Build a classifier with PyTorch",
+    skills: [],
+    sourceSkills: [],
+  });
   const requests: string[] = [];
   await page.route(/\/api\/v1\/jobs\/\?/, async (route) => {
     requests.push(new URL(route.request().url()).search);
@@ -2143,7 +2152,7 @@ test("compares reviewed courses with distinct required tags and preserves exact 
     "/roles/" + first.id + "/#requirement-" + first.versionId + "-1",
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const session = region.locator("details");
+  const session = region.locator(":scope > details");
   await session.locator("summary").click();
   await session.getByLabel("Target job from these results").selectOption(first.versionId);
   await expect(session.getByRole("status")).toContainText("30 of 30 min · 2 of 3 required skill tags");
@@ -2177,6 +2186,37 @@ test("compares reviewed courses with distinct required tags and preserves exact 
   await region.getByRole("searchbox").fill("Tokyo");
   await expect(session.locator("summary")).toBeVisible();
   await expect(session.getByRole("status")).toHaveCount(0);
+  const related = cards.last().locator("details");
+  await related.locator("summary").click();
+  await expect(cards.last()).toContainText("Roles sharing a required skill · 0");
+  await expect(related).toContainText("Related untagged requirements · 1");
+  await expect(related).toContainText("Build a classifier with PyTorch");
+  const exercise = "/warmup/?" + new URLSearchParams({
+    job: second.id,
+    version: second.versionId,
+    requirement: "4",
+    course: beta.id,
+    courseVersion: beta.versionId,
+    topic: "pytorch",
+  });
+  await expect(related.getByRole("link", { name: /Rehearse this excerpt/ })).toHaveAttribute(
+    "href",
+    exercise,
+  );
+  await session.locator("summary").click();
+  await session.getByLabel("Target job from these results").selectOption(second.versionId);
+  await expect(session.getByRole("status")).toContainText("30 of 30 min · 2 of 3 required skill tags");
+  await expect(session.getByRole("link", { name: /Optional practice outside/ })).toHaveAttribute(
+    "href",
+    exercise,
+  );
+  const [withExtra] = await Promise.all([
+    page.waitForEvent("download"),
+    session.getByRole("button", { name: "Download practice session (TXT)" }).click(),
+  ]);
+  const expanded = await readFile((await withExtra.path())!, "utf8");
+  expect(expanded).toContain(exercise);
+  expect(expanded).not.toContain(first.id);
   await region.getByRole("searchbox").fill("absent");
   await expect(cards).toHaveCount(0);
   await expect(region.getByRole("link", { name: "Search jobs" })).toBeVisible();

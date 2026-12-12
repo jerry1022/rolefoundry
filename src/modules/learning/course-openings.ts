@@ -4,8 +4,32 @@ import type { PublishedJob } from "../jobs/model";
 import { searchSkills } from "../jobs/search-skills";
 import { coursePracticeHref } from "./course-links";
 import type { LearningCourse } from "./model";
-import { isReviewedDeepLearningCourse } from "./role-resources";
+import {
+  isReviewedDeepLearningCourse,
+  requirementMatchesCourseTopic,
+  reviewedCourseTopics,
+} from "./role-resources";
 import { requirementPracticeHref } from "../jobs/requirement-focus";
+
+/** Text-only leads are separate from required tag counts and time allocations. */
+export function relatedUntaggedExercises(course: LearningCourse, jobs: PublishedJob[]) {
+  const keys = reviewedCourseTopics(course);
+  if (!keys.length) return [];
+  return jobs.flatMap((job) =>
+    job.requirements.flatMap((requirement, index) => {
+      if (requirement.priority !== "mandatory" || requirement.skills.length) return [];
+      const topic = keys.find((key) => requirementMatchesCourseTopic(requirement, key));
+      if (!topic) return [];
+      return [
+        {
+          job,
+          index,
+          practice: coursePracticeHref(requirementPracticeHref(job, index), course, { topic }),
+        },
+      ];
+    }),
+  );
+}
 
 /** One role contributes at most once per course even when it has several overlapping requirements. */
 export function compareCourseOpenings(
@@ -27,7 +51,12 @@ export function compareCourseOpenings(
       recent,
       practice: coursePracticeHref(requirementPracticeHref(job, exampleIndex), course, matches[0]),
     }));
-    return { course, count: matches.length, examples };
+    return {
+      course,
+      count: matches.length,
+      examples,
+      related: relatedUntaggedExercises(course, sample),
+    };
   });
   return { total, filtered: sample.length, rows, sample };
 }

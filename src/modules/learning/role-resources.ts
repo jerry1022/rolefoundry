@@ -296,21 +296,24 @@ export function requirementCourseTeachingSkill(key: string) {
   return topic && "lessonSkill" in topic ? topic.lessonSkill : undefined;
 }
 
-function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopic) {
-  if (!isReviewedDeepLearningCourse(course)) return false;
+function reviewedTopicPath(course: LearningCourse) {
+  if (!isReviewedDeepLearningCourse(course)) return;
   const url = new URL(course.url);
-  return (
-    url.hostname === "www.deeplearning.ai" &&
-    !url.search &&
-    !url.hash &&
-    url.pathname.replace(/\/$/, "") === topic.path
-  );
+  if (url.hostname === "www.deeplearning.ai" && !url.search && !url.hash)
+    return url.pathname.replace(/\/$/, "");
+}
+
+function matchesTopicCourse(course: LearningCourse, topic: RequirementCourseTopic) {
+  return reviewedTopicPath(course) === topic.path;
+}
+
+export function reviewedCourseTopics(course: LearningCourse) {
+  const path = reviewedTopicPath(course);
+  return requirementCourseTopics.filter((topic) => path === topic.path).map((topic) => topic.key);
 }
 
 export function reviewedCourseMatchesTopicText(course: LearningCourse, text: string) {
-  return requirementCourseTopics.some(
-    (topic) => matchesRequirement({ text }, topic) && matchesTopicCourse(course, topic),
-  );
+  return reviewedCourseTopics(course).some((key) => requirementMatchesCourseTopic({ text }, key));
 }
 
 export async function loadRequirementCourses(

@@ -12,6 +12,7 @@ import {
 } from "@/modules/jobs/requirement-focus";
 import { coursePracticeHref, skillCoursesHref } from "@/modules/learning/course-links";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
+import { relatedUntaggedExercises } from "@/modules/learning/course-openings";
 import { fitPracticeSession } from "@/modules/learning/practice-selection";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import styles from "./course-openings.module.css";
@@ -105,6 +106,15 @@ function SessionPlan({
   const later = t("Leave for another session");
   const outside = t("Missing from your shortlist");
   const untagged = t("Read these untagged requirements separately");
+  const optional = courses.flatMap((course) =>
+    relatedUntaggedExercises(course, [job]).map((item) => ({
+      ...item,
+      title: t("Optional practice outside the time plan · {course} · {minutes} min", {
+        course: course.title,
+        minutes: course.practice.minutes,
+      }),
+    })),
+  );
   const steps = plan.steps.map(({ course, targets }) => ({
     course,
     title: course.title + " · " + t("{minutes} minutes", { minutes: course.practice.minutes }),
@@ -145,7 +155,12 @@ function SessionPlan({
       ...(plan.untagged.length
         ? [
             untagged,
-            ...plan.untagged.map((index) => absolute(publicRoleRequirementHref(job, index))),
+            ...plan.untagged.flatMap((index) => [
+              absolute(publicRoleRequirementHref(job, index)),
+              ...optional
+                .filter((item) => item.index === index)
+                .flatMap((item) => [item.title, absolute(item.practice)]),
+            ]),
             "",
           ]
         : []),
@@ -225,21 +240,37 @@ function SessionPlan({
         <div>
           <h4>{untagged}</h4>
           {plan.untagged.map((index) => (
-            <Link
-              key={index}
-              className="text-link"
-              href={publicRoleRequirementHref(job, index)}
-              prefetch={false}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span lang="en">{job.requirements[index].text}</span>
-              {tab}
-            </Link>
+            <div key={index} className={styles.excerpt}>
+              <Link
+                className="text-link"
+                href={publicRoleRequirementHref(job, index)}
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span lang="en">{job.requirements[index].text}</span>
+                {tab}
+              </Link>
+              {optional
+                .filter((item) => item.index === index)
+                .map((item) => (
+                  <Link
+                    key={item.practice}
+                    className="text-link"
+                    prefetch={false}
+                    href={item.practice}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.title}
+                    {tab}
+                  </Link>
+                ))}
+            </div>
           ))}
         </div>
       )}
-      {steps.length > 0 && (
+      {(steps.length > 0 || optional.length > 0) && (
         <button className="button secondary" type="button" onClick={download}>
           {t("Download practice session (TXT)")}
         </button>

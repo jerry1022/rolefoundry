@@ -78,3 +78,15 @@
   padding-inline-start: 0.85rem;
   margin-block: 1rem;
 }
+
+.related {
+  margin-top: 0.85rem;
+}
+.related summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.excerpt {
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--line);
+}
