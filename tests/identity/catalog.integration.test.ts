@@ -2851,6 +2851,17 @@ it("filters explicit disclosures and carries them into private Radar and named s
     ).toBeChecked();
     await webExpect(page.locator(".catalog-job-card")).toHaveCount(1);
     await webExpect(page.locator(".catalog-job-card")).toContainText(policy);
+    const compact = page.getByRole("button", { name: "Compact list" });
+    await webExpect(compact).toHaveAttribute("aria-pressed", "false");
+    await compact.click();
+    await page.reload();
+    await webExpect(compact).toHaveAttribute("aria-pressed", "true");
+    const card = page.locator(".catalog-job-card[data-compact]");
+    await webExpect(card).toContainText(policy);
+    await webExpect(card).toContainText("120,000");
+    await webExpect(card.getByRole("checkbox", { name: /^Compare/ })).toBeVisible();
+    await compact.click();
+    await webExpect(card).toHaveCount(0);
     const radarLink = page.getByRole("link", { name: "Preview in job radar", exact: true });
     await webExpect(radarLink).toHaveAttribute(
       "href",
