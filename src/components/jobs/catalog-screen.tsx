@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCatalogReview } from "./catalog-review";
+import { CatalogJump } from "./catalog-jump";
 import { SearchSkills } from "./search-skills";
 import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
 import "./catalog-discovery.css";
@@ -464,6 +465,7 @@ export function CatalogScreen({
                 {t("Search jobs")}
                 <input
                   className="text-input"
+                  id="catalog-keyword"
                   aria-label={t("Search jobs")}
                   name="q"
                   maxLength={200}
@@ -520,7 +522,7 @@ export function CatalogScreen({
               open={advanced}
               onToggle={(event) => setAdvanced(event.currentTarget.open)}
             >
-              <summary>
+              <summary id="catalog-filters">
                 <SlidersHorizontal size={16} aria-hidden="true" />
                 {t("Filters and sorting")}
                 {advancedCount(filters) > 0 && (
@@ -695,10 +697,13 @@ export function CatalogScreen({
               </a>
             </noscript>
           </form>
-          <div className="catalog-results-tools">
+          <div className="catalog-results-tools" id="catalog-results-tools">
             {!loading && page && page.data.length > 0 && (
               <div className="catalog-view-tools">
-                <h2>{t("Roles shown · {n}", { n: review.visible.length })}</h2>
+                <CatalogJump openFilters={() => setAdvanced(true)} />
+                <h2 id="catalog-result-count" tabIndex={-1}>
+                  {t("Roles shown · {n}", { n: review.visible.length })}
+                </h2>
                 <button type="button" aria-pressed={compact} onClick={toggleCompact}>
                   <ListCollapse size={16} aria-hidden="true" />
                   {t("Compact list")}

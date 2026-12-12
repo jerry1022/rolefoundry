@@ -534,3 +534,7 @@
   max-width: 100%;
   font-size: 0.95rem;
 }
+
+.catalog-discovery :is(#catalog-keyword, #catalog-filters, #catalog-result-count) {
+  scroll-margin-top: 5.75rem;
+}

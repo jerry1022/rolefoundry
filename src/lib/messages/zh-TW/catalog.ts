@@ -25,6 +25,8 @@ export const catalog = {
   "Find AI jobs": "探索 AI 職缺",
   "Compare requirements and check the original listing before you apply.": "比較職缺要求，投遞前先確認原始刊登資訊。",
   "Apply filters": "套用篩選",
+  "Job search shortcuts": "職缺搜尋捷徑",
+  "Back to job results": "回到職缺結果",
   "Filters and sorting": "篩選與排序",
   "Roles shown · {n}": "目前顯示 {n} 個職缺",
   "Quick location filters": "地點快捷篩選",

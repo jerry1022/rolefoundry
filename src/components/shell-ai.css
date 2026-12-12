@@ -371,3 +371,12 @@
 :root .app-shell.ai-shell .command-content nav a svg {
   flex-shrink: 0;
 }
+
+#catalog-mobile-tools:empty {
+  display: none;
+}
+@media (max-width: 350px) {
+  :root .app-shell.ai-shell .topbar:has(#catalog-mobile-tools:not(:empty)) {
+    padding-inline: 0.35rem;
+  }
+}

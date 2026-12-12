@@ -3622,3 +3622,64 @@ it("builds a shared practice plan only for current saved versions including expl
     await browser.close();
   }
 });
+
+it("jumps from deep mobile results to filters and search without sending pending input", async () => {
+  const group = "CatalogJump-" + crypto.randomUUID();
+  const policy = await source(publicationFields, false);
+  for (const title of ["First", "Second", "Third", "Fourth"]) {
+    await published({ title: group + " " + title }, policy);
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 620 },
+      reducedMotion: "reduce",
+    });
+    await page.goto(stack.origin + "/jobs/?" + new URLSearchParams({ q: group }));
+    const original = page.url();
+    await webExpect(page.locator(".catalog-job-card")).toHaveCount(4);
+    const input = page.getByRole("textbox", { name: "Search jobs", exact: true });
+    const jump = page.getByRole("button", { name: "Job search shortcuts" });
+    const choices = page.locator("#catalog-mobile-tools");
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("pending-input") || request.url().includes("/api/v1/jobs/"))
+        reads.push(request.url());
+    });
+    await webExpect(jump).toHaveCount(0);
+    await input.fill("pending-input");
+    const end = () =>
+      page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await end();
+    await jump.click();
+    await page.keyboard.press("Tab");
+    await webExpect(choices.getByRole("button", { name: "Search jobs" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await webExpect(choices.getByRole("button", { name: "Back to job results" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await webExpect(choices.getByRole("button", { name: "Search jobs" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await webExpect(jump).toBeFocused();
+    await webExpect(jump).toHaveAttribute("aria-expanded", "false");
+    await jump.click();
+    await choices.getByRole("button", { name: "Filters and sorting" }).click();
+    await webExpect(page.locator(".catalog-extra")).toHaveAttribute("open", "");
+    await webExpect(page.locator(".catalog-extra summary")).toBeFocused();
+    await webExpect(jump).toHaveCount(0);
+    await end();
+    await jump.click();
+    await choices.getByRole("button", { name: "Back to job results" }).click();
+    await webExpect(page.getByRole("heading", { name: "Roles shown · 4" })).toBeFocused();
+    await webExpect(jump).toHaveCount(0);
+    await end();
+    await jump.click();
+    await choices.getByRole("button", { name: "Search jobs" }).click();
+    await webExpect(input).toBeFocused();
+    await webExpect(input).toHaveValue("pending-input");
+    await webExpect(jump).toHaveCount(0);
+    expect(page.url()).toBe(original);
+    expect(reads).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

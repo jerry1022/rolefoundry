@@ -1,0 +1,46 @@
+.root {
+  color: var(--ink);
+}
+.root button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+}
+.root .trigger {
+  justify-content: center;
+  width: 44px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.choices {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: calc(100% + 0.35rem);
+  width: min(calc(100% - 2rem), 16rem);
+  padding: 0.4rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 10px 24px rgb(0 20 45 / 15%);
+}
+.choices button {
+  width: 100%;
+  gap: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  border-radius: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.choices svg {
+  flex: none;
+  color: var(--accent);
+}
+.choices button:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+}

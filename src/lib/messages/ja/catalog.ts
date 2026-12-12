@@ -24,6 +24,8 @@ export const catalog = {
   "Find AI jobs": "AI求人を探す",
   "Compare requirements and check the original listing before you apply.": "応募要件を比較し、応募前に元の掲載情報をご確認ください。",
   "Apply filters": "条件を適用",
+  "Job search shortcuts": "求人検索のショートカット",
+  "Back to job results": "求人一覧に戻る",
   "Filters and sorting": "絞り込みと並べ替え",
   "Roles shown · {n}": "表示中の求人 · {n} 件",
   "Quick location filters": "勤務地のクイック絞り込み",

@@ -504,6 +504,7 @@ function ShellContent({ children }: { children: ReactNode }) {
             <span className="slash">/</span>
             <strong>{current}</strong>
           </div>
+          {/^\/jobs\/?$/.test(path) && <div id="catalog-mobile-tools" />}
           <div className="topbar-right">
             <ThemeSwitcher />
             <LocaleSwitcher />
