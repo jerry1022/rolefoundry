@@ -2,20 +2,16 @@
 
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { msg, useI18n } from "@/lib/i18n";
+import { workshops } from "@/lib/requirement-workshops";
+import { useI18n } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { requirementExerciseHref, requirementPracticeHref } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
 import { matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
-  agentEvaluationPracticeHref,
   coursePracticeHref,
   courseWorkSampleHref,
-  dataPipelineReplayHref,
-  llmRegressionPracticeHref,
-  mlMonitoringPracticeHref,
-  vllmBenchmarkPracticeHref,
   requirementBriefingHref,
   skillCoursesHref,
 } from "@/modules/learning/course-links";
@@ -35,28 +31,6 @@ import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 import { WeeklyStudyPlan, type TrackedStudyProgress } from "./comparison-week";
 
 const catalog = createCourseClient();
-const workshops: Record<string, { path: string; label: string } | undefined> = {
-  "agent-evaluation": {
-    path: agentEvaluationPracticeHref,
-    label: msg("Practice evaluating AI agents"),
-  },
-  "llm-regression-testing": {
-    path: llmRegressionPracticeHref,
-    label: msg("Practice LLM regression testing"),
-  },
-  "data-engineering": {
-    path: dataPipelineReplayHref,
-    label: msg("Practice replaying a data pipeline"),
-  },
-  "vllm": {
-    path: vllmBenchmarkPracticeHref,
-    label: msg("Compare LLM inference configurations"),
-  },
-  "production-ml-monitoring": {
-    path: mlMonitoringPracticeHref,
-    label: msg("Practice monitoring a model rollout"),
-  },
-};
 type Resources = {
   bySkill: Awaited<ReturnType<typeof loadRoleCourses>>;
   byRequirement: Awaited<ReturnType<typeof loadRequirementCourses>>;

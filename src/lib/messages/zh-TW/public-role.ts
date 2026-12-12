@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Try a practice scenario": "試做情境練習",
   "This posting changed. Reload the review list before continuing.": "職缺或查核設定已變更，請重新載入待核對清單。",
   "Find direct postings without scheduled checks": "找出尚未排程查核的雇主原始刊登",
   "Direct postings to review": "待核對的雇主原始刊登",

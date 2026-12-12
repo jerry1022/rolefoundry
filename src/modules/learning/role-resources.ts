@@ -122,6 +122,14 @@ const requirementCourseTopics = [
     path: dataAnalyticsCourse.path,
   },
   {
+    key: "ai-product-pilot",
+    pattern:
+      /\b(?:pilot(?:ing)?|launch(?:ing|ed)?|ship(?:ping|ped)?|deliver(?:y|ing|ed)?|build(?:ing)?|built|roll(?:ing)? out|evaluat(?:e|ing))\b[^.!?\n]{0,55}\b(?:AI|LLM[- ]based|agentic) (?:products?|prototypes?|pilots?|features?)\b|\bAI (?:pilot projects?|pilots?|product launches|product rollout)\b|AI\s*(?:(?:產品|功能|原型).{0,10}(?:上線|試行|試點|驗證|推出)|(?:試點|試辦|実証実験|導入判断)|(?:製品|プロダクト|機能)の?(?:導入|立ち上げ|リリース|検証))|(?:推出|上線|驗證|交付)\s*AI\s*(?:產品|功能|原型)/i,
+    query: "AI for Everyone",
+    path: "/courses/ai-for-everyone",
+    lessonSkill: "product",
+  },
+  {
     key: "python-files",
     pattern: /\bpython(?:3(?:\.\d+)?)?\b/i,
     query: "AI Python for Beginners",

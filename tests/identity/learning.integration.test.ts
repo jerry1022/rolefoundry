@@ -3468,6 +3468,15 @@ it("prioritizes courses for skills shared by compared roles without a private se
 
 it.each([
   {
+    requirement: "Deliver an AI prototype for real users.",
+    title: "AI for Everyone",
+    sitePath: "/courses/ai-for-everyone",
+    skills: ["product"],
+    link: "Decide whether to launch an AI pilot",
+    exercisePath: "/courses/ai-product-pilot/",
+    worksheet: "AI product pilot worksheet",
+  },
+  {
     requirement: "Monitor deployed ML models for concept drift.",
     title: "Machine Learning in Production",
     sitePath: "/courses/machine-learning-in-production",
@@ -3538,7 +3547,13 @@ it.each([
     await webExpect(
       suggestion.getByRole("heading", { name: entry.title, exact: false }).getByRole("link"),
     ).toBeVisible();
-    await suggestion.getByRole("link", { name: entry.link }).click();
+    const exercise = suggestion.getByRole("link", { name: entry.link });
+    if (!entry.chooseTraceLabels) {
+      const direct = page.getByRole("group", { name: entry.requirement, exact: true })
+        .getByRole("link", { name: "Try a practice scenario" });
+      await webExpect(direct).toHaveAttribute("href", (await exercise.getAttribute("href"))!);
+    }
+    await exercise.click();
     const worksheet = page.getByRole("region", { name: entry.worksheet });
     await webExpect(worksheet).toBeVisible();
     const project = new URL(page.url());

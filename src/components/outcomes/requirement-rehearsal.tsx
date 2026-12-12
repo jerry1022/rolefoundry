@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Timer } from "lucide-react";
 import { msg, useI18n } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
+import { requirementWorkshop } from "@/lib/requirement-workshops";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import {
   courseWorkSamplePageHref,
@@ -61,6 +62,9 @@ export function RequirementRehearsal({
   const selected = choices[index] ?? choices[0];
   if (!selected) return null;
   const [project] = courseWorkSamplesForRequirement(selected);
+  const resource = project
+    ? { path: courseWorkSamplePageHref(project), label: workSampleCopy[project].title }
+    : requirementWorkshop(selected);
   const question = t(project ? workSampleCopy[project].question : followUpFor(selected));
   const duration = follow ? 30 : 60;
   const prompt = t(
@@ -83,12 +87,12 @@ export function RequirementRehearsal({
       "",
       t("Follow-up · 30 seconds"),
       question,
-      ...(catalog && project
+      ...(catalog && resource
         ? [
             "",
-            t(workSampleCopy[project].title),
+            t(resource.label),
             new URL(
-              (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + courseWorkSamplePageHref(project),
+              (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + resource.path,
               window.location.origin,
             ).href,
           ]
@@ -187,15 +191,15 @@ export function RequirementRehearsal({
         <button className="text-link" type="button" onClick={download}>
           {t("Download this excerpt and questions (TXT)")}
         </button>
-        {catalog && project && (
+        {catalog && resource && (
           <Link
-            href={courseWorkSamplePageHref(project)}
+            href={resource.path}
             prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             className="text-link"
           >
-            {t(workSampleCopy[project].title)}
+            {t(resource.label)}
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
         )}
