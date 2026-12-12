@@ -1,0 +1,42 @@
+.panel {
+  margin-block: 0.8rem;
+  padding-inline: 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.panel summary {
+  padding-block: 0.75rem;
+  font-weight: 650;
+  color: var(--accent);
+  cursor: pointer;
+}
+.panel[open] {
+  padding-block-end: 1rem;
+}
+.panel p {
+  white-space: pre-wrap;
+  margin-block: 0.55rem;
+}
+.panel input {
+  display: block;
+  margin-block: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.diff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 0.5rem;
+  border-block-start: 1px solid var(--line);
+  margin-block: 1rem;
+  padding-block-start: 0.65rem;
+}
+.diff strong {
+  grid-column: 1/-1;
+}
+.diff small {
+  color: var(--accent);
+  font-weight: 650;
+}

@@ -1,7 +1,9 @@
 "use client";
 import { usePracticeReturnHash } from "../ui/use-practice-return-hash";
-import { careerPaths } from "@/lib/career-paths";
+import { careerPaths, type CareerPathId } from "@/lib/career-paths";
 import { careerInterviewHref } from "@/modules/jobs/career-interview";
+import { EarlierAnswer, WarmupRevision, type RevisionTarget } from "./warmup-revision";
+import { practiceFileWarmup, type PracticeFile } from "@/modules/outcomes/portable-review";
 import { CareerReview } from "./career-review";
 import { careerWarmup } from "@/lib/career-warmup";
 import { courseFollowUp } from "@/lib/course-follow-up";
@@ -108,6 +110,7 @@ type RoleDraftScope = {
 type Draft = Record<(typeof fields)[number]["key"], string> & {
   checked: number[];
   scope?: RoleDraftScope;
+  previous?: PracticeFile;
   resumeLine?: ResumeLineDraft;
   imported?: "practice" | "simulation";
 };
@@ -117,10 +120,15 @@ const empty = (): Draft => ({
   evidence: "",
   next: "",
   checked: [],
+  previous: undefined,
   resumeLine: undefined,
   imported: undefined,
 });
 const fieldLimit = 4000;
+
+function presetKey(index: number, path?: CareerPathId) {
+  return path ? `career:${path}:${index}` : String(index);
+}
 
 export function InterviewWarmup() {
   return (
@@ -300,7 +308,7 @@ function WarmupPractice() {
   const family = career?.id ?? "general";
   const selected = questionIndices[family] ?? 0;
   const guide = career && careerWarmup[career.id][selected];
-  const careerDraftKey = (index: number) => `career:${family}:${index}`;
+  const careerDraftKey = (index: number) => presetKey(index, career?.id);
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const practiceQuestions = career
     ? careerWarmup[career.id].map((item) => item.question)
@@ -389,6 +397,43 @@ function WarmupPractice() {
     setDrafts(next);
     setConfirmReset(null);
   }
+  function selectFamily(path?: CareerPathId) {
+    const url = new URL(window.location.href);
+    url.search = path ? new URLSearchParams({ path }).toString() : "";
+    window.history.replaceState(null, "", url);
+    setConfirmReset(null);
+    setTransferError("");
+  }
+
+  function canRestore({ index, path }: RevisionTarget) {
+    const current = drafts[presetKey(index, path)];
+    return (
+      !current ||
+      (!current.checked.length &&
+        !current.resumeLine &&
+        fields.every(({ key }) => !current[key].length))
+    );
+  }
+
+  function revise(target: RevisionTarget, restore: boolean) {
+    const { index, path, file } = target;
+    const key = presetKey(index, path);
+    const old = draftSource.current;
+    const updated: Draft = {
+      ...(old[key] ?? empty()),
+      ...(restore ? practiceFileWarmup(file).fields : {}),
+      previous: file,
+    };
+    draftSource.current = { ...old, [key]: updated };
+    setDrafts(draftSource.current);
+    setQuestionIndices({ ...questionIndices, [path ?? "general"]: index });
+    selectFamily(path);
+    window.requestAnimationFrame(() => {
+      questionHeading.current?.focus({ preventScroll: true });
+      questionHeading.current?.scrollIntoView({ block: "center" });
+    });
+  }
+
   function reusableDraftText() {
     const { checked, context, action, evidence, next } = draft;
     const content = {
@@ -594,18 +639,14 @@ function WarmupPractice() {
           <>
             {standalone && (
               <div className="warmup-career">
+                <WarmupRevision general={questions} canRestore={canRestore} onApply={revise} />
                 <label htmlFor="warmup-career">{t("Practice by career path")}</label>
                 <select
                   id="warmup-career"
                   autoComplete="off"
                   value={career?.id ?? ""}
                   onChange={(event) => {
-                    const next = careerPaths.find(({ id }) => id === event.target.value);
-                    const url = new URL(window.location.href);
-                    url.search = next ? new URLSearchParams({ path: next.id }).toString() : "";
-                    window.history.replaceState(null, "", url);
-                    setConfirmReset(null);
-                    setTransferError("");
+                    selectFamily(careerPaths.find(({ id }) => id === event.target.value)?.id);
                   }}
                 >
                   <option value="">{t("General interview questions")}</option>
@@ -638,7 +679,9 @@ function WarmupPractice() {
                 "These are original practice prompts, not questions supplied by an employer. Switching questions keeps each draft until you leave this page.",
               )}
             </p>
-            <h2 ref={questionHeading} tabIndex={career ? -1 : undefined}>{questionText}</h2>
+            <h2 ref={questionHeading} tabIndex={standalone ? -1 : undefined}>
+              {questionText}
+            </h2>
             {guide && (
               <details className="warmup-guide" key={guide.question}>
                 <summary>{t("What evidence would make this answer stronger?")}</summary>
@@ -719,6 +762,17 @@ function WarmupPractice() {
             <p>{t(llmRegressionPrompt)}</p>
             <LlmRegressionLocalResults answer={evidenceAnswer} />
           </details>
+        )}
+        {standalone && draft.previous && (
+          <EarlierAnswer
+            key={draftKey}
+            file={draft.previous}
+            current={draft}
+            onRemove={() => {
+              change({ previous: undefined });
+              questionHeading.current?.focus();
+            }}
+          />
         )}
         <VoiceRehearsal
           ref={voiceControl}
