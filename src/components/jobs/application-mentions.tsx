@@ -1,8 +1,13 @@
 "use client";
 import { useDetailsOpen } from "./use-details-open";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
-import { applicationTopics, type ApplicationTopic } from "@/modules/jobs/application-topics";
+import {
+  applicationContext,
+  applicationDescriptionLines,
+  applicationTopics,
+  type ApplicationTopic,
+} from "@/modules/jobs/application-topics";
 import {
   publicRoleRequirementHref,
   publishedRequirementAnchor,
@@ -18,21 +23,36 @@ const labels: Record<ApplicationTopic, string> = {
   cap: msg("Experience limits"),
 };
 
-export function ApplicationMentions({
-  job,
-  requirements,
-  comparison = false,
-}: {
-  job: { id: string; versionId: string };
-  requirements: { text: string; index: number }[];
-  comparison?: boolean;
-}) {
+type Source =
+  | {
+      job: { id: string; versionId: string };
+      requirements: { text: string; index: number }[];
+      comparison?: boolean;
+    }
+  | {
+      description: string;
+      busy: boolean;
+      locate: (start: number, end: number) => void;
+    };
+
+export function ApplicationMentions(source: Source) {
+  const description = "description" in source ? source.description : null;
+  const requirements = "requirements" in source ? source.requirements : null;
+  const comparison = "comparison" in source && source.comparison;
+  const [limit, setLimit] = useState(8);
+
   const { t } = useI18n();
   const { details, open, setOpen } = useDetailsOpen(false);
   const [filter, setFilter] = useState<ApplicationTopic | null>(null);
-  const matches = requirements
-    .map(({ text, index }) => ({ text, index, topics: applicationTopics(text) }))
-    .filter(({ topics }) => topics.length);
+  const matches = useMemo(
+    () =>
+      requirements
+        ? requirements
+            .map(({ text, index }) => ({ text, index, topics: applicationTopics(text) }))
+            .filter(({ topics }) => topics.length)
+        : applicationDescriptionLines(description ?? ""),
+    [requirements, description],
+  );
   if (!matches.length) return null;
   const topics = (Object.keys(labels) as ApplicationTopic[]).filter((topic) =>
     matches.some((row) => row.topics.includes(topic)),
@@ -52,9 +72,13 @@ export function ApplicationMentions({
       {open && (
         <>
           <p className="muted">
-            {t(
-              "These excerpts match keywords in the mandatory requirements. Read the full posting to check which rules and dates apply to you.",
-            )}
+            {description !== null
+              ? t(
+                  "Keywords in the full description may flag dates or conditions, even outside the preview. Check the original wording before applying.",
+                )
+              : t(
+                  "These excerpts match keywords in the mandatory requirements. Read the full posting to check which rules and dates apply to you.",
+                )}
           </p>
           {topics.length > 1 && (
             <div
@@ -62,7 +86,14 @@ export function ApplicationMentions({
               role="group"
               aria-label={t("Filter by topic")}
             >
-              <button type="button" aria-pressed={!filter} onClick={() => setFilter(null)}>
+              <button
+                type="button"
+                aria-pressed={!filter}
+                onClick={() => {
+                  setFilter(null);
+                  setLimit(8);
+                }}
+              >
                 {t("All topics")}
               </button>
               {topics.map((topic) => (
@@ -70,7 +101,10 @@ export function ApplicationMentions({
                   type="button"
                   key={topic}
                   aria-pressed={filter === topic}
-                  onClick={() => setFilter(topic)}
+                  onClick={() => {
+                    setFilter(topic);
+                    setLimit(8);
+                  }}
                 >
                   {t(labels[topic])}
                 </button>
@@ -78,27 +112,58 @@ export function ApplicationMentions({
             </div>
           )}
           <ul>
-            {visible.map(({ text, index, topics }) => (
-              <li key={index}>
-                <strong>{topics.map((topic) => t(labels[topic])).join(" · ")}</strong>
-                <p lang="en">{text}</p>
-                <a
-                  className="text-link"
-                  href={
-                    comparison
-                      ? (process.env.NEXT_PUBLIC_BASE_PATH || "") +
-                        publicRoleRequirementHref(job, index)
-                      : "#" + publishedRequirementAnchor(job, index)
-                  }
-                  target={comparison ? "_blank" : undefined}
-                  rel={comparison ? "noopener noreferrer" : undefined}
-                >
-                  {t("View this requirement in the posting")}
-                  {comparison && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
-                </a>
-              </li>
-            ))}
+            {visible.slice(0, description === null ? visible.length : limit).map((row) => {
+              const { index, topics } = row;
+              const context =
+                description === null
+                  ? { text: row.text, start: 0, end: 0 }
+                  : applicationContext(row, filter);
+              return (
+                <li key={index}>
+                  <strong>{topics.map((topic) => t(labels[topic])).join(" · ")}</strong>
+                  <p lang={description === null ? "en" : undefined}>
+                    {context.text !== row.text && context.start > index && "…"}
+                    {context.text}
+                    {context.text !== row.text && context.end < index + row.text.length && "…"}
+                  </p>
+                  {"locate" in source ? (
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={source.busy}
+                      onClick={() => source.locate(context.start, context.end)}
+                    >
+                      {t("Locate in job description")}
+                    </button>
+                  ) : (
+                    <a
+                      className="text-link"
+                      href={
+                        comparison
+                          ? (process.env.NEXT_PUBLIC_BASE_PATH || "") +
+                            publicRoleRequirementHref(source.job, index)
+                          : "#" + publishedRequirementAnchor(source.job, index)
+                      }
+                      target={comparison ? "_blank" : undefined}
+                      rel={comparison ? "noopener noreferrer" : undefined}
+                    >
+                      {t("View this requirement in the posting")}
+                      {comparison && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
           </ul>
+          {description !== null && visible.length > limit && (
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => setLimit((n) => n + 8)}
+            >
+              {t("Show more excerpts ({count} left)", { count: visible.length - limit })}
+            </button>
+          )}
         </>
       )}
     </details>

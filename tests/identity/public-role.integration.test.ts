@@ -2241,3 +2241,80 @@ it("discovers roles locally from resume lines with no sign-in alert and keeps pa
     await browser.close();
   }
 });
+
+it("compares a pasted JD with public tags on demand without sending private search terms", async () => {
+  const sql = await create(false, true, undefined, {
+    title: "Data analyst",
+    requirements: [{ text: "Prepare reports with SQL", priority: "mandatory", skills: ["sql"] }],
+  });
+  const ids = [role, sql, demo];
+  const items = await Promise.all(
+    ids.map(async (id) => (await (await stack.request("jobs/" + id)).json()).data),
+  );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const writes: string[] = [],
+      requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("jd-marker")) writes.push(r.url());
+    });
+    await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+      requests.push(new URL(route.request().url()).search);
+      if (requests.length === 1)
+        return route.fulfill({ status: 503, json: { error: { message: "unavailable" } } });
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), data: items } });
+    });
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill("Demo jd-marker");
+    const field = page.getByLabel("Job description", { exact: true });
+    await field.fill("Required: Use Python to audit data jd-marker\nPreferred: SQL reporting");
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    await letter.fill("private jd-marker");
+    const box = page
+      .locator("details")
+      .filter({
+        has: page.locator("summary", { hasText: "Find public jobs with similar requirements" }),
+      });
+    await webExpect(box).toBeVisible();
+    expect(requests).toEqual([]);
+    await box.locator("summary").click();
+    await box.getByRole("button", { name: /Retry search/ }).click();
+    const cards = box.getByRole("article");
+    await webExpect(cards).toHaveCount(2);
+    const compare = box.getByRole("link", { name: /Compare these roles/ });
+    await webExpect(compare).toHaveAttribute("href", "/compare/?jobs=" + role + "," + sql);
+    await webExpect(compare).toHaveAttribute("target", "_blank");
+    await webExpect(cards.last().getByRole("link")).toHaveAttribute(
+      "href",
+      "/roles/" + sql + "/#requirement-" + items[1].versionId + "-0",
+    );
+    const required = page.getByRole("checkbox", { name: /Show only required/ });
+    await required.check();
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards).toContainText("Python");
+    await webExpect(compare).toHaveCount(0);
+    await required.uncheck();
+    await webExpect(cards).toHaveCount(2);
+    await box.locator("summary").click();
+    await box.locator("summary").click();
+    await webExpect(cards).toHaveCount(2);
+    expect(requests).toEqual(["?limit=50", "?limit=50"]);
+    await webExpect(letter).toHaveValue("private jd-marker");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include(".preparation-result").analyze()).violations,
+    ).toEqual([]);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

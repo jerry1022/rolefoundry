@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { applicationTopics } from "../../src/modules/jobs/application-topics";
+import {
+  applicationTopics,
+  applicationDescriptionLines,
+  applicationContext,
+} from "../../src/modules/jobs/application-topics";
 
 test("keeps distinct application checks without deciding which dates apply", () => {
   expect(
@@ -45,4 +49,47 @@ test.each([
   "At least two years of experience in software development.",
 ])("does not infer a special application rule from %s", (text) => {
   expect(applicationTopics(text)).toEqual([]);
+});
+
+test("scans the complete source after the preview limit and preserves repeated lines and CRLF offsets", () => {
+  const repeated = "応募締切は卒業予定日により異なる。";
+  const text = [
+    "  " + repeated,
+    ...Array(25).fill("Company intro"),
+    "📍 " + repeated,
+    "See https://example.test/visa",
+    "  每週到班三天，需具備英文能力。  ",
+  ].join("\r\n");
+  const lines = applicationDescriptionLines(text);
+  expect(lines.map((line) => line.topics)).toEqual([
+    ["deadlines", "studies"],
+    ["deadlines", "studies"],
+    ["schedule", "languages"],
+  ]);
+  expect(lines[1].index).toBe(text.lastIndexOf("📍"));
+  for (const row of lines) {
+    const { start, end } = applicationContext(row, null);
+    expect(text.slice(start, end)).toBe(row.text);
+  }
+});
+
+test("finds a late topic within one long line and never slices an emoji or a normalized source", () => {
+  const text =
+    "Start\n  https://example.test/visa Apply by Friday. " +
+    "🎓".repeat(550) +
+    " Work visa required. " +
+    "📌".repeat(401);
+  const [line] = applicationDescriptionLines(text);
+  for (const [topic, term] of [
+    ["deadlines", "Apply by Friday"],
+    ["permit", "Work visa required"],
+  ] as const) {
+    const excerpt = applicationContext(line, topic);
+    expect(excerpt.text).toContain(term);
+    expect(text.slice(excerpt.start, excerpt.end)).toBe(excerpt.text);
+    expect(excerpt.text).not.toMatch(/[\ud800-\udfff]/u);
+    expect([...excerpt.text].length).toBeLessThanOrEqual(460);
+  }
+  const wide = "x ".repeat(255) + "Ｗｏｒｋ　ｖｉｓａ required.";
+  expect(applicationContext(applicationDescriptionLines(wide)[0], "permit").text).toBe(wide);
 });

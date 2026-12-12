@@ -1,4 +1,11 @@
 export const outcomes = {
+  "Find public jobs with similar requirements": "找出要求相近的公開職缺",
+  "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.": "瀏覽器會把目前顯示的段落中的技能用語，與最多 50 筆公開職缺的必備技能標籤比對。搜尋時不會傳送你的職缺描述。",
+  "No skill terms found in these excerpts. Try showing all requirements.": "這些段落沒有辨識到技能用語，請試著顯示所有要求。",
+  "Job list unavailable. Retry search": "職缺清單暫時無法載入，重新搜尋",
+  "No shared required tags found in these jobs. Try the full job list.": "這批職缺沒有共同的必備技能標籤。你可以到完整職缺列表搜尋。",
+  "Keywords in the full description may flag dates or conditions, even outside the preview. Check the original wording before applying.": "從完整職缺描述中找出可能涉及日期或條件的關鍵字，包含預覽以外的段落。投遞前請核對原文。",
+  "Show more excerpts ({count} left)": "顯示更多段落（還有 {count} 段）",
   "Loading public requirements…": "正在載入公開職缺條件…",
   "This comparison is unavailable. Try a pasted description or choose a public job.": "目前無法比對。你可以貼上職缺描述，或選擇其他公開職缺。",
   "RESUME · NO SIGN-IN NEEDED": "履歷 · 免登入",

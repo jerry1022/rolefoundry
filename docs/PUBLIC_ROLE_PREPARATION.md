@@ -74,3 +74,20 @@ off the mandatory-only filter brings back hidden choices.
 Changing the input clears selections. Clearing, rebuilding or leaving discards this
 page-local comparison. The examples are excluded from saved records, private draft
 transfers, resume facts and the cover-letter template.
+
+## Checking the full description and related roles
+
+In a built preview, **Check before applying** looks for keywords in the full
+description, including lines beyond the 20 excerpts used for skill matching.
+Use topic filters and **Locate in job description** to inspect the original.
+These hints do not determine eligibility or interpret dates. A single long
+line may have different excerpts for different topics. All positions refer
+to the original text.
+
+With the catalog enabled, **Find public jobs with similar requirements**
+requests one generic page of up to 50 roles when opened. The job search request
+contains no description, extracted terms, resume or letter. The browser compares
+the current preview's visible skills with mandatory tags. The required-only
+filter updates this comparison without a new request. The current linked role
+is excluded when its public ID is known. Open a matched requirement or compare
+two or three results in a separate tab without losing your edits.

@@ -35,6 +35,8 @@ import type { ApplicationClient } from "@/modules/applications/ports";
 import type { ResumeChoicePage } from "@/modules/applications/model";
 import type { ResumeVersion } from "@/modules/resume/model";
 import { TrackedPreparationRequest, type TrackedPreparation } from "./tracked-preparation-request";
+import { ApplicationMentions } from "../jobs/application-mentions";
+import { RelatedJobSearch } from "./related-job-search";
 import { ResumeExamples } from "./resume-examples";
 import { RequirementRehearsal } from "./requirement-rehearsal";
 import { PreparationLearning } from "./preparation-learning";
@@ -84,7 +86,7 @@ function PreparationRoleRequest({
   return null;
 }
 type Props = {
-  catalog: Pick<CatalogClient, "find"> | null;
+  catalog: Pick<CatalogClient, "find" | "list"> | null;
   packets: PacketClient;
   skills: SkillClient;
   resumes: ResumeClient;
@@ -923,6 +925,12 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               {t("Explicitly required and preferred items take priority when space is limited.")}
             </p>
           )}
+          <ApplicationMentions
+            key={`conditions-${previewId}`}
+            description={input.description}
+            busy={busy}
+            locate={showExcerpt}
+          />
           {plan.requirements.some((r) => r.priority === "mandatory") && (
             <label className="preparation-check">
               <input
@@ -935,8 +943,18 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               })}
             </label>
           )}
+          {catalog && dictionary && (
+            <RelatedJobSearch
+              key={`roles-${previewId}`}
+              catalog={catalog}
+              dictionary={dictionary}
+              requirements={plan.requirements}
+              requiredOnly={requiredOnly}
+              originId={draftRoleId}
+            />
+          )}
           {dictionary && !version && (
-            <ResumeExamples key={previewId} dictionary={dictionary} requirements={plan.requirements}
+            <ResumeExamples key={`examples-${previewId}`} dictionary={dictionary} requirements={plan.requirements}
               requiredOnly={requiredOnly} dirty={examplesDirty} />
           )}
           <RequirementRehearsal

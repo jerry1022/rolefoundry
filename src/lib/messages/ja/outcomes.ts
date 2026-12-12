@@ -1,4 +1,11 @@
 export const outcomes = {
+  "Find public jobs with similar requirements": "要件が似ている公開求人を探す",
+  "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.": "表示中の抜粋に含まれるスキルと最大 50 件の公開求人の必須タグをブラウザで比較します。検索時に求人の説明文は送信されません。",
+  "No skill terms found in these excerpts. Try showing all requirements.": "この抜粋からスキルが見つかりませんでした。すべての要件を表示してみてください。",
+  "Job list unavailable. Retry search": "求人を取得できません。再検索する",
+  "No shared required tags found in these jobs. Try the full job list.": "これらの求人に共通する必須タグはありません。求人一覧から検索できます。",
+  "Keywords in the full description may flag dates or conditions, even outside the preview. Check the original wording before applying.": "プレビューに含まれない部分も含め、求人全文から日程や条件に関するキーワードを探しました。応募前に原文を確認してください。",
+  "Show more excerpts ({count} left)": "続きを表示（残り {count} 件）",
   "Loading public requirements…": "公開求人の要件を読み込んでいます…",
   "This comparison is unavailable. Try a pasted description or choose a public job.": "この比較は利用できません。求人内容を貼り付けるか、公開求人を選んでください。",
   "RESUME · NO SIGN-IN NEEDED": "職務経歴書 · ログイン不要",

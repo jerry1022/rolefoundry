@@ -21,3 +21,38 @@ export function applicationTopics(text: string) {
   const value = normalizeRequirementText(text).replace(/https?:\/\/\S+/gi, " ");
   return topics.filter((topic) => mentions[topic].test(value));
 }
+
+/** Scan the full input, including lines outside the shorter skill-matching preview. */
+export function applicationDescriptionLines(description: string) {
+  const rows = [];
+  for (const line of description.matchAll(/[^\r\n]+/gu)) {
+    const text = line[0].trim();
+    if (!text) continue;
+    const topics = applicationTopics(text);
+    if (topics.length) rows.push({ text, index: line.index + line[0].indexOf(text), topics });
+  }
+  return rows;
+}
+
+/** Show context near the selected keyword while keeping raw UTF-16 selection offsets. */
+export function applicationContext(
+  line: ReturnType<typeof applicationDescriptionLines>[number],
+  topic: ApplicationTopic | null,
+) {
+  const { text, index } = line;
+  const full = { text, start: index, end: index + text.length };
+  if (text.length <= 500) return full;
+  // Preserve offsets when masking URLs. If only NFKC matches, retain the original line.
+  const masked = text.replace(/https?:\/\/\S+/gi, (value) => " ".repeat(value.length));
+  const first = (topic ? [topic] : line.topics)
+    .flatMap((key) => {
+      const match = mentions[key].exec(masked);
+      return match ? [match] : [];
+    })
+    .sort((a, b) => a.index - b.index)[0];
+  if (!first) return full;
+  const before = [...text.slice(0, first.index)].slice(-160).join("");
+  const start = first.index - before.length;
+  const excerpt = before + [...text.slice(first.index)].slice(0, 300).join("");
+  return { text: excerpt, start: index + start, end: index + start + excerpt.length };
+}

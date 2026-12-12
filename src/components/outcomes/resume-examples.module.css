@@ -54,7 +54,7 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
-.match h2 {
+.match :is(h2,h3) {
   font-size: 1.05rem;
   margin: 0;
 }

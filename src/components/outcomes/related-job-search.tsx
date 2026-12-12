@@ -1,0 +1,85 @@
+"use client";
+import { useState, useMemo, useEffect } from "react";
+import { useI18n } from "@/lib/i18n";
+import type { PublishedJob } from "@/modules/jobs/model";
+import type { CatalogClient } from "@/modules/jobs/ports";
+import type { RequirementEvidence } from "@/modules/outcomes/planner";
+import type { SkillDictionary } from "@/modules/skills/model";
+import { RelatedJobResults } from "./related-job-results";
+import styles from "./resume-examples.module.css";
+
+export function RelatedJobSearch({
+  catalog,
+  dictionary,
+  requirements,
+  originId,
+  requiredOnly,
+}: {
+  catalog: Pick<CatalogClient, "list">;
+  dictionary: SkillDictionary;
+  requirements: RequirementEvidence[];
+  originId: string | null;
+  requiredOnly: boolean;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [jobs, setJobs] = useState<PublishedJob[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const skills = useMemo(
+    () =>
+      new Set(
+        requirements.flatMap((item) =>
+          requiredOnly && item.priority !== "mandatory" ? [] : item.skillIds,
+        ),
+      ),
+    [requirements, requiredOnly],
+  );
+  useEffect(() => {
+    if (!open || jobs || failed) return;
+    const controller = new AbortController();
+    // Always request the same public page. No job description, extracted skills or resume text in the request.
+    void catalog
+      .list({ q: "", limit: 50 }, AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
+      .then((result) => {
+        if (!controller.signal.aborted) setJobs(result.data.filter((job) => job.id !== originId));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [open, catalog, jobs, failed, originId]);
+  if (!skills.size && !open) return null;
+  return (
+    <details className={styles.box} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{t("Find public jobs with similar requirements")}</summary>
+      {open && (
+        <>
+          <p>
+            {t(
+              "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.",
+            )}
+          </p>
+          {!skills.size ? (
+            <p role="status">
+              {t("No skill terms found in these excerpts. Try showing all requirements.")}
+            </p>
+          ) : failed ? (
+            <button type="button" className="button secondary" onClick={() => setFailed(false)}>
+              {t("Job list unavailable. Retry search")}
+            </button>
+          ) : jobs ? (
+            <RelatedJobResults
+              jobs={jobs}
+              dictionary={dictionary}
+              skills={skills}
+              heading="h3"
+              empty={t("No shared required tags found in these jobs. Try the full job list.")}
+            />
+          ) : (
+            <p role="status">{t("Loading public requirements…")}</p>
+          )}
+        </>
+      )}
+    </details>
+  );
+}

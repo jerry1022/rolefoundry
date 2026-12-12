@@ -1031,3 +1031,75 @@ it("pairs private examples locally and exports only explicitly selected visible 
     await browser.close();
   }
 });
+
+it("locates application conditions beyond the preparation preview, locally and without erasing edits", async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const writes: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("condition-marker")) writes.push(r.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    const deadline = "応募締切は卒業予定日により異なる。";
+    const long =
+      "Read before applying. " + "🌿".repeat(600) + " Work permit required. condition-marker";
+    const description = [
+      "Required: Write SQL queries",
+      ...Array(23).fill("A short introduction."),
+      deadline,
+      ...Array(8).fill("需具備英文能力。"),
+      long,
+      deadline,
+    ].join("\n");
+    const field = page.getByLabel("Job description", { exact: true });
+    await page.getByLabel("Role title", { exact: true }).fill("Demo specialist");
+    await field.fill(description);
+    const build = page.getByRole("button", { name: "Build preparation packet", exact: true });
+    await build.click();
+    await webExpect(page.locator(".preparation-evidence")).not.toContainText(deadline);
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    await letter.fill("Keep this edit");
+    const section = page.locator(".preparation-result .application-mentions");
+    await section.locator("summary").click();
+    const list = section.getByRole("listitem");
+    await webExpect(list).toHaveCount(8);
+    await section.getByRole("button", { name: "Show more excerpts (3 left)" }).click();
+    await webExpect(list).toHaveCount(11);
+    await section.getByRole("button", { name: "Application deadlines" }).click();
+    await webExpect(list).toHaveCount(2);
+    await list.last().getByRole("button").click();
+    await webExpect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(
+      description.lastIndexOf(deadline),
+    );
+    await section.getByRole("button", { name: "Work permits and relocation" }).click();
+    await webExpect(list).toHaveCount(1);
+    await webExpect(list).toContainText("Work permit required");
+    await list.getByRole("button").click();
+    expect(
+      await field.evaluate((el: HTMLTextAreaElement) =>
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      ),
+    ).toContain("Work permit required");
+    await webExpect(letter).toHaveValue("Keep this edit");
+    await webExpect(field).toHaveValue(description);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include(".application-mentions").analyze()).violations,
+    ).toEqual([]);
+    expect(writes).toEqual([]);
+    page.on("dialog", (d) => d.accept());
+    await field.fill("Required: Design and build an accessible web page.");
+    await build.click();
+    await webExpect(section).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});
