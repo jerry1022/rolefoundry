@@ -97,6 +97,11 @@ export function CatalogScreen({
     [page, setPage] = useState<CatalogPage | null>(initialPage || null),
     [pageFor, setPageFor] = useState(() => jobSearchHref(query)),
     [selected, setSelected] = useState<PublishedJob | null>(null);
+  // Use one browser timestamp for each set of results, after server hydration.
+  const [asOf, setAsOf] = useState<number | null>(null);
+  useEffect(() => {
+    setAsOf(Date.now());
+  }, [page]);
   const skillFilter = query.preferredSkill ? "preferredSkill" : "requiredSkill";
   const skillFilterLabel =
     skillFilter === "preferredSkill" ? t("Preferred skill") : t("Required skill");
@@ -683,6 +688,7 @@ export function CatalogScreen({
                     key={job.id}
                     job={job}
                     search={query}
+                    asOf={asOf}
                     saved={saved.has(job.id)}
                     busy={busy}
                     onOpen={() => void open(job.id)}

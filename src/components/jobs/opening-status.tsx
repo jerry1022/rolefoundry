@@ -1,15 +1,24 @@
 "use client";
 import { useState } from "react";
+import "./opening-status.css";
 import Link from "next/link";
 import { CircleCheck, CircleHelp, SearchCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { checkOpeningAvailability } from "@/modules/jobs/adapters/http-client";
 import { parseEmployerPosting, type OpeningAvailability } from "@/modules/jobs/employer-posting";
-import { querySchema, type PublishedJob } from "@/modules/jobs/model";
+import { querySchema, type JobQuery, type PublishedJob } from "@/modules/jobs/model";
 import { jobSearchHref } from "@/modules/jobs/search-link";
 import { employerStatusLabel } from "./employer-status-label";
 
-export function OpeningStatus({ job, sourceId }: { job: PublishedJob; sourceId: string }) {
+export function OpeningStatus({
+  job,
+  sourceId,
+  search,
+}: {
+  job: PublishedJob;
+  sourceId: string;
+  search?: JobQuery;
+}) {
   const { t, locale } = useI18n();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<OpeningAvailability | "failed" | null>(null);
@@ -35,6 +44,12 @@ export function OpeningStatus({ job, sourceId }: { job: PublishedJob; sourceId: 
       <button className="text-link" type="button" onClick={() => void lookup()} disabled={busy}>
         <SearchCheck size={17} aria-hidden="true" />
         {t("Check the employer’s listing")}
+        {search && (
+          <span className="sr-only">
+            {" "}
+            · {job.company} · {job.title}
+          </span>
+        )}
       </button>
       <div role="status" aria-live="polite">
         {busy
@@ -57,13 +72,24 @@ export function OpeningStatus({ job, sourceId }: { job: PublishedJob; sourceId: 
                   <p>
                     {t("Check the original link before spending time on this application.")}{" "}
                     <Link
+                      target={search ? "_blank" : undefined}
+                      rel={search ? "noopener noreferrer" : undefined}
                       className="text-link"
                       prefetch={false}
                       href={jobSearchHref(
-                        querySchema.parse({ specialization: job.specialization, sort: "newest" }),
+                        querySchema.parse({
+                          specialization: job.specialization,
+                          sort: "newest",
+                          location: search?.location,
+                          workplace: search?.workplace,
+                          salaryDisclosure: search?.salaryDisclosure,
+                          workAuthorizationDisclosure: search?.workAuthorizationDisclosure,
+                          freshness: search?.freshness,
+                        }),
                       )}
                     >
                       {t("Find similar roles")}
+                      {search && <span className="sr-only"> · {t("Opens in a new tab")}</span>}
                     </Link>
                   </p>
                 ) : (
@@ -76,6 +102,15 @@ export function OpeningStatus({ job, sourceId }: { job: PublishedJob; sourceId: 
               </>
             )}
       </div>
+      {search && !busy && result && (
+        <a className="text-link" href={url} target="_blank" rel="noopener noreferrer">
+          {t("View original opening")}
+          <span className="sr-only">
+            {" "}
+            · {job.title} · {t("Opens in a new tab")}
+          </span>
+        </a>
+      )}
     </div>
   );
 }

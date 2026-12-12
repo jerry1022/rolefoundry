@@ -1476,6 +1476,68 @@ it("lets guests choose exact requirements when a published job is too long to co
   }
 });
 
+it("checks only the requested search card and keeps local filters when finding alternatives", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/78231";
+  const keyword = `Check card ${crypto.randomUUID()}`;
+  const id = await create(false, true, undefined, { employerUrl, title: keyword });
+  await create(false, true, undefined, { title: keyword + " unsupported" });
+  await create(true, true, undefined, { title: keyword + " demo", employerUrl });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const calls: string[] = [];
+    await page.route("**/api/v1/jobs/**/availability**", async (route) => {
+      calls.push(route.request().url());
+      await route.fulfill({
+        json: { data: {
+          status: calls.length === 1 ? "not-listed" : "listed",
+          url: calls.length === 2 ? "https://example.invalid/wrong" : employerUrl,
+          checkedAt: "2026-12-12T00:01:00.000Z",
+        } },
+      });
+    });
+    const params = new URLSearchParams({ q: keyword, location: "Singapore", workplace: "Remote" });
+    await page.goto(stack.origin + "/jobs/?" + params);
+    const card = page.locator(".catalog-job-card").filter({ has: page.locator(`a[href="/roles/${id}/"]`) });
+    const button = card.getByRole("button", { name: /Check the employer’s listing/ });
+    await webExpect(button).toBeVisible();
+    await webExpect(page.locator(".catalog-job-card")).toHaveCount(3);
+    await webExpect(page.locator(".opening-status")).toHaveCount(1);
+    expect(calls).toEqual([]);
+    await button.click();
+    await webExpect(card).toContainText("Posting was not found at the employer");
+    expect(calls).toHaveLength(1);
+    const check = new URL(calls[0]);
+    expect(check.pathname).toMatch(new RegExp("/jobs/" + id + "/availability/?$"));
+    expect(Object.fromEntries(check.searchParams)).toEqual({ version: job.versionId, source: job.sources[0].id });
+    const alternatives = card.getByRole("link", { name: /Find similar roles/ });
+    await webExpect(alternatives).toHaveAttribute("target", "_blank");
+    await webExpect(alternatives).toHaveAttribute("rel", "noopener noreferrer");
+    const href = new URL((await alternatives.getAttribute("href"))!, stack.origin);
+    expect(Object.fromEntries(href.searchParams)).toEqual({
+      specialization: "ai-llm-applications", sort: "newest", location: "Singapore", workplace: "Remote",
+    });
+    await button.click();
+    await webExpect(card).toContainText("Employer posting could not be checked");
+    await webExpect(alternatives).toHaveCount(0);
+    const original = card.getByRole("link", { name: /View original opening/ });
+    await webExpect(original).toHaveAttribute("href", employerUrl);
+    await webExpect(original).toHaveAttribute("rel", "noopener noreferrer");
+    await button.click();
+    await webExpect(card).toContainText("Posting found at the employer");
+    for (const [name, lang] of [["中文 繁體中文", "zh-TW"], ["日本語 日本語", "ja"]]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await webExpect(page.locator("html")).toHaveAttribute("lang", lang);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    expect(calls).toHaveLength(3);
+    expect(new URL(page.url()).searchParams.get("q")).toBe(keyword);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("checks a supported public opening only on demand and keeps missing and unknown distinct", async () => {
   const employerUrl = "https://job-boards.greenhouse.io/example/jobs/123456";
   const id = await create(false, true, undefined, { employerUrl });

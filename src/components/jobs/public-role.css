@@ -114,35 +114,6 @@
   min-height: 44px;
 }
 
-.opening-status,
-.opening-observation,
-.opening-status button {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.opening-status {
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
-  gap: 0.4rem 1rem;
-}
-.opening-status button {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  min-height: 44px;
-  cursor: pointer;
-}
-.opening-status button:disabled {
-  cursor: progress;
-}
-.opening-status p,
-.opening-status time {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
 .role-topbar,
 .role-quick-links,
 .role-topbar .text-link,
