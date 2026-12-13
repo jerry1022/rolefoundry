@@ -801,3 +801,105 @@ test("role interview decisions keep the first choice separate from private rewri
   await expect(choices.last()).toHaveAttribute("aria-pressed", "false");
   expect(leaks).toEqual([]);
 });
+
+test("role interview job lookup pins a requirement privately and only fetches on request", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 840 });
+  const { authoredJob } = await import("../support/authored-job");
+  const job = {
+    ...authoredJob,
+    requirements: [
+      { ...authoredJob.requirements[0], text: "Clean SQL joins" },
+      { ...authoredJob.requirements[1], text: "Build data pipelines" },
+    ],
+    sources: [
+      { ...authoredJob.sources[0], url: "https://job-boards.greenhouse.io/example/jobs/12345" },
+    ],
+  };
+  const reads: string[] = [];
+  const leaks: string[] = [];
+  page.on("request", (req) => {
+    if ((req.url() + (req.postData() ?? "")).includes("private-marker")) leaks.push(req.url());
+  });
+  await page.route("**/api/v1/jobs/**", (route) => {
+    const url = new URL(route.request().url());
+    reads.push(url.pathname + url.search);
+    if (url.pathname.endsWith("/availability/"))
+      return route.fulfill({
+        json: {
+          data: {
+            status: "not-listed",
+            checkedAt: new Date().toISOString(),
+            url: job.sources[0].url,
+          },
+        },
+      });
+    if (reads.length === 1) return route.fulfill({ status: 503, json: { error: "unavailable" } });
+    return route.fulfill({
+      json: {
+        data: [job],
+        revision: 1,
+        nextCursor: null,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/role-practice/");
+  const area = page.locator("article[aria-labelledby=practice-title]");
+  const trigger = area.getByRole("button", { name: "Find job requirements for this exercise" });
+  const input = area.locator("textarea").first();
+  await input.fill("private-marker note");
+  const panel = page.locator("#practice-job-results");
+  expect(reads).toEqual([]);
+  await trigger.click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByRole("button", { name: "Retry job lookup" }).click();
+  await expect(panel.locator("mark")).toHaveText("data pipelines");
+  await expect(panel.getByText(/Preferred · Source check date unavailable/)).toBeVisible();
+  const term = panel.getByRole("searchbox");
+  await term.fill("private-marker keyword");
+  await expect(panel.getByRole("link", { name: /Browse all jobs/ })).toBeVisible();
+  await term.fill("sql");
+  await expect(panel.locator("mark")).toHaveText("SQL");
+  const url = "/roles/" + job.id + "/#requirement-" + job.versionId + "-0";
+  await expect(panel.getByRole("link", { name: /Read the requirement/ })).toHaveAttribute(
+    "href",
+    url,
+  );
+  await panel.getByRole("button", { name: /Pin to my answer/ }).click();
+  await expect(panel).toBeHidden();
+  await expect(area.locator("blockquote")).toHaveText("Clean SQL joins");
+  await expect(input).toHaveValue("private-marker note");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    area.getByRole("button", { name: "Download this answer and review" }).click(),
+  ]);
+  const { readFile } = await import("node:fs/promises");
+  const text = await readFile(await file.path(), "utf8");
+  expect(text).toContain(url);
+  expect(text).toContain("Clean SQL joins");
+  expect(text).toContain("private-marker note");
+  expect(text).not.toContain("private-marker keyword");
+  await area.getByRole("button", { name: /Two totals/ }).click();
+  await expect(area.locator("blockquote")).toHaveCount(0);
+  await trigger.click();
+  await expect(panel.locator("mark")).toHaveText("SQL");
+  expect(reads).toEqual(Array(2).fill("/api/v1/jobs/?sort=newest&limit=50"));
+  await panel.getByRole("button", { name: /Check the employer/ }).click();
+  await expect(panel.getByRole("button", { name: /Pin to my answer/ })).toBeDisabled();
+  await area.getByRole("button", { name: /Late data/ }).click();
+  await expect(input).toHaveValue("private-marker note");
+  await expect(area.locator("blockquote")).toHaveText("Clean SQL joins");
+  await area.getByRole("button", { name: "Remove from my answer notes" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(area.locator("blockquote")).toHaveCount(0);
+  await expect(input).toHaveValue("private-marker note");
+  expect(leaks).toEqual([]);
+  expect(
+    await page.evaluate(() => JSON.stringify([history.state, localStorage, sessionStorage])),
+  ).not.toContain("private-marker");
+});

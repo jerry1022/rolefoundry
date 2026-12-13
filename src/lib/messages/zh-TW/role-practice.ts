@@ -196,4 +196,28 @@ export const rolePractice = {
   "Download decision report": "下載情境判斷報告",
   "View decision report": "查看情境判斷報告",
   Tried: "已練習",
+  "Find job requirements for this exercise": "找出與這題相關的職缺條件",
+  "Remove from my answer notes": "從回答筆記移除",
+  "Replace the pinned requirement": "改用這條條件",
+  "Pin to my answer notes": "加入這題的回答筆記",
+  "Check up to 50 recent postings for exact terms in their requirements. A mention alone cannot establish eligibility.":
+    "從最新的 50 筆以內職缺找出提及這些詞的條件。是否符合資格，仍需看完整職缺。",
+  "Loading job requirements…": "正在讀取職缺條件…",
+  "Could not refresh job requirements. Your practice notes are still here.":
+    "無法更新職缺條件。你的練習筆記仍保留在本頁。",
+  "Retry job lookup": "重新查詢職缺",
+  "Terms for this question": "這題的比對詞",
+  "Replace these terms with a keyword": "改用自己的關鍵字查找",
+  "Try SQL or Python": "例如 SQL 或 Python",
+  "Your keyword and answers stay on this page.": "關鍵字和回答只留在本頁。",
+  "Use the exercise terms again": "恢復這題的比對詞",
+  "{count} postings with a matching requirement": "有 {count} 筆職缺提到關鍵字",
+  "Refresh postings": "更新職缺",
+  "No matches in this sample. Try another term or browse the full catalog.":
+    "這批職缺沒有符合的條件。換個關鍵字，或到職缺總覽看看。",
+  "Browse all jobs": "查看所有職缺",
+  "Show more requirements": "顯示更多職缺條件",
+  "Requirement for this answer": "這題要對照的職缺條件",
+  "Connect this requirement to one thing you actually did. Describe your part and how you checked the outcome. Keep the sample data separate.":
+    "用一個真實經驗回應這條條件。說明你負責的部分和驗證成效的方法，並將練習用的模擬數據分開。",
 } satisfies Messages;

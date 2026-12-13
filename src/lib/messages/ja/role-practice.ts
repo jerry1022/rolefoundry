@@ -3,7 +3,8 @@ export const rolePractice = {
   "9 interview questions for AI careers": "AI 職種の面接練習 9 問",
   "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
     "データエンジニアリング、AI 運用、デザインの面接練習です。選択するとすぐに解説が表示され、関連する DeepLearning.AI 講座を含む復習レポートをダウンロードできます。",
-  "Try 9 interview questions and get a practice report": "面接 9 問に挑戦して復習レポートを受け取る",
+  "Try 9 interview questions and get a practice report":
+    "面接 9 問に挑戦して復習レポートを受け取る",
   "Practice with an employer example": "求人例で面接を練習",
   "AI interviews": "AI 面接練習",
   "Data engineering interviews": "データエンジニア面接",
@@ -198,4 +199,28 @@ export const rolePractice = {
   "Download decision report": "振り返りをダウンロード",
   "View decision report": "判断の振り返りを見る",
   Tried: "挑戦済み",
+  "Find job requirements for this exercise": "この問題に関連する求人要件を探す",
+  "Remove from my answer notes": "回答メモから外す",
+  "Replace the pinned requirement": "この要件に差し替える",
+  "Pin to my answer notes": "この回答のメモに追加",
+  "Check up to 50 recent postings for exact terms in their requirements. A mention alone cannot establish eligibility.":
+    "新着の求人を最大 50 件調べ、指定の語句を含む要件を表示します。応募資格は募集要項全体でご確認ください。",
+  "Loading job requirements…": "求人要件を読み込んでいます…",
+  "Could not refresh job requirements. Your practice notes are still here.":
+    "求人要件を更新できませんでした。練習メモはこのページに残っています。",
+  "Retry job lookup": "求人を再検索",
+  "Terms for this question": "この問題の検索語",
+  "Replace these terms with a keyword": "別のキーワードで探す",
+  "Try SQL or Python": "例 SQL、Python",
+  "Your keyword and answers stay on this page.": "キーワードと回答はこのページ内だけで扱います。",
+  "Use the exercise terms again": "この問題の検索語に戻す",
+  "{count} postings with a matching requirement": "要件が一致した求人は {count} 件です",
+  "Refresh postings": "求人を更新",
+  "No matches in this sample. Try another term or browse the full catalog.":
+    "今回の求人には該当する要件がありません。別の語句を試すか、求人一覧をご覧ください。",
+  "Browse all jobs": "すべての求人を見る",
+  "Show more requirements": "ほかの求人要件を表示",
+  "Requirement for this answer": "この回答で取り上げる求人要件",
+  "Connect this requirement to one thing you actually did. Describe your part and how you checked the outcome. Keep the sample data separate.":
+    "この要件に関連して自分が実際に取り組んだことを一つ挙げ、担当範囲と結果の確認方法を述べましょう。演習の架空データとは区別してください。",
 } satisfies Messages;

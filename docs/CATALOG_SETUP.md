@@ -59,6 +59,18 @@ language, even if the visitor tries the other option. It excludes free text.
 No automated assessment is applied to written responses. Every course task
 is an independent prompt for applying a lesson to the interview question.
 
+When a visitor opens the job requirements panel, it requests up to 50
+newest catalog entries and reuses that page across the nine exercises.
+Exercise terms and custom keywords are matched against requirement text in
+the browser. The lookup never sends keywords, answers, scores or pinned
+choices. A separate explicit action checks supported employer listings.
+Matching is independent of the visitor's qualifications. A job contributes
+at most one excerpt, with mandatory requirements first. Demo, expired,
+withdrawn and uncertain-only postings are excluded. Only the current
+question's answer download includes its pinned requirement and the link to
+that version and index. Neither the share URL nor the decision report
+includes the pin.
+
 With identity enabled, the optional
 tracker opens a draft with only the public title, company and reference URL.
 A signed-in user must review and save the draft. No application is submitted.
