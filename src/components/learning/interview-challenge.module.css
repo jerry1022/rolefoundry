@@ -229,3 +229,16 @@
     padding: 0.6rem 0.7rem;
   }
 }
+.openings {
+  margin-top: 1.1rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.openings summary {
+  cursor: pointer;
+  line-height: 1.6;
+  font-size: 0.95rem;
+  font-weight: 700;
+}

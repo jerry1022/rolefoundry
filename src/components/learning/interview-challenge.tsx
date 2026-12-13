@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Copy, Layers, Share2, Timer } from "lucide-react";
 import { useI18n, useLocaleChange } from "@/lib/i18n";
@@ -13,6 +13,8 @@ import {
 } from "@/modules/learning/interview-challenges";
 import { prompts } from "./challenge-prompts";
 import styles from "./interview-challenge.module.css";
+
+const ChallengeOpenings = lazy(() => import("./challenge-openings"));
 
 export function ChallengePage({
   item,
@@ -39,6 +41,7 @@ export function ChallengePage({
     return label.replace(/\{(\w+)\}/g, (token, key: string) => String(vars?.[key] ?? token));
   };
   const canonical = origin + challengeHref(item, locale);
+  const [showJobs, setShowJobs] = useState(false);
   const [selected, choose] = useState<number | null>(null);
   const [sharing, setSharing] = useState<{
     link: string;
@@ -227,6 +230,17 @@ export function ChallengePage({
           </div>
         </aside>
       </div>
+      <details
+        className={styles.openings}
+        onToggle={(event) => setShowJobs(event.currentTarget.open)}
+      >
+        <summary>{t("Where does this skill appear in job requirements?")}</summary>
+        {showJobs && (
+          <Suspense fallback={<p role="status">{t("Loading published roles…")}</p>}>
+            <ChallengeOpenings key={item.slug} topic={item.slug} />
+          </Suspense>
+        )}
+      </details>
       <p className={styles.note}>
         {t(
           "Original RoleFoundry practice. DeepLearning.AI provides the linked course. Check access on the course page.",

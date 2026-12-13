@@ -1,5 +1,12 @@
 import type { Messages } from "../zh-TW/types";
 export const challenges = {
+  "Where does this skill appear in job requirements?": "このスキルはどんな求人で求められる？",
+  "Use these published requirements as examples. Check the employer’s site for current availability.": "公開求人の要件を練習例として紹介します。現在の募集状況は企業のサイトでご確認ください。",
+  "No matching requirement found in the latest search results.": "最新の検索結果に該当する応募要件はありません。",
+  "Source checked on {date}": "掲載元の確認日 {date}",
+  "Source check date unavailable": "掲載元の確認日なし",
+  "Read the requirement in context": "求人の中でこの要件を確認",
+  "Browse all keyword results for “{term}”": "「{term}」の求人検索結果を見る",
   "Challenge a friend": "友達に出題する",
   "Copy invitation": "招待文をコピー",
   "Invitation copied. It includes the question and public link only.": "問題と公開リンクだけを含む招待文をコピーしました。",

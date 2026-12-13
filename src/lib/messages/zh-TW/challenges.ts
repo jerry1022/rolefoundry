@@ -1,5 +1,12 @@
 import type { Messages } from "./types";
 export const challenges = {
+  "Where does this skill appear in job requirements?": "哪些職缺會用到這項技能？",
+  "Use these published requirements as examples. Check the employer’s site for current availability.": "以下摘錄自已刊登的職缺，供練習參考。是否仍在招募，請到雇主網站確認。",
+  "No matching requirement found in the latest search results.": "最新搜尋結果中沒有直接符合的職缺要求。",
+  "Source checked on {date}": "來源查核日 {date}",
+  "Source check date unavailable": "沒有來源查核日期",
+  "Read the requirement in context": "查看完整職缺中的這一條",
+  "Browse all keyword results for “{term}”": "查看「{term}」的所有職缺搜尋結果",
   "Challenge a friend": "邀朋友挑戰",
   "Copy invitation": "複製邀請文字",
   "Invitation copied. It includes the question and public link only.": "已複製邀請文字，只包含題目和公開連結。",
