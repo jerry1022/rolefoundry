@@ -52,7 +52,14 @@ Refresh links and the visible check date together after checking each page.
 
 Question links use a fixed case identifier in the URL fragment. Notes and
 self-review choices are separate for each case and language in page memory.
-The visitor can download the current notes. With identity enabled, the optional
+The visitor can download the current notes, including a separate rewrite.
+Each scenario has an optional two-choice exercise with fictional data. The
+decision report uses the first pick for each attempted case in the current
+language, even if the visitor tries the other option. It excludes free text.
+No automated assessment is applied to written responses. Every course task
+is an independent prompt for applying a lesson to the interview question.
+
+With identity enabled, the optional
 tracker opens a draft with only the public title, company and reference URL.
 A signed-in user must review and save the draft. No application is submitted.
 

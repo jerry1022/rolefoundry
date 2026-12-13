@@ -3,6 +3,9 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
+  ArrowRight,
+  CheckCircle2,
+  RotateCcw,
   BookOpen,
   Copy,
   Download,
@@ -23,6 +26,8 @@ import {
   rolePracticeHref,
   type PracticeCase,
 } from "@/modules/learning/role-practice";
+import { courseTasks, decisions, type Decision } from "./practice-decisions";
+import { DecisionReport, type PickedCase } from "./decision-report";
 import { prompts } from "./practice-prompts";
 import styles from "./role-practice.module.css";
 
@@ -41,7 +46,15 @@ const tips = [
   msg("Add a metric or observation that would change your mind."),
   msg("Explain what changes under the new constraint."),
 ];
-type Notes = { answer: string; follow: string; revealed: boolean; checked: boolean[] };
+type Notes = {
+  answer: string;
+  follow: string;
+  revealed: boolean;
+  checked: boolean[];
+  choice?: Decision;
+  first?: Decision;
+  revision?: string;
+};
 type Translate = (s: string) => string;
 const blank: Notes = { answer: "", follow: "", revealed: false, checked: [false, false, false] };
 
@@ -59,6 +72,8 @@ export function RolePractice({
   const [ready, setReady] = useState(false);
   const [item, select] = useState<PracticeCase>(practiceSources[0]);
   const revealFocus = useRef(false);
+  const reviseFocus = useRef(false);
+  const question = useRef<HTMLHeadingElement>(null);
   const [drafts, save] = useState<Record<string, Notes>>({});
   useEffect(() => {
     setLocale(initial, { remember: false });
@@ -86,6 +101,25 @@ export function RolePractice({
   }
   const share = origin + rolePracticeHref(locale, item);
   const prompt = prompts[item.id];
+  const decision = decisions[item.id];
+  const supported = notes.choice === decision.supported;
+  const verdict = supported ? t("Supported by the data") : t("Take another look");
+  function jump(row: PracticeCase) {
+    choose(row);
+    window.requestAnimationFrame(() => {
+      question.current?.focus({ preventScroll: true });
+      question.current?.scrollIntoView({ block: "start" });
+    });
+  }
+  const picks = practiceSources.flatMap<PickedCase>((row) => {
+    const first = drafts[locale + "/" + row.id]?.first;
+    return first === undefined ? [] : [{ item: row, first }];
+  });
+  const position = practiceSources.findIndex((row) => row.id === item.id);
+  const nextCase = [
+    ...practiceSources.slice(position + 1),
+    ...practiceSources.slice(0, position),
+  ].find((row) => !picks.some((p) => p.item.id === row.id));
   const missing = notes.checked.indexOf(false);
   const tip =
     missing === -1
@@ -99,9 +133,20 @@ export function RolePractice({
       share,
       "",
       t(prompt.question),
-      t("My first answer"),
-      notes.answer,
     ];
+    if (notes.choice !== undefined) {
+      rows.push(
+        "",
+        t("Try a decision with sample data"),
+        t(decision.scenario),
+        t("Your choice"),
+        t(decision.options[notes.choice]),
+        verdict,
+        t(decision.reasoning),
+        "",
+      );
+    }
+    rows.push(t("My first answer"), notes.answer);
     if (notes.revealed)
       rows.push(
         "",
@@ -117,11 +162,13 @@ export function RolePractice({
         t("Your next revision"),
         tip,
       );
+    if (notes.revision?.trim()) rows.push("", t("My revised answer"), notes.revision);
     rows.push(
       "",
       t("Open the sample project"),
       origin + labLibraryHref(locale, item.path),
       course,
+      t(courseTasks[item.path]),
       practiceCourseHref(item.path),
       "",
       t("Read the employer’s page"),
@@ -146,7 +193,7 @@ export function RolePractice({
         <h1 id="practice-title">{t("9 interview questions for AI careers")}</h1>
         <p>
           {t(
-            "Practice data engineering, AI operations and design interviews. Answer a follow-up, review your reasoning and find a related DeepLearning.AI course.",
+            "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.",
           )}
         </p>
       </header>
@@ -185,7 +232,64 @@ export function RolePractice({
       </div>
       <div className={styles.layout}>
         <section className={styles.paper} key={key}>
-          <h2 aria-live="polite">{t(prompt.question)}</h2>
+          <h2 aria-live="polite" tabIndex={-1} ref={question}>
+            {t(prompt.question)}
+          </h2>
+          <div className={styles.drill}>
+            <div className={styles.kicker}>
+              <strong>{t("Try a decision with sample data")}</strong>
+              <span>
+                {t("Tried")} {picks.length} / {practiceSources.length}
+              </span>
+            </div>
+            <p id="practice-scenario">{t(decision.scenario)}</p>
+            <div className={styles.options} role="group" aria-labelledby="practice-scenario">
+              {decision.options.map((option, index) => (
+                <button
+                  type="button"
+                  key={option}
+                  aria-pressed={notes.choice === index}
+                  onClick={() => {
+                    const choice = index === 0 ? 0 : 1;
+                    edit({ choice, first: notes.first ?? choice });
+                  }}
+                >
+                  <span aria-hidden="true">{index + 1}</span>
+                  {t(option)}
+                </button>
+              ))}
+            </div>
+            <div role="status" className={styles.feedback}>
+              {notes.choice !== undefined && (
+                <>
+                  <strong>
+                    {supported ? (
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                    ) : (
+                      <RotateCcw size={16} aria-hidden="true" />
+                    )}
+                    {verdict}
+                  </strong>
+                  <p>{t(decision.reasoning)}</p>
+                </>
+              )}
+            </div>
+            {notes.choice !== undefined && nextCase && (
+              <button type="button" className="text-link" onClick={() => jump(nextCase)}>
+                {t("Try another scenario")} <ArrowRight aria-hidden="true" size={16} />
+              </button>
+            )}
+            {picks.length > 0 && (
+              <DecisionReport
+                picks={picks}
+                jump={jump}
+                t={t}
+                locale={locale}
+                origin={origin}
+                loading={!!loading}
+              />
+            )}
+          </div>
           <p>
             {t(
               "These notes stay on this page. Changing the question or language keeps a separate draft. Download before leaving.",
@@ -258,13 +362,64 @@ export function RolePractice({
                 <strong>{t("Your next revision")}</strong>
                 {tip}
               </div>
+              {notes.revision !== undefined ? (
+                <div className={styles.rewrite}>
+                  <h3>{t("Compare both takes")}</h3>
+                  <div>
+                    <strong>{t("Your earlier answers")}</strong>
+                    <p tabIndex={0}>{[notes.answer, notes.follow].filter(Boolean).join("\n\n")}</p>
+                  </div>
+                  <p id="revision-guide">
+                    {t(
+                      "Make one clear recommendation. Cite a figure or rule from the case and say what you would check next.",
+                    )}
+                  </p>
+                  <label>
+                    {t("My revised answer")}
+                    <textarea
+                      ref={(node) => {
+                        if (node && reviseFocus.current) {
+                          reviseFocus.current = false;
+                          node.focus();
+                        }
+                      }}
+                      aria-describedby="revision-guide"
+                      rows={5}
+                      maxLength={4000}
+                      autoComplete="off"
+                      placeholder={t(
+                        "Draft the next version here. Your earlier answers stay above.",
+                      )}
+                      value={notes.revision}
+                      onChange={(e) => edit({ revision: e.target.value })}
+                    />
+                  </label>
+                </div>
+              ) : notes.answer.trim() && notes.follow.trim() ? (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    reviseFocus.current = true;
+                    edit({ revision: "" });
+                  }}
+                >
+                  {t("Rewrite with the evidence")} <ArrowRight aria-hidden="true" size={16} />
+                </button>
+              ) : null}
             </>
           )}
           <div className={styles.actions}>
             <button
               type="button"
               className="button secondary"
-              disabled={!notes.answer.trim() && !notes.follow.trim()}
+              disabled={
+                !!loading ||
+                (!notes.answer.trim() &&
+                  !notes.follow.trim() &&
+                  !notes.revision?.trim() &&
+                  notes.choice === undefined)
+              }
               onClick={download}
             >
               <Download size={16} aria-hidden="true" />
@@ -274,6 +429,38 @@ export function RolePractice({
           </div>
         </section>
         <div className={styles.side}>
+          <section className={styles.learn}>
+            <h2>{t("Use a lesson in your next answer")}</h2>
+            <p>{t(courseTasks[item.path])}</p>
+            <a href={practiceCourseHref(item.path)} target="_blank" rel="noopener noreferrer">
+              <BookOpen size={18} aria-hidden="true" />
+              <span lang="en">
+                DeepLearning.AI
+                <br />
+                {course}
+              </span>
+              <span className="sr-only">{t("Opens separately")}</span>
+            </a>
+            <Link
+              prefetch={false}
+              href={labLibraryHref(locale, item.path)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FlaskConical size={18} aria-hidden="true" />
+              {t("Open the sample project")}
+              <span className="sr-only">{t("Opens separately")}</span>
+            </Link>
+            <Link
+              prefetch={false}
+              href={"/jobs/?specialization=" + item.path}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Search this career path")}
+              <span className="sr-only">{t("Opens separately")}</span>
+            </Link>
+          </section>
           <section className={styles.source}>
             <h2>{t("Check the external source")}</h2>
             <p>
@@ -317,37 +504,6 @@ export function RolePractice({
                 </p>
               </>
             )}
-          </section>
-          <section className={styles.learn}>
-            <h2>{t("Study the skill")}</h2>
-            <Link
-              prefetch={false}
-              href={labLibraryHref(locale, item.path)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FlaskConical size={18} aria-hidden="true" />
-              {t("Open the sample project")}
-              <span className="sr-only">{t("Opens separately")}</span>
-            </Link>
-            <a href={practiceCourseHref(item.path)} target="_blank" rel="noopener noreferrer">
-              <BookOpen size={18} aria-hidden="true" />
-              <span lang="en">
-                DeepLearning.AI
-                <br />
-                {course}
-              </span>
-              <span className="sr-only">{t("Opens separately")}</span>
-            </a>
-            <Link
-              prefetch={false}
-              href={"/jobs/?specialization=" + item.path}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("Search this career path")}
-              <span className="sr-only">{t("Opens separately")}</span>
-            </Link>
           </section>
         </div>
       </div>

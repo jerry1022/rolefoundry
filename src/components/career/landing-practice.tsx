@@ -35,7 +35,7 @@ export function LandingPractice({ t, locale }: { t: (message: string) => string;
             {t("Which AI role should I try?")}
           </Link>
           <Link className="text-link" href={rolePracticeHref(locale)} prefetch={false}>
-            {t("Try 9 role-based interview questions")}
+            {t("Try 9 interview questions and get a practice report")}
           </Link>
           <Link className="text-link" href={courseProjectPickerHref} prefetch={false}>
             {t("Browse interview projects")}

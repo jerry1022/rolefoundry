@@ -730,3 +730,74 @@ test("copies only the translated public practice URL and exposes the right proje
     "/courses/portfolio-labs/ja/#lab=ai-design-content",
   );
 });
+
+test("role interview decisions keep the first choice separate from private rewrites", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 850 });
+  const leaks: string[] = [];
+  page.on("request", (request) => {
+    if (
+      (request.url() + (request.postData() ?? "")).includes("scratch-secret") ||
+      new URL(request.url()).hostname.endsWith("deeplearning.ai")
+    )
+      leaks.push(request.url());
+  });
+  await page.goto("/courses/role-practice/?src=ignored#case=late-events");
+  const article = page.locator('article[aria-labelledby="practice-title"]');
+  const choices = article.locator('[aria-labelledby="practice-scenario"] button');
+  const button = (name: string) => article.getByRole("button", { name, exact: true });
+  const report = article.getByText("View decision report", { exact: true });
+  const getText = async (name: string) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), button(name).click()]);
+    const { readFile } = await import("node:fs/promises");
+    return readFile(await file.path(), "utf8");
+  };
+  await choices.first().click();
+  await expect(article.getByText("Take another look", { exact: true })).toBeVisible();
+  await choices.last().click();
+  await expect(article.getByText("Supported by the data", { exact: true })).toBeVisible();
+  await report.click();
+  await expect(
+    article.getByRole("heading", { name: /First choices supported.*0 \/ 1/ }),
+  ).toBeVisible();
+  await article.locator("textarea").first().fill("scratch-secret first");
+  await button("Reveal a follow-up question").click();
+  await article.locator("textarea").last().fill("scratch-secret follow");
+  await button("Rewrite with the evidence").click();
+  const revised = article.getByLabel("My revised answer");
+  await expect(revised).toBeFocused();
+  await revised.fill("scratch-secret revision");
+  const answer = await getText("Download this answer and review");
+  for (const part of ["first", "follow", "revision"])
+    expect(answer).toContain("scratch-secret " + part);
+  await button("Try another scenario").click();
+  await expect(page).toHaveURL(/#case=reconcile$/);
+  await expect(article.locator("section h2").first()).toBeFocused();
+  await expect(choices.first()).toHaveAttribute("aria-pressed", "false");
+  await choices.first().click();
+  await report.click();
+  const text = await getText("Download decision report");
+  expect(text).toContain("1 / 2");
+  expect(text).toContain("First choice · Four new event IDs arrived");
+  expect(text).toContain("Best supported choice · Four rows now repeat an ID");
+  expect(text).toContain("https://www.deeplearning.ai/specializations/data-engineering?");
+  expect(text).toContain("/courses/role-practice/#case=reconcile");
+  expect(text).not.toMatch(/scratch-secret|src=ignored|#case=undo/);
+  await button("Late data").click();
+  await expect(revised).toHaveValue("scratch-secret revision");
+  await expect(choices.last()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(article).toHaveAttribute("lang", "ja");
+  await expect(choices.last()).toHaveAttribute("aria-pressed", "false");
+  await expect(article.locator("textarea")).toHaveCount(1);
+  expect(
+    await page.evaluate(() => JSON.stringify([history.state, sessionStorage, localStorage])),
+  ).not.toContain("scratch-secret");
+  await page.reload();
+  await expect(article).toHaveAttribute("lang", "en");
+  await expect(report).toHaveCount(0);
+  await expect(choices.last()).toHaveAttribute("aria-pressed", "false");
+  expect(leaks).toEqual([]);
+});

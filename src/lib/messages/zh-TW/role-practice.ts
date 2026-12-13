@@ -1,9 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
   "9 interview questions for AI careers": "9 題 AI 求職面試練習",
-  "Practice data engineering, AI operations and design interviews. Answer a follow-up, review your reasoning and find a related DeepLearning.AI course.":
-    "練習資料工程、AI 營運與設計面試。回答追問後，檢查自己的推理，找一門相關的 DeepLearning.AI 課程。",
-  "Try 9 role-based interview questions": "練習 9 道職務面試題",
+  "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
+    "練習資料工程、AI 營運與設計面試。選一個答案，立刻看解析，再下載附有 DeepLearning.AI 課程建議的複習報告。",
+  "Try 9 interview questions and get a practice report": "試答 9 道面試題，取得複習報告",
   "Practice with an employer example": "用職缺實例練面試",
   "AI interviews": "AI 面試練習",
   "Data engineering interviews": "資料工程面試",
@@ -34,7 +34,6 @@ export const rolePractice = {
   "Copy question link only": "只複製題目連結",
   "Question link copied without your answers.": "已複製題目連結，不包含回答。",
   "Select and copy this question link": "請選取並複製題目連結",
-  "Study the skill": "補強相關技能",
   "Open the sample project": "開啟範例作品練習",
   "Check the external source": "確認外部職缺來源",
   "Links checked on 13 December 2026. Check the employer’s page for current availability and eligibility.":
@@ -111,4 +110,90 @@ export const rolePractice = {
     "兩位審稿者仍然意見不同。你會如何用受眾測試協助決定？",
   "Contrast two approved examples with one rejected example. Define the intended audience reaction and test it without revealing the author.":
     "對照兩個採用和一個淘汰的範例。先定義預期的受眾反應，再隱去作者資訊進行測試。",
+  "Try a decision with sample data": "用模擬資料做個判斷",
+  "Supported by the data": "資料支持這個判斷",
+  "Take another look": "再想一下",
+  "Your choice": "你的選擇",
+  "Try another scenario": "換個情境練習",
+  "Rewrite with the evidence": "用資料改寫回答",
+  "Your earlier answers": "原本的回答",
+  "My revised answer": "修改後的回答",
+  "Make one clear recommendation. Cite a figure or rule from the case and say what you would check next.":
+    "提出一個明確建議，引用題目中的數字或規則，再說明下一步要確認什麼。",
+  "Compare both takes": "比較前後兩版",
+  "Draft the next version here. Your earlier answers stay above.":
+    "在這裡試寫第二版，原本的回答會保留在上方。",
+  "Use a lesson in your next answer": "把課程內容用在下一次回答",
+  "Trace one record through ingestion, storage and retrieval. Mark the stage where you would check your answer.":
+    "跟著課程追蹤一筆資料如何匯入、儲存與讀取，再標出你會在哪一步驗證答案。",
+  "Explore how a workflow uses human feedback. Come back and name the step where a person should intervene.":
+    "看看工作流程如何運用人工回饋，再回來指出哪一步需要人員介入。",
+  "Use the text transformation exercise to test two versions of your copy. Check which facts survive the rewrite.":
+    "用課程的文字轉換練習試寫兩版文案，再檢查哪些事實在改寫後仍然正確。",
+  "After a replay, rows rise from 100 to 104. There are still 100 distinct event IDs. What changed?":
+    "重跑後，資料從 100 筆增加到 104 筆，不重複的事件 ID 仍有 100 個。發生了什麼事？",
+  "Four new event IDs arrived": "新增了 4 個事件 ID",
+  "Four rows now repeat an ID": "現在有 4 筆多出的重複紀錄",
+  "104 rows minus 100 distinct IDs leaves four extra rows. Check whether they changed the feature values before trusting the replay.":
+    "104 筆減掉 100 個不同的 ID，多了 4 筆。先確認這些重複紀錄是否影響特徵值，再判斷能否採用重跑結果。",
+  "Both reports start with the same 80 policies. After a join, one has 86 rows and still just 80 policy IDs. What should you check first?":
+    "兩份報表起初都有相同的 80 張保單。合併資料後，其中一份有 86 筆，但仍只有 80 個保單 ID。你會先查什麼？",
+  "Multiple matches per policy": "同一張保單是否對應多筆資料",
+  "Six newly issued policies": "新簽發的 6 張保單",
+  "The join added rows without increasing the ID count. Group by policy ID and inspect the matches before changing the business definition.":
+    "合併後筆數增加，ID 數量卻沒變。先按保單 ID 分組，檢查每組對應幾筆，再考慮是否需要修改業務定義。",
+  "In one minute the parser handles all 900 arrivals. The writer receives 900 and saves 600. Where did a queue grow?":
+    "一分鐘內，解析器處理完所有 900 筆輸入。寫入端收到 900 筆，存了 600 筆。哪裡出現積壓？",
+  "Before parsing": "解析之前",
+  "Before storage": "寫入儲存空間之前",
+  "The writer fell behind by 300 records. Check its queue and retries before calling any records lost.":
+    "寫入端落後 300 筆。先查待寫入佇列和重試紀錄，才知道資料有沒有遺失。",
+  "You have 20 reviews. You must cover all 15 high-risk flags and check for missed cases among unflagged items. Which plan fits?":
+    "你有 20 個複核名額，必須查完 15 個高風險標記，也要檢查沒被標記的漏網案例。該怎麼分配？",
+  "15 high-risk and 5 random unflagged": "15 件高風險，另隨機抽 5 件未標記",
+  "15 high-risk and 5 lower-risk flags": "15 件高風險，加 5 件較低風險的標記",
+  "Reviewing only flags leaves misses invisible. Five random checks can uncover a missed case, but one day is too little to estimate a reliable rate.":
+    "只複核有標記的案件就看不到漏判。隨機抽查 5 件有機會發現漏判，但只看一天很難估出可靠的漏判率。",
+  "Out of 100 comparable tickets each week, next-day reopens rose from 4 to 12. Median handling time fell from 8 to 5 minutes. Which claim holds?":
+    "每週各取 100 件同類工單，隔天重開的件數從 4 增至 12，處理時間中位數從 8 分鐘降到 5 分鐘。哪個結論成立？",
+  "Faster handling, more reopens": "處理變快，重開的工單也變多",
+  "More problems resolved for good": "徹底解決的問題變多了",
+  "Reopens rose by eight percentage points. Read a sample of reopened tickets before attributing the change to automation.":
+    "重開率增加了 8 個百分點。抽幾張重開的工單看原因，再判斷是否和自動化有關。",
+  "Only approved guidance may be used. A June draft says 10 days. An approved May guide says 7. What can you cite as current policy?":
+    "規定只能使用已核准的指引。六月草稿寫 10 天，五月核准版寫 7 天。哪一項可以當作現行規定引用？",
+  "10 days from the newer draft": "較新草稿的 10 天",
+  "7 days from the approved guide": "核准版的 7 天",
+  "A later date does not establish approval. Cite the approved version and ask the owner when the draft takes effect.":
+    "日期較新不代表已核准。引用核准版本，並向負責人確認草稿預計何時生效。",
+  "Eight people noticed an incorrect price. Only three restored the original without help. Which problem did you observe?":
+    "8 人都注意到價格錯了，只有 3 人能自行還原。你觀察到哪個問題？",
+  "Five missed the price change": "5 人沒發現價格變動",
+  "Five could not undo it alone": "5 人無法自行還原",
+  "Detection worked for all eight. Watch where the other five look for undo and retest the control on a phone.":
+    "8 人都看出了錯誤。觀察其餘 5 人去哪裡找還原功能，改完後再用手機測一次。",
+  "Terms must be readable in all three cuts. The square and wide versions pass. Playback controls cover the text in portrait. What can you ship now?":
+    "三種比例的條款都必須看得清楚。方形和橫版合格，直版的文字被播放控制列擋住。現在可以發布哪些版本？",
+  "Square and wide only": "只有方形和橫版",
+  "All three with the same caption": "三版都發布，附上同一段說明",
+  "A caption cannot fix obscured text inside the video. Move the terms, then retest portrait with controls visible.":
+    "加上說明文字仍無法解決影片裡的遮擋。移動條款的位置，再打開播放控制列重測直版。",
+  "The goal is to feel welcoming. In a blind test, 7 of 10 viewers called A welcoming and 4 of 10 said the same of B. What can you defend?":
+    "目標是讓人感到親切。盲測中，10 人裡有 7 人覺得 A 親切，4 人覺得 B 親切。你能支持哪個結論？",
+  "A will win with every audience": "A 在所有受眾中都會勝出",
+  "A led on this trait in this group": "這一組人較常認為 A 親切",
+  "The gap is three responses in a small group. Repeat with the target audience and vary the order before changing brand guidelines.":
+    "這個小組只差 3 票。修改品牌規範前，先找目標受眾重測，並交錯兩個版本的出場順序。",
+  "Decision review": "情境判斷報告",
+  "First choices supported by the data": "首次就選出有資料支持的答案",
+  "This report covers your first picks in this language. Written answers are private and ungraded.":
+    "這份報告只記錄此語言的首次選擇。文字回答保留在本頁，不列入評分。",
+  "Review these cases first": "優先複習這幾題",
+  "Every first choice so far fits the data. Explain one of them in your own words.":
+    "目前的首次選擇都有資料支持。試著挑一題，用自己的話解釋原因。",
+  "First choice": "第一次選擇",
+  "Best supported choice": "資料最支持的選擇",
+  "Download decision report": "下載情境判斷報告",
+  "View decision report": "查看情境判斷報告",
+  Tried: "已練習",
 } satisfies Messages;

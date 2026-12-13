@@ -1,9 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
   "9 interview questions for AI careers": "AI 職種の面接練習 9 問",
-  "Practice data engineering, AI operations and design interviews. Answer a follow-up, review your reasoning and find a related DeepLearning.AI course.":
-    "データエンジニアリング、AI 運用、デザインの面接練習です。追加質問に答えて考え方を振り返り、関連する DeepLearning.AI 講座を探せます。",
-  "Try 9 role-based interview questions": "職種別の面接 9 問を試す",
+  "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
+    "データエンジニアリング、AI 運用、デザインの面接練習です。選択するとすぐに解説が表示され、関連する DeepLearning.AI 講座を含む復習レポートをダウンロードできます。",
+  "Try 9 interview questions and get a practice report": "面接 9 問に挑戦して復習レポートを受け取る",
   "Practice with an employer example": "求人例で面接を練習",
   "AI interviews": "AI 面接練習",
   "Data engineering interviews": "データエンジニア面接",
@@ -35,7 +35,6 @@ export const rolePractice = {
   "Copy question link only": "問題のリンクだけをコピー",
   "Question link copied without your answers.": "回答を含まない問題のリンクをコピーしました。",
   "Select and copy this question link": "この問題のリンクを選択してコピー",
-  "Study the skill": "関連するスキルを学ぶ",
   "Open the sample project": "サンプル演習を開く",
   "Check the external source": "掲載元を確認",
   "Links checked on 13 December 2026. Check the employer’s page for current availability and eligibility.":
@@ -113,4 +112,90 @@ export const rolePractice = {
     "二人の意見が割れました。どんな受け手のテストが判断に役立ちますか？",
   "Contrast two approved examples with one rejected example. Define the intended audience reaction and test it without revealing the author.":
     "採用例二つと不採用例一つを比べ、期待する反応を決めて制作者を伏せた状態で検証します。",
+  "Try a decision with sample data": "架空のデータで判断してみる",
+  "Supported by the data": "データに裏付けられています",
+  "Take another look": "もう一度考えてみましょう",
+  "Your choice": "選んだ答え",
+  "Try another scenario": "別の問題を試す",
+  "Rewrite with the evidence": "データを使って書き直す",
+  "Your earlier answers": "最初の回答",
+  "My revised answer": "書き直した回答",
+  "Make one clear recommendation. Cite a figure or rule from the case and say what you would check next.":
+    "提案を一つに絞り、問題文の数値やルールを根拠にして、次に何を確認するかを書きましょう。",
+  "Compare both takes": "二つの回答を比較する",
+  "Draft the next version here. Your earlier answers stay above.":
+    "ここに次の回答を書きます。元の回答は上に残ります。",
+  "Use a lesson in your next answer": "次の回答に講座の内容を生かす",
+  "Trace one record through ingestion, storage and retrieval. Mark the stage where you would check your answer.":
+    "データの取り込みから保存、取得まで 1 件を追い、どの段階で回答を検証するか示しましょう。",
+  "Explore how a workflow uses human feedback. Come back and name the step where a person should intervene.":
+    "ワークフローに人のフィードバックを取り入れる方法を学び、どの段階で人が介入するか答えてみましょう。",
+  "Use the text transformation exercise to test two versions of your copy. Check which facts survive the rewrite.":
+    "文章変換の演習でコピーを 2 案作り、書き換えた後も事実が正しく伝わるか確認しましょう。",
+  "After a replay, rows rise from 100 to 104. There are still 100 distinct event IDs. What changed?":
+    "再処理後に行数が 100 から 104 に増えました。イベント ID の種類は 100 のままです。何が分かりますか？",
+  "Four new event IDs arrived": "新しいイベント ID が 4 件増えた",
+  "Four rows now repeat an ID": "ID の重複分が 4 行ある",
+  "104 rows minus 100 distinct IDs leaves four extra rows. Check whether they changed the feature values before trusting the replay.":
+    "104 行から ID の種類数 100 を引くと余分な行は 4 行です。再処理の結果を採用する前に、特徴量への影響を確認しましょう。",
+  "Both reports start with the same 80 policies. After a join, one has 86 rows and still just 80 policy IDs. What should you check first?":
+    "同じ 80 件の契約から作った一方のレポートだけ、結合後に 86 行になりました。契約 ID は 80 種類です。まず何を調べますか？",
+  "Multiple matches per policy": "契約ごとの結合先の件数",
+  "Six newly issued policies": "新規契約 6 件の発行日",
+  "The join added rows without increasing the ID count. Group by policy ID and inspect the matches before changing the business definition.":
+    "結合後も ID の種類数は変わりません。業務上の定義を変える前に、契約 ID ごとに結合先が何件あるか確認します。",
+  "In one minute the parser handles all 900 arrivals. The writer receives 900 and saves 600. Where did a queue grow?":
+    "1 分間に届いた 900 件をすべて解析しました。書き込み側は 900 件を受け取り、600 件を保存しました。どこに処理待ちが生じましたか？",
+  "Before parsing": "解析前",
+  "Before storage": "保存前",
+  "The writer fell behind by 300 records. Check its queue and retries before calling any records lost.":
+    "書き込みが 300 件遅れています。欠損と判断する前に、待ち行列と再試行の記録を確認します。",
+  "You have 20 reviews. You must cover all 15 high-risk flags and check for missed cases among unflagged items. Which plan fits?":
+    "確認できるのは 20 件です。高リスク判定の全 15 件に加え、未検出の事例も調べたいとき、どう割り振りますか？",
+  "15 high-risk and 5 random unflagged": "高リスク 15 件と判定対象外から無作為に 5 件",
+  "15 high-risk and 5 lower-risk flags": "高リスク 15 件と低リスク判定 5 件",
+  "Reviewing only flags leaves misses invisible. Five random checks can uncover a missed case, but one day is too little to estimate a reliable rate.":
+    "判定済みの案件だけでは見逃しを発見できません。無作為の 5 件から見つかる可能性はありますが、1 日分で見逃し率を判断するのは早計です。",
+  "Out of 100 comparable tickets each week, next-day reopens rose from 4 to 12. Median handling time fell from 8 to 5 minutes. Which claim holds?":
+    "毎週同種の問い合わせ 100 件を比較すると、翌日の再開は 4 件から 12 件に増え、対応時間の中央値は 8 分から 5 分に減りました。何が言えますか？",
+  "Faster handling, more reopens": "対応は速くなり、再開も増えた",
+  "More problems resolved for good": "解決済みの問題が増えた",
+  "Reopens rose by eight percentage points. Read a sample of reopened tickets before attributing the change to automation.":
+    "再開率は 8 ポイント上がりました。自動化が原因かを判断する前に、再開した問い合わせの内容を調べます。",
+  "Only approved guidance may be used. A June draft says 10 days. An approved May guide says 7. What can you cite as current policy?":
+    "承認済みの資料だけを使うルールです。6 月の草案は 10 日、5 月の承認版は 7 日です。現行規定として引用できるのは？",
+  "10 days from the newer draft": "新しい草案の 10 日",
+  "7 days from the approved guide": "承認版の 7 日",
+  "A later date does not establish approval. Cite the approved version and ask the owner when the draft takes effect.":
+    "日付だけでは承認の有無は分かりません。承認版を引用し、草案の適用時期を担当者に確認します。",
+  "Eight people noticed an incorrect price. Only three restored the original without help. Which problem did you observe?":
+    "8 人全員が価格の誤りに気付きましたが、自力で元に戻せたのは 3 人でした。何が問題でしたか？",
+  "Five missed the price change": "5 人が変更を見落とした",
+  "Five could not undo it alone": "5 人が自力で元に戻せなかった",
+  "Detection worked for all eight. Watch where the other five look for undo and retest the control on a phone.":
+    "8 人とも誤りには気付きました。残る 5 人がどこで取り消し操作を探すか観察し、スマートフォンで再度試します。",
+  "Terms must be readable in all three cuts. The square and wide versions pass. Playback controls cover the text in portrait. What can you ship now?":
+    "どの動画でも条件を読めることが必須です。正方形と横長は合格し、縦長だけ再生ボタンで文字が隠れます。今公開できるのは？",
+  "Square and wide only": "正方形と横長のみ",
+  "All three with the same caption": "同じ説明文で 3 種類すべて",
+  "A caption cannot fix obscured text inside the video. Move the terms, then retest portrait with controls visible.":
+    "説明文を付けても映像内の文字は隠れたままです。条件を移動し、操作ボタンを表示した状態で縦長を再確認します。",
+  "The goal is to feel welcoming. In a blind test, 7 of 10 viewers called A welcoming and 4 of 10 said the same of B. What can you defend?":
+    "目標は親しみやすさです。制作者を伏せたテストで、10 人中 7 人が A に、4 人が B に親しみを感じました。何が言えますか？",
+  "A will win with every audience": "どの層でも A が勝つ",
+  "A led on this trait in this group": "このグループでは A の方が親しみやすい",
+  "The gap is three responses in a small group. Repeat with the target audience and vary the order before changing brand guidelines.":
+    "少人数での 3 票差です。ブランド指針を変える前に、対象層に対して提示順も変えて再度試します。",
+  "Decision review": "判断の振り返り",
+  "First choices supported by the data": "初回にデータに基づいて選べた問題",
+  "This report covers your first picks in this language. Written answers are private and ungraded.":
+    "この言語で最初に選んだ答えを集計します。記述回答はこのページ内にのみ保持し、採点しません。",
+  "Review these cases first": "まず復習したい問題",
+  "Every first choice so far fits the data. Explain one of them in your own words.":
+    "ここまでの初回の選択はすべてデータに沿っています。1 問選び、自分の言葉で理由を説明しましょう。",
+  "First choice": "最初の選択",
+  "Best supported choice": "データに基づく選択",
+  "Download decision report": "振り返りをダウンロード",
+  "View decision report": "判断の振り返りを見る",
+  Tried: "挑戦済み",
 } satisfies Messages;

@@ -141,7 +141,7 @@ async function practiceDetails(props: Props) {
   const messages = locale === "zh-TW" ? zhPractice : locale === "ja" ? jaPractice : undefined;
   const title = "9 interview questions for AI careers";
   const description =
-    "Practice data engineering, AI operations and design interviews. Answer a follow-up, review your reasoning and find a related DeepLearning.AI course.";
+    "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.";
   const meta = metadata(
     locale,
     origin,

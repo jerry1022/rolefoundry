@@ -13,6 +13,10 @@ import {
 import { firstCourse } from "../../src/modules/learning/role-finder";
 import { prompts } from "../../src/components/career/practice-prompts";
 
+import { decisions, courseTasks } from "../../src/components/career/practice-decisions";
+import { rolePractice as zh } from "../../src/lib/messages/zh-TW/role-practice";
+import { rolePractice as ja } from "../../src/lib/messages/ja/role-practice";
+
 describe("Interview role practice", () => {
   it("uses a distinct source and complete scenario per question", () => {
     expect(Object.keys(prompts).sort()).toEqual(practiceSources.map((row) => row.id).sort());
@@ -27,6 +31,18 @@ describe("Interview role practice", () => {
       );
     }
   });
+  it.each(practiceSources)(
+    "gives $id a localized decision, explanation and course task",
+    (item) => {
+      const data = decisions[item.id];
+      for (const locale of [zh, ja] as Record<string, string>[]) {
+        const labels = [data.scenario, ...data.options, data.reasoning, courseTasks[item.path]];
+        expect(new Set(labels.map((label) => locale[label])).size).toBe(labels.length);
+        for (const label of labels) expect(locale[label]?.trim()).toBeTruthy();
+        expect(locale[data.options[data.supported]]).toBeTruthy();
+      }
+    },
+  );
   it.each(practiceSources)("limits the $id tracker handoff to public fields", (item) => {
     const input = { title: item.title, company: item.company, externalUrl: item.url };
     const link = new URL(externalTrackerDraftHref(input), "https://example.org");
