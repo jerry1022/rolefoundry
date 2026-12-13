@@ -174,7 +174,9 @@ export function CatalogScreen({
     [tab, setTab] = useState<"catalog" | "saved">("catalog");
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const localRoles = useBrowserRoles();
-  const [guest, setGuest] = useState(false);
+  // A role can be server-rendered before we know where a save should go.
+  const [guest, setGuest] = useState<boolean | null>(null);
+  const savedRequest = useRef(0);
   const [saveOffer, setSaveOffer] = useState<string | null>(null);
   function showBrowserList() {
     setTab("saved");
@@ -193,19 +195,26 @@ export function CatalogScreen({
     setLogin(error instanceof ApplicationError && error.status === 401);
   }
   function refreshSaved() {
+    const request = ++savedRequest.current;
+    setGuest(null);
     void bookmarks
       .list({ limit: 50 })
       .then((value) => {
+        if (request !== savedRequest.current) return;
         setGuest(false);
         setSaved(new Set(value.data.map((item) => item.jobId)));
       })
       .catch((error) => {
+        if (request !== savedRequest.current) return;
         setGuest(error instanceof ApplicationError && error.status === 401);
         setSaved(new Set());
       });
   }
   useEffect(() => {
     refreshSaved();
+    return () => {
+      savedRequest.current++;
+    };
   }, [bookmarks]);
   const firstQuery = useRef(true);
   const moreRequest = useRef<AbortController | null>(null);
@@ -308,6 +317,7 @@ export function CatalogScreen({
     }
   }
   async function save(job: PublishedJob) {
+    if (guest === null) return;
     const eligible = job.sources.length > 0 && job.sources.every((source) => !source.isDemo);
     if (guest && eligible) {
       setSaveOffer((current) => (current === job.id ? null : job.id));
@@ -846,7 +856,7 @@ export function CatalogScreen({
                     asOf={asOf}
                     onListingCheck={listingCheck}
                     saved={saved.has(job.id)}
-                    savedHere={guest && localRoles.some((role) => role.id === job.id)}
+                    savedHere={guest === true && localRoles.some((role) => role.id === job.id)}
                     saveOffer={
                       guest && job.sources.every((source) => !source.isDemo) ? (
                         saveOffer === job.id ? (
@@ -854,7 +864,7 @@ export function CatalogScreen({
                         ) : null
                       ) : undefined
                     }
-                    busy={busy}
+                    busy={busy || guest === null}
                     onOpen={() => void open(job.id)}
                     onSave={() => save(job)}
                     compared={comparisonIds.includes(job.id)}

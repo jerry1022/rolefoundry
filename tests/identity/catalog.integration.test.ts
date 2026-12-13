@@ -3335,16 +3335,25 @@ it("keeps guest browser roles separate from private bookmarks across tabs and si
     const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
     const page = await context.newPage();
     const url = stack.origin + "/jobs/?" + new URLSearchParams({ q: prefix + " BrowserA" });
-    const ready = page.waitForResponse(
-      (r) => r.url().includes("/api/v1/bookmarks") && r.status() === 401,
-    );
-    await page.goto(url);
-    await ready;
     const calls: string[] = [];
     page.on("request", (r) => {
       if (r.method() !== "GET") calls.push(r.method());
     });
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/v1/bookmarks/?*", async (route) => {
+      await pending;
+      await route.continue();
+    });
     const save = page.getByRole("button", { name: "Save " + first.job.title, exact: true });
+    try {
+      await page.goto(url);
+      await webExpect(save).toBeDisabled();
+      await webExpect(page.getByRole("button", { name: first.job.title, exact: true })).toBeEnabled();
+    } finally {
+      release();
+    }
+    await webExpect(save).toHaveAttribute("aria-expanded", "false");
     await save.click();
     await webExpect(page.getByText(/Anyone using this browser/)).toBeVisible();
     expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
