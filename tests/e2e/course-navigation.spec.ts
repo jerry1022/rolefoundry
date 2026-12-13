@@ -246,3 +246,45 @@ test("downloads only the chosen public topics, lessons and exercises for later s
   expect(text).not.toContain("private-marker");
   expect(text).not.toContain("Strong choice");
 });
+
+test("opens a public challenge for a private rehearsal in the requested language", async ({
+  page,
+  context,
+}) => {
+  test.skip(!catalogEnabled, "Needs public challenge routes.");
+  await page.setViewportSize({ width: 320, height: 844 });
+  const leaks: string[] = [];
+  context.on("request", (request) => {
+    if (request.url().includes("private-marker") || request.postData()?.includes("private-marker"))
+      leaks.push(request.method());
+  });
+  await page.goto("/warmup/");
+  await page.getByText("Practice my own question", { exact: true }).click();
+  await page
+    .locator("#personal-question")
+    .fill("private-marker How do you evaluate a RAG pipeline with unsupported citations?");
+  await page.getByRole("button", { name: "Practice this question", exact: true }).click();
+  await page.locator("#warmup-action").fill("private-marker");
+  const study = page
+    .locator("details")
+    .filter({ has: page.getByText("DeepLearning.AI practice for my question", { exact: true }) });
+  if (await study.count()) await study.locator("summary").click();
+  const link = page.locator('a[href^="/courses/challenges/"]');
+  await expect(link).toHaveAttribute("href", "/courses/challenges/rag-citations/");
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(link).toHaveAttribute("href", "/courses/challenges/rag-citations/zh-tw/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const opening = context.waitForEvent("page");
+  await link.click();
+  const quiz = await opening;
+  await expect(quiz.locator("#challenge-title")).toHaveText("引對了文件，為什麼還答錯？");
+  await quiz.goto("/courses/challenges/rag-citations/");
+  await expect(quiz.locator('article[aria-labelledby="challenge-title"]')).toHaveAttribute(
+    "lang",
+    "en",
+  );
+  await expect(quiz.getByRole("button", { name: "Copy challenge link" })).toBeVisible();
+  expect(await quiz.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("zh-TW");
+  await expect(page.locator("#warmup-action")).toHaveValue("private-marker");
+  expect(leaks).toEqual([]);
+});

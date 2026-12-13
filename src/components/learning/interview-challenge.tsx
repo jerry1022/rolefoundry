@@ -43,7 +43,7 @@ export function ChallengePage({
   const { loading } = useLocaleChange();
   const [opening, setOpening] = useState(true);
   useEffect(() => {
-    if (initial) setLocale(initial.locale, { remember: false });
+    setLocale(initial?.locale ?? "en", { remember: false });
     setOpening(false);
   }, [initial, setLocale]);
   // Include the translated question in the initial HTML while the shell loads its catalogue.

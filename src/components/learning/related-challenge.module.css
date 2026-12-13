@@ -1,0 +1,14 @@
+a.link {
+  display: inline;
+  color: var(--accent-strong);
+  font-weight: 650;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.link svg {
+  vertical-align: middle;
+}

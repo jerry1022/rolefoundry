@@ -13,6 +13,8 @@ import {
 import type { RequirementEvidence } from "@/modules/outcomes/planner";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { RehearsalCourses } from "./preparation-learning";
+import { relatedChallenge } from "@/modules/learning/related-challenge";
+import { RelatedChallenge } from "../learning/related-challenge";
 import styles from "./requirement-rehearsal.module.css";
 
 const languageNames: Record<Locale, string> = { en: "English", "zh-TW": "繁體中文", ja: "日本語" };
@@ -114,6 +116,7 @@ export function RequirementRehearsal({
   });
   const selected = choices[index] ?? choices[0];
   if (!selected) return null;
+  const challenge = catalog ? relatedChallenge(selected.text, selected.skillIds) : undefined;
   const [project] = courseWorkSamplesForRequirement(selected);
   const resource = project
     ? { path: courseWorkSamplePageHref(project), label: workSampleCopy[project].title }
@@ -299,6 +302,9 @@ export function RequirementRehearsal({
         <button className="text-link" type="button" onClick={download} disabled={loading}>
           {t("Download this excerpt and questions (TXT)")}
         </button>
+        {challenge && (
+          <RelatedChallenge item={challenge} language={practiceLocale} />
+        )}
         {catalog && resource && (
           <Link
             href={resource.path}

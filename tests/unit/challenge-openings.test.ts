@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
-import { exampleOpening } from "../support/example-opening";
 import {
   mentionsChallengeSkill,
-  challengeOpenings,
-} from "../../src/modules/learning/challenge-openings";
+  relatedChallenge,
+} from "../../src/modules/learning/related-challenge";
+
+import { exampleOpening } from "../support/example-opening";
+import { challengeOpenings } from "../../src/modules/learning/challenge-openings";
 
 it("requires evidence in an individual requirement, not a loose catalog substring", () => {
   const item = (text: string, skills: string[] = []) => ({ text, skills });
@@ -55,4 +57,23 @@ it("keeps original requirement indices and skips expired, demo and withdrawn exa
   expect(examples).toEqual([
     { job, index: 2, requirement: job.requirements[2], checked: job.sources[0].lastValidatedAt },
   ]);
+});
+
+it("chooses a fixed public topic for private practice without passing in the original text", () => {
+  for (const text of [
+    "LLM latency",
+    "Time-to-first-token",
+    "LLM 推論",
+    "LLMのモデル推論",
+    "vLLM TTFT",
+  ]) {
+    expect(relatedChallenge(text)?.slug).toBe("llm-latency");
+  }
+  expect(relatedChallenge("Prompt-engineering for multilingual chat")?.slug).toBe("prompt-testing");
+  expect(relatedChallenge("Improve retrieval", ["rag"])?.slug).toBe("rag-citations");
+  expect(
+    relatedChallenge("Prompt response to storage failures and network latency"),
+  ).toBeUndefined();
+  expect(relatedChallenge("Causal inference in ML")).toBeUndefined();
+  expect(JSON.stringify(relatedChallenge("RAG private-marker"))).not.toContain("private-marker");
 });

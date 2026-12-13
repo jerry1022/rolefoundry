@@ -3,6 +3,8 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { requirementCourseMatches } from "@/modules/learning/role-resources";
+import { relatedChallenge } from "@/modules/learning/related-challenge";
+import { RelatedChallenge } from "../learning/related-challenge";
 import styles from "./personal-question-study.module.css";
 
 const Options = lazy(async () => ({
@@ -21,7 +23,8 @@ export function PersonalQuestionStudy({ question }: { question: string }) {
     () => matches.filter(({ topic }) => topic.key === selected),
     [matches, selected],
   );
-  if (!matches.length) return null;
+  const challenge = relatedChallenge(question);
+  if (!matches.length) return challenge ? <RelatedChallenge item={challenge} /> : null;
   return (
     <details className={styles.study} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{t("DeepLearning.AI practice for my question")}</summary>
@@ -30,6 +33,11 @@ export function PersonalQuestionStudy({ question }: { question: string }) {
           "These topics matched your question on this device. Choose one to search the public catalog using only the term shown. Your question and answer stay here.",
         )}
       </p>
+      {challenge && (
+        <p>
+          <RelatedChallenge item={challenge} />
+        </p>
+      )}
       <div className="button-row">
         {matches.map(({ topic }) => (
           <button
