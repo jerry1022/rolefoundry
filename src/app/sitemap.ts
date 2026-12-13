@@ -1,3 +1,4 @@
+import { rolePracticeHref } from "@/modules/learning/role-practice";
 import {labLibraryHref} from "@/modules/learning/lab-quiz";
 import { roleFinderHref } from "@/modules/learning/role-finder";
 import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
@@ -33,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (catalog) {
     entries.push(
       ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + roleFinderHref(locale) })),
+      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + rolePracticeHref(locale) })),
       ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + labLibraryHref(locale) })),
       ...challenges.flatMap((item) =>
         (["en", "zh-TW", "ja"] as const).map((locale) => ({

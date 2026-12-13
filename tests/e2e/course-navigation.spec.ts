@@ -612,3 +612,121 @@ test("opens the selected workshop round in the page language and saves an offlin
   expect(contacts).toEqual([]);
   await deck.close();
 });
+
+test("role interview drafts stay private across questions, locales, downloads and clipboard fallback", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 880 });
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("request", (req) => {
+    if (
+      (req.url() + (req.postData() ?? "")).includes("my-private-answer") ||
+      /(?:deeplearning\.ai|greenhouse\.io|lifeattiktok\.com|jobs\.lever\.co)/.test(
+        new URL(req.url()).hostname,
+      )
+    )
+      errors.push("Unexpected outbound request");
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("rolefoundry.locale.v1", "ja");
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  const path = "/courses/role-practice/zh-tw/";
+  const response = await page.goto(path + "?from=private-search#case=review-queue");
+  expect(await response!.text()).toContain("9 題 AI 求職面試練習");
+  const article = page.locator('article[aria-labelledby="practice-title"]');
+  await expect(article).toHaveAttribute("lang", "zh-TW");
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    "https://rolefoundry.vercel.app" + path,
+  );
+  await expect(article.getByRole("button", { name: /人工複核/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const first = article.locator("textarea").first();
+  await first.fill("my-private-answer");
+  await article.getByRole("button", { name: "查看面試追問" }).click();
+  await expect(article.locator("textarea")).toHaveCount(2);
+  await expect(article.locator("textarea").last()).toBeFocused();
+  const checks = article.getByRole("checkbox");
+  await expect(checks.last()).toBeDisabled();
+  await article.locator("textarea").last().fill("my-private-follow");
+  await article.locator("summary").click();
+  await expect(article.getByText(/留一部分名額/)).toBeVisible();
+  await checks.first().check();
+  await expect(article.getByText(/補上一個會讓你改變/)).toBeVisible();
+  await article.getByRole("button", { name: /重複的支援/ }).click();
+  await expect(first).toHaveValue("");
+  await expect(article.locator('a[href^="https://job-boards.greenhouse.io/"]')).toHaveAttribute(
+    "rel",
+    "noopener noreferrer",
+  );
+  await article.getByRole("button", { name: /人工複核/ }).click();
+  await expect(first).toHaveValue("my-private-answer");
+  await expect(checks.first()).toBeChecked();
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(first).toHaveValue("");
+  await first.fill("別の回答");
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(first).toHaveValue("my-private-answer");
+  await article.getByRole("button", { name: "只複製題目連結" }).click();
+  const clean = "https://rolefoundry.vercel.app" + path + "#case=review-queue";
+  await expect(article.getByLabel("請選取並複製題目連結")).toHaveValue(clean);
+  const download = page.waitForEvent("download");
+  await article.getByRole("button", { name: "下載這題的回答與自評" }).click();
+  const { readFile } = await import("node:fs/promises");
+  const content = await readFile(await (await download).path(), "utf8");
+  expect(content).toContain(clean);
+  expect(content).toContain("my-private-answer");
+  expect(content).toContain("my-private-follow");
+  expect(content).toContain("[x]");
+  expect(content).not.toMatch(/private-search|別の回答/);
+  await first.fill("changed");
+  await expect(checks.first()).not.toBeChecked();
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state])),
+  ).not.toMatch(/my-private-|別の回答/);
+  const course = article.locator('a[href^="https://www.deeplearning.ai/"]');
+  await expect(course).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/courses/event-driven-agentic-document-workflows?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_practice",
+  );
+  await expect(course).toHaveAttribute("rel", "noopener noreferrer");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.reload();
+  await expect(article.getByRole("button", { name: /人工複核/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(first).toHaveValue("");
+  expect(errors).toEqual([]);
+});
+
+test("copies only the translated public practice URL and exposes the right project", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => sessionStorage.setItem("shared-case", text) },
+    }),
+  );
+  await page.goto("/courses/role-practice/?q=private#case=undo");
+  const article = page.locator('article[aria-labelledby="practice-title"]');
+  await expect(article.getByRole("button", { name: /Undo an AI edit/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await article.getByRole("button", { name: "問題のリンクだけをコピー" }).click();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("shared-case")))
+    .toBe("https://rolefoundry.vercel.app/courses/role-practice/ja/#case=undo");
+  await expect(article.locator('a[href^="/courses/portfolio-labs/"]')).toHaveAttribute(
+    "href",
+    "/courses/portfolio-labs/ja/#lab=ai-design-content",
+  );
+});

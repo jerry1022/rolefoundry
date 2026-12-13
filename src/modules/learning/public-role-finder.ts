@@ -1,3 +1,7 @@
+import { RolePractice } from "@/components/career/role-practice";
+import { rolePractice as zhPractice } from "@/lib/messages/zh-TW/role-practice";
+import { rolePractice as jaPractice } from "@/lib/messages/ja/role-practice";
+import { rolePracticeHref } from "./role-practice";
 import "server-only";
 import { createElement, Fragment } from "react";
 import { learningActivity } from "@/lib/public-discovery";
@@ -63,13 +67,16 @@ function metadata(
   origin: string,
   title: string,
   description: string,
-  href: typeof roleFinderHref,
+  href: (locale: Parameters<typeof roleFinderHref>[0]) => string,
   image: string,
 ) {
   const canonical = origin + href(locale);
   const images = [
     {
-      url: origin + "/" + image + "/" + locale.toLowerCase() + ".jpg",
+      url:
+        image === "social-card"
+          ? origin + "/social-card.svg"
+          : origin + "/" + image + "/" + locale.toLowerCase() + ".jpg",
       width: 1200,
       height: 630,
       alt: title,
@@ -126,5 +133,34 @@ export async function labLibraryPage(props: Props) {
       origin,
       messages: locale === "zh-TW" ? zhLabs : locale === "ja" ? jaLabs : undefined,
     }),
+  );
+}
+
+async function practiceDetails(props: Props) {
+  const { locale, origin } = await route(props);
+  const messages = locale === "zh-TW" ? zhPractice : locale === "ja" ? jaPractice : undefined;
+  const title = "9 interview questions for AI careers";
+  const description =
+    "Practice data engineering, AI operations and design interviews. Answer a follow-up, review your reasoning and find a related DeepLearning.AI course.";
+  const meta = metadata(
+    locale,
+    origin,
+    messages?.[title] ?? title,
+    messages?.[description] ?? description,
+    rolePracticeHref,
+    "social-card",
+  );
+  return { messages, locale, origin, meta };
+}
+export async function rolePracticeMetadata(props: Props): Promise<Metadata> {
+  return (await practiceDetails(props)).meta;
+}
+export async function rolePracticePage(props: Props) {
+  const { locale, origin, messages, meta } = await practiceDetails(props);
+  return createElement(
+    Fragment,
+    null,
+    learningActivity(meta, locale, "Interview practice"),
+    createElement(RolePractice, { key: locale, initial: locale, origin, messages }),
   );
 }

@@ -1,3 +1,4 @@
+import { rolePractice } from "./role-practice";
 import { caseStudies } from "./case-studies";
 import { roleLabs } from "./role-labs";
 import { roleFinder } from "./role-finder";
@@ -66,6 +67,7 @@ export const zhTWSections = {
   challenges,
   roleFinder,
   roleLabs,
+  rolePractice,
   caseStudies,
   learningWorkspace,
   resume,

@@ -40,6 +40,22 @@ An empty career path search also offers a sample exercise and an optional
 DeepLearning.AI course for the requested path. The referral uses a fixed campaign
 and omits the search keywords, location, job IDs and personal information.
 
+### Interview practice from public references
+
+The [role practice page](https://rolefoundry.vercel.app/courses/role-practice/)
+includes nine original question and follow-up pairs in English, Traditional
+Chinese and Japanese. The three paths link to sample projects, employer
+references and DeepLearning.AI courses. Each employer link is a dated reading
+reference. These references do not create catalog rows, affect search counts
+or assert that applications are open. Check the source before applying.
+Refresh links and the visible check date together after checking each page.
+
+Question links use a fixed case identifier in the URL fragment. Notes and
+self-review choices are separate for each case and language in page memory.
+The visitor can download the current notes. With identity enabled, the optional
+tracker opens a draft with only the public title, company and reference URL.
+A signed-in user must review and save the draft. No application is submitted.
+
 `requiredSkill` takes a public dictionary ID and matches only mandatory
 requirements on the published job version. Merged IDs resolve to the current
 canonical skill. The filter applies before public counts and cursor pagination.

@@ -2,6 +2,7 @@
 
 import { ArrowRight, ArrowUpRight, FlaskConical } from "lucide-react";
 import Link from "next/link";
+import { practiceSources, rolePracticeHref } from "@/modules/learning/role-practice";
 import { briefs } from "@/lib/lab-briefs";
 import { useI18n } from "@/lib/i18n";
 import { getCareerPath, type CareerPathId } from "@/modules/jobs/specializations";
@@ -11,6 +12,7 @@ import styles from "./search-path-practice.module.css";
 
 export function SearchPathPractice({ path }: { path: CareerPathId }) {
   const { t, locale } = useI18n();
+  const scenario = practiceSources.find((row) => row.path === path);
   const brief = briefs[path];
   const course = new URL(roleCourseHref(path));
   course.searchParams.set("utm_campaign", "search_practice");
@@ -27,6 +29,11 @@ export function SearchPathPractice({ path }: { path: CareerPathId }) {
           {t("Try the exercise with sample data")}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
+        {scenario && (
+          <Link href={rolePracticeHref(locale, scenario)} prefetch={false} className="text-link">
+            {t("Practice with an employer example")}
+          </Link>
+        )}
         <a href={course.href} target="_blank" rel="noopener noreferrer">
           <span>{t("Study this skill on DeepLearning.AI")}</span>
           <strong lang="en">

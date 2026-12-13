@@ -1,3 +1,4 @@
+import { rolePracticeHref } from "@/modules/learning/role-practice";
 import type { Locale } from "@/lib/i18n";
 import { roleFinderHref } from "@/modules/learning/role-finder";
 import Link from "next/link";
@@ -32,6 +33,9 @@ export function LandingPractice({ t, locale }: { t: (message: string) => string;
         <div className="landing-practice-links">
           <Link className="text-link" href={roleFinderHref(locale)} prefetch={false}>
             {t("Which AI role should I try?")}
+          </Link>
+          <Link className="text-link" href={rolePracticeHref(locale)} prefetch={false}>
+            {t("Try 9 role-based interview questions")}
           </Link>
           <Link className="text-link" href={courseProjectPickerHref} prefetch={false}>
             {t("Browse interview projects")}
