@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useI18n } from "@/lib/i18n";
+import { useStreamedI18n } from "@/lib/i18n";
 import { OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import type { PublicRolePreview } from "@/modules/jobs/preview";
 export function CareerOpenings({
@@ -12,7 +12,7 @@ export function CareerOpenings({
   catalogError?: boolean;
   loading?: boolean;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale } = useStreamedI18n();
   return (
     <section
       aria-busy={loading}

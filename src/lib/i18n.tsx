@@ -179,3 +179,10 @@ const fallback: Context = {
 export function useI18n() {
   return useContext(I18nContext) ?? fallback;
 }
+
+/** A late Suspense boundary can hydrate after the provider has restored a saved language.
+ * Match the English server render on that first pass, then read the current context. */
+export function useStreamedI18n(): Pick<Context, "locale" | "t"> {
+  const current = useI18n();
+  return useSyncExternalStore(subscribe, () => current, () => fallback);
+}

@@ -1,3 +1,4 @@
+import { chromium, expect } from "@playwright/test";
 import { createServer, request as httpRequest } from "node:http";
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
@@ -13,6 +14,8 @@ let delayed = 0,
   replied = 0,
   log = "",
   child;
+// Let the browser restore a saved language before the streamed section arrives.
+let catalogGate;
 const proxy = createServer((req, res) => {
   const forward = () => {
     const upstream = httpRequest(
@@ -43,7 +46,8 @@ const proxy = createServer((req, res) => {
       return;
     }
     delayed++;
-    setTimeout(forward, 1500);
+    if (catalogGate) catalogGate.then(forward);
+    else setTimeout(forward, 1500);
   } else forward();
 });
 await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
@@ -135,6 +139,40 @@ try {
   )
     throw Error("The hero or guest exercises waited for the delayed catalog instead of streaming");
   const streamCompletedMs = performance.now() - start;
+  const browser = await chromium.launch();
+  try {
+    for (const [locale, heading] of [
+      ["ja", "一つの求人から始めましょう。"],
+      ["zh-TW", "先找到一個機會。"],
+    ]) {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const gate = Promise.withResolvers();
+      catalogGate = gate.promise;
+      try {
+        await page.addInitScript(
+          (value) => localStorage.setItem("rolefoundry.locale.v1", value),
+          locale,
+        );
+        await page.goto(origin + "/", { waitUntil: "commit" });
+        const section = page.locator("#openings > section");
+        await expect(page.locator("html")).toHaveAttribute("lang", locale, { timeout: 15000 });
+        await expect(section).toHaveAttribute("aria-busy", "true");
+        gate.resolve();
+        await expect(section).toHaveAttribute("aria-busy", "false", { timeout: 15000 });
+        await expect(section.locator("h2")).toHaveText(heading);
+        await page.waitForLoadState("load");
+        expect(errors).toEqual([]);
+      } finally {
+        gate.resolve();
+        catalogGate = undefined;
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
   failCatalog = true;
   const unavailable = await fetch(origin + "/", { signal: AbortSignal.timeout(15000) });
   const recovery = await unavailable.text();
@@ -154,6 +192,7 @@ try {
     firstExercisesMs: Math.round(firstExercisesMs),
     totalMs: Math.round(streamCompletedMs),
     heroBeforeCatalogReply,
+    restoredLanguages: ["ja", "zh-TW"],
     exercisesBeforeCatalogReply,
     delayedCatalogRequests: delayed,
     failedCatalogRecovery: true,
