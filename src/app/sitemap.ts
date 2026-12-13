@@ -1,3 +1,4 @@
+import { roleFinderHref } from "@/modules/learning/role-finder";
 import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
 import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
@@ -30,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   entries.push({ url: origin + interviewReportSampleHref });
   if (catalog) {
     entries.push(
+      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + roleFinderHref(locale) })),
       ...challenges.flatMap((item) =>
         (["en", "zh-TW", "ja"] as const).map((locale) => ({
           url: origin + challengeHref(item, locale),

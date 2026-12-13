@@ -1,0 +1,276 @@
+.shell {
+  max-width: 1000px;
+  margin: 0 auto;
+  color: var(--ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.shell button,
+.shell a {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: start;
+  white-space: normal;
+  min-height: 44px;
+  color: var(--accent-strong);
+}
+.shell button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.shell svg {
+  flex-shrink: 0;
+}
+.banner {
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 58% 140% at 96% 20%, #1b6e6b, transparent),
+    linear-gradient(110deg, #0d192d, #143947);
+  padding: clamp(1.25rem, 4vw, 2.3rem);
+  color: white;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: -110px -120px auto auto;
+  width: 390px;
+  aspect-ratio: 1;
+  background: repeating-radial-gradient(circle, #92ebdc42 0 1px, transparent 2px 23px);
+  z-index: -1;
+  mask-image: linear-gradient(75deg, transparent 10%, black);
+}
+.brand {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 700;
+  color: #a1ffe1;
+  font-size: 0.9rem;
+}
+.banner h1 {
+  font-size: clamp(1.65rem, 3.6vw, 2.6rem);
+  letter-spacing: -0.035em;
+  line-height: 1.14;
+  margin: 0.75rem 0;
+  color: white;
+  text-wrap: balance;
+}
+.banner p {
+  margin: 0;
+  color: #e5f1f7;
+  max-width: 61ch;
+}
+.track {
+  display: flex;
+  gap: 0.4rem;
+  margin: 1.5rem 0;
+}
+.track span {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--line);
+}
+.track [data-on="true"] {
+  background: var(--accent);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 1rem 0;
+}
+.line h2 {
+  margin: 0;
+  font-size: clamp(1.13rem, 2vw, 1.55rem);
+  letter-spacing: -0.02em;
+  scroll-margin-top: 7rem;
+  line-height: 1.4;
+}
+.menu,
+.pair,
+.grid,
+.study {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.menu button,
+.pair button,
+.project,
+.study > div,
+.shell .alternative {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  min-width: 0;
+}
+.menu button,
+.pair button {
+  gap: 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.menu button > svg:last-child,
+.pair button > svg:last-child,
+.alternative svg {
+  margin-inline-start: auto;
+  color: var(--accent-strong);
+}
+.menu i,
+.pair b {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+}
+.menu button:is(:hover, :focus-visible),
+.pair button:is(:hover, :focus-visible),
+.alternative:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pair,
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pair button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 1.5rem;
+  font-size: 1.1rem;
+}
+.pair b {
+  grid-column: 1/-1;
+}
+.grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.grid h3 {
+  font-size: 1.05rem;
+  margin: 1rem 0 0.4rem;
+  line-height: 1.45;
+}
+.project ul {
+  padding-inline-start: 1.3rem;
+  margin-top: 0.25rem;
+}
+.project li::marker {
+  color: var(--accent);
+}
+.grid p {
+  margin: 0 0 0.6rem;
+}
+.study > div:first-child {
+  color: #fff;
+  background: linear-gradient(126deg, #101c38, #114b50);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.study strong {
+  color: #8af3cd;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+.study h3 {
+  color: white;
+  font-size: 1.3rem;
+  margin: 0.7rem 0 1.25rem;
+}
+.study div:first-child a {
+  color: #103135;
+  background: #93f4d4;
+  border-radius: 11px;
+  padding: 0.75rem 1rem;
+  font-size: 0.94rem;
+  line-height: 1.35;
+}
+.shell a:hover,
+.line button:hover,
+.copy:hover {
+  text-decoration: underline;
+}
+.shell .alternative {
+  width: 100%;
+  background: var(--accent-soft);
+  margin-top: 0.75rem;
+}
+.shell .copy,
+.line button {
+  font-size: 0.9rem;
+}
+.shell .copy {
+  margin-top: 1rem;
+}
+.privacy {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.manual textarea {
+  width: 100%;
+  display: block;
+  font: inherit;
+}
+@media (max-width: 720px) {
+  .pair,
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pair button {
+    padding: 1rem;
+    font-size: 1rem;
+  }
+  .menu button {
+    padding: 0.8rem;
+    gap: 0.65rem;
+    font-size: 0.93rem;
+  }
+  .menu i {
+    width: 36px;
+    height: 36px;
+  }
+  .menu i svg {
+    width: 20px;
+  }
+  .banner::after {
+    opacity: 0.4;
+  }
+  .track {
+    margin: 1rem 0;
+  }
+}
+.project .try,
+.project .jobs {
+  display: flex;
+  width: fit-content;
+}
+.study div:first-child p {
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: #daedf2;
+  margin-bottom: 1.3rem;
+}
+.study div:first-child h3 {
+  margin-bottom: 0.55rem;
+}

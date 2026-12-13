@@ -22,7 +22,7 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   return (
     <div className="career-landing" lang={locale === "zh-TW" ? "zh-Hant" : "ja"}>
       <LandingHero t={t} locale={locale} />
-      <LandingPractice t={t} />
+      <LandingPractice t={t} locale={locale} />
       <div id="openings">
         <Suspense
           fallback={

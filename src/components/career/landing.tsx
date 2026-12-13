@@ -11,7 +11,7 @@ export function CareerLanding({ children }: { children?: ReactNode }) {
   return (
     <div className="career-landing">
       <LandingHero t={t} locale={locale} />
-      <LandingPractice t={t} />
+      <LandingPractice t={t} locale={locale} />
       <div id="openings">{children ?? <CareerOpenings />}</div>
       <section className="panel landing-next">
         <div>

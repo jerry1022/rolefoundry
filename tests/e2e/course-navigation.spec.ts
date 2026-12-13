@@ -288,3 +288,57 @@ test("opens a public challenge for a private rehearsal in the requested language
   await expect(page.locator("#warmup-action")).toHaveValue("private-marker");
   expect(leaks).toEqual([]);
 });
+
+test("turns work preferences into an explicit career guide without background referrals", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires the public course catalog.");
+  await page.setViewportSize({ width: 320, height: 800 });
+  const outbound: string[] = [];
+  page.on("request", (req) => {
+    if (new URL(req.url()).hostname.endsWith("deeplearning.ai")) outbound.push(req.url());
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("rolefoundry.locale.v1", "ja");
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  const response = await page.goto("/courses/role-finder/zh-tw/?q=private-marker");
+  expect(await response!.text()).toContain("我適合先試哪種 AI 工作？");
+  const article = page.locator('article[aria-labelledby="finder-title"]');
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+  await article.getByRole("button", { name: /把雜亂紀錄/ }).click();
+  await article.getByRole("button", { name: /修復匯入失敗/ }).click();
+  await expect(article.getByRole("heading", { name: "資料工程", exact: true })).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("ja");
+  const course = article.locator('a[href^="https://www.deeplearning.ai/"]');
+  await expect(course).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/specializations/data-engineering?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_finder",
+  );
+  await expect(course).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(article.locator('a[href^="/jobs/"]')).toHaveAttribute(
+    "href",
+    "/jobs/?specialization=data-engineering",
+  );
+  await expect(article.locator('a[href^="/warmup/"]')).toHaveAttribute(
+    "href",
+    "/warmup/?path=data-engineering&prompt=1",
+  );
+  await article.getByRole("button", { name: "複製這份職涯指南" }).click();
+  const copy = await article.locator("textarea").inputValue();
+  expect(copy).toContain(
+    "https://rolefoundry.vercel.app/courses/role-finder/zh-tw/#role=data-engineering",
+  );
+  expect(copy).not.toContain("private-marker");
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await expect(
+    article.getByRole("heading", { name: "Data engineering", exact: true }),
+  ).toBeVisible();
+  await expect(article.locator("textarea")).toHaveCount(0);
+  await article.getByRole("button", { name: /Compare the other direction/ }).click();
+  await expect(course).toHaveAttribute("href", /specializations\/data-analytics\?/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto("/courses/role-finder/ja/#role=ai-design-content");
+  await expect(course).toHaveAttribute("href", /courses\/chatgpt-prompt-eng\?/);
+  expect(outbound).toEqual([]);
+});

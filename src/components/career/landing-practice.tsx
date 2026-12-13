@@ -1,10 +1,12 @@
+import type { Locale } from "@/lib/i18n";
+import { roleFinderHref } from "@/modules/learning/role-finder";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { agentEvaluationPracticeHref, sqlJoinPracticeHref } from "@/modules/learning/course-links";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { courseProjectPickerHref } from "@/modules/learning/course-work-samples";
 
-export function LandingPractice({ t }: { t: (message: string) => string }) {
+export function LandingPractice({ t, locale }: { t: (message: string) => string; locale: Locale }) {
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return null;
   const exercises = [
     {
@@ -28,6 +30,9 @@ export function LandingPractice({ t }: { t: (message: string) => string }) {
       <div className="section-heading">
         <h2 id="landing-practice-heading">{t("Try a hands-on exercise")}</h2>
         <div className="landing-practice-links">
+          <Link className="text-link" href={roleFinderHref(locale)} prefetch={false}>
+            {t("Which AI role should I try?")}
+          </Link>
           <Link className="text-link" href={courseProjectPickerHref} prefetch={false}>
             {t("Browse interview projects")}
           </Link>

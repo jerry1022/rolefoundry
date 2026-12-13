@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { roleFinderHref } from "@/modules/learning/role-finder";
 import { CareerStudy } from "./career-study";
 import {
   ArrowUpRight,
@@ -63,6 +64,11 @@ export function CareerPathBrowser({
               "The original nine career directions, plus design & content. Choose one to see its guide and roles.",
             )}
           </p>
+          {study && (
+            <Link className="text-link" prefetch={false} href={roleFinderHref(locale)}>
+              {t("Which AI role should I try?")}
+            </Link>
+          )}
         </div>
         <button
           className={`filter-button ${selected === "all" ? "selected" : ""}`}

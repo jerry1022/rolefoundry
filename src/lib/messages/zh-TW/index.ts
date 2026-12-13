@@ -1,3 +1,4 @@
+import { roleFinder } from "./role-finder";
 import { challenges } from "./challenges";
 import { practiceReview } from "./practice-review";
 import { accessRequests } from "./access-requests";
@@ -61,6 +62,7 @@ export const zhTWSections = {
   profile,
   learning,
   challenges,
+  roleFinder,
   learningWorkspace,
   resume,
   applications,
