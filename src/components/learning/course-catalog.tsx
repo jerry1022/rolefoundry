@@ -3,8 +3,11 @@ import { useWorkspace } from "@/lib/workspace";
 import { courseFollowUp } from "@/lib/course-follow-up";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, PanelsTopLeft } from "lucide-react";
+import { ArrowUpRight, BookOpen, Search, PanelsTopLeft } from "lucide-react";
 import styles from "./course-entry.module.css";
+import card from "./catalog-course.module.css";
+import { catalogCourseHref } from "@/modules/learning/course-referral";
+import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -78,6 +81,7 @@ export function CourseCatalog({
   const shortlist = useCourseShortlist();
   const locationOptionsId = useId();
   const epoch = useRef(0);
+  const firstTitle = useRef<HTMLHeadingElement>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const [filterReady, setFilterReady] = useState(false),
     [invalidFilter, setInvalidFilter] = useState(false);
@@ -202,6 +206,18 @@ export function CourseCatalog({
           "DeepLearning.AI is the initial curated provider. Course summaries, mappings and practice prompts are independent editorial metadata. Access and prices belong to the provider; check the official page.",
         )}
       </p>
+      {standalone && exactIndex !== undefined && exactIndex >= 0 && results?.[0] && (
+        <button
+          className={card.jump}
+          type="button"
+          onClick={() => {
+            firstTitle.current?.focus({ preventScroll: true });
+            firstTitle.current?.scrollIntoView({ block: "start" });
+          }}
+        >
+          {t("Jump to the matching course")} · {results[0].title}
+        </button>
+      )}
       {invalidFilter && (
         <p className="notice" role="status">
           {t("This course filter is invalid. Showing all reviewed resources.")}
@@ -410,8 +426,11 @@ export function CourseCatalog({
           )}
         </div>
       )}
-      <div className="learning-course-grid">
-        {results?.map((course) => {
+      <div
+        className={`learning-course-grid ${standalone && !page && !error ? card.pending : ""}`}
+        aria-busy={loading}
+      >
+        {results?.map((course, index) => {
           const completed =
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
@@ -428,12 +447,15 @@ export function CourseCatalog({
                 .find((lesson) => lesson !== undefined)
             : undefined;
           const lesson = lessonId ? courseLessons[lessonId] : undefined;
+          const challenge = lessonId && challenges.find((item) => item.lesson === lessonId);
           return (
-            <article className="panel learning-card" key={course.id}>
+            <article className={`panel learning-card ${card.course}`} key={course.id}>
               <p className="mini-label">
                 {course.providerName} · {course.format}
               </p>
-              <h3>{course.title}</h3>
+              <h3 ref={index === 0 ? firstTitle : undefined} tabIndex={-1}>
+                {course.title}
+              </h3>
               {course.source.isDemo && (
                 <p className="pill">{t("Demonstration metadata · fictional offering")}</p>
               )}
@@ -446,33 +468,73 @@ export function CourseCatalog({
                     ? t("{n} editorial estimated minutes", { n: course.editorialMinutes })
                     : t("Duration unknown; an estimate is needed for planning")}
               </p>
-              <p className="pill">
-                {course.availability === "available"
-                  ? t("Reviewed resource")
-                  : course.availability === "uncertain"
-                    ? t("Availability or metadata needs confirmation")
-                    : t("Retired resource")}
-              </p>
-              <p className="muted">
-                {t("Last reviewed: {date}.", {
-                  date: course.lastReviewedAt?.slice(0, 10) || t("Not supplied"),
-                })}{" "}
-                {course.durationNote}
-              </p>
-              {lesson && (
-                <p>
-                  {t("Recommended lesson")} · <span lang="en">{lesson.title}</span> ·{" "}
-                  {t("{minutes} minutes", { minutes: lesson.minutes })}{" "}
-                  <Link
-                    prefetch={false}
-                    className="text-link"
-                    href={publicCoursePracticeHref(course, jobLocation, lessonId)}
+              {reviewed ? (
+                <div className={card.path}>
+                  {lesson && (
+                    <div className={card.lesson}>
+                      <BookOpen size={18} aria-hidden="true" />
+                      <div>
+                        <strong>{t("Recommended lesson")}</strong>
+                        <p>
+                          <span lang="en">{lesson.title}</span> ·{" "}
+                          {t("{minutes} minutes", { minutes: lesson.minutes })}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  <a
+                    className={card.open}
+                    href={catalogCourseHref(course)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
-                    {t("Practice this lesson")}
-                    <span className="sr-only"> · {lesson.title}</span>
-                  </Link>
+                    {t("Explore on DeepLearning.AI")}
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                    <span className="sr-only">
+                      {" "}
+                      · {course.title} · {t("Opens in a new tab")}
+                    </span>
+                  </a>
+                  {lesson && (
+                    <div className={card.actions}>
+                      <Link
+                        prefetch={false}
+                        className="text-link"
+                        href={publicCoursePracticeHref(course, jobLocation, lessonId)}
+                      >
+                        {t("Practice this lesson")}
+                        <span className="sr-only"> · {lesson.title}</span>
+                      </Link>
+                      {challenge && (
+                        <Link
+                          className="text-link"
+                          href={challengeHref(challenge)}
+                          prefetch={false}
+                        >
+                          {t("One-minute interview challenge")}
+                          <span className="sr-only"> · {course.title}</span>
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="pill">
+                  {course.availability === "available"
+                    ? t("Reviewed resource")
+                    : course.availability === "uncertain"
+                      ? t("Availability or metadata needs confirmation")
+                      : t("Retired resource")}
                 </p>
               )}
+              <details className={card.review}>
+                <summary>
+                  {t("Last reviewed: {date}.", {
+                    date: course.lastReviewedAt?.slice(0, 10) || t("Not supplied"),
+                  })}
+                </summary>
+                <p className="muted">{course.durationNote}</p>
+              </details>
               {reviewed && (
                 <details>
                   <summary>{t("Video, lab and credential access")}</summary>
@@ -605,14 +667,16 @@ export function CourseCatalog({
                     {shortlisted ? t("Shortlisted in this browser") : t("Shortlist course")}
                   </button>
                 )}
-                <a
-                  className="button secondary"
-                  href={course.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t("Open official resource ↗")}
-                </a>
+                {!reviewed && (
+                  <a
+                    className="button secondary"
+                    href={course.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Open official resource ↗")}
+                  </a>
+                )}
                 {progress ? (
                   <button
                     className="button secondary"

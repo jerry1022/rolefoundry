@@ -2858,3 +2858,88 @@ test("looks up only a chosen public topic for a personal interview question", as
   expect(queries).toEqual([{ q: python }, { q: "Machine Learning in Production" }]);
   expect(leaks).toEqual([]);
 });
+
+test("brings a reviewed lesson and challenge forward without forwarding search details", async ({
+  page,
+}) => {
+  const url = "https://www.deeplearning.ai/courses/chatgpt-prompt-eng";
+  const title = "ChatGPT Prompt Engineering for Developers";
+  const reviewed = {
+    ...alpha,
+    title,
+    skills: ["prompting"],
+    url,
+    source: { ...alpha.source, isDemo: false },
+  };
+  const demo = { ...beta, url, skills: ["prompting"] };
+  await setup(page, async (route) => {
+    await route.fulfill({ json: result([demo, reviewed]) });
+    return true;
+  });
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.goto("/courses/?q=" + encodeURIComponent(title) + "&jobLocation=private-location");
+  const jump = page.getByRole("button", { name: /Jump to the matching course/ });
+  await jump.click();
+  const card = page.locator(".learning-card").first();
+  await expect(card.getByRole("heading", { name: title })).toBeFocused();
+  const official = card.getByRole("link", { name: /Explore on DeepLearning.AI/ });
+  await expect(official).toHaveAttribute(
+    "href",
+    url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_catalog",
+  );
+  await expect(official).toHaveAttribute("target", "_blank");
+  await expect(official).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(official).toBeInViewport();
+  await expect(card.getByRole("link", { name: /One-minute interview challenge/ })).toHaveAttribute(
+    "href",
+    "/courses/challenges/prompt-testing/",
+  );
+  const unreviewed = page.locator(".learning-card").last();
+  await expect(unreviewed.getByRole("link", { name: /Open official resource/ })).toHaveAttribute(
+    "href",
+    url,
+  );
+  await expect(
+    unreviewed.getByRole("link", { name: /One-minute interview challenge/ }),
+  ).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("keeps provider parameters, partner links and uncertain resources intact", async ({
+  page,
+}) => {
+  const urls = [
+    "https://www.deeplearning.ai/courses/agentic-ai?view=overview",
+    "https://www.deeplearning.ai/courses/agentic-ai#lessons",
+    "https://www.deeplearning.ai/specializations/data-analytics",
+    "https://learn.deeplearning.ai/courses/agentic-ai",
+    "https://www.deeplearning.ai/courses/agentic-ai",
+  ];
+  await setup(page, async (route) => {
+    await route.fulfill({
+      json: result(
+        urls.map((url, i) => ({
+          ...resource(i + 1, "Sample " + i),
+          url,
+          source: { ...alpha.source, isDemo: false },
+          availability: i === 4 ? "uncertain" : "available",
+        })),
+      ),
+    });
+    return true;
+  });
+  await page.goto("/courses/?q=private-search");
+  const cards = page.locator(".learning-card");
+  await expect(cards).toHaveCount(urls.length);
+  for (const [i, url] of urls.entries()) {
+    const official = cards
+      .nth(i)
+      .getByRole("link", { name: /Explore on DeepLearning.AI|Open official resource/ });
+    await expect(official).toHaveAttribute(
+      "href",
+      i === 2
+        ? url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_catalog"
+        : url,
+    );
+  }
+});

@@ -1,0 +1,21 @@
+import type { LearningCourse } from "./model";
+import { isReviewedDeepLearningCourse } from "./role-resources";
+
+/** Outbound catalog CTAs only. Never modify saved identifiers or add visitor information. */
+export function catalogCourseHref(course: LearningCourse) {
+  if (!isReviewedDeepLearningCourse(course)) return course.url;
+  const url = new URL(course.url);
+  if (
+    url.origin !== "https://www.deeplearning.ai" ||
+    !/^\/(courses|specializations)\/[a-z0-9-]+\/?$/.test(url.pathname) ||
+    url.search ||
+    url.hash
+  )
+    return course.url;
+  url.search = new URLSearchParams({
+    utm_source: "rolefoundry",
+    utm_medium: "referral",
+    utm_campaign: "course_catalog",
+  }).toString();
+  return url.href;
+}

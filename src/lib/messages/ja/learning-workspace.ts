@@ -1,6 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 
 export const learningWorkspace = {
+  "Jump to the matching course": "一致するコースへ移動",
+  "Explore on DeepLearning.AI": "DeepLearning.AI で見る",
   "Copy project link": "プロジェクトのリンクをコピー",
   "Project link copied.": "プロジェクトのリンクをコピーしました。",
   "Project link": "プロジェクトのリンク",

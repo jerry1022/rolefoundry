@@ -5,6 +5,8 @@ import type { Messages } from "./types";
  * course administration and link observations. Authored course metadata stays untranslated.
  */
 export const learningWorkspace = {
+  "Jump to the matching course": "跳到相符課程",
+  "Explore on DeepLearning.AI": "前往 DeepLearning.AI",
   "Copy project link": "複製專案連結",
   "Project link copied.": "已複製專案連結。",
   "Project link": "專案連結",
