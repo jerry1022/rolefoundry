@@ -506,3 +506,61 @@ test("compares two fixed rework costs without exporting the answer or a private 
   await expect(art.locator("#case-title")).toHaveText("Route invoice exceptions");
   await expect(results).toHaveCount(0);
 });
+
+test("exports only the chosen comparison and the visitor's notes to an offline case study", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires the portfolio library.");
+  const privateText = "local-note <em>my decision</em> & next steps";
+  const external: string[] = [];
+  page.on("request", (req) => {
+    if (
+      req.url().includes("deeplearning.ai/") ||
+      req.url().includes("local-note") ||
+      req.postData()?.includes("local-note")
+    )
+      external.push(req.method());
+  });
+  await page.setViewportSize({ width: 320, height: 860 });
+  await page.goto("/courses/portfolio-labs/?q=private-query#lab=ai-llm-applications");
+  const art = page.locator('article[aria-labelledby="lab-title"]');
+  await art.locator("fieldset button").first().click();
+  await art.getByText("What if you changed one thing?", { exact: true }).click();
+  const first = art.getByRole("button", { name: "Fix Q3", exact: true });
+  const second = art.getByRole("button", { name: "Fix Q5", exact: true });
+  await first.click();
+  await expect(art.getByText(/Why does Q3 now count/)).toBeVisible();
+  await art.getByText("Build a case study from this comparison").click();
+  const notes = art.getByRole("textbox");
+  const save = art.locator("a[download]");
+  await notes.nth(0).fill(privateText);
+  await notes.nth(1).fill("Only six examples");
+  await notes.nth(2).fill("   ");
+  await expect(save).toHaveCount(0);
+  await notes.nth(2).fill("Repeat on a second policy");
+  await expect(save).toBeVisible();
+  await second.click();
+  await expect(art.getByText(/Why does fixing Q5/)).toBeVisible();
+  await expect(notes.first()).toHaveValue("");
+  await notes.first().fill("other-variant");
+  await first.click();
+  await expect(notes.first()).toHaveValue(privateText);
+  await expect(art.getByRole("link", { name: "Browse jobs in this field" })).toHaveAttribute(
+    "href",
+    "/jobs/?specialization=ai-llm-applications",
+  );
+  const pending = page.waitForEvent("download");
+  await save.click();
+  const file = await pending;
+  const content = await (await import("node:fs/promises")).readFile(await file.path(), "utf8");
+  expect(content).toContain("local-note &lt;em&gt;my decision&lt;/em&gt; &amp; next steps");
+  expect(content).not.toMatch(/private-query|other-variant|<em>|<script|Q5|Q3 already said/);
+  expect(content).toContain("utm_campaign=portfolio_case_study");
+  expect(content).toContain("/courses/portfolio-labs/#lab=ai-llm-applications");
+  expect(content).toContain("Practice on fictional data");
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, location.href])),
+  ).not.toContain("local-note");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(external).toEqual([]);
+});

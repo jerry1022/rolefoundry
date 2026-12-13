@@ -6,7 +6,9 @@ import { downloadFile } from "@/lib/download-file";
 import { useI18n } from "@/lib/i18n";
 import { labTrial } from "@/modules/learning/lab-trials";
 import { firstCourse } from "@/modules/learning/role-finder";
-import { trialPrompts } from "./trial-prompts";
+import CaseStudy from "./case-study";
+import type { StudyDrafts, StudyNotes } from "@/modules/learning/case-study";
+import { interviewQuestion, trialPrompts } from "./trial-prompts";
 import styles from "./lab-experiment.module.css";
 
 export default function LabExperiment({
@@ -14,15 +16,19 @@ export default function LabExperiment({
   title,
   url,
   course,
+  drafts,
+  update,
 }: {
   id: CareerPathId;
   title: string;
   url: string;
   course: string;
+  drafts: StudyDrafts[CareerPathId];
+  update: (index: 0 | 1, notes: StudyNotes) => void;
 }) {
   const { locale, t } = useI18n();
   const [index, setIndex] = useState<0 | 1>();
-  const { setup, variants, metrics, interview } = trialPrompts[id];
+  const { setup, variants, metrics } = trialPrompts[id];
   const baseline = labTrial(id, "original");
   const result = index === undefined ? undefined : labTrial(id, index === 0 ? "first" : "second");
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
@@ -42,7 +48,7 @@ export default function LabExperiment({
       ),
       "",
       t("Explain it in an interview"),
-      t(interview),
+      t(interviewQuestion(id, index)),
       "",
       t("What I would test next"),
       "",
@@ -91,14 +97,22 @@ export default function LabExperiment({
           ))}
         </dl>
       </div>
-      {result && (
+      {index !== undefined && result && (
         <>
           <strong>{t("Explain it in an interview")}</strong>
-          <p>{t(interview)}</p>
+          <p>{t(interviewQuestion(id, index))}</p>
           <button type="button" onClick={save}>
             <Download size={16} aria-hidden="true" />
             {t("Download the comparison")}
           </button>
+          <CaseStudy
+            id={id}
+            title={title}
+            index={index}
+            origin={new URL(url).origin}
+            notes={drafts?.[index] ?? ["", "", ""]}
+            update={(notes) => update(index, notes)}
+          />
         </>
       )}
     </div>

@@ -1,13 +1,15 @@
 "use client";
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { StudyDrafts, StudyNotes } from "@/modules/learning/case-study";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Copy, FlaskConical, CheckCircle2, Search } from "lucide-react";
 import { useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
 import { careerPathIds, type CareerPathId } from "@/lib/career-paths";
 import { firstCourse, roleCourseHref, roleFinderHref } from "@/modules/learning/role-finder";
 import { labLibraryHref, sharedLab } from "@/modules/learning/lab-quiz";
-import RoleLab, { briefs, LabTable } from "./role-lab";
+import { briefs } from "@/lib/lab-briefs";
+import RoleLab, { LabTable } from "./role-lab";
 import { quiz } from "./lab-questions";
 import frame from "./role-finder.module.css";
 import styles from "./lab-library.module.css";
@@ -25,6 +27,7 @@ export function LabLibrary({
 }) {
   const { locale: current, setLocale, t: translate } = useI18n();
   const { loading } = useLocaleChange();
+  const [drafts, setDrafts] = useState<StudyDrafts>({});
   const [ready, setReady] = useState(false);
   const [id, select] = useState<CareerPathId>(careerPathIds[0]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -114,6 +117,13 @@ export function LabLibrary({
             t={t}
             locale={locale}
             origin={origin}
+            drafts={drafts[id]}
+            update={(index, notes) =>
+              setDrafts((current) => ({
+                ...current,
+                [id]: { ...current[id], [index]: notes },
+              }))
+            }
             next={() => pick(careerPathIds[(n + 1) % careerPathIds.length])}
           />
         </section>
@@ -126,12 +136,16 @@ function Attempt({
   t,
   locale,
   origin,
+  drafts,
+  update,
   next,
 }: {
   id: CareerPathId;
   t: (s: string) => string;
   locale: Locale;
   origin: string;
+  drafts: StudyDrafts[CareerPathId];
+  update: (index: 0 | 1, notes: StudyNotes) => void;
   next: () => void;
 }) {
   const [experiment, open] = useState(false);
@@ -200,10 +214,24 @@ function Attempt({
               if (event.currentTarget.open) open(true);
             }}
           >
-            <summary>{t("What if you changed one thing?")}</summary>
+            <summary>
+              <span>{t("What if you changed one thing?")}</span>
+              <small className={styles.description}>
+                {t(
+                  "Write a decision, a limitation and a next test. Save a printable page to discuss in interviews.",
+                )}
+              </small>
+            </summary>
             {experiment && (
               <Suspense fallback={<span aria-busy="true">…</span>}>
-                <LabExperiment id={id} title={t(briefs[id].title)} url={url} course={course.href} />
+                <LabExperiment
+                  drafts={drafts}
+                  update={update}
+                  id={id}
+                  title={t(briefs[id].title)}
+                  url={url}
+                  course={course.href}
+                />
               </Suspense>
             )}
           </details>

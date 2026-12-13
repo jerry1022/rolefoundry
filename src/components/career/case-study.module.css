@@ -1,0 +1,103 @@
+.editor {
+  margin-top: 0.65rem;
+  min-width: 0;
+}
+.hint {
+  border-top: 1px solid var(--line);
+}
+.hint summary {
+  color: var(--accent-strong);
+}
+.hint p {
+  padding: 0 0.4rem 0.6rem;
+}
+.draft {
+  padding: 0.3rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+}
+.draft summary {
+  font-weight: 700;
+}
+.draft p {
+  font-size: 0.9rem;
+}
+.condition {
+  display: inline-block;
+  margin: 0.2rem 0;
+  color: var(--accent-strong);
+  border-bottom: 2px solid var(--accent);
+}
+.editor label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.85rem 0;
+  font-weight: 650;
+}
+.editor textarea {
+  display: block;
+  width: 100%;
+  font:
+    400 1rem/1.5 system-ui,
+    sans-serif;
+  resize: vertical;
+  padding: 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 0.7rem;
+}
+.editor textarea::placeholder {
+  opacity: 1;
+  color: var(--muted);
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 0.91rem;
+}
+.progress div {
+  display: flex;
+  gap: 0.2rem;
+}
+.progress span {
+  width: 1.45rem;
+  height: 0.36rem;
+  border-radius: 0.3rem;
+  background: var(--line);
+}
+.progress span[data-filled="true"] {
+  background: var(--accent-strong);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.7rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.editor .actions a:first-child {
+  background: #075e56;
+  color: white;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.75rem;
+}
+.editor a:hover {
+  text-decoration: underline;
+}
+.draft > a {
+  margin-top: 0.35rem;
+}
+@media (max-width: 450px) {
+  .draft {
+    padding: 0.15rem 0.65rem;
+  }
+  .editor textarea {
+    min-height: 7rem;
+  }
+}

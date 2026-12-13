@@ -247,3 +247,28 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.public-role-lab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.7rem 0.95rem;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: 12px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.public-role-lab small {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+.public-role-lab:hover {
+  text-decoration: underline;
+}
+.public-role-lab svg {
+  flex: none;
+}

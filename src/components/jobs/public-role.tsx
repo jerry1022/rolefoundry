@@ -1,4 +1,6 @@
 "use client";
+import { briefs } from "@/lib/lab-briefs";
+import { labLibraryHref } from "@/modules/learning/lab-quiz";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { useCatalogReturn } from "./catalog-return";
 import { BrowserSaveOffer } from "./browser-role-list";
@@ -321,6 +323,21 @@ export function PublicRolePage({
                 <li key={i}>{r}</li>
               ))}
             </ul>
+            {hasPublicSource && (
+              <Link
+                className="public-role-lab"
+                href={labLibraryHref(locale, job.specialization)}
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>
+                  <small>{t("Portfolio practice")}</small>
+                  {t(briefs[job.specialization].title)}
+                </span>
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </Link>
+            )}
           </section>
           {hasPublicSource && <RoleLearning job={job} />}
           <section className="panel">
