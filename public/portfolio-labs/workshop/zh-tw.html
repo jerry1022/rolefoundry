@@ -1,0 +1,707 @@
+<!doctype html><html lang="zh-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>RoleFoundry · AI 作品讀書會</title>
+ <meta name="robots" content="noindex,follow">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-y1G6lUvElWjutvUFIPo7zkWXFZMRczIqFPOBAZ9jOck='; base-uri 'none'; form-action 'none'">
+ <style>:root {
+  color-scheme: dark;
+  --paper: #102337;
+  --mint: #98f5d6;
+  --line: #345069;
+  --white: #f2f8ff;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 90% 12%, #10484b, transparent 42%), #0b1627;
+  color: var(--white);
+  font:
+    500 clamp(16px, 1.3vw, 23px)/1.48 system-ui,
+    sans-serif;
+}
+main {
+  width: min(92%, 1440px);
+  margin: auto;
+}
+button,
+select,
+a {
+  font: inherit;
+  font-weight: 650;
+  color: var(--white);
+  cursor: pointer;
+}
+button,
+select {
+  background: var(--paper);
+  padding: 0.45em 1em;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 44px;
+  max-width: 100%;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:enabled,
+select:hover {
+  border-color: var(--mint);
+}
+:focus-visible {
+  outline: 3px solid #ffd176;
+  outline-offset: 3px;
+}
+header,
+footer,
+.clock,
+.bar,
+.topic,
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65em;
+  flex-wrap: wrap;
+}
+header {
+  padding: 1.2em 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.brand {
+  color: var(--mint);
+  font-size: 1.2em;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.clock {
+  font-size: 0.9em;
+  justify-content: start;
+}
+output {
+  font-variant-numeric: tabular-nums;
+  color: #ffe3a4;
+  font-size: 1.5em;
+  font-weight: 700;
+}
+.bar {
+  margin: 1.1em 0;
+  color: #b5cfe3;
+  font-size: 0.95em;
+}
+.topic {
+  justify-content: flex-start;
+  color: var(--mint);
+  font-size: 0.91em;
+}
+.topic span + span {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 0.8em;
+  color: #c6ddef;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20%;
+  gap: 4%;
+  align-items: start;
+}
+h1 {
+  line-height: 1.22;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  margin: 0.45em 0 0.75em;
+  font-size: clamp(1.28em, 2.55vw, 2.2em);
+}
+.table {
+  background: #122a40;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font:
+    500 0.94em/1.4 ui-monospace,
+    monospace;
+}
+th,
+td {
+  padding: 0.33em 0.7em;
+  text-align: left;
+}
+th {
+  background: #193a4d;
+  color: #aaf7dd;
+}
+td {
+  border-top: 1px solid #294155;
+}
+ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85em;
+  list-style: none;
+  padding: 0;
+  margin: 0.85em 0;
+}
+li {
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: #172e48;
+  border-radius: 12px;
+  padding: 0.48em 0.6em;
+  font-weight: 700;
+  font-size: 1.05em;
+  overflow-wrap: anywhere;
+}
+li b {
+  font: 750 0.76em/1 system-ui;
+  color: var(--mint);
+  background: #174854;
+  border-radius: 50%;
+  padding: 0.52em;
+}
+aside {
+  text-align: center;
+  min-width: 0;
+  align-self: center;
+}
+.scan {
+  color: var(--mint);
+  display: block;
+  text-decoration: none;
+}
+.scan:hover,
+.course:hover {
+  text-decoration: underline;
+}
+img {
+  width: min(100%, 260px);
+  height: auto;
+  display: block;
+  margin: 0 auto 0.7em;
+  border-radius: 18px;
+}
+aside p {
+  margin: 0.45em 0;
+  font-size: 0.85em;
+  color: #bdd8e7;
+}
+.reason {
+  border-left: 4px solid var(--mint);
+  background: #122a40;
+  padding: 1em 1.2em;
+  border-radius: 0 16px 16px 0;
+  line-height: 1.55;
+}
+.reason strong {
+  color: var(--mint);
+}
+.reason p {
+  margin: 0.25em 0 0.7em;
+}
+.course {
+  display: inline-block;
+  color: var(--white);
+  text-decoration: none;
+}
+.course span {
+  color: #ffe3a4;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  padding: 0.9em 0;
+  background: #0b1627;
+  box-shadow: 0 -2px 1px #0b1627;
+  border-top: 1px solid var(--line);
+}
+.primary {
+  background: var(--mint);
+  color: #102337;
+  border-color: var(--mint);
+}
+@media screen and (max-width: 740px) {
+  footer {
+    position: static;
+  }
+  th,
+  td {
+    overflow-wrap: anywhere;
+  }
+  th {
+    font:
+      600 0.94em/1.25 system-ui,
+      sans-serif;
+  }
+  main {
+    width: 94%;
+  }
+  .grid {
+    display: block;
+  }
+  .bar span {
+    display: none;
+  }
+  .bar select {
+    width: 100%;
+  }
+  aside {
+    margin: 1.25em auto;
+  }
+  aside img {
+    width: 162px;
+  }
+  .clock {
+    font-size: 0.8em;
+  }
+  table {
+    font-size: 0.84em;
+  }
+  th,
+  td {
+    padding: 0.4em 0.55em;
+  }
+  ol {
+    gap: 0.35em;
+  }
+  li {
+    font-size: 0.95em;
+    padding: 0.4em;
+    gap: 0.4em;
+  }
+  footer {
+    gap: 0.3em;
+    justify-content: center;
+  }
+  footer button {
+    font-size: 0.83em;
+    padding: 0.5em 0.55em;
+  }
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body {
+    font-size: 14pt;
+    background: white;
+  }
+  main {
+    width: 100%;
+  }
+  * {
+    color: #102337 !important;
+    box-shadow: none !important;
+  }
+  #slides section[hidden],
+  section {
+    display: block !important;
+    break-after: page;
+  }
+  section:last-of-type {
+    break-after: auto;
+  }
+  .reason,
+  header,
+  .bar,
+  footer {
+    display: none !important;
+  }
+  h1 {
+    font-size: 19pt;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22%;
+  }
+  table {
+    font-size: 11pt;
+  }
+  .table {
+    overflow: visible;
+  }
+  th,
+  td {
+    padding: 0.3em 0.4em;
+    overflow-wrap: anywhere;
+  }
+}
+.tools {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-left: auto;
+  font-size: 0.88rem;
+}
+.tools a {
+  color: var(--mint);
+  text-underline-offset: 0.2em;
+}
+.tools button {
+  padding: 0.3rem 0.65rem;
+}
+img {
+  image-rendering: pixelated;
+}
+.table {
+  scroll-margin-bottom: 7rem;
+}
+h1:focus {
+  outline: none;
+}
+@media (max-width: 900px) {
+  .tools {
+    margin: 0 0 0.8em;
+  }
+  .bar {
+    gap: 0.5rem;
+    margin: 0.75em 0;
+  }
+  .bar span {
+    display: none;
+  }
+}
+@media screen and (max-width: 480px) {
+  table {
+    table-layout: fixed;
+  }
+  th,
+  td {
+    padding: 0.45em 0.18em;
+  }
+  ol {
+    grid-template-columns: 1fr;
+  }
+  li {
+    justify-content: start;
+  }
+}
+@media print {
+  .tools {
+    display: none;
+  }
+  .table,
+  th,
+  td,
+  li,
+  li b {
+    background: white !important;
+  }
+  .topic span + span {
+    border-color: #26585a;
+  }
+  .table {
+    border-radius: 0;
+  }
+  li b {
+    background: #eefafa !important;
+  }
+  aside p {
+    font-size: 0.8em;
+  }
+}
+.instruction {
+  font-size: 0.88rem;
+  color: #c2d9ed;
+  margin: 0.85rem 0 0.2rem;
+}
+
+.sheet {
+  display: none;
+}
+@media print {
+  :root {
+    color-scheme: light;
+    background: white;
+  }
+  .sheet {
+    display: block;
+  }
+  .topic b {
+    margin-right: 1em;
+  }
+  .notes {
+    font-size: 11pt;
+    break-inside: avoid;
+  }
+  .notes div {
+    height: 10mm;
+    border-bottom: 0.6pt solid #90a9af;
+  }
+  .instruction {
+    font-size: 11pt;
+    margin: 0.45em 0;
+  }
+  ol {
+    margin: 0.6em 0;
+  }
+  li {
+    padding: 0.28em 0.46em;
+  }
+}
+</style><body><main>
+ <header><div><span class="brand">RoleFoundry</span> · AI 作品讀書會</div>
+ <div class="clock"><output aria-live="off">02:00</output><button id="play">開始</button><button id="reset">重設</button></div></header>
+ <div class="bar"><select id="case" aria-label="題目選單"><option value="0">1 · 辨識缺乏依據的回答</option><option value="1">2 · 比較顧客流失警示</option><option value="2">3 · 檢查轉換率</option><option value="3">4 · 重跑訂單匯入</option><option value="4">5 · 檢查延遲上限</option><option value="5">6 · 檢查漏掉的瑕疵</option><option value="6">7 · 界定客服試行範圍</option><option value="7">8 · 分流發票例外</option><option value="8">9 · 配對實驗結果</option><option value="9">10 · 審查 AI 改寫結果</option></select>
+ <div class="tools"><a id="save" href="./zh-tw.html" download="rolefoundry-workshop-zh-tw.html">下載離線投影片</a><button id="print">列印題本</button></div></div>
+ <div id="slides"><section  id="ai-llm-applications">
+  <div class="topic"><b class="sheet">RoleFoundry · 01 / 10</b><span>AI／LLM 應用工程</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">回答天數和引用段落的天數都要符合規定，才算通過。共有幾題通過？</h1>
+    <div tabindex="0" role="region" aria-label="辨識缺乏依據的回答" class="table">
+    <table lang="en"><thead><tr><th scope="col">case_<wbr>id</th><th scope="col">policy_<wbr>days</th><th scope="col">retrieved_<wbr>days</th><th scope="col">answer_<wbr>days</th></tr></thead>
+    <tbody><tr><td>Q1</td><td>14</td><td>14</td><td>30</td></tr><tr><td>Q2</td><td>30</td><td>30</td><td>30</td></tr><tr><td>Q3</td><td>7</td><td>missing</td><td>7</td></tr><tr><td>Q4</td><td>14</td><td>missing</td><td>abstain</td></tr><tr><td>Q5</td><td>7</td><td>14</td><td>14</td></tr><tr><td>Q6</td><td>14</td><td>14</td><td>14</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>1</li><li><b>B</b>2</li><li><b>C</b>3</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · B</strong><p>只有 Q2 和 Q6 的三欄都一致。Q3 的數字正確，卻沒有引用依據。評估時應分開檢查檢索結果和回答品質。</p><strong>面試追問</strong><p>修正 Q5 後，為什麼檢索變準了，有依據的正確答案卻沒增加？</p>
+    <a class="course" href="https://www.deeplearning.ai/courses/building-evaluating-advanced-rag?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=ai-llm-applications" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">Building and Evaluating Advanced RAG ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=ai-llm-applications" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="machine-learning">
+  <div class="topic"><b class="sheet">RoleFoundry · 02 / 10</b><span>機器學習工程</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">分數達 0.50 就會發出警示。哪位客戶已流失，卻沒觸發警示？</h1>
+    <div tabindex="0" role="region" aria-label="比較顧客流失警示" class="table">
+    <table lang="en"><thead><tr><th scope="col">customer</th><th scope="col">churned</th><th scope="col">score</th></tr></thead>
+    <tbody><tr><td>C1</td><td>0</td><td>0.15</td></tr><tr><td>C2</td><td>0</td><td>0.62</td></tr><tr><td>C3</td><td>1</td><td>0.84</td></tr><tr><td>C4</td><td>0</td><td>0.08</td></tr><tr><td>C5</td><td>1</td><td>0.44</td></tr><tr><td>C6</td><td>0</td><td>0.24</td></tr><tr><td>C7</td><td>0</td><td>0.34</td></tr><tr><td>C8</td><td>0</td><td>0.10</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>C5</li><li><b>B</b>C2</li><li><b>C</b>C3</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · A</strong><p>流失的 C5 只有 0.44 分。把門檻降到 0.40 能找出 C5，但 C2 的誤報依然存在。</p><strong>面試追問</strong><p>如果錯過一名流失客戶的成本比多打一通電話更高，你會選哪個門檻？</p>
+    <a class="course" href="https://www.deeplearning.ai/specializations/machine-learning?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=machine-learning" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">Machine Learning Specialization ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=machine-learning" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,R0lGODdhDgEOAYAAAAAAAP///ywAAAAADgEOAQAC/4yPqcvtD6OctNqLs968+w+G4kiW5omm6sq27gvH8kzX9o3n+s73/g8MCofEovGITCqXzKbzCY1Kp9Sq9YrNarfcrvcLDovH5LL5jE6r1+y2+w2Py+f0+hCAz+v3/L6fD/H3pwAYIuhHuJcouJjXeAgZiUcjWRkZaAnwqGmYublZiBB6kFnaR2maOvlQ+tlp6Sp6GEuqmopq28rqmTDqoSurB6rYSxycCzuDDNzAbODb4RwADUn7vJwsg53dzHu8CiJNPVssXL5drWz8AW0xzvhaicnN0L5hz4KfoS/xPhgvaZ68XebCrYPB70JCgeBqwTNIb4E0a9EOvlhYAaMDf/+IAF4iOHCjRQ4aS5TsNzKjxXQQQ3aLSJFkynwz99VEWdDhv5YBQfYUmfPXzRQcP37jdBTdrXvkjjI8da7htYgnRxRlqVPqNKXIZD7MivTlTrDDvk51pC7oVqoruebyOvas1rJonUY1SjZtXbBY5Yb169abTbNr99ZrmjcpYr+4DBf+mZhvYJcY+j7+K3HxZbod7Wpry1btZFVwO0c+TPiq5qoiVKcG7dj1tqcUu/rELG4oCtmmGd+tPRozcNFvb3OG6jkGb+SnN/++y5X2c8Uwp0t+rdbF8qLDYweXnhywYNTeQzvWDhuy7/DOqc82bl18dfa5s7fYnh53/uO2gZb//7+Uf1rVd959+VmG33zNPYWgbvDRN157yh24GoW2gDcBgXOpRFyHlEmIkIVxgXhZf2JtKCBe6w0GoH7mobhCgi3yF2FMtzVoHwXcQVdhjjGK2BuJ0T2YYYSsxSekkQ6aIOOAQJqCIU4fHgmhh+qRiJ6PlT1p4oryzcjUhUiWJpyBWirEZXFVjkjldVMuWeSZu8EppZOjdRdkm19eqWdmcp7QJ55uCbqjBl1iGWaBNP2pY5pirpknnX6SNmaiMKoQKJLBudhioSwGuKClZS66KZiQcmqnqc156mWSpSr646upzopqrYLequl+PN6p16u4nvrrqroCu+tkjfmaq5W2/yaraqusuirrsaUG6+ywwipLLbTIfibrssR+e22z2nrrZmBkJIQjrORtWy5zdgh1ZrqXTsrunu6+SyaD1tY5bbFB4mvoUPKOemK/7v0L8Jbx9qguvQa3m2nC6DI8L43oWNwwFk2qiKaC65L78XEi+wvlDxtb5k6NRLZK6JMYX6nDyZql7LHDNp663Mscx+zohzT7vDKiOLtM8kQ5yEzYzzAHPbGyORetMg5Ij6j0zkwLTPTBtR7Kc81Vo3wjxVazV3WUDkfMTtSfjl3wwGCTzWHDTVPdK9sKA52i2zNX2ujCftPNLd5rv9222ISzHPe8cyMc+NIBew2103vD3bfcWP8nXffhHQv+sd6YUx6n5X8zPuGLIEewOMGd91xx5J1ezjlRSmKbuOpCFy7557izOTnEkrY2u7hm37w7rZrrPHLevWMaPK1lB61v7oAXf6/mRpPK576ow9661sjX7rnosc9pOvEhQx+29KSvjt309qIdYvug8pvt8eD/LioT4TtecP3Lb74+q+BPaoZT2/nAZS/g6Y4E8LtIASGHwHE10H48sR0Q9mc3mzHLeAOkXpYyZrIHjm+Dp6Ng6AKoQBAyyYAarGDLGHXCkmmtW90zCQvNB8AS/u9rzaMhCgF1Q76t7YUqjKGGfHivD/LvgGmjnfc8ckQkdhBeIwTd3ZxHshT/zq9EUiwiA4NoxRwSsYb8imIXyejABZ5Ne2ZUn+2eFsYGXnCHWSQhBpPXvzrGcYpHMGEC7ShCDo5ua9rDoRT8yEUn+s6NeGTiH/cIQycgcmDfe6Il83hJxIXxkHTMpAQDSchBNvJ2mjzDJLkXSvclUnzY0Bkcn3BKUbpOcf8b0gxByUk14nBj0WPlMlyZNVh2MlRDU6P1lAJMRkYhlr6spAfTR6lbyi+JS2AmLd2YumyqaZG80yUQFUnFa3qxhe0aow4HKUczCS9/6KucIMVFSSE+MgnPylc7YzjKV1YLnXyUliFrNzyA6jFckQLnGiO5g3qyM0X29KQ+x9VLNHZt/52Pa+ZCywlIg2oToXP0ZgT/qTyOZnSc8ZTmOMmnymyB9JkVfScaS8pNiX4zpSQMqDupedNRRvScVYwVTT8qz+15FJMYvemzrle6nxL0jXxEpDl5qFEw+vSHQN0kNGVaTJKKzZlCaGM3VblRsPazple1YAhNd8d7vg+VWjydTovg1YKKlZ/GHGtVi0rPHqaVoWVNXVt3OUwexLV6tUTlMUXKV0gqVbB6xaVaVxnACRZyoDYIq0tT+VJkCjSxS32eJ5XI1Gk+dKdIdSQ596lVZTYutF+VK1VjmkHARhWho1WnOF1L2KGuFYLE7GxQn1q3neYzsJCVIT6vZlCzOdUjwv+lbHGhGs3jcha1mVXtDZb72fvp9qAnRe7raGvXJi6Wu1iFLZkkO9vxprOlODViU6XKvu5O95PgRawNt/tWoxI3v0McaXXle9/x8reM+3VuQ5dalfUO7r34naVZQwpg09Z2vrnsKXVzS1G8zjO+l1VwV+FLX3gaNpgcxmx7tVDa0z6XrBC+bHNNWl5JgvihCnVoYUVbYCikGLh33fCKW2xiDwdhx/7l6W0xHFlQChmlRyatY2GcQb/+9rFGkDKQ9wrbw1rUqhSuJlv7+uQs33jLvaXfMr985TDvNnZWLrNQI5xQNFMPy2teIikhelEZyzLNOMYmC9tcSjMTIcF/lrP/aXksXTcfCrvi/a+dAa1iRAta0dv0MWihm+Q9E1XCxK2xmK0bv9Sy2dCRLrJnKf0oDadR1I8mtWy/y2q3OnjCU32weR8LaUm/GYt8bu2JV81r3+Z0s+7l7YVpfejgstjNKw00eWNragNT2bZGlnWXrz3nTpP4x4muLBsni+1k9/q1x962TZMa7AufetIENnaIXUxsb6c33bu2tbOTGevhbnfJ8b6zLVV9VFc7WLmss7fskjtrNeNZsUfWMr2JjD1rf9rXAUc4w6P8bXczWeJ15hhM1Y3rQs8b2hF/dSudW3EylxjSvDwauCeO25TT2+QYHzmjw+nxMWfvYgn3s6Y5/93giNP52VOLeWPr+nNuMxatI+5zdDve8nC/2+CgHTpXiztYDOY62j4YrJN9/qZUd/zc5bYv85hOV4pXGutKFnhWY3xwODuctXbGNN3vrtKy+lNUW4dyW/subGZLu+R8d/utKwh4kHNZ1ZcufNKvfl7DK17w2SU8exPPdrM/m+wLpzzjqR35xw8cipLv/L0HX+t15xDzhOb54seud2UP+/Klb/17Xp95X/Jb6s3efMjre3vPwx7Ie5/9gkWP+3+f3u+xX63q7c552588+SIXMHP7Df3fx3rRkkrxzSsCfHjbGOm+Jjj563Xnjat+6HP3dNl1/50przD8Jtb3XMvv3f9MR0v+AXZ0/VGuc0iGd6gHdWu3e5tWb/ZndGk3c1yXba4nfAJEfwoogJbFcVP3dcG3fFVQdBX4cj6GbL6HexpTcOzXdCK2b1uVBh1IYyf4cNo2TWrAgttmgbr2YhFIgmC3c/hHfA7YbhkGBjMIav6mgpXHUjg4U+hHc1HXXxEkc0EWXlf0MOIGcCDmPyNnTge4cpoldVrHYCgIhi+ocaTHK13Ydpr3hFcIa+Qmgftnhk7HhmoohmFIcv03haU2fhamYmm4bMOHblSXfwPIXjTXe733fY3nQkHVJ+5nemKkXXCGiI12gYv4gY34fM13B1FoifwHdCqXftNmhEsHiX3/iIfdRoQWZ4o3+GGal3cjSIqtmIqYuIprKIADloCgiIBnhFuFeH3M93aAeHEHVoBlGHih1mEZZ33BmGe5h36MqH6j94vCWIrsxox36IxJCIU294VNtoy6WIuc2IbHqI1oWHrm5410WHyHV4x7WIkft4k9+ItayI7lo4jI2HD2eIEUCHmgB43rKId3x4fUF4P9aIzZiI6BuIT4aIhFqI4FeXWMGJBHOHkbCIIFl45+OJHzCIRK14jS942++IcPSYO6aIslSYbJKIkiOYTeaJKhGI51+EU6WG1C+HQcqYpxV3fYqJK0iG/T93nwWGuH2I09RIE+1JI/aYdCOYgEiYE966eBNimLOAmTL/lXUTl32cd7BAiVrpiIXSmRWxmBV/mI94h8qdeLXymW+lWWJXaTvOiVOHeTaVlsntiWWimPbomARVmOdtl9AYh5z/iWIoiUFAmWhNl+ezl/bjiYGil+/siXDGhcBbkpR5mR7liD2ueTkhl/LvmPEcmWmPlLmbOZi9mZChmVCSl2wGaNMEiHnimYVDiMKIlzk6mVpYmFp1mPEJgwu8mbvembvwmcwSmcw0mcxWmcx4mcyamcy8mczemczwmd0Smd00md1Wmd14md2amd28md3emd3wme4Sme40me5Wme55kCBQAAOw==" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="data-analytics-science">
+  <div class="topic"><b class="sheet">RoleFoundry · 03 / 10</b><span>資料分析與資料科學</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">每位訪客只算一次。哪個版本的訪客轉換率較高？</h1>
+    <div tabindex="0" role="region" aria-label="檢查轉換率" class="table">
+    <table lang="en"><thead><tr><th scope="col">event</th><th scope="col">visitor</th><th scope="col">variant</th><th scope="col">converted</th></tr></thead>
+    <tbody><tr><td>E1</td><td>V1</td><td>A</td><td>0</td></tr><tr><td>E2</td><td>V1</td><td>A</td><td>1</td></tr><tr><td>E3</td><td>V2</td><td>A</td><td>0</td></tr><tr><td>E4</td><td>V3</td><td>A</td><td>0</td></tr><tr><td>E5</td><td>V4</td><td>B</td><td>1</td></tr><tr><td>E6</td><td>V4</td><td>B</td><td>1</td></tr><tr><td>E7</td><td>V5</td><td>B</td><td>0</td></tr><tr><td>E8</td><td>V6</td><td>B</td><td>0</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>A 版</li><li><b>B</b>B 版</li><li><b>C</b>一樣高</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · C</strong><p>兩組都是 3 人中有 1 人轉換。按事件計算時 B 較好，是因為 V4 轉換了兩次。比較比率前先定義計算單位。</p><strong>面試追問</strong><p>你會怎麼讓團隊看懂，重複轉換和新增轉換客戶的意義有何不同？</p>
+    <a class="course" href="https://www.deeplearning.ai/specializations/data-analytics?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=data-analytics-science" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">Data Analytics ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=data-analytics-science" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="data-engineering">
+  <div class="topic"><b class="sheet">RoleFoundry · 04 / 10</b><span>資料工程</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">每個來源的每筆訂單只保留最新版。同一批資料匯入兩次後，共有幾件商品？</h1>
+    <div tabindex="0" role="region" aria-label="重跑訂單匯入" class="table">
+    <table lang="en"><thead><tr><th scope="col">source</th><th scope="col">order_<wbr>id</th><th scope="col">revision</th><th scope="col">units</th></tr></thead>
+    <tbody><tr><td>web</td><td>O1</td><td>1</td><td>3</td></tr><tr><td>shop</td><td>O2</td><td>1</td><td>2</td></tr><tr><td>web</td><td>O1</td><td>1</td><td>3</td></tr><tr><td>shop</td><td>O2</td><td>2</td><td>4</td></tr><tr><td>web</td><td>O3</td><td>1</td><td>1</td></tr><tr><td>shop</td><td>O2</td><td>1</td><td>2</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>15</li><li><b>B</b>8</li><li><b>C</b>30</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · B</strong><p>O1 有 3 件，最新版 O2 有 4 件，O3 有 1 件。重跑後總數仍應為 8。</p><strong>面試追問</strong><p>即使訂單數沒變，還要檢查什麼才敢採用重跑結果？</p>
+    <a class="course" href="https://www.deeplearning.ai/specializations/data-engineering?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=data-engineering" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">Data Engineering ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=data-engineering" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="mlops-platform">
+  <div class="topic"><b class="sheet">RoleFoundry · 05 / 10</b><span>MLOps 與 AI 平台工程</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">候選版本的 20 筆請求由快到慢排序，第 19 筆要幾毫秒（最近秩法 p95）？</h1>
+    <div tabindex="0" role="region" aria-label="檢查延遲上限" class="table">
+    <table lang="en"><thead><tr><th scope="col">version</th><th scope="col">latency_<wbr>ms</th><th scope="col">requests</th></tr></thead>
+    <tbody><tr><td>stable</td><td>90</td><td>15</td></tr><tr><td>stable</td><td>180</td><td>4</td></tr><tr><td>stable</td><td>520</td><td>1</td></tr><tr><td>candidate</td><td>60</td><td>18</td></tr><tr><td>candidate</td><td>360</td><td>2</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>60</li><li><b>B</b>90</li><li><b>C</b>360</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · C</strong><p>18 筆要 60 毫秒，另兩筆要 360 毫秒。平均雖然只有 90 毫秒，第 19 筆卻要 360 毫秒，超過 250 毫秒的上限。</p><strong>面試追問</strong><p>如果一筆請求就能改變結論，你會上線嗎？還會怎麼擴大樣本？</p>
+    <a class="course" href="https://www.deeplearning.ai/courses/machine-learning-in-production?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=mlops-platform" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">Machine Learning in Production ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=mlops-platform" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="computer-vision-edge">
+  <div class="topic"><b class="sheet">RoleFoundry · 06 / 10</b><span>電腦視覺與邊緣 AI</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">分數達 0.50 就標示瑕疵。哪一幀有瑕疵卻被漏掉？</h1>
+    <div tabindex="0" role="region" aria-label="檢查漏掉的瑕疵" class="table">
+    <table lang="en"><thead><tr><th scope="col">frame</th><th scope="col">light</th><th scope="col">defect</th><th scope="col">score</th><th scope="col">latency_<wbr>ms</th></tr></thead>
+    <tbody><tr><td>F1</td><td>bright</td><td>1</td><td>0.90</td><td>20</td></tr><tr><td>F2</td><td>bright</td><td>1</td><td>0.77</td><td>23</td></tr><tr><td>F3</td><td>bright</td><td>0</td><td>0.12</td><td>20</td></tr><tr><td>F4</td><td>bright</td><td>0</td><td>0.46</td><td>21</td></tr><tr><td>F5</td><td>dim</td><td>1</td><td>0.64</td><td>32</td></tr><tr><td>F6</td><td>dim</td><td>1</td><td>0.42</td><td>35</td></tr><tr><td>F7</td><td>dim</td><td>0</td><td>0.48</td><td>30</td></tr><tr><td>F8</td><td>dim</td><td>0</td><td>0.10</td><td>31</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>F6</li><li><b>B</b>F4</li><li><b>C</b>F7</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · A</strong><p>F6 在昏暗環境下有瑕疵，分數只有 0.42。降到 0.40 就能抓到，但 F4 和 F7 會變成誤報。</p><strong>面試追問</strong><p>在決定昏暗環境的判定門檻之前，你會先檢查哪些影格？</p>
+    <a class="course" href="https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=computer-vision-edge" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">PyTorch for Deep Learning ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=computer-vision-edge" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="ai-product-consulting">
+  <div class="topic"><b class="sheet">RoleFoundry · 07 / 10</b><span>AI 產品與導入顧問</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">只看一般案件（routine），扣掉人工審核時間後，輔助工具共省下幾分鐘？</h1>
+    <div tabindex="0" role="region" aria-label="界定客服試行範圍" class="table">
+    <table lang="en"><thead><tr><th scope="col">case_<wbr>id</th><th scope="col">priority</th><th scope="col">manual_<wbr>min</th><th scope="col">assisted_<wbr>min</th><th scope="col">review_<wbr>min</th><th scope="col">needs_<wbr>rework</th></tr></thead>
+    <tbody><tr><td>T1</td><td>routine</td><td>12</td><td>5</td><td>2</td><td>0</td></tr><tr><td>T2</td><td>routine</td><td>9</td><td>3</td><td>2</td><td>0</td></tr><tr><td>T3</td><td>urgent</td><td>18</td><td>8</td><td>6</td><td>1</td></tr><tr><td>T4</td><td>routine</td><td>10</td><td>4</td><td>4</td><td>0</td></tr><tr><td>T5</td><td>urgent</td><td>16</td><td>8</td><td>9</td><td>1</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>19</li><li><b>B</b>11</li><li><b>C</b>31</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · B</strong><p>T1 省 5 分鐘、T2 省 4 分鐘、T4 省 2 分鐘，共 11 分鐘。兩件急件都需要重做，應分開評估。</p><strong>面試追問</strong><p>每件急件重做幾分鐘，就會用掉全部省下的時間？</p>
+    <a class="course" href="https://www.deeplearning.ai/courses/ai-for-everyone?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=ai-product-consulting" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">AI for Everyone ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=ai-product-consulting" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="ai-automation-operations">
+  <div class="topic"><b class="sheet">RoleFoundry · 08 / 10</b><span>AI 自動化與營運</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">哪筆事件的信心分數最高，卻因缺少金額而需要人工審核？</h1>
+    <div tabindex="0" role="region" aria-label="分流發票例外" class="table">
+    <table lang="en"><thead><tr><th scope="col">event</th><th scope="col">document</th><th scope="col">amount_<wbr>present</th><th scope="col">confidence</th></tr></thead>
+    <tbody><tr><td>E1</td><td>D1</td><td>1</td><td>0.97</td></tr><tr><td>E2</td><td>D2</td><td>0</td><td>0.99</td></tr><tr><td>E3</td><td>D3</td><td>1</td><td>0.63</td></tr><tr><td>E4</td><td>D1</td><td>1</td><td>0.97</td></tr><tr><td>E5</td><td>D4</td><td>1</td><td>0.90</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>E4</li><li><b>B</b>E5</li><li><b>C</b>E2</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · C</strong><p>E2 的分數是 0.99，但 amount_present 為 0。先查必填欄位，再看信心分數。E4 重複送出 D1，還要檢查重複資料。</p><strong>面試追問</strong><p>即使調低門檻，哪份文件仍需要人工審核？為什麼？</p>
+    <a class="course" href="https://www.deeplearning.ai/courses/event-driven-agentic-document-workflows?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=ai-automation-operations" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">Event-Driven Agentic Document Workflows ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=ai-automation-operations" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="ai-research">
+  <div class="topic"><b class="sheet">RoleFoundry · 09 / 10</b><span>AI 研究與研究工程</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">依隨機種子配對實驗。哪個種子還不能做成對比較？</h1>
+    <div tabindex="0" role="region" aria-label="配對實驗結果" class="table">
+    <table lang="en"><thead><tr><th scope="col">seed</th><th scope="col">variant</th><th scope="col">accuracy</th></tr></thead>
+    <tbody><tr><td>11</td><td>full</td><td>0.81</td></tr><tr><td>11</td><td>without_context</td><td>0.78</td></tr><tr><td>22</td><td>full</td><td>0.83</td></tr><tr><td>22</td><td>without_context</td><td>0.84</td></tr><tr><td>33</td><td>full</td><td>0.82</td></tr><tr><td>33</td><td>without_context</td><td>0.80</td></tr><tr><td>44</td><td>full</td><td>0.92</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>44</li><li><b>B</b>33</li><li><b>C</b>11</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · A</strong><p>種子 44 少了移除上下文的實驗。只在完整組納入 0.92，會把種子差異和上下文的效果混在一起。</p><strong>面試追問</strong><p>平均增幅會由正轉負嗎？應該怎麼交代缺少的那次實驗？</p>
+    <a class="course" href="https://www.deeplearning.ai/specializations/pytorch-for-deep-learning-professional-certificate?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=ai-research" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">PyTorch for Deep Learning ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=ai-research" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,R0lGODdhDgEOAYAAAAAAAP///ywAAAAADgEOAQAC/4yPqcvtD6OctNqLs968+w+G4kiW5omm6sq27gvH8kzX9o3n+s73/g8MCofEovGITCqXzKbzCY1Kp9Sq9YrNarfcrvcLDovH5LL5jE6r1+y2+w2Py+f0+hCAz+v3/L6fzwGY8JdnIehweEC4WDi4p8AYKdkoM2m5GPjoSGioieipeJloMBogegoKg7oKkKkHiVlRCvu6uUpLGcoqSrN76ppLGksxa4uHi4rcauwb2dtsCXzMXPxZax1suqusDM054z0pvYzA2HndUOrLTR3e94zuUa2bzY7tNz4vHP2gf+GPAqCsVAv8GRyWwVy/SxAEEiPowuGEg/EKQmxX8dyfhv8MF2bcIJFEyAgU6zHj+E2DwnvOPJpUeZHFSJQv6U1jSRMfSIQMeLm8+WFmCKE4f5JLF9Pmu50pkfIrCoJoUII+y1HlabFi1YRYS+q0qrUj2Joq1IlV2i3pvmxbMaxEa9Rs2KdwK12luxZo3qVQlb5121WttqZ70xIeTDaFXHEnMSZeLCnf3ceB5zIeq/cF5JaYj+716hlxZKYbG7PcbLh0Z3hszxZ2nNmeX6wav9Z1qvr258qJA04evdq0btF8J/4uvjtcztBtibPO3By18OS9pxPf7C60bOq2X9u1DHy49M4jsR/Pvjx1d+fgzvOGfly9dqPy5a+jDxs5+++t8e7/F+/eR31xx1x2gpl3mFTyBJibdwCCp196+dm3DX7kvTefTAyuh2B/DWblIXyHbfdPfPmNF0OHHG5Y4IjWqZjhcLW1GCJnMrYAI4oE1mfhgx+SOCOJ0QnmG4R//bfjhD06mOSAJUJIIZTtGYkhjxcK6KOIP1oX5IuuIakZizpex6KEwV1JGZYSjDmkmooROZCUMMl5I5rrRfmhgiDGhiOcD9EJGKBg4smnnTYy2YGe44gwZpdn1jmbi4YeqSiXfbrpKKRrmvhoT18Sql+lnYaJaZw1Luqlm82B2ihpha4gapYxbiooaEeyyulUpZpgYJWpnvqrlsLSOKyQvW6p4bGh/+aKKJvMgukslco+pyywo0ZrrazG1lptrIF2m22zz2JbbLDEntsttemau2240I4Lr7THqlttu+VeG6+75KJb7xhtXoYbuMv6Z4dkCX56Yr+T+lkwrQATaKvANd7aMFf+rZrwtBlXVzFJX2K8sMYhc9xxXBhSPHKvoJKRI8Jz6ntgzPIO2zLBOdT8cKL5voqovQPn6Q4QOIe3ILeqyjxxmRsTvcPQh+psdJpS06x0yk/r4DTKFsN8dNdJz8wvK0KL6fLW92o6qLkw4irpDff9mfNyWkNctdmzpm0o1hXCzbTctC0dNsmees0zmbvCurdxNp/2t9VW2m1mwBFOeYupff+b3DbdYKPq5OM2vK143JgjGynQmXtM+N1zk1o531ePfifgnj85teqNp4h04RGfzvbXpA+e8+ogI5565MBfzvjFZR//tPDLv1n8knu+nnzwz6+sZPWxJ1u78dOv3jvVvMueveTgnwCa99i7/i/y5p+cO/XEdy/9+qEnQz778Kd+Pvfi174v9ZWvZ5bK26UEBz3f6c5XowLSAPGGtv7pCoFFUqDtDiYoBxqwgQUsXeEYxbCy1I15AazfA9MHu7uB8HAi3FwKfSbADUYwft5CHQXRN8Lv7eyCAHyWBj2owqGEcARrA1wJtTe5qHxMYu5roQXDd64fau6G+sMgE2/nxP//abF5PsxfCdp3xe3Nb4tQhGEKa2i/KQqMWrMDnbj4h0WoWS+M4+NVDt34LjjW0W6UouMeRRLH8gRyh36zIhk7SEAlOI+FhqMfvvRouiciEoJIWCQCLXm2RAJxX63ioCIHyUhMRnGSYGxj/KQgyhmh8JE9NGTgMjk9VILykrOE5e4ieUhPoo0JWSNb9GT4Rloqx4g5ZCMxwbZKIJqxiq3b5P6o+EVf4lJ+wVxRBs+4RLE90JhWc5r3+nhNJIJxnEOs4BbBKTpWWtNdhWymGn8mRlVIc51NzOM0pahDbXazmAdkGjqhwTnJ+eyI72Ok3pTnSjxminkDJeQLl0BOZF7P/4TqfOUoddmkJETUgsNz2AKjRs+LFhSan8vmNBVqOR7akoEz/GPTTBpSlLrum3fsIjCnQNCMMlSIoeQnEhvq0og49Kb4XKgNc3k/eFoUjTzlmiQ756ogVlSQrkzjS0Fq0RhCLqWza+dKF+e2oSqTolud6TYfOtU4clNbZ8Uo7T6otiH+c6nlxKFByerRZnhVpVJNKj4lKM+7QpWZ+PspXt8qUhLW1X99zavB3JlPR04Qll292WIFGlWZjnWwZW3p72pQQz2hB62YVWI4N9uD0F72naJMZtHY2VbcMXGvHY0sXN2a06NmlXJrxCZYFdvTX7LVrETtJ7hoO9Hicraaif/VbWUZuy5xJhe1jpVeJ0tLXdb1Vrq/tW1jKWlPylpXrXaVGHK7+1zs7rSiRgVsAv0p11Oya7yCVW94k2hfelWVq/SFLXub+tXPFtW4czXqMj0r3pcFOJ6xtCxChSlZ5tK0vuuVFVVJSkSYfte1950whg+sU+c6eI4Q/qhTTZzgzjL3wreN5mnfGVBNyli3RTSs435wXRhH9a+rbSRSgcvRHpuzuVZtr3wVrNRbnlPI5U2xjpHMYwr7eLc2dqaUhxzldPqVlD2eq5LpeuUmE9mL33IyePea3hDXdmzCBXKLy2ygLJtZq5U88kjfjNjR4tamW4YCh9MsR5Vx+cUi9rP/nd38XVUGbdD+7fMT/hzb1wp6z4Sm8xEgrdzJxpnRcz4sm+8Z1zY3mNJalrBvT8pk04I6raIGsXc5/GUvp1rTuU1lf1FMzQ6fOqazlrRSgRrhUSM41zmesqzDrOqQAhvXHsa1rUld2Ozq98RUzu98uRvsWD8Tz0Ld73+TDWbINjvJ8UW2i1c9XE1D0b01lranefvra6v7mKUWtprJ69ZpL3jMUKZ3PZdd7er6oMDy9vW68W1hn1obBwT/9rz3id5QP9XRgaW2nANubBry+cn29Sa8XQ3rbeP33pBkMCcRDkisXtyU3W34nUeu6xvzZ98rP+HzXI7okEvU3HAG+aGn/1xkm5cc5icPKoCbW+x2cxzRF392wo0O7i/7XOW73vRy78vUqGuc6g6fsR9bLXFuE3jrFi84eL8ebIB/2uQsNXXXX62whT/9w2KWutlze3B9yn3Fvc7w6XAe83TnPO4VLjzQcfxz9zYd5Ye/Ot5JW3FmR7rQL2cx0RO/ce+u1fCK53SuAa3zRjP947eGuaXXPPnQdzrTWeQroE8/3RDX/O1oJr2TOg/tz6ce85WePJbJnGfGq1bvMw761X8vcz4Kv+94tDy7+27kiGMbz8OHrPOXz3PEGj+pz89+88td7wHbcecYRn2+U1pK9GOf7v1OPpy7z34rozuv8Bc7uB+rbP/Pm7/jtaTjQcuvYYsnffz3d2iXaGKGf/GWe/vHef0XRv9nf/JHc1UnWgrHWovGcF0WgPoXe/bWeJVHeKClgQ9mZpolcO4Gcd6gBulHe2GngCj4cuK3BSwoeB5Ig7IHeWfWBTcYeA1IghhXe+fHBTyYdPOEdOuXf2hAhJnncaxWYi9oBktIaE04d9TXdiI4WwgodPHndjVIhZF3XFp4U9U3gW/HgH5nXmKYXWR4hFwngQeodSJzbj+mg8TlhTuEe7QWgis0ccXHX2aIh4zHh9s1hxjHhlNHbXlocEcng0tXhyAoZdeXfcj3cLsEfBU4gIYXhHfAfJlnVZgYfu/Gelf/xYU9SGNXqGhQZ4mjCIFwSIBPCHipKGCiCIM8cIiT9IkjGIrH53sjtmRYVWwxRnkXKIddCIa56EJCqGLDmHFZ2IKMhYx9+Ig994dvGF012G1BBoyeuGPVSIzzYnbZ+IuJyI3tR3HNmIbPOEbhtm/B2I12+I2Tho3GFY3jyHYtt4HKSHJlN3Ps2IbiBnz1yG8xeHfQ543o2I43p5A/2IgfaIzTiIb2+I/RNnhD93hV9pBZd45SCJDuB3duSH9i5Yfjp43kiI8nSWKrt4YiqV3+qHa4qH7JyH0GOX2uuIgeqXQQuYk4iJHvpXskKZEvqY+nKJMhOYlVt3kIOZFQGGjk/xZcsxiHUFmIAslypXhssEiTkFiK0ZeShtiJCQV+DDaIPzmVjFh6lieLkkdYfIVp6ziW44aWMZl2OQh6WXmCN/mKYgmToyiJrTSX0GiWt4eEG9Z/acmWPyeONumBQnmOO7mYdLl7RwmPTQmXYUmYBfiU9/hZGmmU4DiGgriFJViYFAiaUSmP+6iXPVmEmOmXFNmS14iappeDq7mZZOeaiQmbDqmbhulqdWmRHTiWuXmVERibAviX1liaeliMuqmIzMmEo1mTzVky00md1Wmd14md2amd28md3emd3wme4Sme40me5Wme54me6ame68me7eme7wmf8Smf80mf9Wmf9w6Jn/mpn/vJn/3pn+JZAAA7" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section>
+<section hidden id="ai-design-content">
+  <div class="topic"><b class="sheet">RoleFoundry · 10 / 10</b><span>AI 設計與內容</span><span>虛構資料</span></div>
+  <div class="grid">
+   <article><h1 tabindex="-1">哪個改寫版本保留了語氣，卻更動了期限？</h1>
+    <div tabindex="0" role="region" aria-label="審查 AI 改寫結果" class="table">
+    <table lang="en"><thead><tr><th scope="col">brief</th><th scope="col">deadline_<wbr>days</th><th scope="col">original_<wbr>tone</th><th scope="col">version</th><th scope="col">output_<wbr>days</th><th scope="col">output_<wbr>tone</th></tr></thead>
+    <tbody><tr><td>B1</td><td>14</td><td>neutral</td><td>A</td><td>14</td><td>neutral</td></tr><tr><td>B1</td><td>14</td><td>neutral</td><td>B</td><td>30</td><td>neutral</td></tr><tr><td>B2</td><td>7</td><td>warm</td><td>A</td><td>7</td><td>formal</td></tr><tr><td>B2</td><td>7</td><td>warm</td><td>B</td><td>7</td><td>warm</td></tr><tr><td>B3</td><td>21</td><td>formal</td><td>A</td><td>21</td><td>formal</td></tr><tr><td>B3</td><td>21</td><td>formal</td><td>B</td><td>21</td><td>formal</td></tr></tbody></table></div>
+    <p class="instruction">先各自作答，再比較推理。</p><ol><li><b>A</b>B2 · A</li><li><b>B</b>B1 · B</li><li><b>C</b>B3 · A</li></ol>
+    <div class="sheet notes">我的判斷和依據<div></div><div></div></div>
+    <div class="reason" hidden><strong>答案 · B</strong><p>B1 的 B 版把 14 天改成 30 天。B2 的 A 版則改變了語氣。分開核對事實與語氣後，再讀一次確認語意。</p><strong>面試追問</strong><p>什麼情況下可以改變語氣？哪些事實絕對不能改？</p>
+    <a class="course" href="https://www.deeplearning.ai/courses/chatgpt-prompt-eng?utm_source=rolefoundry&amp;utm_medium=referral&amp;utm_campaign=portfolio_workshop&amp;utm_content=ai-design-content" target="_blank" rel="noopener noreferrer">在 DeepLearning.AI 學習<br><span lang="en">ChatGPT Prompt Engineering for Developers ↗</span></a></div>
+   </article>
+   <aside><a class="scan" href="https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=ai-design-content" target="_blank" rel="noopener noreferrer"><img src="data:image/gif;base64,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" alt="" width="216" height="216">試做這題 ↗</a>
+    <p>掃碼開啟同一題，無須登入</p><p>回到線上試改一個條件，寫出自己的面試作品。</p>
+   </aside>
+  </div>
+ </section></div>
+ <footer><button id="prev" disabled>← 上一題</button><button class="primary" id="show" aria-expanded="false">看解析</button><button id="next">下一題 →</button></footer>
+ </main><script>const labels={"title":"AI 作品讀書會","tryCase":"試做這題","reveal":"看解析","hide":"隱藏解析","start":"開始","pause":"暫停","reset":"重設","previous":"上一題","next":"下一題","fictional":"虛構資料","learn":"在 DeepLearning.AI 學習","follow":"面試追問","scan":"掃碼開啟同一題，無須登入","prompt":"先各自作答，再比較推理。","answer":"答案","pick":"題目選單","finished":"時間到","print":"列印題本","caseStudy":"回到線上試改一個條件，寫出自己的面試作品。","download":"下載離線投影片","notes":"我的判斷和依據"};
+const get = (id) => document.getElementById(id);
+const cards = [...document.querySelectorAll("section")];
+const picker = get("case"),
+  show = get("show"),
+  clock = document.querySelector("output"),
+  play = get("play");
+let position = 0,
+  remaining = 120000,
+  end = 0,
+  interval;
+function draw() {
+  const sec = Math.ceil(remaining / 1000);
+  clock.value = sec
+    ? String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0")
+    : labels.finished;
+}
+function pause() {
+  if (interval) remaining = Math.max(0, end - Date.now());
+  clearInterval(interval);
+  interval = undefined;
+  play.textContent = labels.start;
+  draw();
+}
+function reset() {
+  pause();
+  remaining = 120000;
+  draw();
+}
+get("reset").onclick = reset;
+play.onclick = () => {
+  if (interval) {
+    pause();
+    return;
+  }
+  if (remaining <= 0) reset();
+  end = Date.now() + remaining;
+  play.textContent = labels.pause;
+  interval = setInterval(() => {
+    remaining = Math.max(0, end - Date.now());
+    if (!remaining) pause();
+    else draw();
+  }, 200);
+};
+function reveal(on) {
+  const feedback = cards[position].querySelector(".reason");
+  feedback.hidden = !on;
+  show.textContent = on ? labels.hide : labels.reveal;
+  show.setAttribute("aria-expanded", String(on));
+  if (on) {
+    pause();
+    feedback.scrollIntoView({ block: "center" });
+  }
+}
+show.onclick = () => reveal(show.getAttribute("aria-expanded") !== "true");
+function go(index) {
+  if (index < 0 || index >= cards.length) return;
+  reveal(false);
+  reset();
+  cards[position].hidden = true;
+  position = index;
+  picker.selectedIndex = index;
+  cards[index].hidden = false;
+  get("prev").disabled = !index;
+  get("next").disabled = index === cards.length - 1;
+  cards[index].querySelector("h1").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+get("prev").onclick = () => go(position - 1);
+get("next").onclick = () => go(position + 1);
+picker.onchange = () => go(picker.selectedIndex);
+document.addEventListener("keydown", (event) => {
+  if (event.target === picker || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
+    return;
+  if (event.key === "ArrowRight") go(position + 1);
+  if (event.key === "ArrowLeft") go(position - 1);
+  if (event.key === "Escape") reveal(false);
+});
+
+get("print").onclick = () => window.print();
+const initial = cards.findIndex((card) => location.hash === "#lab=" + card.id);
+if (initial > 0) go(initial);
+if (location.protocol === "file:") get("save").hidden = true;
+</script></body></html>

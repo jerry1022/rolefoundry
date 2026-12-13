@@ -222,3 +222,38 @@
   line-height: 1.5;
   margin: 0.3rem 0 0 1rem;
 }
+
+.list .workshop {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.55rem;
+  background: var(--accent-soft);
+  padding: 0.85rem;
+  border-radius: 14px;
+  margin-top: 1rem;
+  line-height: 1.45;
+}
+.workshop svg {
+  align-self: start;
+  margin-top: 0.15rem;
+}
+.workshop:hover span {
+  text-decoration: underline;
+}
+.workshop small {
+  display: block;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 400;
+  margin-top: 0.3rem;
+}
+@media (max-width: 850px) {
+  .list .workshop {
+    margin-top: 0.55rem;
+    padding: 0.65rem 0.75rem;
+  }
+  .workshop small {
+    display: none;
+  }
+}

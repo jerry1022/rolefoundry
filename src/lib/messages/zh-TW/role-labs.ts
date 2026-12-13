@@ -1,5 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const roleLabs = {
+  "Lead a study group": "帶一場讀書會",
+  "10 timed cases with QR codes. Print the questions or save the slides for offline use.":
+    "10 題計時練習附 QR Code，可列印題本或儲存離線投影片。",
+
   "What if you changed one thing?": "如果只改一個條件呢？",
   Original: "原始結果",
   "New result": "調整後",

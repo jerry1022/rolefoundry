@@ -4,6 +4,12 @@ Imagine a data pipeline fails halfway through the day. You run the import again.
 
 Try the [order import in your browser](https://rolefoundry.vercel.app/courses/portfolio-labs/#lab=data-engineering) or [read the Python notebook here on GitHub](data-engineering.ipynb). The notebook includes six fictional rows. Use a Python 3 kernel in Jupyter and run the cells in order. The baseline and checks use only the standard library.
 
+## Run a study group
+
+Open the slides in [English](https://rolefoundry.vercel.app/portfolio-labs/workshop/en.html), [繁體中文](https://rolefoundry.vercel.app/portfolio-labs/workshop/zh-tw.html) or [日本語](https://rolefoundry.vercel.app/portfolio-labs/workshop/ja.html). Download a single HTML file before class or print ten question sheets without the answers.
+
+Give everyone two minutes to make a decision, then reveal the reasoning and ask what would change their mind. Scan a QR code to try a different condition on RoleFoundry. Each participant can use their own notes to make a printable case study, labeled as practice on fictional data. Each explanation links to a related DeepLearning.AI course.
+
 ## Pick a question
 
 Each link opens the exercise in your chosen language. Guess from the table, check the reasoning and open **Turn this into a project** for the CSV and notebook. For a related course, follow the DeepLearning.AI link after answering.

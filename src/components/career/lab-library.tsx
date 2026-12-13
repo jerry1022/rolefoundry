@@ -3,7 +3,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { StudyDrafts, StudyNotes } from "@/modules/learning/case-study";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Copy, FlaskConical, CheckCircle2, Search } from "lucide-react";
+import {
+  Presentation,
+  ArrowRight,
+  ArrowUpRight,
+  Copy,
+  FlaskConical,
+  CheckCircle2,
+  Search,
+} from "lucide-react";
 import { useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
 import { careerPathIds, type CareerPathId } from "@/lib/career-paths";
 import { firstCourse, roleCourseHref, roleFinderHref } from "@/modules/learning/role-finder";
@@ -98,6 +106,25 @@ export function LabLibrary({
               </option>
             ))}
           </select>
+          {origin === "https://rolefoundry.vercel.app" && (
+            <a
+              className={styles.workshop}
+              href={`/portfolio-labs/workshop/${locale.toLowerCase()}.html#lab=${id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Presentation size={20} aria-hidden="true" />
+              <span>
+                {t("Lead a study group")}
+                <small>
+                  {t(
+                    "10 timed cases with QR codes. Print the questions or save the slides for offline use.",
+                  )}
+                </small>
+              </span>
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
         </div>
         <section className={styles.content}>
           <div className={styles.intro}>

@@ -564,3 +564,51 @@ test("exports only the chosen comparison and the visitor's notes to an offline c
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(external).toEqual([]);
 });
+
+test("opens the selected workshop round in the page language and saves an offline deck", async ({
+  page,
+  context,
+}) => {
+  test.skip(!catalogEnabled, "Requires the public portfolio library.");
+  await page.setViewportSize({ width: 320, height: 860 });
+  const contacts: string[] = [];
+  context.on("request", (request) => {
+    if (request.url().includes("deeplearning.ai/")) contacts.push(request.url());
+  });
+  await page.goto("/courses/portfolio-labs/zh-tw/?source=private-query#lab=data-engineering");
+  const entry = page.getByRole("link", { name: /帶一場讀書會/ });
+  await expect(entry).toHaveAttribute(
+    "href",
+    "/portfolio-labs/workshop/zh-tw.html#lab=data-engineering",
+  );
+  const [deck] = await Promise.all([context.waitForEvent("page"), entry.click()]);
+  await expect(deck.locator("html")).toHaveAttribute("lang", "zh-TW");
+  const active = deck.locator("section:visible");
+  await expect(active).toHaveAttribute("id", "data-engineering");
+  await expect(active.locator("a.scan")).toHaveAttribute(
+    "href",
+    "https://rolefoundry.vercel.app/courses/portfolio-labs/zh-tw/#lab=data-engineering",
+  );
+  expect(await deck.evaluate(() => document.referrer)).toBe("");
+  await expect(active.locator(".reason")).toBeHidden();
+  await deck.getByRole("button", { name: "看解析" }).click();
+  await expect(active.locator(".reason")).toBeVisible();
+  await expect(active.locator("a.course")).toHaveAttribute(
+    "href",
+    /utm_campaign=portfolio_workshop&utm_content=data-engineering$/,
+  );
+  await deck.keyboard.press("ArrowRight");
+  await expect(active).toHaveAttribute("id", "mlops-platform");
+  await expect(active.locator(".reason")).toBeHidden();
+  const [download] = await Promise.all([
+    deck.waitForEvent("download"),
+    deck.locator("#save").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("rolefoundry-workshop-zh-tw.html");
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile(await download.path())).toEqual(
+    await readFile("public/portfolio-labs/workshop/zh-tw.html"),
+  );
+  expect(contacts).toEqual([]);
+  await deck.close();
+});

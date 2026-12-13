@@ -26,6 +26,7 @@ jobs:
       - run: npm run recovery:test
       - run: npm run resume:test
       - run: npm run docs:check
+      - run: npm run workshop:check
       - run: npm run architecture:check
       - run: npm run i18n:check
       - run: npm run theme:check

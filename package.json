@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "worker:demo": "tsx apps/worker/src/index.ts",
+    "workshop:build": "node --import tsx scripts/workshop/build.mjs",
+    "workshop:check": "node --import tsx scripts/workshop/build.mjs --check",
     "docs:check": "node scripts/check-docs.mjs",
     "format": "prettier --write src apps tests scripts *.ts *.json",
     "identity:start": "node scripts/local-identity.mjs start",
@@ -80,6 +82,7 @@
     "pg": "^8.23.1",
     "postcss": "^8.5.23",
     "prettier": "^3.10.1",
+    "qrcode-generator": "2.0.4",
     "supabase": "^3.1.0",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0"
