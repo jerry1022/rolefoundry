@@ -1,3 +1,4 @@
+import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
 import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
@@ -29,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   entries.push({ url: origin + interviewReportSampleHref });
   if (catalog) {
     entries.push(
+      ...challenges.map((item) => ({ url: origin + challengeHref(item) })),
       { url: origin + ragPortfolioPathHref },
       { url: origin + interviewBriefingHref },
       { url: origin + agentEvaluationPracticeHref },

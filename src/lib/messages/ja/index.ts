@@ -1,3 +1,4 @@
+import { challenges } from "./challenges";
 import { practiceReview } from "./practice-review";
 import { accessRequests } from "./access-requests";
 import { warmup } from "./warmup";
@@ -59,6 +60,7 @@ export const jaSections = {
   dashboard,
   profile,
   learning,
+  challenges,
   learningWorkspace,
   resume,
   applications,

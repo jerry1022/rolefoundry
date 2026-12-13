@@ -4209,3 +4209,62 @@ it("checks a named DeepLearning.AI course only after opening marked practice and
     await browser.close();
   }
 });
+
+it("shares a clean challenge without leaking answers or making third-party requests", async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || new URL(r.url()).host === "www.deeplearning.ai")
+      requests.push(r.method());
+  });
+  try {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async () => {
+            throw new Error("Clipboard disabled");
+          },
+        },
+      }),
+    );
+    const path = "/courses/challenges/rag-citations/";
+    const canonical = "https://rolefoundry.vercel.app" + path;
+    const response = await page.goto(stack.origin + path + "?private=test#answer");
+    expect(response?.status()).toBe(200);
+    await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    await webExpect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      canonical + "share-card/",
+    );
+    const card = await fetch(stack.origin + path + "share-card/");
+    expect(card.headers.get("content-type")).toContain("image/png");
+    const png = Buffer.from(await card.arrayBuffer());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    const quiz = page.locator('article[aria-labelledby="challenge-title"]');
+    const choices = quiz.getByRole("group").getByRole("button");
+    await choices.first().click();
+    await webExpect(quiz.getByRole("status")).toContainText("What this misses");
+    await choices.nth(1).click();
+    await webExpect(quiz.getByRole("status")).toContainText("Strong choice");
+    const course = quiz.locator('a[href^="https://www.deeplearning.ai/"]');
+    await webExpect(course).toHaveCount(1);
+    await webExpect(course).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(course).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.deeplearning\.ai\/courses\/building-evaluating-advanced-rag\?utm_source=rolefoundry&.*utm_content=rag-citations$/,
+    );
+    await quiz.getByRole("button", { name: "Copy challenge link" }).click();
+    await webExpect(quiz.getByLabel("Copy this public link")).toHaveValue(canonical);
+    await quiz.getByRole("link", { name: /Next challenge/ }).click();
+    await webExpect(page).toHaveURL(stack.origin + "/courses/challenges/prompt-testing/");
+    await webExpect(quiz.getByRole("status")).toBeEmpty();
+    await webExpect(
+      quiz.getByRole("link", { name: "Rehearse a related question" }),
+    ).toHaveAttribute("href", "/warmup/?path=ai-design-content&prompt=2");
+    expect(requests).toEqual([]);
+    expect((await fetch(stack.origin + "/courses/challenges/missing/")).status).toBe(404);
+  } finally {
+    await browser.close();
+  }
+});

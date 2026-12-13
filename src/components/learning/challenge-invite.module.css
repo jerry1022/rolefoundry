@@ -1,0 +1,36 @@
+.invite {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 16px;
+  color: #d8ecef;
+  background: radial-gradient(ellipse at top right, #175b59, transparent 68%), #101d2d;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin-block: 1rem;
+}
+.invite span {
+  flex: 1;
+}
+.invite svg {
+  color: #9ffada;
+  flex-shrink: 0;
+}
+.invite strong {
+  display: block;
+  font-size: 1rem;
+  color: white;
+}
+.invite:hover strong {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .invite {
+    padding: 0.9rem;
+    gap: 0.6rem;
+  }
+  .invite svg:first-child {
+    display: none;
+  }
+}

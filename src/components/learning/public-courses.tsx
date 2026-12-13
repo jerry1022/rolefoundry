@@ -3,7 +3,10 @@ import { lazy, Suspense } from "react";
 import { useDetailsOpen } from "../jobs/use-details-open";
 import styles from "../jobs/opening-picker.module.css";
 import Link from "next/link";
+import { challengeHref, challenges } from "@/modules/learning/interview-challenges";
 import { useI18n } from "@/lib/i18n";
+import { Timer, ArrowRight } from "lucide-react";
+import quiz from "./challenge-invite.module.css";
 import { PageHeading } from "../ui/page-heading";
 import { CourseCatalog } from "./course-catalog";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
@@ -35,6 +38,14 @@ export function PublicCourses() {
           </div>
         }
       />
+      <Link className={quiz.invite} href={challengeHref(challenges[0])} prefetch={false}>
+        <Timer size={22} aria-hidden="true" />
+        <span>
+          <strong>{t("Can you spot a RAG mistake?")}</strong>
+          {t("Choose an answer, get feedback and find a DeepLearning.AI lesson.")}
+        </span>
+        <ArrowRight size={20} aria-hidden="true" />
+      </Link>
       <details
         className={styles.panel}
         ref={details}

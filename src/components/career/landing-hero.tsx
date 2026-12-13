@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { challengeHref, challenges } from "@/modules/learning/interview-challenges";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -90,6 +91,12 @@ export function LandingHero({ t }: { t: (key: string) => string }) {
           <Link prefetch={false} className="text-link" href="/prepare/">
             {t("Paste a job description")} <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
+          {catalog && (
+            <Link className="text-link" href={challengeHref(challenges[0])} prefetch={false}>
+              {t("Try a one-minute AI interview challenge")}{" "}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
       <aside className="panel landing-flow" aria-label={t("From a role to your next action")}>
