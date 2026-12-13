@@ -204,3 +204,45 @@ test("offers manual invitation text only when the visitor requests sharing", asy
   );
   expect(await field.inputValue()).not.toContain("private-marker");
 });
+
+test("downloads only the chosen public topics, lessons and exercises for later study", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Needs public challenge routes.");
+  await page.goto("/courses/challenges/prompt-testing/?q=private-marker");
+  const article = page.locator('article[aria-labelledby="challenge-title"]');
+  const discussion = article.locator('a[href^="https://community.deeplearning.ai/"]');
+  await expect(discussion).toHaveCount(0);
+  await article.getByRole("group").getByRole("button").nth(2).click();
+  await expect(discussion).toHaveAttribute(
+    "href",
+    "https://community.deeplearning.ai/c/short-course-q-a/chatgpt-prompt-engineering-for-developers/325",
+  );
+  await article.getByRole("button", { name: "Plan a study session" }).click();
+  const start = article.getByLabel("Start in your local time");
+  const save = article.getByRole("button", { name: "Download study calendar (.ics)" });
+  await start.fill("2020-05-12T10:00");
+  await save.click();
+  await expect(article.getByRole("alert")).toBeVisible();
+  await start.fill("2096-02-28T17:30");
+  await article.getByRole("checkbox").check();
+  await expect(article.locator("time")).toHaveCount(3);
+  const pending = page.waitForEvent("download");
+  await save.click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("rolefoundry-study.ics");
+  const text = (
+    await (await import("node:fs/promises")).readFile(await download.path(), "utf8")
+  ).replace(/\r\n /g, "");
+  expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+  expect(text.match(/DURATION:PT25M/g)).toHaveLength(3);
+  expect(text.match(/utm_campaign=study_calendar/g)).toHaveLength(3);
+  expect(text.match(/https:\/\/www\.deeplearning\.ai\/courses\//g)).toHaveLength(3);
+  expect(
+    text
+      .match(/https:\/\/rolefoundry\.vercel\.app\/courses\/challenges\/[a-z-]+\//g)
+      ?.map((href) => href.split("/").at(-2)),
+  ).toEqual(["prompt-testing", "llm-latency", "rag-citations"]);
+  expect(text).not.toContain("private-marker");
+  expect(text).not.toContain("Strong choice");
+});

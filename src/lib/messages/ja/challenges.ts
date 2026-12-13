@@ -1,5 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 export const challenges = {
+  "Read this course’s Q&A on DeepLearning.AI": "DeepLearning.AI でこの講座の Q&A を読む",
+  "What if the right passage was retrieved but cropped before generation?": "正しい箇所を検索できても、生成前に切り捨てられたらどう調べますか？",
+  "How would you catch a regression on a rare ticket type?": "珍しい問い合わせに対する回答の質が落ちたら、どう気づきますか？",
+  "Which batching setting would you change first, and what would stay fixed?": "バッチ処理のどの設定を最初に変え、何を固定しますか？",
+  "Plan a study session": "学習の予定を立てる",
+  "Each 25-minute session includes a question, a DeepLearning.AI lesson link and an exercise. Import the file into your calendar to save it.": "1回25分で、問題と DeepLearning.AI の講座へのリンク、実践課題が入っています。ファイルをカレンダーに読み込んで予定を保存してください。",
+  "Start in your local time": "開始時刻（現地時間）",
+  "All three topics, one per day at the same time": "全3テーマを毎日同じ時刻に1つずつ練習する",
+  "Choose a future time that exists on every selected day, through 2100.": "2100年までの将来の日時で、選択したすべての日に存在する時刻を指定してください。",
+  "Download study calendar (.ics)": "学習予定をダウンロード（.ics）",
   "Practice with a study group": "勉強会で練習する",
   "Scan the card to answer independently, then compare what evidence would change your minds.": "カードを読み取って各自で回答し、どんな根拠があれば判断が変わるかを話し合いましょう。",
   "Download question card with QR code": "QRコード付きの問題カードを保存",

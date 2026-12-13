@@ -272,3 +272,12 @@
 .group svg {
   flex-shrink: 0;
 }
+.followUp {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 1rem;
+  margin-block: 1.2rem;
+  line-height: 1.55;
+}
+.followUp p {
+  margin: 0 0 0.4rem;
+}

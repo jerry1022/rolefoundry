@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
+  CalendarDays,
   Check,
   Copy,
   Download,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { useI18n, useLocaleChange } from "@/lib/i18n";
 import { careerWarmup } from "@/lib/career-warmup";
-import { courseLessons } from "@/modules/learning/course-lessons";
+import { courseLessons, courseDiscussionHref } from "@/modules/learning/course-lessons";
 import {
   challenges,
   challengeCourseHref,
@@ -24,6 +25,9 @@ import {
 import { prompts } from "./challenge-prompts";
 import styles from "./interview-challenge.module.css";
 
+import schedule from "./challenge-schedule.module.css";
+
+const ChallengeSchedule = lazy(() => import("./challenge-schedule"));
 const ChallengeOpenings = lazy(() => import("./challenge-openings"));
 
 export function ChallengePage({
@@ -52,6 +56,7 @@ export function ChallengePage({
   };
   const poster = challengePoster(item, locale, origin);
   const canonical = origin + challengeHref(item, locale);
+  const [planning, setPlanning] = useState(false);
   const [showJobs, setShowJobs] = useState(false);
   const [selected, choose] = useState<number | null>(null);
   const [sharing, setSharing] = useState<{
@@ -63,6 +68,7 @@ export function ChallengePage({
   useEffect(() => setNativeShare(typeof navigator.share === "function"), []);
   const content = prompts[item.slug];
   const lesson = courseLessons[item.lesson];
+  const discussion = courseDiscussionHref(challengeCourseHref(item));
   const exercise = careerWarmup[item.career][item.prompt - 1].exercise;
   const next =
     challenges[(challenges.findIndex((c) => c.slug === item.slug) + 1) % challenges.length];
@@ -192,6 +198,16 @@ export function ChallengePage({
               </>
             )}
           </div>
+          {selected !== null && discussion && (
+            <div className={styles.followUp}>
+              <p>{t(content.followUp)}</p>
+              <a className="text-link" href={discussion} target="_blank" rel="noopener noreferrer">
+                {t("Read this course’s Q&A on DeepLearning.AI")}{" "}
+                <ArrowUpRight aria-hidden="true" size={15} />
+                <span className="sr-only">{t("Opens in a new tab")}</span>
+              </a>
+            </div>
+          )}
           {selected !== null && (
             <Link className="text-link" prefetch={false} href={challengeHref(next, locale)}>
               {t("Next challenge")} · {t(prompts[next.slug].title)}{" "}
@@ -238,6 +254,20 @@ export function ChallengePage({
             >
               {t("Rehearse a related question")}
             </Link>
+            <button
+              className={schedule.toggle}
+              type="button"
+              aria-expanded={planning}
+              onClick={() => setPlanning(!planning)}
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              {t("Plan a study session")}
+            </button>
+            {planning && (
+              <Suspense fallback={<span aria-busy="true">…</span>}>
+                <ChallengeSchedule first={item} origin={origin} />
+              </Suspense>
+            )}
           </div>
         </aside>
       </div>

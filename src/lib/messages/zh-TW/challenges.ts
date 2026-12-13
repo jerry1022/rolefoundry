@@ -1,5 +1,15 @@
 import type { Messages } from "./types";
 export const challenges = {
+  "Read this course’s Q&A on DeepLearning.AI": "到 DeepLearning.AI 看這門課的問答",
+  "What if the right passage was retrieved but cropped before generation?": "如果檢索到了正確段落，卻在生成前被截斷，該怎麼查？",
+  "How would you catch a regression on a rare ticket type?": "如果提示詞讓少見的客服案件表現變差，你會怎麼發現？",
+  "Which batching setting would you change first, and what would stay fixed?": "你會先調哪個批次參數？哪些條件要固定？",
+  "Plan a study session": "安排學習時間",
+  "Each 25-minute session includes a question, a DeepLearning.AI lesson link and an exercise. Import the file into your calendar to save it.": "每次 25 分鐘，包含一道題目、DeepLearning.AI 課程連結和實作練習。下載後匯入行事曆即可儲存。",
+  "Start in your local time": "開始時間（當地時間）",
+  "All three topics, one per day at the same time": "三個主題都安排，每天同一時間練一題",
+  "Choose a future time that exists on every selected day, through 2100.": "請選未來的時間，確認每一天都有這個時段，且不超過 2100 年。",
+  "Download study calendar (.ics)": "下載學習行事曆（.ics）",
   "Practice with a study group": "和讀書會一起練習",
   "Scan the card to answer independently, then compare what evidence would change your minds.": "掃描卡片，各自作答。接著討論什麼證據會讓你們改變決定。",
   "Download question card with QR code": "下載題目卡（含 QR Code）",

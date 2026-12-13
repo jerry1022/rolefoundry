@@ -2,6 +2,7 @@ import { msg } from "@/lib/i18n";
 import type { InterviewChallenge } from "@/modules/learning/interview-challenges";
 export const prompts = {
   "rag-citations": {
+    followUp: msg("What if the right passage was retrieved but cropped before generation?"),
     title: msg("Right source, wrong answer"),
     scenario: msg(
       "Your RAG assistant says returns are allowed for 30 days. The cited policy says 14. What would you inspect first?",
@@ -30,6 +31,7 @@ export const prompts = {
     ],
   },
   "prompt-testing": {
+    followUp: msg("How would you catch a regression on a rare ticket type?"),
     title: msg("Will the new prompt hold up?"),
     scenario: msg(
       "A revised support prompt gets all five examples right after several edits. Which test would give you the strongest evidence of improvement?",
@@ -58,6 +60,7 @@ export const prompts = {
     ],
   },
   "llm-latency": {
+    followUp: msg("Which batching setting would you change first, and what would stay fixed?"),
     title: msg("Twice the throughput, longer waits"),
     scenario: msg(
       "Under the same load, a vLLM change doubles tokens per second. The p95 time to first token rises from 0.8 to 1.9 seconds. The release limit is 1.2 seconds. What do you do?",
@@ -91,6 +94,7 @@ export const prompts = {
     title: string;
     scenario: string;
     goal: string;
+    followUp: string;
     answer: 0 | 1 | 2;
     choices: [Choice, Choice, Choice];
   }
