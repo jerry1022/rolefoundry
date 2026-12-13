@@ -496,10 +496,13 @@ test("keeps verified DeepLearning.AI enrollment available from the catalog, shor
     [analytics, "https://www.coursera.org/professional-certificates/data-analytics"],
   ] as const) {
     const item = card(course.title);
-    await expect(item.getByRole("link", { name: /Open official resource/ })).toHaveAttribute(
+    const official = item.getByRole("link", { name: /^Explore on DeepLearning\.AI/ });
+    await expect(official).toHaveAttribute(
       "href",
-      course.url,
+      course.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_catalog",
     );
+    await expect(official).toHaveAttribute("target", "_blank");
+    await expect(official).toHaveAttribute("rel", "noopener noreferrer");
     await item.getByText(access, { exact: true }).click();
     const partner = item.getByRole("link", { name: enrollment });
     await expect(partner).toHaveAttribute("href", link);
