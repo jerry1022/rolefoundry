@@ -19,6 +19,8 @@ An open-source career workspace that connects **AI jobs → skill evidence → l
 
 </div>
 
+**Unsure which AI job to search for?** Choose two tasks to find a career guide with a portfolio project, practice question and a course. Try the role finder in [English](https://rolefoundry.vercel.app/courses/role-finder/), [Traditional Chinese](https://rolefoundry.vercel.app/courses/role-finder/zh-tw/) or [Japanese](https://rolefoundry.vercel.app/courses/role-finder/ja/).
+
 ## Take a one-minute AI interview
 
 Choose a first step, read the reasoning behind each answer, then practice explaining your decision. No account needed.

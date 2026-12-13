@@ -2,6 +2,9 @@ import type { Messages } from "./types";
 
 /** Overview page. */
 export const dashboard = {
+  "RoleFoundry demo": "RoleFoundry 展示站",
+  "Try the live site without an account": "免登入試用正式站",
+  "The jobs below are fictional. Open a live exercise in a new tab. Your demo data stays here.": "下方職缺是虛構範例。點選練習會在新分頁開啟正式站，展示資料只留在這裡。",
   "View profile": "查看檔案",
   "YOUR CAREER, IN THE MAKING": "你的職涯，正在成形",
   "Good things ahead, {name}.": "{name}，好事正在前方。",

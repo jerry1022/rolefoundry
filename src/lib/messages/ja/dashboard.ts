@@ -1,6 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 
 export const dashboard = {
+  "RoleFoundry demo": "RoleFoundry デモ",
+  "Try the live site without an account": "登録せずに本番サイトを試す",
+  "The jobs below are fictional. Open a live exercise in a new tab. Your demo data stays here.": "下の求人は架空の例です。練習は別のタブで開き、デモのデータはここに残ります。",
   "View profile": "プロフィールを見る",
   "YOUR CAREER, IN THE MAKING": "あなたのキャリアを、ここから",
   "Good things ahead, {name}.": "{name}さん、新しい可能性が待っています。",

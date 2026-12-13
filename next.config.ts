@@ -5,6 +5,9 @@ const config: NextConfig = {
   // Live database pages, metadata and Route Handlers use .ts to stay out of the static demo.
   pageExtensions: exporting ? ["tsx"] : ["tsx", "ts"],
   env: {
+    // Offer the hosted experience on this project's Pages build only.
+    NEXT_PUBLIC_PROJECT_DEMO:
+      exporting && process.env.GITHUB_REPOSITORY === "jerry1022/rolefoundry" ? "true" : "false",
     NEXT_PUBLIC_CATALOG_ENABLED:
       !exporting && process.env.ROLEFOUNDRY_CATALOG_ENABLED === "true" ? "true" : "false",
     NEXT_PUBLIC_IDENTITY_ENABLED:

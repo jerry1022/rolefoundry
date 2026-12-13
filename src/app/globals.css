@@ -2482,7 +2482,7 @@ tr:last-child td {
     font-size: 11px;
   }
   .dashboard-bottom {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .growth-content {
     gap: 25px;
@@ -6721,5 +6721,26 @@ textarea:focus-visible {
   .application-card:hover,
   .career-path-card:hover {
     transform: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .dashboard-bottom .section-heading,
+  .dashboard-bottom .growth-content {
+    flex-wrap: wrap;
+  }
+  .dashboard-bottom .growth-copy {
+    min-width: 0;
+    flex: 1 1 145px;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-bottom .text-link,
+  .dashboard-bottom .button {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .hero-panel .hero-content h2 {
+    text-wrap: balance;
   }
 }

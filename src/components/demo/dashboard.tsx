@@ -1,4 +1,6 @@
 "use client";
+import { roleFinderHref } from "@/modules/learning/role-finder";
+import { challengeHref, challenges } from "@/modules/learning/interview-challenges";
 import { PageHeading } from "../ui/page-heading";
 import Link from "next/link";
 import { useState } from "react";
@@ -43,17 +45,51 @@ export function Dashboard() {
   );
   return (
     <>
-      <PageHeading
-        eyebrow={t("YOUR CAREER, IN THE MAKING")}
-        title={t("Good things ahead, {name}.", { name: state.name })}
-        description={t("Find your direction. Build the skills. Make your next move.")}
-        action={
-          <Link prefetch={false} href="/jobs/" className="button secondary">
-            {t("Explore opportunities")}
-            <ArrowUpRight size={16} />
-          </Link>
-        }
-      />
+      {process.env.NEXT_PUBLIC_PROJECT_DEMO === "true" ? (
+        <PageHeading
+          eyebrow={t("RoleFoundry demo")}
+          title={t("Try the live site without an account")}
+          description={t(
+            "The jobs below are fictional. Open a live exercise in a new tab. Your demo data stays here.",
+          )}
+          action={
+            <div className="button-row">
+              <a
+                className="button primary"
+                href={"https://rolefoundry.vercel.app" + roleFinderHref(locale)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Which AI role should I try?")}
+                <ArrowUpRight size={16} aria-hidden="true" />
+                <span className="sr-only">{t("Opens in a new tab")}</span>
+              </a>
+              <a
+                className="button secondary"
+                href={"https://rolefoundry.vercel.app" + challengeHref(challenges[0], locale)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("One-minute interview challenge")}
+                <ArrowUpRight size={16} aria-hidden="true" />
+                <span className="sr-only">{t("Opens in a new tab")}</span>
+              </a>
+            </div>
+          }
+        />
+      ) : (
+        <PageHeading
+          eyebrow={t("YOUR CAREER, IN THE MAKING")}
+          title={t("Good things ahead, {name}.", { name: state.name })}
+          description={t("Find your direction. Build the skills. Make your next move.")}
+          action={
+            <Link prefetch={false} href="/jobs/" className="button secondary">
+              {t("Explore opportunities")}
+              <ArrowUpRight size={16} />
+            </Link>
+          }
+        />
+      )}
       <section className="hero-panel">
         <div className="hero-content">
           <span className="hero-kicker">
