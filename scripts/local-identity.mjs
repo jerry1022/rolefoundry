@@ -1,3 +1,4 @@
+import { startIdentity } from "./identity-start.mjs";
 import { startupDiagnostic } from "./startup-diagnostic.mjs";
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -24,16 +25,20 @@ if (action === "start") {
   console.log(
     "Starting the local RoleFoundry identity stack (Docker); credentials are not printed.",
   );
-  const result = await command(cli, [
-    "start",
-    "--exclude",
-    "realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta",
-    "--yes",
-    "--agent",
-    "no",
-  ]);
+  const result = await startIdentity(
+    () =>
+      command(cli, [
+        "start",
+        "--exclude",
+        "realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta",
+        "--yes",
+        "--agent",
+        "no",
+      ]),
+    { actions: process.env.GITHUB_ACTIONS === "true" },
+  );
   await writeFile(".local/identity-start.log", result.stdout + result.stderr, { mode: 0o600 });
-  if (result.code) {
+  if (result.code !== 0) {
     console.error(
       JSON.stringify({
         event: "identity.start_failed",

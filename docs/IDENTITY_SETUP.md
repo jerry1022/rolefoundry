@@ -30,6 +30,13 @@ npm run identity:test
 npm run identity:stop
 ```
 
+On GitHub Actions, an image pull failure during local Supabase startup can trigger
+two retries after 15 and 45 seconds. A retry uses the same CLI, registry and
+image versions. The retry event contains only a fixed reason, attempt and wait
+time. Authentication failures, missing manifests, migration errors and health
+checks stop startup immediately. The last attempt still has to succeed.
+Local development uses a single attempt.
+
 The integration suite creates and removes its own fixture users. It exercises actual GoTrue, PostgREST, PostgreSQL transactions/RLS and the production standalone Next.js account API. It uses the local mailbox for browser sign-in. The production build avoids interference between the test runner's file transforms and Next development hot reload. The test web server is owned by the runner and stopped afterward; the Supabase development volumes remain available until explicitly stopped.
 
 Local test credentials are written with owner-only permissions to ignored `.local/identity-env.json`. Startup and web logs also stay under `.local`; do not publish those logs or copy the fixture credentials into a hosted deployment. `IDENTITY_TEST_PORT` and `IDENTITY_DEV_PORT` can override port 3200. Do not run multiple Next development servers against the same build directory simultaneously.
