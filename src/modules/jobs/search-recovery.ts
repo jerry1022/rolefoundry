@@ -54,9 +54,14 @@ export async function suggestJobSearch(
   )
     return null;
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
+  let lookupFailed = false;
   const preview = async (candidate: JobQuery, maximum = 3) => {
+    // A failed request gives us no evidence to widen the search. Let other
+    // in-flight previews finish, but don't dispatch more during navigation.
+    if (lookupFailed || deadline.aborted) return [];
     try {
       const page = await catalog.list(candidate, deadline);
+      if (deadline.aborted) return [];
       const now = Date.now();
       return page.data
         .filter(
@@ -76,6 +81,7 @@ export async function suggestJobSearch(
         )
         .slice(0, maximum);
     } catch {
+      lookupFailed = true;
       return [];
     }
   };

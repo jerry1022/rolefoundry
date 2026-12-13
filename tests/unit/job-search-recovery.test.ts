@@ -246,6 +246,42 @@ it.each(["employer-confirmed", "recent-validation"])(
   },
 );
 
+it("stops after a failed search instead of requesting a broader preview", async () => {
+  const query = querySchema.parse({ specialization: "data-engineering" });
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockRejectedValueOnce(new TypeError("Load failed"))
+    .mockResolvedValue(page([preview()]));
+
+  expect(await suggestJobSearch({ list }, query, signal)).toBeNull();
+  expect(list).toHaveBeenCalledTimes(1);
+});
+
+it("still offers a broader preview when the narrower search returned no matches", async () => {
+  const query = querySchema.parse({ specialization: "data-engineering" });
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValueOnce(page())
+    .mockResolvedValue(page([preview()]));
+
+  expect((await suggestJobSearch({ list }, query, signal))?.kind).toBe("recent");
+  expect(list).toHaveBeenCalledTimes(2);
+});
+
+it("keeps a successful sibling preview when another request in its batch fails", async () => {
+  const query = querySchema.parse({ location: "Taipei", workplace: "Remote" });
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockRejectedValueOnce(new Error("Unavailable"))
+    .mockResolvedValue(page([preview()]));
+
+  expect(await suggestJobSearch({ list }, query, signal)).toMatchObject({
+    kind: "relaxed",
+    filter: "workplace",
+  });
+  expect(list).toHaveBeenCalledTimes(2);
+});
+
 it("never suggests dropping verification for a failed or cancelled lookup", async () => {
   const query = querySchema.parse({ freshness: "recent-validation" });
   const list = vi.fn<CatalogClient["list"]>().mockRejectedValue(new Error("Unavailable"));
@@ -273,9 +309,9 @@ it("previews a recognized topic before discarding verification or location filte
       ...preview({ employerCheck: { status: "not-listed", checkedAt } }).sources,
     ],
   };
-  const list = vi.fn<CatalogClient["list"]>().mockResolvedValue(
-    page([preview(), preview({ isDemo: true }), conflict, current]),
-  );
+  const list = vi
+    .fn<CatalogClient["list"]>()
+    .mockResolvedValue(page([preview(), preview({ isDemo: true }), conflict, current]));
   const adjusted = { ...query, q: "agent", cursor: undefined };
   expect(await suggestJobSearch({ list }, query, signal)).toEqual({
     kind: "topic",
@@ -288,7 +324,8 @@ it("previews a recognized topic before discarding verification or location filte
 
 it("skips a related topic when it has no usable listings", async () => {
   const query = querySchema.parse({ q: "提示詞", location: "Tokyo" });
-  const list = vi.fn<CatalogClient["list"]>()
+  const list = vi
+    .fn<CatalogClient["list"]>()
     .mockResolvedValueOnce(page([preview({ isDemo: true }), preview({ freshness: "uncertain" })]))
     .mockResolvedValue(page([preview()]));
   expect((await suggestJobSearch({ list }, query, signal))?.kind).toBe("relaxed");
