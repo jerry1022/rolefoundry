@@ -426,3 +426,55 @@ test("downloads the selected project's fictional data and a matching notebook", 
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("opens a trilingual case directly and shares only its public question", async ({ page }) => {
+  test.skip(!catalogEnabled, "Requires the public portfolio exercises.");
+  const visits: string[] = [];
+  await page.route("https://www.deeplearning.ai/**", (route) => {
+    visits.push(route.request().url());
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (value: string) => sessionStorage.setItem("quiz-link", value) },
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 840 });
+  const path = "/courses/portfolio-labs/zh-tw/";
+  await page.goto(path + "?s=private-marker#lab=data-analytics-science");
+  const region = page.locator('article[aria-labelledby="lab-title"]');
+  await expect(region.locator("#case-title")).toHaveText("檢查轉換率");
+  const choices = region.locator("fieldset button");
+  const course = region.locator('a[href^="https://www.deeplearning.ai/"]');
+  await expect(course).toHaveCount(0);
+  await choices.nth(1).click();
+  await expect(region.locator("[data-correct=false]")).toContainText("V4");
+  await choices.filter({ hasText: "一樣高" }).click();
+  await expect(region.locator("[data-correct=true]")).toBeVisible();
+  await expect(course).toHaveAttribute(
+    "href",
+    /\?utm_source=rolefoundry&utm_medium=referral&utm_campaign=portfolio_quiz&utm_content=data-analytics-science$/,
+  );
+  await expect(course).toHaveAttribute("rel", "noopener noreferrer");
+  await region.getByRole("button", { name: "複製這題的連結" }).click();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("quiz-link")))
+    .toBe("https://rolefoundry.vercel.app" + path + "#lab=data-analytics-science");
+  await region.getByRole("combobox").selectOption("data-engineering");
+  await expect(region.locator("#case-title")).toBeFocused();
+  await expect(course).toHaveCount(0);
+  await expect(region.locator("button[aria-pressed=true]:visible")).toHaveCount(0);
+  await page.getByRole("button", { name: "EN English", exact: true }).click();
+  await expect(region.locator("#case-title")).toHaveText("Replay an order import");
+  await region.locator("summary").click();
+  const pending = page.waitForEvent("download");
+  await region.getByRole("button", { name: "Download Python notebook" }).click();
+  const file = await pending;
+  const { readFile } = await import("node:fs/promises");
+  const sample = await readFile("examples/portfolio-labs/data-engineering.ipynb", "utf8");
+  expect(await readFile(await file.path(), "utf8")).toBe(sample);
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(region).toHaveAttribute("lang", "ja");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(visits).toEqual([]);
+});

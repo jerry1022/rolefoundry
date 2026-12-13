@@ -3,6 +3,9 @@
   font-size: 0.94rem;
   min-width: 0;
 }
+.lab .lab {
+  padding: 0;
+}
 .lab h3 {
   margin: 0;
   font-size: 1.1rem;

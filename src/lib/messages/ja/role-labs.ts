@@ -1,5 +1,62 @@
 import type { Messages } from "../zh-TW/types";
 export const roleLabs = {
+  "10 AI portfolio projects to try in your browser":
+    "ブラウザーで試せる AI ポートフォリオ課題 10 選",
+  "Read a small dataset, make a decision and see the reasoning. Take the CSV or Python notebook and study the skill on DeepLearning.AI.":
+    "小さなデータを読んで判断し、根拠を確認しましょう。CSV や Python ノートブックを持ち帰り、DeepLearning.AI で関連スキルを学べます。",
+  "Explore 10 projects without writing code": "コード不要で 10 の課題を試す",
+  "Portfolio practice": "ポートフォリオ演習",
+  "Choose a case": "課題を選ぶ",
+  "That matches the data.": "データと一致しています。",
+  "Check the evidence again.": "根拠をもう一度確認しましょう。",
+  "Turn this into a project": "作品に発展させる",
+  "Study this skill on DeepLearning.AI": "DeepLearning.AI でこのスキルを学ぶ",
+  "See the career guide": "職種ガイドを見る",
+  "Copy a link to this case": "課題のリンクをコピー",
+  "Case link copied without your answer.": "回答を含まない課題のリンクをコピーしました。",
+  "Share this case": "課題を共有",
+  "Try another case": "次の課題を試す",
+  "Count only answers that match the policy and cite a matching passage. How many pass?":
+    "回答の日数と引用した文章の日数が両方とも規定に合うのは何件ですか？",
+  "Only Q2 and Q6 match in all three columns. Q3 gives the right number without a passage. Check retrieval and answer quality separately.":
+    "3 列が一致するのは Q2 と Q6 です。Q3 は日数が正しくても根拠がありません。検索と回答の品質を別々に評価しましょう。",
+  "A score of 0.50 or higher triggers an alert. Which customer left without an alert?":
+    "スコアが 0.50 以上で警告が出ます。警告なしで解約した顧客は誰ですか？",
+  "C5 left with a score of 0.44. Lowering the threshold to 0.40 catches C5 but still gives a false alarm for C2.":
+    "解約した C5 は 0.44 です。しきい値を 0.40 に下げれば C5 を検出できますが、C2 の誤警告は残ります。",
+  "Count each visitor once. Which version converts a larger share of visitors?":
+    "訪問者を 1 人 1 回だけ数えます。訪問者のコンバージョン率が高いのはどちらですか？",
+  Equal: "同じ",
+  "Both convert one of three visitors. B looks better per event because V4 converts twice. Decide what you are counting before comparing rates.":
+    "どちらも 3 人中 1 人です。イベント単位では V4 が 2 回コンバージョンしたため B が高く見えます。比較の前に集計単位を決めましょう。",
+  "Keep the newest revision of each order per source. How many units remain after loading this batch twice?":
+    "注文ごとに同一ソースの最新版だけを残します。このデータを 2 回読み込んだ後の合計数量はいくつですか？",
+  "O1 contributes 3, the newer O2 contributes 4 and O3 contributes 1. Replaying the batch must keep the total at 8.":
+    "O1 は 3 個、最新版の O2 は 4 個、O3 は 1 個です。再実行しても合計は 8 個です。",
+  "For the candidate, what is the 19th fastest of 20 requests in milliseconds (nearest-rank p95)?":
+    "候補版の 20 件を速い順に並べると、19 番目は何ミリ秒ですか（最近順位法の p95）？",
+  "18 requests take 60 ms and two take 360 ms. The 19th takes 360 ms, over the 250 ms budget despite a 90 ms average.":
+    "18 件は 60 ミリ秒、残り 2 件は 360 ミリ秒です。平均は 90 ミリ秒ですが、19 番目は 360 ミリ秒で上限の 250 ミリ秒を超えます。",
+  "A score of at least 0.50 flags a defect. Which frame contains a defect the model misses?":
+    "スコアが 0.50 以上で欠陥と判定します。欠陥があるのに見逃したフレームはどれですか？",
+  "F6 has a defect but scores 0.42 in dim light. At 0.40 it is caught, but F4 and F7 become false alarms.":
+    "暗い場面の F6 は欠陥があっても 0.42 です。0.40 に下げると検出できますが、F4 と F7 が誤検出になります。",
+  "For routine tickets only, how many minutes does assistance save after human review?":
+    "通常案件（routine）だけで、人による確認を含めて何分短縮できましたか？",
+  "T1 saves 5 minutes, T2 saves 4 and T4 saves 2. The total is 11. Check urgent cases separately because both require rework.":
+    "T1 は 5 分、T2 は 4 分、T4 は 2 分で計 11 分です。緊急案件はどちらも手直しが必要なため別に評価しましょう。",
+  "Which event has the highest confidence yet needs review because its amount is missing?":
+    "信頼度が最も高くても、金額が欠けていて確認が必要なイベントはどれですか？",
+  "E2 scores 0.99 but amount_present is 0. Check required fields before confidence. E4 repeats D1 and needs a duplicate check.":
+    "E2 は 0.99 でも amount_present が 0 です。信頼度より先に必須項目を確認します。E4 は D1 の再送なので重複も調べます。",
+  "Match runs by seed. Which seed cannot be used for a paired comparison yet?":
+    "同じ乱数シードの実験を組にします。まだ比較できないシードはどれですか？",
+  "Seed 44 lacks a run without context. Including its 0.92 only on the full side would mix a change in seeds with the effect of context.":
+    "シード 44 には文脈なしの実験がありません。完全版だけに 0.92 を含めると、シードの違いと文脈の効果が混ざります。",
+  "Which rewrite changes a deadline even though the tone stays the same?":
+    "語調は同じでも期限が変わった書き換えはどれですか？",
+  "B1 version B changes 14 days to 30. B2 version A changes tone instead. Check facts and tone separately, then read for meaning.":
+    "B1 の B 版は 14 日を 30 日に変えました。B2 の A 版で変わったのは語調です。事実と語調を別々に確認し、意味も読み直しましょう。",
   "Try a smaller version with sample data": "サンプルデータで小さく試す",
   "These rows are fictional. Label your results as practice and explain what you changed.":
     "このデータは架空です。結果は練習として明記し、自分で変更した点を説明しましょう。",

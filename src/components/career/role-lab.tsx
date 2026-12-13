@@ -9,7 +9,7 @@ import { roleLabs, roleLabCsv } from "@/modules/learning/role-labs";
 import { roleNotebook } from "@/modules/learning/role-notebook";
 import styles from "./role-lab.module.css";
 
-const briefs: Record<CareerPathId, { title: string; task: string }> = {
+export const briefs: Record<CareerPathId, { title: string; task: string }> = {
   "ai-llm-applications": {
     title: msg("Flag unsupported answers"),
     task: msg(
@@ -71,7 +71,15 @@ const briefs: Record<CareerPathId, { title: string; task: string }> = {
     ),
   },
 };
-export default function RoleLab({ id, origin }: { id: CareerPathId; origin: string }) {
+export default function RoleLab({
+  id,
+  origin,
+  compact,
+}: {
+  id: CareerPathId;
+  origin: string;
+  compact?: boolean;
+}) {
   const { t, locale } = useI18n();
   const title = t(briefs[id].title),
     task = t(briefs[id].task);
@@ -80,7 +88,6 @@ export default function RoleLab({ id, origin }: { id: CareerPathId; origin: stri
   );
   const first = firstCourse[id];
   const prompt = careerWarmup[id][first.prompt - 1];
-  const [header, ...rows] = roleLabs[id].csv.split("\n").map((row) => row.split(","));
   const filename = "rolefoundry-" + id;
   function saveNotebook() {
     const course = new URL(roleCourseHref(id));
@@ -126,9 +133,36 @@ export default function RoleLab({ id, origin }: { id: CareerPathId; origin: stri
   }
   return (
     <div className={styles.lab}>
-      <h3>{title}</h3>
+      {!compact && <h3>{title}</h3>}
       <p>{task}</p>
-      <p>{note}</p>
+      {!compact && <p>{note}</p>}
+      {!compact && <LabTable id={id} title={title} />}
+      <p>
+        {t(
+          "Use the CSV in a spreadsheet, or run the notebook in Jupyter with Python 3. It includes the same data and uses only the standard library.",
+        )}
+      </p>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          onClick={() => downloadFile(filename + ".csv", roleLabCsv(id), "text/csv;charset=utf-8")}
+        >
+          <Download size={17} aria-hidden="true" />
+          {t("Download sample CSV")}
+        </button>
+        <button type="button" onClick={saveNotebook}>
+          <Download size={17} aria-hidden="true" />
+          {t("Download Python notebook")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function LabTable({ id, title }: { id: CareerPathId; title: string }) {
+  const [header, ...rows] = roleLabs[id].csv.split("\n").map((row) => row.split(","));
+  return (
+    <div className={styles.lab}>
       <div className={styles.scroll} role="region" aria-label={title} tabIndex={0}>
         <table lang="en">
           <thead>
@@ -150,24 +184,6 @@ export default function RoleLab({ id, origin }: { id: CareerPathId; origin: stri
             ))}
           </tbody>
         </table>
-      </div>
-      <p>
-        {t(
-          "Use the CSV in a spreadsheet, or run the notebook in Jupyter with Python 3. It includes the same data and uses only the standard library.",
-        )}
-      </p>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          onClick={() => downloadFile(filename + ".csv", roleLabCsv(id), "text/csv;charset=utf-8")}
-        >
-          <Download size={17} aria-hidden="true" />
-          {t("Download sample CSV")}
-        </button>
-        <button type="button" onClick={saveNotebook}>
-          <Download size={17} aria-hidden="true" />
-          {t("Download Python notebook")}
-        </button>
       </div>
     </div>
   );

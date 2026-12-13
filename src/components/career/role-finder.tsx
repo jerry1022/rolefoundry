@@ -27,6 +27,7 @@ import {
   rolePairs,
   sharedDirection,
 } from "@/modules/learning/role-finder";
+import { labLibraryHref } from "@/modules/learning/lab-quiz";
 import styles from "./role-finder.module.css";
 
 const RoleLab = lazy(() => import("./role-lab"));
@@ -168,6 +169,9 @@ export function RoleFinder({
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       )}
+      <Link className={styles.try} prefetch={false} href={labLibraryHref(locale, selected)}>
+        {t("Explore 10 projects without writing code")} <ArrowRight size={17} aria-hidden="true" />
+      </Link>
       <p className={styles.privacy}>
         {t(
           "Your choices stay in this tab. This exercise explores interests and does not assess qualifications.",
