@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -28,6 +28,8 @@ import {
   sharedDirection,
 } from "@/modules/learning/role-finder";
 import styles from "./role-finder.module.css";
+
+const RoleLab = lazy(() => import("./role-lab"));
 
 const categories: { label: string; Icon: LucideIcon; pair: (typeof rolePairs)[number] }[] = [
   {
@@ -206,6 +208,7 @@ function Guide({
     "DeepLearning.AI · " + first.title,
     course,
   ].join("\n");
+  const [lab, setLab] = useState(false);
   const [share, setShare] = useState<"copied" | "manual">();
   async function copy() {
     try {
@@ -260,6 +263,14 @@ function Guide({
           </div>
         </section>
       </div>
+      <details className={styles.labPanel} onToggle={(e) => setLab(e.currentTarget.open)}>
+        <summary>{t("Try a smaller version with sample data")}</summary>
+        {lab && (
+          <Suspense fallback={<span aria-busy="true">…</span>}>
+            <RoleLab id={id} origin={origin} />
+          </Suspense>
+        )}
+      </details>
       <button className={styles.copy} type="button" onClick={copy}>
         <Copy size={16} aria-hidden="true" />
         {t("Copy this career guide")}

@@ -1,3 +1,4 @@
+import { roleLabs } from "./role-labs";
 import { roleFinder } from "./role-finder";
 import { challenges } from "./challenges";
 import { practiceReview } from "./practice-review";
@@ -63,6 +64,7 @@ export const jaSections = {
   learning,
   challenges,
   roleFinder,
+  roleLabs,
   learningWorkspace,
   resume,
   applications,

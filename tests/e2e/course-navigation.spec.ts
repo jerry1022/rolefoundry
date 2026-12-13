@@ -390,3 +390,39 @@ test("projects a timed session without sending answers to the group or course", 
   await expect(choice).toHaveAttribute("aria-pressed", "true");
   expect(visits).toEqual([]);
 });
+
+test("downloads the selected project's fictional data and a matching notebook", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires the public career guide.");
+  await page.setViewportSize({ width: 320, height: 810 });
+  await page.goto("/courses/role-finder/?q=private-marker#role=data-engineering");
+  const panel = page.locator('article[aria-labelledby="finder-title"] details');
+  await panel.locator("summary").click();
+  await expect(panel.getByRole("heading", { name: "Replay an order import" })).toBeVisible();
+  const table = await panel
+    .locator("tr")
+    .evaluateAll(
+      (trs) =>
+        trs
+          .map((tr) => [...tr.querySelectorAll("th,td")].map((cell) => cell.textContent).join(","))
+          .join("\r\n") + "\r\n",
+    );
+  async function file(label: string, extension: string) {
+    const pending = page.waitForEvent("download");
+    await panel.getByRole("button", { name: label }).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe("rolefoundry-data-engineering." + extension);
+    return (await import("node:fs/promises")).readFile(await download.path(), "utf8");
+  }
+  expect(await file("Download sample CSV", "csv")).toBe(table);
+  const raw = await file("Download Python notebook", "ipynb");
+  expect(raw).not.toContain("private-marker");
+  const nb = JSON.parse(raw);
+  expect(nb.cells[1].source).toContain(JSON.stringify(table.trimEnd().replaceAll("\r\n", "\n")));
+  expect(nb.cells[3].source).toContain("assert replay(rows)");
+  expect(nb.cells.at(-1).source).toContain(
+    "https://www.deeplearning.ai/specializations/data-engineering?utm_source=rolefoundry&utm_medium=referral&utm_campaign=portfolio_lab",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

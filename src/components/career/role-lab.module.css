@@ -1,0 +1,71 @@
+.lab {
+  padding: 0.2rem 1.25rem 1.15rem;
+  font-size: 0.94rem;
+  min-width: 0;
+}
+.lab h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.lab p {
+  margin: 0.6rem 0;
+}
+.scroll {
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin-block: 1rem;
+}
+.lab table {
+  width: 100%;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.lab th,
+.lab td {
+  padding: 0.5rem 0.85rem;
+  text-align: left;
+}
+.lab th {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.lab td {
+  border-top: 1px solid var(--line);
+}
+.actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.lab .actions button {
+  border: 1px solid var(--line);
+  padding: 0.65rem 1.1rem;
+  border-radius: 12px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  justify-content: center;
+  line-height: 1.5;
+}
+.lab .actions button:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 540px) {
+  .lab {
+    padding-inline: 0.8rem;
+  }
+  .lab table {
+    font-size: 0.83rem;
+  }
+  .lab td,
+  .lab th {
+    padding: 0.5rem 0.4rem;
+  }
+  .lab .actions button {
+    width: 100%;
+  }
+}
