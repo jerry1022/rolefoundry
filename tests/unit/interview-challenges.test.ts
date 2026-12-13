@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   challengeCourseHref,
   challenges,
   challengeFor,
   challengeHref,
+  challengePoster,
 } from "../../src/modules/learning/interview-challenges";
 import { courseLessons } from "../../src/modules/learning/course-lessons";
 
@@ -20,6 +22,14 @@ describe("public interview challenges", () => {
       expect(challengeFor(slug)).toBeUndefined();
     }
     expect(new Set(challenges.map((item) => challengeHref(item))).size).toBe(challenges.length);
+  });
+  it.each(challenges)("offers $slug cards only on the site printed on the QR code", (item) => {
+    for (const locale of ["en", "zh-TW", "ja"] as const) {
+      expect(challengePoster(item, locale, "https://example.org")).toBeNull();
+      const path = challengePoster(item, locale, "https://rolefoundry.vercel.app");
+      expect(path).toBe(`/challenges/${item.slug}-${locale.toLowerCase()}.jpg`);
+      expect(existsSync("public" + path)).toBe(true);
+    }
   });
   it.each(challenges)(
     "links $slug to a single official lesson topic with fixed referral fields",

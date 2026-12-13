@@ -1,5 +1,8 @@
 import type { Messages } from "../zh-TW/types";
 export const challenges = {
+  "Practice with a study group": "勉強会で練習する",
+  "Scan the card to answer independently, then compare what evidence would change your minds.": "カードを読み取って各自で回答し、どんな根拠があれば判断が変わるかを話し合いましょう。",
+  "Download question card with QR code": "QRコード付きの問題カードを保存",
   "Where does this skill appear in job requirements?": "このスキルはどんな求人で求められる？",
   "Use these published requirements as examples. Check the employer’s site for current availability.": "公開求人の要件を練習例として紹介します。現在の募集状況は企業のサイトでご確認ください。",
   "No matching requirement found in the latest search results.": "最新の検索結果に該当する応募要件はありません。",

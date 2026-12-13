@@ -1,7 +1,16 @@
 "use client";
 import { lazy, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Copy, Layers, Share2, Timer } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Download,
+  Layers,
+  Share2,
+  Timer,
+} from "lucide-react";
 import { useI18n, useLocaleChange } from "@/lib/i18n";
 import { careerWarmup } from "@/lib/career-warmup";
 import { courseLessons } from "@/modules/learning/course-lessons";
@@ -9,6 +18,7 @@ import {
   challenges,
   challengeCourseHref,
   challengeHref,
+  challengePoster,
   type InterviewChallenge,
 } from "@/modules/learning/interview-challenges";
 import { prompts } from "./challenge-prompts";
@@ -40,6 +50,7 @@ export function ChallengePage({
     if (!label) return translate(source, vars);
     return label.replace(/\{(\w+)\}/g, (token, key: string) => String(vars?.[key] ?? token));
   };
+  const poster = challengePoster(item, locale, origin);
   const canonical = origin + challengeHref(item, locale);
   const [showJobs, setShowJobs] = useState(false);
   const [selected, choose] = useState<number | null>(null);
@@ -241,6 +252,22 @@ export function ChallengePage({
           </Suspense>
         )}
       </details>
+      {poster && (
+        <section className={styles.group} aria-labelledby="study-group">
+          <div>
+            <h2 id="study-group">{t("Practice with a study group")}</h2>
+            <p>
+              {t(
+                "Scan the card to answer independently, then compare what evidence would change your minds.",
+              )}
+            </p>
+          </div>
+          <a className="text-link" download href={poster}>
+            <Download size={17} aria-hidden="true" />
+            {t("Download question card with QR code")}
+          </a>
+        </section>
+      )}
       <p className={styles.note}>
         {t(
           "Original RoleFoundry practice. DeepLearning.AI provides the linked course. Check access on the course page.",

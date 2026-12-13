@@ -8,7 +8,12 @@ import { challenges as ja } from "@/lib/messages/ja/challenges";
 import { warmup as warmupZh } from "@/lib/messages/zh-TW/warmup";
 import { warmup as warmupJa } from "@/lib/messages/ja/warmup";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { challengeFor, challengeHref, type InterviewChallenge } from "./interview-challenges";
+import {
+  challengeFor,
+  challengeHref,
+  challengePoster,
+  type InterviewChallenge,
+} from "./interview-challenges";
 
 export type ChallengeProps = { params: Promise<{ slug: string; language?: string }> };
 const previews = {
@@ -66,11 +71,12 @@ export async function challengeMetadata(props: ChallengeProps): Promise<Metadata
     locale === "en"
       ? [`${item.topic} interview challenge in one minute`, item.description]
       : previews[item.slug][locale];
+  const poster = locale === "en" ? null : challengePoster(item, locale, origin);
   const image = {
-    url: origin + challengeHref(item) + "share-card/",
+    url: origin + (poster ?? challengeHref(item) + "share-card/"),
     width: 1200,
     height: 630,
-    alt: item.headline,
+    alt: poster ? title : item.headline,
   };
   const languages = {
     en: origin + challengeHref(item),

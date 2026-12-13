@@ -1,5 +1,8 @@
 import type { Messages } from "./types";
 export const challenges = {
+  "Practice with a study group": "和讀書會一起練習",
+  "Scan the card to answer independently, then compare what evidence would change your minds.": "掃描卡片，各自作答。接著討論什麼證據會讓你們改變決定。",
+  "Download question card with QR code": "下載題目卡（含 QR Code）",
   "Where does this skill appear in job requirements?": "哪些職缺會用到這項技能？",
   "Use these published requirements as examples. Check the employer’s site for current availability.": "以下摘錄自已刊登的職缺，供練習參考。是否仍在招募，請到雇主網站確認。",
   "No matching requirement found in the latest search results.": "最新搜尋結果中沒有直接符合的職缺要求。",

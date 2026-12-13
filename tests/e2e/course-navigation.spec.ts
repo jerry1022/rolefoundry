@@ -154,6 +154,12 @@ test("shares the localized challenge without answer, browser preference or refer
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
   expect(await page.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("ja");
   await article.getByRole("group").getByRole("button").nth(1).click();
+  const card = article.locator("a[download]");
+  await expect(card).toHaveAttribute("href", "/challenges/rag-citations-zh-tw.jpg");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://rolefoundry.vercel.app/challenges/rag-citations-zh-tw.jpg",
+  );
   await article.getByRole("button", { name: "邀朋友挑戰" }).click();
   const payload = await page.evaluate(() => Reflect.get(window, "shared"));
   expect(payload).toEqual({
@@ -164,6 +170,7 @@ test("shares the localized challenge without answer, browser preference or refer
       (await article.locator("#challenge-scenario").textContent()),
   });
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(card).toHaveAttribute("href", "/challenges/rag-citations-ja.jpg");
   await article.getByRole("button", { name: "友達に出題する" }).click();
   expect(await page.evaluate(() => Reflect.get(window, "shared").url)).toBe(base + "ja/");
   await expect(article.getByRole("group").getByRole("button").nth(1)).toHaveAttribute(

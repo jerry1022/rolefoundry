@@ -69,3 +69,10 @@ export function challengeCourseHref(item: InterviewChallenge) {
   }).toString();
   return url.href;
 }
+
+// Printed QR codes point to the public deployment. Never route a fork's visitors there.
+export function challengePoster(item: InterviewChallenge, locale: Locale, origin: string) {
+  return origin === "https://rolefoundry.vercel.app"
+    ? `/challenges/${item.slug}-${locale.toLowerCase()}.jpg`
+    : null;
+}

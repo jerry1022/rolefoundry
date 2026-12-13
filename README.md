@@ -19,6 +19,18 @@ An open-source career workspace that connects **AI jobs → skill evidence → l
 
 </div>
 
+## Take a one-minute AI interview
+
+Choose a first step, read the reasoning behind each answer, then practice explaining your decision. No account needed.
+
+| Interview question | Try it in your language | Study on DeepLearning.AI |
+| --- | --- | --- |
+| The citation is right. Why is the answer wrong? | [English](https://rolefoundry.vercel.app/courses/challenges/rag-citations/) · [Traditional Chinese](https://rolefoundry.vercel.app/courses/challenges/rag-citations/zh-tw/) · [Japanese](https://rolefoundry.vercel.app/courses/challenges/rag-citations/ja/) | [Advanced RAG](https://www.deeplearning.ai/courses/building-evaluating-advanced-rag?utm_source=rolefoundry&utm_medium=referral&utm_campaign=github_readme&utm_content=rag-citations) |
+| Five examples pass. Is the prompt ready? | [English](https://rolefoundry.vercel.app/courses/challenges/prompt-testing/) · [Traditional Chinese](https://rolefoundry.vercel.app/courses/challenges/prompt-testing/zh-tw/) · [Japanese](https://rolefoundry.vercel.app/courses/challenges/prompt-testing/ja/) | [Prompt engineering](https://www.deeplearning.ai/courses/chatgpt-prompt-eng?utm_source=rolefoundry&utm_medium=referral&utm_campaign=github_readme&utm_content=prompt-testing) |
+| Throughput doubles. Would you ship? | [English](https://rolefoundry.vercel.app/courses/challenges/llm-latency/) · [Traditional Chinese](https://rolefoundry.vercel.app/courses/challenges/llm-latency/zh-tw/) · [Japanese](https://rolefoundry.vercel.app/courses/challenges/llm-latency/ja/) | [Efficient inference](https://www.deeplearning.ai/courses/fast-and-efficient-llm-inference-with-vllm?utm_source=rolefoundry&utm_medium=referral&utm_campaign=github_readme&utm_content=llm-latency) |
+
+**Practicing with a friend?** Pick the same question, answer independently and compare what evidence would change your minds. The questions are original RoleFoundry exercises. Course links open on DeepLearning.AI.
+
 ![RoleFoundry public homepage](docs/assets/dashboard.png)
 
 <details>
