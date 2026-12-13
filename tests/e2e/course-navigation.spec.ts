@@ -342,3 +342,51 @@ test("turns work preferences into an explicit career guide without background re
   await expect(course).toHaveAttribute("href", /courses\/chatgpt-prompt-eng\?/);
   expect(outbound).toEqual([]);
 });
+
+test("projects a timed session without sending answers to the group or course", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires the public catalog.");
+  const visits: string[] = [];
+  await page.clock.install();
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  page.on("request", (req) => {
+    if (new URL(req.url()).hostname.endsWith("deeplearning.ai")) visits.push(req.url());
+  });
+  await page.goto("/courses/challenges/prompt-testing/?q=private-marker#answer");
+  const host = page.getByRole("button", { name: "Host a three-question session" });
+  const choice = page.getByRole("button", { name: /Score both prompts/ });
+  await choice.click();
+  await host.click();
+  const d = page.getByRole("dialog");
+  await expect(d.getByRole("timer")).toHaveText("1:00");
+  await expect(d.locator("img")).toHaveAttribute("src", "/challenges/prompt-testing-en.svg");
+  await d.getByRole("button", { name: "Copy all three questions and links" }).click();
+  const handout = await d.locator("textarea").inputValue();
+  expect(handout.match(/https:\/\/rolefoundry\.vercel\.app\/courses\/challenges\//g)).toHaveLength(
+    3,
+  );
+  expect(handout).not.toMatch(/private-marker|utm_|Score both prompts|Strong choice/);
+  await d.getByRole("button", { name: "Start timer" }).click();
+  await page.clock.fastForward(61000);
+  await expect(d.getByRole("timer")).toHaveText("0:00");
+  await expect(d.getByRole("status")).toHaveText("Discuss your reasoning now.");
+  const course = d.locator('a[href^="https://www.deeplearning.ai/"]');
+  await expect(course).toHaveCount(0);
+  await d.getByRole("button", { name: "Reveal the reasoning" }).click();
+  await expect(course).toHaveAttribute(
+    "href",
+    /\/courses\/chatgpt-prompt-eng\?utm_source=rolefoundry&.*utm_campaign=study_group&utm_content=prompt-testing$/,
+  );
+  await d.getByRole("button", { name: "Next round" }).click();
+  await expect(d.locator("h2")).toBeFocused();
+  await expect(d.getByRole("timer")).toHaveText("1:00");
+  await expect(course).toHaveCount(0);
+  await expect(d.locator("img")).toHaveAttribute("src", "/challenges/llm-latency-en.svg");
+  await page.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  expect(visits).toEqual([]);
+});

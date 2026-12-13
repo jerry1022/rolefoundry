@@ -59,12 +59,15 @@ export function challengeHref(item: InterviewChallenge, locale: Locale = "en") {
   const base = `/courses/challenges/${item.slug}/`;
   return locale === "en" ? base : base + locale.toLowerCase() + "/";
 }
-export function challengeCourseHref(item: InterviewChallenge) {
+export function challengeCourseHref(
+  item: InterviewChallenge,
+  campaign: "interview_practice" | "study_calendar" | "study_group" = "interview_practice",
+) {
   const url = new URL(courseLessons[item.lesson].path, "https://www.deeplearning.ai");
   url.search = new URLSearchParams({
     utm_source: "rolefoundry",
     utm_medium: "referral",
-    utm_campaign: "interview_practice",
+    utm_campaign: campaign,
     utm_content: item.slug,
   }).toString();
   return url.href;

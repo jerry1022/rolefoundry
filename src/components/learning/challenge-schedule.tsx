@@ -40,8 +40,7 @@ export default function ChallengeSchedule({
         const lesson = courseLessons[item.lesson];
         const exercise = careerWarmup[item.career][item.prompt - 1].exercise;
         const content = prompts[item.slug];
-        const course = new URL(challengeCourseHref(item));
-        course.searchParams.set("utm_campaign", "study_calendar");
+        const course = challengeCourseHref(item, "study_calendar");
         return {
           uid: `study-${item.slug}-${Date.parse(dueAt)}@rolefoundry`,
           stamp: now.toISOString(),
@@ -54,7 +53,7 @@ export default function ChallengeSchedule({
             "",
             "DeepLearning.AI · " + item.course,
             t("Suggested lesson · {n} min", { n: lesson.minutes }) + " · " + lesson.title,
-            course.href,
+            course,
             "",
             t(content.goal),
             ...(exercise ? [origin + exercise] : []),

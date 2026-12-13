@@ -281,3 +281,16 @@
 .followUp p {
   margin: 0 0 0.4rem;
 }
+.group .host {
+  display: flex;
+  gap: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+.group .host button,
+.group .host a {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

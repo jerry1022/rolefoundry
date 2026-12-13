@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   Layers,
+  Presentation,
   Share2,
   Timer,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import styles from "./interview-challenge.module.css";
 
 import schedule from "./challenge-schedule.module.css";
 
+const StudyGroup = lazy(() => import("./study-group"));
 const ChallengeSchedule = lazy(() => import("./challenge-schedule"));
 const ChallengeOpenings = lazy(() => import("./challenge-openings"));
 
@@ -56,6 +58,7 @@ export function ChallengePage({
   };
   const poster = challengePoster(item, locale, origin);
   const canonical = origin + challengeHref(item, locale);
+  const [hosting, setHosting] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [showJobs, setShowJobs] = useState(false);
   const [selected, choose] = useState<number | null>(null);
@@ -292,11 +295,27 @@ export function ChallengePage({
               )}
             </p>
           </div>
-          <a className="text-link" download href={poster}>
-            <Download size={17} aria-hidden="true" />
-            {t("Download question card with QR code")}
-          </a>
+          <div className={styles.host}>
+            <button
+              className="button secondary"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setHosting(true)}
+            >
+              <Presentation size={17} aria-hidden="true" />
+              {t("Host a three-question session")}
+            </button>
+            <a className="text-link" download href={poster}>
+              <Download size={17} aria-hidden="true" />
+              {t("Download question card with QR code")}
+            </a>
+          </div>
         </section>
+      )}
+      {hosting && poster && (
+        <Suspense fallback={<span aria-busy="true">…</span>}>
+          <StudyGroup first={item} origin={origin} dismiss={() => setHosting(false)} />
+        </Suspense>
       )}
       <p className={styles.note}>
         {t(

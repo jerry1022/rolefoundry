@@ -1,0 +1,189 @@
+.stage {
+  width: min(1160px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2.4rem);
+  background: radial-gradient(ellipse 65% 86% at 100% 0%, #154758, transparent), #0a192c;
+  color: #f3faff;
+  border: 1px solid #38586e;
+  border-radius: 20px;
+  line-height: 1.55;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.stage::backdrop {
+  background: rgb(0 9 22/84%);
+}
+.stage button,
+.stage a {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  white-space: normal;
+  font: inherit;
+  text-align: start;
+  font-weight: 650;
+  color: #adffdf;
+  min-height: 44px;
+  line-height: 1.4;
+}
+.stage button {
+  cursor: pointer;
+  min-width: 44px;
+  justify-content: center;
+  border: 1px solid #638497;
+  border-radius: 12px;
+  background: #142e45;
+  padding: 0.6rem 0.9rem;
+  color: #f7faff;
+}
+.stage button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.stage button:hover {
+  border-color: #adffdf;
+}
+.stage :focus-visible {
+  outline: 3px solid #ffe79e;
+  outline-offset: 3px;
+}
+.stage svg {
+  flex-shrink: 0;
+}
+.stage .primary {
+  background: #a2f3d0;
+  color: #0d2832;
+  border-color: transparent;
+}
+.stage .primary:hover {
+  background: #caffea;
+}
+.bar,
+.controls,
+.clock,
+.share {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bar {
+  justify-content: space-between;
+  border-bottom: 1px solid #446277;
+  padding-bottom: 0.8rem;
+}
+.bar strong {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 28%);
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: start;
+  margin: 1.6rem 0;
+}
+.eyebrow {
+  font-weight: 700;
+  color: #99f6ce;
+  margin: 0 0 0.65rem;
+}
+.stage .main h2 {
+  font-size: clamp(1.22rem, 2.08vw, 1.92rem);
+  color: #f5faff;
+  line-height: 1.38;
+  letter-spacing: -0.018em;
+  margin: 0 0 1.2rem;
+}
+.main ol {
+  padding-left: 1.65rem;
+  font-size: clamp(0.98rem, 1.6vw, 1.22rem);
+}
+.main li {
+  padding: 0.32rem 0.4rem;
+}
+.main li::marker {
+  color: #98bdd7;
+  font-weight: 700;
+}
+.main li[data-answer="true"],
+.main li[data-answer="true"]::marker {
+  color: #98f0cb;
+  font-weight: 700;
+}
+.stage .scan {
+  display: block;
+  position: static;
+  padding: 0.9rem;
+  border-radius: 18px;
+  background: #142e45;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #d0e5f5;
+  text-align: center;
+}
+.stage .scan img {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+.stage .scan p {
+  margin: 0.7rem 0;
+}
+.clock [role="timer"] {
+  font-size: 2.6rem;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #afefda;
+  font-weight: 740;
+}
+.controls {
+  margin-top: 1.1rem;
+}
+.solution {
+  background: #153d40;
+  border-radius: 12px;
+  padding: 1.1rem;
+  font-size: 1.01rem;
+}
+.solution p {
+  margin: 0.6rem 0;
+}
+.share {
+  border-top: 1px solid #375368;
+  padding-top: 1rem;
+}
+.share label,
+.share textarea {
+  display: block;
+  width: 100%;
+}
+.share textarea {
+  background: #10243a;
+  color: white;
+  padding: 0.7rem;
+}
+@media (max-width: 760px) {
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stage {
+    font-size: 0.93rem;
+  }
+  .stage .scan img {
+    max-width: 212px;
+  }
+  .stage button {
+    min-height: 44px;
+  }
+  .main ol {
+    padding-left: 1.4rem;
+  }
+}

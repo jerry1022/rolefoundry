@@ -1,5 +1,17 @@
 import type { Messages } from "./types";
 export const challenges = {
+  "Host a three-question session": "主持三題讀書會",
+  "End study session": "結束讀書會",
+  "Study group · Round {n} of {total}": "讀書會 · 第 {n} 題，共 {total} 題",
+  "Scan to try this question on your own device. Answers stay on each device.": "掃碼到自己的裝置作答。每個人的答案只留在自己的裝置。",
+  "Open this round’s question": "開啟這一題",
+  "Reveal the reasoning": "揭曉答案和理由",
+  "Discuss your reasoning now.": "時間到，開始討論各自的理由。",
+  "Next round": "下一題讀書會挑戰",
+  "Copy all three questions and links": "複製三道題目與連結",
+  "Three questions copied without answers.": "已複製三道題目，不含答案。",
+  "Copy the three public questions below": "複製下方三道公開題目",
+  "One minute per question": "每題一分鐘",
   "Read this course’s Q&A on DeepLearning.AI": "到 DeepLearning.AI 看這門課的問答",
   "What if the right passage was retrieved but cropped before generation?": "如果檢索到了正確段落，卻在生成前被截斷，該怎麼查？",
   "How would you catch a regression on a rare ticket type?": "如果提示詞讓少見的客服案件表現變差，你會怎麼發現？",

@@ -1,5 +1,17 @@
 import type { Messages } from "../zh-TW/types";
 export const challenges = {
+  "Host a three-question session": "3問の勉強会を始める",
+  "End study session": "勉強会を終了",
+  "Study group · Round {n} of {total}": "勉強会 · 全{total}問中{n}問目",
+  "Scan to try this question on your own device. Answers stay on each device.": "手元の端末でコードを読み取って回答してください。回答は各自の端末に留まります。",
+  "Open this round’s question": "この問題を開く",
+  "Reveal the reasoning": "答えと理由を表示",
+  "Discuss your reasoning now.": "時間です。選んだ理由を話し合いましょう。",
+  "Next round": "次の問題に進む",
+  "Copy all three questions and links": "3問とリンクをコピー",
+  "Three questions copied without answers.": "答えを含めずに3問をコピーしました。",
+  "Copy the three public questions below": "以下の公開問題3問をコピー",
+  "One minute per question": "1問につき1分",
   "Read this course’s Q&A on DeepLearning.AI": "DeepLearning.AI でこの講座の Q&A を読む",
   "What if the right passage was retrieved but cropped before generation?": "正しい箇所を検索できても、生成前に切り捨てられたらどう調べますか？",
   "How would you catch a regression on a rare ticket type?": "珍しい問い合わせに対する回答の質が落ちたら、どう気づきますか？",
