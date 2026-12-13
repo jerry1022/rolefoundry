@@ -31,6 +31,8 @@ jobs:
       - run: npm run theme:check
       - run: npm run worker:demo
       - run: npm run build
+      - name: Verify bounded standalone build and document runtime
+        run: node --import tsx scripts/check-standalone-documents.mjs
       - name: Start virtual audio for native browser media tests
         timeout-minutes: 5
         run: |

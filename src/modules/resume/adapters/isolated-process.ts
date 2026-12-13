@@ -49,7 +49,9 @@ export class IsolatedResumeProcessor implements ResumeParser, ResumeRenderer {
     private readonly timeoutMilliseconds = resumeLimits.processMilliseconds,
     runtimeRoot = defaultRoot,
   ) {
-    this.root = resolve(runtimeRoot) + sep;
+    // The operations route explicitly includes the child runtime through
+    // documentRuntimeTrace(). Tracing an arbitrary root would copy the entire checkout.
+    this.root = resolve(/* turbopackIgnore: true */ runtimeRoot) + sep;
     this.entry = join(this.root, "apps/worker/src/resume/process.mjs");
   }
   private async execute(request: unknown, signal: AbortSignal) {
