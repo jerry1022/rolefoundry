@@ -1,5 +1,81 @@
 import type { Messages } from "../zh-TW/types";
 export const roleLabs = {
+  "What if you changed one thing?": "如果只改一個條件呢？",
+  Original: "原始結果",
+  "New result": "調整後",
+  "Explain it in an interview": "試著在面試中說明",
+  "Download the comparison": "下載比較結果",
+  "Practice on fictional data": "模擬資料練習",
+  "What I would test next": "我會再驗證什麼",
+  "Correct just one retrieved passage. Leave the answer unchanged.":
+    "只修正一筆檢索結果，保留原本的回答。",
+  "Fix Q3": "修正 Q3",
+  "Fix Q5": "修正 Q5",
+  "Correct passages": "正確的引用段落數",
+  "Supported correct answers": "有依據的正確答案數",
+  "Why does fixing Q5 improve retrieval without increasing the number of supported answers?":
+    "修正 Q5 後，為什麼檢索變準了，有依據的正確答案卻沒增加？",
+  "Move the alert threshold from 0.50.": "把警示門檻從 0.50 調高或調低。",
+  "Missed churn cases": "漏掉的流失客戶",
+  "False alarms": "誤報數",
+  "Which threshold would you choose if missing a customer costs more than an unnecessary call?":
+    "如果錯過一名流失客戶的成本比多打一通電話更高，你會選哪個門檻？",
+  "Add one conversion event to B. Choose who converted.":
+    "在 B 版多加一次轉換，指定是哪位訪客完成的。",
+  "V4 again": "V4 再轉換",
+  "V5 for the first time": "V5 首次轉換",
+  "B per event (%)": "B 的事件轉換率（%）",
+  "B per visitor (%)": "B 的訪客轉換率（%）",
+  "How would you show the team that repeated conversions and new customers tell different stories?":
+    "你會怎麼讓團隊看懂，重複轉換和新增轉換客戶的意義有何不同？",
+  "Insert a conflicting shop order O2 with revision 2 and 9 units. The first row wins ties.":
+    "加入有衝突的 shop 訂單 O2，版本 2、數量 9。遇到相同版本時，保留先到的資料。",
+  "Insert last": "放在最後",
+  "Insert first": "放在最前",
+  "Distinct orders": "不重複訂單數",
+  "Total units": "商品總件數",
+  "If order counts stay the same, what else would you check before trusting a replay?":
+    "即使訂單數沒變，還要檢查什麼才敢採用重跑結果？",
+  "Move one candidate request between latency buckets.": "將候選版本的一筆請求移到另一個延遲區間。",
+  "360 → 60 ms": "360 → 60 毫秒",
+  "60 → 360 ms": "60 → 360 毫秒",
+  "Mean (ms)": "平均值（毫秒）",
+  "p95 (ms)": "p95（毫秒）",
+  "Would you launch if a single request could change the decision? What larger sample would you collect?":
+    "如果一筆請求就能改變結論，你會上線嗎？還會怎麼擴大樣本？",
+  "Move the defect threshold from 0.50 for all frames.":
+    "調整所有影格的瑕疵判定門檻，原本為 0.50。",
+  "Missed defects": "漏檢數",
+  "Which frames would you inspect before choosing a threshold for dim light?":
+    "在決定昏暗環境的判定門檻之前，你會先檢查哪些影格？",
+  "Include all five tickets. The original estimate assumes zero time for rework.":
+    "計入全部五件案件。原始估計假設重做不花時間。",
+  "6 min per rework": "每件重做 6 分鐘",
+  "12 min per rework": "每件重做 12 分鐘",
+  "Rework (min)": "重做時間（分鐘）",
+  "Net time saved (min)": "淨節省時間（分鐘）",
+  "How much rework per urgent ticket would erase all time savings?":
+    "每件急件重做幾分鐘，就會用掉全部省下的時間？",
+  "Change the 0.90 confidence threshold. Remove duplicates and require an amount.":
+    "調整原本為 0.90 的信心門檻。排除重複文件，金額仍為必填。",
+  "Ready for routine review": "一般審核件數",
+  "Needs manual review": "人工審核件數",
+  "Which document always needs a person, even at the lower threshold? Why?":
+    "即使調低門檻，哪份文件仍需要人工審核？為什麼？",
+  "Supply a hypothetical accuracy for seed 44 without context.":
+    "假設隨機種子 44 在沒有上下文時得到一個準確率。",
+  "Paired seeds": "配對種子數",
+  "Mean gain with context (percentage points)": "加入上下文的平均增幅（百分點）",
+  "Can the sign of the average change? What should you report about the missing run?":
+    "平均增幅會由正轉負嗎？應該怎麼交代缺少的那次實驗？",
+  "Start with all six rewrites. Inspect three from one version.":
+    "原始結果包含六筆改寫。一次只看一個版本的三筆。",
+  "Version A": "A 版",
+  "Version B": "B 版",
+  "Changed deadlines": "期限變更數",
+  "Changed tones": "語氣變更數",
+  "When is a change in tone acceptable, and which facts must stay fixed?":
+    "什麼情況下可以改變語氣？哪些事實絕對不能改？",
   "10 AI portfolio projects to try in your browser": "用瀏覽器試做 10 個 AI 作品題",
   "Read a small dataset, make a decision and see the reasoning. Take the CSV or Python notebook and study the skill on DeepLearning.AI.":
     "讀一小份資料，做出判斷並核對推理。帶走 CSV 或 Python 筆記本，到 DeepLearning.AI 補強相關技能。",

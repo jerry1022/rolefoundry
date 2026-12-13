@@ -1,0 +1,68 @@
+.trial {
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+.trial p {
+  margin: 0.4rem 0 0.6rem;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.switches button {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  justify-content: center;
+  flex: 1 1 auto;
+}
+.switches button:hover,
+.switches button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.switches button[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+.trial dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.6rem;
+  margin-block: 0.85rem;
+}
+.trial dl > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.7rem;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  padding: 0.8rem;
+}
+.trial dt {
+  font-size: 0.91rem;
+  font-weight: 650;
+}
+.trial dd {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 0.5rem;
+  align-items: end;
+  text-align: center;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1.23rem;
+}
+.trial dd span:last-child {
+  color: var(--accent-strong);
+}
+.trial small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.trial > button:hover {
+  text-decoration: underline;
+}

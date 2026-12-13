@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Copy, FlaskConical, CheckCircle2, Search } from "lucide-react";
 import { useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
@@ -11,6 +11,8 @@ import RoleLab, { briefs, LabTable } from "./role-lab";
 import { quiz } from "./lab-questions";
 import frame from "./role-finder.module.css";
 import styles from "./lab-library.module.css";
+
+const LabExperiment = lazy(() => import("./lab-experiment"));
 
 export function LabLibrary({
   initial,
@@ -132,6 +134,7 @@ function Attempt({
   origin: string;
   next: () => void;
 }) {
+  const [experiment, open] = useState(false);
   const [choice, choose] = useState<number>();
   const [copied, copy] = useState<"yes" | "manual">();
   const { question, choices, answer, reason } = quiz[id];
@@ -189,6 +192,21 @@ function Attempt({
             </span>
             <ArrowUpRight size={22} aria-hidden="true" />
           </a>
+        )}
+        {choice !== undefined && (
+          <details
+            className={styles.trial}
+            onToggle={(event) => {
+              if (event.currentTarget.open) open(true);
+            }}
+          >
+            <summary>{t("What if you changed one thing?")}</summary>
+            {experiment && (
+              <Suspense fallback={<span aria-busy="true">…</span>}>
+                <LabExperiment id={id} title={t(briefs[id].title)} url={url} course={course.href} />
+              </Suspense>
+            )}
+          </details>
         )}
         <div className={styles.actions}>
           <button type="button" onClick={share}>

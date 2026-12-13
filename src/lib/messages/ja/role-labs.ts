@@ -1,5 +1,82 @@
 import type { Messages } from "../zh-TW/types";
 export const roleLabs = {
+  "What if you changed one thing?": "条件を 1 つ変えたら？",
+  Original: "元の結果",
+  "New result": "変更後",
+  "Explain it in an interview": "面接で説明してみる",
+  "Download the comparison": "比較結果を保存",
+  "Practice on fictional data": "架空データでの演習",
+  "What I would test next": "次に検証したいこと",
+  "Correct just one retrieved passage. Leave the answer unchanged.":
+    "検索結果を 1 件だけ修正し、回答はそのままにします。",
+  "Fix Q3": "Q3 を修正",
+  "Fix Q5": "Q5 を修正",
+  "Correct passages": "正しい引用の数",
+  "Supported correct answers": "根拠のある正答数",
+  "Why does fixing Q5 improve retrieval without increasing the number of supported answers?":
+    "Q5 の検索結果を直しても、根拠のある正答が増えないのはなぜですか？",
+  "Move the alert threshold from 0.50.": "警告のしきい値を 0.50 から変更します。",
+  "Missed churn cases": "見逃した解約",
+  "False alarms": "誤警告数",
+  "Which threshold would you choose if missing a customer costs more than an unnecessary call?":
+    "余分な電話より解約の見逃しのほうが高くつくなら、どのしきい値を選びますか？",
+  "Add one conversion event to B. Choose who converted.":
+    "B にコンバージョンを 1 件追加します。訪問者を選んでください。",
+  "V4 again": "再び V4",
+  "V5 for the first time": "V5 の初回",
+  "B per event (%)": "B のイベント単位の率（%）",
+  "B per visitor (%)": "B の訪問者単位の率（%）",
+  "How would you show the team that repeated conversions and new customers tell different stories?":
+    "再度のコンバージョンと新たに転換した顧客の違いをチームにどう説明しますか？",
+  "Insert a conflicting shop order O2 with revision 2 and 9 units. The first row wins ties.":
+    "shop の注文 O2 にバージョン 2、数量 9 の競合行を加えます。同じバージョンなら先着順です。",
+  "Insert last": "末尾に追加",
+  "Insert first": "先頭に追加",
+  "Distinct orders": "重複を除いた注文数",
+  "Total units": "合計数量",
+  "If order counts stay the same, what else would you check before trusting a replay?":
+    "注文数が一致しても、再処理の結果を信用する前に何を確認しますか？",
+  "Move one candidate request between latency buckets.":
+    "候補版のリクエスト 1 件の処理時間を変えます。",
+  "360 → 60 ms": "360 → 60 ミリ秒",
+  "60 → 360 ms": "60 → 360 ミリ秒",
+  "Mean (ms)": "平均（ミリ秒）",
+  "p95 (ms)": "p95（ミリ秒）",
+  "Would you launch if a single request could change the decision? What larger sample would you collect?":
+    "1 件で判断が変わるならリリースしますか。追加でどんなデータを集めますか？",
+  "Move the defect threshold from 0.50 for all frames.":
+    "全フレームの欠陥判定のしきい値を 0.50 から変えます。",
+  "Missed defects": "見逃した欠陥",
+  "Which frames would you inspect before choosing a threshold for dim light?":
+    "暗い環境のしきい値を決める前に、どのフレームを確認しますか？",
+  "Include all five tickets. The original estimate assumes zero time for rework.":
+    "全 5 件が対象です。元の見積もりでは手直し時間をゼロとします。",
+  "6 min per rework": "手直し 1 件 6 分",
+  "12 min per rework": "手直し 1 件 12 分",
+  "Rework (min)": "手直し時間（分）",
+  "Net time saved (min)": "差し引き短縮時間（分）",
+  "How much rework per urgent ticket would erase all time savings?":
+    "緊急案件 1 件あたり何分の手直しで短縮分がなくなりますか？",
+  "Change the 0.90 confidence threshold. Remove duplicates and require an amount.":
+    "信頼度のしきい値を 0.90 から変えます。重複を除外し、金額は必須とします。",
+  "Ready for routine review": "通常の確認へ",
+  "Needs manual review": "個別の確認へ",
+  "Which document always needs a person, even at the lower threshold? Why?":
+    "しきい値を下げても人の確認が必要な書類はどれですか。理由も説明してください。",
+  "Supply a hypothetical accuracy for seed 44 without context.":
+    "シード 44 の文脈なしの正解率を仮定します。",
+  "Paired seeds": "ペア数",
+  "Mean gain with context (percentage points)": "文脈による平均改善幅（ポイント）",
+  "Can the sign of the average change? What should you report about the missing run?":
+    "平均の符号は変わりますか。欠けている実験について何を報告しますか？",
+  "Start with all six rewrites. Inspect three from one version.":
+    "元の結果は全 6 件です。片方の版の 3 件に絞ります。",
+  "Version A": "A 版",
+  "Version B": "B 版",
+  "Changed deadlines": "期限の変更件数",
+  "Changed tones": "語調の変更件数",
+  "When is a change in tone acceptable, and which facts must stay fixed?":
+    "どんなときに語調を変えてよく、どの事実は変えてはいけませんか？",
   "10 AI portfolio projects to try in your browser":
     "ブラウザーで試せる AI ポートフォリオ課題 10 選",
   "Read a small dataset, make a decision and see the reasoning. Take the CSV or Python notebook and study the skill on DeepLearning.AI.":

@@ -478,3 +478,31 @@ test("opens a trilingual case directly and shares only its public question", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(visits).toEqual([]);
 });
+
+test("compares two fixed rework costs without exporting the answer or a private query", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires the portfolio library.");
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.goto("/courses/portfolio-labs/?q=private-marker#lab=ai-product-consulting");
+  const art = page.locator('article[aria-labelledby="lab-title"]');
+  await expect(art.locator("#case-title")).toHaveText("Scope a support pilot");
+  await art.locator("fieldset button").nth(1).click();
+  await art.getByText("What if you changed one thing?", { exact: true }).click();
+  const results = art.locator("dd");
+  await art.getByRole("button", { name: "6 min per rework", exact: true }).click();
+  await expect(results.last()).toContainText("New result2");
+  await art.getByRole("button", { name: "12 min per rework", exact: true }).click();
+  await expect(results.last()).toContainText("New result-10");
+  const pending = page.waitForEvent("download");
+  await art.getByRole("button", { name: "Download the comparison" }).click();
+  const file = await pending;
+  const content = await (await import("node:fs/promises")).readFile(await file.path(), "utf8");
+  expect(content).toContain("14 → -10");
+  expect(content).toContain("Practice on fictional data");
+  expect(content).toContain("utm_campaign=portfolio_comparison");
+  expect(content).not.toContain("private-marker");
+  await art.getByRole("button", { name: "Try another case" }).click();
+  await expect(art.locator("#case-title")).toHaveText("Route invoice exceptions");
+  await expect(results).toHaveCount(0);
+});

@@ -202,3 +202,14 @@
     padding: 0.45rem;
   }
 }
+.trial {
+  margin-top: 0.65rem;
+}
+.trial summary {
+  padding: 0.66rem 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.trial summary:hover {
+  color: var(--accent-strong);
+}
