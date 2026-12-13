@@ -1,0 +1,55 @@
+import { publishedJobSchema } from "../../src/modules/jobs/model";
+
+const id = "00000000-0000-4000-8000-0000000000a1";
+export const authoredJob = publishedJobSchema.parse({
+  id,
+  versionId: id,
+  version: 1,
+  revision: 1,
+  company: "Authored local fixture",
+  title: "Authored role",
+  track: "Engineering & data",
+  specialization: "ai-llm-applications",
+  location: null,
+  workplace: "Remote",
+  level: "Entry",
+  salary: null,
+  summary: "Authored browser fixture, not a real opening.",
+  responsibilities: [],
+  conditions: { workAuthorization: null, education: null, experienceYears: null },
+  expiresAt: null,
+  publishedAt: "2026-12-05T00:00:00Z",
+  dictionaryVersion: 1,
+  sourceDictionaryVersion: 1,
+  requirements: [
+    {
+      text: "Explain an evaluation",
+      priority: "mandatory",
+      skills: ["python", "ml.ops"],
+      sourceSkills: ["python", "ml.ops"],
+      skillLabels: { python: "Python", "ml.ops": "Model operations" },
+      skillLabelsZhTw: { "ml.ops": "模型維運" },
+    },
+    {
+      text: "Explain collaboration",
+      priority: "preferred",
+      skills: [],
+      sourceSkills: [],
+      skillLabels: {},
+    },
+  ],
+  sources: [
+    {
+      id,
+      name: "Authored fixture",
+      publisher: "Authored fixture",
+      url: "https://example.invalid/role",
+      rightsSummary: "Local fixture",
+      isDemo: false,
+      freshness: "current",
+      firstSeenAt: "2026-12-05T00:00:00Z",
+      lastSeenAt: "2026-12-05T00:00:00Z",
+      lastValidatedAt: null,
+    },
+  ],
+});

@@ -116,7 +116,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Verify public course search and navigation UI
-        run: ROLEFOUNDRY_CATALOG_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/course-keyword-search.spec.ts tests/e2e/course-navigation.spec.ts tests/e2e/warmup-learning-resources.spec.ts --project chromium
+        run: ROLEFOUNDRY_CATALOG_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/course-keyword-search.spec.ts tests/e2e/course-navigation.spec.ts tests/e2e/warmup-learning-resources.spec.ts tests/e2e/catalog-openings.spec.ts --project chromium
   identity:
     runs-on: ubuntu-24.04
     # Allow dependency installation and the identity suite to finish ahead of

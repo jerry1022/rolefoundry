@@ -98,3 +98,13 @@ export function hasUsablePublicSource(
     )
   );
 }
+
+/** Use the same published source in a search card and its batch check. */
+export function catalogOpeningSource(
+  job: Pick<PublishedJob, "sources" | "expiresAt">,
+  asOf?: number | null,
+) {
+  return asOf != null && (!job.expiresAt || Date.parse(job.expiresAt) > asOf)
+    ? preferredOpeningSource(job.sources, asOf)
+    : undefined;
+}

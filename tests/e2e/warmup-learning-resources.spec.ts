@@ -3,63 +3,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { publishedJobSchema } from "../../src/modules/jobs/model";
+import { authoredJob as job } from "../support/authored-job";
 import { fakeVoice } from "../support/voice-rehearsal";
 
 test.skip(process.env.ROLEFOUNDRY_CATALOG_ENABLED !== "true", "Requires public course routes.");
 test.use({ reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
-const id = "00000000-0000-4000-8000-0000000000a1";
-const job = publishedJobSchema.parse({
-  id,
-  versionId: id,
-  version: 1,
-  revision: 1,
-  company: "Authored local fixture",
-  title: "Authored role",
-  track: "Engineering & data",
-  specialization: "ai-llm-applications",
-  location: null,
-  workplace: "Remote",
-  level: "Entry",
-  salary: null,
-  summary: "Authored browser fixture, not a real opening.",
-  responsibilities: [],
-  conditions: { workAuthorization: null, education: null, experienceYears: null },
-  expiresAt: null,
-  publishedAt: "2026-12-05T00:00:00Z",
-  dictionaryVersion: 1,
-  sourceDictionaryVersion: 1,
-  requirements: [
-    {
-      text: "Explain an evaluation",
-      priority: "mandatory",
-      skills: ["python", "ml.ops"],
-      sourceSkills: ["python", "ml.ops"],
-      skillLabels: { python: "Python", "ml.ops": "Model operations" },
-      skillLabelsZhTw: { "ml.ops": "模型維運" },
-    },
-    {
-      text: "Explain collaboration",
-      priority: "preferred",
-      skills: [],
-      sourceSkills: [],
-      skillLabels: {},
-    },
-  ],
-  sources: [
-    {
-      id,
-      name: "Authored fixture",
-      publisher: "Authored fixture",
-      url: "https://example.invalid/role",
-      rightsSummary: "Local fixture",
-      isDemo: false,
-      freshness: "current",
-      firstSeenAt: "2026-12-05T00:00:00Z",
-      lastSeenAt: "2026-12-05T00:00:00Z",
-      lastValidatedAt: null,
-    },
-  ],
-});
+const id = job.id;
 async function setup(context: BrowserContext, page: Page, query = "") {
   const requests: { method: string; path: string; body: string | null }[] = [];
   await context.route("**/api/v1/**", async (route) => {

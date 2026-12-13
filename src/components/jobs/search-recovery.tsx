@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import "./search-recovery.css";
+import { OpeningStatus } from "./opening-status";
+import { catalogOpeningSource } from "@/modules/jobs/source-checks";
 import { useEffect, useState } from "react";
 import { msg, useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
@@ -32,13 +34,15 @@ export function SearchRecovery({
   onApply?: (query: JobQuery) => void;
 }) {
   const { t, locale } = useI18n();
-  const [suggestion, setSuggestion] = useState<JobSearchSuggestion | null>(null);
+  const [suggestion, setSuggestion] = useState<(JobSearchSuggestion & { asOf: number }) | null>(
+    null,
+  );
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(async () => {
       if (controller.signal.aborted) return;
       const result = await suggestJobSearch(catalog, query, controller.signal, missing);
-      if (!controller.signal.aborted) setSuggestion(result);
+      if (!controller.signal.aborted) setSuggestion(result && { ...result, asOf: Date.now() });
     });
     return () => controller.abort();
   }, [catalog, query, missing]);
@@ -167,6 +171,9 @@ export function SearchRecovery({
       <ul className="detail-list">
         {jobs.map((job) => {
           const text = localizedJobText(job, locale);
+          const source =
+            suggestion.kind === "without-verification" &&
+            catalogOpeningSource(job, suggestion.asOf);
           return (
             <li key={job.id}>
               <Link
@@ -181,6 +188,14 @@ export function SearchRecovery({
                 {job.company} · {job.location || t("Location not specified")} ·{" "}
                 {job.workplace ? t(job.workplace) : t("Workplace not specified")}
               </div>
+              {source && (
+                <OpeningStatus
+                  job={job}
+                  sourceId={source.id}
+                  shareInCatalog
+                  search={suggestion.query}
+                />
+              )}
             </li>
           );
         })}

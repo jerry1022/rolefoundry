@@ -76,6 +76,13 @@ the posting identifier from the stored link and uses the existing provider adapt
 a visitor-supplied target URL. The result shows the observation time. A missing posting may have
 moved, and a network failure leaves availability unknown. Visitors can still follow the original link.
 
+In search results, **Check listings before applying** looks up the next three
+eligible roles in display order, or fewer if there are fewer left. Expanding the
+panel sends no request. The panel counts only the roles currently visible.
+Choose a title to retry from its card. When a verification filter returns no
+matches, eligible alternatives offer an individual lookup before removing
+the filter. These observations leave the seven-day filter and stored records unchanged.
+
 Within one tab, search results, browser-saved roles and role details share an
 on-demand check for the same job, published version, source ID and exact URL.
 Results remain in memory for up to ten minutes after receipt, or thirty seconds

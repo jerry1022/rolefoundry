@@ -2,10 +2,18 @@
 import Link from "next/link";
 import { useCatalogReview } from "./catalog-review";
 import { CatalogReturnTarget } from "./catalog-return-target";
+import { CatalogListingReview } from "./catalog-listing-review";
 import { CatalogJump } from "./catalog-jump";
 import { RoleSearchTitles } from "./role-search-titles";
 import { SearchSkills } from "./search-skills";
-import { Search, SlidersHorizontal, Compass, ChevronDown, MapPin, ListCollapse } from "lucide-react";
+import {
+  Search,
+  SlidersHorizontal,
+  Compass,
+  ChevronDown,
+  MapPin,
+  ListCollapse,
+} from "lucide-react";
 import "./catalog-discovery.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PageHeading } from "../ui/page-heading";
@@ -821,7 +829,7 @@ export function CatalogScreen({
                 )}
                 <RoleSearchTitles key={currentSearchHref} initial={selectedPath?.id} />
                 <SearchRecovery
-                  key={currentSearchHref}
+                  key={`suggestions-${currentSearchHref}`}
                   catalog={catalog}
                   query={query}
                   missing={missing}
@@ -836,10 +844,15 @@ export function CatalogScreen({
               </div>
             )}
             {!loading && page && page.data.length > 0 && review.options}
+            {!loading && page && pageFor === currentSearchHref && asOf != null && (
+              <CatalogListingReview key={`review-${pageFor}`} jobs={review.visible} asOf={asOf} />
+            )}
             {!loading && page && page.data.length > 0 && !review.visible.length && (
               <p role="status">
                 {review.conditionEmpty
-                  ? t("No visible roles mention this topic. Select all topics or show reviewed roles.")
+                  ? t(
+                      "No visible roles mention this topic. Select all topics or show reviewed roles.",
+                    )
                   : t("All loaded roles are reviewed. Turn off the filter to see them again.")}
               </p>
             )}

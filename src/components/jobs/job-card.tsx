@@ -14,7 +14,7 @@ import { msg, useI18n } from "@/lib/i18n";
 import {
   headlineEmployerCheck,
   latestSourceCheck,
-  preferredOpeningSource,
+  catalogOpeningSource,
 } from "@/modules/jobs/source-checks";
 import { OpeningStatus } from "./opening-status";
 import { JobCardSkills } from "./job-card-skills";
@@ -79,10 +79,7 @@ export function JobCard({
   const { salary } = job;
   const lastCheck = latestSourceCheck(job.sources);
   const employerCheck = headlineEmployerCheck(job.sources);
-  const opening =
-    asOf != null && (!job.expiresAt || Date.parse(job.expiresAt) > asOf)
-      ? preferredOpeningSource(job.sources, asOf)
-      : undefined;
+  const opening = catalogOpeningSource(job, asOf);
   // A named zone keeps the SSR date identical to the hydrated browser date.
   const dateFormat = new Intl.DateTimeFormat(locale, {
     year: "numeric",
