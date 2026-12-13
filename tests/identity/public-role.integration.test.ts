@@ -1662,14 +1662,38 @@ it("builds a local preparation checklist, prioritizes mandatory practice and exp
     await summary.click();
     await summary.click();
     await webExpect(fields.nth(2)).toHaveValue("clarify");
-    for (const [language, label] of [
-      ["EN English", "Preparation checklist"],
-      ["中文 繁體中文", "準備檢查清單"],
-      ["日本語 日本語", "準備チェックリスト"],
+    const exportButton = list.locator(":scope > button");
+    for (const [language, label, action] of [
+      ["EN English", "Preparation checklist", "Download my checklist"],
+      ["中文 繁體中文", "準備檢查清單", "下載我的準備清單"],
+      ["日本語 日本語", "準備チェックリスト", "準備リストをダウンロード"],
     ]) {
-      await page.getByRole("button", { name: language, exact: true }).click();
+      const switcher = page.getByRole("button", { name: language, exact: true });
+      if (language === "日本語 日本語") {
+        // Hold the first Japanese catalogue load while the Chinese checklist is still rendered.
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+          await gate;
+          await route.continue();
+        });
+        try {
+          await switcher.click();
+          await webExpect(switcher).toHaveAttribute("aria-busy", "true");
+          await webExpect(exportButton).toBeDisabled();
+          await webExpect(fields.nth(2)).toHaveValue("clarify");
+        } finally {
+          release();
+        }
+      } else {
+        await switcher.click();
+      }
+      await webExpect(exportButton).toHaveText(action);
+      await webExpect(exportButton).toBeEnabled();
       const download = page.waitForEvent("download");
-      await list.locator(":scope > button").click();
+      await exportButton.click();
       const file = await download;
       const text = await readFile(await file.path(), "utf8");
       expect(text).toContain(label);

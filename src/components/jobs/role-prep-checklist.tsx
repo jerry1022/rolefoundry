@@ -4,7 +4,7 @@ import { useDetailsOpen } from "./use-details-open";
 import Link from "next/link";
 import { useState } from "react";
 import { downloadFile } from "@/lib/download-file";
-import { msg, useI18n } from "@/lib/i18n";
+import { msg, useI18n, useLocaleChange } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
 import {
   publicRoleRequirementHref,
@@ -31,6 +31,7 @@ const actionPrompts = {
 
 export function RolePrepChecklist({ job }: { job: PublishedJob }) {
   const { t, locale } = useI18n();
+  const { loading } = useLocaleChange();
   const { details, open, setOpen } = useDetailsOpen(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [selection, setSelection] = useState<Record<number, Choice>>({});
@@ -171,7 +172,12 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
           />
         </div>
       )}
-      <button className="button secondary" type="button" onClick={download}>
+      <button
+        className="button secondary"
+        type="button"
+        disabled={loading !== null}
+        onClick={download}
+      >
         {t("Download my checklist")}
       </button>
     </details>
