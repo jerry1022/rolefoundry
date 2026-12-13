@@ -220,4 +220,28 @@ export const rolePractice = {
   "Requirement for this answer": "這題要對照的職缺條件",
   "Connect this requirement to one thing you actually did. Describe your part and how you checked the outcome. Keep the sample data separate.":
     "用一個真實經驗回應這條條件。說明你負責的部分和驗證成效的方法，並將練習用的模擬數據分開。",
+  "Save, resume or schedule practice": "儲存進度、繼續練習或安排複習",
+  "Keep a private progress file": "把個人進度存到裝置",
+  "The JSON file contains this language’s answers, choices and pinned job references in plain text. Keep it private. Open it here next time.":
+    "JSON 檔會以明文儲存這個語言的回答、選項與職缺參照。請妥善保管，下次回到這裡開啟。",
+  "Save progress (JSON)": "儲存進度（JSON）",
+  "Open a progress file on this device": "開啟裝置裡的進度檔",
+  "Reading on this device…": "正在這部裝置上讀取…",
+  "Choose a RoleFoundry interview progress file up to 700 KB. Nothing was imported.":
+    "請選擇不超過 700 KB 的 RoleFoundry 面試進度檔。這次沒有匯入資料。",
+  "This file is in {lang}. Switch languages and select the file again.":
+    "這份檔案的語言是 {lang}。請切換至對應語言後重新選取檔案。",
+  "{count} to import. {kept} already in progress will stay unchanged.":
+    "可匯入 {count} 題。已有進度的 {kept} 題會保留原狀。",
+  "Resumed {count} questions on this device.": "已在這部裝置上復原 {count} 題。",
+  "Resume these questions": "接續這些題目",
+  "Discard preview": "關閉預覽",
+  "Plan a return visit": "安排下一次複習",
+  "Review up to three missed questions, or the current question if none were missed. Your calendar file includes public question and course links only.":
+    "優先複習最多 3 道答錯的題目。沒有錯題時，安排目前這題。行事曆檔只附上公開題目和課程連結。",
+  "Import the file into your calendar to add the session.":
+    "將檔案匯入自己的行事曆，就能加入這次複習。",
+  "Previously pinned requirement": "上次加入的職缺條件",
+  "Open the saved link to check whether the same posting is still available.":
+    "請開啟上次的連結，確認原職缺是否仍在刊登。",
 } satisfies Messages;

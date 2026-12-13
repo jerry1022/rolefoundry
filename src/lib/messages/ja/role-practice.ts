@@ -223,4 +223,28 @@ export const rolePractice = {
   "Requirement for this answer": "この回答で取り上げる求人要件",
   "Connect this requirement to one thing you actually did. Describe your part and how you checked the outcome. Keep the sample data separate.":
     "この要件に関連して自分が実際に取り組んだことを一つ挙げ、担当範囲と結果の確認方法を述べましょう。演習の架空データとは区別してください。",
+  "Save, resume or schedule practice": "進捗の保存・再開・復習の予定",
+  "Keep a private progress file": "自分の端末に進捗を保存",
+  "The JSON file contains this language’s answers, choices and pinned job references in plain text. Keep it private. Open it here next time.":
+    "この言語の回答、選択内容、求人への参照を平文で JSON ファイルに保存します。大切に保管し、次回ここで開いてください。",
+  "Save progress (JSON)": "進捗を保存（JSON）",
+  "Open a progress file on this device": "端末の進捗ファイルを開く",
+  "Reading on this device…": "端末で読み込んでいます…",
+  "Choose a RoleFoundry interview progress file up to 700 KB. Nothing was imported.":
+    "700 KB 以下の RoleFoundry 面接進捗ファイルを選んでください。データは取り込まれていません。",
+  "This file is in {lang}. Switch languages and select the file again.":
+    "ファイルの言語は {lang} です。言語を切り替えて、もう一度ファイルを選択してください。",
+  "{count} to import. {kept} already in progress will stay unchanged.":
+    "{count} 問を取り込めます。練習中の {kept} 問は変更されません。",
+  "Resumed {count} questions on this device.": "この端末で {count} 問の進捗を復元しました。",
+  "Resume these questions": "この問題を再開",
+  "Discard preview": "プレビューを閉じる",
+  "Plan a return visit": "次の復習を予定する",
+  "Review up to three missed questions, or the current question if none were missed. Your calendar file includes public question and course links only.":
+    "間違えた問題を最大 3 問復習します。なければ今の問題を選びます。予定には公開の問題と講座のリンクだけを含めます。",
+  "Import the file into your calendar to add the session.":
+    "予定を追加するには、ファイルをカレンダーに取り込んでください。",
+  "Previously pinned requirement": "前回追加した求人要件",
+  "Open the saved link to check whether the same posting is still available.":
+    "保存したリンクを開き、元の求人がまだ掲載されているか確認してください。",
 } satisfies Messages;

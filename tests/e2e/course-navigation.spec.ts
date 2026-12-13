@@ -903,3 +903,95 @@ test("role interview job lookup pins a requirement privately and only fetches on
     await page.evaluate(() => JSON.stringify([history.state, localStorage, sessionStorage])),
   ).not.toContain("private-marker");
 });
+
+test("role interview progress resumes offline drafts and schedules only public links", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 840 });
+  const leaks: string[] = [];
+  page.on("request", (r) => {
+    if (
+      r.url().includes("deeplearning.ai") ||
+      r.url().includes("/api/v1/jobs/") ||
+      (r.url() + (r.postData() ?? "")).includes("private-return")
+    )
+      leaks.push(r.url());
+  });
+  await page.goto("/courses/role-practice/?source=ignored#case=late-events");
+  const area = page.locator("article[aria-labelledby=practice-title]");
+  const button = (name: string) => area.getByRole("button", { name, exact: true });
+  const toggle = area.locator('[aria-controls="return-tools"]');
+  const input = area.locator("input[type=file]");
+  const answer = area.locator("textarea").first();
+  const opts = area.locator('[aria-labelledby="practice-scenario"] button');
+  await toggle.click();
+  await expect(button("Save progress (JSON)")).toBeDisabled();
+  await opts.first().click();
+  await opts.last().click();
+  await answer.fill("private-return first");
+  await button("Reveal a follow-up question").click();
+  await area.locator("textarea").last().fill("private-return follow");
+  await area.getByRole("checkbox").first().check();
+  await button("Rewrite with the evidence").click();
+  await area.getByLabel("My revised answer").fill("private-return revision");
+  await area.getByRole("button", { name: /Two totals/ }).click();
+  await answer.fill("private-return second");
+  const { readFile } = await import("node:fs/promises");
+  const [saved] = await Promise.all([
+    page.waitForEvent("download"),
+    button("Save progress (JSON)").click(),
+  ]);
+  const file = {
+    name: "progress.json",
+    mimeType: "application/json",
+    buffer: await readFile(await saved.path()),
+  };
+  expect(JSON.parse(file.buffer.toString()).entries).toHaveLength(2);
+  await page.reload();
+  await toggle.click();
+  await input.setInputFiles({ ...file, buffer: Buffer.from("{}") });
+  await expect(area.getByText(/Nothing was imported/)).toBeVisible();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    button("Open a progress file on this device").click(),
+  ]);
+  await chooser.setFiles(file);
+  await expect(area.getByText(/2 to import/)).toBeVisible();
+  await expect(answer).toHaveValue("");
+  await answer.fill("changed after preview");
+  await expect(area.getByText(/1 to import/)).toBeVisible();
+  await button("Resume these questions").click();
+  await expect(answer).toHaveValue("private-return first");
+  await expect(area.getByRole("checkbox").first()).toBeChecked();
+  await expect(area.getByLabel("My revised answer")).toHaveValue("private-return revision");
+  await expect(opts.last()).toHaveAttribute("aria-pressed", "true");
+  await area.getByRole("button", { name: /Two totals/ }).click();
+  await expect(answer).toHaveValue("changed after preview");
+  const time = area.locator("input[type=datetime-local]");
+  await time.fill("2020-01-01T14:00");
+  await button("Download practice session (ICS)").click();
+  await expect(area.getByRole("alert")).toBeVisible();
+  await time.fill("2099-02-08T14:00");
+  const [event] = await Promise.all([
+    page.waitForEvent("download"),
+    button("Download practice session (ICS)").click(),
+  ]);
+  const ics = (await readFile(await event.path(), "utf8")).replace(/\r\n /g, "");
+  expect(ics).toContain("DURATION:PT25M");
+  expect(ics).toContain("CLASS:PRIVATE");
+  expect(ics).toContain("https://rolefoundry.vercel.app/courses/role-practice/#case=late-events");
+  expect(ics).toContain("https://www.deeplearning.ai/specializations/data-engineering?");
+  expect(ics).not.toMatch(/private-return|changed after|source=ignored|#case=reconcile/);
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(area).toHaveAttribute("lang", "ja");
+  await toggle.click();
+  await input.setInputFiles(file);
+  await expect(area.getByText(/ファイルの言語は en/)).toBeVisible();
+  await expect(answer).toHaveValue("");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state])),
+  ).not.toContain("private-return");
+  expect(leaks).toEqual([]);
+});

@@ -59,6 +59,16 @@ language, even if the visitor tries the other option. It excludes free text.
 No automated assessment is applied to written responses. Every course task
 is an independent prompt for applying a lesson to the interview question.
 
+Visitors can opt into a private JSON progress download for one language.
+It contains written responses, selections and any pinned posting identifiers
+in plain text. Keep the file private. The browser previews a file of up to
+700 KB and imports only untouched questions in the selected language after
+confirmation. A saved reference reopens the original version and requirement
+index on request. The importer never accepts employer URLs or job objects.
+A separate 25-minute calendar download contains public practice and course
+links for up to three first-choice misses, or the current case when there
+are no misses. It does not create events on a calendar service.
+
 When a visitor opens the job requirements panel, it requests up to 50
 newest catalog entries and reuses that page across the nine exercises.
 Exercise terms and custom keywords are matched against requirement text in

@@ -26,11 +26,16 @@ import {
   rolePracticeHref,
   type PracticeCase,
 } from "@/modules/learning/role-practice";
-import { courseTasks, decisions, type Decision } from "./practice-decisions";
+import { courseTasks, decisions } from "./practice-decisions";
 import { DecisionReport, type PickedCase } from "./decision-report";
 import { useOpeningChecks } from "@/components/jobs/use-opening-checks";
 import { PracticeRequirements, type PracticeCatalog } from "./practice-requirements";
-import type { PracticeMatch } from "@/modules/learning/practice-requirements";
+import {
+  mergeProgress,
+  type PracticeNotes as Notes,
+  type PracticeDrafts,
+} from "@/modules/learning/practice-progress";
+import { PracticeReturn } from "./practice-return";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { prompts } from "./practice-prompts";
 import styles from "./role-practice.module.css";
@@ -50,16 +55,6 @@ const tips = [
   msg("Add a metric or observation that would change your mind."),
   msg("Explain what changes under the new constraint."),
 ];
-type Notes = {
-  answer: string;
-  follow: string;
-  revealed: boolean;
-  checked: boolean[];
-  choice?: Decision;
-  first?: Decision;
-  revision?: string;
-  pinned?: PracticeMatch;
-};
 type Translate = (s: string) => string;
 const blank: Notes = { answer: "", follow: "", revealed: false, checked: [false, false, false] };
 
@@ -81,7 +76,7 @@ export function RolePractice({
   const question = useRef<HTMLHeadingElement>(null);
   const checks = useOpeningChecks();
   const [cache, remember] = useState<PracticeCatalog>();
-  const [drafts, save] = useState<Record<string, Notes>>({});
+  const [drafts, save] = useState<PracticeDrafts>({});
   useEffect(() => {
     setLocale(initial, { remember: false });
     const read = () => select(practiceFromHash(window.location.hash));
@@ -154,6 +149,13 @@ export function RolePractice({
         "",
       );
     }
+    if (notes.reference)
+      rows.push(
+        "",
+        t("Previously pinned requirement"),
+        origin + publicRoleRequirementHref(notes.reference, notes.reference.index),
+        "",
+      );
     if (notes.choice !== undefined) {
       rows.push(
         "",
@@ -216,6 +218,18 @@ export function RolePractice({
             "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.",
           )}
         </p>
+        <PracticeReturn
+          key={locale}
+          label={t("Save, resume or schedule practice")}
+          origin={origin}
+          locale={locale}
+          item={item}
+          drafts={drafts}
+          onImport={(file, target) => {
+            save((previous) => mergeProgress(file, previous, locale));
+            jump(target);
+          }}
+        />
       </header>
       <div className={styles.tracks} role="group" aria-label={t("Choose a practice track")}>
         {practicePaths.map((path) => (
@@ -310,11 +324,35 @@ export function RolePractice({
               />
             )}
           </div>
+          {notes.reference && (
+            <div className={styles.tip}>
+              <Link
+                className="text-link"
+                href={publicRoleRequirementHref(notes.reference, notes.reference.index)}
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Previously pinned requirement")}
+                <span className="sr-only"> · {t("Opens separately")}</span>
+              </Link>
+              <p>
+                {t("Open the saved link to check whether the same posting is still available.")}
+              </p>
+              <button
+                className="text-link"
+                type="button"
+                onClick={() => edit({ reference: undefined })}
+              >
+                {t("Remove from my answer notes")}
+              </button>
+            </div>
+          )}
           <PracticeRequirements
             checks={checks}
             item={item}
             pinned={notes.pinned}
-            pin={(pinned) => edit({ pinned })}
+            pin={(pinned) => edit({ pinned, reference: undefined })}
             cache={cache}
             remember={remember}
             triggerLabel={t("Find job requirements for this exercise")}
@@ -448,7 +486,8 @@ export function RolePractice({
                   !notes.follow.trim() &&
                   !notes.revision?.trim() &&
                   notes.choice === undefined &&
-                  !notes.pinned)
+                  !notes.pinned &&
+                  !notes.reference)
               }
               onClick={download}
             >
