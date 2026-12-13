@@ -88,3 +88,28 @@ test("quick navigation stays available until the requested route commits", async
     release();
   }
 });
+
+test("loads both interface fonts from the app with external requests blocked", async ({
+  page,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL!).origin;
+  const external: string[] = [];
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin || !/^https?:$/.test(url.protocol)) return route.continue();
+    external.push(url.hostname);
+    return route.abort();
+  });
+  await page.goto("/warmup/");
+  const loaded = await page.evaluate(async () => {
+    const checks = await Promise.all(
+      ['450 16px "DM Sans"', '750 24px "Manrope"'].map((font) =>
+        document.fonts.load(font, "RoleFoundry"),
+      ),
+    );
+    return checks.map((faces) => faces.length > 0 && faces.every((f) => f.status === "loaded"));
+  });
+  expect(loaded).toEqual([true, true]);
+  expect(external).toEqual([]);
+});
