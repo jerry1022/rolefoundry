@@ -124,3 +124,78 @@ test("preview a listing without relaxing verification and reuse its check after 
   ).toContainText("1 of 4 checked");
   expect(calls).toEqual([expected(0)]);
 });
+
+test("empty path previews show the matching field and open the corresponding practice without sending search text to a course", async ({
+  page,
+}) => {
+  const related = {
+    ...jobs[1],
+    requirements: [
+      jobs[1].requirements[0],
+      { ...jobs[1].requirements[1], text: "Understanding data pipelines is a plus." },
+    ],
+  };
+  const manager = { ...jobs[2], title: "Product Manager — Data Engineering" };
+  const reads: URL[] = [];
+  await page.route("**/api/v1/jobs/**", async (route) => {
+    const url = new URL(route.request().url());
+    reads.push(url);
+    const data = url.searchParams.has("specialization") ? [] : [jobs[0], related, manager];
+    await route.fulfill({
+      json: {
+        data,
+        nextCursor: null,
+        revision: 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/jobs/?specialization=data-engineering&location=Taipei");
+  const alternatives = page.getByRole("region", { name: "Other published roles" });
+  await expect(alternatives.getByRole("heading")).toHaveText("Related work in other career paths");
+  const rows = alternatives.getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Role title · Data Engineering");
+  await expect(rows.last().getByRole("link", { name: /Preferred requirements/ })).toHaveAttribute(
+    "href",
+    "/roles/" + related.id + "/#requirement-" + related.versionId + "-1",
+  );
+  await expect(
+    rows.last().getByRole("link", { name: /Practice this requirement/ }),
+  ).toHaveAttribute(
+    "href",
+    "/warmup/?job=" + related.id + "&version=" + related.versionId + "&requirement=1",
+  );
+  expect(reads.filter((url) => url.pathname.includes("availability"))).toHaveLength(0);
+  const course = page.getByRole("link", { name: /Study this skill on DeepLearning.AI/ });
+  await expect(course).toHaveAttribute(
+    "href",
+    "https://www.deeplearning.ai/specializations/data-engineering?utm_source=rolefoundry&utm_medium=referral&utm_campaign=search_practice",
+  );
+  await expect(course).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(course).toHaveAttribute("target", "_blank");
+  await expect(
+    page.getByRole("link", { name: "Try the exercise with sample data" }),
+  ).toHaveAttribute("href", "/courses/portfolio-labs/#lab=data-engineering");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+  await expect(page.getByRole("link", { name: "用範例資料試做" })).toHaveAttribute(
+    "href",
+    "/courses/portfolio-labs/zh-tw/#lab=data-engineering",
+  );
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(page.getByRole("link", { name: "サンプルデータで試す" })).toHaveAttribute(
+    "href",
+    "/courses/portfolio-labs/ja/#lab=data-engineering",
+  );
+  await expect(page).toHaveURL(/specialization=data-engineering/);
+  await page.getByRole("link", { name: "職種の絞り込みを外してすべての結果を見る" }).click();
+  await expect(page.locator(".catalog-job-card")).toHaveCount(3);
+  const after = new URL(page.url());
+  expect(after.searchParams.get("location")).toBe("Taipei");
+  expect(after.searchParams.has("specialization")).toBe(false);
+  await expect(course).toHaveCount(0);
+  await expect(page.locator("#search-practice-heading")).toHaveCount(0);
+});

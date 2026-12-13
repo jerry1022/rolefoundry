@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import "./search-recovery.css";
+import {
+  publicRoleRequirementHref,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
+import { getCareerPath } from "@/modules/jobs/specializations";
 import { OpeningStatus } from "./opening-status";
 import { catalogOpeningSource } from "@/modules/jobs/source-checks";
 import { useEffect, useState } from "react";
@@ -57,6 +62,10 @@ export function SearchRecovery({
     heading = relaxedLabels[suggestion.filter];
     action = msg("Search with this change");
   }
+  if (suggestion.kind === "related-path") {
+    heading = msg("Related work in other career paths");
+    action = msg("Browse all roles without the career path filter");
+  }
   if (suggestion.kind === "preferred-skill") {
     heading = msg("Roles listing this skill as a plus");
     action = msg("Search roles with this preferred skill");
@@ -99,6 +108,13 @@ export function SearchRecovery({
   return (
     <section className="section-block job-search-recovery" aria-label={t("Other published roles")}>
       <Heading>{t(heading, alternativeSkill ? { skill: alternativeSkill } : undefined)}</Heading>
+      {suggestion.kind === "related-path" && (
+        <p>
+          {t(
+            "These postings mention related terms. Only the career path filter was removed for this preview.",
+          )}
+        </p>
+      )}
       {suggestion.kind === "structured" && (
         <>
           <p>
@@ -171,8 +187,12 @@ export function SearchRecovery({
       <ul className="detail-list">
         {jobs.map((job) => {
           const text = localizedJobText(job, locale);
+          const mention =
+            suggestion.kind === "related-path"
+              ? suggestion.mentions.find((row) => row.job.versionId === job.versionId)
+              : undefined;
           const source =
-            suggestion.kind === "without-verification" &&
+            (mention || suggestion.kind === "without-verification") &&
             catalogOpeningSource(job, suggestion.asOf);
           return (
             <li key={job.id}>
@@ -188,6 +208,38 @@ export function SearchRecovery({
                 {job.company} · {job.location || t("Location not specified")} ·{" "}
                 {job.workplace ? t(job.workplace) : t("Workplace not specified")}
               </div>
+              {mention && (
+                <div className="catalog-path-mention">
+                  <span>{t(getCareerPath(job.specialization).title)}</span>
+                  {"index" in mention ? (
+                    <>
+                      <Link
+                        href={publicRoleRequirementHref(job, mention.index)}
+                        prefetch={false}
+                        className="text-link"
+                      >
+                        {mention.field === "mandatory"
+                          ? t("Mandatory requirements")
+                          : t("Preferred requirements")}{" "}
+                        · {mention.term}
+                      </Link>
+                      <Link
+                        href={requirementPracticeHref(job, mention.index)}
+                        prefetch={false}
+                        className="text-link"
+                      >
+                        {t("Practice this requirement")}
+                        <span className="sr-only"> · {text.title}</span>
+                      </Link>
+                    </>
+                  ) : (
+                    <span>
+                      {mention.field === "title" ? t("Role title") : t("Responsibilities")} ·{" "}
+                      {mention.term}
+                    </span>
+                  )}
+                </div>
+              )}
               {source && (
                 <OpeningStatus
                   job={job}

@@ -27,6 +27,19 @@ Sources, drafts and permission documents are not anonymous-readable tables. Publ
 
 Lists return `{data, nextCursor, revision, recipe, appliedFilters, counts}`. Keyword search is AND-based, case-insensitive and includes role/company/content, requirement text, canonical skill IDs, reviewed bilingual dictionary aliases/labels and the original specialization aliases. `%`, SQL-looking text and other symbols are literal text, never SQL or wildcard instructions. Supported full-width query characters are normalized. The lexical recipe is `lexical-v1`; UUID ordering provides deterministic tie-breaking. Cursor tokens bind the original normalized filters and catalog revision. Mutations require restarting stale pagination; naturally elapsed expiry is always rechecked so expired jobs cannot leak through an old cursor. Counts include all ten categories and reflect the other applied filters.
 
+When an empty search can be broadened by removing the career path, the preview
+examines at most 20 results with the other filters intact. It highlights up to
+three mentions from other paths, using the original title, mandatory or
+preferred requirements, then responsibilities in that order. The terms come
+from a fixed vocabulary and multilingual job titles. A mention can refer to
+a neighboring function or an optional qualification. Check the linked wording
+before applying. The preview does not change the job or the search filters.
+If there are no mentions, the broader search is labeled separately.
+
+An empty career path search also offers a sample exercise and an optional
+DeepLearning.AI course for the requested path. The referral uses a fixed campaign
+and omits the search keywords, location, job IDs and personal information.
+
 `requiredSkill` takes a public dictionary ID and matches only mandatory
 requirements on the published job version. Merged IDs resolve to the current
 canonical skill. The filter applies before public counts and cursor pagination.

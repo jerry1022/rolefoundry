@@ -1,6 +1,10 @@
 import type { Messages } from "../zh-TW/types";
 
 export const catalog = {
+  "Related work in other career paths": "ほかの職種で見つかった関連業務",
+  "Browse all roles without the career path filter": "職種の絞り込みを外してすべての結果を見る",
+  "These postings mention related terms. Only the career path filter was removed for this preview.": "関連する用語を含む求人です。プレビューでは職種の絞り込みだけを外しています。",
+  "Try the exercise with sample data": "サンプルデータで試す",
   "Filter by mentions in required qualifications": "必須要件のキーワードで絞り込む",
   "Counts cover the loaded roles after hiding reviewed ones. A missing keyword does not rule out a condition. Check the full posting.":
     "読み込み済みで非表示にしていない求人を集計します。キーワードがなくても条件がある場合があります。求人全文をご確認ください。",

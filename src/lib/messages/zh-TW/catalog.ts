@@ -2,6 +2,10 @@ import type { Messages } from "./types";
 
 /** Role discovery, job cards/details and the career path browser. */
 export const catalog = {
+  "Related work in other career paths": "其他職涯方向的相關工作",
+  "Browse all roles without the career path filter": "移除職涯方向篩選，查看全部",
+  "These postings mention related terms. Only the career path filter was removed for this preview.": "這些職缺提到了相關詞彙。預覽時只放寬職涯方向，其他篩選條件都保留。",
+  "Try the exercise with sample data": "用範例資料試做",
   "Filter by mentions in required qualifications": "依必備條件中的關鍵字篩選",
   "Counts cover the loaded roles after hiding reviewed ones. A missing keyword does not rule out a condition. Check the full posting.":
     "只統計載入後未隱藏的職缺。沒找到關鍵字仍可能有相關要求，請核對完整職缺。",

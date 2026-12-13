@@ -1,0 +1,58 @@
+.practice {
+  margin-top: 1.3rem;
+  padding: clamp(1rem, 3vw, 1.55rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--ink);
+  background: linear-gradient(125deg, var(--accent-soft), var(--surface));
+  overflow-wrap: anywhere;
+}
+.label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--accent-strong);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.practice svg {
+  flex: none;
+}
+.practice h3 {
+  margin: 0.65rem 0 0.25rem;
+}
+.practice p {
+  margin: 0;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.5rem;
+  margin-top: 1.15rem;
+}
+.actions a {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+  text-wrap: balance;
+}
+.actions a[target] {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--accent-strong);
+  text-decoration: none;
+}
+.actions strong {
+  font-size: 0.96rem;
+}
+.actions a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+}
+.actions strong svg {
+  display: inline;
+  vertical-align: middle;
+}

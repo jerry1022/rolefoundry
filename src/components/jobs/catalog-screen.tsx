@@ -40,6 +40,7 @@ import { comparisonHref, comparisonStudyHref, maxComparedRoles } from "@/modules
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { LocationShortcuts } from "./location-shortcuts";
+import { SearchPathPractice } from "./search-path-practice";
 import { SearchRecovery } from "./search-recovery";
 import { RegionalJobBoards } from "./regional-job-boards";
 import { BookmarksPanel } from "./bookmarks-panel";
@@ -841,6 +842,7 @@ export function CatalogScreen({
                   }}
                 />
                 <RegionalJobBoards location={query.location} />
+                {selectedPath && <SearchPathPractice path={selectedPath.id} />}
               </div>
             )}
             {!loading && page && page.data.length > 0 && review.options}

@@ -1,4 +1,5 @@
 import { englishSearchTopic } from "../skills/search-topics";
+import { otherPathMentions, type PathMention } from "./path-mentions";
 import { searchTermsAsFilters } from "./search-terms";
 import { querySchema, type JobQuery, type PublishedJob } from "./model";
 import type { CatalogClient } from "./ports";
@@ -24,6 +25,7 @@ export function widerJobSearch(query?: JobQuery) {
 }
 
 export type JobSearchSuggestion =
+  | { kind: "related-path"; query: JobQuery; jobs: PublishedJob[]; mentions: PathMention[] }
   | { kind: "relaxed"; filter: RelaxedFilter; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "structured"; query: JobQuery; jobs: PublishedJob[] }
   | { kind: "topic"; query: JobQuery; jobs: PublishedJob[] }
@@ -185,17 +187,31 @@ export async function suggestJobSearch(
     for (let start = 0; start < filters.length && !deadline.aborted; start += 3) {
       const suggestions = await Promise.all(
         filters.slice(start, start + 3).map(async (filter) => {
+          // Reuse the existing relaxed search. Keep every other constraint,
+          // including the selected verification and disclosure filters.
+          const path = filter === "specialization" ? query.specialization : undefined;
           const adjusted = querySchema.parse({
             ...query,
             [filter]: undefined,
             cursor: undefined,
-            limit: 6,
+            limit: path ? 20 : 6,
           });
+          const jobs = await preview(adjusted, path ? 20 : 3);
+          if (path) {
+            const mentions = otherPathMentions(path, jobs);
+            if (mentions.length)
+              return {
+                kind: "related-path" as const,
+                query: adjusted,
+                jobs: mentions.map(({ job }) => job),
+                mentions,
+              };
+          }
           return {
             kind: "relaxed" as const,
             filter,
             query: adjusted,
-            jobs: await preview(adjusted),
+            jobs: jobs.slice(0, 3),
           };
         }),
       );
