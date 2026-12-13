@@ -1,5 +1,7 @@
 import type { Messages } from "./types";
 export const warmup = {
+  "Choose an interview question to study": "選一道面試題，找補強課程",
+  "Practice question {n}": "第 {n} 道練習題",
   "DeepLearning.AI practice for my question": "依我的題目找 DeepLearning.AI 練習",
   "These topics matched your question on this device. Choose one to search the public catalog using only the term shown. Your question and answer stay here.": "這些主題由裝置上的比對找出。選擇一項後，只會用畫面上的關鍵字查詢公開課程，題目和回答會留在此分頁。",
   "No reviewed exercise was found for this topic.": "目前沒有找到這個主題的已審核練習。",

@@ -1,5 +1,7 @@
 import type { Messages } from "../zh-TW/types";
 export const warmup = {
+  "Choose an interview question to study": "面接の質問を選んで対策する",
+  "Practice question {n}": "練習問題 {n}",
   "DeepLearning.AI practice for my question": "自分の質問に関連する DeepLearning.AI の練習",
   "These topics matched your question on this device. Choose one to search the public catalog using only the term shown. Your question and answer stay here.": "この端末で質問に関連するトピックを探しました。選択すると表示されたキーワードだけで公開講座を検索します。質問と回答はこのタブに残ります。",
   "No reviewed exercise was found for this topic.": "このトピックに対応する確認済みの練習が見つかりませんでした。",

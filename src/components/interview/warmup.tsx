@@ -324,13 +324,17 @@ function WarmupPractice() {
       : "";
   const focusText = privateRequirement.trim();
   // Job, course, application and simulation links retain their own questions.
+  const pathChoice = careerPaths.find(({ id }) => id === params.get("path"));
+  const prompt = params.get("prompt");
+  const linkedPrompt =
+    params.size === 2 && pathChoice && prompt && /^[1-3]$/.test(prompt) ? Number(prompt) - 1 : null;
   const standalone =
     !course &&
     !roleContext &&
     !tracked.id &&
     !focusText &&
-    (params.size === 0 || (params.size === 1 && params.has("path")));
-  const career = standalone ? careerPaths.find(({ id }) => id === params.get("path")) : undefined;
+    (params.size === 0 || (params.size === 1 && params.has("path")) || linkedPrompt !== null);
+  const career = standalone ? pathChoice : undefined;
   const mockInterviewHref =
     career &&
     process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" &&
@@ -342,7 +346,15 @@ function WarmupPractice() {
   );
   const personal = standalone && !career ? ownQuestions.find(({ key }) => key === ownKey) : undefined;
   const family = career?.id ?? "general";
-  const selected = questionIndices[family] ?? 0;
+  const selected = (career ? linkedPrompt : null) ?? questionIndices[family] ?? 0;
+  function chooseQuestion(index: number) {
+    if (career && linkedPrompt !== null) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("prompt", String(index + 1));
+      window.history.replaceState(null, "", url);
+    }
+    setQuestionIndices({ ...questionIndices, [family]: index });
+  }
   const guide = career && careerWarmup[career.id][selected];
   const careerDraftKey = (index: number) => presetKey(index, career?.id);
   const questionHeading = useRef<HTMLHeadingElement>(null);
@@ -782,6 +794,9 @@ function WarmupPractice() {
                   autoComplete="off"
                   value={career?.id ?? ""}
                   onChange={(event) => {
+                    if (career && linkedPrompt !== null) {
+                      setQuestionIndices({ ...questionIndices, [family]: selected });
+                    }
                     selectFamily(careerPaths.find(({ id }) => id === event.target.value)?.id);
                   }}
                 >
@@ -804,7 +819,7 @@ function WarmupPractice() {
                 if (ownQuestions.some((item) => item.key === key)) setOwnKey(key);
                 else {
                   setOwnKey(null);
-                  setQuestionIndices({ ...questionIndices, [family]: Number(key) });
+                  chooseQuestion(Number(key));
                 }
                 setTransferError("");
                 setConfirmReset(null);
@@ -1008,7 +1023,7 @@ function WarmupPractice() {
             path={career}
             answers={careerWarmup[career.id].map((_, i) => drafts[careerDraftKey(i)])}
             onSelect={(index, field) => {
-              setQuestionIndices({ ...questionIndices, [family]: index });
+              chooseQuestion(index);
               setConfirmReset(null);
               window.requestAnimationFrame(() => {
                 const target = field ? document.getElementById(`warmup-${field}`) : questionHeading.current;

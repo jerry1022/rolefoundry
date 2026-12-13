@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CareerStudy } from "./career-study";
 import {
   ArrowUpRight,
   BrainCircuit,
@@ -49,6 +50,7 @@ export function CareerPathBrowser({
   countLabel?: "sample" | "published";
 }) {
   const { t, locale } = useI18n();
+  const study = countLabel === "published" && process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
   const found = careerPaths.find((path) => path.id === selected);
   const current = found && localizedCareerPath(found, locale);
   return (
@@ -100,10 +102,12 @@ export function CareerPathBrowser({
               <h2 id="selected-career-heading">{t(current.title)}</h2>
               <p lang={current.lang}>{current.work}</p>
             </div>
-            <Link className="text-link" href="/learning/">
-              {t("Browse the course catalog")}
-              <ArrowUpRight size={15} />
-            </Link>
+            {!study && (
+              <Link className="text-link" href="/learning/">
+                {t("Browse the course catalog")}
+                <ArrowUpRight size={15} />
+              </Link>
+            )}
           </div>
           <div className="career-guide-columns" lang={current.lang}>
             <div>
@@ -125,13 +129,17 @@ export function CareerPathBrowser({
               <p>{current.project}</p>
             </div>
           </div>
-          <Link
-            className="button secondary"
-            prefetch={false}
-            href={`/warmup/?path=${current.id}`}
-          >
-            {t("Practice questions for this career path")}
-          </Link>
+          {study ? (
+            <CareerStudy key={current.id} path={current.id} />
+          ) : (
+            <Link
+              className="button secondary"
+              prefetch={false}
+              href={`/warmup/?path=${current.id}`}
+            >
+              {t("Practice questions for this career path")}
+            </Link>
+          )}
           <p className="career-guide-note">
             {t(
               "A starting framework from the career playbook. Actual job requirements and learning time vary; course completion alone does not verify ability.",

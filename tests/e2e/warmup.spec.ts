@@ -272,3 +272,27 @@ test("rehearses one example for two audiences with isolated notes, local timers 
   await expect(summary).toHaveCount(0);
   expect(requests).toEqual([]);
 });
+
+test("opens a numbered career question and keeps drafts separate across switches", async ({ page }) => {
+  await page.goto("/warmup/?path=data-engineering&prompt=2");
+  const question = page.locator("#warmup-question");
+  const path = page.locator("#warmup-career");
+  const action = page.locator("#warmup-action");
+  await expect(question).toHaveValue("1");
+  await expect(page.getByRole("heading", { name: /A source changes a column type/ })).toBeVisible();
+  await action.fill("Keep the last validated table");
+  await path.selectOption("ai-research");
+  await expect(page).toHaveURL(/warmup\/\?path=ai-research$/);
+  await expect(question).toHaveValue("0");
+  await path.selectOption("data-engineering");
+  await expect(question).toHaveValue("1");
+  await expect(action).toHaveValue("Keep the last validated table");
+  await page.goto("/warmup/?path=data-engineering&prompt=3");
+  await expect(question).toHaveValue("2");
+  await question.selectOption("0");
+  await expect(page).toHaveURL(/path=data-engineering&prompt=1$/);
+  await expect(page.getByRole("heading", { name: /A daily import failed halfway/ })).toBeVisible();
+  await page.goto("/warmup/?path=data-engineering&prompt=4");
+  await expect(path).toHaveCount(0);
+  await expect(question).toHaveValue("0");
+});
