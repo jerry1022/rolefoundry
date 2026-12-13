@@ -13,6 +13,9 @@ const config: NextConfig = {
     NEXT_PUBLIC_IDENTITY_ENABLED:
       !exporting && process.env.ROLEFOUNDRY_IDENTITY_ENABLED === "true" ? "true" : "false",
   },
+  // The dev server validates live routes that do not exist in the Pages export.
+  // Keep checking the export's own generated routes and all project sources.
+  typescript: { tsconfigPath: exporting ? "tsconfig.pages.json" : "tsconfig.json" },
   turbopack: { root: process.cwd() },
   devIndicators: false,
   outputFileTracingIncludes: exporting
