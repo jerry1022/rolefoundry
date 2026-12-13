@@ -1,5 +1,6 @@
 import "server-only";
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
+import { learningActivity } from "@/lib/public-discovery";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LabLibrary } from "@/components/career/lab-library";
@@ -41,7 +42,9 @@ export async function roleFinderMetadata(props: Props): Promise<Metadata> {
   return metadata(locale, origin, title, description, roleFinderHref, "role-finder");
 }
 export async function labLibraryMetadata(props: Props): Promise<Metadata> {
-  const { locale, origin } = await route(props);
+  return libraryDetails(await route(props));
+}
+function libraryDetails({ locale, origin }: Awaited<ReturnType<typeof route>>) {
   const messages = locale === "zh-TW" ? zhLabs : locale === "ja" ? jaLabs : undefined;
   const title = "10 AI portfolio projects to try in your browser";
   const description =
@@ -62,7 +65,7 @@ function metadata(
   description: string,
   href: typeof roleFinderHref,
   image: string,
-): Metadata {
+) {
   const canonical = origin + href(locale);
   const images = [
     {
@@ -96,7 +99,7 @@ function metadata(
       type: "website",
       locale: { en: "en_US", "zh-TW": "zh_TW", ja: "ja_JP" }[locale],
     },
-  };
+  } satisfies Metadata;
 }
 export async function roleFinderPage(props: Props) {
   const { locale, origin, messages } = await route(props);
@@ -111,11 +114,17 @@ export async function roleFinderPage(props: Props) {
   });
 }
 export async function labLibraryPage(props: Props) {
-  const { locale, origin } = await route(props);
-  return createElement(LabLibrary, {
-    key: locale,
-    initial: locale,
-    origin,
-    messages: locale === "zh-TW" ? zhLabs : locale === "ja" ? jaLabs : undefined,
-  });
+  const info = await route(props);
+  const { locale, origin } = info;
+  return createElement(
+    Fragment,
+    null,
+    learningActivity(libraryDetails(info), locale, "Portfolio exercise"),
+    createElement(LabLibrary, {
+      key: locale,
+      initial: locale,
+      origin,
+      messages: locale === "zh-TW" ? zhLabs : locale === "ja" ? jaLabs : undefined,
+    }),
+  );
 }

@@ -1,8 +1,5 @@
+import { publicToolMetadata } from "@/lib/public-discovery";
 import { InterviewWarmup } from "@/components/interview/warmup";
 
-export const metadata = {
-  title: "Interview warm-up",
-  description:
-    "Practice explaining your own work, review your evidence and download your next improvement. No account required.",
-};
+export const metadata = publicToolMetadata("warmup");
 export default InterviewWarmup;

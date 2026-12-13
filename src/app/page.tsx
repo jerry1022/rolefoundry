@@ -1,3 +1,4 @@
+import { siteIdentity } from "@/lib/public-discovery";
 import { Suspense } from "react";
 import { CareerOpenings } from "@/components/career/openings";
 import { CareerHome } from "@/components/career/entry";
@@ -9,11 +10,14 @@ export const metadata =
 export default function HomePage() {
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") return <CareerHome />;
   return (
-    <CareerHome>
-      <Suspense fallback={<CareerOpenings loading />}>
-        <RecentOpenings />
-      </Suspense>
-    </CareerHome>
+    <>
+      {siteIdentity()}
+      <CareerHome>
+        <Suspense fallback={<CareerOpenings loading />}>
+          <RecentOpenings />
+        </Suspense>
+      </CareerHome>
+    </>
   );
 }
 async function RecentOpenings() {

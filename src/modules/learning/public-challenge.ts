@@ -1,7 +1,8 @@
 import "server-only";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
+import { learningActivity } from "@/lib/public-discovery";
 import { ChallengePage } from "@/components/learning/interview-challenge";
 import { challenges as zh } from "@/lib/messages/zh-TW/challenges";
 import { challenges as ja } from "@/lib/messages/ja/challenges";
@@ -65,8 +66,15 @@ async function resolve({ params }: ChallengeProps) {
   return { item, locale, origin, canonical: origin + challengeHref(item, locale) } as const;
 }
 
-export async function challengeMetadata(props: ChallengeProps): Promise<Metadata> {
-  const { item, locale, origin, canonical } = await resolve(props);
+export async function challengeMetadata(props: ChallengeProps) {
+  return challengeDetails(await resolve(props));
+}
+function challengeDetails({
+  item,
+  locale,
+  origin,
+  canonical,
+}: Awaited<ReturnType<typeof resolve>>) {
   const [title, description] =
     locale === "en"
       ? [`${item.topic} interview challenge in one minute`, item.description]
@@ -99,11 +107,12 @@ export async function challengeMetadata(props: ChallengeProps): Promise<Metadata
       locale: { en: "en_US", "zh-TW": "zh_TW", ja: "ja_JP" }[locale],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
-  };
+  } satisfies Metadata;
 }
 
 export async function publicChallenge(props: ChallengeProps) {
-  const { item, locale, origin } = await resolve(props);
+  const info = await resolve(props);
+  const { item, locale, origin } = info;
   const shared = locale === "zh-TW" ? warmupZh : warmupJa;
   const initial =
     locale === "en"
@@ -116,5 +125,10 @@ export async function publicChallenge(props: ChallengeProps) {
             "Try a related hands-on exercise": shared["Try a related hands-on exercise"],
           },
         };
-  return createElement(ChallengePage, { key: item.slug, item, origin, initial });
+  return createElement(
+    Fragment,
+    null,
+    learningActivity(challengeDetails(info), locale, "Interview practice"),
+    createElement(ChallengePage, { key: item.slug, item, origin, initial }),
+  );
 }
