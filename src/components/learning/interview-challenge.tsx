@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, Copy, Layers, Timer } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
+import { ArrowRight, ArrowUpRight, Check, Copy, Layers, Share2, Timer } from "lucide-react";
+import { useI18n, useLocaleChange } from "@/lib/i18n";
 import { careerWarmup } from "@/lib/career-warmup";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import {
@@ -16,14 +16,37 @@ import styles from "./interview-challenge.module.css";
 
 export function ChallengePage({
   item,
-  canonical,
+  origin,
+  initial,
 }: {
   item: InterviewChallenge;
-  canonical: string;
+  origin: string;
+  initial?: { locale: "zh-TW" | "ja"; messages: Record<string, string> };
 }) {
-  const { t } = useI18n();
+  const { locale: current, t: translate, setLocale } = useI18n();
+  const { loading } = useLocaleChange();
+  const [opening, setOpening] = useState(true);
+  useEffect(() => {
+    if (initial) setLocale(initial.locale, { remember: false });
+    setOpening(false);
+  }, [initial, setLocale]);
+  // Include the translated question in the initial HTML while the shell loads its catalogue.
+  const starter = initial && (opening || loading === initial.locale) ? initial : undefined;
+  const locale = starter?.locale ?? current;
+  const t: typeof translate = (source, vars) => {
+    const label = starter?.messages[source];
+    if (!label) return translate(source, vars);
+    return label.replace(/\{(\w+)\}/g, (token, key: string) => String(vars?.[key] ?? token));
+  };
+  const canonical = origin + challengeHref(item, locale);
   const [selected, choose] = useState<number | null>(null);
-  const [share, setShare] = useState<"copied" | "manual" | null>(null);
+  const [sharing, setSharing] = useState<{
+    link: string;
+    status: "copied" | "manual" | "invited" | "text";
+  } | null>(null);
+  const share = sharing?.link === canonical ? sharing.status : null;
+  const [nativeShare, setNativeShare] = useState(false);
+  useEffect(() => setNativeShare(typeof navigator.share === "function"), []);
   const content = prompts[item.slug];
   const lesson = courseLessons[item.lesson];
   const exercise = careerWarmup[item.career][item.prompt - 1].exercise;
@@ -31,26 +54,68 @@ export function ChallengePage({
     challenges[(challenges.findIndex((c) => c.slug === item.slug) + 1) % challenges.length];
   const correct = selected === content.answer;
 
+  const invitation = `${t("One-minute interview challenge")} · ${t(content.title)}\n\n${t(content.scenario)}`;
+  async function invite() {
+    if (nativeShare) {
+      try {
+        await navigator.share({ title: t(content.title), text: invitation, url: canonical });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setSharing({ link: canonical, status: "text" });
+        return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(invitation + "\n\n" + canonical);
+      setSharing({ link: canonical, status: "invited" });
+    } catch {
+      setSharing({ link: canonical, status: "text" });
+    }
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(canonical);
-      setShare("copied");
+      setSharing({ link: canonical, status: "copied" });
     } catch {
-      setShare("manual");
+      setSharing({ link: canonical, status: "manual" });
     }
   }
   return (
-    <article className={styles.wrap} aria-labelledby="challenge-title">
+    <article lang={locale} className={styles.wrap} aria-labelledby="challenge-title">
       <div className={styles.bar}>
         <span>
           <Timer size={18} aria-hidden="true" />
           {t("One-minute interview challenge")}
         </span>
-        <button type="button" onClick={copy}>
-          <Copy size={15} aria-hidden="true" />
-          {t("Copy challenge link")}
-        </button>
+        <div className={styles.share}>
+          <button type="button" onClick={copy}>
+            <Copy size={15} aria-hidden="true" />
+            {t("Copy challenge link")}
+          </button>
+          <button type="button" onClick={invite}>
+            <Share2 size={15} aria-hidden="true" />
+            {nativeShare ? t("Challenge a friend") : t("Copy invitation")}
+          </button>
+        </div>
       </div>
+      {share === "invited" && (
+        <p role="status">
+          {t("Invitation copied. It includes the question and public link only.")}
+        </p>
+      )}
+      {share === "text" && (
+        <label className={styles.manual}>
+          {t("Copy this invitation")}
+          <textarea
+            readOnly
+            rows={6}
+            className="text-input"
+            onFocus={(e) => e.currentTarget.select()}
+            value={invitation + "\n\n" + canonical}
+          />
+        </label>
+      )}
       {share === "manual" && (
         <label className={styles.manual}>
           {t("Copy this public link")}
@@ -69,7 +134,7 @@ export function ChallengePage({
             {challenges.map((c) => (
               <Link
                 key={c.slug}
-                href={challengeHref(c)}
+                href={challengeHref(c, locale)}
                 prefetch={false}
                 aria-current={c.slug === item.slug ? "page" : undefined}
               >
@@ -114,7 +179,7 @@ export function ChallengePage({
             )}
           </div>
           {selected !== null && (
-            <Link className="text-link" prefetch={false} href={challengeHref(next)}>
+            <Link className="text-link" prefetch={false} href={challengeHref(next, locale)}>
               {t("Next challenge")} · {t(prompts[next.slug].title)}{" "}
               <ArrowRight size={15} aria-hidden="true" />
             </Link>

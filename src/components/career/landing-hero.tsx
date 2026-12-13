@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n";
 import Form from "next/form";
 import Link from "next/link";
 import { challengeHref, challenges } from "@/modules/learning/interview-challenges";
@@ -17,7 +18,7 @@ const catalog = process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true";
 const identity = process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true";
 
 /** Shared by the interactive home and the two localized server-rendered entries. */
-export function LandingHero({ t }: { t: (key: string) => string }) {
+export function LandingHero({ t,locale }: { t: (key: string) => string; locale:Locale }) {
   const actions = [
     ...(catalog && identity
       ? [
@@ -92,7 +93,7 @@ export function LandingHero({ t }: { t: (key: string) => string }) {
             {t("Paste a job description")} <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
           {catalog && (
-            <Link className="text-link" href={challengeHref(challenges[0])} prefetch={false}>
+            <Link className="text-link" href={challengeHref(challenges[0],locale)} prefetch={false}>
               {t("Try a one-minute AI interview challenge")}{" "}
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>

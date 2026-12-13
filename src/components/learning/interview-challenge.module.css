@@ -198,6 +198,7 @@
   line-height: 1.7;
   margin-block: 1rem;
 }
+.manual textarea,
 .manual input {
   display: block;
   width: 100%;
@@ -211,5 +212,20 @@
   }
   .choices button {
     padding: 0.72rem;
+  }
+}
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.share button:last-child {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+@media (max-width: 450px) {
+  .share button {
+    padding: 0.6rem 0.7rem;
   }
 }

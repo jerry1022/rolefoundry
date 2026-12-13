@@ -7,10 +7,10 @@ import { CareerOpenings } from "./openings";
 import { LandingPractice } from "./landing-practice";
 import "./landing.css";
 export function CareerLanding({ children }: { children?: ReactNode }) {
-  const { t } = useI18n();
+  const { t,locale } = useI18n();
   return (
     <div className="career-landing">
-      <LandingHero t={t} />
+      <LandingHero t={t} locale={locale} />
       <LandingPractice t={t} />
       <div id="openings">{children ?? <CareerOpenings />}</div>
       <section className="panel landing-next">

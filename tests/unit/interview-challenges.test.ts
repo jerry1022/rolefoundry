@@ -19,7 +19,7 @@ describe("public interview challenges", () => {
     ]) {
       expect(challengeFor(slug)).toBeUndefined();
     }
-    expect(new Set(challenges.map(challengeHref)).size).toBe(challenges.length);
+    expect(new Set(challenges.map((item) => challengeHref(item))).size).toBe(challenges.length);
   });
   it.each(challenges)(
     "links $slug to a single official lesson topic with fixed referral fields",

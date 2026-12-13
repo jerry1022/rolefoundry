@@ -1,5 +1,9 @@
 import type { Messages } from "./types";
 export const challenges = {
+  "Challenge a friend": "邀朋友挑戰",
+  "Copy invitation": "複製邀請文字",
+  "Invitation copied. It includes the question and public link only.": "已複製邀請文字，只包含題目和公開連結。",
+  "Copy this invitation": "複製以下邀請文字",
   "LLM inference": "LLM 推論",
   "Prompt engineering": "提示詞設計",
   "Right source, wrong answer": "引對了文件，為什麼還答錯？",

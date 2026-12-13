@@ -15,7 +15,7 @@ const RoleCoursePicker = lazy(() => import("./role-course-picker"));
 const courses = createCourseClient(),
   skills = createSkillClient();
 export function PublicCourses() {
-  const { t } = useI18n();
+  const { t,locale } = useI18n();
   const { details, open, setOpen } = useDetailsOpen();
   return (
     <div className="learning-workspace">
@@ -38,7 +38,7 @@ export function PublicCourses() {
           </div>
         }
       />
-      <Link className={quiz.invite} href={challengeHref(challenges[0])} prefetch={false}>
+      <Link className={quiz.invite} href={challengeHref(challenges[0],locale)} prefetch={false}>
         <Timer size={22} aria-hidden="true" />
         <span>
           <strong>{t("Can you spot a RAG mistake?")}</strong>

@@ -1,5 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const challenges = {
+  "Challenge a friend": "友達に出題する",
+  "Copy invitation": "招待文をコピー",
+  "Invitation copied. It includes the question and public link only.": "問題と公開リンクだけを含む招待文をコピーしました。",
+  "Copy this invitation": "この招待文をコピー",
   "LLM inference": "LLM 推論",
   "Prompt engineering": "プロンプト設計",
   "Right source, wrong answer": "出典は正しいのに答えが違う",

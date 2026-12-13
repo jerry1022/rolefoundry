@@ -508,7 +508,7 @@ export function CourseCatalog({
                       {challenge && (
                         <Link
                           className="text-link"
-                          href={challengeHref(challenge)}
+                          href={challengeHref(challenge,locale)}
                           prefetch={false}
                         >
                           {t("One-minute interview challenge")}

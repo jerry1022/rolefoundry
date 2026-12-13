@@ -85,7 +85,7 @@ export function formatters(locale: Locale, timeZone?: string) {
 
 type Context = {
   locale: Locale;
-  setLocale: (locale: Locale) => void;
+  setLocale: (locale: Locale, options?: {remember: boolean}) => void;
   t: (source: string, vars?: Vars) => string;
   fmt: ReturnType<typeof formatters>;
 };
@@ -130,6 +130,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     try {
+      // A localized public entry can request a language before the parent effect.
+      if (requested.current) return;
       const stored = localStorage.getItem(KEY);
       if (locales.includes(stored as Locale)) void apply(stored as Locale);
     } catch {
@@ -140,8 +142,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
   const setLocale = useCallback(
-    (next: Locale) => {
+    (next: Locale, options?: {remember:boolean}) => {
       void apply(next);
+      if (options?.remember === false) return;
       try {
         localStorage.setItem(KEY, next);
       } catch {

@@ -21,7 +21,7 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   const t = translator(locale);
   return (
     <div className="career-landing" lang={locale === "zh-TW" ? "zh-Hant" : "ja"}>
-      <LandingHero t={t} />
+      <LandingHero t={t} locale={locale} />
       <LandingPractice t={t} />
       <div id="openings">
         <Suspense

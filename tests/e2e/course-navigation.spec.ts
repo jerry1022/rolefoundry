@@ -133,3 +133,67 @@ test("brings mobile visitors to the filtered catalog while preserving explicit p
   await expect(projects).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("shares the localized challenge without answer, browser preference or referral data", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Needs public challenge routes.");
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.addInitScript(() => {
+    localStorage.setItem("rolefoundry.locale.v1", "ja");
+    Object.defineProperty(navigator, "share", {
+      value: async (data: ShareData) => Reflect.set(window, "shared", data),
+    });
+  });
+  const path = "/courses/challenges/rag-citations/";
+  const base = "https://rolefoundry.vercel.app" + path;
+  const response = await page.goto(path + "zh-tw/?search=private-marker#answer");
+  expect(await response!.text()).toContain("引對了文件，為什麼還答錯？");
+  const article = page.locator('article[aria-labelledby="challenge-title"]');
+  await expect(article.locator("h1")).toHaveText("引對了文件，為什麼還答錯？");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+  expect(await page.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("ja");
+  await article.getByRole("group").getByRole("button").nth(1).click();
+  await article.getByRole("button", { name: "邀朋友挑戰" }).click();
+  const payload = await page.evaluate(() => Reflect.get(window, "shared"));
+  expect(payload).toEqual({
+    url: base + "zh-tw/",
+    title: "引對了文件，為什麼還答錯？",
+    text:
+      "一分鐘面試挑戰 · 引對了文件，為什麼還答錯？\n\n" +
+      (await article.locator("#challenge-scenario").textContent()),
+  });
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await article.getByRole("button", { name: "友達に出題する" }).click();
+  expect(await page.evaluate(() => Reflect.get(window, "shared").url)).toBe(base + "ja/");
+  await expect(article.getByRole("group").getByRole("button").nth(1)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await article.locator('a[href="/courses/challenges/prompt-testing/ja/"]').first().click();
+  await expect(article.locator("h1")).toHaveText("新しいプロンプトは別の例でも通用する？");
+  await expect(article.locator("[aria-pressed=true]")).toHaveCount(0);
+});
+
+test("offers manual invitation text only when the visitor requests sharing", async ({ page }) => {
+  test.skip(!catalogEnabled, "Needs public challenge routes.");
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw Error("blocked");
+        },
+      },
+    });
+  });
+  await page.goto("/courses/challenges/llm-latency/?q=private-marker");
+  const field = page.getByLabel("Copy this invitation");
+  await expect(field).toHaveCount(0);
+  await page.getByRole("button", { name: "Copy invitation" }).click();
+  await expect(field).toHaveValue(
+    /https:\/\/rolefoundry.vercel.app\/courses\/challenges\/llm-latency\/$/,
+  );
+  expect(await field.inputValue()).not.toContain("private-marker");
+});

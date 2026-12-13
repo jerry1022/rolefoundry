@@ -1,3 +1,4 @@
+import type { Locale } from "../../lib/i18n";
 import { courseLessons } from "./course-lessons";
 import { promptCourse } from "./prompt-benchmark";
 import type { CareerPathId } from "../jobs/specializations";
@@ -54,8 +55,9 @@ export type InterviewChallenge = (typeof challenges)[number];
 export function challengeFor(slug: string) {
   return challenges.find((item) => item.slug === slug);
 }
-export function challengeHref(item: InterviewChallenge) {
-  return `/courses/challenges/${item.slug}/`;
+export function challengeHref(item: InterviewChallenge, locale: Locale = "en") {
+  const base = `/courses/challenges/${item.slug}/`;
+  return locale === "en" ? base : base + locale.toLowerCase() + "/";
 }
 export function challengeCourseHref(item: InterviewChallenge) {
   const url = new URL(courseLessons[item.lesson].path, "https://www.deeplearning.ai");

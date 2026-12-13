@@ -30,7 +30,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   entries.push({ url: origin + interviewReportSampleHref });
   if (catalog) {
     entries.push(
-      ...challenges.map((item) => ({ url: origin + challengeHref(item) })),
+      ...challenges.flatMap((item) =>
+        (["en", "zh-TW", "ja"] as const).map((locale) => ({
+          url: origin + challengeHref(item, locale),
+        })),
+      ),
       { url: origin + ragPortfolioPathHref },
       { url: origin + interviewBriefingHref },
       { url: origin + agentEvaluationPracticeHref },
