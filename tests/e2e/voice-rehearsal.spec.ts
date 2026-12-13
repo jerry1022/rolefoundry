@@ -595,9 +595,15 @@ test("keeps personal questions local and isolated across recordings, exports and
   await expect(page.getByRole("button", { name: "Listen to the question" })).toHaveCount(0);
   await action.fill("PersonalAnswer478");
   await recordAndStop(page);
+  const audio = page.locator(".warmup-voice audio");
+  const firstTake = await audio.getAttribute("src");
+  expect(firstTake).toMatch(/^blob:/);
   await page.getByRole("button", { name: "Keep this take and record a second one" }).click();
   await page.getByRole("button", { name: "Stop recording", exact: true }).click();
   await expect(page.getByRole("link", { name: "Download second take" })).toBeVisible();
+  const secondTake = await audio.getAttribute("src");
+  expect(secondTake).toMatch(/^blob:/);
+  expect(secondTake).not.toBe(firstTake);
   const recorded = await choice.inputValue();
   await choice.selectOption("0");
   await expect(action).toHaveValue("Original draft");
@@ -640,12 +646,18 @@ test("keeps personal questions local and isolated across recordings, exports and
   page.once("dialog", (dialog) => dialog.dismiss());
   await remove.click();
   await expect(mine).toBeVisible();
-  const before = await voiceMetric(page, "revoked");
+  // The JSON export also revokes a blob URL on its own timer. Check the actual
+  // recordings to avoid counting an unrelated download as a deleted take.
+  const revokedTakes = async () => {
+    const revoked: string[] = await voiceMetric(page, "revoked");
+    return revoked.filter((url) => url === firstTake || url === secondTake).sort();
+  };
+  expect(await revokedTakes()).toEqual([]);
   page.once("dialog", (dialog) => dialog.accept());
   await remove.click();
   await expect(action).toHaveValue("Original draft");
   await expect(page.locator(".warmup-voice audio")).toHaveCount(0);
-  expect(await voiceMetric(page, "revoked")).toHaveLength(before.length + 2);
+  await expect.poll(revokedTakes).toEqual([firstTake, secondTake].sort());
   await upload();
   await page.getByRole("button", { name: "Continue editing this answer" }).click();
   await expect(action).toHaveValue("PersonalAnswer478");
