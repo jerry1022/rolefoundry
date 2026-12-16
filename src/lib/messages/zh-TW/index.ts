@@ -3,6 +3,7 @@ import { caseStudies } from "./case-studies";
 import { roleLabs } from "./role-labs";
 import { roleFinder } from "./role-finder";
 import { challenges } from "./challenges";
+import { courseTrails } from "./course-trails";
 import { practiceReview } from "./practice-review";
 import { accessRequests } from "./access-requests";
 import { warmup } from "./warmup";
@@ -65,6 +66,7 @@ export const zhTWSections = {
   profile,
   learning,
   challenges,
+  courseTrails,
   roleFinder,
   roleLabs,
   rolePractice,

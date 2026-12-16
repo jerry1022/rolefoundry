@@ -237,6 +237,14 @@
 .landing-open-practice svg {
   flex-shrink: 0;
 }
+.landing-trails {
+  margin: 0.25rem 0 2.25rem;
+}
+.landing-trails .section-heading p {
+  max-width: 40rem;
+  margin-top: 0.65rem;
+  line-height: 1.6;
+}
 .landing-practice-links {
   display: flex;
   flex-wrap: wrap;

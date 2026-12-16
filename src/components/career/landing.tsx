@@ -5,12 +5,14 @@ import { useI18n } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { CareerOpenings } from "./openings";
 import { LandingPractice } from "./landing-practice";
+import { LandingCourses } from "./landing-courses";
 import "./landing.css";
 export function CareerLanding({ children }: { children?: ReactNode }) {
-  const { t,locale } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <div className="career-landing">
       <LandingHero t={t} locale={locale} />
+      <LandingCourses t={t} locale={locale} />
       <LandingPractice t={t} locale={locale} />
       <div id="openings">{children ?? <CareerOpenings />}</div>
       <section className="panel landing-next">

@@ -1,7 +1,12 @@
 import { rolePracticeHref } from "@/modules/learning/role-practice";
-import {labLibraryHref} from "@/modules/learning/lab-quiz";
+import { labLibraryHref } from "@/modules/learning/lab-quiz";
 import { roleFinderHref } from "@/modules/learning/role-finder";
 import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
+import {
+  courseTrailHref,
+  courseTrailIndexHref,
+  courseTrails,
+} from "@/modules/learning/course-trails";
 import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
@@ -33,9 +38,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   entries.push({ url: origin + interviewReportSampleHref });
   if (catalog) {
     entries.push(
-      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + roleFinderHref(locale) })),
-      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + rolePracticeHref(locale) })),
-      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + labLibraryHref(locale) })),
+      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({
+        url: origin + roleFinderHref(locale),
+      })),
+      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({
+        url: origin + rolePracticeHref(locale),
+      })),
+      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({
+        url: origin + labLibraryHref(locale),
+      })),
       ...challenges.flatMap((item) =>
         (["en", "zh-TW", "ja"] as const).map((locale) => ({
           url: origin + challengeHref(item, locale),
@@ -53,6 +64,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { url: origin + llmRegressionPracticeHref },
       { url: origin + vllmBenchmarkPracticeHref },
       ...courseWorkSampleIds.map((id) => ({ url: origin + courseWorkSamplePageHref(id) })),
+      ...(["en", "zh-TW", "ja"] as const).map((locale) => ({
+        url: origin + courseTrailIndexHref(locale),
+      })),
+      ...courseTrails.flatMap((trail) =>
+        (["en", "zh-TW", "ja"] as const).map((locale) => ({
+          url: origin + courseTrailHref(trail, locale),
+        })),
+      ),
     );
   }
   return entries;

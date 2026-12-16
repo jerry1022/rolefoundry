@@ -11,6 +11,7 @@ import { homeRolePreviews } from "@/modules/jobs/home-preview";
 import { OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import { LocaleHomeLinks } from "./locale-home-links";
 import { LandingPractice } from "./landing-practice";
+import { LandingCourses } from "./landing-courses";
 import "./landing.css";
 type HomeLocale = Exclude<Locale, "en">;
 function translator(locale: HomeLocale) {
@@ -22,6 +23,7 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   return (
     <div className="career-landing" lang={locale === "zh-TW" ? "zh-Hant" : "ja"}>
       <LandingHero t={t} locale={locale} />
+      <LandingCourses t={t} locale={locale} />
       <LandingPractice t={t} locale={locale} />
       <div id="openings">
         <Suspense

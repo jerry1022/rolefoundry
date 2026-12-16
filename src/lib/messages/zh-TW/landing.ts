@@ -1,9 +1,13 @@
 export const landing = {
-  "Paste a few resume lines. Compare matching requirements privately.": "貼幾行履歷，在此頁對照職缺的必備條件。",
-  "Pick skills you can demonstrate and compare up to three roles.": "勾選能舉例的技能，並排比較最多三份職缺。",
+  "Paste a few resume lines. Compare matching requirements privately.":
+    "貼幾行履歷，在此頁對照職缺的必備條件。",
+  "Pick skills you can demonstrate and compare up to three roles.":
+    "勾選能舉例的技能，並排比較最多三份職缺。",
   "Practice an interview answer": "練習回答面試題",
-  "Answer one question, review it and download your notes.": "先答一題，自己檢視回答，再下載練習筆記。",
-  "Explore openings, check the requirements and practice with examples from your own work.": "找職缺、核對應徵條件，再用自己的經歷練習面試。",
+  "Answer one question, review it and download your notes.":
+    "先答一題，自己檢視回答，再下載練習筆記。",
+  "Explore openings, check the requirements and practice with examples from your own work.":
+    "找職缺、核對應徵條件，再用自己的經歷練習面試。",
   "Role, company or skill": "職稱、公司或技能",
   "TRY WITHOUT SIGNING IN": "免登入立即試用",
   "Choose a role you can pursue": "選擇值得投入的職缺",
@@ -29,4 +33,9 @@ export const landing = {
   "Compare retrieval results and explain one failure.": "比較檢索結果，並說明一個失敗案例。",
   "Find the first error in a tool trace.": "找出工具執行紀錄中的第一個錯誤。",
   "Catch duplicate rows and unmatched keys.": "找出重複資料列和沒有配對的鍵值。",
+  "Learn it on DeepLearning.AI. Practice it here.": "到 DeepLearning.AI 學這一課。回到這裡練習。",
+  "A short official lesson, then an original question. No account. RoleFoundry is independent of DeepLearning.AI.":
+    "先上一堂官方短課，再回答一道原創題。不用註冊。RoleFoundry 與 DeepLearning.AI 各自獨立。",
+  "All study trails": "所有學習路線",
+  "Study a DeepLearning.AI lesson": "上一堂 DeepLearning.AI 的課",
 };

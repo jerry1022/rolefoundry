@@ -8,6 +8,7 @@ import styles from "./course-entry.module.css";
 import card from "./catalog-course.module.css";
 import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
+import { courseTrailForUrl, courseTrailHref } from "@/modules/learning/course-trails";
 import type { CourseClient } from "@/modules/learning/ports";
 import type { CoursePage, CourseProgress, CourseQuery } from "@/modules/learning/model";
 import type { SkillClient } from "@/modules/skills/ports";
@@ -98,7 +99,8 @@ export function CourseCatalog({
   const courses = page?.data;
   const exactIndex = exactTitle
     ? courses?.findIndex(
-        ({ title }) => title.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() === exactTitle,
+        ({ title }) =>
+          title.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase() === exactTitle,
       )
     : undefined;
   const results =
@@ -170,7 +172,11 @@ export function CourseCatalog({
       present = false;
     };
   }, [client, query, reload, version, filterReady]);
-  const { labels, retry: retrySkills } = useCourseSkillLabels(skills, page?.dictionaryVersion, locale);
+  const { labels, retry: retrySkills } = useCourseSkillLabels(
+    skills,
+    page?.dictionaryVersion,
+    locale,
+  );
   return (
     <section className="section-block">
       <nav className={styles.links} aria-label={t("Course page shortcuts")}>
@@ -448,6 +454,7 @@ export function CourseCatalog({
             : undefined;
           const lesson = lessonId ? courseLessons[lessonId] : undefined;
           const challenge = lessonId && challenges.find((item) => item.lesson === lessonId);
+          const trail = reviewed ? courseTrailForUrl(course.url) : undefined;
           return (
             <article className={`panel learning-card ${card.course}`} key={course.id}>
               <p className="mini-label">
@@ -456,6 +463,7 @@ export function CourseCatalog({
               <h3 ref={index === 0 ? firstTitle : undefined} tabIndex={-1}>
                 {course.title}
               </h3>
+              {trail && <p>{t(trail.hook)}</p>}
               {course.source.isDemo && (
                 <p className="pill">{t("Demonstration metadata · fictional offering")}</p>
               )}
@@ -508,7 +516,7 @@ export function CourseCatalog({
                       {challenge && (
                         <Link
                           className="text-link"
-                          href={challengeHref(challenge,locale)}
+                          href={challengeHref(challenge, locale)}
                           prefetch={false}
                         >
                           {t("One-minute interview challenge")}
@@ -516,6 +524,16 @@ export function CourseCatalog({
                         </Link>
                       )}
                     </div>
+                  )}
+                  {trail && (
+                    <Link
+                      className="text-link"
+                      href={courseTrailHref(trail, locale)}
+                      prefetch={false}
+                    >
+                      {t("Open the study trail")}
+                      <span className="sr-only"> · {course.title}</span>
+                    </Link>
                   )}
                 </div>
               ) : (

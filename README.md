@@ -37,6 +37,8 @@ Choose a first step, read the reasoning behind each answer, then practice explai
 
 **Practicing with a friend?** Pick the same question, answer independently and compare what evidence would change your minds. The questions are original RoleFoundry exercises. Course links open on DeepLearning.AI.
 
+**Rather start with the lesson?** Open a [study trail](https://rolefoundry.vercel.app/courses/trails/): one DeepLearning.AI lesson, then an original question back on RoleFoundry. Also in [Traditional Chinese](https://rolefoundry.vercel.app/courses/trails/zh-tw/) and [Japanese](https://rolefoundry.vercel.app/courses/trails/ja/).
+
 ![RoleFoundry public homepage](docs/assets/dashboard.png)
 
 <details>

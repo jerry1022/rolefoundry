@@ -4,8 +4,9 @@ import { useDetailsOpen } from "../jobs/use-details-open";
 import styles from "../jobs/opening-picker.module.css";
 import Link from "next/link";
 import { challengeHref, challenges } from "@/modules/learning/interview-challenges";
+import { courseTrailIndexHref } from "@/modules/learning/course-trails";
 import { useI18n } from "@/lib/i18n";
-import { Timer, ArrowRight } from "lucide-react";
+import { Timer, ArrowRight, BookOpen } from "lucide-react";
 import quiz from "./challenge-invite.module.css";
 import { PageHeading } from "../ui/page-heading";
 import { CourseCatalog } from "./course-catalog";
@@ -15,7 +16,7 @@ const RoleCoursePicker = lazy(() => import("./role-course-picker"));
 const courses = createCourseClient(),
   skills = createSkillClient();
 export function PublicCourses() {
-  const { t,locale } = useI18n();
+  const { t, locale } = useI18n();
   const { details, open, setOpen } = useDetailsOpen();
   return (
     <div className="learning-workspace">
@@ -38,7 +39,15 @@ export function PublicCourses() {
           </div>
         }
       />
-      <Link className={quiz.invite} href={challengeHref(challenges[0],locale)} prefetch={false}>
+      <Link className={quiz.invite} href={courseTrailIndexHref(locale)} prefetch={false}>
+        <BookOpen size={22} aria-hidden="true" />
+        <span>
+          <strong>{t("Start from the lesson instead")}</strong>
+          {t("Pick a DeepLearning.AI lesson, study it there, then practice the decision here.")}
+        </span>
+        <ArrowRight size={20} aria-hidden="true" />
+      </Link>
+      <Link className={quiz.invite} href={challengeHref(challenges[0], locale)} prefetch={false}>
         <Timer size={22} aria-hidden="true" />
         <span>
           <strong>{t("Can you spot a RAG mistake?")}</strong>

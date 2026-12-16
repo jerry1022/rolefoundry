@@ -1,9 +1,13 @@
 export const landing = {
-  "Paste a few resume lines. Compare matching requirements privately.": "経歴を数行貼り付け、求人の必須要件とこのページで照合します。",
-  "Pick skills you can demonstrate and compare up to three roles.": "実例を示せるスキルを選び、最大 3 件の求人を比較します。",
+  "Paste a few resume lines. Compare matching requirements privately.":
+    "経歴を数行貼り付け、求人の必須要件とこのページで照合します。",
+  "Pick skills you can demonstrate and compare up to three roles.":
+    "実例を示せるスキルを選び、最大 3 件の求人を比較します。",
   "Practice an interview answer": "面接の回答を練習する",
-  "Answer one question, review it and download your notes.": "1 問に回答して振り返り、練習メモをダウンロードできます。",
-  "Explore openings, check the requirements and practice with examples from your own work.": "求人を探して応募条件を確認し、自分の経験を使って面接の練習ができます。",
+  "Answer one question, review it and download your notes.":
+    "1 問に回答して振り返り、練習メモをダウンロードできます。",
+  "Explore openings, check the requirements and practice with examples from your own work.":
+    "求人を探して応募条件を確認し、自分の経験を使って面接の練習ができます。",
   "Role, company or skill": "職種・企業・スキル",
   "TRY WITHOUT SIGNING IN": "ログイン不要で試せます",
   "Choose a role you can pursue": "取り組む価値のある求人を選ぶ",
@@ -30,4 +34,9 @@ export const landing = {
   "Compare retrieval results and explain one failure.": "検索結果を比較し、失敗例を1つ説明します。",
   "Find the first error in a tool trace.": "ツールの実行トレースで最初の誤りを見つけます。",
   "Catch duplicate rows and unmatched keys.": "重複行と一致しないキーを見つけます。",
+  "Learn it on DeepLearning.AI. Practice it here.": "DeepLearning.AI で学び、こちらで練習する。",
+  "A short official lesson, then an original question. No account. RoleFoundry is independent of DeepLearning.AI.":
+    "公式の短いレッスンのあと、オリジナルの問題に答えます。アカウントは不要です。RoleFoundry は DeepLearning.AI とは独立しています。",
+  "All study trails": "学習ルートをすべて見る",
+  "Study a DeepLearning.AI lesson": "DeepLearning.AI のレッスンを学ぶ",
 };

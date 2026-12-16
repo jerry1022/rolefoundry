@@ -1,0 +1,226 @@
+.page {
+  max-width: 1080px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.intro h1 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  margin: 0.4rem 0 0.8rem;
+  text-wrap: balance;
+}
+
+.intro .page-description {
+  max-width: 40rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  height: 100%;
+  padding: 1.15rem;
+}
+
+.card h2,
+.card h3 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.card p {
+  margin: 0;
+}
+
+.course {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.9rem;
+  margin-top: auto;
+}
+
+.actions .button,
+.actions .text-link {
+  white-space: normal;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.8fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+.story h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.steps {
+  margin: 1rem 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.steps li {
+  line-height: 1.5;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 1rem 0;
+}
+
+.share .button {
+  white-space: normal;
+}
+
+.manual {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.feature {
+  border-radius: 21px;
+  padding: 1.25rem;
+  background: radial-gradient(ellipse at 98% 0%, #175b59, transparent 64%), #101d2d;
+  color: #f4fffc;
+}
+
+.provider {
+  color: #9ffada;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.feature h2 {
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin: 0.8rem 0;
+  color: #fff;
+}
+
+.lesson {
+  display: grid;
+  gap: 0.2rem;
+  border-top: 1px solid #466161;
+  padding-top: 0.9rem;
+  margin-top: 0.4rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.lesson strong {
+  color: #9ffada;
+  font-size: 0.8rem;
+}
+
+.visit,
+.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  border-radius: 12px;
+  line-height: 1.45;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.visit {
+  color: #0c2b24;
+  background: #a0f9d7;
+  font-weight: 750;
+  padding: 0.85rem 1rem;
+}
+
+.visit:hover {
+  background: #cbffea;
+}
+
+.visit:focus-visible,
+.quiet:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.quiet {
+  color: #d8ecef;
+  padding: 0.15rem 0.1rem;
+}
+
+.more {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 2rem;
+}
+.more a {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature {
+    order: -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
