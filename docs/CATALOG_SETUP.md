@@ -18,6 +18,16 @@ For a hosted Next deployment, apply `20261114030000_job_catalog.sql` after modul
 
 Sources, drafts and permission documents are not anonymous-readable tables. Public RPCs return only published records and allowed source metadata. No cloud migration, live source agreement or external fetch is executed automatically. The [module 10 upload/review backend](INGESTION_SETUP.md) now connects source-governed inputs to reviewed publication; remote scheduling/import UI and the full module 13 admin controls remain; the admin API below is executable now.
 
+## Full-page regression check
+
+After applying migrations through `20261217141000_catalog_job_json_once.sql`, run this against the local fixture stack only. The test temporarily replaces the base job renderer inside a rolled-back transaction. It checks that a 50-job page calls each enrichment input exactly 50 times, including when jobs have multiple requirements.
+
+```bash
+docker exec -i supabase_db_rolefoundry-identity psql -U postgres -v ON_ERROR_STOP=1 < tests/catalog/job-json-cost.sql
+```
+
+For a deployed catalog, check `GET /api/v1/jobs/?sort=newest&limit=50` without a session. Compare the first 20 jobs with the 20-job query at the same revision and follow `nextCursor` to check for duplicate IDs.
+
 ## Public API
 
 | Method/path | Contract |
