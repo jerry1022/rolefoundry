@@ -24,7 +24,9 @@ import { headlineEmployerCheck } from "@/modules/jobs/source-checks";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ArrowUp,
   ArrowUpRight,
+  Link2,
   Bookmark,
   Check,
   Copy,
@@ -67,6 +69,65 @@ function postingRequirementFromLocation() {
   return isPostingRequirementHash(hash) ? hash.slice(1) : null;
 }
 
+function RequirementLink({ url, description }: { url: string; description: string }) {
+  const { t } = useI18n();
+  const [result, setResult] = useState<"copied" | "manual" | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (result !== "copied") return;
+    const timer = window.setTimeout(() => setResult(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setResult("copied");
+    } catch {
+      setResult("manual");
+      requestAnimationFrame(() => {
+        field.current?.focus();
+        field.current?.select();
+      });
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="text-link requirement-link"
+        aria-label={t("Copy link to this requirement")}
+        title={t("Copy link to this requirement")}
+        aria-describedby={description}
+        onClick={() => void copyLink()}
+      >
+        {result === "copied" ? (
+          <Check size={17} aria-hidden="true" />
+        ) : (
+          <Link2 size={17} aria-hidden="true" />
+        )}
+      </button>
+      <span role="status" className="sr-only">
+        {result === "copied" && t("Requirement link copied.")}
+      </span>
+      {result === "manual" && (
+        <label>
+          {t("Copy this requirement link manually")}
+          <input
+            className="text-input"
+            readOnly
+            ref={field}
+            value={url}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
 export function PublicRolePage({
   job,
   shareUrl,
@@ -91,7 +152,6 @@ export function PublicRolePage({
     [manualCopy, setManualCopy] = useState(false);
   const searchReturn = useCatalogReturn(job.id);
   const requirementLabel = useId();
-  const requirementsHeading = useRef<HTMLHeadingElement>(null);
   const requestedRequirement = useSyncExternalStore(
     subscribeToPostingFragment,
     postingRequirementFromLocation,
@@ -111,12 +171,16 @@ export function PublicRolePage({
     [saveError, setSaveError] = useState("");
   useEffect(() => {
     if (!requestedRequirement) return;
-    const target = currentRequirement
-      ? document.getElementById(currentRequirement)
-      : requirementsHeading.current;
+    const target = document.getElementById(currentRequirement ?? "requirements");
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "start" });
   }, [requestedRequirement, currentRequirement]);
+  // Loading the saved locale can move the row after the initial fragment navigation.
+  // Leave the reader alone once focus has moved elsewhere.
+  useEffect(() => {
+    if (!requestedRequirement) return;
+    const target = document.getElementById(currentRequirement ?? "requirements");
+    if (target && document.activeElement === target) target.scrollIntoView({ block: "start" });
+  }, [requestedRequirement, currentRequirement, locale]);
   async function save() {
     setSaving(true);
     setSaveError("");
@@ -193,7 +257,7 @@ export function PublicRolePage({
           {saved ? t("Saved") : t("Save role")}
         </button>
       </div>
-      <header className="page-heading">
+      <header className="page-heading" id="role-overview" tabIndex={-1}>
         <div>
           <p className="eyebrow">{job.company}</p>
           <h1 lang={text.lang}>{text.title}</h1>
@@ -376,17 +440,14 @@ export function PublicRolePage({
             <RoleLearning
               job={job}
               directoryEligible={
-                opening.recentlyVerified && !showAlternatives && employerCheck?.status !== "not-listed"
+                opening.recentlyVerified &&
+                !showAlternatives &&
+                employerCheck?.status !== "not-listed"
               }
             />
           )}
           <section className="panel">
-            <h2
-              ref={requirementsHeading}
-              tabIndex={-1}
-              id="requirements"
-              className="public-role-requirements-heading"
-            >
+            <h2 tabIndex={-1} id="requirements" className="public-role-requirements-heading">
               {t("Requirements")}
             </h2>
             {hasPublicSource && <RolePrepChecklist key={job.versionId} job={job} />}
@@ -398,22 +459,53 @@ export function PublicRolePage({
               </p>
             )}
             {job.requirements.map((r, i) => {
+              const anchor = publishedRequirementAnchor(job, i);
               const exercise = hasPublicSource && roleRequirementExercise(job, i);
               return (
                 <div
                   className="public-role-requirement"
-                  id={publishedRequirementAnchor(job, i)}
+                  id={anchor}
                   tabIndex={-1}
                   role="group"
                   aria-labelledby={`${requirementLabel}-${i}`}
-                  aria-current={
-                    publishedRequirementAnchor(job, i) === currentRequirement
-                      ? "location"
-                      : undefined
-                  }
+                  aria-current={anchor === currentRequirement ? "location" : undefined}
                   key={i}
                 >
-                  <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
+                  {anchor === currentRequirement && (
+                    <div className="requirement-context">
+                      <span className="eyebrow">{job.company}</span>
+                      <strong lang={text.lang}>{text.title}</strong>
+                      <div>
+                        <a className="text-link" href="#role-overview">
+                          <ArrowUp size={15} aria-hidden="true" />
+                          {t("Role overview")}
+                        </a>
+                        {hasPublicSource &&
+                          !showAlternatives &&
+                          (observed === "listed" || employerCheck?.status !== "not-listed") && (
+                            <a
+                              className="text-link"
+                              href={opening.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {t("Open source posting")}
+                              <ArrowUpRight size={15} aria-hidden="true" />
+                              <span className="sr-only">{t("Opens in a new tab")}</span>
+                            </a>
+                          )}
+                      </div>
+                    </div>
+                  )}
+                  <div className="requirement-priority">
+                    <strong>{r.priority === "mandatory" ? t("Mandatory") : t("Preferred")}</strong>
+                    {hasPublicSource && (
+                      <RequirementLink
+                        url={`${shareUrl}#${anchor}`}
+                        description={`${requirementLabel}-${i}`}
+                      />
+                    )}
+                  </div>
                   <p id={`${requirementLabel}-${i}`} lang="en">
                     {r.text}
                   </p>

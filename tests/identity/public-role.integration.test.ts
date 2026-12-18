@@ -599,7 +599,7 @@ it("gives a new visitor public value before sign-in, without private workspace r
 });
 it("shows verified and missing employer postings on each landing version without private reads", async () => {
   const roleResult = await stack.request(`jobs/${role}`);
-  const source = (await roleResult.json()).data.sources[0];
+  const { sources: [source], versionId } = (await roleResult.json()).data;
   const checkedAt = new Date(Date.now() - 60_000).toISOString();
   await stack.sql.query(
     "update public.job_sources set last_validated_at=$2,freshness='current' where id=$1",
@@ -699,7 +699,10 @@ it("shows verified and missing employer postings on each landing version without
       card.getByText("Source verified in the past 7 days", { exact: true }),
     ).toHaveCount(0);
 
-    await page.goto(`${stack.origin}/roles/${role}/`);
+    await page.goto(`${stack.origin}/roles/${role}/#requirement-${versionId}-0`);
+    const requirement = page.locator(".requirement-context");
+    await webExpect(requirement.getByRole("link", { name: "Role overview" })).toBeVisible();
+    await webExpect(requirement.locator('a[target="_blank"]')).toHaveCount(0);
     const suggestions = page.locator(".opening-alternatives");
     await webExpect(suggestions).toContainText("Both require Python");
     await webExpect(
@@ -4019,3 +4022,63 @@ it("displays concurrent experience floors and links alternatives to their exact 
     await browser.close();
   }
 }, 60000);
+
+it("shares just one public requirement and keeps the job and posting within reach on mobile", async () => {
+  const id = await create(false, true, "Review model drift with a team");
+  const job = (await (await stack.request("jobs/" + id)).json()).data;
+  const fragment = "#requirement-" + job.versionId + "-1";
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 740 },
+      reducedMotion: "reduce",
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    page.setDefaultTimeout(8000);
+    await page.goto(stack.origin + "/roles/" + id + "/?q=private" + fragment);
+    const target = page.locator(fragment);
+    await webExpect(target).toBeFocused();
+    const context = target.locator(".requirement-context");
+    await webExpect(context).toContainText(prefix);
+    await webExpect(context).toContainText(job.title);
+    await webExpect(page.locator(".requirement-context")).toHaveCount(1);
+    const source = context.getByRole("link", { name: /Open source posting/ });
+    await webExpect(source).toHaveAttribute("href", "https://jobs.test.invalid/authored");
+    await webExpect(source).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(source).toBeInViewport();
+    await target.getByRole("button", { name: "Copy link to this requirement" }).click();
+    await webExpect(target.getByRole("status")).toHaveText("Requirement link copied.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "https://rolefoundry.vercel.app/roles/" + id + "/" + fragment,
+    );
+    await context.getByRole("link", { name: "Role overview" }).click();
+    await webExpect(page.locator("#role-overview")).toBeFocused();
+    await webExpect(page.locator(".requirement-context")).toHaveCount(0);
+    await page.goBack();
+    await webExpect(target).toBeFocused();
+    await webExpect(context).toBeInViewport();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { value: undefined });
+    });
+    const first = page.locator(".public-role-requirement").first();
+    await first.getByRole("button", { name: "Copy link to this requirement" }).click();
+    const manual = first.getByLabel("Copy this requirement link manually");
+    await webExpect(manual).toBeFocused();
+    await webExpect(manual).toHaveValue(
+      "https://rolefoundry.vercel.app/roles/" + id + "/#requirement-" + job.versionId + "-0",
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.goto(stack.origin + "/roles/" + id + "/#requirement-" + crypto.randomUUID() + "-1");
+    await webExpect(page.locator("#requirements")).toBeFocused();
+    await webExpect(page.locator(".requirement-context")).toHaveCount(0);
+    await page.goto(stack.origin + "/roles/" + demo + "/");
+    await webExpect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await webExpect(
+      page.getByRole("button", { name: "Copy link to this requirement" }),
+    ).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+}, 45000);
