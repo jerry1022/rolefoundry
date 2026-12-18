@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { JobsWorkspace } from "@/components/jobs/entry";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { jobSearchFields, jobSearchQuery } from "@/modules/jobs/search-link";
+import { jobFeedHref, jobSearchFields, jobSearchQuery } from "@/modules/jobs/search-link";
 import { querySchema } from "@/modules/jobs/model";
 import { ApplicationError } from "@/modules/platform/errors";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -14,7 +14,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     filtered = !query || jobSearchFields.some((key) => !!query[key]);
   return {
     title: "Discover roles",
-    alternates: { canonical: publicSiteOrigin() + "/jobs/" },
+    alternates: {
+      canonical: publicSiteOrigin() + "/jobs/",
+      ...(query && { types: { "application/rss+xml": publicSiteOrigin() + jobFeedHref(query) } }),
+    },
     robots: { index: !filtered && process.env.VERCEL_ENV !== "preview", follow: true },
   };
 }

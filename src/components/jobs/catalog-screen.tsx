@@ -6,6 +6,7 @@ import { CatalogListingReview } from "./catalog-listing-review";
 import { CatalogJump } from "./catalog-jump";
 import { RoleSearchTitles } from "./role-search-titles";
 import { SearchSkills } from "./search-skills";
+import { SearchFeed } from "./search-feed";
 import {
   Search,
   SlidersHorizontal,
@@ -800,6 +801,9 @@ export function CatalogScreen({
                 onSelect={apply}
               />
             </details>
+            {!loading && page && pageFor === currentSearchHref && (
+              <SearchFeed key={"feed-" + currentSearchHref} query={query} />
+            )}
             {radarHref && (
               <Link className="text-link" prefetch={false} href={radarHref}>
                 {t("Preview in job radar")}

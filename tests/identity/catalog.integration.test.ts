@@ -4085,3 +4085,47 @@ it("offers multilingual job titles after an empty search without sharing private
     await browser.close();
   }
 });
+
+it("subscribes to the applied public job filters without a session", async () => {
+  const policy = await source(publicationFields, false);
+  const first = await published({ title: prefix + " R&D" }, policy);
+  const demo = await published({ title: prefix + " Demo" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 844 } });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: (text: string) => (document.body.dataset.copied = text) },
+      });
+    });
+    await page.goto(stack.origin + "/jobs/?q=" + prefix);
+    await page.getByText("Follow new jobs via RSS", { exact: true }).click();
+    const url = stack.origin + "/jobs/feed.xml?q=" + prefix + "&sort=newest";
+    await webExpect(page.getByLabel("RSS subscription link")).toHaveValue(url);
+    await page.getByRole("button", { name: "Copy RSS link" }).click();
+    await webExpect(page.locator("body")).toHaveAttribute("data-copied", url);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const response = await fetch(url);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/rss+xml");
+    const body = await response.text();
+    expect(body).toContain(first.id);
+    expect(body).not.toContain(demo.id);
+    expect(body).not.toContain("jobs.test.invalid");
+    const titles = await page.evaluate((xml) => {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      return Array.from(doc.querySelectorAll("item > title"), (item) => item.textContent);
+    }, body);
+    expect(titles).toHaveLength(1);
+    expect(titles[0]).toContain(first.job.title);
+    const tag = response.headers.get("etag")!;
+    const conditional = await fetch(url, { headers: { "If-None-Match": tag } });
+    expect(conditional.status).toBe(304);
+    expect((await fetch(url + "&q=other")).status).toBe(400);
+    expect((await fetch(url + "&owner=private")).status).toBe(400);
+  } finally {
+    await browser.close();
+  }
+});

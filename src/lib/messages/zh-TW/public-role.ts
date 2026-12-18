@@ -1,4 +1,12 @@
 export const publicRole = {
+  "Follow new jobs via RSS": "用 RSS 追蹤新職缺",
+  "Add this link to your feed reader to follow new jobs matching the applied filters. No account or email needed.": "將連結加入 RSS 閱讀器，就能追蹤符合目前篩選條件的新職缺。無需帳號或電子信箱。",
+  "Your reader will see the search terms in this link. Remove personal details before subscribing.": "閱讀器會收到連結中的搜尋條件。訂閱前請先移除個人資料。",
+  "RSS subscription link": "RSS 訂閱連結",
+  "Copy RSS link": "複製 RSS 連結",
+  "Open job feed": "開啟職缺動態",
+  "Feed link copied.": "已複製訂閱連結。",
+  "Select the subscription link above and copy it manually.": "請選取上方的訂閱連結，手動複製。",
   "Tracking {count} applications": "追蹤中 · {count} 份申請",
   "Interview stage \u00b7 {count}": "面試中 · {count} 份",
   "Follow-ups due \u00b7 {count} \u00b7 Review oldest": "待跟進 {count} 份 · 查看最早一筆",

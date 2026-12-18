@@ -1,0 +1,46 @@
+.feed {
+  min-width: 0;
+  max-width: 100%;
+}
+.feed summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent-strong);
+}
+.feed summary::-webkit-details-marker {
+  display: none;
+}
+.feed[open] {
+  width: 100%;
+}
+.feed > div {
+  padding: 1rem;
+  border-radius: 0.8rem;
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
+}
+.feed p {
+  margin: 0 0 0.7rem;
+  max-width: 70ch;
+}
+.feed label {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+.feed label input {
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+}
+.feed a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}

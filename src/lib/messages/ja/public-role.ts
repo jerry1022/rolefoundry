@@ -1,4 +1,12 @@
 export const publicRole = {
+  "Follow new jobs via RSS": "新着求人を RSS で購読",
+  "Add this link to your feed reader to follow new jobs matching the applied filters. No account or email needed.": "このリンクを RSS リーダーに追加すると、適用中の条件に合う新着求人を確認できます。アカウントやメールアドレスは不要です。",
+  "Your reader will see the search terms in this link. Remove personal details before subscribing.": "リンク内の検索条件はリーダーに渡ります。購読前に個人情報を取り除いてください。",
+  "RSS subscription link": "RSS 購読リンク",
+  "Copy RSS link": "RSS リンクをコピー",
+  "Open job feed": "求人フィードを開く",
+  "Feed link copied.": "購読リンクをコピーしました。",
+  "Select the subscription link above and copy it manually.": "上の購読リンクを選択して手動でコピーしてください。",
   "Tracking {count} applications": "応募管理中 · {count} 件",
   "Interview stage \u00b7 {count}": "面接中 · {count} 件",
   "Follow-ups due \u00b7 {count} \u00b7 Review oldest": "対応が必要な {count} 件 · 古い順に確認",

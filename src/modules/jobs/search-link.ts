@@ -38,6 +38,9 @@ export function jobSearchHref(input: JobQuery) {
   for (const field of jobSearchFields) if (query[field]) params.set(field, query[field]);
   return "/jobs/" + (params.size ? "?" + params.toString() : "");
 }
+export function jobFeedHref(filters: JobQuery) {
+  return jobSearchHref({ ...filters, sort: "newest" }).replace(/^\/jobs\//, "/jobs/feed.xml");
+}
 export function jobSearchLocation(location?: string | null) {
   const parsed = querySchema.shape.location.safeParse(location ?? undefined);
   return parsed.success ? parsed.data || undefined : undefined;

@@ -23,6 +23,14 @@ Filtered and invalid search pages are noindex with a canonical unfiltered catalo
 individual public role pages retain their own indexing rules. The static demo still builds
 without reading dynamic search parameters and uses its existing fictional local catalog.
 
+## Subscribe to a public search
+
+On the connected jobs page, apply filters and expand **Follow new jobs via RSS**. Check the address before sharing it with a feed reader. It contains the applied public filters, including any keywords. **Copy RSS link** copies the address without contacting a reader. The feed is also available via the page's RSS alternate link.
+
+The [latest jobs feed](https://rolefoundry.vercel.app/jobs/feed.xml?sort=newest) reads the newest 20 matching listings per refresh. It leaves out demo, expired, uncertain-only and known delisted jobs. Items use stable role URLs as identifiers and link back to the public role page. Their dates indicate publication on RoleFoundry. Readers may retain older entries, so verify availability before applying.
+
+The route accepts public search fields only and always uses newest order. Invalid, duplicate, private and pagination parameters return HTTP 400. Conditional requests can reuse a matching ETag. A temporary catalog outage returns HTTP 503 so a reader can retry without treating a failure as an empty list.
+
 ## Validation
 
 - Unit cases cover normalization, bounds, duplicate/unknown parameters and exclusion of
