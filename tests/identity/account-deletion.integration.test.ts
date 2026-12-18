@@ -431,10 +431,15 @@ it("allows only administrator recovery of an already accepted terminal failure, 
       }),
     );
     const page = await context.newPage();
-    await page.goto(`${stack.origin}/admin/`);
+    page.setDefaultTimeout(8000);
+    await page.goto(`${stack.origin}/admin/`, { waitUntil: "domcontentloaded" });
     const panel = page.getByLabel("Account deletion recovery", { exact: true });
-    await panel.locator("summary").click();
-    await panel.getByLabel("Deletion task identifier", { exact: true }).fill(old);
+    // The panel mounts before its independent administrator check enables the form.
+    const taskInput = panel.getByLabel("Deletion task identifier", { exact: true });
+    await webExpect(taskInput).toBeAttached({ timeout: 10000 });
+    await panel.locator(":scope > summary").click();
+    await webExpect(taskInput).toBeVisible();
+    await taskInput.fill(old);
     await panel.getByRole("button", { name: "Find deletion request", exact: true }).click();
     await webExpect(panel.getByLabel("Deletion request identifier", { exact: true })).toHaveValue(
       value.id,
@@ -447,16 +452,25 @@ it("allows only administrator recovery of an already accepted terminal failure, 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.screenshot({ path: "docs/assets/account-deletion-admin-mobile.png" });
+    await page.screenshot({
+      path: "docs/assets/account-deletion-admin-mobile.png",
+      animations: "disabled",
+    });
     await context.close();
   } finally {
     await browser.close();
   }
-  expect(await task(value)).not.toBe(old);
+  const resumed = await task(value);
+  expect(resumed).not.toBe(old);
   expect(
     (await stack.sql.query("select status from public.tasks where id=$1", [old])).rows[0].status,
   ).toBe("failed");
-  await nodeWorker();
+  // Run the real deletion handler without draining unrelated workers after the browser flow.
+  await engine().tick(AbortSignal.timeout(8000));
+  expect(
+    (await stack.sql.query("select status from public.tasks where id=$1", [resumed])).rows[0]
+      .status,
+  ).toBe("succeeded");
   expect((await status(value)).status).toBe("completed");
   retired.add(user.id);
 });
