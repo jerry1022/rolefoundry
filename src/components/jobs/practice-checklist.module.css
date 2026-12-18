@@ -1,0 +1,38 @@
+.checklist {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: minmax(0, 1fr);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  margin-block: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.checklist :is(h3, p, blockquote) {
+  margin: 0;
+}
+.checklist blockquote {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 0.85rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.checklist :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  white-space: normal;
+  min-height: 44px;
+  max-width: 100%;
+}
+.next {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+.next p {
+  margin-top: 0.5rem;
+}

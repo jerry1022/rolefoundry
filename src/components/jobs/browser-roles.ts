@@ -53,6 +53,18 @@ export function weekAfter(day: string) {
   return browserDay(date);
 }
 export const checklistAnchor = "preparation-checklist";
+export function practiceIndices(
+  job: Pick<PublishedJob, "requirements">,
+  choices: readonly ChecklistChoice[],
+) {
+  return job.requirements
+    .flatMap((_, i) => (choices[i] === "practice" ? [i] : []))
+    .sort(
+      (a, b) =>
+        Number(job.requirements[b].priority === "mandatory") -
+        Number(job.requirements[a].priority === "mandatory"),
+    );
+}
 const step = z.enum(["later", "practice", "example", "clarify"]);
 export type ChecklistChoice = z.infer<typeof step>;
 const entry = z

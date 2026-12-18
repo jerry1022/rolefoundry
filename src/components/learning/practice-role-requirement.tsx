@@ -13,6 +13,7 @@ import {
 import { isRagProjectRequirement } from "@/modules/learning/rag-portfolio-path";
 import { requirementMatchesCourseTopic } from "@/modules/learning/role-resources";
 import { roleStudyPlanId } from "@/modules/learning/role-study-link";
+import { ProjectChecklistLink } from "../jobs/practice-checklist";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 
 const catalog = createCatalogClient();
@@ -125,6 +126,7 @@ function RoleContext({
         <Link className="text-link" href={`/roles/${job.id}/#${roleStudyPlanId}`} prefetch={false}>
           {t("Return to this role")}
         </Link>
+        <ProjectChecklistLink id={job.id} versionId={job.versionId} index={index} />
       </div>
     </section>
   );

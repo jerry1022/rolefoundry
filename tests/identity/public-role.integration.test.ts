@@ -3872,3 +3872,105 @@ it("resumes the saved checklist from home without persisting typed questions or 
     await browser.close();
   }
 }, 60000);
+
+it("updates only the saved practice choice from a confirmed rehearsal and opens the next required item", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Write SQL joins and audit duplicate keys.", skills: ["sql"], priority: "preferred" },
+      { text: "Discuss project tradeoffs", skills: [], priority: "mandatory" },
+      { text: "Build an AI prototype", skills: [], priority: "mandatory" },
+      { text: "Confirm availability", skills: [], priority: "mandatory" },
+    ],
+  });
+  const job = (await (await stack.request("jobs/" + id)).json()).data;
+  const key = "rolefoundry:browser-roles:v1";
+  const target = (i: number) => "?job=" + id + "&version=" + job.versionId + "&requirement=" + i;
+  const path = "/roles/" + id + "/#preparation-checklist";
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const listing = await context.newPage();
+    await listing.goto(stack.origin + path);
+    const fields = listing.locator("#preparation-checklist ol select");
+    for (const i of [0, 1, 2]) await fields.nth(i).selectOption("practice");
+    await fields.nth(3).selectOption("clarify");
+    await listing.getByRole("button", { name: "Save role and choices in this browser" }).click();
+    const read = async () =>
+      JSON.parse((await listing.evaluate((k) => localStorage.getItem(k), key))!)[0];
+    const original = await read();
+    const page = await context.newPage();
+    for (const href of [
+      "/courses/practice/sql-analytics/" + target(0),
+      "/courses/ai-product-pilot/" + target(2),
+    ]) {
+      await page.goto(stack.origin + href);
+      const back = page.getByRole("link", { name: /Resume checklist/ });
+      await webExpect(back).toHaveAttribute("href", path);
+      await webExpect(back).toHaveAttribute("target", "_blank");
+    }
+    await page.goto(stack.origin + "/warmup/" + target(1));
+    const panel = page.getByRole("region", { name: "Preparation checklist" });
+    const accept = page.getByRole("button", { name: "Use this role for practice" });
+    await webExpect(accept).toBeVisible();
+    await webExpect(panel).toHaveCount(0);
+    await accept.click();
+    const mark = panel.getByRole("button", { name: "Mark this requirement as having an example" });
+    await webExpect(mark).toBeDisabled();
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (
+        r.method() !== "GET" ||
+        r.url().includes("local-answer-") ||
+        new URL(r.url()).pathname.startsWith("/api/v1/")
+      )
+        requests.push(r.url());
+    });
+    await page.locator("#warmup-action").fill("local-answer-action");
+    await webExpect(mark).toBeDisabled();
+    await page.locator("#warmup-evidence").fill("local-answer-evidence");
+    await webExpect(mark).toBeEnabled();
+    expect(await read()).toEqual(original);
+    await mark.click();
+    await webExpect(fields.nth(1)).toHaveValue("example");
+    await webExpect(panel).toContainText("Still to practice: 2");
+    expect(await read()).toEqual({
+      ...original,
+      checklist: ["practice", "example", "practice", "clarify"],
+    });
+    await webExpect(panel.getByRole("link", { name: /Practice this requirement/ })).toHaveAttribute(
+      "href",
+      "/warmup/" + target(2),
+    );
+    await webExpect(panel.getByRole("link", { name: /Resume checklist/ })).toHaveAttribute(
+      "href",
+      path,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include('section[aria-label="Preparation checklist"]')
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await panel.getByRole("button", { name: "Move back to practice" }).click();
+    await webExpect(fields.nth(1)).toHaveValue("practice");
+    expect(await read()).toEqual(original);
+    await webExpect(page.locator("#warmup-evidence")).toHaveValue("local-answer-evidence");
+    await page.getByLabel("Focus on one published requirement").selectOption("3");
+    await webExpect(panel).toHaveCount(0);
+    await page.getByLabel("Focus on one published requirement").selectOption("1");
+    await webExpect(panel).toHaveCount(1);
+    await listing.evaluate((k) => {
+      const rows = JSON.parse(localStorage.getItem(k)!);
+      rows[0].versionId = crypto.randomUUID();
+      localStorage.setItem(k, JSON.stringify(rows));
+    }, key);
+    await webExpect(panel).toHaveCount(0);
+    expect(requests).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+}, 60000);

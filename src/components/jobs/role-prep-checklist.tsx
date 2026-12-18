@@ -6,6 +6,7 @@ import {
   browserListHash,
   browserRoleLimit,
   checklistAnchor,
+  practiceIndices,
   sameChecklist,
   saveBrowserChecklist,
   useBrowserRoles,
@@ -133,17 +134,12 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
     return { index, row, priority, choice, path, exercise };
   });
   const reviewed = items.filter((entry) => entry.choice !== "later").length;
-  const practice = items
-    .filter((entry) => entry.choice === "practice")
-    .sort(
-      (a, b) => Number(b.row.priority === "mandatory") - Number(a.row.priority === "mandatory"),
-    );
-  const indices = practice.map((item) => item.index);
-  const next = practice[0];
+  const indices = practiceIndices(job, selection);
+  const next = items[indices[0]];
   const summary = t("{reviewed} of {total} reviewed · {count} to practice", {
     reviewed,
     total: items.length,
-    count: practice.length,
+    count: indices.length,
   });
   function download() {
     const order: Choice[] = ["practice", "clarify", "example", "later"];

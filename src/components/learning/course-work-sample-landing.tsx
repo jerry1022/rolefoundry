@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectChecklistLink } from "../jobs/practice-checklist";
 import FeatureValidation from "./feature-validation";
 import { SqlJoinWorksheet } from "./sql-join-practice";
 import { PythonCsvAudit } from "./python-csv-audit";
@@ -37,6 +38,7 @@ type RequirementContext = {
   role: string;
   company: string;
   requirement: string;
+  reference: { id: string; versionId: string; index: number };
   postingHref: string;
   projectHref: string;
   alternatives: { id: CourseWorkSample; href: string }[];
@@ -170,6 +172,9 @@ export function CourseWorkSampleLanding({
           <Link className="text-link" href={context.postingHref} prefetch={false}>
             {t("View this requirement in the posting")}
           </Link>
+          <div>
+            <ProjectChecklistLink {...context.reference} />
+          </div>
           {context.alternatives.length > 0 && (
             <div className="learning-actions course-alternatives">
               <strong>{t("Other projects for this requirement")}</strong>

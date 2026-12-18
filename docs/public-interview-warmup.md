@@ -14,6 +14,12 @@ Public role pages can suggest a role through `/warmup/?job=<public UUID>`. A sma
 
 The selected role's title, company, RoleFoundry version, original source links, structured education/work-authorization/minimum-experience fields and selected requirement are included in the explicit text download. Unknown values stay unknown. The rest of the role's requirements remain available through its public detail link. Invalid, duplicate, expired, demo-only or delayed suggestions do not overwrite answers or an already chosen context. The static demo retains generic practice without making live catalog requests. No answers or private identifiers are put in links, sent to AI, saved to an account or stored automatically.
 
+## Update a saved preparation checklist
+
+After accepting a public role, select a requirement already marked for practice in the same browser and posting version. In **Your self-review**, enter your own actions and an outcome, verify that the example fits this requirement and choose **Mark this requirement as having an example**. Disclose simulated results as practice. The action changes only the choice for this requirement and keeps the current answers on the page. Other people using the browser profile can see saved choices. No grade is assigned.
+
+**Move back to practice** reverses the change. The next rehearsal opens separately, with mandatory items first. **Resume checklist** returns to the role. A new job version, a discarded list or a private application cannot silently update an old checklist.
+
 ## Practice a question of your own
 
 Open **Practice my own question** on the general or career warm-up. Enter a non-confidential question and choose **Practice this question**. The general question menu now includes your own prompts. Identical personal prompts reopen the existing answer. A personal prompt that happens to match a preset has a separate draft. The site keeps your wording when you change languages and omits read-aloud. Inputs stay in the tab until an explicit copy or download. No question is added to a URL.

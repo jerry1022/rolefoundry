@@ -42,6 +42,7 @@ import { courseLessons } from "@/modules/learning/course-lessons";
 import { courseWorkSamples } from "@/modules/learning/course-work-samples";
 import { workSampleCopy } from "@/lib/course-work-sample-copy";
 import { WarmupCourseExercise, warmupResources } from "./warmup-resources";
+import { PracticeChecklist } from "../jobs/practice-checklist";
 import { WarmupResumeLine, type ResumeLineDraft } from "./warmup-resume-line";
 import { VoiceRehearsal, type VoiceRehearsalHandle } from "./voice-rehearsal";
 import { LlmRegressionLocalResults } from "../learning/llm-regression-local-results";
@@ -1026,6 +1027,14 @@ function WarmupPractice() {
             </label>
           ))}
         </fieldset>
+        {roleContext?.focus != null && !tracked.id && !params.has("fromApplication") && (
+          <PracticeChecklist
+            key={roleContext.job.versionId + ":" + roleContext.focus}
+            job={roleContext.job}
+            index={roleContext.focus}
+            ready={Boolean(draft.action.trim() && draft.evidence.trim())}
+          />
+        )}
         {career && (
           <CareerReview
             key={family}

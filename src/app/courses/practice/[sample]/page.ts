@@ -114,6 +114,7 @@ export default async function CourseWorkSamplePage({ params, searchParams }: Pro
     role: target.job.title,
     company: target.job.company,
     requirement: target.requirement.text,
+    reference: { id: target.job.id, versionId: target.job.versionId, index: target.index },
     postingHref: publicRoleRequirementHref(target.job, target.index),
     projectHref: courseWorkSampleRequirementHref(sample, target.job, target.index),
     alternatives: courseWorkSamplesForRequirement(target.requirement)
