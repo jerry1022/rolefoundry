@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Mentions in job requirements": "募集要件に含まれる話題",
+  "These lines match keywords. Check the full posting for exceptions and alternatives.": "キーワードに一致した原文です。例外や代替条件は求人の全文でご確認ください。",
+  "No keyword match. Check the original posting.": "該当するキーワードが見つかりません。元の求人をご確認ください。",
   "Give feedback on one role": "求人を選んでアドバイスする",
   "Drafts stay on this page. Copy one suggestion to send it yourself. Leave out personal details.": "下書きはこのページにのみ残ります。個人情報は書かず、送りたいアドバイスをコピーしてご自身で送信してください。",
   "Role to review": "アドバイスする求人",

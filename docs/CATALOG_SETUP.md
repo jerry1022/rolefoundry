@@ -15,6 +15,13 @@ sees current versions and availability without changing their saved language.
 Copies and shares include the fixed `guide_comparison` referral campaign.
 The analytics filter drops job IDs, language, location, salary and other parameters.
 
+Open **Compare one condition across roles** to check matching language skills,
+schedules, deadlines, enrollment, work permits and experience limits side by side.
+The topic options come from keyword matches in available public roles. Each
+excerpt keeps its mandatory or preferred classification and opens the original
+requirement in a new tab. Missing keywords do not establish eligibility.
+The search review filter still covers only mandatory requirements.
+
 With at least two available public roles, open **Give feedback on one role**.
 Choose a requirement and suggest a project, a question for the employer or
 a practice task. The preview, clipboard and TXT download include only that

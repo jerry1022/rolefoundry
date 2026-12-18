@@ -1,4 +1,7 @@
 export const publicRole = {
+  "Mentions in job requirements": "職缺條件中提及的主題",
+  "These lines match keywords. Check the full posting for exceptions and alternatives.": "以下原句含有相關關鍵字。請查看完整公告，確認例外和替代條件。",
+  "No keyword match. Check the original posting.": "找不到符合的關鍵字，請查看原始公告。",
   "Give feedback on one role": "針對一份職缺給建議",
   "Drafts stay on this page. Copy one suggestion to send it yourself. Leave out personal details.": "草稿只留在此頁。請複製一則建議後自行傳送，避免填入個人資料。",
   "Role to review": "想討論的職缺",

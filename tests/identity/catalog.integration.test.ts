@@ -3767,7 +3767,7 @@ it("reviews mandatory application mentions without losing the published row or c
     },
     policy,
   );
-  await published(
+  const preferred = await published(
     {
       title: q + " Preferred",
       requirements: [baseJob.requirements[0], { text, priority: "preferred", skills: [] }],
@@ -3777,7 +3777,8 @@ it("reviews mandatory application mentions without losing the published row or c
   const item = (await (await find(matched.id)).json()).data;
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
     await page.goto(stack.origin + "/jobs/?" + new URLSearchParams({ q }));
     const url = page.url();
     const cards = page.locator(".catalog-job-card");
@@ -3826,6 +3827,41 @@ it("reviews mandatory application mentions without losing the published row or c
     await page.getByRole("button", { name: /^Review mode/ }).click();
     await webExpect(cards).toHaveCount(2);
     expect(page.url()).toBe(url);
+
+    const other = (await (await find(preferred.id)).json()).data;
+    const comparison = stack.origin + "/compare/?jobs=" + matched.id + "," + preferred.id;
+    await page.goto(comparison);
+    const condition = page.locator(".comparison-condition");
+    await condition.locator("summary").click();
+    const field = condition.getByLabel("Condition to compare");
+    await field.selectOption("languages");
+    const columns = condition.locator("dd");
+    await webExpect(columns.first().getByRole("listitem")).toHaveCount(2);
+    await webExpect(columns.first()).toContainText("Mandatory requirements");
+    await webExpect(columns.last()).toContainText("Preferred requirements");
+    await webExpect(columns.last()).toContainText(text);
+    await webExpect(columns.last().getByRole("link")).toHaveAttribute(
+      "href",
+      `/roles/${preferred.id}/#requirement-${other.versionId}-1`,
+    );
+    await webExpect(columns.first().getByRole("link").last()).toHaveAttribute(
+      "href",
+      `/roles/${matched.id}/#requirement-${item.versionId}-2`,
+    );
+    await webExpect(columns.first().getByRole("link").first()).toHaveAttribute("target", "_blank");
+    expect(
+      (await new AxeBuilder({ page }).include(".comparison-condition").analyze()).violations,
+    ).toEqual([]);
+    await field.selectOption("deadlines");
+    await webExpect(columns.first()).toContainText("Apply by the closing date.");
+    await webExpect(columns.last()).toHaveText("No keyword match. Check the original posting.");
+    await webExpect(condition).not.toContainText(text);
+    await field.selectOption("languages");
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(columns.last()).toContainText("歓迎条件");
+    await webExpect(condition.locator("option:checked")).toHaveText("語学力");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(page.url()).toBe(comparison);
   } finally {
     await browser.close();
   }

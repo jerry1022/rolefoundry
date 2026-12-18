@@ -291,6 +291,7 @@
   max-width: 22rem;
 }
 .comparison-condition select {
+  height: 46px;
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -321,6 +322,19 @@
   margin: 0.3rem 0 0;
   font-weight: 650;
   line-height: 1.5;
+}
+.comparison-condition dd ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.comparison-condition dd li + li {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+.comparison-condition dd li p {
+  font-weight: 400;
+  margin: 0.4rem 0;
 }
 .comparison-condition small {
   display: block;

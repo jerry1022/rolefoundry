@@ -10,7 +10,8 @@ import {
 } from "@/modules/jobs/requirement-focus";
 import { PageHeading } from "../ui/page-heading";
 import { levelLabels } from "./job-card";
-import { ApplicationMentions } from "./application-mentions";
+import { applicationTopics, type ApplicationTopic } from "@/modules/jobs/application-topics";
+import { ApplicationMentions, applicationTopicLabels } from "./application-mentions";
 import { OpeningStatus } from "./opening-status";
 import { employerStatusLabel } from "./employer-status-label";
 import { useOpeningChecks } from "./use-opening-checks";
@@ -44,6 +45,16 @@ function MarkedPractice({ jobs, marks }: { jobs: ComparisonJob[]; marks: Set<str
   );
 }
 
+function topicRows(job: ComparisonJob) {
+  if (!job.sources.some((source) => !source.isDemo)) return [];
+  return job.requirements.flatMap(({ items }) =>
+    items.flatMap(({ index, priority, text }) => {
+      const topics = applicationTopics(text);
+      return topics.length ? [{ index, priority, text, topics }] : [];
+    }),
+  );
+}
+
 function CompareCondition({
   entries,
   facts,
@@ -55,7 +66,21 @@ function CompareCondition({
 }) {
   const { t } = useI18n();
   const { details, open, setOpen } = useDetailsOpen();
-  const [field, setField] = useState(0);
+  const [field, setField] = useState("0");
+  // Only inspect public requirements when the visitor opens this panel.
+  const byRole = useMemo(() => {
+    const rows = new Map<string, ReturnType<typeof topicRows>>();
+    if (open) {
+      for (const entry of entries)
+        if (entry.state === "available") rows.set(entry.id, topicRows(entry.job));
+    }
+    return rows;
+  }, [entries, open]);
+  const topics = (Object.keys(applicationTopicLabels) as ApplicationTopic[]).filter((topic) =>
+    Array.from(byRole.values()).some((rows) => rows.some((row) => row.topics.includes(topic))),
+  );
+  const topic = topics.find((name) => name === field);
+  const factIndex = Number(field) || 0;
   const available = entries.filter((entry) => entry.state === "available");
   if (available.length < 2) return null;
   return (
@@ -71,16 +96,32 @@ function CompareCondition({
             {t("Condition to compare")}
             <select
               className="text-input"
-              value={field}
-              onChange={(event) => setField(Number(event.target.value))}
+              value={topic ?? factIndex}
+              onChange={(event) => setField(event.target.value)}
             >
               {facts(available[0].job).map(([label], index) => (
                 <option key={index} value={index}>
                   {label}
                 </option>
               ))}
+              {topics.length > 0 && (
+                <optgroup label={t("Mentions in job requirements")}>
+                  {topics.map((name) => (
+                    <option key={name} value={name}>
+                      {t(applicationTopicLabels[name])}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
+          {topic && (
+            <p className="muted">
+              {t(
+                "These lines match keywords. Check the full posting for exceptions and alternatives.",
+              )}
+            </p>
+          )}
           <dl aria-live="polite" aria-atomic="true">
             {entries.map((entry, index) => {
               if (entry.state !== "available")
@@ -95,6 +136,9 @@ function CompareCondition({
                   </div>
                 );
               const { job } = entry;
+              const matched = topic
+                ? byRole.get(entry.id)?.filter((row) => row.topics.includes(topic))
+                : undefined;
               return (
                 <div key={entry.id}>
                   <dt>
@@ -112,7 +156,38 @@ function CompareCondition({
                     </button>
                   </dt>
                   <dd>
-                    {facts(job)[field][1]}
+                    {!topic ? (
+                      facts(job)[factIndex][1]
+                    ) : matched?.length ? (
+                      <ul>
+                        {matched.map((row) => (
+                          <li key={row.index}>
+                            <strong>
+                              {row.priority === "mandatory"
+                                ? t("Mandatory requirements")
+                                : t("Preferred requirements")}
+                            </strong>
+                            <p lang="en">{row.text}</p>
+                            <Link
+                              className="text-link"
+                              prefetch={false}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              href={publicRoleRequirementHref(job, row.index)}
+                            >
+                              {t("View this requirement in the posting")}
+                              <span className="sr-only">
+                                {" · "}
+                                {job.company} · {job.title} · {row.index + 1} ·{" "}
+                                {t("Opens in a new tab")}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : job.sources.some((source) => !source.isDemo) ? (
+                      <small>{t("No keyword match. Check the original posting.")}</small>
+                    ) : null}
                     {job.sources.some((source) => source.isDemo) && (
                       <small>{t("Demonstration listing")}</small>
                     )}
@@ -464,13 +539,7 @@ export function RoleComparison({
           )}
         </section>
       )}
-      {entries && (
-        <CompareCondition
-          entries={entries}
-          facts={facts}
-          notListed={notListed}
-        />
-      )}
+      {entries && <CompareCondition entries={entries} facts={facts} notListed={notListed} />}
       {entries && learning && (
         <ComparisonLearning
           key={`${openStudy}:${focus ?? ""}:${entries
