@@ -271,3 +271,27 @@
     font-size: 0.89rem;
   }
 }
+.role {
+  scroll-margin-top: 6.5rem;
+}
+.role:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.returnLink {
+  display: none;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.role:target .returnLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

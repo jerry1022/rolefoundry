@@ -86,6 +86,7 @@ export function remoteOpenings(jobs: PublishedJob[], now: number) {
         salary,
         employer,
         checkedAt,
+        source: { publisher: source.publisher, url: source.url },
         authorization: job.conditions.workAuthorization,
         evidence: remoteEvidence(job),
         focus: required[0] ?? null,

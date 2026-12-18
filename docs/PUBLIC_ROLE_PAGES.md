@@ -82,3 +82,21 @@ Location input stays in the current tab. The full search and RSS links include
 remote work, the validation window, newest-first ordering and the optional
 pay disclosure filter. They cover all locations. Visitors can copy a question
 about their location and working hours. The site sends no message to employers.
+
+### Comparing posted pay privately
+
+Open **Compare posted pay** on the remote guide or follow its shortcut
+from a salary-disclosed catalog search. The comparison covers the visible
+remote jobs. Choose one currency and pay period. The chart orders ranges by
+the published lower bound, with upper-only figures last. A dot represents
+one known amount and the optional vertical marker shows the target.
+No conversion between currencies or periods takes place.
+
+The optional minimum stays in React state for this visit. A published lower
+bound equal to or above the target meets it. A published maximum below the
+target rules out the range. A target above the lower bound and no higher
+than the maximum lies within the range. When the known bound is insufficient,
+the guide asks the visitor to verify the missing value. Hiding lower ranges
+keeps uncertain ones visible. Changing units clears the target. This
+comparison does not change the job list, subscription URL or RSS contents.
+A listed range may depend on location or level and does not guarantee an offer.

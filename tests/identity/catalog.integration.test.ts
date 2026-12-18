@@ -4999,7 +4999,11 @@ it("filters remote work locally with exact evidence, a separate worldwide group 
     const leaks: string[] = [];
     page.on("request", (req) => {
       const u = new URL(req.url());
-      if (u.pathname.startsWith("/api/v1/") || u.href.includes("private-location"))
+      if (
+        u.pathname.startsWith("/api/v1/") ||
+        u.href.includes("private-location") ||
+        u.href.includes("123456.78")
+      )
         leaks.push(u.pathname);
     });
     const res = await page.goto(stack.origin + "/jobs/remote/zh-tw/");
@@ -5028,6 +5032,28 @@ it("filters remote work locally with exact evidence, a separate worldwide group 
     await guide.getByRole("checkbox", { name: "只看有標示薪資的職缺" }).check();
     await webExpect(card(two.id)).toHaveCount(0);
     await webExpect(card(one.id)).toBeVisible();
+    const comparison = guide.locator("#remote-pay");
+    await comparison.locator("summary").click();
+    await comparison.locator("select").selectOption("USD-year");
+    const amount = comparison.getByRole("textbox");
+    await amount.fill("123456.78");
+    const target = comparison.locator("li").filter({ hasText: "Remote guide analyst" });
+    await webExpect(target).toContainText("薪資上限低於目標");
+    await webExpect(target.getByRole("link")).toHaveAttribute("href", "#remote-" + one.id);
+    await comparison.getByRole("checkbox").check();
+    await webExpect(target).toHaveCount(0);
+    await amount.fill("90000");
+    await webExpect(target).toContainText("需確認薪資範圍");
+    await amount.fill("123456.78");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      await page.evaluate(() =>
+        JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href]),
+      ),
+    ).not.toContain("123456.78");
+    await comparison.locator("summary").click();
     await place.fill("private-location");
     await webExpect(card(one.id)).toHaveCount(0);
     await guide.locator("details summary").filter({ hasText: "RSS" }).click();
@@ -5035,6 +5061,7 @@ it("filters remote work locally with exact evidence, a separate worldwide group 
     expect(link.searchParams.get("workplace")).toBe("Remote");
     expect(link.searchParams.get("salaryDisclosure")).toBe("stated");
     expect(link.searchParams.has("location")).toBe(false);
+    expect(link.href).not.toContain("123456.78");
     expect(leaks).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

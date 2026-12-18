@@ -41,6 +41,7 @@ import { comparisonHref, comparisonStudyHref, maxComparedRoles } from "@/modules
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
 import { remoteGuideHref } from "@/modules/jobs/remote-guide";
+import { payCopy } from "@/modules/jobs/pay-copy";
 import { remoteCopy } from "@/modules/jobs/remote-copy";
 import { cityGuideHref, cityNames, jobCities } from "@/modules/jobs/city-guide";
 import { cityCopy } from "@/modules/jobs/city-copy";
@@ -588,6 +589,11 @@ export function CatalogScreen({
               {query.workplace === "Remote" && (
                 <Link className="text-link" prefetch={false} href={remoteGuideHref(locale)}>
                   {remoteCopy(locale).title}
+                </Link>
+              )}
+              {query.salaryDisclosure === "stated" && (!query.workplace || query.workplace === "Remote") && (
+                <Link className="text-link" prefetch={false} href={remoteGuideHref(locale)+"#remote-pay"}>
+                  {t("Remote")} · {payCopy(locale).title}
                 </Link>
               )}
               {jobCities.map((city) =>

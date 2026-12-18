@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Copy, Globe2, MapPin, Mic, Search } from "lucide-react";
 import { useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
+import { PostedPay, postedAmount } from "./posted-pay";
+import { payCopy } from "@/modules/jobs/pay-copy";
 import { remoteCopy } from "@/modules/jobs/remote-copy";
 import {
   isAnywhere,
@@ -53,15 +55,7 @@ function Question({ labels }: { labels: Labels }) {
 }
 function salaryText(salary: RemoteOpening["salary"], labels: Labels, locale: Locale) {
   if (!salary) return labels.noPay;
-  const { currency, min, max, interval } = salary;
-  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const amount =
-    min === null
-      ? labels.upTo + " " + format.format(max!)
-      : max === null
-        ? labels.from + " " + format.format(min)
-        : format.format(min) + " – " + format.format(max);
-  return currency + " " + amount + " / " + labels[interval];
+  return salary.currency + " " + postedAmount(salary, locale) + " / " + labels[salary.interval];
 }
 
 export function RemoteGuide({ initial, openings, partial, unavailable }: Props) {
@@ -77,6 +71,8 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
   const [place, setPlace] = useState("");
   const [include, setInclude] = useState(true);
   const [paid, setPaid] = useState(false);
+  const [payReset, setPayReset] = useState(0);
+  const payLabels = payCopy(locale);
   const { explicit, wider } = remoteMatches(openings, place, include, paid);
   const query = remoteQuery(paid);
   const shortcuts = useMemo(() => remotePlaces(openings, paid), [openings, paid]);
@@ -85,7 +81,7 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
       const title = (locale === "zh-TW" && job.translatedTitle) || job.title;
       const { focus } = job;
       return (
-        <article className={styles.role} key={job.id}>
+        <article className={styles.role} key={job.id} id={"remote-" + job.id} tabIndex={-1}>
           <div className={styles.meta}>
             <strong>{job.company}</strong>
             <time dateTime={job.checkedAt}>
@@ -115,23 +111,45 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
               <b>{labels.excerpt}</b> · <q>{job.evidence}</q>
             </p>
           )}
-          {focus && (
-            <Link
+          <div className={styles.actionsRow}>
+            <a
               className="text-link"
-              prefetch={false}
-              href={requirementPracticeHref(job, focus.index)}
+              href={job.source.url}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <Mic size={15} aria-hidden="true" />
               <span>
-                {labels.practice} ·{" "}
-                {(locale === "zh-TW" && focus.zh) || t(focus.en || skillLabel(focus.skill))}
+                {payLabels.source} · {job.source.publisher}
               </span>
+              <ArrowUpRight size={15} aria-hidden="true" />
               <span className="sr-only">
                 {" "}
-                · {job.company} · {title}
+                · {job.company} · {title} · {payLabels.newTab}
               </span>
-            </Link>
-          )}
+            </a>
+            {focus && (
+              <Link
+                className="text-link"
+                prefetch={false}
+                href={requirementPracticeHref(job, focus.index)}
+              >
+                <Mic size={15} aria-hidden="true" />
+                <span>
+                  {labels.practice} ·{" "}
+                  {(locale === "zh-TW" && focus.zh) || t(focus.en || skillLabel(focus.skill))}
+                </span>
+                <span className="sr-only">
+                  {" "}
+                  · {job.company} · {title}
+                </span>
+              </Link>
+            )}
+            {job.salary && (
+              <a href="#remote-pay" className={styles.returnLink}>
+                ↑ {payLabels.back}
+              </a>
+            )}
+          </div>
         </article>
       );
     });
@@ -207,6 +225,7 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
                   setPlace("");
                   setInclude(true);
                   setPaid(false);
+                  setPayReset((k) => k + 1);
                 }}
               >
                 {labels.reset}
@@ -228,6 +247,12 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
             </div>
           )}
           <p className="muted">{labels.hint}</p>
+          <PostedPay
+            key={payReset}
+            openings={openings}
+            visible={[...explicit, ...wider]}
+            locale={locale}
+          />
           {isAnywhere(place) && <p>{labels.caution}</p>}
         </>
       )}

@@ -1,0 +1,73 @@
+import type { Locale } from "@/lib/i18n";
+const en = {
+  title: "Compare posted pay",
+  back: "Back to pay comparison",
+  lead: "Compare published ranges for the locations shown. Ranges can depend on location and level. Confirm the applicable range with the employer.",
+  unit: "Currency and pay period",
+  amount: "Minimum pay you want",
+  optional: "Optional",
+  note: "Your target stays in this tab. No currency or time conversions.",
+  invalid: "Enter a positive amount up to 1 trillion, using at most two decimal places.",
+  meets: "Minimum meets target",
+  overlaps: "Target within range",
+  below: "Maximum below target",
+  unknown: "Confirm the range",
+  hide: "Hide ranges below target",
+  reset: "Clear target",
+  noMatch: "No posted ranges left. Show all ranges or change your target.",
+  noUnit:
+    "No pay in this unit for these locations. Choose another unit or clear the location filter.",
+  view: "Jump to role",
+  source: "Original listing",
+  newTab: "Opens in a new tab",
+  legend:
+    "Bands show published ranges, dots show a single bound. The vertical mark is your target.",
+};
+const zh: typeof en = {
+  title: "比較職缺薪資",
+  back: "返回薪資比較",
+  lead: "比較目前地區的公告薪資。實際區間可能因工作地點與職級而異，請向雇主確認。",
+  unit: "幣別與計薪期間",
+  amount: "期望最低薪資",
+  optional: "選填",
+  note: "目標金額只留在此分頁，不換算幣別或計薪期間。",
+  invalid: "請輸入大於 0 且不超過 1 兆的金額，最多兩位小數。",
+  meets: "薪資下限已達標",
+  overlaps: "目標在區間內",
+  below: "薪資上限低於目標",
+  unknown: "需確認薪資範圍",
+  hide: "隱藏上限低於目標的職缺",
+  reset: "清除目標",
+  noMatch: "沒有符合的薪資區間。請顯示所有區間或調整目標。",
+  noUnit: "目前地區沒有這個計薪單位的職缺。請選擇其他單位或清除地點篩選。",
+  view: "跳到職缺",
+  source: "原始公告",
+  newTab: "在新分頁開啟",
+  legend: "色條表示公告區間，圓點表示只提供一個金額，直線標出你的目標。",
+};
+const ja: typeof en = {
+  title: "求人の給与を比較",
+  back: "給与比較に戻る",
+  lead: "表示中の地域の給与範囲を比較できます。勤務地や職位により条件が異なる場合があります。適用される範囲を企業にご確認ください。",
+  unit: "通貨と給与の単位",
+  amount: "希望する最低給与",
+  optional: "任意",
+  note: "目標額はこのタブ内だけで使用します。通貨や支給期間は換算しません。",
+  invalid: "0より大きく1兆以下の金額を小数点以下2桁以内で入力してください。",
+  meets: "下限が希望額以上",
+  overlaps: "希望額が範囲内",
+  below: "上限が希望額未満",
+  unknown: "未記載の金額は要確認",
+  hide: "上限が希望額未満の求人を非表示",
+  reset: "希望額をクリア",
+  noMatch: "該当する給与範囲がありません。すべて表示するか希望額を変更してください。",
+  noUnit:
+    "この地域には選択した単位の給与情報がありません。単位を変更するか、地域を解除してください。",
+  view: "求人に移動",
+  source: "掲載元",
+  newTab: "新しいタブで開く",
+  legend: "帯は給与範囲、丸は単一の金額、縦線は希望額を示します。",
+};
+export function payCopy(locale: Locale) {
+  return locale === "ja" ? ja : locale === "zh-TW" ? zh : en;
+}
