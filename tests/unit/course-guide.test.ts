@@ -304,3 +304,37 @@ it("limits study invitations to two or three matching public roles in pick order
     studyInvitation({ ...args, course: { ...args.course, availability: "retired" } }),
   ).toBeNull();
 });
+
+it("only attributes canonical reviewed course links and never passes role or learner data", () => {
+  for (const campaign of [
+    "role_learning",
+    "role_comparison",
+    "weekly_study",
+    "course_practice",
+    "course_picker",
+  ] as const) {
+    expect(catalogCourseHref(course, campaign)).toBe(
+      course.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=" + campaign,
+    );
+  }
+  for (const url of [
+    "invalid",
+    course.url + "?",
+    course.url + "#",
+    course.url + "?q=keep",
+    course.url + "#lesson",
+    course.url.replace("test-guide", "draft/../test-guide"),
+    course.url.replace("test-guide", "test--guide"),
+    course.url.replace("www.", "user@www."),
+    course.url.replace(".ai/", ".ai.invalid/"),
+  ]) {
+    expect(catalogCourseHref({ ...course, url })).toBe(url);
+  }
+  for (const variant of [
+    { availability: "retired" },
+    { availability: "uncertain" },
+    { source: { ...course.source, isDemo: true } },
+  ] as const) {
+    expect(catalogCourseHref({ ...course, ...variant })).toBe(course.url);
+  }
+});

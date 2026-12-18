@@ -1,4 +1,6 @@
 "use client";
+
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { courseFollowUp } from "@/lib/course-follow-up";
 
 import Link from "next/link";
@@ -194,7 +196,12 @@ function SessionPlan({
               <strong>{t("RoleFoundry interview follow-up")}</strong> {t(followUp)}
             </p>
           )}
-          <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+          <a
+            className="text-link"
+            href={catalogCourseHref(course, "course_practice")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t("Open official resource ↗")}
             {tab}
           </a>

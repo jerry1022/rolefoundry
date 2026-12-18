@@ -1,4 +1,6 @@
 "use client";
+
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { useDetailsOpen } from "./use-details-open";
 
 import { GuardedLink as Link } from "../ui/navigation-guard";
@@ -238,7 +240,12 @@ export function RoleLearning({
         return (
           <section className="role-learning-topic" key={key}>
             <h3>
-              <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+              <a
+                className="text-link"
+                href={catalogCourseHref(course, "role_learning")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {course.title}
                 <span className="sr-only"> · {t("Opens in a new tab")}</span>
               </a>
@@ -316,7 +323,7 @@ export function RoleLearning({
                     <li key={course.id}>
                       <a
                         className="text-link"
-                        href={course.url}
+                        href={catalogCourseHref(course, "role_learning")}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

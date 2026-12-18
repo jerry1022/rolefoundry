@@ -1,4 +1,6 @@
 "use client";
+
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import dynamic from "next/dynamic";
 import { lessonBenchmark } from "@/modules/interview/next-actions";
 import { warmupPracticeReturnSource } from "@/modules/interview/practice-portfolio";
@@ -146,7 +148,12 @@ export function WarmupCourseExercise({
     >
       <Heading>{sample ? t(sample.title) : t("Reviewed course exercise")}</Heading>
       <div className="learning-actions">
-        <a className="text-link" href={course.url} target="_blank" rel="noopener noreferrer">
+        <a
+          className="text-link"
+          href={catalogCourseHref(course, "course_practice")}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           <span lang="en">{course.title}</span>
           <span className="sr-only"> · {t("Opens in a new tab")}</span>
         </a>

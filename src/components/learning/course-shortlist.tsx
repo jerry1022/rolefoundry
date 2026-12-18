@@ -1,5 +1,6 @@
 "use client";
 
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import Link from "next/link";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
@@ -155,7 +156,7 @@ export function CourseShortlist({
                 {reviewed && (
                   <a
                     className="text-link"
-                    href={reviewed.url}
+                    href={catalogCourseHref(reviewed, "course_catalog")}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

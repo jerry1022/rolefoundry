@@ -219,7 +219,7 @@ function TargetCourse({
       <h3>
         <a
           className="text-link"
-          href={fromChecklist ? catalogCourseHref(course, "role_checklist") : course.url}
+          href={catalogCourseHref(course, fromChecklist ? "role_checklist" : "course_picker")}
           rel="noopener noreferrer"
           target="_blank"
         >

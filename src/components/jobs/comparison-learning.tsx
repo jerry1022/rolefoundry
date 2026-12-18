@@ -1,4 +1,6 @@
 "use client";
+
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { useDetailsOpen } from "./use-details-open";
 
 import Link from "next/link";
@@ -160,7 +162,7 @@ export function ComparisonLearning({
                 <div className="comparison-learning-course">
                   <a
                     className="text-link"
-                    href={course.url}
+                    href={catalogCourseHref(course, "role_comparison")}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

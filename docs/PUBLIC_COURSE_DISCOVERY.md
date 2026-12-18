@@ -156,3 +156,17 @@ version. If several tags match, choose **Skill to rehearse** to set the
 requirement link and the focus of the project warm-up. Individual course
 cards may offer a different, lesson-specific exercise. If the course version
 changes, reload the directory before choosing again.
+
+## Outbound course referrals
+
+Public links to reviewed DeepLearning.AI courses use the same canonical URL
+check as the guides. The provider can distinguish job pages (`role_learning`),
+comparisons (`role_comparison`), public weekly plans (`weekly_study`),
+practice (`course_practice`), and the role picker (`course_picker`).
+The shortlist shares `course_catalog` with the catalog. Checklist links keep
+`role_checklist`.
+
+These links add only a fixed campaign, source `rolefoundry` and medium
+`referral`. They do not include job IDs, skills, answers or user identifiers.
+Existing queries and fragments stay intact. Saved plans and downloads keep
+the original URL. These tags alone do not measure clicks in RoleFoundry.

@@ -1,5 +1,6 @@
 "use client";
 
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import "./study-week.css";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import { useEffect, useId, useState } from "react";
@@ -340,7 +341,7 @@ export function WeeklyStudyPlan({
                   {" · "}
                   <a
                     className="text-link"
-                    href={course.url}
+                    href={progress ? course.url : catalogCourseHref(course, "weekly_study")}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

@@ -7,17 +7,9 @@ import { courseLessons, matchingCourseLesson } from "./course-lessons";
 import { coursePracticeHref } from "./course-links";
 import type { LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
-import { isReviewedDeepLearningCourse } from "./role-resources";
+import { courseSlug } from "./course-referral";
 
-export const guideSlug = /^(?=.{1,80}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export function courseSlug(course: LearningCourse) {
-  if (!isReviewedDeepLearningCourse(course)) return null;
-  const slug = /^https:\/\/www\.deeplearning\.ai\/(?:courses|specializations)\/([^/]+)\/?$/.exec(
-    course.url,
-  )?.[1];
-  return slug && guideSlug.test(slug) ? slug : null;
-}
+export { courseSlug, guideSlug } from "./course-referral";
 
 export function guideLocales(course: LearningCourse) {
   return (["en", "zh-TW", "ja"] as const).filter(

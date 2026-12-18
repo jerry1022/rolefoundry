@@ -2014,7 +2014,10 @@ it("opens a reviewed course exercise directly from the public course catalog", a
     await webExpect(exercise).toContainText("Record a relevant passage and one retrieval failure.");
     await webExpect(
       exercise.getByRole("link", { name: new RegExp(reviewed.draft.title) }),
-    ).toHaveAttribute("href", reviewed.draft.url);
+    ).toHaveAttribute(
+      "href",
+      reviewed.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_practice",
+    );
     await webExpect(exercise).toContainText("Hands-on practice · 20 min");
     await webExpect(
       page.getByRole("heading", { name: "Record your course exercise" }),
@@ -2706,7 +2709,10 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
     expect(requests).toHaveLength(0);
     await section.getByText("Courses for required skills", { exact: true }).click();
     const reviewed = section.getByRole("link", { name: /^Authored matching RAG practice course/ });
-    await webExpect(reviewed).toHaveAttribute("href", matching.draft.url);
+    await webExpect(reviewed).toHaveAttribute(
+      "href",
+      matching.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_learning",
+    );
     await webExpect(
       section.getByText("Evaluate three document-search results.", { exact: true }),
     ).toBeVisible();
@@ -2808,6 +2814,10 @@ it("carries the scheduled lesson exercise from comparison to warm-up and rejects
     await week.locator(":scope > summary").click();
     await week.getByLabel("Time you have this week").selectOption("30");
     await webExpect(week).toContainText("Hands-on practice · 25 min");
+    await webExpect(week.locator('a[href^="https://www.deeplearning.ai/"]')).toHaveAttribute(
+      "href",
+      reviewed.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=weekly_study",
+    );
     await webExpect(week).toContainText("Using files in Python");
     const prompt = "Write a Python script that summarizes a text file.";
     await webExpect(week).toContainText(prompt);
@@ -2963,7 +2973,10 @@ it("opens the reviewed course exercise for a named, untagged requirement", async
     await webExpect(section.getByText(requirement, { exact: true })).toBeVisible();
     await webExpect(
       section.getByRole("link", { name: /^Fast & Efficient LLM Inference with vLLM/ }),
-    ).toHaveAttribute("href", matching.draft.url);
+    ).toHaveAttribute(
+      "href",
+      matching.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_learning",
+    );
     await section.getByRole("link", { name: /^Practice with this course/ }).click();
     await webExpect(page).toHaveURL(/\/warmup\/\?/);
     const url = new URL(page.url());
@@ -3404,7 +3417,10 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await retried;
     await webExpect(
       section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
-    ).toHaveAttribute("href", matching.draft.url);
+    ).toHaveAttribute(
+      "href",
+      matching.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_comparison",
+    );
     await webExpect(
       topics.nth(0).getByText("Compare retrieved passages for a shared question."),
     ).toBeVisible();
@@ -3555,7 +3571,10 @@ it("prioritizes courses for skills shared by compared roles without a private se
     await webExpect(section).toHaveJSProperty("open", true);
     await webExpect(
       section.getByRole("link", { name: /Authored course for shared retrieval skills/ }),
-    ).toHaveAttribute("href", matching.draft.url);
+    ).toHaveAttribute(
+      "href",
+      matching.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_comparison",
+    );
   } finally {
     await browser.close();
   }
