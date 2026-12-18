@@ -41,6 +41,7 @@ import { RelatedJobSearch } from "./related-job-search";
 import { ResumeExamples } from "./resume-examples";
 import { RequirementRehearsal } from "./requirement-rehearsal";
 import { PreparationLearning, packetTopics } from "./preparation-learning";
+import { PreparationScenarios } from "./preparation-scenarios";
 import { PreparationRequirements } from "./preparation-requirements";
 import "./preparation.css";
 
@@ -1044,6 +1045,14 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
                 count: plan.requirements.filter((r) => r.priority === "mandatory").length,
               })}
             </label>
+          )}
+          {catalog && (
+            <PreparationScenarios
+              key={`scenarios-${previewId}`}
+              requirements={visibleRequirements}
+              locate={showExcerpt}
+              busy={busy}
+            />
           )}
           {catalog && dictionary && (
             <RelatedJobSearch

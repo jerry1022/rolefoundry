@@ -1,0 +1,87 @@
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.6rem clamp(0.85rem, 2vw, 1.4rem);
+  margin-block: 1rem;
+  background: linear-gradient(124deg, var(--accent-soft), var(--surface) 70%);
+  overflow-wrap: anywhere;
+}
+.panel summary,
+.panel :is(a, button) {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 650;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+.panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.panel > summary::-webkit-details-marker {
+  display: none;
+}
+.panel svg {
+  flex-shrink: 0;
+}
+.panel > summary svg:last-child {
+  margin-inline-start: auto;
+}
+.panel[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.panel p {
+  line-height: 1.55;
+  margin: 0.5rem 0;
+}
+.panel select {
+  min-width: 0;
+}
+.panel label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1rem;
+  padding-block: 0.8rem;
+  align-items: start;
+}
+.source {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.source blockquote {
+  margin: 0.6rem 0;
+  padding-inline-start: 0.7rem;
+  border-inline-start: 3px solid var(--accent);
+}
+.source mark {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.panel .body a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  margin-block: 0.5rem;
+  font-size: 0.93rem;
+}
+.panel summary,
+.panel :global(.text-link) {
+  color: var(--accent-strong);
+}
+.follow summary {
+  padding-block: 0.55rem;
+}
+@media (max-width: 760px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

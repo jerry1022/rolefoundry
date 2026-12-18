@@ -1298,3 +1298,78 @@ it("takes a mobile applicant to invalid fields and then to the selected packet s
     await browser.close();
   }
 });
+
+it("links local JD keywords to translated decision scenarios and fixed courses without exposing the draft", async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 856 } });
+    const page = await context.newPage();
+    const leaks: string[] = [];
+    context.on("request", (r) => {
+      if (
+        (r.url() + (r.postData() ?? "")).includes("jd-marker") ||
+        r.url().includes("deeplearning.ai/")
+      )
+        leaks.push(r.url());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill("JD author role");
+    const input = page.getByLabel("Job description", { exact: true });
+    const text =
+      "Preferred: Build a RAG service for jd-marker.\nMandatory: 使用SQL製作報表。\nPreferred: 動画編集の経験。";
+    await input.fill(text);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
+    await letter.fill("jd-marker private letter");
+    const box = page.locator("#packet-scenarios");
+    await box.locator(":scope > summary").click();
+    const select = box.getByRole("combobox");
+    await webExpect(select).toHaveValue("reconcile");
+    await webExpect(select.locator("option")).toHaveCount(3);
+    await webExpect(box.locator("mark")).toHaveText("SQL");
+    await box.getByRole("button", { name: "Find the matched words in my description" }).click();
+    await webExpect(input).toBeFocused();
+    expect(
+      await input.evaluate((el: HTMLTextAreaElement) =>
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      ),
+    ).toBe("SQL");
+    await select.selectOption("formats");
+    await box.locator("details summary").click();
+    const link = box.locator('a[href^="/courses/role-practice/"]');
+    await webExpect(link).toHaveAttribute("href", "/courses/role-practice/#case=formats");
+    const provider = box.locator('a[href^="https://www.deeplearning.ai/"]');
+    await webExpect(provider).toHaveAttribute(
+      "href",
+      "https://www.deeplearning.ai/courses/ai-agents-for-image-and-video-generation",
+    );
+    await webExpect(provider).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include("#packet-scenarios").analyze()).violations,
+    ).toEqual([]);
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(link).toHaveAttribute("href", "/courses/role-practice/ja/#case=formats");
+    const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+    await webExpect(popup.locator('article[aria-labelledby="practice-title"]')).toHaveAttribute(
+      "lang",
+      "ja",
+    );
+    await webExpect(
+      popup.locator('button[aria-pressed="true"]').filter({ hasText: "Lalamove" }),
+    ).toBeVisible();
+    await popup.close();
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await page.getByRole("checkbox", { name: /Show only required items/ }).check();
+    await webExpect(box.locator("mark")).toHaveText("SQL");
+    await webExpect(select).toHaveCount(0);
+    await webExpect(link).toHaveAttribute("href", "/courses/role-practice/#case=reconcile");
+    await webExpect(letter).toHaveValue("jd-marker private letter");
+    await webExpect(input).toHaveValue(text);
+    expect(leaks).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

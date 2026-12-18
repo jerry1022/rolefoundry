@@ -1,4 +1,9 @@
 export const outcomes = {
+  "Interview questions for this description": "依職缺內容配對的面試題",
+  "These practice questions match words in your description. The links open public pages without your text or resume.": "依職缺關鍵字配對練習題。開啟公開頁面時，不會傳送職缺原文或履歷。",
+  "Choose a question by topic": "依主題選擇題目",
+  "Find the matched words in my description": "在職缺原文中定位關鍵字",
+  "Try this scenario and get a report": "練習這個情境並查看報告",
   "Other mandatory requirements without skill tags · {count}": "另有 {count} 項未標記技能的必備條件",
   "Reached the six-page limit. Search the full catalog for more roles.": "已比對六頁職缺。前往完整目錄搜尋更多機會。",
   "Loading public listings \u00b7 {count} collected": "正在讀取公開職缺，已取得 {count} 筆",

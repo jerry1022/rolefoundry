@@ -3,6 +3,7 @@ import { exampleOpening } from "../support/example-opening";
 import { appendCatalogPage, type CatalogSample } from "../../src/modules/jobs/catalog-sample";
 import {
   practiceOpenings,
+  descriptionScenarios,
   practiceSuggestions,
   practiceRequirements,
 } from "../../src/modules/learning/practice-requirements";
@@ -253,4 +254,27 @@ it("does not suggest a second topic from duplicates or the same requirement", ()
   });
   const [match] = practiceSuggestions([job], ["late-events"], now);
   expect(match.suggestion).toBeUndefined();
+});
+
+it("selects one practice question per topic by required status and original position", () => {
+  const items = [
+    requirement("SQL dashboards", "preferred"),
+    requirement("熟悉 RAG 與資料管線"),
+    requirement("🧪 使用SQL處理資料"),
+    requirement("動画生成およびAIエージェントの経験", "preferred"),
+    { text: "Also model evaluation", priority: null },
+  ];
+  const matches = descriptionScenarios(items);
+  expect(matches.map((m) => [m.topic, m.index])).toEqual([
+    ["conflict", 1],
+    ["late-events", 1],
+    ["reconcile", 2],
+    ["formats", 3],
+    ["support", 3],
+    ["review-queue", 4],
+  ]);
+  for (const { start, index, term } of matches)
+    expect(items[index].text.slice(start, start + term.length)).toBe(term);
+  expect(descriptionScenarios([requirement("NoSQL storage, fragrance, UXO")])).toEqual([]);
+  expect(descriptionScenarios([])).toEqual([]);
 });

@@ -1,4 +1,9 @@
 export const outcomes = {
+  "Interview questions for this description": "求人内容に関連する面接問題",
+  "These practice questions match words in your description. The links open public pages without your text or resume.": "求人のキーワードに関連する練習問題です。リンク先に求人の原文や履歴書は送信されません。",
+  "Choose a question by topic": "テーマから問題を選択",
+  "Find the matched words in my description": "求人の原文でキーワードを確認",
+  "Try this scenario and get a report": "この問題を解いてレポートを見る",
   "Other mandatory requirements without skill tags · {count}": "スキルタグのない必須条件がほかに {count} 件あります",
   "Reached the six-page limit. Search the full catalog for more roles.": "6 ページ分の比較が完了しました。ほかの求人は一覧で検索できます。",
   "Loading public listings \u00b7 {count} collected": "公開求人を読み込み中 · {count} 件取得済み",

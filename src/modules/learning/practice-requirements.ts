@@ -16,6 +16,8 @@ export const practiceTerms = {
     "data processing",
     "recommendation systems",
     "資料管線",
+    "資料處理",
+    "データ処理",
     "データパイプライン",
   ],
   reconcile: ["SQL", "dashboards", "data quality", "data models", "資料品質", "データ品質"],
@@ -26,6 +28,9 @@ export const practiceTerms = {
     "distributed systems",
     "streaming",
     "吞吐量",
+    "分散式系統",
+    "レイテンシ",
+    "分散システム",
     "スループット",
   ],
   "review-queue": [
@@ -35,6 +40,8 @@ export const practiceTerms = {
     "quality metrics",
     "evals",
     "模型評估",
+    "評估指標",
+    "評価指標",
     "モデル評価",
   ],
   support: [
@@ -44,6 +51,8 @@ export const practiceTerms = {
     "customer support",
     "automation",
     "客服自動化",
+    "AI 代理",
+    "AIエージェント",
     "問い合わせ対応",
   ],
   conflict: ["RAG", "retrieval", "source attribution", "knowledge base", "檢索", "検索拡張生成"],
@@ -54,6 +63,8 @@ export const practiceTerms = {
     "product design",
     "UX",
     "易用性測試",
+    "使用者體驗",
+    "ユーザー体験",
     "ユーザビリティ",
   ],
   formats: [
@@ -63,6 +74,8 @@ export const practiceTerms = {
     "content creation",
     "video systems",
     "影片剪輯",
+    "影片生成",
+    "動画生成",
     "動画編集",
   ],
   voice: [
@@ -72,6 +85,8 @@ export const practiceTerms = {
     "experimental design",
     "A/B testing",
     "實驗設計",
+    "品牌語調",
+    "ユーザー調査",
     "実験計画",
   ],
 } as const satisfies Record<PracticeCase["id"], readonly string[]>;
@@ -161,7 +176,10 @@ function lineKey(text: string) {
   return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-function topicEvidence(job: PublishedJob, topics: Iterable<Topic>) {
+function topicEvidence(
+  job: { requirements: readonly { text: string }[] },
+  topics: Iterable<Topic>,
+) {
   const candidates = new Map<Topic, PracticeEvidence[]>();
   for (const topic of topics) {
     const patterns = topicRules.get(topic) ?? [];
@@ -177,6 +195,28 @@ function topicEvidence(job: PublishedJob, topics: Iterable<Topic>) {
     if (matches.length) candidates.set(topic, matches);
   }
   return candidates;
+}
+
+// A pasted description has no public role ID. Keep offsets local and emit at
+// most one example per authored question, preferring explicit requirements.
+export function descriptionScenarios(
+  requirements: readonly { text: string; priority: "mandatory" | "preferred" | null }[],
+) {
+  const rank = ({ index }: PracticeEvidence) =>
+    requirements[index].priority === "mandatory"
+      ? 0
+      : requirements[index].priority === "preferred"
+        ? 1
+        : 2;
+  const order = (a: PracticeEvidence, b: PracticeEvidence) =>
+    rank(a) - rank(b) || a.index - b.index || a.start - b.start;
+  const candidates = topicEvidence({ requirements }, topicRules.keys());
+  return practiceSources
+    .flatMap((item) => {
+      const best = candidates.get(item.id)?.sort(order)[0];
+      return best ? [{ item, ...best }] : [];
+    })
+    .sort(order);
 }
 
 // Find one distinct requirement per practiced topic. A broad requirement may cover two

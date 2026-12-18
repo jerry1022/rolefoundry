@@ -50,3 +50,20 @@ The initial anonymous sign-in check cannot clear a JD being typed for public
 preview. Once a private owner has been attached, losing access still clears
 the loaded private packet and resume data. Saved historical resume versions
 remain explicitly labeled even when outside the current choices page.
+
+## Interview questions from a description
+
+When the public catalog is enabled, build a preparation packet and open
+**Interview questions for this description**. This section appears when
+a visible excerpt contains a term from one of the nine public scenarios.
+It ranks required lines first, followed by preferred and unlabelled lines,
+and shows one example per question. Filtering to required items updates
+the question choices. Locate the highlighted term at its original
+position using the button below the excerpt.
+
+Read the follow-up and answer guidance locally or open the full exercise
+in a separate tab. The exercise link contains only a public language path
+and case fragment. The course link is a fixed DeepLearning.AI URL. Neither
+link includes the excerpt, employer, resume or application ID. Topic matching
+requires no additional API call. Question selections do not change the
+letter, the saved packet or its download.
