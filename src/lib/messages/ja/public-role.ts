@@ -1,4 +1,13 @@
 export const publicRole = {
+  "Loading companies…": "企業を読み込み中…",
+  "Which skills do these companies require?": "これらの企業が求めるスキルは？",
+  "Each company counts once per required skill in these results. Choose a skill to see an opening and a DeepLearning.AI course.": "必須スキルごとに各社を一度だけ数え、企業数の多い順に表示します。スキルを選ぶと、該当する求人と DeepLearning.AI の講座を確認できます。",
+  "Practice {skill} for a real opening": "実際の求人で {skill} を練習する",
+  "Choose a company for practice": "練習する企業を選択",
+  "Retry course lookup": "講座を再検索",
+  "Lesson · {minutes} min": "レッスン · {minutes} 分",
+  "What to build after studying": "受講後の実践課題",
+  "Browse courses for {skill}": "{skill} の講座を見る",
   "New since your last review": "前回の確認後に掲載",
   "Manage followed companies · {count}": "フォロー中の企業を管理 · {count} 社",
   "New roles stay marked until you review them in the full directory. Only this browser remembers your list.":

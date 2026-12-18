@@ -1,0 +1,172 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, ChartColumn } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { companySkills, type CompanyOpening } from "@/modules/jobs/company-directory";
+import {
+  publicRoleRequirementHref,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
+import { createCourseClient } from "@/modules/learning/adapters/http-client";
+import { matchingCourseLesson, courseLessons } from "@/modules/learning/course-lessons";
+import { skillCoursesHref, coursePracticeHref } from "@/modules/learning/course-links";
+import { catalogCourseHref } from "@/modules/learning/course-referral";
+import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
+import { roleCourses } from "@/modules/learning/role-resources";
+import { skillLabel } from "@/modules/skills/model";
+import styles from "./company-skills.module.css";
+
+type Row = ReturnType<typeof companySkills>[number];
+const catalog = createCourseClient();
+
+function SkillPractice({ row, label }: { row: Row; label: string }) {
+  const { t, locale } = useI18n();
+  const [selected, setSelected] = useState("");
+  const [course, setCourse] = useState<LearningCourse | null | "error">();
+  const [attempt, setAttempt] = useState(0);
+  const { skill, examples } = row;
+  const entries = Array.from(examples.entries());
+  const [key, { role, index }] = entries.find(([key]) => key === selected) ?? entries[0];
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    void roleCourses(catalog, skill, signal, 10)
+      .then((courses) => {
+        if (!signal.aborted)
+          setCourse(courses.find((c) => matchingCourseLesson(c.url, skill)) ?? courses[0] ?? null);
+      })
+      .catch(() => {
+        if (!signal.aborted) setCourse("error");
+      });
+    return () => controller.abort();
+  }, [skill, attempt]);
+  const result = course && course !== "error" ? course : null;
+  const lesson = result && matchingCourseLesson(result.url, skill);
+  const text = result && localizedCourseText(result, locale);
+  const practice = requirementPracticeHref(role, index);
+  const title = locale === "zh-TW" && role.translatedTitle ? role.translatedTitle : role.title;
+  return (
+    <div className={styles.path}>
+      <strong>{t("Practice {skill} for a real opening", { skill: label })}</strong>
+      <label>
+        {t("Choose a company for practice")}
+        <select value={key} onChange={(e) => setSelected(e.target.value)}>
+          {entries.map(([company, example]) => (
+            <option key={company} value={company}>
+              {example.role.company}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Link href={publicRoleRequirementHref(role, index)} className="text-link" prefetch={false}>
+        {title} <ArrowUpRight size={15} aria-hidden="true" />
+      </Link>
+      {course === undefined && <p role="status">{t("Checking DeepLearning.AI courses…")}</p>}
+      {course === "error" && (
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => {
+            setCourse(undefined);
+            setAttempt(attempt + 1);
+          }}
+        >
+          {t("Retry course lookup")}
+        </button>
+      )}
+      {course === null && (
+        <p>{t("No reviewed DeepLearning.AI course was found in this preview.")}</p>
+      )}
+      {result && text && (
+        <div className={styles.course}>
+          <span>DeepLearning.AI</span>
+          <a
+            href={catalogCourseHref(result, "company_skills")}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <strong lang="en">{result.title}</strong>
+            <ArrowUpRight size={17} aria-hidden="true" />
+            <span className="sr-only">{t("Opens in a new tab")}</span>
+          </a>
+          {lesson && (
+            <p>
+              {t("Lesson · {minutes} min", { minutes: courseLessons[lesson].minutes })} ·{" "}
+              <span lang="en">{courseLessons[lesson].title}</span>
+            </p>
+          )}
+          <details>
+            <summary>{t("What to build after studying")}</summary>
+            <p lang={text.lang}>{text.practicePrompt}</p>
+          </details>
+        </div>
+      )}
+      <div className={styles.links}>
+        <Link
+          className="button primary"
+          prefetch={false}
+          href={
+            result ? coursePracticeHref(practice, result, skill, lesson || undefined) : practice
+          }
+        >
+          {t("Practice this requirement")}
+        </Link>
+        <Link className="text-link" prefetch={false} href={skillCoursesHref(skill)}>
+          {t("Browse courses for {skill}", { skill: label })}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function CompanySkills({ openings, total }: { openings: CompanyOpening[]; total: number }) {
+  const { t, locale } = useI18n();
+  const [skill, setSkill] = useState("");
+  const [open, setOpen] = useState(false);
+  const rows = companySkills(openings);
+  if (!rows.length) return null;
+  const chosen = rows.find((row) => row.skill === skill);
+  function label(row: Row) {
+    return (locale === "zh-TW" && row.zh) || t(row.en || skillLabel(row.skill));
+  }
+  return (
+    <details className={styles.skills} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <ChartColumn size={17} aria-hidden="true" /> {t("Which skills do these companies require?")}
+      </summary>
+      <div className={styles.body}>
+        <div>
+          <p>
+            {t(
+              "Each company counts once per required skill in these results. Choose a skill to see an opening and a DeepLearning.AI course.",
+            )}
+          </p>
+          <div className={styles.chart}>
+            {rows.map((row) => (
+              <button
+                type="button"
+                key={row.skill}
+                aria-pressed={row === chosen}
+                onClick={() => setSkill(row.skill)}
+              >
+                <strong>{label(row)}</strong>
+                <span>
+                  {t("Companies · {companies} / Openings · {jobs}", {
+                    companies: row.examples.size,
+                    jobs: row.count,
+                  })}
+                </span>
+                <span aria-hidden="true" className={styles.track}>
+                  <span style={{ width: (row.examples.size / total) * 100 + "%" }} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {open && chosen && <SkillPractice key={chosen.skill} row={chosen} label={label(chosen)} />}
+      </div>
+    </details>
+  );
+}

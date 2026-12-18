@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useCatalogReview } from "./catalog-review";
 import { CatalogReturnTarget } from "./catalog-return-target";
 import { CatalogListingReview } from "./catalog-listing-review";
@@ -89,6 +89,12 @@ function advancedCount(filters: ReturnType<typeof catalogFilters>) {
     ([key, value]) => key !== "q" && key !== "location" && value,
   ).length;
 }
+function CompanyLinkLabel() {
+  const { pending } = useLinkStatus();
+  const { t } = useI18n();
+  return <span aria-live="polite">{pending ? t("Loading companies…") : t("Browse by company")}</span>;
+}
+
 export function CatalogScreen({
   catalog,
   bookmarks,
@@ -414,7 +420,7 @@ export function CatalogScreen({
               href={currentSearchHref.replace(/^\/jobs\//, "/jobs/companies/")}
               prefetch={false}
             >
-              {t("Browse by company")}
+              <CompanyLinkLabel />
             </Link>
             <Link className="button secondary" href="/radar/" prefetch={false}>
               {t("Personal job radar")}

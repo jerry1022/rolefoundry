@@ -1,4 +1,13 @@
 export const publicRole = {
+  "Loading companies…": "正在載入公司…",
+  "Which skills do these companies require?": "這些公司要求哪些技能？",
+  "Each company counts once per required skill in these results. Choose a skill to see an opening and a DeepLearning.AI course.": "每項必備技能按公司數排序，同一家公司只計一次。選擇技能，查看相符的職缺和 DeepLearning.AI 課程。",
+  "Practice {skill} for a real opening": "用實際職缺練習 {skill}",
+  "Choose a company for practice": "選一家想練習的公司",
+  "Retry course lookup": "重新查詢課程",
+  "Lesson · {minutes} min": "單元 · {minutes} 分鐘",
+  "What to build after studying": "課後實作題",
+  "Browse courses for {skill}": "瀏覽 {skill} 相關課程",
   "New since your last review": "上次查看後新增",
   "Manage followed companies · {count}": "管理追蹤中的公司 · {count} 家",
   "New roles stay marked until you review them in the full directory. Only this browser remembers your list.":

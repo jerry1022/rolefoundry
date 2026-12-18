@@ -37,6 +37,20 @@ results notice. The directory omits demos, expired and future jobs, openings wit
 and listings flagged as removed by an employer. Employer grouping normalizes Unicode width, whitespace
 and case. It does not infer corporate ownership. Source validation follows the catalog's 168-hour rule.
 
+### Compare required skills across employers
+
+Expand **Which skills do these companies require?** to see the mandatory skill tags on the
+current results. The bar shows the share of visible companies requiring a skill. Each employer
+and each role counts at most once per skill. The chart ranks by employer count, then opening
+count. Changing filters updates the chart. A missing tag does not establish that a company
+does not use a skill.
+
+Choose a skill to look up reviewed DeepLearning.AI courses. The request uses only the skill
+ID and any catalog cursor. The preview prefers a matching lesson and links to the official
+course with fixed referral parameters. Select another company to practice the same skill
+against that employer's newest matching requirement. Practice links identify the exact
+public job version, requirement and, when available, course version.
+
 ### Follow companies in this browser
 
 Use **Follow on this device** to track up to 30 employers. The directory keeps just the public

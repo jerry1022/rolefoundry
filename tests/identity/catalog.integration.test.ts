@@ -4227,3 +4227,88 @@ it("tracks new openings on this device and reviews a company only in an unfilter
     await browser.close();
   }
 });
+
+it("connects an employer skill to a reviewed course and a versioned interview exercise", async () => {
+  const term = prefix + "-study";
+  const policy = await source(publicationFields, false);
+  const first = await published({ title: term + " First", company: term + " One" }, policy);
+  const second = await published({ title: term + " Second", company: term + " Two" }, policy);
+  const course = {
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    version: 1,
+    revision: 1,
+    title: "AI Python for Beginners",
+    providerId: "deeplearning-ai",
+    providerName: "DeepLearning.AI",
+    url: "https://www.deeplearning.ai/courses/ai-python-for-beginners/",
+    summary: "Fixture",
+    skills: ["python"],
+    prerequisiteSkills: [],
+    prerequisiteCourseIds: [],
+    language: "English",
+    difficulty: "Beginner",
+    format: "Course",
+    officialMinutes: null,
+    editorialMinutes: null,
+    durationNote: "Fixture",
+    practice: { prompt: "Read a CSV file", completionCriteria: "Count rows", minutes: 10 },
+    availability: "available",
+    lastReviewedAt: null,
+    dictionaryVersion: 1,
+    source: {
+      id: crypto.randomUUID(),
+      name: "Fixture",
+      publisher: "Fixture",
+      rightsSummary: "Fixture",
+      isDemo: false,
+    },
+  };
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 812 },
+      reducedMotion: "reduce",
+    });
+    const requests: string[] = [];
+    await page.route("**/api/v1/courses/**", (route) => {
+      requests.push(new URL(route.request().url()).search);
+      if (requests.length === 1) return route.fulfill({ status: 503, json: {} });
+      return route.fulfill({
+        json: { data: [course], nextCursor: null, revision: 1, dictionaryVersion: 1 },
+      });
+    });
+    await page.goto(stack.origin + "/jobs/companies/?q=" + term);
+    const main = page.locator("main");
+    await main.getByText("Which skills do these companies require?").click();
+    await webExpect(main.getByRole("button", { name: /RAG/ })).toHaveCount(0);
+    expect(requests).toEqual([]);
+    await main.getByRole("button", { name: /Python.*2.*2/ }).click();
+    await main.getByRole("button", { name: "Retry course lookup" }).click();
+    const link = main.getByRole("link", { name: /AI Python for Beginners/ });
+    await webExpect(link).toHaveAttribute(
+      "href",
+      course.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=company_skills",
+    );
+    expect(requests).toEqual(["?skill=python", "?skill=python"]);
+    const exercise = main.getByRole("link", { name: "Practice this requirement" });
+    await webExpect(exercise).toHaveAttribute("href", new RegExp("job=" + second.id));
+    await main
+      .getByLabel("Choose a company for practice")
+      .selectOption({ label: first.job.company });
+    await webExpect(exercise).toHaveAttribute("href", new RegExp("job=" + first.id));
+    const params = new URL((await exercise.getAttribute("href"))!, stack.origin).searchParams;
+    expect(params.get("courseVersion")).toBe(course.versionId);
+    expect(params.get("lesson")).toBe("python-file-handling");
+    expect(params.get("requirement")).toBe("0");
+    await main.getByText("What to build after studying").click();
+    await webExpect(main.getByText(course.practice.prompt)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await main.getByRole("searchbox").fill("no such employer");
+    await webExpect(link).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+});

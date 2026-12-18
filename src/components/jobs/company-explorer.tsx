@@ -10,6 +10,7 @@ import {
   type CompanyOpening,
 } from "@/modules/jobs/company-directory";
 import styles from "./company-explorer.module.css";
+import { CompanySkills } from "./company-skills";
 import { changeCompanyFollow, companyFollowLimit, useCompanyFollows } from "./followed-companies";
 
 function Opening({ role, through }: { role: CompanyOpening; through?: number }) {
@@ -220,6 +221,7 @@ export function CompanyExplorer({
           {following.size >= companyFollowLimit && (
             <p>{t("Following 30 companies. Unfollow one to add another.")}</p>
           )}
+          <CompanySkills openings={visible} total={groups.length} />
           <div className={styles.results}>
             <strong role="status">
               {t("Companies · {companies} / Openings · {jobs}", {

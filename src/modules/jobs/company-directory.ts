@@ -8,11 +8,12 @@ import {
 
 export type CompanyOpening = Pick<
   PublishedJob,
-  "id" | "title" | "company" | "location" | "workplace" | "publishedAt"
+  "id" | "versionId" | "title" | "company" | "location" | "workplace" | "publishedAt"
 > & {
   translatedTitle?: string;
   recent: boolean;
   salaryDisclosed: boolean;
+  required: { skill: string; index: number; en?: string; zh?: string }[];
 };
 
 export type CompanyDirectory = {
@@ -37,6 +38,29 @@ export function groupCompanies(openings: readonly CompanyOpening[]) {
   return Array.from(groups, ([key, roles]) => ({ key, roles }));
 }
 
+export function companySkills(openings: readonly CompanyOpening[]) {
+  type Row = CompanyOpening["required"][number] & {
+    count: number;
+    examples: Map<string, { role: CompanyOpening; index: number }>;
+  };
+  const rows = new Map<string, Row>();
+  for (const role of openings) {
+    const key = companyKey(role.company);
+    for (const tag of role.required) {
+      const row = rows.get(tag.skill) ?? { ...tag, count: 0, examples: new Map() };
+      row.count++;
+      if (!row.examples.has(key)) row.examples.set(key, { role, index: tag.index });
+      rows.set(tag.skill, row);
+    }
+  }
+  return Array.from(rows.values()).sort(
+    (a, b) =>
+      b.examples.size - a.examples.size ||
+      b.count - a.count ||
+      (a.skill < b.skill ? -1 : a.skill > b.skill ? 1 : 0),
+  );
+}
+
 function summarize(job: PublishedJob, now: number): CompanyOpening | null {
   if (
     !hasUsablePublicSource(job, now) ||
@@ -46,8 +70,25 @@ function summarize(job: PublishedJob, now: number): CompanyOpening | null {
   )
     return null;
   const zh = localizedJobText(job, "zh-TW");
+  const required: CompanyOpening["required"] = [];
+  const skills = new Set<string>();
+  for (const [index, item] of job.requirements.entries()) {
+    if (item.priority !== "mandatory") continue;
+    for (const skill of item.skills) {
+      if (skills.has(skill)) continue;
+      skills.add(skill);
+      required.push({
+        skill,
+        index,
+        en: item.skillLabels[skill],
+        zh: item.skillLabelsZhTw?.[skill],
+      });
+    }
+  }
   return {
     id: job.id,
+    versionId: job.versionId,
+    required,
     company: job.company,
     title: job.title,
     ...(zh.lang === "zh-Hant" && { translatedTitle: zh.title }),

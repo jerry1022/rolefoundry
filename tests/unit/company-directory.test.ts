@@ -1,5 +1,9 @@
 import { it, expect, vi } from "vitest";
-import { groupCompanies, loadCompanyDirectory } from "../../src/modules/jobs/company-directory";
+import {
+  companySkills,
+  groupCompanies,
+  loadCompanyDirectory,
+} from "../../src/modules/jobs/company-directory";
 import { exampleOpening } from "../support/example-opening";
 
 const query = { q: "retrieval", location: "Taipei", limit: 20 };
@@ -69,4 +73,39 @@ it("marks interruptions and never mixes catalog revisions", async () => {
   await expect(loadCompanyDirectory({ list: interrupted }, query, clock)).rejects.toThrow(
     "offline",
   );
+});
+
+it("ranks mandatory skills by distinct employers and keeps one exercise per employer", async () => {
+  const base = exampleOpening().requirements[0];
+  const sql = {
+    ...base,
+    skills: ["sql"],
+    skillLabels: { sql: "SQL" },
+    skillLabelsZhTw: { sql: "結構化查詢語言" },
+  };
+  const optional = { ...base, priority: "preferred" as const, skills: ["agents"] };
+  const newest = exampleOpening({ company: "A", requirements: [optional, sql, base, base, sql] });
+  const other = exampleOpening({ company: "B", requirements: [sql] });
+  const list = vi.fn().mockResolvedValue({
+    data: [newest, exampleOpening({ company: "a" }), exampleOpening({ company: "Ａ" }), other],
+    revision: 1,
+    nextCursor: null,
+  });
+  const directory = await loadCompanyDirectory({ list }, query, clock);
+  const rows = companySkills(directory.openings);
+  expect(rows.map((row) => [row.skill, row.count, row.examples.size])).toEqual([
+    ["sql", 2, 2],
+    ["python", 3, 1],
+  ]);
+  expect(rows[0].zh).toBe("結構化查詢語言");
+  expect(rows[0].examples.get("a")).toMatchObject({
+    role: { id: newest.id, versionId: newest.versionId },
+    index: 1,
+  });
+  expect(rows[1].examples.get("a")?.index).toBe(2);
+  expect(JSON.stringify(directory)).not.toContain(base.text);
+  expect(companySkills(directory.openings.slice(1)).map((row) => row.skill)).toEqual([
+    "python",
+    "sql",
+  ]);
 });
