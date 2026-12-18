@@ -8,7 +8,7 @@ import { ja } from "@/lib/messages/ja/index";
 import type { Locale } from "@/lib/i18n";
 import { homeLocalePaths } from "@/lib/home-locales";
 import { homeRolePreviews } from "@/modules/jobs/home-preview";
-import { OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
+import { CityLinks, OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import { LocaleHomeLinks } from "./locale-home-links";
 import { LandingPractice } from "./landing-practice";
 import { LandingCourses } from "./landing-courses";
@@ -80,6 +80,7 @@ async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
         </div>
         <OpeningLinks t={t} showVerified />
       </div>
+      <CityLinks locale={locale} />
       {failed ? (
         <div className="panel">
           <p role="status">{t("Published roles could not load. Please try again.")}</p>

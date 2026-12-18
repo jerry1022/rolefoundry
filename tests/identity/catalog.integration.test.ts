@@ -4735,3 +4735,96 @@ it("publishes skill guides and matches both required skills on the same opening"
     await browser.close();
   }
 });
+
+it("connects a localized city guide to confirmed roles, requirement practice and subscriptions", async () => {
+  const sourceId = await source(publicationFields, false);
+  const first = await published(
+    { title: "City python example", location: "Taipei, Taiwan or Tokyo, Japan" },
+    sourceId,
+  );
+  const second = await published(
+    {
+      company: prefix + " Second",
+      title: "City SQL example",
+      requirements: [
+        { text: "Test Python", priority: "preferred", skills: ["python"] },
+        { text: "Report in SQL", priority: "mandatory", skills: ["sql"] },
+      ],
+    },
+    sourceId,
+  );
+  const missing = await published({ title: "Unavailable city example" }, sourceId);
+  const unchecked = await published({ title: "Unconfirmed city example" }, sourceId);
+  const ids = [first.id, second.id, missing.id];
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now() where job_id=any($1::uuid[])",
+    [ids],
+  );
+  await stack.sql.query(
+    `insert into public.job_employer_checks(source_link_id,source_url,provider,board,posting_id,status,checked_at,next_check_at)
+     select id,original_url,'ashby','fixture',gen_random_uuid()::text,
+       case when job_id=$2 then 'not-listed' else 'listed' end,now(),now()+interval '1 day'
+     from public.job_sources where job_id=any($1::uuid[])`,
+    [ids, missing.id],
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 810 } });
+    page.setDefaultTimeout(8000);
+    const path = "/jobs/cities/taipei/";
+    const response = await page.goto(stack.origin + path + "zh-tw/");
+    expect(response?.status()).toBe(200);
+    await webExpect(page.getByRole("heading", { level: 1 })).toHaveText("臺北 AI 職缺");
+    await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/jobs\/cities\/taipei\/zh-tw\/$/,
+    );
+    await webExpect(page.locator('link[hreflang="ja"]')).toHaveAttribute(
+      "href",
+      /\/jobs\/cities\/taipei\/ja\/$/,
+    );
+    const article = page.locator('article[lang="zh-TW"]');
+    const card = (id: string) => article.locator(`a[href^="/roles/${id}/"]`);
+    await webExpect(card(first.id)).toBeVisible();
+    await webExpect(card(second.id)).toBeVisible();
+    await webExpect(card(missing.id)).toHaveCount(0);
+    await webExpect(card(unchecked.id)).toHaveCount(0);
+    const sql = article.getByRole("button", { name: /SQL/ });
+    await sql.click();
+    await webExpect(sql).toHaveAttribute("aria-pressed", "true");
+    await webExpect(card(first.id)).toHaveCount(0);
+    await webExpect(card(second.id)).toHaveAttribute("href", /#requirement-.*-1$/);
+    const practice = new URL(
+      (await article.locator(`a[href^="/warmup/?job=${second.id}"]`).getAttribute("href"))!,
+      stack.origin,
+    );
+    expect(practice.searchParams.get("requirement")).toBe("1");
+    await webExpect(article.getByRole("link", { name: "查看所有臺北職缺" })).toHaveAttribute(
+      "href",
+      "/jobs/?location=Taipei&sort=newest",
+    );
+    const follow = article.locator("section").filter({ has: page.locator("details") });
+    await follow.locator("summary").click();
+    for (const route of ["/jobs/?", "/radar/?", "/jobs/feed.xml?"]) {
+      const url = new URL(
+        (await follow.locator(`a[href^="${route}"]`).getAttribute("href"))!,
+        stack.origin,
+      );
+      expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        requiredSkill: "sql",
+        location: "Taipei",
+        freshness: "employer-confirmed",
+      });
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    const share = await page.request.get(stack.origin + path + "share-card/");
+    expect(share.status()).toBe(200);
+    expect(share.headers()["content-type"]).toContain("image/png");
+    expect((await page.request.get(stack.origin + path + "invalid/")).status()).toBe(404);
+    expect((await page.request.get(stack.origin + "/jobs/cities/unknown/")).status()).toBe(404);
+  } finally {
+    await browser.close();
+  }
+});

@@ -164,3 +164,25 @@ statement as sponsorship approval or decide an applicant's eligibility. Real-sta
 cover positive and negative statements, unknowns, unpublished/expired jobs, revoked field
 permissions and combined terms/filters. Production checks use the current independent Appier
 editorial records and verify the source statements separately.
+
+## City job guides
+
+Open `/jobs/cities/taipei/` or `/jobs/cities/tokyo/`. Append `zh-tw/` or `ja/`
+for Traditional Chinese or Japanese. The home page links to both guides. The
+catalog also links to a guide when its city filter is active. Each guide uses the
+same location aliases and seven-day employer confirmation as job search. A job
+that explicitly lists both cities can appear in both guides. The sitemap
+includes a city only when at least two distinct employers qualify. Empty or
+partial pages stay out of the search index and offer a wider catalog search.
+
+Choose a required skill to narrow the list, jump to the corresponding versioned
+requirement, or practice it in a warm-up. Search, Radar and RSS retain that
+skill and the city and confirmation filters. The city-wide catalog link clears
+the skill and confirmation filters. Course suggestions use reviewed live
+DeepLearning.AI courses for the chosen skill and prioritize overlap with a
+matching role and the availability of a specific lesson.
+
+The share button reconstructs the public city and language URL with a fixed
+`city_jobs` campaign. It omits the selected skill, private notes and incoming
+query parameters. The official course link sends only the standard RoleFoundry
+referral fields. Social cards contain fixed city artwork and labels.

@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { Locale } from "@/lib/i18n";
+import { cityGuideHref, jobCities } from "@/modules/jobs/city-guide";
+import { cityCopy } from "@/modules/jobs/city-copy";
 import { ArrowUpRight } from "lucide-react";
 import type { PublicRolePreview } from "@/modules/jobs/preview";
 import { jobSearchHref } from "@/modules/jobs/search-link";
@@ -115,5 +118,18 @@ export function OpeningPractice({
       </span>
       <ArrowUpRight size={16} aria-hidden="true" />
     </Link>
+  );
+}
+
+export function CityLinks({ locale }: { locale: Locale }) {
+  return (
+    <nav className="button-row" aria-label={cityCopy("taipei", locale).guides}>
+      {jobCities.map((city) => (
+        <Link className="text-link" key={city} prefetch={false} href={cityGuideHref(city, locale)}>
+          {cityCopy(city, locale).title}
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
+      ))}
+    </nav>
   );
 }

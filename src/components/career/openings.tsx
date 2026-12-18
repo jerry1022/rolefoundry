@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useStreamedI18n } from "@/lib/i18n";
-import { OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
+import { CityLinks, OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import type { PublicRolePreview } from "@/modules/jobs/preview";
 export function CareerOpenings({
   roles = [],
@@ -26,6 +26,7 @@ export function CareerOpenings({
         </div>
         <OpeningLinks t={t} showVerified={process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true"} />
       </div>
+      {process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" && <CityLinks locale={locale} />}
       {loading ? (
         <div className="panel">
           <p role="status">{t("Loading published openings…")}</p>

@@ -40,6 +40,9 @@ import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/s
 import { comparisonHref, comparisonStudyHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
+import { cityGuideHref, cityNames, jobCities } from "@/modules/jobs/city-guide";
+import { cityCopy } from "@/modules/jobs/city-copy";
+import { knownLocationMatches } from "@/modules/jobs/location";
 import { LocationShortcuts } from "./location-shortcuts";
 import { SearchPathPractice } from "./search-path-practice";
 import { SearchRecovery } from "./search-recovery";
@@ -580,6 +583,13 @@ export function CatalogScreen({
                   apply(undefined, nextFilters);
                 }}
               />
+              {jobCities.map((city) =>
+                query.location && knownLocationMatches(cityNames[city].en, query.location) ? (
+                  <Link key={city} className="text-link" prefetch={false} href={cityGuideHref(city, locale)}>
+                    {cityCopy(city, locale).guides} · {cityNames[city][locale]}
+                  </Link>
+                ) : null,
+              )}
               {(query.specialization ||
                 Object.values(filters).some(Boolean) ||
                 currentSearchHref !== "/jobs/") && (

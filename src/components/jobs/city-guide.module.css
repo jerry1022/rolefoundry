@@ -1,0 +1,223 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 71rem;
+  width: 100%;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.page :is(h1, h2, h3) {
+  line-height: 1.23;
+  text-wrap: balance;
+  letter-spacing: -0.025em;
+}
+.page h2 {
+  font-size: 1.22rem;
+}
+.page :is(a, button) {
+  max-width: 100%;
+  white-space: normal;
+}
+.row,
+.cities,
+.skills,
+.tags,
+.share,
+.role small,
+.study strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.row {
+  justify-content: space-between;
+}
+.share input {
+  width: min(15rem, 100%);
+}
+.cities a,
+.skills button {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  padding: 0.5rem 0.95rem;
+  border-radius: 1.45rem;
+  min-height: 44px;
+  font-weight: 650;
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.skills button {
+  cursor: pointer;
+  font-size: 0.93rem;
+}
+.skills button span {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.84em;
+}
+.cities a[aria-current],
+.skills button[aria-pressed="true"],
+.skills button:hover,
+.cities a:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: currentColor;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.4rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 15rem;
+  background: radial-gradient(ellipse at 86% 30%, #234970, transparent 55%), #10223f;
+  padding: clamp(1.35rem, 4vw, 3rem);
+}
+.hero div {
+  width: 60%;
+  max-width: 36rem;
+}
+.hero strong {
+  display: block;
+  color: #94f5e7;
+  font-size: 0.85rem;
+  letter-spacing: 0.07em;
+}
+.hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4vw, 3.45rem);
+  margin: 0.45rem 0 0.8rem;
+}
+.hero p {
+  color: #dbeafa;
+}
+.hero svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: -1;
+  width: 46%;
+  height: auto;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(16.5rem, 1fr);
+  align-items: start;
+  gap: 1.35rem;
+}
+.side,
+.results,
+.role,
+.study,
+.follow {
+  display: grid;
+  min-width: 0;
+  gap: 0.9rem;
+}
+.role,
+.study,
+.follow {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 1.25rem;
+  border-radius: 1rem;
+}
+.role {
+  gap: 0.65rem;
+}
+.role h3 {
+  font-size: 1.28rem;
+}
+.role h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.role h3 a:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+.role h3 svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 0.3em;
+}
+.role small {
+  font-size: 0.81rem;
+  gap: 0.3rem;
+}
+.role small,
+.study strong {
+  color: var(--accent-strong);
+}
+.role p,
+.study p {
+  font-size: 0.92rem;
+}
+.tags {
+  gap: 0.3rem;
+}
+.tags span {
+  font-size: 0.82rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.2rem 0.5rem;
+}
+.tags span[data-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.study {
+  background: linear-gradient(145deg, var(--accent-soft), transparent), var(--surface);
+}
+.study h3 {
+  font-size: 1rem;
+}
+.side :is(a, button) {
+  justify-self: start;
+}
+@media (max-width: 840px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+  .hero svg {
+    width: 55%;
+    right: -6%;
+  }
+}
+@media (max-width: 600px) {
+  .page {
+    gap: 1rem;
+  }
+  .hero {
+    align-items: start;
+    padding-bottom: 9.75rem;
+  }
+  .hero div {
+    width: auto;
+  }
+  .hero svg {
+    width: 18rem;
+    right: 0;
+  }
+  .skills button,
+  .cities a {
+    padding: 0.4rem 0.75rem;
+  }
+  .role,
+  .study,
+  .follow {
+    padding: 1rem;
+  }
+}

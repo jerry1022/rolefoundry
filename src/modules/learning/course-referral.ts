@@ -4,7 +4,7 @@ import { isReviewedDeepLearningCourse } from "./role-resources";
 /** Outbound catalog CTAs only. Never modify saved identifiers or add visitor information. */
 export function catalogCourseHref(
   course: LearningCourse,
-  campaign: "course_catalog" | "company_skills" | "course_jobs" = "course_catalog",
+  campaign: "course_catalog" | "company_skills" | "course_jobs" | "city_jobs" = "course_catalog",
 ) {
   if (!isReviewedDeepLearningCourse(course)) return course.url;
   const url = new URL(course.url);
