@@ -19,6 +19,7 @@ import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { companyCourseChoices } from "@/modules/learning/company-courses";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { skillCoursesHref, coursePracticeHref } from "@/modules/learning/course-links";
+import { courseGuideHref } from "@/modules/learning/course-guide";
 import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { roleCourses } from "@/modules/learning/role-resources";
@@ -117,6 +118,7 @@ function SkillPractice({
     return (locale === "zh-TW" && tag?.zh) || t(tag?.en || skillLabel(id));
   });
   const text = result && localizedCourseText(result, locale);
+  const guideHref = result && courseGuideHref(result, locale);
   const practice = requirementPracticeHref(role, index);
   const guide = companyShareSkill(skill);
   const title = locale === "zh-TW" && role.translatedTitle ? role.translatedTitle : role.title;
@@ -215,6 +217,11 @@ function SkillPractice({
         >
           {t("Practice this requirement")}
         </Link>
+        {guideHref && (
+          <Link className="text-link" prefetch={false} href={guideHref}>
+            {t("Related jobs and portfolio exercise")}
+          </Link>
+        )}
         <Link className="text-link" prefetch={false} href={skillCoursesHref(skill)}>
           {t("Browse courses for {skill}", { skill: label })}
         </Link>

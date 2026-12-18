@@ -215,9 +215,18 @@ function warmupSimulation(
 }
 
 function WarmupPractice() {
-  const { t, locale, fmt } = useI18n();
+  const { t, locale, fmt, setLocale } = useI18n();
   const { loading: switching, failed: languageFailed } = useLocaleChange();
   const params = useSearchParams();
+  // A guide opens practice in a separate tab. Keep its language out of the
+  // versioned course query and leave the visitor's saved preference intact.
+  const courseId = params.get("course");
+  useEffect(() => {
+    if (!courseId) return;
+    const hash = window.location.hash;
+    const language = (["en", "zh-TW", "ja"] as const).find((key) => hash === "#course-" + key);
+    if (language) setLocale(language, { remember: false });
+  }, [courseId, setLocale]);
   const regression = llmRegressionWarmupMode(params);
   const simulation = warmupSimulation(params, regression, t, fmt.number);
   const linkedCourse = useWarmupPublicCourse();

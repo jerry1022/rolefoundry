@@ -4366,3 +4366,97 @@ it("localizes exact editorial text once and preserves reviews, changed prompts a
     connection.release();
   }
 });
+
+it("publishes a course career guide only for live versions and keeps interview notes private", async () => {
+  const role = await job(["python", "content"], false, undefined, "mandatory", "Tokyo");
+  const fixture = await course({
+    sourceId: await source(false),
+    skills: ["python", "content"],
+    title: "Career guide " + crypto.randomUUID(),
+    url: "https://www.deeplearning.ai/courses/" + prefix + "-guide/",
+  });
+  const route = "/courses/jobs/" + prefix + "-guide/";
+  const url = stack.origin + route;
+  const bot = { headers: { "user-agent": "Twitterbot/1.0" } };
+  expect((await fetch(url + "ja/", bot)).status).toBe(404);
+  const details = (await (await stack.request("courses/" + fixture.id)).json()).data;
+  const reviewNote = "Internal guide notes for review";
+  const prompt = "比較した結果と制約を記録しましょう。";
+  const response = await stack.request(
+    "admin/courses/" + fixture.id + "/translations",
+    admin,
+    "POST",
+    {
+      versionId: details.versionId,
+      locale: "ja",
+      summary: "学んだことを仕事に生かす練習です。",
+      practicePrompt: prompt,
+      completionCriteria: "結果と一つの制約を記録する。",
+      reviewNote,
+    },
+  );
+  expect(response.ok).toBe(true);
+  const html = await (await fetch(url + "ja/?q=private", bot)).text();
+  expect(html).toContain(prompt);
+  expect(html).toContain('href="https://rolefoundry.vercel.app' + route + 'ja/"');
+  expect(html).toContain("/roles/" + role + "/#requirement-");
+  expect(html).not.toContain(reviewNote);
+  const sitemap = await (await fetch(stack.origin + "/sitemap.xml")).text();
+  expect(sitemap).toContain(route + "ja/</loc>");
+  expect(sitemap).not.toContain(route + "zh-tw/");
+  const card = await fetch(url + "share-card/");
+  expect(card.headers.get("content-type")).toContain("image/png");
+  expect((await card.arrayBuffer()).byteLength).toBeGreaterThan(5000);
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 360, height: 810 },
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    const page = await context.newPage();
+    await page.goto(stack.origin + "/courses/?" + new URLSearchParams({ q: fixture.draft.title }));
+    const guide = page.getByRole("link", { name: /^Related jobs and portfolio exercise/ }).first();
+    await webExpect(guide).toHaveAttribute("href", route);
+    await guide.click();
+    await webExpect(page.getByRole("heading", { level: 1 })).toHaveText(fixture.draft.title);
+    await webExpect(page.getByRole("link", { name: /^Study on/ })).toHaveAttribute(
+      "href",
+      /utm_campaign=course_jobs$/,
+    );
+    await webExpect(page.locator('a[href*="job=' + role + '"]')).toHaveAttribute(
+      "href",
+      new RegExp("courseVersion=" + details.versionId),
+    );
+    const input = page.getByLabel("What did you build, and for whom?");
+    await input.fill("draft stays private");
+    await page.getByRole("button", { name: "Copy public guide link" }).click();
+    await webExpect(page.getByText("Guide link copied")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "https://rolefoundry.vercel.app" +
+        route +
+        "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=course_jobs",
+    );
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download notes" }).click();
+    expect(await readFile(await (await download).path(), "utf8")).toContain("draft stays private");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.reload();
+    await webExpect(input).toHaveValue("");
+    await page.goto(url + "ja/");
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "ja");
+    const [tab] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.locator('#exercise a[href^="/warmup/"]').click(),
+    ]);
+    await webExpect(tab.locator("html")).toHaveAttribute("lang", "ja");
+    await webExpect(tab.locator(".warmup-course-exercise").first()).toContainText(prompt);
+    expect(await tab.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBeNull();
+  } finally {
+    await browser.close();
+  }
+  await transition(fixture, "retire");
+  expect((await fetch(url, bot)).status).toBe(404);
+  expect(await (await fetch(stack.origin + "/sitemap.xml")).text()).not.toContain(route);
+}, 90000);

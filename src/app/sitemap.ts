@@ -1,3 +1,5 @@
+import { loadGuides, guideLocales, guidePath } from "@/modules/learning/course-guide";
+import { publicLearningContext } from "@/modules/learning/server";
 import { rolePracticeHref } from "@/modules/learning/role-practice";
 import { labLibraryHref } from "@/modules/learning/lab-quiz";
 import { roleFinderHref } from "@/modules/learning/role-finder";
@@ -34,7 +36,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
   const origin = publicSiteOrigin();
-  const entries = await publicRoleSitemap(catalog, origin);
+  const [entries, guides] = await Promise.all([
+    publicRoleSitemap(catalog, origin),
+    catalog ? loadGuides(publicLearningContext()) : null,
+  ]);
+  for (const [slug, course] of guides ?? []) {
+    for (const locale of guideLocales(course))
+      entries.push({ url: origin + guidePath(slug, locale) });
+  }
   entries.push(
     ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + sampleHref(locale) })),
     { url: origin + "/follow-up/" },

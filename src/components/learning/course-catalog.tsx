@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, BookOpen, Search, PanelsTopLeft } from "lucide-react";
 import styles from "./course-entry.module.css";
 import card from "./catalog-course.module.css";
+import { courseGuideHref } from "@/modules/learning/course-guide";
 import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { challenges, challengeHref } from "@/modules/learning/interview-challenges";
 import { courseTrailForUrl, courseTrailHref } from "@/modules/learning/course-trails";
@@ -441,6 +442,7 @@ export function CourseCatalog({
             progress?.data.some((item) => item.courseId === course.id && item.completed) || false;
           const text = localizedCourseText(course, locale);
           const reviewed = isReviewedDeepLearningCourse(course);
+          const guide = standalone && courseGuideHref(course, locale);
           const followUp = courseFollowUp(course);
           const courseraHref = courseraEnrollmentHref(course);
           const shortlisted = shortlist.courses.some(({ id }) => id === course.id);
@@ -503,6 +505,12 @@ export function CourseCatalog({
                       · {course.title} · {t("Opens in a new tab")}
                     </span>
                   </a>
+                  {guide && (
+                    <Link prefetch={false} className="text-link" href={guide}>
+                      {t("Related jobs and portfolio exercise")}
+                      <span className="sr-only"> · {course.title}</span>
+                    </Link>
+                  )}
                   {lesson && (
                     <div className={card.actions}>
                       <Link

@@ -1,0 +1,158 @@
+.guide {
+  display: grid;
+  gap: 1.45rem;
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.guide :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.guide :is(h1, h2, h3) {
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.guide h1 {
+  font-size: clamp(1.9rem, 4vw, 3.45rem);
+  max-width: 32ch;
+}
+.guide h2 {
+  font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+}
+.guide h3 {
+  font-size: 1.08rem;
+}
+.guide :is(button, a) {
+  white-space: normal;
+  max-width: 100%;
+}
+.row,
+.actions,
+.kicker,
+.tags,
+.share {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.row {
+  justify-content: space-between;
+}
+.row strong,
+.kicker {
+  font-weight: 650;
+  color: var(--accent-strong);
+  font-size: 0.9rem;
+}
+.share input {
+  max-width: 100%;
+  min-width: 0;
+}
+.hero,
+.job,
+.exercise {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 1.2rem;
+  min-width: 0;
+}
+.hero,
+.exercise {
+  padding: clamp(1rem, 3.5vw, 2.5rem);
+  background:
+    radial-gradient(ellipse at 100% 0, var(--accent-soft), transparent 75%), var(--surface);
+}
+.hero,
+.roles,
+.job,
+.exercise section,
+.notes label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+.hero p,
+.roles p {
+  max-width: 70ch;
+}
+.tags {
+  gap: 0.45rem;
+}
+.tags :is(a, span) {
+  display: inline-flex;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: 0.55rem;
+  font-weight: 620;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.62rem;
+}
+.tags a:hover,
+.job h3 a:hover {
+  text-decoration: underline;
+}
+.actions {
+  margin-top: 0.5rem;
+}
+.row,
+.grid,
+.notes label,
+.notes textarea {
+  width: 100%;
+}
+.grid,
+.exercise {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.job {
+  padding: 1.2rem;
+  gap: 0.55rem;
+  font-size: 0.93rem;
+}
+.job .tags {
+  margin-bottom: auto;
+}
+.job h3 a {
+  color: var(--ink);
+}
+.job small {
+  font-size: 0.86rem;
+}
+.exercise {
+  scroll-margin-top: 6rem;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+.exercise h3 {
+  margin-top: 0.75rem;
+}
+.exercise section {
+  min-width: 0;
+}
+.notes label {
+  font-size: 0.92rem;
+  gap: 0.3rem;
+  font-weight: 650;
+}
+.notes textarea {
+  resize: vertical;
+  font: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  min-height: 5rem;
+}
+@media (max-width: 760px) {
+  .grid,
+  .exercise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide {
+    gap: 1rem;
+  }
+}

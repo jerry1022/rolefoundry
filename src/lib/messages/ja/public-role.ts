@@ -1,4 +1,5 @@
 export const publicRole = {
+  "Related jobs and portfolio exercise": "関連求人とポートフォリオ課題",
   "Companies hiring for {skill}": "{skill} を必須とする求人のある企業",
   "Compare companies by required skill": "必須スキル別に企業を比較",
   "RoleFoundry practice question": "RoleFoundry の面接練習問題",
