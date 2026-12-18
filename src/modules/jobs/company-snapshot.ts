@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { jobSourceSchema, publishedJobSchema } from "./model";
+import { jobSourceSchema, publishedJobFields } from "./model";
 import { skillIdSchema } from "../skills/model";
 
 // A public projection. Omit descriptions, compensation amounts and source details
 // unrelated to freshness, eligibility or a user-initiated employer check.
-const candidate = publishedJobSchema
+const candidate = publishedJobFields
   .pick({
     id: true,
     versionId: true,
@@ -18,7 +18,7 @@ const candidate = publishedJobSchema
   })
   .extend({
     salaryDisclosed: z.boolean(),
-    translatedTitle: publishedJobSchema.shape.title.optional(),
+    translatedTitle: publishedJobFields.shape.title.optional(),
     required: z.array(
       z
         .object({

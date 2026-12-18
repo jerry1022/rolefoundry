@@ -2,6 +2,7 @@
 import type { OpeningAlternative } from "@/modules/jobs/opening-alternatives";
 import { briefs } from "@/lib/lab-briefs";
 import { labLibraryHref } from "@/modules/learning/lab-quiz";
+import { experienceReferences } from "@/modules/jobs/experience";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { useCatalogReturn } from "./catalog-return";
 import { BrowserSaveOffer } from "./browser-save-offer";
@@ -134,6 +135,7 @@ export function PublicRolePage({
       setSaving(false);
     }
   }
+  const experienceRows = experienceReferences(job.requirements);
   const hasPublicSource = job.sources.some((source) => !source.isDemo);
   const { roles: compared } = useComparedRoles();
   const selectedForComparison = compared.some(({ id }) => id === job.id);
@@ -500,10 +502,25 @@ export function PublicRolePage({
               <dt>{t("Experience")}</dt>
               <dd>
                 {job.conditions.experienceYears === null
-                  ? t("Unknown / not supplied")
+                  ? experienceRows.length
+                    ? t("Check the original wording for experience requirements and alternatives.")
+                    : t("Unknown / not supplied")
                   : t("{years} years stated by the source", {
                       years: job.conditions.experienceYears,
                     })}
+                {experienceRows.length > 0 && (
+                  <div className="button-row">
+                    {experienceRows.map((index) => (
+                      <a
+                        key={index}
+                        className="text-link"
+                        href={"#" + publishedRequirementAnchor(job, index)}
+                      >
+                        {t("Read experience requirement {number}", { number: index + 1 })}
+                      </a>
+                    ))}
+                  </div>
+                )}
               </dd>
             </dl>
             <p className="muted">

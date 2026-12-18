@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Check the original wording for experience requirements and alternatives.": "経験年数の条件や代替要件は原文でご確認ください。",
+  "Read experience requirement {number}": "募集要件 {number} の経験年数を確認",
   "Other roles to consider": "ほかの求人を検討する",
   "We couldn’t confirm this opening. Check the original listing before applying.":
     "この求人が募集中か確認できませんでした。応募前に元の掲載ページをご確認ください。",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { experienceFloor } from "./experience";
 import { tracks } from "../skills/catalog";
 import { skillIdSchema as skillSchema } from "../skills/model";
 import { careerPathIds } from "./specializations";
@@ -139,7 +140,7 @@ export const jobSourceSchema = z.object({
   lastValidatedAt: z.string().nullable(),
   employerCheck: publicEmployerCheckSchema.optional(),
 });
-export const publishedJobSchema = jobDraftSchema.omit({ canonicalKey: true }).extend({
+export const publishedJobFields = jobDraftSchema.omit({ canonicalKey: true }).extend({
   id: z.uuid(),
   versionId: z.uuid(),
   version: z.number().int().positive(),
@@ -168,6 +169,12 @@ export const publishedJobSchema = jobDraftSchema.omit({ canonicalKey: true }).ex
         .optional(),
     })
     .optional(),
+});
+export const publishedJobSchema = publishedJobFields.transform((job) => {
+  const experienceYears = experienceFloor(job);
+  return experienceYears === job.conditions.experienceYears
+    ? job
+    : { ...job, conditions: { ...job.conditions, experienceYears } };
 });
 export type PublishedJob = z.infer<typeof publishedJobSchema>;
 

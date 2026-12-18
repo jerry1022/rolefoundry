@@ -1,3 +1,4 @@
+import { experienceFloor } from "../jobs/experience";
 import type {
   ConditionCheck,
   EvidenceReference,
@@ -25,9 +26,10 @@ function conditions(job: MatchJobInput, snapshot: MatchSnapshot): ConditionCheck
         ? "confirmed"
         : "conflict"
       : "unknown";
+  const minimum = experienceFloor(job);
   const experience =
-    job.conditions.experienceYears !== null && snapshot.constraints.experienceYears !== null
-      ? snapshot.constraints.experienceYears >= job.conditions.experienceYears
+    minimum !== null && snapshot.constraints.experienceYears !== null
+      ? snapshot.constraints.experienceYears >= minimum
         ? "confirmed"
         : "conflict"
       : "unknown";
@@ -55,10 +57,7 @@ function conditions(job: MatchJobInput, snapshot: MatchSnapshot): ConditionCheck
     {
       field: "experienceYears",
       status: experience,
-      requirement:
-        job.conditions.experienceYears === null
-          ? null
-          : `At least ${job.conditions.experienceYears} years`,
+      requirement: minimum === null ? null : `At least ${minimum} years`,
       basis: experience === "unknown" ? "unknown" : "self-report",
       reason:
         experience === "confirmed"

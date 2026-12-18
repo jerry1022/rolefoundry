@@ -1,4 +1,6 @@
 export const publicRole = {
+  "Check the original wording for experience requirements and alternatives.": "請核對原文中的年資要求和替代條件。",
+  "Read experience requirement {number}": "查看第 {number} 項年資要求",
   "Other roles to consider": "也值得看看的職缺",
   "We couldn’t confirm this opening. Check the original listing before applying.":
     "目前無法確認這份職缺是否仍在招募。投遞前請先查看原始公告。",

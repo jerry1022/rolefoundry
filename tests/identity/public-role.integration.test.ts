@@ -23,6 +23,7 @@ async function create(
     title?: string;
     location?: string;
     requirements?: JobDraft["requirements"];
+    experienceYears?: number;
   } = {},
 ) {
   const source = await stack.request("admin/catalog/sources", admin, "POST", {
@@ -62,7 +63,11 @@ async function create(
           ? [{ text: extraRequirement, priority: "preferred", skills: [] }]
           : []),
       ],
-      conditions: { workAuthorization: null, education: null, experienceYears: null },
+      conditions: {
+        workAuthorization: null,
+        education: null,
+        experienceYears: details.experienceYears ?? null,
+      },
       expiresAt: null,
     },
     source: {
@@ -3970,6 +3975,46 @@ it("updates only the saved practice choice from a confirmed rehearsal and opens 
     }, key);
     await webExpect(panel).toHaveCount(0);
     expect(requests).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+it("displays concurrent experience floors and links alternatives to their exact wording", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    for (const [text, years] of [
+      ["7+ years of ML experience, including 2 years as a technical lead", 7],
+      ["2 years of industry experience or a PhD", null],
+    ] as const) {
+      const id = await create(false, true, undefined, {
+        experienceYears: 2,
+        requirements: [
+          { text: "10 years of management is preferred", skills: [], priority: "preferred" },
+          { text, skills: [], priority: "mandatory" },
+        ],
+      });
+      const job = (await (await stack.request("jobs/" + id)).json()).data;
+      expect(job.conditions.experienceYears).toBe(years);
+      await page.goto(stack.origin + "/roles/" + id + "/");
+      const link = page.getByRole("link", { name: "Read experience requirement 2" });
+      const term = page.locator("dd").filter({ has: link });
+      await webExpect(term).toContainText(
+        years === null ? "Check the original wording" : "7 years stated by the source",
+      );
+      const anchor = "#requirement-" + job.versionId + "-1";
+      await webExpect(link).toHaveAttribute("href", anchor);
+      await webExpect(
+        page.getByRole("link", { name: "Read experience requirement 1" }),
+      ).toHaveCount(0);
+      await link.click();
+      await webExpect(page.locator(anchor)).toContainText(text);
+      await webExpect(page.locator(anchor)).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
   } finally {
     await browser.close();
   }

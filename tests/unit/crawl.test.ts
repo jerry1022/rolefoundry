@@ -618,7 +618,7 @@ describe("classification", () => {
     expect(inferLevel("Senior ML Engineer")).toBe("Senior");
     expect(inferLevel("ML Engineer")).toBeNull();
     expect(inferLevel("Machine Learning Intern")).toBe("Intern");
-    expect(experienceYears(["3+ years with Python", "5 years in ML"])).toBe(3);
+    expect(experienceYears(["3+ years with Python", "5 years in ML"])).toBe(5);
     expect(experienceYears(["Strong Python"])).toBeNull();
   });
 });

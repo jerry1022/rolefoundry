@@ -181,13 +181,4 @@ export function inferLevel(title: string): (typeof jobLevels)[number] | null {
   return null;
 }
 
-/** The smallest explicit "N+ years" figure, when the posting states one. */
-export function experienceYears(texts: readonly string[]): number | null {
-  let found: number | null = null;
-  for (const text of texts)
-    for (const match of text.matchAll(/\b(\d{1,2})\+?\s*(?:-\s*\d{1,2}\s*)?years?\b/gi)) {
-      const years = Number(match[1]);
-      if (years <= 30 && (found === null || years < found)) found = years;
-    }
-  return found;
-}
+export { experienceYears } from "../../jobs/experience";

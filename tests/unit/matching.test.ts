@@ -311,3 +311,24 @@ describe("out-of-order report reads", () => {
     expect(acceptMatchRead(complete, complete, true).data).toHaveLength(1);
   });
 });
+
+it("does not confirm a sub-specialty minimum or reject a candidate on an alternative degree pathway", () => {
+  const target = job({
+    conditions: { workAuthorization: null, education: null, experienceYears: 2 },
+  });
+  for (const [text, status, requirement] of [
+    ["7+ years working on AI, including 2 years in leadership", "conflict", "At least 7 years"],
+    ["2 years of industry experience or a PhD", "unknown", null],
+  ] as const) {
+    const [result] = rankMatches(
+      snapshot({
+        jobs: [{ ...target, requirements: [{ ...target.requirements[0], text }] }],
+        constraints: { experienceYears: status === "conflict" ? 3 : 1, confirmations: [] },
+      }),
+    );
+    expect(result.conditions.find((item) => item.field === "experienceYears")).toMatchObject({
+      status,
+      requirement,
+    });
+  }
+});
