@@ -2678,6 +2678,143 @@ it("checks a suggested posting only on request and retains exclusions and pairs 
   }
 });
 
+it("opens the saved list in the practice language without replacing the browser preference", async () => {
+  const { exampleOpening } = await import("../support/example-opening");
+  const job = exampleOpening({
+    requirements: [
+      {
+        text: "Maintain data pipelines",
+        priority: "mandatory",
+        skills: [],
+        sourceSkills: [],
+        skillLabels: {},
+      },
+    ],
+  });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 840 } });
+    await page.addInitScript(() => localStorage.setItem("rolefoundry.locale.v1", "ja"));
+    await page.route("**/api/v1/jobs/**", (route) =>
+      route.fulfill({
+        json: {
+          data: [job],
+          nextCursor: null,
+          revision: 1,
+          recipe: "lexical-v1",
+          appliedFilters: {},
+          counts: {},
+        },
+      }),
+    );
+    await page.goto(stack.origin + "/courses/role-practice/zh-tw/");
+    const area = page.locator("article[aria-labelledby=practice-title]");
+    await webExpect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+    await area.locator("textarea").first().fill("private-note");
+    await area.locator('[aria-controls="practice-job-results"]').click();
+    await area.locator("#practice-job-results li button.button").first().click();
+    await area.getByRole("button", { name: "儲存在此瀏覽器", exact: true }).click();
+    const link = area.locator('a[href="/jobs/#browser-roles/zh-tw"]');
+    const [tab] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+    await webExpect(tab).toHaveURL(stack.origin + "/jobs/#browser-roles/zh-tw");
+    await webExpect(tab.locator("#browser-roles")).toContainText("此瀏覽器收藏的職缺");
+    expect(await tab.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("ja");
+    await tab.getByRole("button", { name: "瀏覽職缺", exact: true }).click();
+    await webExpect(tab).toHaveURL(stack.origin + "/jobs/");
+    await webExpect(area.locator("textarea").first()).toHaveValue("private-note");
+  } finally {
+    await browser.close();
+  }
+});
+
+it("matches older saved roles in anonymous batches and keeps explicit lookups on retry", async () => {
+  const { exampleOpening } = await import("../support/example-opening");
+  const recent = exampleOpening({ title: "Recent position" }),
+    older = exampleOpening({ title: "Later match" }),
+    manual = exampleOpening({ title: "Individually checked" });
+  const rows = [recent, older, manual].map(({ id, versionId, company }, i) => ({
+    id,
+    versionId,
+    company,
+    title: "Local role " + i,
+  }));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 840 } });
+    await page.addInitScript(
+      (data) => localStorage.setItem("rolefoundry:browser-roles:v1", JSON.stringify(data)),
+      rows,
+    );
+    const reads: string[] = [],
+      lookups: string[] = [];
+    await page.route("**/api/v1/jobs/**", (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== "/api/v1/jobs/") {
+        lookups.push(url.pathname);
+        return route.fulfill({ json: { data: manual } });
+      }
+      reads.push(url.search);
+      if (reads.length === 2) return route.fulfill({ status: 503, json: {} });
+      const cursor = url.searchParams.get("cursor");
+      return route.fulfill({
+        json: {
+          data: cursor === "third" ? [manual] : cursor ? [recent, older] : [recent],
+          nextCursor: cursor ? "third" : "second",
+          revision: cursor === "third" ? 2 : 1,
+          recipe: "lexical-v1",
+          appliedFilters: {},
+          counts: {},
+        },
+      });
+    });
+    await page.goto(stack.origin + "/jobs/#browser-roles");
+    const list = page.locator("#browser-roles");
+    const start = list.getByRole("button", { name: "Check for roles to compare" });
+    const more = list.getByRole("button", { name: "Search the next 50 postings" });
+    const link = (name: string) => list.getByRole("link", { name, exact: true });
+    await webExpect(start).toBeVisible();
+    expect(reads).toEqual([]);
+    await start.click();
+    await webExpect(link(recent.title)).toBeVisible();
+    expect(lookups).toEqual([]);
+    await list.getByRole("button", { name: /Look up this role.*Local role 2/ }).click();
+    await webExpect(link(manual.title)).toBeVisible();
+    await more.click();
+    await webExpect(list).toContainText("Could not load the next postings");
+    await webExpect(link(recent.title)).toBeVisible();
+    await more.click();
+    await webExpect(list).toContainText("Checked 2 public openings");
+    await webExpect(link(older.title)).toBeVisible();
+    await webExpect(link(manual.title)).toBeVisible();
+    await webExpect(list.locator(".comparison-learning summary").first()).toContainText(
+      "3 of 3 included",
+    );
+    await more.click();
+    await webExpect(list).toContainText("The catalog changed.");
+    await webExpect(more).toHaveCount(0);
+    await webExpect(list).toContainText("Checked 2 public openings");
+    expect(lookups).toEqual(["/api/v1/jobs/" + manual.id + "/"]);
+    expect(reads.map((q) => Object.fromEntries(new URLSearchParams(q)))).toEqual(
+      [undefined, "second", "second", "third"].map((cursor) => ({
+        sort: "newest",
+        limit: "50",
+        ...(cursor && { cursor }),
+      })),
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await start.click();
+    await webExpect(more).toBeVisible();
+    await webExpect(link("Local role 2")).toBeVisible();
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("rolefoundry:browser-roles:v1")!)),
+    ).toEqual(rows);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("looks up only the requested saved opening outside the sample and distinguishes missing, failed and updated versions", async () => {
   const employerUrl = "https://job-boards.greenhouse.io/example/jobs/87933";
   const target = await create(false, true, undefined, {

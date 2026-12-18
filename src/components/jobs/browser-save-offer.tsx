@@ -8,7 +8,7 @@ import { roleSignInHref } from "@/modules/jobs/role-signin";
 import {
   useBrowserRoles,
   browserRoleLimit,
-  browserRolesAnchor,
+  browserListHash,
   keepBrowserRole,
   forgetBrowserRole,
 } from "./browser-roles";
@@ -23,7 +23,7 @@ export function BrowserSaveOffer({
   onShow?: () => void;
   fromPractice?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const roles = useBrowserRoles();
   const current = roles.find((row) => row.id === job.id);
   const [failed, setFailed] = useState(false);
@@ -69,7 +69,7 @@ export function BrowserSaveOffer({
           ) : (
             <Link
               className="text-link"
-              href={"/jobs/#" + browserRolesAnchor}
+              href={"/jobs/" + browserListHash(fromPractice ? locale : undefined)}
               prefetch={false}
               target={fromPractice ? "_blank" : undefined}
               rel={fromPractice ? "noopener noreferrer" : undefined}

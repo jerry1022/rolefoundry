@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BriefcaseBusiness, ChevronDown, Pin, RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import { ApplicationError } from "@/modules/platform/errors";
+import { usePublicCatalogSample } from "@/components/jobs/use-public-catalog-sample";
 import { BrowserSaveOffer } from "@/components/jobs/browser-save-offer";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import {
@@ -13,7 +13,7 @@ import {
   discoverableOpening,
   hasRecentSourceValidation,
 } from "@/modules/jobs/source-checks";
-import { appendCatalogPage, type CatalogSample } from "@/modules/jobs/catalog-sample";
+import type { CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
   practiceRequirements,
   practiceTerms,
@@ -45,16 +45,11 @@ export function PracticeRequirements({
 }) {
   const { t } = useI18n();
   const [open, toggle] = useState(false);
-  const [status, setStatus] = useState<"idle" | "busy" | "failed" | "changed" | "moreFailed">(
-    "idle",
-  );
   const [keyword, setKeyword] = useState("");
   const [openedAt, setOpenedAt] = useState(0);
   const [limit, setLimit] = useState(3);
-  const request = useRef<AbortController | null>(null);
   const selected = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => () => request.current?.abort(), []);
   const results = useMemo(
     () =>
       cache
@@ -63,35 +58,11 @@ export function PracticeRequirements({
     [item.id, cache, openedAt, keyword],
   );
 
-  async function load(more = false) {
-    if (more && !cache?.nextCursor) return;
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setStatus("busy");
-    try {
-      const page = await catalog.list(
-        {
-          q: "",
-          sort: "newest",
-          limit: 50,
-          ...(more && { cursor: cache?.nextCursor ?? undefined }),
-        },
-        AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-      );
-      if (controller.signal.aborted) return;
-      const next = appendCatalogPage(more ? cache : undefined, page, Date.now());
-      if (!next) return setStatus("changed");
-      remember(next);
-      if (!more) setLimit(3);
-      setStatus("idle");
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      if (more && error instanceof ApplicationError && [400, 409].includes(error.status))
-        setStatus("changed");
-      else setStatus(more ? "moreFailed" : "failed");
-    }
-  }
+  const { status, load } = usePublicCatalogSample(catalog, cache, (next, more) => {
+    remember(next);
+    if (!more) setLimit(3);
+  });
+
   function expand() {
     toggle(!open);
     if (!open) setOpenedAt(Date.now());

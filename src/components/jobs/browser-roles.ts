@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
+import type { Locale } from "@/lib/i18n";
 import type { PublishedJob } from "@/modules/jobs/model";
 import { stageSchema } from "../../modules/applications/model";
 
@@ -9,6 +10,20 @@ const changed = "rolefoundry:browser-roles-changed";
 export const browserRoleLimit = 12;
 export const savedExamplesAnchor = "saved-role-examples";
 export const browserRolesAnchor = "browser-roles";
+
+// A new practice tab carries only its language in the fragment, never a role or draft.
+export function browserListHash(locale?: Locale) {
+  return "#" + browserRolesAnchor + (locale && locale !== "en" ? "/" + locale.toLowerCase() : "");
+}
+
+export function browserListEntry(hash: string): { locale?: Locale } | null {
+  if (hash === browserListHash()) return {};
+  for (const locale of ["zh-TW", "ja"] as const) {
+    if (hash === browserListHash(locale)) return { locale };
+  }
+  return null;
+}
+
 const id = z.uuid().transform((value) => value.toLowerCase());
 const day = z.iso.date().refine((value) => !value.startsWith("0000"));
 export const browserProgressSchema = z

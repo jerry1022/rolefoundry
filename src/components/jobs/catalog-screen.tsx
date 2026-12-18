@@ -47,7 +47,7 @@ import { RegionalJobBoards } from "./regional-job-boards";
 import { BookmarksPanel } from "./bookmarks-panel";
 import { BrowserRoleList } from "./browser-role-list";
 import { BrowserSaveOffer } from "./browser-save-offer";
-import { browserRolesAnchor, useBrowserRoles } from "./browser-roles";
+import { browserListEntry, browserRolesAnchor, useBrowserRoles } from "./browser-roles";
 import {
   clearComparedRoles,
   removeComparedRole,
@@ -113,7 +113,7 @@ export function CatalogScreen({
   initialQuery?: JobQuery;
   initialNotice?: string;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const [skillOptions, setSkillOptions] = useState<SkillEntry[]>([]);
   useEffect(() => {
     let active = true;
@@ -296,6 +296,13 @@ export function CatalogScreen({
       window.history.pushState(null, "", href);
   }
   useEffect(() => {
+    const restoreList = () => {
+      const entry = browserListEntry(window.location.hash);
+      if (!entry) return false;
+      if (entry.locale) setLocale(entry.locale, { remember: false });
+      showBrowserList();
+      return true;
+    };
     const restore = () => {
       if (!/\/jobs\/?$/.test(window.location.pathname)) return;
       const next = jobSearchQuery(new URLSearchParams(window.location.search));
@@ -305,14 +312,13 @@ export function CatalogScreen({
       setGuides(false);
       setQuery(value);
       setSelected(null);
-      if (window.location.hash === "#" + browserRolesAnchor) showBrowserList();
-      else setTab("catalog");
+      if (!restoreList()) setTab("catalog");
       setNotice(next ? "" : msg("This search link is invalid. Showing all published roles."));
     };
-    if (window.location.hash === "#" + browserRolesAnchor) showBrowserList();
+    restoreList();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
+  }, [setLocale]);
   function apply(
     specialization: CareerPathId | "all" = query.specialization || "all",
     nextFilters = filters,
@@ -387,7 +393,7 @@ export function CatalogScreen({
               className={`button ${tab === "catalog" ? "primary" : "secondary"}`}
               aria-pressed={tab === "catalog"}
               onClick={() => {
-                if (window.location.hash === "#" + browserRolesAnchor)
+                if (browserListEntry(window.location.hash))
                   window.history.replaceState(
                     null,
                     "",

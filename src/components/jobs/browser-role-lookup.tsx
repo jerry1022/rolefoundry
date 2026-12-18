@@ -18,10 +18,14 @@ export function useBrowserRoleLookup(
 ) {
   const [lookup, setLookup] = useState<Lookup>();
   const request = useRef<AbortController | null>(null);
+  // A continuation can add unrelated jobs without invalidating an explicit lookup.
+  // Starting a new search clears the sample and cancels all pending row requests.
+  const loaded = sample !== undefined;
+  const match = sample?.find((candidate) => candidate.id === row.id);
   useEffect(() => {
     setLookup(undefined);
     return () => request.current?.abort();
-  }, [sample, row.id]);
+  }, [loaded, match, row.id]);
   // The sample is anonymous. Looking up a specific public ID requires a separate click.
   async function checkOne() {
     const controller = new AbortController();
@@ -47,9 +51,7 @@ export function useBrowserRoleLookup(
     }
   }
 
-  const job =
-    sample?.find((candidate) => candidate.id === row.id) ??
-    (typeof lookup === "object" ? lookup : undefined);
+  const job = match ?? (typeof lookup === "object" ? lookup : undefined);
 
   return { job, lookup, checkOne };
 }

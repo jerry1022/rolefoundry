@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import type { CatalogSample } from "@/modules/jobs/catalog-sample";
+import { usePublicCatalogSample } from "./use-public-catalog-sample";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { downloadFile } from "@/lib/download-file";
@@ -49,29 +51,19 @@ export function BrowserRoleList({
   const { t } = useI18n();
   const roles = useBrowserRoles();
   const [failed, setFailed] = useState(false);
-  const [sample, setSample] = useState<PublishedJob[]>();
+  const [cache, setCache] = useState<CatalogSample>();
   const [individual, setIndividual] = useState<Record<string, PublishedJob>>({});
-  const [loading, setLoading] = useState(false);
-  const [retry, setRetry] = useState(false);
+  const { status, load } = usePublicCatalogSample(catalog, cache, setCache);
+  const loading = status === "busy";
+  const sample = useMemo(() => cache && searchSkills(cache.jobs, cache.asOf).eligible, [cache]);
+  const found = roles.filter((row) => sample?.some((job) => job.id === row.id)).length;
   const today = useBrowserDay();
   const tracking = roles.some((row) => row.progress);
 
-  async function check() {
-    setRetry(false);
-    setLoading(true);
-    setSample(undefined);
+  function check() {
+    setCache(undefined);
     setIndividual({});
-    try {
-      const result = await catalog.list(
-        { q: "", sort: "newest", limit: 50 },
-        AbortSignal.timeout(10000),
-      );
-      setSample(searchSkills(result.data, Date.now()).eligible);
-    } catch {
-      setRetry(true);
-    } finally {
-      setLoading(false);
-    }
+    void load();
   }
   function downloadTracker() {
     const site = new URL((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/", window.location.origin);
@@ -118,14 +110,14 @@ export function BrowserRoleList({
       </p>
       <p className="muted">
         {t(
-          "Check up to 50 recent openings to compare roles and plan practice for two or more saved versions. You can look up older links individually.",
+          "Check public openings in batches of 50 without sending your saved list. Match two saved versions to plan practice together.",
         )}
       </p>
       <div className="button-row">
         <button type="button" className="button secondary" disabled={loading} onClick={check}>
           {loading
             ? t("Loading public requirements…")
-            : retry
+            : status === "failed"
               ? t("Job list unavailable. Retry search")
               : t("Check for roles to compare")}
         </button>
@@ -177,13 +169,46 @@ export function BrowserRoleList({
           )}
         </p>
       )}
-      {sample && (
-        <p role="status">
-          {t("Found in the current sample · {n} of {total}", {
-            n: roles.filter((row) => sample.some((job) => job.id === row.id)).length,
-            total: roles.length,
-          })}
-        </p>
+      {cache && (
+        <>
+          <p role="status">
+            {t("Checked {checked} public openings · Found {n} of {total} saved roles", {
+              checked: cache.jobs.length,
+              n: found,
+              total: roles.length,
+            })}
+          </p>
+          {status === "changed" ? (
+            <p role="alert">
+              {t("The catalog changed. Run the search again before loading more links.")}
+            </p>
+          ) : (
+            found < roles.length && (
+              <>
+                {status === "moreFailed" && (
+                  <p role="alert">
+                    {t(
+                      "Could not load the next postings. You can retry without losing your results.",
+                    )}
+                  </p>
+                )}
+                {cache.nextCursor && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={loading}
+                    onClick={() => void load(true)}
+                  >
+                    {t("Search the next 50 postings")}
+                  </button>
+                )}
+                {cache.limited && (
+                  <p>{t("Reached 300 openings. You can still check a saved role individually.")}</p>
+                )}
+              </>
+            )
+          )}
+        </>
       )}
       {sample && roles.length >= 2 && (
         <BrowserRoleStudy roles={roles} sample={sample} individual={individual} missing={missing} />
