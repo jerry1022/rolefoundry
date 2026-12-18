@@ -101,3 +101,31 @@ it("requires a complete same-revision window and two employers for discovery", a
     indexable: false,
   });
 });
+
+it("keeps the exact internship commitment and finds untagged technical practice without using preferred skills", () => {
+  const item = intern.requirements[0];
+  const openings = earlyOpenings(
+    [
+      "Commit to three days (24 hours) per week for at least six months.",
+      "Must be available for a 3-month on-site internship.",
+      "Preferred duration: at least 6 months.",
+      "The duration of the internship is 12 weeks.",
+    ].map((text) => ({
+      ...intern,
+      requirements: [
+        { ...item, text: "The pay is $20 per hour.", skills: [] },
+        { ...item, text: "Basic programming and algorithms.", skills: [] },
+        { ...item, text: text + " Other terms may apply.", skills: [] },
+        { ...item, priority: "preferred" as const },
+      ],
+    })),
+    now,
+  );
+  expect(openings.map((row) => row.focus)).toEqual([1, 1, 1, 1]);
+  expect(openings.map((row) => row.commitment)).toEqual([
+    "Commit to three days (24 hours) per week for at least six months.",
+    "Must be available for a 3-month on-site internship.",
+    "Preferred duration: at least 6 months.",
+    "The duration of the internship is 12 weeks.",
+  ]);
+});

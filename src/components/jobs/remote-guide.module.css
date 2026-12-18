@@ -295,3 +295,19 @@
   align-items: center;
   min-height: 44px;
 }
+
+.earlyJump {
+  display: none;
+}
+@media (max-width: 1010px) {
+  .side.earlySide {
+    grid-row: auto;
+    scroll-margin-block-start: 6rem;
+  }
+  .earlyJump {
+    display: inline-flex;
+    align-items: center;
+    color: var(--accent-strong);
+    min-height: 44px;
+  }
+}

@@ -67,6 +67,11 @@ function Opening({ job, locale }: { job: EarlyOpening; locale: Locale }) {
       ) : job.group === "intern" ? (
         <p>{labels.unknown}</p>
       ) : null}
+      {job.commitment && job.commitment !== job.education && (
+        <p>
+          <b>{labels.timing}</b> · <q lang="en">{job.commitment}</q>
+        </p>
+      )}
       {job.authorization && (
         <p>
           <b>{common.auth}</b> · {job.authorization}
@@ -183,26 +188,33 @@ export function EarlyGuide({ initial, openings, partial, unavailable }: Props) {
             </div>
           </div>
           <div role="group" aria-label={labels.groups} className={styles.shortcuts}>
-            {(["all", ...earlyGroups] as const).map((key) => (
-              <button
-                type="button"
-                key={key}
-                aria-pressed={group === key}
-                onClick={() => setGroup(key)}
-              >
-                {labels[key]} ·{" "}
-                {key === "all" ? filtered.length : filtered.filter((r) => r.group === key).length}
-              </button>
-            ))}
+            {(["all", ...earlyGroups] as const)
+              .filter((key) => key === "all" || openings.some((job) => job.group === key))
+              .map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={group === key}
+                  onClick={() => setGroup(key)}
+                >
+                  {labels[key]} ·{" "}
+                  {key === "all" ? filtered.length : filtered.filter((r) => r.group === key).length}
+                </button>
+              ))}
             {(place || only || group !== "all") && (
               <button type="button" onClick={reset}>
                 {common.reset}
               </button>
             )}
           </div>
-          <p role="status">
-            {labels.result} · {visible.length}
-          </p>
+          <div className={styles.meta}>
+            <p role="status">
+              {labels.result} · {visible.length}
+            </p>
+            <a className={styles.earlyJump} href="#internship-feed">
+              {labels.subscribe} ↓
+            </a>
+          </div>
           <div className={styles.columns}>
             <div className={styles.results}>
               {!visible.length && <p>{common.empty}</p>}
@@ -222,7 +234,11 @@ export function EarlyGuide({ initial, openings, partial, unavailable }: Props) {
                 );
               })}
             </div>
-            <div className={styles.side}>
+            <div
+              id="internship-feed"
+              className={styles.side + " " + styles.earlySide}
+              tabIndex={-1}
+            >
               <section>
                 <h2>{labels.guide}</h2>
                 <p>{labels.tip}</p>

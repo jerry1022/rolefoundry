@@ -26,6 +26,12 @@ export function earlyQuery(level?: "Entry" | "Intern"): JobQuery {
 }
 const student =
   /\b(?:students?|enrol(?:l?ed|l?ment)|graduate|graduation|bachelor|master|ph\.?d|degree|university|college|pursuing)\b|在學|在学|在籍|大學|大学|學位|学位|畢業|卒業|碩士|修士|博士/iu;
+// Preserve the posting's wording, including optional durations. Avoid pay per
+// hour, general experience lengths and other numbers in the same requirement.
+const duration =
+  /\b(?:duration|available for|commit to|internship (?:lasts|runs|is))\b.{0,90}\b(?:weeks?|months?|per week)\b|\b(?:hours?|days?)\)? (?:a|per|each) week\b|每週|週\d+日/iu;
+const technical =
+  /\b(?:programming|algorithms?|data structures?|software development|statistical analysis)\b|程式設計|演算法|プログラミング|アルゴリズム/iu;
 const seniorTitle =
   /\b(?:senior|sr|staff|principal|head|lead|director|vp|chief|manager)\b|資深|主管|シニア|リード/iu;
 export function earlyOpenings(jobs: PublishedJob[], now: number) {
@@ -46,9 +52,19 @@ export function earlyOpenings(jobs: PublishedJob[], now: number) {
     const education =
       job.conditions.education ??
       job.requirements.find((r) => r.priority === "mandatory" && student.test(r.text))?.text;
-    const focus = job.requirements.findIndex(
+    const commitment =
+      group === "intern"
+        ? job.requirements
+            .flatMap(({ text }) => text.split(/(?<=[.!?。！？])\s+|\n/u))
+            .find((sentence) => duration.test(sentence))
+        : undefined;
+    let focus = job.requirements.findIndex(
       (r) => r.priority === "mandatory" && r.skills.length > 0,
     );
+    if (focus < 0)
+      focus = job.requirements.findIndex(
+        (r) => r.priority === "mandatory" && technical.test(r.text) && !student.test(r.text),
+      );
     const { id, versionId, title, company, location } = job;
     return [
       {
@@ -63,6 +79,7 @@ export function earlyOpenings(jobs: PublishedJob[], now: number) {
         checkedAt,
         zhTitle: job.translations?.["zh-TW"]?.title,
         education,
+        commitment,
         authorization: job.conditions.workAuthorization,
         excerpt: references.length
           ? { index: references[0], text: job.requirements[references[0]].text }

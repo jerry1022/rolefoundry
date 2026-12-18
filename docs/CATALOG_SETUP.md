@@ -9,9 +9,9 @@ The [English guide](https://rolefoundry.vercel.app/jobs/early-career/),
 and [Japanese guide](https://rolefoundry.vercel.app/jobs/early-career/ja/) separate
 published Intern and Entry roles from openings with no level and an explicit minimum
 of two years or less. The third group omits senior or managerial title signals.
-An unspecified minimum never counts as zero. Enrollment and work authorization
-language is provided for review, with links to the posting, preparation checklist
-and practice for a required skill where available.
+An unspecified minimum never counts as zero. Enrollment, internship schedules and work authorization
+language are provided for review, with links to the posting, preparation checklist
+and practice for a mandatory tagged skill or an explicit technical requirement where available.
 
 The guide scans up to six pages of 50 recently validated public jobs at one
 revision. Incomplete results are labeled. Indexing and sitemap inclusion require
