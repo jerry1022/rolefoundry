@@ -415,11 +415,26 @@ it("manages invitations, future quotas and eligible refunds on mobile with share
     await cookie(page);
     await page.goto(`${stack.origin}/admin/`);
     const panel = page.getByLabel("Invitations and allowances", { exact: true });
+    // Separate the API round trip from the rendering assertion. The panel
+    // also makes GETs to the same endpoints on mount and after mutations.
+    async function submit(name: string, path: string, status: number) {
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            r.status() !== 308 && // Next redirects to its trailing-slash URL.
+            new URL(r.url()).pathname.replace(/\/$/, "") === "/api/v1/" + path,
+        ),
+        panel.getByRole("button", { name, exact: true }).click(),
+      ]);
+      expect(response.status(), path).toBe(status);
+      return response;
+    }
     await panel.locator(":scope > summary").click();
     const email = `${prefix}-mobile@identity.test.invalid`;
     emails.push(email);
     await panel.getByLabel("Invite email", { exact: true }).fill(email);
-    await panel.getByRole("button", { name: "Add invitation", exact: true }).click();
+    const receipt = await submit("Add invitation", invitations, 201);
     await webExpect(panel.getByRole("status")).toContainText("Invitation");
     const invitation = (
       await stack.sql.query(
@@ -428,6 +443,8 @@ it("manages invitations, future quotas and eligible refunds on mobile with share
       )
     ).rows[0].id;
     invites.push(invitation);
+    expect((await receipt.json()).data.id).toBe(invitation);
+    await webExpect(panel.getByRole("status")).toContainText(invitation);
     await webExpect(
       panel.getByRole("button", { name: "Add invitation", exact: true }),
     ).toBeEnabled();
@@ -444,14 +461,16 @@ it("manages invitations, future quotas and eligible refunds on mobile with share
         panel.getByRole("button", { name: "Add invitation", exact: true }),
       ).toBeEnabled();
     }
-    await panel
-      .getByRole("button", { name: `Revoke unused invitation ${invitation}`, exact: true })
-      .click();
+    await submit(
+      `Revoke unused invitation ${invitation}`,
+      `${invitations}/${invitation}/revoke`,
+      200,
+    );
     await webExpect(panel.getByRole("status")).toContainText("Unused invitation revoked");
     const monday = await quotaDate();
     await panel.getByLabel("Effective Monday (UTC)", { exact: true }).fill(monday);
     await panel.getByLabel("Weekly limit", { exact: true }).fill("4");
-    await panel.getByRole("button", { name: "Schedule quota", exact: true }).click();
+    await submit("Schedule quota", quotaPolicies, 201);
     await webExpect(panel.getByRole("status")).toContainText("Quota policy scheduled");
     quotas.push(
       (
@@ -497,7 +516,7 @@ it("manages invitations, future quotas and eligible refunds on mobile with share
     await panel
       .getByLabel("Refund reason", { exact: true })
       .fill("Owned synthetic infrastructure recovery");
-    await panel.getByRole("button", { name: "Record audited refund", exact: true }).click();
+    await submit("Record audited refund", "identity/admin/refunds", 200);
     await webExpect(panel.getByRole("status")).toContainText("refund was recorded");
     expect(
       (
