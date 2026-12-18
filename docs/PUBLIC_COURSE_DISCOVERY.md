@@ -102,3 +102,23 @@ link opens the English guide. The comparison retains the active language.
 The fixed `course_study_invite` campaign distinguishes these referrals.
 RoleFoundry analytics drops selection IDs, language and the exercise fragment.
 The course link includes fixed referral parameters and omits job IDs.
+
+## Find a course from employer demand
+
+Open the skills directory in [English](https://rolefoundry.vercel.app/courses/by-skill/),
+[Traditional Chinese](https://rolefoundry.vercel.app/courses/by-skill/zh-tw/)
+or [Japanese](https://rolefoundry.vercel.app/courses/by-skill/ja/). Choose
+an employer, a required skill or both. Optionally narrow the results to
+listings observed on the employer’s website in the past seven days.
+Filters run in the page. They stay out of URLs, storage and course referrals.
+
+The directory matches reviewed DeepLearning.AI course skills against mandatory
+tags on public openings whose source passed validation within seven days.
+Each role counts once in the totals even if it matches several courses or skills.
+Courses sort by distinct employer count, then job count and title. Only matching
+courses appear. A skill match does not indicate employer endorsement.
+The example link targets the original requirement on the published version.
+Each course guide covers its broader set of public jobs and a portfolio exercise.
+The duration shown here belongs to the exercise. The provider link uses the
+fixed `skill_directory` campaign. Partial catalogs show a warning and pages
+with missing, partial or empty results request no indexing.

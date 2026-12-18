@@ -4634,3 +4634,86 @@ it("links checklist practice to the selected public course only on request and k
     await browser.close();
   }
 }, 60000);
+
+it("finds reviewed courses by employer and required skill with the original requirement link", async () => {
+  const slug = prefix + "-directory";
+  const fixture = await course({
+    sourceId: await source(false),
+    skills: ["python", "content"],
+    title: "Skill directory " + crypto.randomUUID(),
+    url: "https://www.deeplearning.ai/courses/" + slug + "/",
+  });
+  const id = await job(["python"], false, "Build an evaluation", "mandatory", "Tokyo", [
+    { text: "Optional research", priority: "preferred", skills: [] },
+    { text: "Write content", priority: "mandatory", skills: ["content"] },
+  ]);
+  await stack.sql.query("update public.job_sources set last_validated_at=now() where job_id=$1", [
+    id,
+  ]);
+  const version = (await (await stack.request("jobs/" + id)).json()).data.versionId;
+  const path = "/courses/by-skill/";
+  const href = stack.origin + path;
+  const bot = { headers: { "user-agent": "Twitterbot/1.0" } };
+  const html = await (await fetch(href + "zh-tw/", bot)).text();
+  expect(html).toContain("AI 職缺都要求哪些技能？");
+  expect(html).toContain('href="https://rolefoundry.vercel.app/courses/by-skill/zh-tw/"');
+  expect(html).toContain(fixture.draft.title);
+  expect((await fetch(href + "fr/", bot)).status).toBe(404);
+  expect(await (await fetch(stack.origin + "/sitemap.xml")).text()).toContain(path + "ja/");
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 854 } });
+    const page = await context.newPage();
+    await page.goto(href);
+    const root = page.locator('article[lang="en"]');
+    const card = page.locator("article article").filter({ hasText: fixture.draft.title });
+    await webExpect(card).toBeVisible();
+    const calls: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("/api/v1/")) calls.push(r.url());
+    });
+    await root
+      .getByRole("combobox", { name: "Employer", exact: true })
+      .selectOption({ label: prefix });
+    await root
+      .getByRole("combobox", { name: "Required skill", exact: true })
+      .selectOption("content");
+    await webExpect(card.locator('a[href^="/roles/"]')).toHaveAttribute(
+      "href",
+      "/roles/" + id + "/#requirement-" + version + "-2",
+    );
+    await webExpect(card.locator('a[href^="/courses/jobs/"]')).toHaveAttribute(
+      "href",
+      "/courses/jobs/" + slug + "/",
+    );
+    await webExpect(card.locator('a[href^="https://www.deeplearning.ai"]')).toHaveAttribute(
+      "href",
+      fixture.draft.url +
+        "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=skill_directory",
+    );
+    const confirmed = root.getByRole("checkbox");
+    await confirmed.check();
+    await webExpect(card).toHaveCount(0);
+    await confirmed.uncheck();
+    await webExpect(card).toBeVisible();
+    expect((await new AxeBuilder({ page }).include("article[lang]").analyze()).violations).toEqual(
+      [],
+    );
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(
+      page.getByRole("heading", { name: "AI の求人ではどんなスキルが必要？" }),
+    ).toBeVisible();
+    await webExpect(page.getByRole("combobox", { name: "必須スキル", exact: true })).toHaveValue(
+      "content",
+    );
+    await page.getByRole("button", { name: "絞り込みを解除", exact: true }).click();
+    await webExpect(page.getByRole("combobox", { name: "企業", exact: true })).toHaveValue("");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    expect(calls).toEqual([]);
+    expect(page.url()).toBe(href);
+  } finally {
+    await browser.close();
+  }
+});

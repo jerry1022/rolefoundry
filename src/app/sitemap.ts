@@ -1,3 +1,4 @@
+import { skillDirectoryHref } from "@/modules/learning/skill-directory";
 import { loadGuides, guideLocales, guidePath } from "@/modules/learning/course-guide";
 import { publicLearningContext } from "@/modules/learning/server";
 import { rolePracticeHref } from "@/modules/learning/role-practice";
@@ -15,7 +16,7 @@ import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { sampleHref } from "@/modules/interview/sample-href";
 import { earlyGuideHref, loadEarlyGuide } from "@/modules/jobs/early-career";
 import { cityLanguages } from "@/modules/jobs/city-guide";
-import { publicRoleSitemap } from "@/modules/jobs/sitemap";
+import { publicRoleDiscovery } from "@/modules/jobs/sitemap";
 import {
   agentEvaluationPracticeHref,
   aiProductPilotHref,
@@ -38,13 +39,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
   const origin = publicSiteOrigin();
-  const [entries, guides, early] = await Promise.all([
-    publicRoleSitemap(catalog, origin),
+  const [{ entries, recentSkills }, guides, early] = await Promise.all([
+    publicRoleDiscovery(catalog, origin),
     catalog ? loadGuides(publicLearningContext()) : null,
     catalog && process.env.VERCEL_ENV !== "preview" ? loadEarlyGuide(catalog) : null,
   ]);
   if (early?.indexable) {
     for (const locale of cityLanguages) entries.push({ url: origin + earlyGuideHref(locale) });
+  }
+  if (
+    guides &&
+    process.env.VERCEL_ENV !== "preview" &&
+    Array.from(guides.values()).some((course) => course.skills.some((id) => recentSkills.has(id)))
+  ) {
+    for (const locale of cityLanguages) entries.push({ url: origin + skillDirectoryHref(locale) });
   }
   for (const [slug, course] of guides ?? []) {
     for (const locale of guideLocales(course))

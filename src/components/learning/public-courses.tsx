@@ -1,4 +1,6 @@
 "use client";
+import { skillDirectoryHref } from "@/modules/learning/skill-directory";
+import { directoryCopy } from "@/modules/learning/skill-directory-copy";
 import { lazy, Suspense } from "react";
 import { useDetailsOpen } from "../jobs/use-details-open";
 import styles from "../jobs/opening-picker.module.css";
@@ -33,6 +35,9 @@ export function PublicCourses() {
                 {t("My learning plan")}
               </Link>
             )}
+            <Link className="button secondary" href={skillDirectoryHref(locale)} prefetch={false}>
+              {directoryCopy[locale].link}
+            </Link>
             <Link className="button secondary" href="/prepare/">
               {t("Application preparation")}
             </Link>

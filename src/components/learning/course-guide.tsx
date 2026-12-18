@@ -1,4 +1,6 @@
 "use client";
+import { skillDirectoryHref } from "@/modules/learning/skill-directory";
+import { directoryCopy } from "@/modules/learning/skill-directory-copy";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -130,6 +132,9 @@ export function CourseGuide({ course, slug, origin, initial, openings, partial }
       <div className={styles.row}>
         <Link className="text-link" href="/courses/#course-search" prefetch={false}>
           <ArrowLeft size={16} aria-hidden="true" /> {labels.catalog}
+        </Link>
+        <Link className="text-link" href={skillDirectoryHref(locale)} prefetch={false}>
+          {directoryCopy[locale].link}
         </Link>
         {ready && <GuideLink key={share} href={share} labels={labels} />}
       </div>

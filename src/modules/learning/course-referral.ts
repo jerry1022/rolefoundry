@@ -9,6 +9,7 @@ export function catalogCourseHref(
     | "company_skills"
     | "course_jobs"
     | "course_study_invite"
+    | "skill_directory"
     | "city_jobs"
     | "role_checklist" = "course_catalog",
 ) {

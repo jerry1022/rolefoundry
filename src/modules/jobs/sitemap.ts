@@ -13,10 +13,19 @@ export async function publicRoleSitemap(
   origin: string,
   now = Date.now(),
 ) {
+  return (await publicRoleDiscovery(catalog, origin, now)).entries;
+}
+
+export async function publicRoleDiscovery(
+  catalog: DirectoryCatalog | null,
+  origin: string,
+  now = Date.now(),
+) {
+  const recentSkills = new Set<string>();
   const entries = ["/", "/jobs/", "/radar/", "/prepare/", "/warmup/"].map((path) => ({
     url: origin + path,
   }));
-  if (!catalog) return entries;
+  if (!catalog) return { entries, recentSkills };
   entries.push(
     { url: origin + "/zh-tw/" },
     { url: origin + "/ja/" },
@@ -24,10 +33,18 @@ export async function publicRoleSitemap(
   );
   const snapshot = await directorySnapshot(catalog, undefined, () => now);
   // A partial directory must not reduce existing sitemap coverage (up to 500 jobs).
-  const openings =
+  const { openings, partial } =
     snapshot && !snapshot.partial
-      ? snapshot.openings.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      ? {
+          openings: snapshot.openings.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+          partial: false,
+        }
       : await scanSitemap(catalog, now);
+  // Reuse the job scan for the skills directory. A partial directory is noindex.
+  if (!snapshot?.partial && !partial) {
+    for (const job of openings)
+      if (job.recent) for (const tag of job.required) recentSkills.add(tag.skill);
+  }
   for (const job of openings) entries.push({ url: origin + "/roles/" + job.id + "/" });
   const remote = openings.filter((job) => job.workplace === "Remote" && job.recent);
   if (employerCount(remote) >= 2) {
@@ -40,7 +57,7 @@ export async function publicRoleSitemap(
   for (const skill of companyGuideSkills(openings)) {
     entries.push({ url: origin + companyGuideHref(skill) });
   }
-  return entries;
+  return { entries, recentSkills };
 }
 
 async function scanSitemap(catalog: DirectoryCatalog, now: number) {
@@ -60,10 +77,11 @@ async function scanSitemap(catalog: DirectoryCatalog, now: number) {
       ids.add(job.id);
       openings.push(opening);
     }
-    if (!page.nextCursor) break;
+    // The fallback job directory scans at most six pages, while role URLs cover ten.
+    if (!page.nextCursor) return { openings, partial: i >= 6 };
     if (seen.has(page.nextCursor)) throw Error("Repeated sitemap cursor");
     seen.add(page.nextCursor);
     cursor = page.nextCursor;
   }
-  return openings;
+  return { openings, partial: true };
 }

@@ -2,7 +2,7 @@ import { exampleOpening } from "../support/example-opening";
 import { it, expect, vi, afterEach } from "vitest";
 import { publicSiteOrigin } from "../../src/modules/jobs/public-site";
 const list = vi.fn();
-import { publicRoleSitemap } from "../../src/modules/jobs/sitemap";
+import { publicRoleDiscovery, publicRoleSitemap } from "../../src/modules/jobs/sitemap";
 const sitemap = () =>
   publicRoleSitemap({ list }, "https://rolefoundry.vercel.app", Date.parse("2026-12-05T00:00:00Z"));
 afterEach(() => {
@@ -85,4 +85,24 @@ it("lists a skill only for distinct employers with eligible mandatory openings",
   expect((await sitemap()).filter((item) => item.url.includes("requiredSkill"))).toEqual([
     { url: "https://rolefoundry.vercel.app/jobs/companies/?requiredSkill=python" },
   ]);
+});
+
+it("omits course discovery on partial scans without cutting off role URLs", async () => {
+  const stamp = "2026-12-05T00:00:00Z";
+  const job = exampleOpening({
+    sources: [{ ...exampleOpening().sources[0], lastValidatedAt: stamp }],
+  });
+  const origin = "https://example.com";
+  const scan = () => publicRoleDiscovery({ list }, origin, Date.parse(stamp));
+  list.mockResolvedValueOnce({ revision: 1, data: [job] });
+  expect((await scan()).recentSkills).toEqual(new Set(["python"]));
+  list.mockResolvedValueOnce({ revision: 1, data: [exampleOpening()] });
+  expect((await scan()).recentSkills.size).toBe(0);
+  for (let i = 0; i < 6; ++i) {
+    list.mockResolvedValueOnce({ revision: 1, data: [], nextCursor: String(i) });
+  }
+  list.mockResolvedValueOnce({ revision: 1, data: [job] });
+  const result = await scan();
+  expect(result.recentSkills.size).toBe(0);
+  expect(result.entries).toContainEqual({ url: origin + "/roles/" + job.id + "/" });
 });
