@@ -72,3 +72,15 @@ The exercise link pins both public versions, the requirement index, and one name
 ### Practice marked requirements while comparing jobs
 
 On a public comparison, choose **Mark requirements to revisit** and check an original requirement. Open **Practice a marked requirement** to choose one excerpt. Only opening this panel starts a course lookup for a mapped topic or skill. The picker retains the mandatory or preferred label and original index, including when the posting interleaves the two. Exercise and workshop links open in a separate tab. The comparison URL and ordinary notes exclude the visitor's selections. The separate marked-requirements file includes only selected requirements. Closing and clearing the selections removes the review panel.
+
+## Follow jobs from a course guide
+
+Open **Filter and follow jobs** on a course career guide and select **Employer posting
+found in the past 7 days** to limit the examples to roles where the same source has
+both a recent validation and a recent listed employer observation. Both checks use
+the previous 168 hours at the time the directory was loaded. Confirm the current
+status on the original listing before applying.
+
+Select a required skill to carry these filters into job search, Radar or RSS.
+A single-skill guide already has that skill selected. Clearing the filters restores
+the course examples and leaves private interview notes untouched.

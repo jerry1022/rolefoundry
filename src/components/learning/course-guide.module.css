@@ -207,7 +207,7 @@
 .filters > .row {
   margin-block: 0.75rem;
 }
-.salary {
+.option {
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -215,7 +215,8 @@
   cursor: pointer;
   font-weight: 600;
 }
-.salary input {
+.option input {
+  flex-shrink: 0;
   width: 1.15rem;
   height: 1.15rem;
 }

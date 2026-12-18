@@ -198,6 +198,7 @@ it("keeps location, workplace, pay and the selected requirement aligned for prac
     workplace: "Remote",
     salaryDisclosed: true,
     recent: true,
+    employerConfirmed: true,
     required: [
       { skill: "python", index: 2 },
       { skill: "agents", index: 5 },
@@ -208,12 +209,14 @@ it("keeps location, workplace, pay and the selected requirement aligned for prac
     { ...target, id: "other", workplace: "Hybrid" },
     { ...target, id: "missing", location: null },
     { ...target, id: "private", salaryDisclosed: false },
+    { ...target, id: "source-only", employerConfirmed: false },
   ]);
   const filter = {
     skill: "agents",
     location: " 美國 ",
     workplace: "Remote",
     salary: true,
+    employerConfirmed: true,
   } as const;
   const result = courseExamples(course, rows, filter);
   expect(result.jobs).toBe(1);
@@ -225,6 +228,7 @@ it("keeps location, workplace, pay and the selected requirement aligned for prac
     location: "美國",
     workplace: "Remote",
     salaryDisclosure: "stated",
+    freshness: "employer-confirmed",
   });
   expect(guideJobQuery(course, {})).toBeNull();
   expect(guideJobQuery(course, { skill: "sql" })).toBeNull();

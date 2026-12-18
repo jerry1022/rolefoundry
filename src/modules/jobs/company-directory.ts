@@ -15,6 +15,7 @@ export type CompanyOpening = Pick<
 > & {
   translatedTitle?: string;
   recent: boolean;
+  employerConfirmed?: boolean;
   employerCheck?: PublishedJob["sources"][number]["employerCheck"];
   direct?: {
     id: string;
@@ -116,6 +117,7 @@ function summarizeCandidate(job: CompanyCandidate, now: number): CompanyOpening 
     salaryDisclosed: job.salaryDisclosed,
     recent,
     employerCheck: headlineEmployerCheck(job.sources),
+    ...(recent && hasRecentSourceValidation(job.sources, now, true) && { employerConfirmed: true }),
     ...(posting &&
       employerPostingUrl(posting) === source.url && {
         direct: { id: source.id, url: source.url, specialization: job.specialization },

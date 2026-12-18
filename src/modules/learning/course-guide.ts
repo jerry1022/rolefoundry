@@ -78,6 +78,7 @@ export type GuideFilters = {
   location?: string;
   workplace?: JobQuery["workplace"];
   salary?: boolean;
+  employerConfirmed?: boolean;
 };
 
 // Project once on the server. Only send openings and requirement tags for this
@@ -99,6 +100,7 @@ export function courseOpenings(course: LearningCourse, openings: CompanyOpening[
       workplace,
       recent,
       employerCheck,
+      employerConfirmed,
       salaryDisclosed,
     } = role;
     rows.push({
@@ -111,6 +113,7 @@ export function courseOpenings(course: LearningCourse, openings: CompanyOpening[
       workplace,
       recent,
       employerCheck,
+      employerConfirmed,
       salaryDisclosed,
       required,
     });
@@ -131,6 +134,7 @@ export function guideJobQuery(course: LearningCourse, filters: GuideFilters): Jo
     location: filters.location?.trim() || undefined,
     workplace: filters.workplace,
     salaryDisclosure: filters.salary ? "stated" : undefined,
+    freshness: filters.employerConfirmed ? "employer-confirmed" : undefined,
   });
   return parsed.success ? parsed.data : null;
 }
@@ -150,6 +154,7 @@ export function courseExamples(
     if (location && !catalogLocationMatches(row.location ?? "", location)) continue;
     if (filters.workplace && filters.workplace !== row.workplace) continue;
     if (filters.salary && !row.salaryDisclosed) continue;
+    if (filters.employerConfirmed && !row.employerConfirmed) continue;
     const key = companyKey(row.company);
     if (!companies.has(key)) leading.push(row);
     else more.push(row);

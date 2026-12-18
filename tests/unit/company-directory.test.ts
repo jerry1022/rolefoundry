@@ -216,3 +216,27 @@ it("keeps sitemap coverage beyond a partial projection and uses a complete proje
     expect(companySnapshotSchema.safeParse({ data, partial: false }).success).toBe(false);
   }
 });
+
+it("requires both recent observations on the same source for course filters", async () => {
+  const source = exampleOpening().sources[0];
+  const checkedAt = "2026-12-04T07:00:00Z";
+  const employerCheck = { status: "listed" as const, checkedAt };
+  const confirmed = exampleOpening({
+    sources: [{ ...source, lastValidatedAt: checkedAt, employerCheck }],
+  });
+  const separate = exampleOpening({
+    sources: [
+      { ...source, lastValidatedAt: checkedAt },
+      { ...source, id: crypto.randomUUID(), lastValidatedAt: null, employerCheck },
+    ],
+  });
+  const list = vi.fn().mockResolvedValue({
+    revision: 1,
+    nextCursor: null,
+    data: [confirmed, separate],
+  });
+  const { openings } = await loadCompanyDirectory({ list }, query, clock);
+  expect(openings[0]).toMatchObject({ recent: true, employerConfirmed: true, employerCheck });
+  expect(openings[1]).toMatchObject({ recent: true, employerCheck });
+  expect(openings[1].employerConfirmed).toBeFalsy();
+});

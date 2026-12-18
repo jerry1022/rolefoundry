@@ -4449,6 +4449,15 @@ it("publishes a course career guide only for live versions and keeps interview n
     expect(rss.pathname).toBe("/jobs/feed.xml");
     expect(rss.searchParams.get("location")).toBe("臺北");
     expect(rss.searchParams.get("requiredSkill")).toBe("content");
+    const confirmed = results.getByLabel("Employer posting found in the past 7 days");
+    await confirmed.check();
+    await webExpect(taipei).toHaveCount(0);
+    await webExpect(results.getByRole("link", { name: /Preview in job radar/ })).toHaveAttribute(
+      "href",
+      /freshness=employer-confirmed/,
+    );
+    await confirmed.uncheck();
+    await webExpect(taipei).toBeVisible();
     await results.getByLabel("Salary disclosed").check();
     await webExpect(results.getByText(/No matches with these filters/)).toBeVisible();
     await webExpect(feed).toHaveCount(0);

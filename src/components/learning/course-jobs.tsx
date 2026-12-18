@@ -54,7 +54,13 @@ export function CourseJobs({
     setFilters(values);
     setExtra(0);
   };
-  const active = !!(filters.location || filters.skill || filters.workplace || filters.salary);
+  const active = !!(
+    filters.location ||
+    filters.skill ||
+    filters.workplace ||
+    filters.salary ||
+    filters.employerConfirmed
+  );
   const matches = courseExamples(course, openings, filters, extra);
   const query = guideJobQuery(course, filters);
   const search = query && jobSearchHref(query);
@@ -147,13 +153,21 @@ export function CourseJobs({
             </label>
           </div>
           <div className={styles.row}>
-            <label className={styles.salary}>
+            <label className={styles.option}>
               <input
                 type="checkbox"
                 checked={filters.salary ?? false}
                 onChange={(e) => change({ ...filters, salary: e.currentTarget.checked })}
               />
               {t("Salary disclosed")}
+            </label>
+            <label className={styles.option}>
+              <input
+                type="checkbox"
+                checked={filters.employerConfirmed ?? false}
+                onChange={(e) => change({ ...filters, employerConfirmed: e.currentTarget.checked })}
+              />
+              {t("Employer posting found in the past 7 days")}
             </label>
             <button
               className="button secondary"
@@ -165,6 +179,13 @@ export function CourseJobs({
             </button>
           </div>
           {filters.workplace === "Remote" && <p>{labels.remoteNote}</p>}
+          {filters.employerConfirmed && (
+            <p>
+              {t(
+                "The source and employer posting both passed checks in the past 7 days. Check the original listing before applying.",
+              )}
+            </p>
+          )}
           {query && search && radar ? (
             <div className={styles.follow}>
               <div className={styles.actions}>
