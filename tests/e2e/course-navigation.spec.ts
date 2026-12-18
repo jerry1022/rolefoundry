@@ -861,6 +861,7 @@ test("role interview job lookup pins a requirement privately and only fetches on
   await panel.getByRole("button", { name: "Retry job lookup" }).click();
   await expect(panel.locator("mark")).toHaveText("data pipelines");
   await expect(panel.getByText(/Preferred · Source check date unavailable/)).toBeVisible();
+  await expect(panel.getByText("No source verification in the past 7 days.")).toBeVisible();
   const term = panel.getByRole("searchbox");
   await term.fill("private-marker keyword");
   await expect(panel.getByRole("link", { name: /Browse all jobs/ })).toBeVisible();
@@ -897,6 +898,7 @@ test("role interview job lookup pins a requirement privately and only fetches on
   await expect(panel.getByRole("button", { name: /Pin to my answer/ })).toBeDisabled();
   await panel.getByRole("button", { name: /Check the employer/ }).click();
   await expect(panel.getByText(/Posting found at the employer/)).toBeVisible();
+  await expect(panel.getByText("No source verification in the past 7 days.")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /Pin to my answer/ })).toBeEnabled();
   await area.getByRole("button", { name: /Late data/ }).click();
   await expect(input).toHaveValue("private-marker note");
@@ -1242,4 +1244,28 @@ test("revisits missed decisions first with new evidence while keeping the origin
   await expect(group.getByRole("button").last()).toHaveAttribute("aria-pressed", "true");
   await expect(area.locator("textarea").first()).toHaveValue("private-revision");
   expect(disclosed).toEqual([]);
+});
+
+test("opens feedback in the language of a shared exercise without transferring answers", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.goto("/courses/role-practice/zh-tw/?q=discard#case=formats");
+  const area = page.locator('article[aria-labelledby="practice-title"]');
+  await expect(
+    area.locator("button[aria-pressed=true]").filter({ hasText: "Lalamove" }),
+  ).toBeVisible();
+  const draft = area.locator("textarea").first();
+  await draft.fill("private edit");
+  await area.locator('[aria-labelledby="practice-scenario"] button').last().click();
+  await area.getByText("查看情境判斷報告", { exact: true }).click();
+  const link = area.getByRole("link", { name: /查看回饋範例/ });
+  await expect(link).toHaveAttribute("href", "/interviews/sample/zh-tw/");
+  const [tab] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+  await expect(tab.locator("html")).toHaveAttribute("lang", "zh-TW");
+  await expect(tab.locator("main h1")).toHaveText("面試回饋範例");
+  await expect(tab).toHaveURL(/\/interviews\/sample\/zh-tw\/$/);
+  expect(await tab.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBeNull();
+  await tab.close();
+  await expect(draft).toHaveValue("private edit");
 });

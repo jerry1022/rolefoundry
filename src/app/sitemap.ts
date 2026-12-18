@@ -10,7 +10,7 @@ import {
 import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { interviewReportSampleHref } from "@/modules/interview/practice-portfolio";
+import { sampleHref } from "@/modules/interview/sample-href";
 import { publicRoleSitemap } from "@/modules/jobs/sitemap";
 import {
   agentEvaluationPracticeHref,
@@ -35,7 +35,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
   const origin = publicSiteOrigin();
   const entries = await publicRoleSitemap(catalog, origin);
-  entries.push({ url: origin + interviewReportSampleHref }, { url: origin + "/follow-up/" });
+  entries.push(
+    ...(["en", "zh-TW", "ja"] as const).map((locale) => ({ url: origin + sampleHref(locale) })),
+    { url: origin + "/follow-up/" },
+  );
   if (catalog) {
     entries.push(
       { url: origin + "/jobs/companies/" },

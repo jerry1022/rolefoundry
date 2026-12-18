@@ -1,7 +1,7 @@
 import { Download, ArrowUpRight, BookOpen } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { interviewReportSampleHref } from "@/modules/interview/practice-portfolio";
+import { sampleHref } from "@/modules/interview/sample-href";
 import { reviewCases } from "./review-cases";
 import { downloadFile } from "@/lib/download-file";
 import type { Locale } from "@/lib/i18n";
@@ -194,7 +194,7 @@ export function DecisionReport({
         </p>
         <Link
           className="text-link"
-          href={interviewReportSampleHref}
+          href={sampleHref(locale)}
           target="_blank"
           rel="noopener noreferrer"
           prefetch={false}

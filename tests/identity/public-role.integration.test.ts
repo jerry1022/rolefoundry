@@ -209,6 +209,8 @@ it("returns unavailable for private, missing and expired jobs, and keeps demos o
     xml = await response.text();
   expect(response.status).toBe(200);
   expect(xml).toContain(`/roles/${role}/`);
+  for (const suffix of ["", "zh-tw/", "ja/"])
+    expect(xml).toContain(`/interviews/sample/${suffix}</loc>`);
   for (const id of [draft, expired, demo]) expect(xml).not.toContain(`/roles/${id}/`);
   const robots = await fetch(`${stack.origin}/robots.txt`);
   expect(await robots.text()).toContain("Sitemap: https://rolefoundry.vercel.app/sitemap.xml");

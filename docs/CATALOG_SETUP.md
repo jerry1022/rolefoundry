@@ -88,8 +88,13 @@ the sample feedback link exclude both sets of answers.
 
 **View sample feedback** opens a separate fictional written-answer review.
 It does not send drafts or grades to a model, request access or spend credits.
-The sample can point interested visitors to the invitation form when identity
-is enabled.
+The [English sample](https://rolefoundry.vercel.app/interviews/sample/),
+[Traditional Chinese sample](https://rolefoundry.vercel.app/interviews/sample/zh-tw/)
+and [Japanese sample](https://rolefoundry.vercel.app/interviews/sample/ja/)
+have canonical URLs with language alternates. A shared Chinese or Japanese
+exercise links to the corresponding translated sample, leaving the browser's
+saved language preference unchanged. The sample can point interested visitors
+to the invitation form when identity is enabled.
 
 Visitors can opt into a private JSON progress download for one language.
 It contains written responses, selections and any pinned posting identifiers

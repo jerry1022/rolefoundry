@@ -2,64 +2,60 @@
 
 import "./styles.css";
 import Link from "next/link";
-import { useI18n } from "@/lib/i18n";
+import { useEffect, useState } from "react";
+import { sampleText } from "@/components/interview/sample-text";
+import { useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { ReportInvitation } from "./warmup-link";
 
 const lesson = courseLessons["advanced-rag-pipeline"];
 
-export function InterviewReportSample() {
-  const { t, fmt } = useI18n();
+type Initial = { locale: Locale; labels: ReturnType<typeof sampleText> };
+export function InterviewReportSample({ initial }: { initial?: Initial }) {
+  const { locale, setLocale, t, fmt } = useI18n();
+  const { loading, failed } = useLocaleChange();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (initial) setLocale(initial.locale, { remember: false });
+    setReady(true);
+  }, [initial, setLocale]);
+  const entry =
+    initial && (!ready || loading === initial.locale || failed === initial.locale)
+      ? initial
+      : undefined;
+  const labels = entry?.labels ?? sampleText(t);
 
   return (
-    <div className="interview-report-sample">
+    <div className="interview-report-sample" lang={entry?.locale ?? locale}>
       <div className="page-heading">
         <div>
-          <h1>{t("Sample interview feedback")}</h1>
-          <p className="page-description">
-            {t(
-              "Read a fictional interview answer, the feedback it supports, and a practice task you could do next.",
-            )}
-          </p>
+          <h1>{labels.title}</h1>
+          <p className="page-description">{labels.summary}</p>
         </div>
         <Link className="button secondary" href="/interviews/">
-          {t("Mock interview")}
+          {labels.interview}
         </Link>
       </div>
       <section className="panel interview-conversation" aria-labelledby="sample-question">
-        <h2 id="sample-question">
-          {t("How would you debug a RAG answer with the wrong citation?")}
-        </h2>
+        <h2 id="sample-question">{labels.question}</h2>
         <div className="interview-feedback">
-          <h3>{t("Fictional answer")}</h3>
-          <blockquote>
-            {t(
-              "I would compare each citation with the chunks the model saw. If the supporting passage is missing, I would investigate retrieval. If it is already in the context, I would check how the answer used it.",
-            )}
-          </blockquote>
+          <h3>{labels.answerLabel}</h3>
+          <blockquote>{labels.answer}</blockquote>
         </div>
         <div className="interview-retake-answers">
           <article className="interview-feedback">
-            <h3>{t("Observed strength")}</h3>
-            <p>
-              {t(
-                "Checking which chunks reached the model helps separate a retrieval failure from an answer-generation failure.",
-              )}
-            </p>
+            <h3>{labels.strengthLabel}</h3>
+            <p>{labels.strength}</p>
           </article>
           <article className="interview-feedback">
-            <h3>{t("What to strengthen")}</h3>
-            <p>
-              {t(
-                "The answer names two possible causes. Add a fixed set of questions, a baseline, and a way to decide if each citation supports the answer.",
-              )}
-            </p>
+            <h3>{labels.improveLabel}</h3>
+            <p>{labels.improve}</p>
           </article>
         </div>
       </section>
       <section className="panel interview-setup" aria-labelledby="sample-improvement">
-        <h2 id="sample-improvement">{t("Practice this improvement")}</h2>
+        <h2 id="sample-improvement">{labels.taskLabel}</h2>
         <p>
           <a
             className="text-link"
@@ -68,25 +64,21 @@ export function InterviewReportSample() {
             rel="noopener noreferrer"
           >
             <span lang="en">Building and Evaluating Advanced RAG</span>
-            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+            <span className="sr-only"> · {labels.newTab}</span>
           </a>{" "}
           · <span lang="en">{lesson.title}</span> ·{" "}
-          {t("{minutes} minutes", { minutes: fmt.number(lesson.minutes) })}
+          {labels.duration.replace("{minutes}", fmt.number(lesson.minutes))}
         </p>
-        <p>
-          {t(
-            "Run the same six questions before and after reranking. Keep the retrieved passages and mark whether each citation supports the answer. Bring one failure back to your next answer.",
-          )}
-        </p>
+        <p>{labels.task}</p>
         <div className="interview-actions">
           <Link className="button primary" href={ragPortfolioPathHref}>
-            {t("Open the RAG benchmark worksheet")}
+            {labels.worksheet}
           </Link>
           <Link className="button secondary" href="/warmup/">
-            {t("Start a guest warm-up")}
+            {labels.warmup}
           </Link>
         </div>
-        <ReportInvitation />
+        <ReportInvitation copy={labels.invitation} />
       </section>
     </div>
   );

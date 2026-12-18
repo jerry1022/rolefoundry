@@ -8,7 +8,11 @@ import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { ApplicationError } from "@/modules/platform/errors";
 import { BrowserSaveOffer } from "@/components/jobs/browser-save-offer";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
-import { catalogOpeningSource, discoverableOpening } from "@/modules/jobs/source-checks";
+import {
+  catalogOpeningSource,
+  discoverableOpening,
+  hasRecentSourceValidation,
+} from "@/modules/jobs/source-checks";
 import {
   practiceCatalogPage,
   type PracticeCatalog,
@@ -106,8 +110,12 @@ export function PracticeRequirements({
   function excerpt(match: PracticeMatch, active: boolean) {
     const { job, index, term, start, checked } = match;
     const row = job.requirements[index];
-    const source = catalogOpeningSource(job, Math.max(openedAt, cache?.asOf ?? 0));
+    const asOf = Math.max(openedAt, cache?.asOf ?? 0);
+    const source = catalogOpeningSource(job, asOf);
     const check = checks(job, source?.id);
+    const old =
+      !hasRecentSourceValidation(job.sources, asOf) &&
+      !(typeof check?.result === "object" && check.result.status === "listed");
     const current = active
       ? cache?.jobs.find((row) => row.id === job.id && row.versionId === job.versionId)
       : job;
@@ -145,6 +153,9 @@ export function PracticeRequirements({
             · {job.company} · {t("Opens separately")}
           </span>
         </Link>
+        {old && !check?.withdrawn && (
+          <p className={styles.older}>{t("No source verification in the past 7 days.")}</p>
+        )}
         {source && <OpeningStatus job={job} sourceId={source.id} checks={checks} />}
         {check?.withdrawn && (
           <p>{t("The employer no longer lists this opening. Check again before using it.")}</p>

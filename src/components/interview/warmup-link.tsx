@@ -1,23 +1,21 @@
 "use client";
 import { useId } from "react";
 import { useI18n } from "@/lib/i18n";
+import { invitationText } from "@/components/interview/sample-text";
 import { GuardedLink } from "../ui/navigation-guard";
 import styles from "./report-budget.module.css";
 
-export function ReportInvitation() {
+export function ReportInvitation({ copy }: { copy?: ReturnType<typeof invitationText> }) {
   const { t } = useI18n();
+  const labels = copy ?? invitationText(t);
   if (process.env.NEXT_PUBLIC_IDENTITY_ENABLED !== "true") return null;
   return (
     <div className={styles.invitation}>
-      <h2>{t("Want feedback on your own answers?")}</h2>
-      <p>
-        {t(
-          "Request a workspace invitation to practice five questions. When AI feedback is available, you can review your consent and allowance before generating a report.",
-        )}
-      </p>
-      <p>{t("Applying for access is free. Extra report credits are optional where offered.")}</p>
+      <h2>{labels.heading}</h2>
+      <p>{labels.description}</p>
+      <p>{labels.cost}</p>
       <GuardedLink href="/request-access/" prefetch={false} className="button primary">
-        {t("Request workspace access")}
+        {labels.action}
       </GuardedLink>
     </div>
   );

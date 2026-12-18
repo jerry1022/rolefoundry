@@ -130,3 +130,9 @@
   min-height: 44px;
   text-align: start;
 }
+.older {
+  border-inline-start: 3px solid var(--accent-strong);
+  padding: 0.5rem 0.65rem;
+  background: var(--accent-soft);
+  font-weight: 650;
+}
