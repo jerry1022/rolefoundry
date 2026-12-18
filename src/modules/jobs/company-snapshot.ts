@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { remoteOkDisplay, isRemoteOkListing } from "./remoteok-text";
 import { jobSourceSchema, publishedJobFields } from "./model";
 import { skillIdSchema } from "../skills/model";
 
@@ -44,7 +45,20 @@ const candidate = publishedJobFields
       )
       .min(1),
   })
-  .strict();
+  .strict()
+  .transform((job) =>
+    isRemoteOkListing(job.sources)
+      ? {
+          ...job,
+          title: remoteOkDisplay(job.title),
+          company: remoteOkDisplay(job.company),
+          location: job.location && remoteOkDisplay(job.location),
+          required: job.required.map((entry) =>
+            entry.en ? { ...entry, en: remoteOkDisplay(entry.en) } : entry,
+          ),
+        }
+      : job,
+  );
 
 export const companySnapshotSchema = z
   .object({

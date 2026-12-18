@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { remoteOkDisplay, isRemoteOkListing } from "./remoteok-text";
 import { experienceFloor } from "./experience";
 import { tracks } from "../skills/catalog";
 import { skillIdSchema as skillSchema } from "../skills/model";
@@ -170,7 +171,21 @@ export const publishedJobFields = jobDraftSchema.omit({ canonicalKey: true }).ex
     })
     .optional(),
 });
-export const publishedJobSchema = publishedJobFields.transform((job) => {
+export const publishedJobSchema = publishedJobFields.transform((source) => {
+  const job = isRemoteOkListing(source.sources)
+    ? {
+        ...source,
+        title: remoteOkDisplay(source.title),
+        company: remoteOkDisplay(source.company),
+        location: source.location && remoteOkDisplay(source.location),
+        summary: remoteOkDisplay(source.summary),
+        responsibilities: source.responsibilities.map(remoteOkDisplay),
+        requirements: source.requirements.map((row) => ({
+          ...row,
+          text: remoteOkDisplay(row.text),
+        })),
+      }
+    : source;
   const experienceYears = experienceFloor(job);
   return experienceYears === job.conditions.experienceYears
     ? job

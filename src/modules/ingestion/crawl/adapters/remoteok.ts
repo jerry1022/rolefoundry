@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { remoteOkText } from "../../../jobs/remoteok-text";
 import { ImportFailure } from "../../model";
 import type { CrawlAdapter, CrawledPosting } from "../model";
 import { bounded, parseJson, text } from "./shared";
@@ -47,21 +48,20 @@ export function createRemoteOKAdapter(reviewedLegalHash = remoteOKLegalHash): Cr
         const parsed = postingSchema.safeParse(item);
         if (!parsed.success) continue;
         const d = parsed.data,
-          title = text(d.position),
-          company = text(d.company);
+          title = text(remoteOkText(d.position)),
+          company = text(remoteOkText(d.company));
         if (!title || !company) continue;
         postings.push({
           externalId: d.id,
           url: new URL(d.url).href,
           title,
           company,
-          location: text(d.location),
+          location: text(remoteOkText(d.location ?? "")),
           workplace: "Remote",
           // Keep application instructions on the original page; do not retain
           // the API's appended anti-spam tracking footer/IP-derived marker.
-          descriptionHtml: d.description.replace(
-            /(?:<br\s*\/?>\s*){2}Please mention the word[\s\S]*$/i,
-            "",
+          descriptionHtml: remoteOkText(
+            d.description.replace(/(?:<br\s*\/?>\s*){2}Please mention the word[\s\S]*$/i, ""),
           ),
           // This feed supplies numbers without currency/period: do not guess.
           salary: null,

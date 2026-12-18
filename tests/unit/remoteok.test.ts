@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 import { createRemoteOKAdapter } from "../../src/modules/ingestion/crawl/adapters/remoteok";
 import { crawlEnvelope } from "../../src/modules/ingestion/crawl/envelope";
 import type { CrawlContext } from "../../src/modules/ingestion/crawl/model";
+import { exampleOpening } from "../support/example-opening";
+import { remoteOkText } from "../../src/modules/jobs/remoteok-text";
+import { publishedJobSchema } from "../../src/modules/jobs/model";
+import { companySnapshotSchema } from "../../src/modules/jobs/company-snapshot";
+
 const legal = "Authored fixture terms: credit the test source and link its original postings.";
 const adapter = createRemoteOKAdapter(createHash("sha256").update(legal).digest("hex"));
 const posting = {
@@ -76,5 +81,107 @@ describe("approved Remote OK retrieval", () => {
     );
     expect(result.postings[0].descriptionHtml).toBe(posting.description);
     expect(result.postings[0].descriptionHtml).not.toContain("PRIVATE_MARKER");
+  });
+});
+
+describe("Remote OK text fidelity", () => {
+  const misread = (s: string) => Buffer.from(s, "utf8").toString("latin1");
+  it("decodes mixed-language fields before whitespace normalization and keeps the URL and terms untouched", () => {
+    const [row] = adapter.parse(
+      raw([
+        {
+          ...posting,
+          position: "工程師 " + misread("–") + " Zürich",
+          location: misread("São Paulo"),
+          company: misread("Café™"),
+          description:
+            "<p>開発 " +
+            misread("team’s work — مرحبا 👩‍💻") +
+            " 日本語</p><br><br>Please mention the word hidden",
+        },
+      ]),
+    ).postings;
+    expect(row).toMatchObject({
+      title: "工程師 – Zürich",
+      company: "Café™",
+      location: "São Paulo",
+      url: posting.url,
+      descriptionHtml: "<p>開発 team’s work — مرحبا 👩‍💻 日本語</p>",
+    });
+  });
+  it("preserves valid text, ambiguous and incomplete runs, malformed input and directional controls", () => {
+    expect(remoteOkText("×© " + misread("–"))).toBe("×© –");
+    for (const input of [
+      "Âge • 日本語 © 2026 中文 🧑‍💻",
+      "À la carte",
+      "×©",
+      "â\u0080",
+      "à\u0080\u0080",
+      misread("\u202e"),
+    ])
+      expect(remoteOkText(input)).toBe(input);
+  });
+  it("repairs only Remote OK projections, preserving versions, attribution and reviewed translations", () => {
+    const job = exampleOpening();
+    const title = "工程師 " + misread("–") + " ML";
+    const term = misread("Bachelor’s");
+    const input = {
+      ...job,
+      title,
+      summary: "Work.Â Next.",
+      responsibilities: [misread("Team™")],
+      requirements: [{ ...job.requirements[0], text: term }],
+    };
+    expect(publishedJobSchema.parse(input)).toEqual(input);
+    const source = { ...job.sources[0], url: posting.url };
+    const fixed = publishedJobSchema.parse({ ...input, sources: [source] });
+    expect(fixed).toMatchObject({
+      title: "工程師 – ML",
+      summary: "Work. Next.",
+      responsibilities: ["Team™"],
+      requirements: [{ text: "Bachelor’s" }],
+      sources: [source],
+      versionId: job.versionId,
+    });
+    expect(publishedJobSchema.parse(fixed)).toEqual(fixed);
+    expect(publishedJobSchema.parse({ ...input, sources: [source, ...job.sources] })).toEqual({
+      ...input,
+      sources: [source, ...job.sources],
+    });
+    const { id, versionId, publishedAt, expiresAt, company, specialization, location, workplace } =
+      job;
+    const result = companySnapshotSchema.parse({
+      partial: false,
+      data: [
+        {
+          id,
+          versionId,
+          publishedAt,
+          expiresAt,
+          company,
+          title,
+          specialization,
+          location,
+          workplace,
+          translatedTitle: "已審核",
+          salaryDisclosed: false,
+          required: [{ skill: "python", index: 0, en: term, zh: "學士" }],
+          sources: [
+            {
+              id: source.id,
+              url: source.url,
+              isDemo: false,
+              freshness: "current",
+              lastValidatedAt: null,
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.data[0]).toMatchObject({
+      title: fixed.title,
+      translatedTitle: "已審核",
+      required: [{ en: "Bachelor’s", zh: "學士" }],
+    });
   });
 });

@@ -54,3 +54,14 @@ stored production feed run or publication. The probe remains separate from the
 first owned run so an unverified identity is never represented as a reviewer.
 Unit cases cover notice changes, canonical URL/attribution facts, unknown salary
 units, logo exclusion, tracking-footer removal and recent-window closure safety.
+
+## Text encoding
+
+Some valid UTF-8 feed responses contain individual fields with misread
+UTF-8 sequences. The adapter repairs complete recognizable sequences in
+display text before collapsing whitespace. The notice, external IDs and
+source links are checked as supplied. Public job and directory reads
+also handle previously published Remote OK records without rewriting
+stored versions or reviewed translations. Mixed-source records retain
+their original text. Run `npx vitest run tests/unit/remoteok.test.ts`
+to check the parser and both public views.
