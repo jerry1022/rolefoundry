@@ -7,7 +7,6 @@ import { downloadFile } from "@/lib/download-file";
 import { savedOpeningTrackerCsv } from "@/modules/applications/export";
 import { useI18n } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
-import { roleSignInHref } from "@/modules/jobs/role-signin";
 import { maxComparedRoles } from "@/modules/jobs/comparison";
 import { hasRecentSourceValidation, preferredOpeningSource } from "@/modules/jobs/source-checks";
 import { BrowserRoleLookup, useBrowserRoleLookup } from "./browser-role-lookup";
@@ -31,63 +30,6 @@ import { BrowserAgenda, BrowserProgressEditor, useBrowserDay } from "./browser-p
 const BrowserRoleStudy = dynamic(() =>
   import("./browser-role-study").then((module) => module.BrowserRoleStudy),
 );
-
-export function BrowserSaveOffer({ job, onShow }: { job: PublishedJob; onShow?: () => void }) {
-  const { t } = useI18n();
-  const roles = useBrowserRoles();
-  const current = roles.find((row) => row.id === job.id);
-  const [failed, setFailed] = useState(false);
-  const full = !current && roles.length >= browserRoleLimit;
-  const action = () => {
-    if (
-      current?.progress &&
-      !window.confirm(t("Remove this role and its application progress from this browser?"))
-    )
-      return;
-    setFailed(!(current ? forgetBrowserRole(job.id) : keepBrowserRole(job)));
-  };
-  return (
-    <div className={styles.offer}>
-      <p>
-        {t(
-          "Anyone using this browser can see these saved roles. They stay separate from your account.",
-        )}
-      </p>
-      <p role="status">
-        {current
-          ? t("Saved in this browser.")
-          : full
-            ? t("Your browser list is full. Remove a role before saving another.")
-            : null}
-      </p>
-      {failed && (
-        <p role="alert">
-          {t(
-            "Could not update this browser’s list. Check storage settings or keep the public link.",
-          )}
-        </p>
-      )}
-      <div className="button-row">
-        <button type="button" className="button secondary" disabled={full} onClick={action}>
-          {current ? t("Remove from this browser") : t("Save in this browser")}
-        </button>
-        {roles.length > 0 &&
-          (onShow ? (
-            <button type="button" className="text-link" onClick={onShow}>
-              {t("View browser list")}
-            </button>
-          ) : (
-            <Link className="text-link" href={"/jobs/#" + browserRolesAnchor} prefetch={false}>
-              {t("View browser list")}
-            </Link>
-          ))}
-        <Link className="text-link" href={roleSignInHref(job.id)} prefetch={false}>
-          {t("Sign in to save roles")}
-        </Link>
-      </div>
-    </div>
-  );
-}
 
 type BrowserListProps = {
   catalog: Pick<CatalogClient, "list" | "find">;

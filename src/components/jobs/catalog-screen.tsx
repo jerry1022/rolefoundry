@@ -45,7 +45,8 @@ import { SearchPathPractice } from "./search-path-practice";
 import { SearchRecovery } from "./search-recovery";
 import { RegionalJobBoards } from "./regional-job-boards";
 import { BookmarksPanel } from "./bookmarks-panel";
-import { BrowserRoleList, BrowserSaveOffer } from "./browser-role-list";
+import { BrowserRoleList } from "./browser-role-list";
+import { BrowserSaveOffer } from "./browser-save-offer";
 import { browserRolesAnchor, useBrowserRoles } from "./browser-roles";
 import {
   clearComparedRoles,

@@ -1,9 +1,6 @@
-import type { PublishedJob } from "../jobs/model";
-import {
-  hasUsablePublicSource,
-  headlineEmployerCheck,
-  latestSourceCheck,
-} from "../jobs/source-checks";
+import type { CatalogPage, PublishedJob } from "../jobs/model";
+import { discoverableOpening, latestSourceCheck } from "../jobs/source-checks";
+import { companyKey } from "../jobs/company-directory";
 import type { PracticeCase } from "./role-practice";
 
 // These are literal terms to look for, not a claim of qualification or title equivalence.
@@ -101,12 +98,7 @@ export function practiceRequirements(
     ? [literal(custom, false)]
     : practiceTerms[id].map((term) => literal(term, true));
   function find(job: PublishedJob): PracticeMatch | undefined {
-    if (
-      !hasUsablePublicSource(job, now) ||
-      job.sources.some((s) => s.isDemo) ||
-      headlineEmployerCheck(job.sources)?.status === "not-listed"
-    )
-      return;
+    if (!discoverableOpening(job, now)) return;
     // Prefer a mandatory requirement, then the first term in the exercise list.
     for (const priority of ["mandatory", "preferred"] as const) {
       for (const rule of rules) {
@@ -132,5 +124,53 @@ export function practiceRequirements(
   const found = jobs.map(find).filter((match) => match !== undefined);
   const rank = ({ job, index }: PracticeMatch) =>
     job.requirements[index].priority === "mandatory" ? 0 : 1;
-  return found.sort((a, b) => rank(a) - rank(b));
+  // Within each priority show one example per employer before repeats.
+  const seen = new Set<string>();
+  const groups: PracticeMatch[][] = [[], [], [], []];
+  for (const match of found) {
+    const priority = rank(match);
+    const key = priority + "/" + companyKey(match.job.company);
+    groups[priority * 2 + Number(seen.has(key))].push(match);
+    seen.add(key);
+  }
+  return groups.flat();
+}
+
+export type PracticeCatalog = {
+  jobs: PublishedJob[];
+  revision: number;
+  asOf: number;
+  cursors: string[];
+  nextCursor: string | null;
+  limited: boolean;
+};
+
+// Only the public newest-first cursor travels to the server. A refresh starts a new snapshot.
+export function practiceCatalogPage(
+  previous: PracticeCatalog | undefined,
+  page: Pick<CatalogPage, "data" | "nextCursor" | "revision">,
+  asOf: number,
+): PracticeCatalog | null {
+  if (previous && (!previous.nextCursor || previous.revision !== page.revision)) return null;
+  const cursors = previous?.nextCursor ? [...previous.cursors, previous.nextCursor] : [];
+  if (page.nextCursor !== null && (!page.nextCursor || cursors.includes(page.nextCursor)))
+    return null;
+  const jobs = [...(previous?.jobs ?? [])];
+  const seen = new Map(jobs.map((job) => [job.id, job.versionId]));
+  for (const job of page.data) {
+    const version = seen.get(job.id);
+    if (version && version !== job.versionId) return null;
+    if (version) continue;
+    seen.set(job.id, job.versionId);
+    jobs.push(job);
+  }
+  const limited = !!page.nextCursor && cursors.length >= 5;
+  return {
+    jobs,
+    revision: page.revision,
+    asOf,
+    cursors,
+    nextCursor: limited ? null : page.nextCursor,
+    limited,
+  };
 }

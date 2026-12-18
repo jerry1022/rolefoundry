@@ -210,8 +210,15 @@ export const rolePractice = {
   "Remove from my answer notes": "回答メモから外す",
   "Replace the pinned requirement": "この要件に差し替える",
   "Pin to my answer notes": "この回答のメモに追加",
-  "Check up to 50 recent postings for exact terms in their requirements. A mention alone cannot establish eligibility.":
-    "新着の求人を最大 50 件調べ、指定の語句を含む要件を表示します。応募資格は募集要項全体でご確認ください。",
+  "Search requirements in batches of 50 postings, newest first. A mention alone cannot establish eligibility.": "新着順に 50 件ずつ応募要件を検索します。応募資格は募集要項全体でご確認ください。",
+  "The employer no longer lists this opening. Check again before using it.": "前回の確認時に企業の募集ページにこの求人はありませんでした。再度ご確認ください。",
+  "This saved requirement is outside the current results. Open the job to check its latest version.": "回答メモに追加した要件は現在の検索結果にありません。求人を開いて最新版をご確認ください。",
+  "The catalog changed. Refresh postings to start again. Your notes are still here.": "求人一覧が更新されました。一覧を再読み込みしてください。メモは残ります。",
+  "Could not load the next postings. You can retry without losing your results.": "次の求人を読み込めませんでした。現在の結果を残したまま再試行できます。",
+  "Postings searched · {count}": "検索済みの求人 {count} 件",
+  "Search the next 50 postings": "次の 50 件を検索",
+  "You reached the 300-posting limit. Browse all jobs to search beyond this sample.": "300 件の検索上限に達しました。続きは求人一覧で検索してください。",
+  "No matches yet. Search more postings or try another term.": "該当する求人はまだありません。次の求人を検索するか、キーワードを変えてください。",
   "Loading job requirements…": "求人要件を読み込んでいます…",
   "Could not refresh job requirements. Your practice notes are still here.":
     "求人要件を更新できませんでした。練習メモはこのページに残っています。",

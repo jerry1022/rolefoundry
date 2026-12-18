@@ -88,16 +88,28 @@ links for up to three first-choice misses, or the current case when there
 are no misses. It does not create events on a calendar service.
 
 When a visitor opens the job requirements panel, it requests up to 50
-newest catalog entries and reuses that page across the nine exercises.
+newest catalog entries. **Search the next 50 postings** adds one batch at
+a time, up to six batches, using the public pagination cursor. The nine
+exercises reuse these results in memory. Refresh replaces the sample.
+A failed request retains the prior results. If versions change or a cursor
+repeats, the visitor must refresh before combining more postings.
 Exercise terms and custom keywords are matched against requirement text in
 the browser. The lookup never sends keywords, answers, scores or pinned
 choices. A separate explicit action checks supported employer listings.
 Matching is independent of the visitor's qualifications. A job contributes
-at most one excerpt, with mandatory requirements first. Demo, expired,
+at most one excerpt, with mandatory requirements first. Within each priority,
+one example per employer appears before repeat employers. Demo, expired,
 withdrawn and uncertain-only postings are excluded. Only the current
 question's answer download includes its pinned requirement and the link to
 that version and index. Neither the share URL nor the decision report
 includes the pin.
+
+After pinning, **Save in this browser** separately saves the public job ID,
+version, title and company in the browser list. The list opens in a new tab
+to preserve the draft. No answers or keywords enter browser storage.
+The save option disappears when a refreshed sample no longer contains that
+job version. An employer check that cannot reach the listing does not undo
+a prior delisting. Only a successful check for that source can restore it.
 
 With identity enabled, the optional
 tracker opens a draft with only the public title, company and reference URL.

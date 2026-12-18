@@ -5,10 +5,13 @@ import Link from "next/link";
 import { BriefcaseBusiness, ChevronDown, Pin, RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import type { PublishedJob } from "@/modules/jobs/model";
+import { ApplicationError } from "@/modules/platform/errors";
+import { BrowserSaveOffer } from "@/components/jobs/browser-save-offer";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
-import { catalogOpeningSource } from "@/modules/jobs/source-checks";
+import { catalogOpeningSource, discoverableOpening } from "@/modules/jobs/source-checks";
 import {
+  practiceCatalogPage,
+  type PracticeCatalog,
   practiceRequirements,
   practiceTerms,
   type PracticeMatch,
@@ -19,7 +22,6 @@ import type { useOpeningChecks } from "@/components/jobs/use-opening-checks";
 import styles from "./practice-requirements.module.css";
 
 const catalog = createCatalogClient();
-export type PracticeCatalog = { jobs: PublishedJob[]; asOf: number };
 
 export function PracticeRequirements({
   item,
@@ -40,7 +42,9 @@ export function PracticeRequirements({
 }) {
   const { t } = useI18n();
   const [open, toggle] = useState(false);
-  const [status, setStatus] = useState<"idle" | "busy" | "failed">("idle");
+  const [status, setStatus] = useState<"idle" | "busy" | "failed" | "changed" | "moreFailed">(
+    "idle",
+  );
   const [keyword, setKeyword] = useState("");
   const [openedAt, setOpenedAt] = useState(0);
   const [limit, setLimit] = useState(3);
@@ -56,22 +60,33 @@ export function PracticeRequirements({
     [item.id, cache, openedAt, keyword],
   );
 
-  async function load() {
+  async function load(more = false) {
+    if (more && !cache?.nextCursor) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setStatus("busy");
     try {
       const page = await catalog.list(
-        { q: "", sort: "newest", limit: 50 },
+        {
+          q: "",
+          sort: "newest",
+          limit: 50,
+          ...(more && { cursor: cache?.nextCursor ?? undefined }),
+        },
         AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
       );
       if (controller.signal.aborted) return;
-      remember({ jobs: page.data, asOf: Date.now() });
-      setLimit(3);
+      const next = practiceCatalogPage(more ? cache : undefined, page, Date.now());
+      if (!next) return setStatus("changed");
+      remember(next);
+      if (!more) setLimit(3);
       setStatus("idle");
-    } catch {
-      if (!controller.signal.aborted) setStatus("failed");
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (more && error instanceof ApplicationError && [400, 409].includes(error.status))
+        setStatus("changed");
+      else setStatus(more ? "moreFailed" : "failed");
     }
   }
   function expand() {
@@ -92,8 +107,12 @@ export function PracticeRequirements({
     const { job, index, term, start, checked } = match;
     const row = job.requirements[index];
     const source = catalogOpeningSource(job, Math.max(openedAt, cache?.asOf ?? 0));
-    const checkedStatus = checks(job, source?.id)?.result;
-    const withdrawn = typeof checkedStatus === "object" && checkedStatus.status === "not-listed";
+    const check = checks(job, source?.id);
+    const current = active
+      ? cache?.jobs.find((row) => row.id === job.id && row.versionId === job.versionId)
+      : job;
+    const eligible = current && discoverableOpening(current, Math.max(openedAt, cache?.asOf ?? 0));
+    const available = eligible && !check?.withdrawn && check?.result !== "checking";
     return (
       <>
         <strong lang="en">
@@ -127,6 +146,17 @@ export function PracticeRequirements({
           </span>
         </Link>
         {source && <OpeningStatus job={job} sourceId={source.id} checks={checks} />}
+        {check?.withdrawn && (
+          <p>{t("The employer no longer lists this opening. Check again before using it.")}</p>
+        )}
+        {active && !eligible && (
+          <p>
+            {t(
+              "This saved requirement is outside the current results. Open the job to check its latest version.",
+            )}
+          </p>
+        )}
+        {active && available && <BrowserSaveOffer job={job} fromPractice />}
         {active ? (
           <button className="text-link" type="button" onClick={() => choose()}>
             {t("Remove from my answer notes")}
@@ -135,7 +165,7 @@ export function PracticeRequirements({
           <button
             className="button secondary"
             type="button"
-            disabled={withdrawn}
+            disabled={!available}
             onClick={() => choose(match)}
           >
             <Pin size={15} aria-hidden="true" />
@@ -169,7 +199,7 @@ export function PracticeRequirements({
           <>
             <p>
               {t(
-                "Check up to 50 recent postings for exact terms in their requirements. A mention alone cannot establish eligibility.",
+                "Search requirements in batches of 50 postings, newest first. A mention alone cannot establish eligibility.",
               )}
             </p>
             {status === "busy" && <p role="status">{t("Loading job requirements…")}</p>}
@@ -183,7 +213,19 @@ export function PracticeRequirements({
                 </button>
               </div>
             )}
-            {cache && status === "idle" && (
+            {status === "changed" && (
+              <p role="alert">
+                {t(
+                  "The catalog changed. Refresh postings to start again. Your notes are still here.",
+                )}
+              </p>
+            )}
+            {status === "moreFailed" && (
+              <p role="alert">
+                {t("Could not load the next postings. You can retry without losing your results.")}
+              </p>
+            )}
+            {cache && (
               <>
                 <details>
                   <summary>{t("Terms for this question")}</summary>
@@ -221,12 +263,41 @@ export function PracticeRequirements({
                   <span role="status">
                     {t("{count} postings with a matching requirement", { count: results.length })}
                   </span>
-                  <button type="button" className="text-link" onClick={() => void load()}>
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={status === "busy"}
+                    onClick={() => void load()}
+                  >
                     <RefreshCw size={14} aria-hidden="true" />
                     {t("Refresh postings")}
                   </button>
                 </div>
-                {!results.length ? (
+                <div className={styles.pagination}>
+                  <span role="status">
+                    {t("Postings searched · {count}", { count: cache.jobs.length })}
+                  </span>
+                  {cache.nextCursor && status !== "changed" && (
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={status === "busy"}
+                      onClick={() => void load(true)}
+                    >
+                      {t("Search the next 50 postings")}
+                    </button>
+                  )}
+                </div>
+                {cache.limited && (
+                  <p>
+                    {t(
+                      "You reached the 300-posting limit. Browse all jobs to search beyond this sample.",
+                    )}
+                  </p>
+                )}
+                {!results.length && cache.nextCursor && status !== "changed" ? (
+                  <p>{t("No matches yet. Search more postings or try another term.")}</p>
+                ) : !results.length ? (
                   <p>
                     {t("No matches in this sample. Try another term or browse the full catalog.")}{" "}
                     <Link href="/jobs/" prefetch={false} target="_blank" rel="noopener noreferrer">

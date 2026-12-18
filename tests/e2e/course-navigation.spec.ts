@@ -819,6 +819,7 @@ test("role interview job lookup pins a requirement privately and only fetches on
     ],
   };
   const reads: string[] = [];
+  let observations = 0;
   const leaks: string[] = [];
   page.on("request", (req) => {
     if ((req.url() + (req.postData() ?? "")).includes("private-marker")) leaks.push(req.url());
@@ -830,7 +831,7 @@ test("role interview job lookup pins a requirement privately and only fetches on
       return route.fulfill({
         json: {
           data: {
-            status: "not-listed",
+            status: ["not-listed", "unavailable", "listed"][observations++],
             checkedAt: new Date().toISOString(),
             url: job.sources[0].url,
           },
@@ -891,6 +892,12 @@ test("role interview job lookup pins a requirement privately and only fetches on
   expect(reads).toEqual(Array(2).fill("/api/v1/jobs/?sort=newest&limit=50"));
   await panel.getByRole("button", { name: /Check the employer/ }).click();
   await expect(panel.getByRole("button", { name: /Pin to my answer/ })).toBeDisabled();
+  await panel.getByRole("button", { name: /Check the employer/ }).click();
+  await expect(panel.getByText(/Employer posting could not be checked/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Pin to my answer/ })).toBeDisabled();
+  await panel.getByRole("button", { name: /Check the employer/ }).click();
+  await expect(panel.getByText(/Posting found at the employer/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Pin to my answer/ })).toBeEnabled();
   await area.getByRole("button", { name: /Late data/ }).click();
   await expect(input).toHaveValue("private-marker note");
   await expect(area.locator("blockquote")).toHaveText("Clean SQL joins");
@@ -1055,4 +1062,94 @@ test("previews a challenge without sharing a choice or private draft and respect
   await expect(article.getByText("Select and copy the challenge preview above.")).toBeVisible();
   await expect(field).toHaveValue(preview);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("looks beyond the first practice results, preserves notes, and saves only a public job", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 850 });
+  const { authoredJob } = await import("../support/authored-job");
+  const match = {
+    ...authoredJob,
+    id: "00000000-0000-4000-8000-0000000000b2",
+    versionId: "00000000-0000-4000-8000-0000000000b3",
+    company: "Other Company",
+    requirements: [
+      { ...authoredJob.requirements[0], text: "Maintain data pipelines with private-filter tools" },
+    ],
+  };
+  const requests: string[] = [];
+  const leaks: string[] = [];
+  page.on("request", (req) => {
+    if (/private-filter|draft-secret/.test(req.url() + (req.postData() ?? "")))
+      leaks.push(req.url());
+  });
+  await page.route("**/api/v1/jobs/**", (route) => {
+    const url = new URL(route.request().url());
+    const cursor = url.searchParams.get("cursor");
+    requests.push(url.search);
+    if (requests.length === 2) return route.fulfill({ status: 503, json: { error: "temporary" } });
+    return route.fulfill({
+      json: {
+        data: cursor === "two" ? [authoredJob, match] : [authoredJob],
+        nextCursor: cursor === "two" ? "three" : "two",
+        revision: requests.length >= 4 ? 2 : 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/role-practice/");
+  const area = page.locator("article[aria-labelledby=practice-title]");
+  const panel = page.locator("#practice-job-results");
+  const trigger = area.getByRole("button", { name: "Find job requirements for this exercise" });
+  const note = area.locator("textarea").first();
+  await note.fill("draft-secret");
+  expect(requests).toEqual([]);
+  await trigger.click();
+  await expect(panel.getByText(/No matches yet/)).toBeVisible();
+  const input = panel.getByRole("searchbox");
+  await input.fill("private-filter");
+  const more = panel.getByRole("button", { name: "Search the next 50 postings" });
+  await more.click();
+  await expect(panel.getByRole("alert")).toContainText("Could not load the next postings");
+  await more.click();
+  await expect(panel.locator("mark")).toHaveText("private-filter");
+  await expect(panel.getByText("Postings searched · 2")).toBeVisible();
+  await expect(input).toHaveValue("private-filter");
+  await panel.getByRole("button", { name: /Pin to my answer/ }).click();
+  const save = area.getByRole("button", { name: "Save in this browser" });
+  const list = area.getByRole("link", { name: /View browser list/ });
+  await save.click();
+  await expect(list).toHaveAttribute("href", "/jobs/#browser-roles");
+  await expect(list).toHaveAttribute("target", "_blank");
+  const { id, versionId, company, title } = match;
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("rolefoundry:browser-roles:v1")!)),
+  ).toEqual([{ id, versionId, company, title }]);
+  await expect(note).toHaveValue("draft-secret");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await trigger.click();
+  await more.click();
+  await expect(panel.getByRole("alert")).toContainText("The catalog changed");
+  await expect(panel.locator("mark")).toHaveText("private-filter");
+  await expect(more).toHaveCount(0);
+  await panel.getByRole("button", { name: "Refresh postings" }).click();
+  await expect(panel.getByText("Postings searched · 1")).toBeVisible();
+  await trigger.click();
+  await expect(area.getByText(/This saved requirement is outside/)).toBeVisible();
+  await expect(area.getByRole("button", { name: "Remove from this browser" })).toHaveCount(0);
+  await expect(note).toHaveValue("draft-secret");
+  await expect(area.locator("blockquote")).toHaveText(match.requirements[0].text);
+  const first = "?sort=newest&limit=50";
+  expect(requests).toEqual([
+    first,
+    first + "&cursor=two",
+    first + "&cursor=two",
+    first + "&cursor=three",
+    first,
+  ]);
+  expect(leaks).toEqual([]);
 });

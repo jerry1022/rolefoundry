@@ -113,3 +113,20 @@
 .bridge details + .label {
   margin-top: 0.2rem;
 }
+.pagination {
+  display: flex;
+  gap: 0.25rem 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--accent-soft);
+  border-radius: 0.75rem;
+  font-weight: 600;
+  padding: 0.55rem 0.75rem;
+  margin-block: 0.45rem;
+  font-size: 0.85rem;
+}
+.pagination button {
+  min-height: 44px;
+  text-align: start;
+}

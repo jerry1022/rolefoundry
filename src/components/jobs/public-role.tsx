@@ -3,7 +3,7 @@ import { briefs } from "@/lib/lab-briefs";
 import { labLibraryHref } from "@/modules/learning/lab-quiz";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { useCatalogReturn } from "./catalog-return";
-import { BrowserSaveOffer } from "./browser-role-list";
+import { BrowserSaveOffer } from "./browser-save-offer";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
 import { ApplicationMentions } from "./application-mentions";

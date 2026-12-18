@@ -14,7 +14,7 @@ type Result = OpeningAvailability | "failed" | "checking";
 export function useOpeningChecks(shareInCatalog = false) {
   const context = useCatalogChecks();
   const shared = shareInCatalog ? context : null;
-  const [results, setResults] = useState<Record<string, Result>>({});
+  const [results, setResults] = useState<Record<string, { value: Result; withdrawn: boolean }>>({});
   const localPending = useRef(new Set<string>());
 
   // A result belongs only to this publication and its selected employer link.
@@ -23,10 +23,17 @@ export function useOpeningChecks(shareInCatalog = false) {
     if (!source || !parseEmployerPosting(source.url)) return;
     const { id, url } = source;
     const key = JSON.stringify([job.id, job.versionId, id, url]);
-    const result = shared ? shared.results.get(key)?.value : results[key];
+    const result = shared ? shared.results.get(key)?.value : results[key]?.value;
     function update(value: Result) {
       if (shared) return shared.update(key, value);
-      setResults((previous) => ({ ...previous, [key]: value }));
+      // Only a positive response for this exact source can reverse an earlier delisting.
+      setResults((previous) => {
+        const withdrawn =
+          typeof value === "object" && value.status !== "unavailable"
+            ? value.status === "not-listed"
+            : (previous[key]?.withdrawn ?? false);
+        return { ...previous, [key]: { value, withdrawn } };
+      });
     }
     async function run(onObservation?: (result: OpeningAvailability | null) => void) {
       const pending = shared?.pending ?? localPending.current;
@@ -45,6 +52,9 @@ export function useOpeningChecks(shareInCatalog = false) {
         pending.delete(key);
       }
     }
-    return { url, result, run };
+    const withdrawn = shared
+      ? typeof result === "object" && result.status === "not-listed"
+      : (results[key]?.withdrawn ?? false);
+    return { url, result, run, withdrawn };
   };
 }

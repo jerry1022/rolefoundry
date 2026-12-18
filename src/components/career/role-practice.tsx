@@ -30,7 +30,8 @@ import { courseTasks, decisions } from "./practice-decisions";
 import { DecisionInvite } from "./decision-invite";
 import { DecisionReport, type PickedCase } from "./decision-report";
 import { useOpeningChecks } from "@/components/jobs/use-opening-checks";
-import { PracticeRequirements, type PracticeCatalog } from "./practice-requirements";
+import { PracticeRequirements } from "./practice-requirements";
+import type { PracticeCatalog } from "@/modules/learning/practice-requirements";
 import {
   mergeProgress,
   type PracticeNotes as Notes,

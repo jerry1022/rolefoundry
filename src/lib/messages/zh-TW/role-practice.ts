@@ -207,8 +207,15 @@ export const rolePractice = {
   "Remove from my answer notes": "從回答筆記移除",
   "Replace the pinned requirement": "改用這條條件",
   "Pin to my answer notes": "加入這題的回答筆記",
-  "Check up to 50 recent postings for exact terms in their requirements. A mention alone cannot establish eligibility.":
-    "從最新的 50 筆以內職缺找出提及這些詞的條件。是否符合資格，仍需看完整職缺。",
+  "Search requirements in batches of 50 postings, newest first. A mention alone cannot establish eligibility.": "從最新職缺開始，每次搜尋 50 筆職缺的條件。是否符合資格，仍需看完整的職缺說明。",
+  "The employer no longer lists this opening. Check again before using it.": "上次查詢時，雇主已未列出這個職缺。使用前請重新查核。",
+  "This saved requirement is outside the current results. Open the job to check its latest version.": "目前結果中找不到這條已加入筆記的職缺條件。請打開職缺確認最新版本。",
+  "The catalog changed. Refresh postings to start again. Your notes are still here.": "職缺目錄已更新。請重新整理職缺再搜尋，筆記會保留。",
+  "Could not load the next postings. You can retry without losing your results.": "無法載入下一批職缺。可以再試一次，已找到的結果會保留。",
+  "Postings searched · {count}": "已搜尋 {count} 筆職缺",
+  "Search the next 50 postings": "搜尋接下來 50 筆職缺",
+  "You reached the 300-posting limit. Browse all jobs to search beyond this sample.": "已達 300 筆搜尋上限。請到所有職缺頁繼續搜尋。",
+  "No matches yet. Search more postings or try another term.": "目前尚無符合條件的職缺。請搜尋下一批或換個關鍵字。",
   "Loading job requirements…": "正在讀取職缺條件…",
   "Could not refresh job requirements. Your practice notes are still here.":
     "無法更新職缺條件。你的練習筆記仍保留在本頁。",
