@@ -5326,3 +5326,131 @@ it("shares only guide picks across filters and opens the chosen comparison langu
     );
   }
 }, 60000);
+
+it("drafts a comparison reply for one public requirement without sending or saving it", async () => {
+  const policy = await source(publicationFields, false);
+  const first = await published(
+    {
+      title: prefix + " Reply A",
+      requirements: [
+        { priority: "preferred", text: "Graph visualization", skills: [] },
+        { priority: "mandatory", text: "Build scalable reports with SQL.", skills: ["sql"] },
+      ],
+    },
+    policy,
+  );
+  const second = await published({ title: prefix + " Reply B" }, policy);
+  const demo = await published({ title: prefix + " Reply demo" });
+  const ids = [first.id, second.id, demo.id];
+  const role = (await (await find(first.id)).json()).data;
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 860 } });
+    const page = await context.newPage();
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            if (document.body.dataset.deny) throw Error();
+            document.body.dataset.copied = text;
+          },
+        },
+      }),
+    );
+    const url = stack.origin + "/compare/?jobs=" + ids.join(",") + "&inbound=private";
+    await page.goto(url);
+    const toggle = page.getByText("Give feedback on one role", { exact: true });
+    await toggle.click();
+    const panel = page.locator("details").filter({ has: toggle });
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (
+        r.method() !== "GET" ||
+        new URL(r.url()).pathname.startsWith("/api/v1/") ||
+        r.url().includes("SECRET")
+      )
+        sent.push(r.url());
+    });
+    const job = panel.getByRole("combobox", { name: "Role to review", exact: true });
+    const req = panel.getByRole("combobox", { name: "Requirement for feedback", exact: true });
+    await webExpect(job.locator("option")).toHaveCount(3);
+    await job.selectOption(first.id);
+    await req.selectOption({ index: 1 });
+    await webExpect(req).toHaveValue("1");
+    const note = page.locator("details[open] textarea:not([readonly])").first();
+    const copy = panel.getByRole("button", { name: "Copy reply" });
+    await note.fill("   ");
+    await webExpect(copy).toBeDisabled();
+    await panel.getByLabel("Type of suggestion").selectOption("practice");
+    const input = "SECRET\nCompare a query plan before and after adding an index.";
+    await note.fill(input);
+    const preview = panel.getByLabel("Reply preview");
+    const message = await preview.inputValue();
+    expect(message).toContain(input);
+    expect(message).toContain(role.title);
+    expect(message).toContain("Build scalable reports with SQL.");
+    expect(message).toContain(
+      stack.origin + "/roles/" + first.id + "/#requirement-" + role.versionId + "-1",
+    );
+    expect(message).toContain(
+      stack.origin + "/warmup/?job=" + first.id + "&version=" + role.versionId + "&requirement=1",
+    );
+    expect(message).not.toMatch(/private|Reply B|Reply demo|Graph visualization/);
+    await req.selectOption("0");
+    await webExpect(note).toHaveValue("");
+    await note.fill("Different draft");
+    expect(await preview.inputValue()).not.toMatch(/SECRET|warmup/);
+    await job.selectOption(second.id);
+    await req.selectOption({ index: 1 });
+    await webExpect(note).toHaveValue("");
+    await job.selectOption(first.id);
+    await webExpect(note).toHaveValue("Different draft");
+    await req.selectOption("1");
+    await toggle.click();
+    await toggle.click();
+    await webExpect(preview).toHaveValue(message);
+    await copy.click();
+    await webExpect(page.locator("body")).toHaveAttribute("data-copied", message);
+    await page.evaluate(() => {
+      document.body.dataset.deny = "yes";
+    });
+    await copy.click();
+    await webExpect(panel.getByRole("status")).toContainText("copy it manually");
+    async function download(name: string) {
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name, exact: true }).click(),
+      ]);
+      return readFile(await file.path(), "utf8");
+    }
+    expect(await download("Download reply (TXT)")).toBe(message);
+    expect(await download("Download comparison notes")).not.toMatch(/SECRET|Different draft/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include(".comparison-share").analyze()).violations,
+    ).toEqual([]);
+    await page.getByRole("button", { name: "中文 繁體中文", exact: true }).click();
+    await webExpect(page.getByText("針對一份職缺給建議", { exact: true })).toBeVisible();
+    await webExpect(note).toHaveValue("");
+    await page.getByRole("button", { name: "EN English", exact: true }).click();
+    await webExpect(preview).toHaveValue(message);
+    expect(page.url()).toBe(url);
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toMatch(
+      /SECRET|Different draft/,
+    );
+    expect(sent).toEqual([]);
+    await page.reload();
+    await toggle.click();
+    await webExpect(job).toHaveValue("");
+    await page.goto(stack.origin + "/compare/?jobs=" + [first.id, demo.id].join(","));
+    await webExpect(toggle).toHaveCount(0);
+  } finally {
+    await browser.close();
+    await stack.sql.query(
+      "update public.jobs set expires_at=now()-interval '1 day' where id=any($1::uuid[])",
+      [ids],
+    );
+  }
+});

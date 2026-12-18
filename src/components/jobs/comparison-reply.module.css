@@ -1,0 +1,58 @@
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding-inline: 1rem;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.panel summary {
+  padding-block: 0.9rem;
+  color: var(--accent-strong);
+  font-weight: 650;
+  cursor: pointer;
+}
+.body,
+.body label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+.body {
+  max-width: 48rem;
+  padding-bottom: 1rem;
+}
+.body label {
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.body p,
+.body blockquote {
+  margin: 0;
+}
+.body blockquote {
+  padding-inline-start: 0.8rem;
+  border-inline-start: 3px solid var(--accent-strong);
+}
+.body select,
+.body textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.55rem;
+  padding: 0.55rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.body select {
+  height: 46px;
+  text-overflow: ellipsis;
+}
+.body textarea {
+  resize: vertical;
+  line-height: 1.5;
+}

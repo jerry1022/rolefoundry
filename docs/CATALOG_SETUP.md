@@ -15,6 +15,14 @@ sees current versions and availability without changing their saved language.
 Copies and shares include the fixed `guide_comparison` referral campaign.
 The analytics filter drops job IDs, language, location, salary and other parameters.
 
+With at least two available public roles, open **Give feedback on one role**.
+Choose a requirement and suggest a project, a question for the employer or
+a practice task. The preview, clipboard and TXT download include only that
+suggestion and the public requirement link. Practice suggestions also link to
+the exercise for the same posting version and original requirement index.
+Drafts stay in page memory separately by role version, requirement and language.
+Reloading clears them. The site does not send replies.
+
 ## Internships and early-career jobs
 
 The [English guide](https://rolefoundry.vercel.app/jobs/early-career/),

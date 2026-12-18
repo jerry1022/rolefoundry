@@ -16,6 +16,7 @@ import { employerStatusLabel } from "./employer-status-label";
 import { useOpeningChecks } from "./use-opening-checks";
 import { EmployerCheckStatus } from "./employer-check-status";
 import { ComparisonLearning } from "./comparison-learning";
+import { ComparisonReply } from "./comparison-reply";
 import { ComparisonTracking } from "./comparison-tracking";
 import {
   comparisonHref,
@@ -158,6 +159,11 @@ export function RoleComparison({
   const shortlistPath = comparisonHref(publicJobs.map((job) => job.id));
   const shareResult = share?.path === shortlistPath ? share : null;
   const checks = useOpeningChecks();
+  function notListed(job: ComparisonJob) {
+    const result = checks(job, job.openingId)?.result;
+    if (typeof result === "object") return result.status === "not-listed";
+    return job.sources.some((source) => source.employerCheck?.status === "not-listed");
+  }
   const supported = publicJobs.flatMap((job) => {
     const check = checks(job, job.openingId);
     return check ? [{ job, ...check }] : [];
@@ -447,6 +453,12 @@ export function RoleComparison({
               />
             </label>
           )}
+          <ComparisonReply
+            key={publicJobs.map((job) => job.versionId).join(",")}
+            jobs={publicJobs}
+            notListed={notListed}
+            publicUrl={publicUrl}
+          />
           {process.env.NEXT_PUBLIC_IDENTITY_ENABLED === "true" && (
             <ComparisonTracking key={shortlistPath} jobs={publicJobs} />
           )}
@@ -456,11 +468,7 @@ export function RoleComparison({
         <CompareCondition
           entries={entries}
           facts={facts}
-          notListed={(job) => {
-            const result = checks(job, job.openingId)?.result;
-            if (typeof result === "object") return result.status === "not-listed";
-            return job.sources.some((source) => source.employerCheck?.status === "not-listed");
-          }}
+          notListed={notListed}
         />
       )}
       {entries && learning && (
