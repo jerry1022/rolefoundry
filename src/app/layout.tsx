@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { Shell } from "@/components/shell";
 import "./globals.css";
 import "./theme-dark.css";
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <Shell>{children}</Shell>
-        {process.env.NEXT_PUBLIC_VERCEL_ENV ? <Analytics /> : null}
+        {process.env.NEXT_PUBLIC_VERCEL_ENV ? <SiteAnalytics /> : null}
       </body>
     </html>
   );

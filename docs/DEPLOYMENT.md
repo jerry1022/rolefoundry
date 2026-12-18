@@ -58,6 +58,19 @@ Vercel Hobby is free within its quotas for personal/non-commercial usage. A comm
 
 The long-lived Node grading/matching/learning/resume worker is hosted separately using `Dockerfile.worker` or Node 24. Do not keep a Vercel request open indefinitely as a queue consumer. An API request should persist a task and return its identifier.
 
+### Measuring visits
+
+On Vercel builds, a client-side [Web Analytics filter](https://vercel.com/docs/analytics/redacting-sensitive-data)
+removes query strings and fragments from the event URL. It reconstructs only the fixed GitHub
+project, GitHub company guide and RSS campaign parameters. It drops cross-origin URLs, account
+and admin pages, API paths, proof pages and share links. This filter applies to Web Analytics
+event URLs. It does not modify the address bar, normal HTTP requests or hosting logs.
+
+Use [Pages and Referrers](https://vercel.com/docs/analytics/using-web-analytics) to compare visits
+to the public tools. UTM reporting depends on the plan. A page view alone cannot confirm an
+application, course enrollment or purchase. Keep new campaign labels fixed in
+`src/lib/analytics-url.ts` and never derive them from user input.
+
 ## Static export / GitHub Pages
 
 ```bash
