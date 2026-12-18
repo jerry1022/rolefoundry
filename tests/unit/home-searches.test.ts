@@ -1,7 +1,11 @@
 import { expect, it } from "vitest";
 import { exampleOpening } from "../support/example-opening";
 import { companyCandidate } from "../../src/modules/jobs/company-directory";
-import { homeSearches, homeSearchCounts } from "../../src/modules/jobs/home-searches";
+import {
+  homeSearches,
+  homeSearchCounts,
+  homeSearchTime,
+} from "../../src/modules/jobs/home-searches";
 import { jobSearchQuery } from "../../src/modules/jobs/search-link";
 
 const now = Date.parse("2026-12-09T00:00:00Z");
@@ -57,4 +61,8 @@ it("opens reproducible newest-first searches with the same validation window", (
   expect(read(homeSearches.employer)).toEqual({ ...base, freshness: "employer-confirmed" });
   expect(read(homeSearches.remote)).toEqual({ ...base, workplace: "Remote" });
   expect(read(homeSearches.pay)).toEqual({ ...base, salaryDisclosure: "stated" });
+});
+
+it("renders a consistent UTC timestamp across browsers and time zones", () => {
+  expect(homeSearchTime(Date.parse("2026-12-19T04:03:20+08:00"))).toBe("2026-12-18 20:03 UTC");
 });

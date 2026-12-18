@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { ArrowUpRight, Banknote, Building2, Laptop, ScanSearch } from "lucide-react";
-import { homeSearches, type HomeSearchCounts } from "@/modules/jobs/home-searches";
-import type { Locale } from "@/lib/i18n";
+import { homeSearchTime, homeSearches, type HomeSearchCounts } from "@/modules/jobs/home-searches";
 
 export function SearchHighlights({
   t,
-  locale,
   summary,
 }: {
   t: (key: string) => string;
-  locale: Locale;
   summary?: HomeSearchCounts | null;
 }) {
   const targets = [
@@ -27,15 +24,7 @@ export function SearchHighlights({
           <strong id="recent-searches">{t("Sources checked in the last 7 days")}</strong>
           {summary && (
             <time dateTime={new Date(summary.asOf).toISOString()}>
-              {new Intl.DateTimeFormat(locale, {
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                hourCycle: "h23",
-                timeZone: "UTC",
-              }).format(summary.asOf)}{" "}
-              UTC
+              {homeSearchTime(summary.asOf)}
             </time>
           )}
         </div>

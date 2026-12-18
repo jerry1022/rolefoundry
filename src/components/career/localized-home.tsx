@@ -24,7 +24,7 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   return (
     <div className="career-landing" lang={locale === "zh-TW" ? "zh-Hant" : "ja"}>
       <LandingHero t={t} locale={locale} />
-      <Suspense fallback={<SearchHighlights t={t} locale={locale} />}>
+      <Suspense fallback={<SearchHighlights t={t} />}>
         <LocalizedHighlights locale={locale} />
       </Suspense>
       <LandingCourses t={t} locale={locale} />
@@ -63,9 +63,7 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
 }
 async function LocalizedHighlights({ locale }: { locale: HomeLocale }) {
   await connection();
-  return (
-    <SearchHighlights t={translator(locale)} locale={locale} summary={await homeSearchSummary()} />
-  );
+  return <SearchHighlights t={translator(locale)} summary={await homeSearchSummary()} />;
 }
 
 async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {

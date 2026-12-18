@@ -9,7 +9,7 @@ export const homeSearches = {
   pay: jobSearchHref({ ...recent, salaryDisclosure: "stated" }),
 };
 
-/** Count roles once per search. Each tab uses the matching public catalog filter. */
+/** Count roles once per search. Each link uses the matching public catalog filter. */
 export function homeSearchCounts(snapshot: CompanySnapshot, now: number) {
   const counts = { employer: 0, remote: 0, pay: 0 };
   for (const job of snapshot.data) {
@@ -26,3 +26,9 @@ export function homeSearchCounts(snapshot: CompanySnapshot, now: number) {
   return { counts, partial: snapshot.partial, asOf: now };
 }
 export type HomeSearchCounts = ReturnType<typeof homeSearchCounts>;
+
+// WebKit and Node use different separators when formatting English dates
+// with hours. Use one explicit UTC stamp during SSR and hydration.
+export function homeSearchTime(asOf: number) {
+  return new Date(asOf).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
