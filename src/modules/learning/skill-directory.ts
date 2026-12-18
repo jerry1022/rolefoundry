@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Locale } from "@/lib/i18n";
 import { companyKey, type CompanyDirectory } from "../jobs/company-directory";
-import { skillLabel } from "../skills/model";
+import { skillIdSchema, skillLabel } from "../skills/model";
 import { requirementPracticeHref } from "../jobs/requirement-focus";
 import { coursePracticeHref } from "./course-links";
 import { matchingCourseLesson } from "./course-lessons";
@@ -11,6 +11,17 @@ import type { LearningCourse } from "./model";
 
 export function skillDirectoryHref(locale: Locale) {
   return "/courses/by-skill/" + (locale === "en" ? "" : locale.toLowerCase() + "/");
+}
+
+export function directorySkillHref(locale: Locale, skill: string) {
+  const campaign = "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=skill_courses";
+  return skillDirectoryHref(locale) + campaign + "#skill=" + skillIdSchema.parse(skill);
+}
+
+export function readDirectorySkill(hash: string, skills: readonly { id: string }[]) {
+  if (!hash.startsWith("#skill=")) return undefined;
+  const id = hash.slice(7);
+  return skillIdSchema.safeParse(id).success && skills.some((skill) => skill.id === id) ? id : null;
 }
 
 type JobRef = { id: string; versionId: string };

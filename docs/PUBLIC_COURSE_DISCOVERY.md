@@ -170,3 +170,16 @@ These links add only a fixed campaign, source `rolefoundry` and medium
 `referral`. They do not include job IDs, skills, answers or user identifiers.
 Existing queries and fragments stay intact. Saved plans and downloads keep
 the original URL. These tags alone do not measure clicks in RoleFoundry.
+
+## Sharing a skill across employers
+
+Choose a required skill in the directory and leave the target job blank.
+The copy action opens the same language and skill across all employers.
+The shared URL omits employer, confirmation filter, job, and practice data.
+With a target job selected the existing versioned job action takes precedence.
+
+Only a single current skill ID is accepted in the fragment. Unrecognized
+skills and extra fields return the reader to the full directory with a notice.
+Analytics drops the fragment and retains the fixed `skill_courses` campaign.
+Social previews use a 1200 × 630 image per language without live counts or
+individual selections.

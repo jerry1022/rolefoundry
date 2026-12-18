@@ -39,6 +39,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { title, description } = directoryCopy[initial];
   const origin = publicSiteOrigin();
   const canonical = origin + skillDirectoryHref(initial);
+  const images = [
+    {
+      url: origin + "/skill-directory/" + initial.toLowerCase() + ".jpg",
+      width: 1200,
+      height: 630,
+      alt: title + " " + description,
+    },
+  ];
   const languages = Object.fromEntries(
     cityLanguages.map((locale) => [locale, origin + skillDirectoryHref(locale)]),
   );
@@ -52,6 +60,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       follow: true,
     },
     openGraph: {
+      images,
       title,
       description,
       url: canonical,
@@ -59,7 +68,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       siteName: "RoleFoundry",
       locale: { en: "en_US", "zh-TW": "zh_TW", ja: "ja_JP" }[initial],
     },
-    twitter: { title, description, card: "summary" },
+    twitter: { title, description, card: "summary_large_image", images },
   };
 }
 export default async function Page(props: Props) {

@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { Timer, ArrowRight, BookOpen } from "lucide-react";
 import quiz from "./challenge-invite.module.css";
 import { PageHeading } from "../ui/page-heading";
-import { CourseCatalog } from "./course-catalog";
+import { CourseCatalog, CourseShortcuts } from "./course-catalog";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import { createSkillClient } from "@/modules/skills/adapters/http-client";
 const RoleCoursePicker = lazy(() => import("./role-course-picker"));
@@ -44,6 +44,7 @@ export function PublicCourses() {
           </div>
         }
       />
+      <CourseShortcuts />
       <Link className={quiz.invite} href={courseTrailIndexHref(locale)} prefetch={false}>
         <BookOpen size={22} aria-hidden="true" />
         <span>

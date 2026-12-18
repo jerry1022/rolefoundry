@@ -2713,6 +2713,9 @@ it("opens a role's reviewed skill courses and original exercise as a signed-out 
       "href",
       matching.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_learning",
     );
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
     await webExpect(
       section.getByText("Evaluate three document-search results.", { exact: true }),
     ).toBeVisible();
@@ -3383,11 +3386,13 @@ it("prioritizes courses for skills shared by compared roles without a private se
       }
     });
     const ragCourseRequest = /\/api\/v1\/courses\/?\?skill=rag$/;
-    await page.route(ragCourseRequest, async (route) => {
-      const response = await route.fetch();
-      const result = coursePageSchema.parse(await response.json());
-      await route.fulfill({ response, json: { ...result, data: [fixture], nextCursor: null } });
-    });
+    // Reuse the public response across navigations, including the signed-in saved roles visit.
+    const catalog = await stack.request("courses?skill=rag");
+    expect(catalog.status).toBe(200);
+    const result = coursePageSchema.parse(await catalog.json());
+    await page.route(ragCourseRequest, (route) =>
+      route.fulfill({ json: { ...result, data: [fixture], nextCursor: null } }),
+    );
     await page.route(
       ragCourseRequest,
       (route) =>
@@ -4676,6 +4681,8 @@ it("finds reviewed courses by employer and required skill with the original requ
   const bot = { headers: { "user-agent": "Twitterbot/1.0" } };
   const html = await (await fetch(href + "zh-tw/", bot)).text();
   expect(html).toContain("AI 職缺都要求哪些技能？");
+  expect(html).toContain('name="twitter:card" content="summary_large_image"');
+  expect(html).toContain('property="og:image" content="https://rolefoundry.vercel.app/skill-directory/zh-tw.jpg"');
   expect(html).toContain('href="https://rolefoundry.vercel.app/courses/by-skill/zh-tw/"');
   expect(html).toContain(fixture.draft.title);
   expect((await fetch(href + "fr/", bot)).status).toBe(404);
@@ -4715,6 +4722,9 @@ it("finds reviewed courses by employer and required skill with the original requ
         "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=skill_directory",
     );
     const target = root.getByRole("combobox", { name: "Target job", exact: true });
+    await root.getByRole("button", { name: "Copy courses for this skill across all employers" }).click();
+    const skillLink = path + "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=skill_courses#skill=content";
+    await webExpect(page.locator("body")).toHaveAttribute("data-link", "https://rolefoundry.vercel.app" + skillLink);
     await target.selectOption(id);
     await root.getByRole("button", { name: "Copy all course matches for this job" }).click();
     const fragment = "#job=" + id + "&version=" + version;
@@ -4726,6 +4736,12 @@ it("finds reviewed courses by employer and required skill with the original requ
     await webExpect(guestTarget).toHaveValue(id);
     await webExpect(guest.getByRole("combobox", { name: "Required skill", exact: true })).toHaveValue("");
     await webExpect(guest.getByRole("combobox", { name: "Employer", exact: true })).toHaveValue("");
+    await guest.goto(stack.origin + skillLink);
+    await webExpect(guest.getByRole("combobox", { name: "Required skill", exact: true })).toHaveValue("content");
+    await webExpect(guest.getByRole("combobox", { name: "Employer", exact: true })).toHaveValue("");
+    await webExpect(guestTarget).toHaveValue("");
+    await guest.goto(stack.origin + skillLink + "&notes=secret");
+    await webExpect(guest.getByText(/^This skill has no current matches/)).toBeVisible();
     await guest.goto(stack.origin + shared.replace(version, crypto.randomUUID()));
     await webExpect(guestTarget).toHaveValue("");
     await webExpect(guest.getByText(/^This posting version has no current matches/)).toBeVisible();

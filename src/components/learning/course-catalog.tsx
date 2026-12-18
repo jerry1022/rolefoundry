@@ -58,6 +58,22 @@ const timeLabels = {
   "course-120": msg("Full course in 2 hours"),
   "course-360": msg("Full course in 6 hours"),
 };
+export function CourseShortcuts() {
+  const { t } = useI18n();
+  return (
+    <nav className={styles.links} aria-label={t("Course page shortcuts")}>
+      <a href="#course-search">
+        <Search size={17} aria-hidden="true" />
+        {t("Course search")}
+      </a>
+      <a href={`#${courseProjectPickerAnchor}`}>
+        <PanelsTopLeft size={17} aria-hidden="true" />
+        {t("Interview projects")}
+      </a>
+    </nav>
+  );
+}
+
 export function CourseCatalog({
   client,
   skills,
@@ -180,16 +196,7 @@ export function CourseCatalog({
   );
   return (
     <section className="section-block">
-      <nav className={styles.links} aria-label={t("Course page shortcuts")}>
-        <a href="#course-search">
-          <Search size={17} aria-hidden="true" />
-          {t("Course search")}
-        </a>
-        <a href={`#${courseProjectPickerAnchor}`}>
-          <PanelsTopLeft size={17} aria-hidden="true" />
-          {t("Interview projects")}
-        </a>
-      </nav>
+      {!standalone && <CourseShortcuts />}
       <CourseShortlist
         courses={shortlist.courses}
         persistent={shortlist.persistent}

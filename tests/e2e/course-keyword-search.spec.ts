@@ -533,7 +533,7 @@ test("keeps verified DeepLearning.AI enrollment available from the catalog, shor
   await expect(partner).toHaveAttribute("href", partnerUrl);
   await expect(shortlist.getByRole("link", { name: /Open official resource/ })).toHaveAttribute(
     "href",
-    machineLearning.url,
+    machineLearning.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_catalog",
   );
   await shortlist.getByRole("link", { name: "Practice with this course" }).click();
 
@@ -541,6 +541,10 @@ test("keeps verified DeepLearning.AI enrollment available from the catalog, shor
   const evidence = page.getByLabel("Outcome and supporting evidence");
   const draft = "Notes I am keeping in this practice tab.";
   await evidence.fill(draft);
+  await expect(exercise.locator('a[href^="https://www.deeplearning.ai/"]')).toHaveAttribute(
+    "href",
+    machineLearning.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_practice",
+  );
   const request = context.waitForEvent("request", (event) => event.url() === partnerUrl);
   const opened = page.waitForEvent("popup");
   await exercise.getByRole("link", { name: enrollment }).click();

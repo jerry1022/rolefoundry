@@ -4,6 +4,8 @@ import type { CompanyOpening } from "../../src/modules/jobs/company-directory";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import {
   directoryJobHref,
+  directorySkillHref,
+  readDirectorySkill,
   directoryProjectHref,
   projectChoices,
   readDirectoryTarget,
@@ -189,4 +191,21 @@ it("uses the published course project instead of overriding it with a lesson-spe
   expect(link).toContain("requirement=4&course=" + row.course.id);
   expect(link).toContain("&skill=agents#course-ja");
   expect(link).not.toContain("lesson=");
+});
+
+it("shares only one published skill as a fragment and omits it from analytics", () => {
+  const origin = "https://example.com";
+  const link = new URL(directorySkillHref("zh-TW", "python"), origin);
+  expect(link.pathname).toBe("/courses/by-skill/zh-tw/");
+  expect(link.hash).toBe("#skill=python");
+  expect(readDirectorySkill(link.hash, directory.skills)).toBe("python");
+  expect(safeAnalyticsEvent({ type: "pageview", url: link.href }, origin)?.url).toBe(
+    origin +
+      link.pathname +
+      "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=skill_courses",
+  );
+  expect(readDirectorySkill(link.hash, [])).toBeNull();
+  for (const id of ["", "unknown", "python&skill=rag", "python&job=" + one.id, "python#secret"])
+    expect(readDirectorySkill("#skill=" + id, directory.skills)).toBeNull();
+  expect(readDirectorySkill("#job=" + one.id, directory.skills)).toBeUndefined();
 });

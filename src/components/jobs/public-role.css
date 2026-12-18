@@ -95,6 +95,11 @@
   border-top: 1px solid var(--line);
   padding-top: 1rem;
 }
+.public-role-learning .text-link {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .role-learning-requirement {
   border-inline-start: 2px solid var(--line);
   margin: 0.65rem 0;
