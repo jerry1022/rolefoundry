@@ -6,6 +6,7 @@ const campaigns = [
   { utm_source: "github", utm_medium: "referral", utm_campaign: "company_skills" },
   { utm_source: "rolefoundry_feed", utm_medium: "rss" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "company_skills" },
+  { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "role_practice" },
 ] as const;
 
 export function safeAnalyticsEvent(event: BeforeSendEvent, origin: string): BeforeSendEvent | null {

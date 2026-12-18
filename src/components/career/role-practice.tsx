@@ -27,6 +27,7 @@ import {
   type PracticeCase,
 } from "@/modules/learning/role-practice";
 import { courseTasks, decisions } from "./practice-decisions";
+import { DecisionInvite } from "./decision-invite";
 import { DecisionReport, type PickedCase } from "./decision-report";
 import { useOpeningChecks } from "@/components/jobs/use-opening-checks";
 import { PracticeRequirements, type PracticeCatalog } from "./practice-requirements";
@@ -312,6 +313,9 @@ export function RolePractice({
               <button type="button" className="text-link" onClick={() => jump(nextCase)}>
                 {t("Try another scenario")} <ArrowRight aria-hidden="true" size={16} />
               </button>
+            )}
+            {notes.choice !== undefined && (
+              <DecisionInvite item={item} locale={locale} origin={origin} t={t} />
             )}
             {picks.length > 0 && (
               <DecisionReport

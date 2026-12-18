@@ -63,6 +63,14 @@ Refresh links and the visible check date together after checking each page.
 Question links use a fixed case identifier in the URL fragment. Notes and
 self-review choices are separate for each case and language in page memory.
 The visitor can download the current notes, including a separate rewrite.
+
+After a choice, **Challenge a friend with this question** previews the authored scenario,
+both options and a link to that case in the current language. A visitor may copy this text
+or open their system share sheet. Cancelling does not copy anything. Neither action includes
+an answer, the correct choice, a score, notes, employer details or inbound parameters.
+The invitation URL has a fixed `role_practice` campaign. The existing link-only button
+and downloads keep the original clean links. Each locale has a dedicated social preview.
+
 Each scenario has an optional two-choice exercise with fictional data. The
 decision report uses the first pick for each attempted case in the current
 language, even if the visitor tries the other option. It excludes free text.

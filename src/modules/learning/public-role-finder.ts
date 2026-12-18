@@ -73,10 +73,7 @@ function metadata(
   const canonical = origin + href(locale);
   const images = [
     {
-      url:
-        image === "social-card"
-          ? origin + "/social-card.svg"
-          : origin + "/" + image + "/" + locale.toLowerCase() + ".jpg",
+      url: origin + "/" + image + "/" + locale.toLowerCase() + ".jpg",
       width: 1200,
       height: 630,
       alt: title,
@@ -148,7 +145,7 @@ async function practiceDetails(props: Props) {
     messages?.[title] ?? title,
     messages?.[description] ?? description,
     rolePracticeHref,
-    "social-card",
+    "role-practice",
   );
   return { messages, locale, origin, meta };
 }

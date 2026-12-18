@@ -1,5 +1,12 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
+  "Challenge a friend with this question": "邀請朋友挑戰這一題",
+  "Only the scenario, both options and a link are included. Your answers and report stay private.": "分享內容只有情境、兩個選項和連結。你的答案和報告會保留在此裝置。",
+  "Challenge preview": "挑戰內容預覽",
+  "Share challenge": "分享這道題目",
+  "Copy question and choices": "複製題目和選項",
+  "Question and choices copied.": "已複製題目和選項。",
+  "Select and copy the challenge preview above.": "請選取並複製上方的挑戰內容。",
   "9 interview questions for AI careers": "9 題 AI 求職面試練習",
   "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
     "練習資料工程、AI 營運與設計面試。選一個答案，立刻看解析，再下載附有 DeepLearning.AI 課程建議的複習報告。",

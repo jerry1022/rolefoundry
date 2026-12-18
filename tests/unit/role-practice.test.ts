@@ -1,3 +1,6 @@
+import { decisionInvitation } from "../../src/components/career/decision-invitation";
+import { safeAnalyticsEvent } from "../../src/lib/analytics-url";
+
 import { describe, expect, it } from "vitest";
 import {
   externalTrackerContext,
@@ -80,3 +83,24 @@ describe("Interview role practice", () => {
       expect(practiceFromHash(hash)).toBe(practiceSources[0]);
   });
 });
+
+it.each(practiceSources)(
+  "invites friends to $id without exposing the answer or an inbound URL",
+  (item) => {
+    const origin = "https://rolefoundry.vercel.app";
+    for (const locale of ["en", "zh-TW", "ja"] as const) {
+      const messages: Record<string, string> = locale === "zh-TW" ? zh : locale === "ja" ? ja : {};
+      const t = (s: string) => messages[s] ?? s;
+      const { text, url } = decisionInvitation({ item, locale, origin, t });
+      const { scenario, options, reasoning } = decisions[item.id];
+      expect(text).toBe([t(scenario), "", "1. " + t(options[0]), "2. " + t(options[1])].join("\n"));
+      expect(text).not.toContain(t(reasoning));
+      const link =
+        origin +
+        rolePracticeHref(locale) +
+        "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=role_practice";
+      expect(url).toBe(link + "#case=" + item.id);
+      expect(safeAnalyticsEvent({ type: "pageview", url }, origin)?.url).toBe(link);
+    }
+  },
+);

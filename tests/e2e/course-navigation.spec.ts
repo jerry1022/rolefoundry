@@ -995,3 +995,64 @@ test("role interview progress resumes offline drafts and schedules only public l
   ).not.toContain("private-return");
   expect(leaks).toEqual([]);
 });
+
+test("previews a challenge without sharing a choice or private draft and respects share cancellation", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      value: async (data: ShareData) => {
+        sessionStorage.setItem("invitation", JSON.stringify(data));
+        throw new DOMException("Cancelled", "AbortError");
+      },
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          if (sessionStorage.getItem("denied")) throw Error("denied");
+          sessionStorage.setItem("copied", text);
+        },
+      },
+    });
+  });
+  await page.goto("/courses/role-practice/?q=personal#case=late-events");
+  const article = page.locator('article[aria-labelledby="practice-title"]');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://rolefoundry.vercel.app/role-practice/en.jpg",
+  );
+  const invite = article.getByText("Challenge a friend with this question", { exact: true });
+  await expect(invite).toHaveCount(0);
+  await article.locator("textarea").first().fill("private draft");
+  await article.locator('[aria-labelledby="practice-scenario"] button').first().click();
+  await invite.click();
+  const field = article.getByLabel("Challenge preview");
+  const preview = await field.inputValue();
+  expect(preview).toContain("104");
+  expect(preview).toContain("1. Four new event IDs arrived\n2. Four rows now repeat an ID");
+  expect(preview).not.toMatch(
+    /personal|private draft|Take another look|first choice|104 rows minus/i,
+  );
+  await article.getByRole("button", { name: "Share challenge", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("invitation"))).toBeTruthy();
+  const { text, url } = await page.evaluate(() =>
+    JSON.parse(sessionStorage.getItem("invitation")!),
+  );
+  expect(url).toBe(
+    "https://rolefoundry.vercel.app/courses/role-practice/?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=role_practice#case=late-events",
+  );
+  expect(text + "\n\n" + url).toBe(preview);
+  const copy = article.getByRole("button", { name: "Copy question and choices" });
+  await expect(copy).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBeNull();
+  await copy.click();
+  await expect(article.getByText("Question and choices copied.")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(preview);
+  await page.evaluate(() => sessionStorage.setItem("denied", "1"));
+  await copy.click();
+  await expect(article.getByText("Select and copy the challenge preview above.")).toBeVisible();
+  await expect(field).toHaveValue(preview);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

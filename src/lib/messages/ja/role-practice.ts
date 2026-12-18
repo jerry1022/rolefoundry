@@ -1,5 +1,12 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
+  "Challenge a friend with this question": "この問題を友達に出す",
+  "Only the scenario, both options and a link are included. Your answers and report stay private.": "共有するのは問題文、二つの選択肢、リンクだけです。回答やレポートは共有されません。",
+  "Challenge preview": "共有内容のプレビュー",
+  "Share challenge": "問題を共有",
+  "Copy question and choices": "問題と選択肢をコピー",
+  "Question and choices copied.": "問題と選択肢をコピーしました。",
+  "Select and copy the challenge preview above.": "上のプレビューを選択してコピーしてください。",
   "9 interview questions for AI careers": "AI 職種の面接練習 9 問",
   "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
     "データエンジニアリング、AI 運用、デザインの面接練習です。選択するとすぐに解説が表示され、関連する DeepLearning.AI 講座を含む復習レポートをダウンロードできます。",
