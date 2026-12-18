@@ -252,6 +252,10 @@ Visitors can select **Save role** on a public opening and choose **Save in this 
 
 **My saved roles** shows the browser list separately from account bookmarks. **Check for roles to compare** requests the latest 50 public roles without sending the list, and matches the saved IDs locally. Updated versions carry a notice. Missing rows can still be opened individually to check availability. Clearing the browser list leaves account bookmarks and the separate comparison selection intact.
 
+**Track application** lets a visitor explicitly add a stage and optional local calendar dates for applying and following up to the saved role. These fields stay in the same browser list and are visible to everyone using that profile. Saving progress sends no request, submits no application and schedules no messages. Updating the saved role version preserves progress. A stale edit from another tab must be reopened before saving.
+
+**Review oldest** opens the earliest outstanding follow-up, including today. A closed application has no follow-up. **Clear progress** keeps the public role. Removing a role also deletes its progress. The CSV download includes recorded stages and dates, so store it privately.
+
 **Review saved roles with my resume examples** opens the guest resume page
 with the saved view selected. It reuses the first 20 public roles and offers
 an explicit lookup for each missing ID. Only the saved publication version

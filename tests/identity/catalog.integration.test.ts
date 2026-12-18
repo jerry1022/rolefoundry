@@ -3375,12 +3375,25 @@ it("keeps guest browser roles separate from private bookmarks across tabs and si
     await webExpect(other.locator("#browser-roles")).toBeVisible();
     await other.reload();
     await webExpect(other.locator("#browser-roles li")).toHaveCount(2);
+    const progress = list.locator("#progress-" + first.id);
+    await progress.locator("summary").click();
+    await progress.getByLabel("Application stage").selectOption("Interview");
+    await progress.getByLabel("Date applied").fill("2025-03-10");
+    await progress.getByLabel("Next follow-up date").fill("2025-03-09");
+    await webExpect(progress.getByRole("button", { name: "Save progress" })).toBeDisabled();
+    await progress.getByLabel("Next follow-up date").fill("2025-03-17");
+    await progress.getByRole("button", { name: "Save progress" }).click();
+    await webExpect(other.locator("#progress-" + first.id)).toContainText("Interview");
+    await list.getByRole("button", { name: /Review oldest/ }).click();
+    await webExpect(progress.getByLabel("Next follow-up date")).toHaveValue("2025-03-17");
+    await progress.locator("summary").click();
     await list.getByText("Track these applications in a spreadsheet", { exact: true }).click();
     const tracker = page.waitForEvent("download");
     await list.getByRole("button", { name: "Download job tracker (CSV)" }).click();
     const file = await tracker;
     expect(file.suggestedFilename()).toBe("rolefoundry-job-tracker.csv");
     const csv = await readFile(await file.path(), "utf8");
+    expect(csv).toContain('"Interview","2025-03-10","","","2025-03-17"');
     for (const item of [first, second]) {
       expect(csv).toContain(item.job.title);
       expect(csv).toContain(stack.origin + "/roles/" + item.id + "/");

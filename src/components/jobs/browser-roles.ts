@@ -2,6 +2,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { PublishedJob } from "@/modules/jobs/model";
+import { stageSchema } from "../../modules/applications/model";
 
 const key = "rolefoundry:browser-roles:v1";
 const changed = "rolefoundry:browser-roles-changed";
@@ -9,12 +10,40 @@ export const browserRoleLimit = 12;
 export const savedExamplesAnchor = "saved-role-examples";
 export const browserRolesAnchor = "browser-roles";
 const id = z.uuid().transform((value) => value.toLowerCase());
+const day = z.iso.date().refine((value) => !value.startsWith("0000"));
+export const browserProgressSchema = z
+  .object({
+    stage: stageSchema,
+    applied: day.optional(),
+    followUp: day.optional(),
+  })
+  .strict()
+  .refine(
+    ({ stage, applied, followUp }) =>
+      !(stage === "Saved" && applied) &&
+      !(stage === "Closed" && followUp) &&
+      (!applied || !followUp || applied <= followUp),
+  );
+export type BrowserProgress = z.infer<typeof browserProgressSchema>;
+
+// Dates are local calendar days. Adding hours or converting to UTC can move a reminder.
+export function browserDay(date = new Date()) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+}
+export function weekAfter(day: string) {
+  const date = new Date(day + "T12:00:00");
+  date.setDate(date.getDate() + 7);
+  return browserDay(date);
+}
 const entry = z
   .object({
     id,
     versionId: id,
     title: z.string().trim().min(1).max(200),
     company: z.string().trim().min(1).max(200),
+    progress: browserProgressSchema.optional(),
   })
   .strict();
 const list = z
@@ -22,6 +51,12 @@ const list = z
   .max(browserRoleLimit)
   .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length);
 export type BrowserRole = z.infer<typeof entry>;
+
+export function dueBrowserRoles(roles: BrowserRole[], today: string) {
+  return roles
+    .filter(({ progress }) => progress?.followUp && progress.followUp <= today)
+    .sort((a, b) => a.progress!.followUp!.localeCompare(b.progress!.followUp!));
+}
 
 function read() {
   try {
@@ -73,7 +108,19 @@ export function keepBrowserRole(job: PublishedJob) {
   if (current === null || job.sources.some((source) => source.isDemo)) return false;
   const rows = parseBrowserRoles(current);
   const { id, versionId, title, company } = job;
-  return persist([{ id, versionId, title, company }, ...rows.filter((row) => row.id !== id)]);
+  const progress = rows.find((row) => row.id === id)?.progress;
+  return persist([
+    { id, versionId, title, company, progress },
+    ...rows.filter((row) => row.id !== id),
+  ]);
+}
+
+export function setBrowserProgress(role: BrowserRole, progress?: BrowserProgress) {
+  const rows = parseBrowserRoles(read());
+  const row = rows.find((item) => item.id === role.id);
+  if (!row || JSON.stringify(row.progress) !== JSON.stringify(role.progress)) return false;
+  row.progress = progress;
+  return persist(rows);
 }
 
 export function forgetBrowserRole(id: string) {

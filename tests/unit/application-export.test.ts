@@ -80,3 +80,20 @@ it("exports only the saved role labels, empty progress fields and public pages u
   expect(csv).not.toContain(row.versionId);
   expect(csv).not.toMatch(/Applied|activity|private|secret|discard/);
 });
+
+it("exports only explicitly supplied browser progress for each saved role", () => {
+  const rows = ["first", "second"].map((id) => ({
+    id,
+    title: "Data engineer",
+    company: "Example",
+  }));
+  const csv = savedOpeningTrackerCsv(
+    rows,
+    ["職稱", "公司", "階段", "日期", "履歷", "下一步", "跟進", "職缺", "準備"],
+    "https://example.org/",
+    new Map([["second", { stage: "面試中", applied: "2026-02-02", followUp: "2026-02-08" }]]),
+  );
+  const data = parseCsv(csv.slice(1));
+  expect(data[1].slice(2, 7)).toEqual(["", "", "", "", ""]);
+  expect(data[2].slice(2, 7)).toEqual(["面試中", "2026-02-02", "", "", "2026-02-08"]);
+});

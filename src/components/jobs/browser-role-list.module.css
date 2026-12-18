@@ -56,3 +56,58 @@
 .tracker button {
   margin-block: 0.6rem 1rem;
 }
+.agenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  border-inline-start: 3px solid var(--accent);
+  padding: 0.8rem 1rem;
+  background: var(--accent-soft);
+  border-radius: 0.65rem;
+}
+.progress {
+  margin-block: 0.7rem;
+  padding: 0 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--accent-soft);
+  scroll-margin-top: 6rem;
+}
+.progress summary {
+  padding-block: 0.8rem;
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 44px;
+  color: var(--accent-strong);
+}
+.progress form,
+.progress label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.progress form {
+  padding-bottom: 0.8rem;
+}
+.progress :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.due,
+.later {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+.due {
+  background: var(--accent-strong);
+  color: var(--surface);
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  width: fit-content;
+}

@@ -37,15 +37,16 @@ export function savedOpeningTrackerCsv(
   roles: readonly { id: string; title: string; company: string }[],
   headings: [string, string, string, string, string, string, string, string, string],
   site: string,
+  progress?: ReadonlyMap<string, { stage: string; applied?: string; followUp?: string }>,
 ) {
   const rows = roles.map(({ id, title, company }) => [
     title,
     company,
-    "", // stage
-    "", // application date
+    progress?.get(id)?.stage ?? "",
+    progress?.get(id)?.applied ?? "",
     "", // resume version
     "", // next step
-    "", // follow-up date
+    progress?.get(id)?.followUp ?? "",
     new URL(`roles/${encodeURIComponent(id)}/`, site).href,
     new URL(`prepare/?job=${encodeURIComponent(id)}`, site).href,
   ]);

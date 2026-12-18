@@ -25,6 +25,7 @@ import {
   clearBrowserRoles,
 } from "./browser-roles";
 import styles from "./browser-role-list.module.css";
+import { BrowserAgenda, BrowserProgressEditor, useBrowserDay } from "./browser-progress";
 
 const BrowserRoleStudy = dynamic(() =>
   import("./browser-role-study").then((module) => module.BrowserRoleStudy),
@@ -37,6 +38,11 @@ export function BrowserSaveOffer({ job, onShow }: { job: PublishedJob; onShow?: 
   const [failed, setFailed] = useState(false);
   const full = !current && roles.length >= browserRoleLimit;
   const action = () => {
+    if (
+      current?.progress &&
+      !window.confirm(t("Remove this role and its application progress from this browser?"))
+    )
+      return;
     setFailed(!(current ? forgetBrowserRole(job.id) : keepBrowserRole(job)));
   };
   return (
@@ -104,6 +110,8 @@ export function BrowserRoleList({
   const [individual, setIndividual] = useState<Record<string, PublishedJob>>({});
   const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(false);
+  const today = useBrowserDay();
+  const tracking = roles.some((row) => row.progress);
 
   async function check() {
     setRetry(false);
@@ -138,6 +146,11 @@ export function BrowserRoleList({
         t("Application preparation"),
       ],
       site.href,
+      new Map(
+        roles.flatMap(({ id, progress }) =>
+          progress ? [[id, { ...progress, stage: t(progress.stage) }] as const] : [],
+        ),
+      ),
     );
     downloadFile("rolefoundry-job-tracker.csv", csv, "text/csv;charset=utf-8");
   }
@@ -153,6 +166,7 @@ export function BrowserRoleList({
       <h2>
         {t("Roles saved in this browser")} · {roles.length}/{browserRoleLimit}
       </h2>
+      <BrowserAgenda roles={roles} today={today} />
       <p>
         {t(
           "Anyone using this browser can see these saved roles. They stay separate from your account.",
@@ -180,9 +194,13 @@ export function BrowserRoleList({
           onClick={() => {
             if (
               window.confirm(
-                t(
-                  "Clear the browser list? Account bookmarks and your separate comparison will stay in place.",
-                ),
+                tracking
+                  ? t(
+                      "Clear all roles and their application progress from this browser? Account bookmarks will stay in place.",
+                    )
+                  : t(
+                      "Clear the browser list? Account bookmarks and your separate comparison will stay in place.",
+                    ),
               )
             )
               setFailed(!clearBrowserRoles());
@@ -194,10 +212,15 @@ export function BrowserRoleList({
       <details className={styles.tracker}>
         <summary>{t("Track these applications in a spreadsheet")}</summary>
         <p>
-          {t(
-            "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.",
-            { count: roles.length },
-          )}
+          {tracking
+            ? t(
+                "This file includes all {count} saved roles, public links, application stages and dates. Keep it private.",
+                { count: roles.length },
+              )
+            : t(
+                "Download all {count} roles saved in this browser, with public links and blank columns for your progress. Check each opening again before applying.",
+                { count: roles.length },
+              )}
         </p>
         <button type="button" className="button secondary" onClick={downloadTracker}>
           {t("Download job tracker (CSV)")}
@@ -219,24 +242,28 @@ export function BrowserRoleList({
         </p>
       )}
       {sample && roles.length >= 2 && (
-        <BrowserRoleStudy
-          roles={roles}
-          sample={sample}
-          individual={individual}
-          missing={missing}
-        />
+        <BrowserRoleStudy roles={roles} sample={sample} individual={individual} missing={missing} />
       )}
       <ul>
         {roles.map((row) => (
           <SavedRoleRow
             key={row.id}
             row={row}
+            today={today}
             sample={sample}
             onResolved={(job) => setIndividual((current) => ({ ...current, [job.id]: job }))}
             catalog={catalog}
             comparisonIds={comparisonIds}
             onCompare={onCompare}
-            onRemove={() => setFailed(!forgetBrowserRole(row.id))}
+            onRemove={() => {
+              if (
+                !row.progress ||
+                window.confirm(
+                  t("Remove this role and its application progress from this browser?"),
+                )
+              )
+                setFailed(!forgetBrowserRole(row.id));
+            }}
             missing={missing}
             onListingCheck={onListingCheck}
           />
@@ -248,6 +275,7 @@ export function BrowserRoleList({
 
 function SavedRoleRow({
   row,
+  today,
   sample,
   onResolved,
   catalog,
@@ -258,6 +286,7 @@ function SavedRoleRow({
   onListingCheck,
 }: BrowserListProps & {
   row: BrowserRole;
+  today: string;
   sample?: PublishedJob[];
   onResolved: (job: PublishedJob) => void;
   onRemove: () => void;
@@ -278,9 +307,8 @@ function SavedRoleRow({
           {title}
         </Link>
       </h3>
-      {sample && !job && (
-        <BrowserRoleLookup title={title} lookup={lookup} checkOne={checkOne} />
-      )}
+      <BrowserProgressEditor role={row} today={today} />
+      {sample && !job && <BrowserRoleLookup title={title} lookup={lookup} checkOne={checkOne} />}
       {job && (
         <>
           <p className="muted">
