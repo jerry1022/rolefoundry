@@ -103,6 +103,11 @@ jobs:
   # so it can report failures even if the database or connected UI fails.
   public-courses:
     runs-on: ubuntu-24.04
+    env:
+      ROLEFOUNDRY_CATALOG_ENABLED: "true"
+      ROLEFOUNDRY_IDENTITY_ENABLED: "false"
+      E2E_USE_BUILD: "true"
+      E2E_PORT: "3192"
     container:
       # Keep the image version aligned with Playwright in package-lock.json.
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:766137e2d9caad4744187e53cdc89320ba6f2eb57cff097374020944b44dd0a9
@@ -115,8 +120,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Compile the catalog routes before parallel browsers request dynamic project pages.
+      - name: Build the public catalog without identity
+        run: npm run build
       - name: Verify public course search and navigation UI
-        run: ROLEFOUNDRY_CATALOG_ENABLED=true E2E_PORT=3192 npx playwright test tests/e2e/course-keyword-search.spec.ts tests/e2e/course-navigation.spec.ts tests/e2e/warmup-learning-resources.spec.ts tests/e2e/catalog-openings.spec.ts --project chromium
+        run: npx playwright test tests/e2e/course-keyword-search.spec.ts tests/e2e/course-navigation.spec.ts tests/e2e/warmup-learning-resources.spec.ts tests/e2e/catalog-openings.spec.ts --project chromium
   identity:
     runs-on: ubuntu-24.04
     # Allow dependency installation and the identity suite to finish ahead of
