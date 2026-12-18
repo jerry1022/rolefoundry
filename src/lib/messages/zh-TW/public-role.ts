@@ -1,4 +1,20 @@
 export const publicRole = {
+  "New since your last review": "上次查看後新增",
+  "Manage followed companies · {count}": "管理追蹤中的公司 · {count} 家",
+  "New roles stay marked until you review them in the full directory. Only this browser remembers your list.":
+    "新職缺會保留標記，直到你在完整公司清單中標為已讀。追蹤清單只儲存在這個瀏覽器。",
+  "Unfollow {company}": "取消追蹤 {company}",
+  "Could not update followed companies. Check browser storage and reload.":
+    "無法更新追蹤清單。請檢查瀏覽器的儲存設定後重新載入。",
+  "Followed companies only": "只看追蹤中的公司",
+  "New in these results · {count}": "符合條件的追蹤職缺 · 新增 {count} 個",
+  "Following 30 companies. Unfollow one to add another.":
+    "已追蹤 30 家公司。請先取消追蹤其中一家，再加入其他公司。",
+  "Following on this device": "此裝置已追蹤",
+  "Follow on this device": "在此裝置追蹤",
+  "Mark all {count} roles reviewed": "將全部 {count} 個職缺標為已讀",
+  "Review in full directory": "到完整公司清單查看",
+  "Review is available when the full directory loads.": "完整載入公司清單後即可標為已讀。",
   "Company, title or location": "公司、職稱或地點",
   "Browse by company": "按公司探索",
   "Clear job search filters": "清除職缺搜尋條件",

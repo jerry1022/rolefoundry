@@ -37,6 +37,18 @@ results notice. The directory omits demos, expired and future jobs, openings wit
 and listings flagged as removed by an employer. Employer grouping normalizes Unicode width, whitespace
 and case. It does not infer corporate ownership. Source validation follows the catalog's 168-hour rule.
 
+### Follow companies in this browser
+
+Use **Follow on this device** to track up to 30 employers. The directory keeps just the public
+company name and a server timestamp in `rolefoundry:followed-companies:v1`. The list is visible
+to anyone using this browser profile. It works across tabs without an account or emails.
+**Manage followed companies** lets you remove an employer even if it no longer has visible openings.
+
+On a return visit, **Followed companies only** narrows the results. New means published on RoleFoundry
+after you followed the company or explicitly marked its jobs reviewed. The total covers the current
+filters. Only an unfiltered, complete directory offers the action to mark a company's roles reviewed.
+A filtered search, a partial page, or simply reloading cannot mark hidden roles read.
+
 ## Subscribe to a public search
 
 On the connected jobs page, apply filters and expand **Follow new jobs via RSS**. Check the address before sharing it with a feed reader. It contains the applied public filters, including any keywords. **Copy RSS link** copies the address without contacting a reader. The feed is also available via the page's RSS alternate link.

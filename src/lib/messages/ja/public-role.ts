@@ -1,4 +1,21 @@
 export const publicRole = {
+  "New since your last review": "前回の確認後に掲載",
+  "Manage followed companies · {count}": "フォロー中の企業を管理 · {count} 社",
+  "New roles stay marked until you review them in the full directory. Only this browser remembers your list.":
+    "新着の印は、絞り込み前の企業一覧で確認済みにするまで残ります。フォローリストはこのブラウザにのみ保存されます。",
+  "Unfollow {company}": "{company} のフォローを解除",
+  "Could not update followed companies. Check browser storage and reload.":
+    "フォローリストを更新できませんでした。ブラウザのストレージ設定を確認して再読み込みしてください。",
+  "Followed companies only": "フォロー中の企業のみ",
+  "New in these results · {count}": "検索結果のフォロー企業の新着 · {count} 件",
+  "Following 30 companies. Unfollow one to add another.":
+    "30 社をフォロー中です。新たに追加するには、いずれかのフォローを解除してください。",
+  "Following on this device": "この端末でフォロー中",
+  "Follow on this device": "この端末でフォロー",
+  "Mark all {count} roles reviewed": "全 {count} 件を確認済みにする",
+  "Review in full directory": "企業一覧ですべて確認する",
+  "Review is available when the full directory loads.":
+    "企業一覧をすべて読み込むと確認済みにできます。",
   "Company, title or location": "企業名・職種・勤務地",
   "Browse by company": "企業から探す",
   "Clear job search filters": "求人の検索条件を解除",

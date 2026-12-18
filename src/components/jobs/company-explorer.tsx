@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, Building2, Check, Search } from "lucide-react";
+import { ArrowUpRight, Building2, Check, Search, Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import {
   companyKey,
@@ -10,8 +10,9 @@ import {
   type CompanyOpening,
 } from "@/modules/jobs/company-directory";
 import styles from "./company-explorer.module.css";
+import { changeCompanyFollow, companyFollowLimit, useCompanyFollows } from "./followed-companies";
 
-function Opening({ role }: { role: CompanyOpening }) {
+function Opening({ role, through }: { role: CompanyOpening; through?: number }) {
   const { t, locale, fmt } = useI18n();
   const title = locale === "zh-TW" && role.translatedTitle ? role.translatedTitle : role.title;
   return (
@@ -30,6 +31,9 @@ function Opening({ role }: { role: CompanyOpening }) {
         })}
       </p>
       <div className={styles.meta}>
+        {through !== undefined && Date.parse(role.publishedAt) > through && (
+          <span>{t("New since your last review")}</span>
+        )}
         {role.recent && (
           <span>
             <Check size={14} aria-hidden="true" />
@@ -57,10 +61,21 @@ export function CompanyExplorer({
   const [salary, setSalary] = useState(false);
   const [recent, setRecent] = useState(false);
   const [alpha, setAlpha] = useState(false);
+  const follows = useCompanyFollows();
+  const following = new Map(follows?.map((row) => [companyKey(row.company), row.through]));
+  const [showFollowed, setShowFollowed] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const followedOnly = showFollowed && following.size > 0;
+  function change(company: string, next?: number) {
+    const success = changeCompanyFollow(company, following.get(companyKey(company)), next);
+    setFailed(!success);
+    if (success && next === undefined && following.size === 1) setShowFollowed(false);
+  }
   const needle = companyKey(keyword);
   const all = directory?.openings ?? [];
   const visible = all.filter(
     (job) =>
+      (!followedOnly || following.has(companyKey(job.company))) &&
       (!remote || job.workplace === "Remote") &&
       (!salary || job.salaryDisclosed) &&
       (!recent || job.recent) &&
@@ -72,6 +87,11 @@ export function CompanyExplorer({
   const groups = groupCompanies(visible);
   if (alpha) groups.sort((a, b) => a.key.localeCompare(b.key, locale));
   const refinements = !!(keyword || remote || salary || recent);
+  const canReview = back === "/jobs/" && !directory?.partial && !refinements;
+  const newCount = visible.filter((role) => {
+    const through = following.get(companyKey(role.company));
+    return through !== undefined && Date.parse(role.publishedAt) > through;
+  }).length;
   return (
     <div className={styles.directory}>
       <div className={styles.nav}>
@@ -90,6 +110,33 @@ export function CompanyExplorer({
           "Start with the newest matching job at each company. Open a job to check the original listing and prepare for the interview.",
         )}
       </p>
+      {follows && follows.length > 0 && (
+        <details className={styles.manage}>
+          <summary>{t("Manage followed companies · {count}", { count: follows.length })}</summary>
+          <p>
+            {t(
+              "New roles stay marked until you review them in the full directory. Only this browser remembers your list.",
+            )}
+          </p>
+          <div className={styles.actions}>
+            {follows.map(({ company }) => (
+              <button
+                key={company}
+                type="button"
+                className="text-link"
+                onClick={() => change(company)}
+              >
+                {t("Unfollow {company}", { company })}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
+      {(failed || !follows) && (
+        <p role="alert">
+          {t("Could not update followed companies. Check browser storage and reload.")}
+        </p>
+      )}
       {invalid ? (
         <p role="alert">
           {t("This company search link is invalid.")}
@@ -117,6 +164,21 @@ export function CompanyExplorer({
             <p className={styles.filtered}>{t("Your job search filters are still applied.")}</p>
           )}
           <section aria-label={t("Filter companies")} className={styles.controls}>
+            {following.size > 0 && (
+              <div className={styles.followFilter}>
+                <button
+                  type="button"
+                  aria-pressed={followedOnly}
+                  onClick={() => setShowFollowed(!followedOnly)}
+                >
+                  <Star size={16} aria-hidden="true" />
+                  {t("Followed companies only")}
+                </button>
+                <span role="status">
+                  {t("New in these results · {count}", { count: newCount })}
+                </span>
+              </div>
+            )}
             <label className={styles.search}>
               <Search size={19} aria-hidden="true" />
               <input
@@ -138,7 +200,7 @@ export function CompanyExplorer({
               <button type="button" aria-pressed={recent} onClick={() => setRecent(!recent)}>
                 {t("Source verified in the past 7 days")}
               </button>
-              {refinements && (
+              {(refinements || followedOnly) && (
                 <button
                   type="button"
                   className="text-link"
@@ -147,6 +209,7 @@ export function CompanyExplorer({
                     setRemote(false);
                     setSalary(false);
                     setRecent(false);
+                    setShowFollowed(false);
                   }}
                 >
                   {t("Clear local filters")}
@@ -154,6 +217,9 @@ export function CompanyExplorer({
               )}
             </div>
           </section>
+          {following.size >= companyFollowLimit && (
+            <p>{t("Following 30 companies. Unfollow one to add another.")}</p>
+          )}
           <div className={styles.results}>
             <strong role="status">
               {t("Companies · {companies} / Openings · {jobs}", {
@@ -174,6 +240,10 @@ export function CompanyExplorer({
           <div className={styles.grid}>
             {groups.map(({ key, roles }) => {
               const [lead, ...rest] = roles;
+              const through = following.get(key);
+              const tracked = through !== undefined;
+              const unread =
+                tracked && roles.some((role) => Date.parse(role.publishedAt) > through);
               return (
                 <article key={key} className={styles.card}>
                   <div className={styles.heading}>
@@ -185,7 +255,7 @@ export function CompanyExplorer({
                         : t("{count} open roles", { count: roles.length })}
                     </span>
                   </div>
-                  <Opening role={lead} />
+                  <Opening role={lead} through={through} />
                   {!!rest.length && (
                     <details>
                       <summary>
@@ -196,10 +266,47 @@ export function CompanyExplorer({
                       </summary>
                       <div>
                         {rest.map((role) => (
-                          <Opening role={role} key={role.id} />
+                          <Opening role={role} key={role.id} through={through} />
                         ))}
                       </div>
                     </details>
+                  )}
+                  {follows && (
+                    <div className={styles.follow}>
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={!tracked && following.size >= companyFollowLimit}
+                        aria-pressed={tracked}
+                        onClick={() =>
+                          change(lead.company, tracked ? undefined : directory.checkedAt)
+                        }
+                      >
+                        <Star
+                          size={16}
+                          fill={tracked ? "currentColor" : "none"}
+                          aria-hidden="true"
+                        />
+                        {tracked ? t("Following on this device") : t("Follow on this device")}
+                        <span className="sr-only"> · {lead.company}</span>
+                      </button>
+                      {unread &&
+                        (canReview ? (
+                          <button
+                            type="button"
+                            className="text-link"
+                            onClick={() => change(lead.company, directory.checkedAt)}
+                          >
+                            {t("Mark all {count} roles reviewed", { count: roles.length })}
+                          </button>
+                        ) : directory.partial && back === "/jobs/" ? (
+                          <span>{t("Review is available when the full directory loads.")}</span>
+                        ) : (
+                          <a href="/jobs/companies/" className="text-link">
+                            {t("Review in full directory")}
+                          </a>
+                        ))}
+                    </div>
                   )}
                 </article>
               );

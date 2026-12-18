@@ -16,6 +16,7 @@ export type CompanyOpening = Pick<
 };
 
 export type CompanyDirectory = {
+  checkedAt: number;
   openings: CompanyOpening[];
   partial: boolean;
 };
@@ -64,6 +65,7 @@ export async function loadCompanyDirectory(
   clock: () => number = Date.now,
 ): Promise<CompanyDirectory> {
   // Never mix revisions. A failed later request can still show a clearly labelled sample.
+  const checkedAt = clock();
   const seen = new Set<string>();
   const cursors = new Set<string>();
   const jobs: PublishedJob[] = [];
@@ -99,6 +101,7 @@ export async function loadCompanyDirectory(
   }
   const now = clock();
   return {
+    checkedAt,
     openings: jobs.map((job) => summarize(job, now)).filter((item) => item !== null),
     partial,
   };

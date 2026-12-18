@@ -4178,3 +4178,52 @@ it("opens the company directory with applied filters and groups active public ro
     await browser.close();
   }
 });
+
+it("tracks new openings on this device and reviews a company only in an unfiltered directory", async () => {
+  const company = prefix + "-follow";
+  const policy = await source(publicationFields, false);
+  await published({ company, title: company + " First" }, policy);
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 812 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const url = stack.origin + "/jobs/companies/";
+    await page.goto(url + "?q=" + company);
+    const main = page.locator("main");
+    const follow = main.getByRole("article").getByRole("button", { name: /on this device/ });
+    await webExpect(follow).toHaveAccessibleName("Follow on this device · " + company);
+    await follow.click();
+    await webExpect(follow).toHaveAttribute("aria-pressed", "true");
+    const storageKey = "rolefoundry:followed-companies:v1";
+    const raw = await page.evaluate((key) => localStorage.getItem(key), storageKey);
+    expect(JSON.parse(raw!)).toEqual([{ company, through: expect.any(Number) }]);
+    await published({ company, title: company + " Second" }, policy);
+    await page.reload();
+    await webExpect(main.getByText("New since your last review")).toBeVisible();
+    await webExpect(main.getByRole("button", { name: /Mark all .* roles reviewed/ })).toHaveCount(
+      0,
+    );
+    await main.getByRole("link", { name: "Review in full directory" }).click();
+    await webExpect(page).toHaveURL(url);
+    await main.getByRole("button", { name: "Followed companies only" }).click();
+    await webExpect(main.getByRole("article")).toHaveCount(1);
+    await webExpect(main.getByText("New in these results · 1")).toBeVisible();
+    await main.getByRole("button", { name: "Mark all 2 roles reviewed" }).click();
+    await webExpect(main.getByText("New in these results · 0")).toBeVisible();
+    await page.reload();
+    await webExpect(main.getByText("New in these results · 0")).toBeVisible();
+    await main.getByRole("searchbox").fill("no such employer");
+    await main.getByText("Manage followed companies · 1").click();
+    await main.getByRole("button", { name: "Unfollow " + company }).click();
+    await webExpect(main.getByText("Manage followed companies · 1")).toHaveCount(0);
+    expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+});
