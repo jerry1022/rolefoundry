@@ -197,19 +197,22 @@ function topicEvidence(
   return candidates;
 }
 
-// A pasted description has no public role ID. Keep offsets local and emit at
-// most one example per authored question, preferring explicit requirements.
-export function descriptionScenarios(
-  requirements: readonly { text: string; priority: "mandatory" | "preferred" | null }[],
-) {
-  const rank = ({ index }: PracticeEvidence) =>
+export type DescriptionLine = { text: string; priority: "mandatory" | "preferred" | null };
+export function descriptionOrder(requirements: readonly DescriptionLine[]) {
+  type Position = Pick<PracticeEvidence, "index" | "start">;
+  const rank = ({ index }: Position) =>
     requirements[index].priority === "mandatory"
       ? 0
       : requirements[index].priority === "preferred"
         ? 1
         : 2;
-  const order = (a: PracticeEvidence, b: PracticeEvidence) =>
-    rank(a) - rank(b) || a.index - b.index || a.start - b.start;
+  return (a: Position, b: Position) => rank(a) - rank(b) || a.index - b.index || a.start - b.start;
+}
+
+// A pasted description has no public role ID. Keep offsets local and emit at
+// most one example per authored question, preferring explicit requirements.
+export function descriptionScenarios(requirements: readonly DescriptionLine[]) {
+  const order = descriptionOrder(requirements);
   const candidates = topicEvidence({ requirements }, topicRules.keys());
   return practiceSources
     .flatMap((item) => {

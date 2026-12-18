@@ -1,5 +1,28 @@
 import type { Messages } from "../zh-TW/types";
 export const challenges = {
+  "Why did a retry replace a valid zero?": "再試行でなぜ 0 が消える？",
+  "A Python import must keep the first value for each ID, including zero. It reads A=0, B=4, then A=9. The check “if not seen.get(key)” gives a total of 13 instead of 4. Which condition fixes it?":
+    "Python で ID ごとの最初の値を保存します。0 も有効です。A=0、B=4、A=9 の順に読み、「if not seen.get(key)」で判定すると合計が 4 ではなく 13 になりました。どの条件に直しますか？",
+  "Read a small file twice and check that a valid zero survives the replay.":
+    "小さなファイルを2回読み込み、再実行しても有効な 0 が残るか確認しましょう。",
+  "What test would distinguish a missing ID from an ID whose first value was zero?":
+    "未登録の ID と最初の値が 0 の ID を区別するには、どんなテストを書きますか？",
+  "This skips the first zero and lets a later nonzero value replace it. Test whether the ID exists instead.":
+    "最初の 0 を飛ばし、後から来た 0 以外の値が入ります。ID の有無を調べましょう。",
+  "The dictionary starts empty. This condition never inserts the first value for a new ID.":
+    "辞書は最初は空です。この条件では新しい ID の最初の値が入りません。",
+  "Membership distinguishes an absent key from a stored zero. A stays at 0, B stays at 4 and the retry changes nothing.":
+    "キーの有無を調べれば、未登録と登録済みの 0 を区別できます。A は 0、B は 4 のままで、再試行しても変わりません。",
+  "Compare the two checks": "2つの判定を比較する",
+  "Rows processed": "処理した行数",
+  "Original code": "修正前",
+  Fixed: "修正後",
+  Total: "合計",
+  "Download the Python example and tests": "Python の例とテストをダウンロード",
+  "Try the one-minute code review": "1分間のコードレビューに挑戦",
+  "Check both the saved value and the total before and after replaying the same rows.":
+    "同じ行を再処理する前後で、保存した値と合計の両方を確認します。",
+  "Python · Retry handling": "Python · 再試行の処理",
   "Host a three-question session": "3問の勉強会を始める",
   "End study session": "勉強会を終了",
   "Study group · Round {n} of {total}": "勉強会 · 全{total}問中{n}問目",
@@ -19,7 +42,7 @@ export const challenges = {
   "Plan a study session": "学習の予定を立てる",
   "Each 25-minute session includes a question, a DeepLearning.AI lesson link and an exercise. Import the file into your calendar to save it.": "1回25分で、問題と DeepLearning.AI の講座へのリンク、実践課題が入っています。ファイルをカレンダーに読み込んで予定を保存してください。",
   "Start in your local time": "開始時刻（現地時間）",
-  "All three topics, one per day at the same time": "全3テーマを毎日同じ時刻に1つずつ練習する",
+  "Three topics, one per day at the same time": "3テーマを毎日同じ時刻に1つずつ練習する",
   "Choose a future time that exists on every selected day, through 2100.": "2100年までの将来の日時で、選択したすべての日に存在する時刻を指定してください。",
   "Download study calendar (.ics)": "学習予定をダウンロード（.ics）",
   "Practice with a study group": "勉強会で練習する",

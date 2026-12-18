@@ -15,6 +15,18 @@ interface Challenge {
 }
 
 // Only fixed public identifiers are shared. The selected answer never enters a URL.
+export const pythonChallenge = {
+  slug: "python-retries",
+  topic: "Python",
+  headline: "Why did a retry replace a valid zero?",
+  description:
+    "Review a Python import that changes a zero on retry. Trace each row, fix the condition and practice with AI Python for Beginners on DeepLearning.AI.",
+  course: "AI Python for Beginners",
+  lesson: "python-file-handling",
+  career: "data-engineering",
+  prompt: 1,
+} as const satisfies Challenge;
+
 export const challenges = [
   {
     slug: "rag-citations",
@@ -49,9 +61,19 @@ export const challenges = [
     career: "ai-llm-applications",
     prompt: 2,
   },
+  pythonChallenge,
 ] as const satisfies readonly Challenge[];
 
 export type InterviewChallenge = (typeof challenges)[number];
+// Keep existing three-day plans and group sessions in their original order.
+// A coding session starts with Python and continues with RAG and prompt testing.
+export function challengeRounds(first: InterviewChallenge) {
+  const core = challenges.filter((item) => item.slug !== pythonChallenge.slug);
+  if (first.slug === pythonChallenge.slug) return [first, ...core.slice(0, 2)];
+  const index = core.findIndex((item) => item.slug === first.slug);
+  return index < 0 ? [] : [...core.slice(index), ...core.slice(0, index)];
+}
+
 export function challengeFor(slug: string) {
   return challenges.find((item) => item.slug === slug);
 }

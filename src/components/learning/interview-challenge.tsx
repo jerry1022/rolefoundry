@@ -23,6 +23,7 @@ import {
   challengePoster,
   type InterviewChallenge,
 } from "@/modules/learning/interview-challenges";
+import { PythonRetryTrace } from "./python-retry-trace";
 import { prompts } from "./challenge-prompts";
 import styles from "./interview-challenge.module.css";
 
@@ -161,8 +162,8 @@ export function ChallengePage({
                 prefetch={false}
                 aria-current={c.slug === item.slug ? "page" : undefined}
               >
-                {c.topic === "RAG"
-                  ? "RAG"
+                {c.topic === "RAG" || c.topic === "Python"
+                  ? c.topic
                   : c.topic === "LLM inference"
                     ? t("LLM inference")
                     : t("Prompt engineering")}
@@ -171,6 +172,15 @@ export function ChallengePage({
           </div>
           <h1 id="challenge-title">{t(content.title)}</h1>
           <p id="challenge-scenario">{t(content.scenario)}</p>
+          {item.slug === "python-retries" && (
+            <pre className={styles.python}>
+              <code>
+                {
+                  "seen = {}\nfor key, value in rows:\n    if not seen.get(key):\n        seen[key] = value"
+                }
+              </code>
+            </pre>
+          )}
           <div role="group" aria-labelledby="challenge-scenario" className={styles.choices}>
             {content.choices.map((option, index) => (
               <button
@@ -201,6 +211,7 @@ export function ChallengePage({
               </>
             )}
           </div>
+          {selected !== null && item.slug === "python-retries" && <PythonRetryTrace />}
           {selected !== null && discussion && (
             <div className={styles.followUp}>
               <p>{t(content.followUp)}</p>

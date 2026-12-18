@@ -1316,7 +1316,7 @@ it("links local JD keywords to translated decision scenarios and fixed courses w
     await page.getByLabel("Role title", { exact: true }).fill("JD author role");
     const input = page.getByLabel("Job description", { exact: true });
     const text =
-      "Preferred: Build a RAG service for jd-marker.\nMandatory: 使用SQL製作報表。\nPreferred: 動画編集の経験。";
+      "Preferred: Build a RAG service for jd-marker.\nMandatory: 使用SQL製作報表。\nPreferred: 動画編集の経験。\nPreferred: Python3.12 scripting.";
     await input.fill(text);
     await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
     const letter = page.getByLabel("Editable cover-letter draft", { exact: true });
@@ -1325,7 +1325,7 @@ it("links local JD keywords to translated decision scenarios and fixed courses w
     await box.locator(":scope > summary").click();
     const select = box.getByRole("combobox");
     await webExpect(select).toHaveValue("reconcile");
-    await webExpect(select.locator("option")).toHaveCount(3);
+    await webExpect(select.locator("option")).toHaveCount(4);
     await webExpect(box.locator("mark")).toHaveText("SQL");
     await box.getByRole("button", { name: "Find the matched words in my description" }).click();
     await webExpect(input).toBeFocused();
@@ -1334,6 +1334,16 @@ it("links local JD keywords to translated decision scenarios and fixed courses w
         el.value.slice(el.selectionStart, el.selectionEnd),
       ),
     ).toBe("SQL");
+    await select.selectOption("python-retries");
+    await webExpect(box.locator("mark")).toHaveText("Python3.12");
+    await webExpect(box.locator('a[href^="/courses/challenges/"]')).toHaveAttribute(
+      "href",
+      "/courses/challenges/python-retries/",
+    );
+    await webExpect(box.locator('a[href^="https://www.deeplearning.ai/"]')).toHaveAttribute(
+      "href",
+      "https://www.deeplearning.ai/courses/ai-python-for-beginners",
+    );
     await select.selectOption("formats");
     await box.locator("details summary").click();
     const link = box.locator('a[href^="/courses/role-practice/"]');

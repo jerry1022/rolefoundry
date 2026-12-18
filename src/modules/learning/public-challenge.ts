@@ -18,6 +18,16 @@ import {
 
 export type ChallengeProps = { params: Promise<{ slug: string; language?: string }> };
 const previews = {
+  "python-retries": {
+    "zh-TW": [
+      "Python 重試時，為什麼 0 會被覆蓋？",
+      "找出 Python 匯入資料時的判斷錯誤，逐筆對照修正結果，再到 DeepLearning.AI 練習檔案處理。",
+    ],
+    ja: [
+      "Python の再試行でなぜ 0 が消える？",
+      "Python の取り込み処理を読み、修正前後の結果を1行ずつ比較。DeepLearning.AI でファイル処理を練習しましょう。",
+    ],
+  },
   "rag-citations": {
     "zh-TW": [
       "RAG 引對文件卻答錯，你先查哪裡？",

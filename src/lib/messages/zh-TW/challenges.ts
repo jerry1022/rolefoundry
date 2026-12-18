@@ -1,5 +1,28 @@
 import type { Messages } from "./types";
 export const challenges = {
+  "Why did a retry replace a valid zero?": "重試時，為什麼 0 會被覆蓋？",
+  "A Python import must keep the first value for each ID, including zero. It reads A=0, B=4, then A=9. The check “if not seen.get(key)” gives a total of 13 instead of 4. Which condition fixes it?":
+    "Python 匯入程式須保留每個 ID 的第一個值，0 也算。依序讀到 A=0、B=4、A=9，用「if not seen.get(key)」判斷，總和卻從預期的 4 變成 13。該換成哪個條件？",
+  "Read a small file twice and check that a valid zero survives the replay.":
+    "把同一個小檔案讀兩次，確認重跑後有效的零值仍在。",
+  "What test would distinguish a missing ID from an ID whose first value was zero?":
+    "你會怎麼寫測試，區分從未出現的 ID 和第一筆值為 0 的 ID？",
+  "This skips the first zero and lets a later nonzero value replace it. Test whether the ID exists instead.":
+    "這會跳過第一筆 0，讓後面的非零值取代它。應檢查 ID 是否已存在。",
+  "The dictionary starts empty. This condition never inserts the first value for a new ID.":
+    "字典一開始是空的。用這個條件，新 ID 的第一筆值永遠不會寫入。",
+  "Membership distinguishes an absent key from a stored zero. A stays at 0, B stays at 4 and the retry changes nothing.":
+    "檢查鍵是否存在，才能分辨缺少鍵和已存入的 0。A 保留 0，B 保留 4，重試也不會改變結果。",
+  "Compare the two checks": "逐筆比較兩種判斷",
+  "Rows processed": "已處理筆數",
+  "Original code": "原始程式",
+  Fixed: "修正後",
+  Total: "總和",
+  "Download the Python example and tests": "下載 Python 範例和測試",
+  "Try the one-minute code review": "挑戰一分鐘程式碼審查",
+  "Check both the saved value and the total before and after replaying the same rows.":
+    "重播同一批資料前後，都要檢查儲存的值和總和。",
+  "Python · Retry handling": "Python · 重試處理",
   "Host a three-question session": "主持三題讀書會",
   "End study session": "結束讀書會",
   "Study group · Round {n} of {total}": "讀書會 · 第 {n} 題，共 {total} 題",
@@ -19,7 +42,7 @@ export const challenges = {
   "Plan a study session": "安排學習時間",
   "Each 25-minute session includes a question, a DeepLearning.AI lesson link and an exercise. Import the file into your calendar to save it.": "每次 25 分鐘，包含一道題目、DeepLearning.AI 課程連結和實作練習。下載後匯入行事曆即可儲存。",
   "Start in your local time": "開始時間（當地時間）",
-  "All three topics, one per day at the same time": "三個主題都安排，每天同一時間練一題",
+  "Three topics, one per day at the same time": "三個主題都安排，每天同一時間練一題",
   "Choose a future time that exists on every selected day, through 2100.": "請選未來的時間，確認每一天都有這個時段，且不超過 2100 年。",
   "Download study calendar (.ics)": "下載學習行事曆（.ics）",
   "Practice with a study group": "和讀書會一起練習",

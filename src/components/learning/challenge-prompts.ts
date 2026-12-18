@@ -1,6 +1,37 @@
 import { msg } from "@/lib/i18n";
 import type { InterviewChallenge } from "@/modules/learning/interview-challenges";
 export const prompts = {
+  "python-retries": {
+    title: msg("Why did a retry replace a valid zero?"),
+    scenario: msg(
+      "A Python import must keep the first value for each ID, including zero. It reads A=0, B=4, then A=9. The check “if not seen.get(key)” gives a total of 13 instead of 4. Which condition fixes it?",
+    ),
+    goal: msg("Read a small file twice and check that a valid zero survives the replay."),
+    followUp: msg(
+      "What test would distinguish a missing ID from an ID whose first value was zero?",
+    ),
+    answer: 2,
+    choices: [
+      {
+        label: "if value:",
+        feedback: msg(
+          "This skips the first zero and lets a later nonzero value replace it. Test whether the ID exists instead.",
+        ),
+      },
+      {
+        label: "if key in seen:",
+        feedback: msg(
+          "The dictionary starts empty. This condition never inserts the first value for a new ID.",
+        ),
+      },
+      {
+        label: "if key not in seen:",
+        feedback: msg(
+          "Membership distinguishes an absent key from a stored zero. A stays at 0, B stays at 4 and the retry changes nothing.",
+        ),
+      },
+    ],
+  },
   "rag-citations": {
     followUp: msg("What if the right passage was retrieved but cropped before generation?"),
     title: msg("Right source, wrong answer"),

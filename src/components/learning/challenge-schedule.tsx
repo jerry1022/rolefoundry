@@ -94,7 +94,7 @@ export default function ChallengeSchedule({
             setInvalid(false);
           }}
         />
-        {t("All three topics, one per day at the same time")}
+        {t("Three topics, one per day at the same time")}
       </label>
       {sessions && (
         <ol>

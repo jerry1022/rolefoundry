@@ -294,3 +294,54 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.python {
+  padding: 0.9rem;
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 14px;
+  overflow-x: auto;
+  font-size: clamp(0.74rem, 2.5vw, 0.95rem);
+  line-height: 1.7;
+}
+.trace {
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.trace h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.trace [role="group"] {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.trace button {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0.6rem;
+  min-height: 44px;
+  font: inherit;
+  font-size: 0.86rem;
+  border-radius: 12px;
+}
+.trace button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.trace table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.trace :is(td, th) {
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.25rem;
+  text-align: center;
+}
+.trace th[scope="row"] {
+  text-align: left;
+}

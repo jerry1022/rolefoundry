@@ -55,7 +55,10 @@ remain explicitly labeled even when outside the current choices page.
 
 When the public catalog is enabled, build a preparation packet and open
 **Interview questions for this description**. This section appears when
-a visible excerpt contains a term from one of the nine public scenarios.
+a visible excerpt matches one of the nine public scenarios or mentions Python.
+The Python review traces duplicate rows, links to AI Python for Beginners
+and offers an offline example with tests. Only the fixed topic and language
+are used to build the public practice link.
 It ranks required lines first, followed by preferred and unlabelled lines,
 and shows one example per question. Filtering to required items updates
 the question choices. Locate the highlighted term at its original

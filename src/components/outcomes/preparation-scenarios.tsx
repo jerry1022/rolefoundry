@@ -2,14 +2,25 @@
 
 import { useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, MessagesSquare } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
-import { descriptionScenarios } from "@/modules/learning/practice-requirements";
-import { rolePracticeHref, type PracticeCase } from "@/modules/learning/role-practice";
-import { scenarioCourses } from "@/modules/learning/scenario-course";
+import { useI18n, msg } from "@/lib/i18n";
+import { preparationQuestions } from "@/modules/learning/preparation-questions";
+import { prompts as challengePrompts } from "../learning/challenge-prompts";
 import type { RequirementEvidence } from "@/modules/outcomes/planner";
-import { prompts } from "../career/practice-prompts";
+import { prompts as rolePrompts } from "../career/practice-prompts";
 import { GuardedLink as Link } from "../ui/navigation-guard";
 import styles from "./preparation-scenarios.module.css";
+
+const prompts = {
+  ...rolePrompts,
+  "python-retries": {
+    label: msg("Python · Retry handling"),
+    question: challengePrompts["python-retries"].scenario,
+    follow: challengePrompts["python-retries"].followUp,
+    example: msg(
+      "Check both the saved value and the total before and after replaying the same rows.",
+    ),
+  },
+};
 
 export function PreparationScenarios({
   requirements,
@@ -21,14 +32,13 @@ export function PreparationScenarios({
   busy: boolean;
 }) {
   const { locale, t } = useI18n();
-  const [topic, choose] = useState<PracticeCase["id"]>();
-  const matches = descriptionScenarios(requirements);
+  const [topic, choose] = useState<keyof typeof prompts>();
+  const matches = preparationQuestions(requirements, locale);
   const selected = matches.find((row) => row.topic === topic) ?? matches[0];
   if (!selected) return null;
-  const { item, index, start, term } = selected;
+  const { topic: id, index, start, term, course, href } = selected;
   const row = requirements[index];
-  const prompt = prompts[item.id],
-    course = scenarioCourses[item.id];
+  const prompt = prompts[id];
   const hint = <span className="sr-only"> · {t("Opens separately")}</span>;
   return (
     <details className={styles.panel} id="packet-scenarios">
@@ -48,7 +58,7 @@ export function PreparationScenarios({
         <label>
           {t("Choose a question by topic")}
           <select
-            value={item.id}
+            value={id}
             onChange={(event) =>
               choose(matches.find((m) => m.topic === event.currentTarget.value)?.topic)
             }
@@ -61,7 +71,7 @@ export function PreparationScenarios({
           </select>
         </label>
       )}
-      <div key={item.id} className={styles.body}>
+      <div key={id} className={styles.body}>
         <div className={styles.source}>
           {row.priority && (
             <span className="tag">
@@ -92,12 +102,15 @@ export function PreparationScenarios({
           </details>
           <Link
             className="button primary"
-            href={rolePracticeHref(locale, item)}
+            href={href}
             prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
           >
-            {t("Try this scenario and get a report")} <ArrowUpRight size={16} aria-hidden="true" />
+            {id === "python-retries"
+              ? t("Try the one-minute code review")
+              : t("Try this scenario and get a report")}{" "}
+            <ArrowUpRight size={16} aria-hidden="true" />
             {hint}
           </Link>
           <a

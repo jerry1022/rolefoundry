@@ -1423,3 +1423,30 @@ test("decision report turns a single-topic match into a pinned next question wit
   expect(reads[0]).toMatch(/\/jobs\/\?sort=newest&limit=50$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("reveals a local Python replay and lets the candidate download runnable tests", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Needs public challenge routes.");
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.goto("/courses/challenges/python-retries/");
+  const article = page.locator('article[aria-labelledby="challenge-title"]');
+  await expect(article.locator('a[aria-current="page"]')).toHaveText("Python");
+  const trace = article.getByRole("table");
+  await expect(trace).toHaveCount(0);
+  await article.getByRole("button", { name: "if key not in seen:" }).click();
+  await expect(article.getByText("Strong choice")).toBeVisible();
+  const totals = trace.locator("tbody td:last-child");
+  await expect(totals).toHaveText(["13", "4"]);
+  await article.getByRole("button", { name: "2 · B=4" }).click();
+  await expect(totals).toHaveText(["4", "4"]);
+  await article.getByRole("button", { name: "1 · A=0" }).click();
+  await expect(totals).toHaveText(["0", "0"]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    article.getByText("Download the Python example and tests").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("rolefoundry-python-retries.py");
+  expect(await download.failure()).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

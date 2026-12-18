@@ -3,9 +3,14 @@ import { challenges, type InterviewChallenge } from "./interview-challenges";
 type Topic = InterviewChallenge["slug"];
 type Requirement = { text: string; skills: readonly string[] };
 
+// Word boundaries exclude names such as IPython and Pythonista, but allow CJK adjacency.
+export const pythonMention = /(?<![a-z0-9_])python(?:[23](?:\.[0-9]+)*)?(?![a-z0-9_])/iu;
+
 export function mentionsChallengeSkill(topic: Topic, requirement: Requirement) {
   const text = requirement.text.normalize("NFKC");
   switch (topic) {
+    case "python-retries":
+      return requirement.skills.includes("python") || pythonMention.test(text);
     case "rag-citations":
       return (
         requirement.skills.includes("rag") ||

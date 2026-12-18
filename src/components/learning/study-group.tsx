@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Copy, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import {
-  challenges,
+  challengeRounds,
   challengeHref,
   challengeCourseHref,
   challengePoster,
@@ -24,8 +24,7 @@ export default function StudyGroup({
 }) {
   const { t, locale } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
-  const start = challenges.findIndex((item) => item.slug === first.slug);
-  const rounds = challenges.map((_, i) => challenges[(start + i) % challenges.length]);
+  const rounds = challengeRounds(first);
   const [index, setIndex] = useState(0);
   const [copied, setCopied] = useState<"done" | "manual">();
   const handout = rounds
@@ -53,12 +52,7 @@ export default function StudyGroup({
   }
   const item = rounds[index];
   return (
-    <dialog
-      ref={dialog}
-      className={styles.stage}
-      aria-labelledby="study-heading"
-      onCancel={finish}
-    >
+    <dialog ref={dialog} className={styles.stage} aria-labelledby="study-heading" onCancel={finish}>
       <div className={styles.bar}>
         <strong>RoleFoundry</strong>
         <button type="button" aria-label={t("End study session")} onClick={finish}>
@@ -70,6 +64,7 @@ export default function StudyGroup({
         item={item}
         origin={origin}
         index={index}
+        total={rounds.length}
         advance={index === rounds.length - 1 ? finish : () => setIndex(index + 1)}
       />
       <div className={styles.share}>
@@ -95,11 +90,13 @@ function Round({
   item,
   origin,
   index,
+  total,
   advance,
 }: {
   item: InterviewChallenge;
   origin: string;
   index: number;
+  total: number;
   advance: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -140,7 +137,7 @@ function Round({
     <div className={styles.content}>
       <div className={styles.main}>
         <p className={styles.eyebrow}>
-          {t("Study group · Round {n} of {total}", { n: index + 1, total: challenges.length })}
+          {t("Study group · Round {n} of {total}", { n: index + 1, total })}
         </p>
         <h2 tabIndex={-1} id="study-heading" ref={title}>
           {t(question.scenario)}
@@ -199,7 +196,7 @@ function Round({
             }
           >
             {reveal
-              ? index === challenges.length - 1
+              ? index === total - 1
                 ? t("End study session")
                 : t("Next round")
               : t("Reveal the reasoning")}

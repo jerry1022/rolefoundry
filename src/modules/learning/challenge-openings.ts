@@ -13,6 +13,7 @@ export const openingKeywords = {
   "rag-citations": "rag",
   "prompt-testing": "prompt",
   "llm-latency": "inference",
+  "python-retries": "python",
 } as const satisfies Record<Topic, string>;
 
 export function challengeOpenings(topic: Topic, jobs: readonly PublishedJob[], now: number) {
