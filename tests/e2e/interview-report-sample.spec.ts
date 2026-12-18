@@ -78,3 +78,61 @@ for (const [slug, locale, stored, title] of [
     },
   );
 }
+
+test("finds the citation regression and shares the public exercise without the choice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw new Error("Manual copy");
+        },
+      },
+    }),
+  );
+  const outbound: string[] = [];
+  page.on("request", (r) => {
+    if (
+      !["HEAD", "GET"].includes(r.method()) ||
+      r.url().includes("deeplearning.ai/") ||
+      r.url().includes("/api/v1/interviews")
+    )
+      outbound.push(r.method());
+  });
+  await page.goto("/interviews/sample/?private=marker#sample-review");
+  const panel = page.locator("#sample-review");
+  const buttons = panel.locator("button[aria-pressed]");
+  await expect(buttons).toHaveCount(6);
+  await expect(panel.locator("b")).toHaveText(["4/6", "5/6"]);
+  await buttons.nth(5).click();
+  await expect(panel.locator("dd")).toHaveText([/no replacement fee/i, /no replacement fee/i]);
+  await buttons.nth(3).click();
+  await expect(panel.getByText(/This answer improved/)).toBeVisible();
+  await buttons.first().click();
+  await expect(panel.locator("dd")).toHaveText([
+    /camera kit for three days/i,
+    /audio kits can be borrowed for seven days/i,
+  ]);
+  await expect(panel.locator("blockquote")).toContainText("Two answers improved");
+  await panel.getByRole("button", { name: "Copy the six-question challenge link" }).click();
+  await expect(panel.getByRole("textbox")).toHaveValue(
+    "https://rolefoundry.vercel.app/interviews/sample/#sample-review",
+  );
+  await panel.getByRole("button", { name: "Clear the selected row" }).click();
+  await expect(panel.locator("#sample-result")).toBeEmpty();
+  await page.goto("/interviews/sample/ja/?private=marker#sample-review");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://rolefoundry.vercel.app/sample-review/ja.jpg",
+  );
+  await buttons.first().click();
+  await expect(panel.locator("blockquote")).toContainText("カメラ");
+  await panel.getByRole("button", { name: "6問のチャレンジのリンクをコピー" }).click();
+  await expect(panel.getByRole("textbox")).toHaveValue(
+    "https://rolefoundry.vercel.app/interviews/sample/ja/#sample-review",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(outbound).toEqual([]);
+});

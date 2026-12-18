@@ -53,6 +53,21 @@ Connected guest practice pages and sample feedback link to the invitation form. 
 
 Signed-in users with reporting and a live credit wallet can open **Estimate the cost of extra reports** before starting a session. The calculator reads the wallet on demand, checks the owner and live mode, and deducts existing credits from the requested reports beyond the free allowance. It rounds up to whole packs and displays the subtotal before any added tax. It creates no checkout, loads no payment SDK and reserves no credits. Reopening the calculator refreshes the offer. A paused wallet shows only the available balance and purchase status.
 
+## Interactive feedback sample
+
+The public sample at `/interviews/sample/#sample-review` and its Traditional
+Chinese and Japanese versions use the same fictional six questions, source
+passages and scoring rules as the RAG worksheet. Compare the original and
+reranked citations. Two answers gain supporting passages, one loses support
+and one correctly abstains in both runs. Inspect the camera question for an
+example of explaining the regression in an interview.
+
+Selections stay in the page. The copy action uses a fixed public origin,
+language path and exercise fragment. It carries no query, chosen row or
+private interview data. Trying the exercise does not start an AI session,
+consume credits or submit a request for workspace access. The worksheet,
+DeepLearning.AI lesson and lesson discussion remain separate links.
+
 ## Check Paddle sandbox configuration
 
 Set `ROLEFOUNDRY_APP_ORIGIN` to the deployment's bare HTTPS origin and run

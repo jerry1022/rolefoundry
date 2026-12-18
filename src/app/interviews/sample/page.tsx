@@ -1,3 +1,4 @@
+import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { InterviewReportSample } from "@/components/interview/report-sample";
 import { sampleText } from "@/components/interview/sample-text";
 import { sampleMetadata } from "./sample-metadata";
@@ -8,5 +9,5 @@ export const metadata = sampleMetadata(
 );
 
 export default function SamplePage() {
-  return <InterviewReportSample />;
+  return <InterviewReportSample origin={publicSiteOrigin()} />;
 }

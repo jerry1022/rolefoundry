@@ -1,3 +1,4 @@
+import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { notFound } from "next/navigation";
 import { InterviewReportSample } from "@/components/interview/report-sample";
 import { zhTW } from "@/lib/messages/zh-TW";
@@ -25,5 +26,7 @@ export async function generateMetadata(props: Props) {
 
 export default async function LocalizedReportSample(props: Props) {
   const initial = await translation(props);
-  return <InterviewReportSample key={initial.locale} initial={initial} />;
+  return (
+    <InterviewReportSample origin={publicSiteOrigin()} key={initial.locale} initial={initial} />
+  );
 }

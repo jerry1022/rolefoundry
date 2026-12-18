@@ -5,14 +5,18 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sampleText } from "@/components/interview/sample-text";
 import { useI18n, useLocaleChange, type Locale } from "@/lib/i18n";
-import { courseLessons } from "@/modules/learning/course-lessons";
+import { SampleReview } from "./sample-review";
+import { sampleHref } from "@/modules/interview/sample-href";
+import { courseLessons, courseDiscussionHref } from "@/modules/learning/course-lessons";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
 import { ReportInvitation } from "./warmup-link";
 
 const lesson = courseLessons["advanced-rag-pipeline"];
+const courseUrl = "https://www.deeplearning.ai" + lesson.path;
+const discussion = courseDiscussionHref(courseUrl);
 
 type Initial = { locale: Locale; labels: ReturnType<typeof sampleText> };
-export function InterviewReportSample({ initial }: { initial?: Initial }) {
+export function InterviewReportSample({ initial, origin }: { initial?: Initial; origin: string }) {
   const { locale, setLocale, t, fmt } = useI18n();
   const { loading, failed } = useLocaleChange();
   const [ready, setReady] = useState(false);
@@ -54,15 +58,14 @@ export function InterviewReportSample({ initial }: { initial?: Initial }) {
           </article>
         </div>
       </section>
+      <SampleReview
+        copy={labels.review}
+        url={origin + sampleHref(entry?.locale ?? locale) + "#sample-review"}
+      />
       <section className="panel interview-setup" aria-labelledby="sample-improvement">
         <h2 id="sample-improvement">{labels.taskLabel}</h2>
         <p>
-          <a
-            className="text-link"
-            href={`https://www.deeplearning.ai${lesson.path}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a className="text-link" href={courseUrl} target="_blank" rel="noopener noreferrer">
             <span lang="en">Building and Evaluating Advanced RAG</span>
             <span className="sr-only"> · {labels.newTab}</span>
           </a>{" "}
@@ -70,6 +73,14 @@ export function InterviewReportSample({ initial }: { initial?: Initial }) {
           {labels.duration.replace("{minutes}", fmt.number(lesson.minutes))}
         </p>
         <p>{labels.task}</p>
+        {discussion && (
+          <p>
+            <a className="text-link" href={discussion} target="_blank" rel="noopener noreferrer">
+              {labels.review.talk}
+              <span className="sr-only"> · {labels.newTab}</span>
+            </a>
+          </p>
+        )}
         <div className="interview-actions">
           <Link className="button primary" href={ragPortfolioPathHref}>
             {labels.worksheet}

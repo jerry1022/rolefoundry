@@ -1,4 +1,4 @@
-import { msg } from "./i18n";
+import { msg } from "./message-key";
 
 const sourceDocuments = {
   "loan-periods": {
