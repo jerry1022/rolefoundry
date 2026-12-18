@@ -4553,6 +4553,12 @@ it("links checklist practice to the selected public course only on request and k
     const choice = study.getByLabel("Choose a requirement to practice");
     await webExpect(choice).toHaveValue("1");
     await webExpect(choice.locator("option")).toHaveCount(2);
+    await webExpect(study.locator("blockquote")).toHaveCount(0);
+    expect(
+      await list
+        .locator("select")
+        .evaluateAll((items) => items.every((item) => item.getBoundingClientRect().height >= 44)),
+    ).toBe(true);
     const external = study.getByRole("link", {
       name: /DeepLearning.AI · Machine Learning in Production/,
     });
@@ -4580,6 +4586,7 @@ it("links checklist practice to the selected public course only on request and k
     await choice.selectOption("0");
     await webExpect(external).toHaveCount(0);
     await webExpect(study).toContainText("No reviewed course mapping");
+    await webExpect(study.locator("blockquote")).toHaveText("Discuss the team culture");
     await webExpect(study.getByRole("link", { name: /Practice this requirement/ })).toHaveAttribute(
       "href",
       /requirement=0/,

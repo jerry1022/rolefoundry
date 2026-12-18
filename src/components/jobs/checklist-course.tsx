@@ -42,7 +42,7 @@ export default function ChecklistCourse({
           </select>
         </label>
       )}
-      <blockquote lang="en">{requirement.text}</blockquote>
+      {index !== indices[0] && <blockquote lang="en">{requirement.text}</blockquote>}
       <RequirementOptions
         key={index}
         job={job}
