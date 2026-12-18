@@ -3,8 +3,7 @@ import type { CatalogRepository } from "./ports";
 import { parseEmployerPosting, employerPostingUrl } from "./employer-posting";
 import {
   hasRecentSourceValidation,
-  hasUsablePublicSource,
-  headlineEmployerCheck,
+  discoverableOpening,
   preferredOpeningSource,
 } from "./source-checks";
 
@@ -68,14 +67,8 @@ export function companySkills(openings: readonly CompanyOpening[]) {
   );
 }
 
-function summarize(job: PublishedJob, now: number): CompanyOpening | null {
-  if (
-    !hasUsablePublicSource(job, now) ||
-    job.sources.some((source) => source.isDemo) ||
-    headlineEmployerCheck(job.sources)?.status === "not-listed" ||
-    !(Date.parse(job.publishedAt) <= now)
-  )
-    return null;
+export function summarizeOpening(job: PublishedJob, now: number): CompanyOpening | null {
+  if (!discoverableOpening(job, now)) return null;
   const zh = localizedJobText(job, "zh-TW");
   const recent = hasRecentSourceValidation(job.sources, now);
   const source = preferredOpeningSource(job.sources, now);
@@ -157,7 +150,7 @@ export async function loadCompanyDirectory(
   const now = clock();
   return {
     checkedAt,
-    openings: jobs.map((job) => summarize(job, now)).filter((item) => item !== null),
+    openings: jobs.map((job) => summarizeOpening(job, now)).filter((item) => item !== null),
     partial,
   };
 }

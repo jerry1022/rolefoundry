@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ChartColumn, Link2 } from "lucide-react";
 import {
+  companyGuideHref,
   companySharing,
   companyShareSkill,
   companySkillAnchor,
@@ -72,7 +73,17 @@ function SkillShare({ skill, origin }: { skill: string; origin: string }) {
   );
 }
 
-function SkillPractice({ row, label, origin }: { row: Row; label: string; origin: string }) {
+function SkillPractice({
+  row,
+  label,
+  origin,
+  initialSkill,
+}: {
+  row: Row;
+  label: string;
+  origin: string;
+  initialSkill?: string;
+}) {
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState("");
   const [course, setCourse] = useState<LearningCourse | null | "error">();
@@ -97,6 +108,7 @@ function SkillPractice({ row, label, origin }: { row: Row; label: string; origin
   const lesson = result && matchingCourseLesson(result.url, skill);
   const text = result && localizedCourseText(result, locale);
   const practice = requirementPracticeHref(role, index);
+  const guide = companyShareSkill(skill);
   const title = locale === "zh-TW" && role.translatedTitle ? role.translatedTitle : role.title;
   return (
     <div className={styles.path}>
@@ -168,6 +180,11 @@ function SkillPractice({ row, label, origin }: { row: Row; label: string; origin
           {t("Browse courses for {skill}", { skill: label })}
         </Link>
       </div>
+      {guide && guide !== initialSkill && (
+        <Link prefetch={false} className="text-link" href={companyGuideHref(guide)}>
+          {t("View the {skill} company guide", { skill: label })}
+        </Link>
+      )}
       <SkillShare skill={skill} origin={origin} />
     </div>
   );
@@ -185,7 +202,7 @@ export function CompanySkills({
   initialSkill?: string;
 }) {
   const { t, locale } = useI18n();
-  const [skill, setSkill] = useState("");
+  const [skill, setSkill] = useState(initialSkill ?? "");
   const { details, open, setOpen } = useDetailsOpen();
   useEffect(() => {
     if (!initialSkill) return;
@@ -246,7 +263,13 @@ export function CompanySkills({
           </div>
         </div>
         {open && chosen && (
-          <SkillPractice key={chosen.skill} row={chosen} label={label(chosen)} origin={origin} />
+          <SkillPractice
+            initialSkill={initialSkill}
+            key={chosen.skill}
+            row={chosen}
+            label={label(chosen)}
+            origin={origin}
+          />
         )}
       </div>
     </details>

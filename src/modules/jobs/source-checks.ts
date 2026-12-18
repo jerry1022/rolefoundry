@@ -108,3 +108,13 @@ export function catalogOpeningSource(
     ? preferredOpeningSource(job.sources, asOf)
     : undefined;
 }
+
+/** Discovery requires a usable role and no contrary employer observation. */
+export function discoverableOpening(job: PublishedJob, now: number) {
+  return (
+    Date.parse(job.publishedAt) <= now &&
+    !job.sources.some((source) => source.isDemo) &&
+    hasUsablePublicSource(job, now) &&
+    headlineEmployerCheck(job.sources)?.status !== "not-listed"
+  );
+}

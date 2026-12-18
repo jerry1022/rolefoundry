@@ -4,7 +4,11 @@ import type { Metadata } from "next";
 import { PublicRoleWorkspace } from "@/components/jobs/public-role-entry";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { loadPublicRole } from "@/modules/jobs/public-role-loader";
-import { hasRecentSourceValidation, preferredOpeningSource } from "@/modules/jobs/source-checks";
+import {
+  discoverableOpening,
+  hasRecentSourceValidation,
+  preferredOpeningSource,
+} from "@/modules/jobs/source-checks";
 import { roleShareImage } from "@/modules/jobs/share-card";
 
 // .ts deliberately keeps this live database page outside the static demo's .tsx-only export.
@@ -16,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${job.title} at ${job.company}`,
     description = Array.from(job.summary.replace(/\s+/g, " ")).slice(0, 200).join("");
   const image = roleShareImage(job, url);
-  const index = job.sources.some((s) => !s.isDemo) && process.env.VERCEL_ENV !== "preview";
+  const index = discoverableOpening(job, Date.now()) && process.env.VERCEL_ENV !== "preview";
   return {
     title,
     description,

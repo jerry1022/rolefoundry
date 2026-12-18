@@ -65,7 +65,16 @@ employer, follows and other filters. If automatic copying fails, select the URL 
 
 The recipient sees the current public results for that skill. Where a matching opening exists,
 the skill panel opens with a practice example. Social preview images use fixed skill labels only.
-The directory remains the canonical page for search indexing.
+The directory links to skill guides where at least two different employers require the
+same reviewed skill. The clean URL, such as `/jobs/companies/?requiredSkill=python`,
+has its own canonical link. The sitemap includes those guides from the same catalog scan
+as the role URLs. Extra query parameters, repeated skills and guides without two employers
+are excluded from indexing. Search engines decide which pages to include.
+
+Each guide offers a RoleFoundry practice question and a course link. Choose a second skill
+to find jobs requiring both. The counts cover distinct openings after local filters.
+Two separate jobs at one employer cannot satisfy a pair. Preferred skills do not count.
+The second filter stays on this device and is excluded from shared links.
 
 ### Follow companies in this browser
 

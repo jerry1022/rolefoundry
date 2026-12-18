@@ -5,10 +5,16 @@ import { ArrowUpRight, Building2, Check, Search, Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import {
   companyKey,
+  companySkills,
   groupCompanies,
   type CompanyDirectory,
   type CompanyOpening,
 } from "@/modules/jobs/company-directory";
+import { companyGuideHref, companyGuideSkills } from "@/modules/jobs/company-share";
+import type { Skill } from "@/modules/skills/catalog";
+import { skillLabel } from "@/modules/skills/model";
+import { skillCoursesHref } from "@/modules/learning/course-links";
+import { companyQuestion } from "./company-questions";
 import styles from "./company-explorer.module.css";
 import { CompanySkills } from "./company-skills";
 import { OpeningStatus } from "./opening-status";
@@ -84,7 +90,7 @@ export function CompanyExplorer({
 }: {
   directory: CompanyDirectory | null;
   origin: string;
-  initialSkill?: string;
+  initialSkill?: Skill;
   invalid: boolean;
   back: string;
 }) {
@@ -116,7 +122,11 @@ export function CompanyExplorer({
   }
   const needle = companyKey(keyword);
   const all = directory?.openings ?? [];
-  const visible = all.filter(
+  const [extra, setExtra] = useState("");
+  const skillName = initialSkill && t(skillLabel(initialSkill));
+  const guides =
+    back === "/jobs/" ? companyGuideSkills(all.filter((role) => !missing.has(role.versionId))) : [];
+  const filtered = all.filter(
     (job) =>
       (!followedOnly || following.has(companyKey(job.company))) &&
       (!remote || job.workplace === "Remote") &&
@@ -127,10 +137,21 @@ export function CompanyExplorer({
           [job.company, job.location, job.title, job.translatedTitle].filter(Boolean).join(" "),
         ).includes(needle)),
   );
+  const pairs = initialSkill
+    ? companySkills(
+        filtered.filter(
+          (role) =>
+            !missing.has(role.versionId) && role.required.some((tag) => tag.skill === initialSkill),
+        ),
+      ).filter((row) => row.skill !== initialSkill)
+    : [];
+  const visible = extra
+    ? filtered.filter((role) => role.required.some((tag) => tag.skill === extra))
+    : filtered;
   const groups = groupCompanies(visible);
   const practice = visible.filter((job) => !missing.has(job.versionId));
   if (alpha) groups.sort((a, b) => a.key.localeCompare(b.key, locale));
-  const refinements = !!(keyword || remote || salary || recent);
+  const refinements = !!(keyword || remote || salary || recent || extra);
   const canReview = back === "/jobs/" && !directory?.partial && !refinements;
   const newCount = practice.filter((role) => {
     const through = following.get(companyKey(role.company));
@@ -148,12 +169,37 @@ export function CompanyExplorer({
           </Link>
         )}
       </div>
-      <h1>{t("Companies hiring for AI roles")}</h1>
-      <p>
-        {t(
-          "Start with the newest matching job at each company. Open a job to check the original listing and prepare for the interview.",
-        )}
-      </p>
+      <h1>
+        {skillName
+          ? t("Companies hiring for {skill}", { skill: skillName })
+          : t("Companies hiring for AI roles")}
+      </h1>
+      {initialSkill && skillName && directory && all.length > 0 ? (
+        <div className={styles.question}>
+          <strong>{t("RoleFoundry practice question")}</strong>
+          <p>{companyQuestion(initialSkill, t)}</p>
+          <Link prefetch={false} className="text-link" href={skillCoursesHref(initialSkill)}>
+            {t("Explore {skill} courses", { skill: skillName })}{" "}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+        <p>
+          {t(
+            "Start with the newest matching job at each company. Open a job to check the original listing and prepare for the interview.",
+          )}
+        </p>
+      )}
+      {guides.length > 0 && (
+        <nav className={styles.guides} aria-label={t("Compare companies by required skill")}>
+          <strong>{t("Compare companies by required skill")}</strong>
+          {guides.map((skill) => (
+            <Link key={skill} prefetch={false} href={companyGuideHref(skill)}>
+              {t(skillLabel(skill))}
+            </Link>
+          ))}
+        </nav>
+      )}
       {follows && follows.length > 0 && (
         <details className={styles.manage}>
           <summary>{t("Manage followed companies · {count}", { count: follows.length })}</summary>
@@ -204,9 +250,10 @@ export function CompanyExplorer({
               )}
             </p>
           )}
-          {back !== "/jobs/" && (
-            <p className={styles.filtered}>{t("Your job search filters are still applied.")}</p>
-          )}
+          {back !== "/jobs/" &&
+            (!initialSkill || back !== "/jobs/?requiredSkill=" + initialSkill) && (
+              <p className={styles.filtered}>{t("Your job search filters are still applied.")}</p>
+            )}
           <section aria-label={t("Filter companies")} className={styles.controls}>
             {following.size > 0 && (
               <div className={styles.followFilter}>
@@ -253,6 +300,7 @@ export function CompanyExplorer({
                     setRemote(false);
                     setSalary(false);
                     setRecent(false);
+                    setExtra("");
                     setShowFollowed(false);
                   }}
                 >
@@ -260,6 +308,37 @@ export function CompanyExplorer({
                 </button>
               )}
             </div>
+            {(pairs.length > 0 || extra) && (
+              <div
+                className={styles.actions}
+                role="group"
+                aria-label={t("Also required in the same job")}
+              >
+                <strong>{t("Also required in the same job")}</strong>
+                {pairs.map(({ skill, en, zh, count }) => (
+                  <button
+                    key={skill}
+                    type="button"
+                    aria-pressed={extra === skill}
+                    onClick={() => setExtra(extra === skill ? "" : skill)}
+                  >
+                    {count === 1
+                      ? t("{skill} · 1 job", {
+                          skill: (locale === "zh-TW" && zh) || t(en || skillLabel(skill)),
+                        })
+                      : t("{skill} · {count} jobs", {
+                          skill: (locale === "zh-TW" && zh) || t(en || skillLabel(skill)),
+                          count,
+                        })}
+                  </button>
+                ))}
+                {extra && !pairs.some((row) => row.skill === extra) && (
+                  <button type="button" aria-pressed="true" onClick={() => setExtra("")}>
+                    {t("{skill} · {count} jobs", { skill: t(skillLabel(extra)), count: 0 })}
+                  </button>
+                )}
+              </div>
+            )}
           </section>
           {following.size >= companyFollowLimit && (
             <p>{t("Following 30 companies. Unfollow one to add another.")}</p>

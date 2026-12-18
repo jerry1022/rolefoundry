@@ -1,6 +1,6 @@
 import type { JobQuery, PublishedJob } from "./model";
 import { jobFeedHref, jobSearchHref, jobSearchQuery, jobSearchFields } from "./search-link";
-import { hasUsablePublicSource, headlineEmployerCheck } from "./source-checks";
+import { discoverableOpening } from "./source-checks";
 
 export function jobFeedQuery(params: URLSearchParams): JobQuery | null {
   const allowed = new Set<string>(jobSearchFields);
@@ -30,15 +30,8 @@ export function jobFeedXml(
   const seen = new Set<string>();
   const items: string[] = [];
   for (const job of jobs) {
-    if (
-      seen.has(job.id) ||
-      job.sources.some((source) => source.isDemo) ||
-      !hasUsablePublicSource(job, now) ||
-      headlineEmployerCheck(job.sources)?.status === "not-listed"
-    )
-      continue;
+    if (seen.has(job.id) || !discoverableOpening(job, now)) continue;
     const published = Date.parse(job.publishedAt);
-    if (!Number.isFinite(published) || published > now) continue;
     seen.add(job.id);
     const url = origin + "/roles/" + job.id + "/";
     const title = [job.title, job.company, job.location].filter(Boolean).join(" · ");

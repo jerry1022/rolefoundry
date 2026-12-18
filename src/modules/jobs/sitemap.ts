@@ -1,3 +1,5 @@
+import { summarizeOpening, type CompanyOpening } from "./company-directory";
+import { companyGuideHref, companyGuideSkills } from "./company-share";
 import type { CatalogRepository } from "./ports";
 /** Bounded public discovery, independent of Next metadata and private owner state. */
 export async function publicRoleSitemap(
@@ -14,6 +16,7 @@ export async function publicRoleSitemap(
     { url: origin + "/ja/" },
     { url: origin + "/courses/" },
   );
+  const openings: CompanyOpening[] = [];
   let cursor: string | undefined, revision: number | undefined;
   const seen = new Set<string>(),
     ids = new Set<string>();
@@ -22,19 +25,21 @@ export async function publicRoleSitemap(
     if (revision !== undefined && revision !== page.revision)
       throw Error("Catalog changed during sitemap generation");
     revision = page.revision;
-    for (const job of page.data)
-      if (
-        !ids.has(job.id) &&
-        job.sources.some((s) => !s.isDemo) &&
-        (!job.expiresAt || Date.parse(job.expiresAt) > now)
-      ) {
-        ids.add(job.id);
-        entries.push({ url: `${origin}/roles/${job.id}/` });
-      }
-    if (!page.nextCursor) return entries;
+    for (const job of page.data) {
+      if (ids.has(job.id)) continue;
+      const opening = summarizeOpening(job, now);
+      if (!opening) continue;
+      ids.add(job.id);
+      openings.push(opening);
+      entries.push({ url: `${origin}/roles/${job.id}/` });
+    }
+    if (!page.nextCursor) break;
     if (seen.has(page.nextCursor)) throw Error("Repeated sitemap cursor");
     seen.add(page.nextCursor);
     cursor = page.nextCursor;
+  }
+  for (const skill of companyGuideSkills(openings)) {
+    entries.push({ url: origin + companyGuideHref(skill) });
   }
   return entries;
 }

@@ -4449,3 +4449,71 @@ it("exports guest follow-up dates without leaking company names or application s
     await browser.close();
   }
 });
+
+it("publishes skill guides and matches both required skills on the same opening", async () => {
+  const policy = await source(publicationFields, false);
+  const term = prefix + "-co-skill";
+  const python = baseJob.requirements[0];
+  const sql = { text: "Write SQL queries", priority: "mandatory" as const, skills: ["sql"] };
+  const a = await published(
+    {
+      title: term + " CSV",
+      company: term + " A",
+      requirements: [python, { ...sql, priority: "preferred" }],
+    },
+    policy,
+  );
+  await published({ title: term + " Database", company: term + " A", requirements: [sql] }, policy);
+  const b = await published(
+    { title: term + " Combined", company: term + " B", requirements: [python, sql] },
+    policy,
+  );
+  const path = "/jobs/companies/?requiredSkill=python";
+  const sitemap = await (await fetch(stack.origin + "/sitemap.xml")).text();
+  expect(sitemap).toContain("https://rolefoundry.vercel.app" + path + "</loc>");
+  const readHtml = async (suffix: string) =>
+    (await fetch(stack.origin + path + suffix, { headers: { "user-agent": "Googlebot" } })).text();
+  const html = await readHtml("");
+  expect(html).toContain('rel="canonical" href="https://rolefoundry.vercel.app' + path + '"');
+  expect(html).toContain('name="robots" content="index, follow"');
+  expect(html).toContain("Your Python import has to restart");
+  const filtered = await readHtml("&q=" + term);
+  expect(filtered).toContain('name="robots" content="noindex, follow"');
+  expect(filtered).not.toContain(
+    'rel="canonical" href="https://rolefoundry.vercel.app' + path + "&",
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 820 },
+      reducedMotion: "reduce",
+    });
+    await page.goto(stack.origin + "/jobs/companies/");
+    const nav = page.getByRole("navigation", { name: "Compare companies by required skill" });
+    await webExpect(nav.getByRole("link", { name: "Python" })).toHaveAttribute("href", path);
+    await nav.getByRole("link", { name: "Python" }).click();
+    const main = page.locator("main");
+    await webExpect(
+      main.getByRole("heading", { name: "Companies hiring for Python" }),
+    ).toBeVisible();
+    const input = main.getByRole("searchbox", { name: "Search by company, job title or location" });
+    await input.fill(term);
+    const pair = main.getByRole("button", { name: "SQL · 1 job", exact: true });
+    const first = main.locator('a[href="/roles/' + a.id + '/"]');
+    await webExpect(first).toBeVisible();
+    await pair.click();
+    await webExpect(first).toHaveCount(0);
+    await webExpect(main.locator('a[href="/roles/' + b.id + '/"]')).toBeVisible();
+    await input.fill(term + " CSV");
+    await webExpect(
+      main.getByRole("button", { name: "SQL · 0 jobs", pressed: true }),
+    ).toBeVisible();
+    await main.getByRole("button", { name: "Clear local filters" }).click();
+    await webExpect(first).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+});

@@ -40,7 +40,11 @@ remain visible. A Remote tag never establishes work eligibility. No Google JobPo
 eligibility, hiring probability or automatic application is claimed.
 
 `/sitemap.xml` includes the public entry points and up to 500 current, non-demo roles from a
-revision-consistent paginated catalog scan. Duplicate IDs are removed; revision changes and
+revision-consistent paginated catalog scan. Role indexing, company guides and RSS exclude
+future publication dates, demo sources, roles lacking a current public source and roles
+with a recorded employer delisting. An interactive check in one visitor's browser does
+not edit that catalog. The same scan includes [skill guides](SHAREABLE_JOB_SEARCH.md)
+for comparisons across distinct employers. Duplicate IDs are removed; revision changes and
 cursor loops fail the scan. This is bounded discovery, not a census of the job market.
 `/robots.txt` advertises that sitemap and excludes private workspaces/API paths from crawling;
 normal identity authorization remains the privacy boundary.

@@ -1,4 +1,17 @@
 import { skillLabels, skillSchema, type Skill } from "../skills/catalog";
+import { companySkills, type CompanyOpening } from "./company-directory";
+
+export function companyGuideHref(skill: Skill) {
+  return "/jobs/companies/?requiredSkill=" + skill;
+}
+
+/** A comparison guide needs at least two distinct employers requiring the same reviewed skill. */
+export function companyGuideSkills(openings: readonly CompanyOpening[]) {
+  return companySkills(openings).flatMap((row) => {
+    const skill = companyShareSkill(row.skill);
+    return skill && row.examples.size >= 2 ? [skill] : [];
+  });
+}
 
 export const companySkillAnchor = "company-skills";
 

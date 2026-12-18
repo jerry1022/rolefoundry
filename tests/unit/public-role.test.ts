@@ -1,8 +1,10 @@
+import { exampleOpening } from "../support/example-opening";
 import { it, expect, vi, afterEach } from "vitest";
 import { publicSiteOrigin } from "../../src/modules/jobs/public-site";
 const list = vi.fn();
 import { publicRoleSitemap } from "../../src/modules/jobs/sitemap";
-const sitemap = () => publicRoleSitemap({ list }, "https://rolefoundry.vercel.app");
+const sitemap = () =>
+  publicRoleSitemap({ list }, "https://rolefoundry.vercel.app", Date.parse("2026-12-05T00:00:00Z"));
 afterEach(() => {
   vi.unstubAllEnvs();
   list.mockReset();
@@ -24,8 +26,9 @@ it("uses only a configured HTTPS origin without userinfo, paths or private query
 it("follows catalog pagination, excludes demo and expired roles and avoids duplicate sitemap entries", async () => {
   vi.stubEnv("NEXT_PUBLIC_CATALOG_ENABLED", "true");
   const job = (id: string, isDemo = false, expiresAt: string | null = null) => ({
+    ...exampleOpening(),
     id,
-    sources: [{ isDemo }],
+    sources: [{ ...exampleOpening().sources[0], isDemo }],
     expiresAt,
   });
   list
@@ -50,4 +53,36 @@ it("rejects an inconsistent or looping sitemap scan instead of claiming it succe
   await expect(sitemap()).rejects.toThrow("Catalog changed");
   list.mockResolvedValue({ revision: 1, nextCursor: "loop", data: [] });
   await expect(sitemap()).rejects.toThrow("Repeated sitemap cursor");
+});
+
+it("lists a skill only for distinct employers with eligible mandatory openings", async () => {
+  const first = exampleOpening({ company: "Acme" });
+  const required = first.requirements[0];
+  const source = first.sources[0];
+  const hidden = [
+    exampleOpening({ sources: [{ ...source, freshness: "uncertain" }] }),
+    exampleOpening({
+      sources: [
+        source,
+        { ...source, employerCheck: { status: "not-listed", checkedAt: null } },
+      ],
+    }),
+    exampleOpening({ publishedAt: "2027-01-01T00:00:00Z" }),
+    exampleOpening({ sources: [source, { ...source, isDemo: true }] }),
+  ];
+  const also = [
+    exampleOpening({ company: "ＡＣＭＥ" }),
+    exampleOpening({ requirements: [{ ...required, priority: "preferred" }] }),
+  ];
+  const page = { revision: 1, nextCursor: null, data: [first, ...hidden, ...also] };
+  list.mockResolvedValueOnce(page);
+  const urls = (await sitemap()).map((item) => item.url);
+  for (const role of hidden) expect(urls.join(" ")).not.toContain(role.id);
+  expect(urls.filter((url) => url.includes("requiredSkill"))).toEqual([]);
+  list
+    .mockResolvedValueOnce({ ...page, nextCursor: "after" })
+    .mockResolvedValueOnce({ ...page, data: [exampleOpening({ company: "Two" }), first] });
+  expect((await sitemap()).filter((item) => item.url.includes("requiredSkill"))).toEqual([
+    { url: "https://rolefoundry.vercel.app/jobs/companies/?requiredSkill=python" },
+  ]);
 });
