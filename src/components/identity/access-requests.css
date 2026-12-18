@@ -66,3 +66,31 @@
   display: grid;
   gap: 0.8rem;
 }
+.access-request-connected {
+  max-width: 1120px;
+  container-type: inline-size;
+}
+.access-request-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+.access-request-layout > div {
+  min-width: 0;
+}
+.access-request-layout .access-preview-jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: normal;
+}
+@container (min-width: 50rem) {
+  .access-request-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: clamp(1rem, 3vw, 2.5rem);
+  }
+  .access-request-layout .access-preview-jump {
+    display: none;
+  }
+}

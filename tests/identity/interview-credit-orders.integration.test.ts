@@ -7,7 +7,7 @@ import paymentFixture from "../support/paddle-sandbox-fixture.json";
 import livePaymentFixture from "../support/paddle-live-webhook-fixture.json";
 import { GatewayInterviewAnalyzer } from "../../src/modules/interview/adapters/supabase";
 import { interviewHttp } from "../../src/modules/interview/http";
-import { interviewCreditAction } from "../../src/modules/interview/credit-http";
+import { interviewCreditAction, reportFunding } from "../../src/modules/interview/credit-http";
 import * as gatewayRuntime from "../../src/modules/gateway/adapters/runtime";
 import * as identityServer from "../../src/modules/identity/server";
 
@@ -784,6 +784,12 @@ it("keeps live credits readable and redeemable after checkout is paused", async 
     config: { appOrigin: stack.origin },
     service: {
       currentActor: async () => ({ userId: buyer.id }),
+      usage: async (actor: { userId: string }) => {
+        expect(actor.userId).toBe(buyer.id);
+        const result = await buyer.client.rpc("identity_usage");
+        expect(result.error).toBeNull();
+        return result.data;
+      },
       policies: async () => [{ purpose: "interview", recipients: ["fixture"] }],
     },
   } as unknown as Awaited<ReturnType<typeof identityServer.identityContext>>;
@@ -863,6 +869,23 @@ it("keeps live credits readable and redeemable after checkout is paused", async 
     });
     // The existing balance remains usable even if payment credentials are rotated out.
     vi.stubEnv("ROLEFOUNDRY_PADDLE_LIVE_API_KEY", undefined);
+    await expect(reportFunding(buyer.client)).resolves.toEqual({ mode: "live", available: 4 });
+    const budgetUrl = stack.origin + "/api/v1/interviews/report-budget/";
+    const plan = () => interviewHttp(
+      new Request(budgetUrl, { headers: { Origin: stack.origin } }),
+      ["report-budget"],
+    );
+    const before = await buyer.client.rpc("identity_usage");
+    const budget = await plan();
+    expect(budget.status).toBe(200);
+    expect(budget.headers.get("cache-control")).toBe("no-store");
+    expect((await budget.json()).data).toEqual({
+      ownerId: buyer.id,
+      allowance: before.data.find((item: { feature: string }) => item.feature === "interview"),
+      funding: { mode: "live", available: 4 },
+    });
+    expect((await buyer.client.rpc("identity_usage")).data).toEqual(before.data);
+    expect(analyzer).not.toHaveBeenCalled();
     const readWallet = () =>
       interviewCreditAction(
         new Request(stack.origin + "/api/v1/interviews/credit-wallet/"),
@@ -978,6 +1001,7 @@ it("creates and reconciles an explicitly approved live order without mixing wall
       },
     );
   try {
+    await expect(reportFunding(buyer.client)).resolves.toEqual({ mode: "live", available: 0, offer });
     await expect(call(buyer, "credit-wallet")).resolves.toEqual({
       mode: "live",
       ownerId: buyer.id,

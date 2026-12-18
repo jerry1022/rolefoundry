@@ -75,6 +75,20 @@ const providerClaim = z.discriminatedUnion("state", [
 const balance = z.number().int().nonnegative();
 const walletSchema = z.object({ sandbox: balance, live: balance });
 
+function creditOffer(config: NonNullable<ReturnType<typeof paymentConfig>>) {
+  return { credits: config.credits, currency: config.currency, subtotalMinor: config.subtotal };
+}
+
+// Keep paid balances visible during a pause. A sandbox offer never represents
+// the user's actual cost, so expose only the free allowance outside live mode.
+export async function reportFunding(client: SupabaseClient) {
+  if (interviewCreditMode() !== "live") return { mode: "free" as const };
+  const balance = walletSchema.parse(await rpc(client, "interview_credit_balance"));
+  const config = paymentConfig();
+  const offer = config?.mode === "live" && checkoutToken(config) ? creditOffer(config) : undefined;
+  return { mode: "live" as const, available: balance.live, ...(offer && { offer }) };
+}
+
 export async function interviewCreditAction(
   request: Request,
   action:
@@ -135,11 +149,7 @@ export async function interviewCreditAction(
         },
       ),
     );
-  const offer = config && {
-    credits: config.credits,
-    currency: config.currency,
-    subtotalMinor: config.subtotal,
-  };
+  const offer = config && creditOffer(config);
   if (action === "credit-reconcile") {
     if (!config) throw notConfigured();
     const { expectedOwnerId, expectedMode, transactionId } = await readJsonBody(

@@ -130,10 +130,25 @@ test.describe("connected access requests", () => {
     });
     try {
       await page.goto("/request-access/");
+      await expect(page.locator(".breadcrumb strong")).toHaveText("Request workspace access");
       await expect(
         page.getByRole("heading", { name: "Request workspace access", exact: true }),
       ).toBeVisible();
       await page.getByLabel("Email address", { exact: true }).fill("visitor@example.invalid");
+      const goals = page.getByRole("region", { name: "What would you like to do first?" });
+      for (const [label, href] of [
+        ["Find openings", "/jobs/"],
+        ["Prepare to apply", "/prepare/"],
+        ["Practice an interview", "/interviews/sample/#sample-review"],
+      ]) {
+        await goals.getByRole("button", { name: label }).click();
+        const action = goals.getByRole("link");
+        await expect(action).toHaveAttribute("href", href);
+        await expect(action).toHaveAttribute("rel", "noopener noreferrer");
+        await expect(action).toHaveAttribute("target", "_blank");
+      }
+      expect(submitted).toEqual([]);
+      await expect(page.getByLabel("Email address",{exact:true})).toHaveValue("visitor@example.invalid");
       await page.getByRole("button", { name: "Submit access request", exact: true }).click();
       expect(submitted).toEqual([]);
       await page.getByRole("checkbox").check();

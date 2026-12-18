@@ -269,8 +269,10 @@ function ShellContent({ children }: { children: ReactNode }) {
     setGroupChoice({ path, id: expandedGroup === id ? null : id });
   }
   const current = t(
-    navigation.find((item) => active(item.href))?.label ??
-      (active(courseResourcesLink.href) ? learningPlanLink.label : msg("System architecture")),
+    active("/request-access/")
+      ? msg("Request workspace access")
+      : navigation.find((item) => active(item.href))?.label ??
+        (active(courseResourcesLink.href) ? learningPlanLink.label : msg("System architecture")),
   );
   function sidebarLink(item: NavigationLink, activeChild = false) {
     const selected = active(item.href);

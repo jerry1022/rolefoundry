@@ -60,3 +60,12 @@
   margin-top: 0.5rem;
   white-space: normal;
 }
+.budget button {
+  min-height: 44px;
+  margin-block-end: 0.5rem;
+  white-space: normal;
+  text-align: start;
+}
+.budget select {
+  flex-shrink: 0;
+}

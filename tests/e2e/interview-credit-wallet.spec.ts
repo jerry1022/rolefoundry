@@ -658,6 +658,16 @@ test("previews extra report packs on demand without loading checkout or acceptin
   let walletReads = 0;
   let mode: "live" | "sandbox" = "live";
   let paused = false;
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  monday.setUTCHours(0, 0, 0, 0);
+  const allowance = {
+    feature: "interview",
+    limit: 6,
+    reserved: 1,
+    consumed: 3,
+    periodStart: monday.toISOString(),
+  };
   let owner = ownerId;
   const unexpected: string[] = [];
   await page.route(sdkUrl, (route) => {
@@ -669,25 +679,23 @@ test("previews extra report packs on demand without loading checkout or acceptin
     const path = new URL(request.url()).pathname.replace(/\/$/, "");
     if (
       request.method() !== "GET" ||
-      !["/api/v1/interviews", "/api/v1/interviews/credit-wallet"].includes(path)
+      !["/api/v1/interviews", "/api/v1/interviews/report-budget"].includes(path)
     ) {
       unexpected.push(request.method() + " " + path);
       return route.abort();
     }
-    if (path.endsWith("/credit-wallet")) {
+    if (path.endsWith("/report-budget")) {
       walletReads++;
       return route.fulfill({
         json: {
           data: {
-            mode,
             ownerId: owner,
-            available: 2,
-            ...(paused
-              ? { checkoutPaused: true }
-              : {
-                  clientToken: mode === "live" ? "live_000000000000000000000001" : token,
-                  offer: { credits: 4, currency: "USD", subtotalMinor: 1600 },
-                }),
+            allowance,
+            funding: {
+              mode,
+              available: 2,
+              ...(!paused && { offer: { credits: 4, currency: "USD", subtotalMinor: 1600 } }),
+            },
           },
         },
       });
@@ -709,9 +717,15 @@ test("previews extra report packs on demand without loading checkout or acceptin
   await expect(toggle).toBeVisible();
   expect(walletReads).toBe(0);
   await toggle.click();
+  await expect(page.getByText("Your free allowance covers this plan.")).toBeVisible();
+  await expect(page.getByText("Free uses left this week · 2 of 6")).toBeVisible();
+  const count = page.getByLabel("Reports you still plan to generate this week");
+  await count.selectOption("4");
   await expect(page.getByText("Your balance covers these reports.")).toBeVisible();
-  const count = page.getByLabel("Reports beyond your free allowance");
-  await count.selectOption("7");
+  await count.selectOption("9");
+  await expect(page.getByText("Covered by free allowance · 2")).toBeVisible();
+  await expect(page.getByText("From existing credits · 2")).toBeVisible();
+  await expect(page.getByText("Reports beyond your current balance · 5")).toBeVisible();
   await expect(page.getByText("Estimated subtotal · $32.00")).toBeVisible();
   await expect(page.getByText("Packs needed · 2 · Credits left after use · 3")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -724,13 +738,80 @@ test("previews extra report packs on demand without loading checkout or acceptin
     mode = scenario === "sandbox" ? "sandbox" : "live";
     await toggle.click();
     const outcome = page.getByText(
-      paused ? /while purchases are paused/ : /Could not check the current offer/,
+      paused ? /while purchases are paused/ : /Could not check the allowance/,
     );
     await expect(outcome).toBeVisible();
-    await expect(count).toHaveCount(0);
+    await expect(count).toHaveCount(paused ? 1 : 0);
+    await expect(page.getByText(/Estimated subtotal/)).toHaveCount(0);
     await toggle.click();
     await expect(outcome).toHaveCount(0);
   }
   expect(walletReads).toBe(4);
+  paused = false;
+  await toggle.click();
+  await expect(page.getByText("Estimated subtotal · $32.00")).toBeVisible();
+  allowance.consumed = 5;
+  await page.getByRole("button", { name: "Refresh allowance and estimate" }).click();
+  await expect(page.getByText("Free uses left this week · 0 of 6")).toBeVisible();
+  await expect(page.getByText("Reports beyond your current balance · 7")).toBeVisible();
+  expect(walletReads).toBe(6);
+  expect(unexpected).toEqual([]);
+});
+
+test("plans with the weekly free allowance alone and retires stale estimates", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.clock.install({ time: new Date("2026-12-13T23:59:15Z") });
+  let reads = 0;
+  const unexpected: string[] = [];
+  await page.route(sdkUrl, (r) => {
+    unexpected.push("sdk");
+    return r.abort();
+  });
+  await page.route("**/api/v1/interviews**", (r) => {
+    const path = new URL(r.request().url()).pathname.replace(/\/$/, "");
+    if (r.request().method() === "GET" && path === "/api/v1/interviews")
+      return r.fulfill({
+        json: {
+          data: { ownerId, sessions: [], reportEnabled: true, recipients: ["Fixture provider"] },
+        },
+      });
+    if (r.request().method() === "GET" && path === "/api/v1/interviews/report-budget") {
+      reads++;
+      return r.fulfill({
+        json: {
+          data: {
+            ownerId,
+            allowance: {
+              feature: "interview",
+              limit: 4,
+              reserved: reads === 1 ? 1 : 0,
+              consumed: reads === 1 ? 1 : 0,
+              periodStart: reads === 1 ? "2026-12-07T00:00:00Z" : "2026-12-14T00:00:00Z",
+            },
+            funding: { mode: "free" },
+          },
+        },
+      });
+    }
+    unexpected.push(path);
+    return r.abort();
+  });
+  await page.goto("/interviews/");
+  const summary = page.getByText("Plan this week’s interview reports", { exact: true });
+  await expect(summary).toBeVisible();
+  expect(reads).toBe(0);
+  await summary.click();
+  await expect(page.getByText("Free uses left this week · 2 of 4")).toBeVisible();
+  await page.getByLabel("Reports you still plan to generate this week").selectOption("4");
+  await expect(page.getByText("Reports beyond your current balance · 2")).toBeVisible();
+  await expect(page.getByText(/Estimated subtotal|Available credits|Packs needed/)).toHaveCount(0);
+  await page.clock.fastForward(60000);
+  await expect(page.getByText(/This estimate has expired/)).toBeVisible();
+  await expect(page.getByText("Free uses left this week · 2 of 4")).toHaveCount(0);
+  await page.getByRole("button", { name: "Refresh allowance and estimate" }).click();
+  await expect(page.getByText("Free uses left this week · 4 of 4")).toBeVisible();
+  await expect(page.getByText("Your free allowance covers this plan.")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(reads).toBe(2);
   expect(unexpected).toEqual([]);
 });

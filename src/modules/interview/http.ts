@@ -1,4 +1,5 @@
 import "server-only";
+import { currentReportBudget } from "./report-budget";
 import { interviewCreditModeSchema } from "./credit-checkout";
 import { z } from "zod";
 import { identityContext } from "../identity/server";
@@ -19,6 +20,7 @@ import { coachInterview } from "./adapters/coaching";
 import {
   interviewCreditAction,
   interviewCreditCheckoutMode,
+  reportFunding,
   interviewCreditMode,
 } from "./credit-http";
 export async function interviewHttp(request: Request, action: string[]) {
@@ -55,6 +57,19 @@ export async function interviewHttp(request: Request, action: string[]) {
     );
     const reportEnabled = async () =>
       service.enabled() && (await approvedRecipients("interview.report"));
+    if (action.length === 1 && action[0] === "report-budget" && request.method === "GET") {
+      if (!(await reportEnabled()))
+        throw new ApplicationError("RF_NOT_CONFIGURED", 503, "Report planning is unavailable.");
+      const [usage, funding] = await Promise.all([
+        identity.service.usage(actor),
+        reportFunding(identity.client),
+      ]);
+      const allowances = usage.filter((row) => row.feature === "interview");
+      const snapshot = { ownerId: actor.userId, allowance: allowances[0], funding };
+      if (allowances.length !== 1 || !currentReportBudget(snapshot, actor.userId, Date.now()))
+        throw new ApplicationError("RF_NOT_CONFIGURED", 503, "Report planning is unavailable.");
+      return send(snapshot);
+    }
     if (
       action.length === 1 &&
       (action[0] === "credit-wallet" ||

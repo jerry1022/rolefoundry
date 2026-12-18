@@ -686,8 +686,13 @@ export function InterviewWorkspace() {
           </button>
         </div>
       )}
-      {!session && enabled && ownerId && creditWalletMode === "live" && (
-        <ReportBudget key={ownerId} ownerId={ownerId} scope={{ request, isCurrent }} />
+      {!session && enabled && ownerId && creditWalletMode !== "sandbox" && (
+        <ReportBudget
+          key={ownerId + creditWalletMode}
+          ownerId={ownerId}
+          live={creditWalletMode === "live"}
+          scope={{ request, isCurrent }}
+        />
       )}
       {creditHistoryMode && ownerId && (
         <InterviewCreditHistory

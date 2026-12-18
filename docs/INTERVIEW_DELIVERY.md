@@ -51,7 +51,23 @@ Completed saved reports can be downloaded explicitly as an [offline text review]
 
 Connected guest practice pages and sample feedback link to the invitation form. Opening the form sends no access request and carries no interview answers or job parameters.
 
-Signed-in users with reporting and a live credit wallet can open **Estimate the cost of extra reports** before starting a session. The calculator reads the wallet on demand, checks the owner and live mode, and deducts existing credits from the requested reports beyond the free allowance. It rounds up to whole packs and displays the subtotal before any added tax. It creates no checkout, loads no payment SDK and reserves no credits. Reopening the calculator refreshes the offer. A paused wallet shows only the available balance and purchase status.
+The access request page compares immediate guest tools with workspace features.
+Trying a goal opens a separate public page with no email or other form fields.
+The preview reads no private records. The request still requires explicit consent.
+
+Signed-in users with report generation enabled can plan a number of reports
+for the rest of the week. Opening the panel reads `GET /api/v1/interviews/report-budget/`
+for the current owner. The response contains only that owner's interview
+allowance and a funding summary. It omits payment identifiers and client tokens.
+An estimate expires after five minutes or at the Monday UTC boundary, whichever
+comes first. Refreshing does not reserve a report or start a checkout.
+
+The projection subtracts consumed and reserved interview uses from the weekly
+limit. Coaching can also consume this allowance. Remaining demand uses existing
+live credits before any whole packs are estimated. A paused wallet can still
+cover reports from its balance, without displaying a price. A deployment with
+no wallet shows only the free projection. No estimate is shown for the sandbox
+wallet. Actual availability and tax are checked separately when using the service.
 
 ## Interactive feedback sample
 
