@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useI18n, msg } from "@/lib/i18n";
 import type { Application } from "@/modules/applications/model";
 import {
@@ -16,8 +16,10 @@ export function RecruiterMessageDraft({
   record,
   busy,
   onDirtyChange,
+  targetFields,
 }: {
-  record: Application;
+  record: Pick<Application, "title" | "company" | "stage" | "workSampleUrl">;
+  targetFields?: ReactNode;
   busy: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -97,16 +99,27 @@ export function RecruiterMessageDraft({
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return (
-    <details className="panel application-message-draft">
-      <summary>
-        <strong>{t("Recruiter message draft")}</strong>
-      </summary>
-      <p className="muted">
-        {t(
-          "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.",
-        )}
-      </p>
+  const editor = (
+    <>
+      {targetFields ? (
+        <>
+          <fieldset disabled={!!draft}>{targetFields}</fieldset>
+          {draft && (
+            <p className="muted">{t("Clear the draft to change the job or application stage.")}</p>
+          )}
+        </>
+      ) : (
+        <>
+          <summary>
+            <strong>{t("Recruiter message draft")}</strong>
+          </summary>
+          <p className="muted">
+            {t(
+              "Create an editable inquiry or follow-up from the saved role and your reported stage. Notes and resume content are excluded. Copy or download before reloading or switching records; drafts are not saved automatically.",
+            )}
+          </p>
+        </>
+      )}
       {eligible ? (
         <>
           <label>
@@ -171,8 +184,13 @@ export function RecruiterMessageDraft({
             </p>
           )}
           <button
-            className="button secondary"
-            disabled={busy || Boolean(timingPurpose && !timings[timingPurpose].trim())}
+            className={targetFields ? "button primary" : "button secondary"}
+            disabled={
+              busy ||
+              !record.title.trim() ||
+              !record.company.trim() ||
+              Boolean(timingPurpose && !timings[timingPurpose].trim())
+            }
             onClick={generate}
           >
             {draft ? t("Replace message draft") : t("Create message draft")}
@@ -270,6 +288,11 @@ export function RecruiterMessageDraft({
           {t(notice)}
         </p>
       )}
-    </details>
+    </>
+  );
+  return targetFields ? (
+    editor
+  ) : (
+    <details className="panel application-message-draft">{editor}</details>
   );
 }

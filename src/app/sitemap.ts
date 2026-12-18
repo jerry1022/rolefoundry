@@ -35,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
   const origin = publicSiteOrigin();
   const entries = await publicRoleSitemap(catalog, origin);
-  entries.push({ url: origin + interviewReportSampleHref });
+  entries.push({ url: origin + interviewReportSampleHref }, { url: origin + "/follow-up/" });
   if (catalog) {
     entries.push(
       ...(["en", "zh-TW", "ja"] as const).map((locale) => ({

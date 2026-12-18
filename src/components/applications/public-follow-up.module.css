@@ -1,0 +1,132 @@
+.page {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.page header {
+  margin-bottom: 1.5rem;
+}
+.kicker,
+.guide h2 {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.kicker {
+  font-size: 0.85rem;
+}
+.page header h1 {
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.14;
+  margin: 0.75rem 0;
+  letter-spacing: -0.025em;
+}
+.page header p {
+  max-width: 68ch;
+  line-height: 1.65;
+  margin: 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(15rem, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.editor,
+.editor fieldset,
+.editor label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 1rem;
+}
+.editor {
+  padding: clamp(1rem, 3vw, 1.7rem);
+}
+.editor fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.editor legend {
+  padding: 0 0 1rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.editor label {
+  gap: 0.42rem;
+  font-weight: 600;
+}
+.editor :is(input, textarea, select) {
+  display: block;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.7rem;
+}
+.editor :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+.editor textarea {
+  min-height: 18rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.editor p {
+  margin: 0;
+}
+.editor button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.editor > button {
+  background: var(--accent-strong);
+  color: var(--surface);
+  min-height: 48px;
+}
+.editor > button:disabled {
+  background: var(--accent-soft);
+  color: var(--ink);
+  opacity: 0.75;
+}
+.pair {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.guide {
+  padding: 1.25rem;
+  line-height: 1.6;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  background: var(--accent-soft);
+}
+.guide h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.guide ul {
+  padding-inline-start: 1.3rem;
+}
+.guide li {
+  margin-block: 0.7rem;
+}
+.guide li::marker {
+  color: var(--accent-strong);
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

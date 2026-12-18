@@ -1188,6 +1188,9 @@ function WarmupPractice() {
           <Link className="button secondary" prefetch={false} href="/prepare/">
             {t("Build my preparation plan")}
           </Link>
+          <Link className="button secondary" prefetch={false} href="/follow-up/">
+            {t("Write a follow-up email")}
+          </Link>
           <Link
             className="button secondary"
             prefetch={false}

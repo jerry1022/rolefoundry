@@ -1,6 +1,19 @@
 import type { Messages } from "../zh-TW/types";
 
 export const resumeTracking = {
+  "Write a follow-up email": "応募後のメールを作成",
+  "What should I write to the recruiter?": "採用担当者にどう書けばいい？",
+  "Ask about an application, confirm or reschedule an interview, or send a thank-you. Draft in English, Traditional Chinese or Japanese.": "応募状況の確認、面接日時の調整、面接後のお礼などを、日本語・英語・繁体字中国語で下書きできます。",
+  "Clear the draft to change the job or application stage.": "求人や応募段階を変更するには下書きを消去してください。",
+  "Who are you writing to?": "応募先を入力",
+  "Use a role saved in this browser": "このブラウザに保存した求人を使用",
+  "Choose a saved role": "保存した求人を選ぶ",
+  "Before applying": "応募前",
+  "Before you send": "送信前の確認",
+  "This draft stays on this page. Nothing is sent or saved automatically. Copy or download it before leaving.": "下書きはこのページ内にのみ保持され、自動送信・保存されません。離れる前にコピーまたはダウンロードしてください。",
+  "Check the recruiter’s preferred contact method and any reply date they gave you.": "指定された連絡方法と、先方から伝えられた返信予定日を確認します。",
+  "Add a specific detail from your conversation and replace the name placeholder.": "会話の具体的な内容を一つ添え、署名を自分の名前に置き換えます。",
+  "For scheduling, include the date, time and time zone.": "日程調整では日付、時刻、タイムゾーンを明記します。",
   "Application essentials": "応募の要点",
   "Next open follow-up": "次の未完了フォローアップ",
   "Add a next action": "次のアクションを追加",

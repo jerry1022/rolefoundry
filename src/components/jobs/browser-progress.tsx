@@ -88,6 +88,11 @@ export function BrowserProgressEditor({ role, today }: { role: BrowserRole; toda
           </span>
         )}
       </summary>
+      {progress && (progress.stage === "Applied" || progress.stage === "Interview") && (
+        <Link className="text-link" prefetch={false} href={"/follow-up/#role=" + role.id}>
+          {t("Write a follow-up email")}
+        </Link>
+      )}
       {editing && (
         <ProgressForm
           role={editing}

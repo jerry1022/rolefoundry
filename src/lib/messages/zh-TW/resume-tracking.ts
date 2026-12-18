@@ -2,6 +2,19 @@ import type { Messages } from "./types";
 
 /** Connected-mode resume workspace and application tracker (private, signed-in screens). */
 export const resumeTracking = {
+  "Write a follow-up email": "撰寫求職跟進信",
+  "What should I write to the recruiter?": "怎麼寫信給招募人員？",
+  "Ask about an application, confirm or reschedule an interview, or send a thank-you. Draft in English, Traditional Chinese or Japanese.": "用繁體中文、英文或日文詢問應徵進度、確認或改約面試時間，或撰寫面試後的感謝信。",
+  "Clear the draft to change the job or application stage.": "如要更改職缺或應徵階段，請先清除草稿。",
+  "Who are you writing to?": "應徵的職缺與公司",
+  "Use a role saved in this browser": "帶入此瀏覽器收藏的職缺",
+  "Choose a saved role": "選擇收藏的職缺",
+  "Before applying": "投遞前",
+  "Before you send": "寄出前確認",
+  "This draft stays on this page. Nothing is sent or saved automatically. Copy or download it before leaving.": "草稿只保留在這個頁面，不會自動寄出或儲存。離開前請先複製或下載。",
+  "Check the recruiter’s preferred contact method and any reply date they gave you.": "確認對方指定的聯絡方式與預計回覆日期。",
+  "Add a specific detail from your conversation and replace the name placeholder.": "加入一個談話中的具體細節，並將簽名欄換成自己的姓名。",
+  "For scheduling, include the date, time and time zone.": "約時間時，請寫清楚日期、時間和時區。",
   "Application essentials": "申請重點",
   "Next open follow-up": "下一項待辦",
   "Add a next action": "新增下一步",

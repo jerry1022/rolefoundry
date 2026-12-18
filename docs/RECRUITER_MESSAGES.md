@@ -1,5 +1,11 @@
 # Recruiter message drafts
 
+Visitors can open [the public editor](https://rolefoundry.vercel.app/follow-up/) without an account.
+Enter the role and company or pick a role saved in the browser. Saved roles without reported
+progress start with a pre-application inquiry. Applied and Interview roles can open the editor
+directly from their progress panel. The fragment contains only the public role ID. Dates and
+resume content stay out of the draft. Editing the role or stage requires clearing the draft first.
+
 The owner application tracker offers a local editable message inside each selected record.
 Preparation-only records generate an inquiry about availability and the application route;
 user-reported Applied records generate an application follow-up; Interview records ask about
