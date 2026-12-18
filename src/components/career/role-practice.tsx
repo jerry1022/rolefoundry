@@ -30,7 +30,7 @@ import { courseTasks, decisions } from "./practice-decisions";
 import { DecisionInvite } from "./decision-invite";
 import { DecisionReport, type PickedCase } from "./decision-report";
 import { useOpeningChecks } from "@/components/jobs/use-opening-checks";
-import { PracticeRequirements } from "./practice-requirements";
+import { PracticeRequirements, PracticeOpenings, usePracticeSearch } from "./practice-requirements";
 import type { CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
   mergeProgress,
@@ -78,6 +78,7 @@ export function RolePractice({
   const question = useRef<HTMLHeadingElement>(null);
   const checks = useOpeningChecks();
   const [cache, remember] = useState<CatalogSample>();
+  const search = usePracticeSearch(cache, remember);
   const [drafts, save] = useState<PracticeDrafts>({});
   useEffect(() => {
     setLocale(initial, { remember: false });
@@ -323,6 +324,16 @@ export function RolePractice({
             {picks.length > 0 && (
               <DecisionReport
                 picks={picks}
+                openings={
+                  picks.length >= 2 && (
+                    <PracticeOpenings
+                      topics={picks.map(({ item }) => item.id)}
+                      checks={checks}
+                      cache={cache}
+                      search={search}
+                    />
+                  )
+                }
                 onReview={(row, reviewChoice) => {
                   const target = locale + "/" + row.id;
                   save((previous) => {
@@ -370,7 +381,7 @@ export function RolePractice({
             pinned={notes.pinned}
             pin={(pinned) => edit({ pinned, reference: undefined })}
             cache={cache}
-            remember={remember}
+            search={search}
             triggerLabel={t("Find job requirements for this exercise")}
           />
           <p>

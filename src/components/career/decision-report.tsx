@@ -20,6 +20,7 @@ export type PickedCase = { item: PracticeCase; first: Decision; reviewChoice?: D
 
 export function DecisionReport({
   picks,
+  openings,
   onReview,
   jump,
   locale,
@@ -28,6 +29,7 @@ export function DecisionReport({
   loading,
 }: {
   picks: PickedCase[];
+  openings: React.ReactNode;
   onReview: (item: PracticeCase, choice: Decision) => void;
   jump: (item: PracticeCase) => void;
   locale: Locale;
@@ -112,6 +114,7 @@ export function DecisionReport({
       ) : (
         <p>{success}</p>
       )}
+      {openings}
       <div className={styles.retry}>
         <h4>{t("Apply the same skill to a new scenario")}</h4>
         <p>

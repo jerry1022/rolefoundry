@@ -1,5 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
+  "Find jobs that use several topics I practiced": "找出同時用到多個練習主題的職缺",
+  "Each job mentions at least two practiced topics in separate requirements. Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.": "每份職缺都在不同要求中提到至少兩個練習主題，來源已於過去 7 天內查核。比對只用主題關鍵字，作答和分數都留在此頁。",
+  "No job in this sample mentions two practiced topics in separate requirements. Try the search for one exercise below.": "這批職缺沒有在不同要求中提到兩個練習主題。也可以在下方用單題搜尋。",
+  "Show more matching jobs": "顯示更多符合的職缺",
   "Apply the same skill to a new scenario": "換個情境，練習同一項能力",
   "Choose a topic to revisit": "選擇要複習的主題",
   "Topics you missed come first. Your latest choice here is separate from your original score.": "優先列出第一次答錯的主題。這裡記錄最近一次選擇，不會改變原分數。",

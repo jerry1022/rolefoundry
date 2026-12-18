@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
 import { exampleOpening } from "../support/example-opening";
 import { appendCatalogPage, type CatalogSample } from "../../src/modules/jobs/catalog-sample";
-import { practiceRequirements } from "../../src/modules/learning/practice-requirements";
+import {
+  practiceOpenings,
+  practiceRequirements,
+} from "../../src/modules/learning/practice-requirements";
 import { practiceSources } from "../../src/modules/learning/role-practice";
 import { publicRoleRequirementHref } from "../../src/modules/jobs/requirement-focus";
 const now = Date.parse("2026-12-13T10:00:00Z");
@@ -155,4 +158,69 @@ it("limits the sample to six requested batches and signals truncation only if th
   expect(appendCatalogPage(cache, { revision: 2, data: end, nextCursor: null }, now)?.limited).toBe(
     false,
   );
+});
+
+const recent = { ...source, lastValidatedAt: new Date(now).toISOString() };
+const overlap = exampleOpening({
+  requirements: [
+    requirement("Monitor SQL data pipelines"),
+    requirement("Implement data processing"),
+  ],
+  sources: [recent],
+});
+const pair = ["late-events", "reconcile"] as const;
+
+it("reassigns a broad line to show distinct evidence for each practiced topic", () => {
+  const [match] = practiceOpenings([overlap], pair, now);
+  expect(match.examples).toEqual([
+    { topic: "reconcile", term: "SQL", index: 0, start: 8 },
+    { topic: "late-events", term: "data processing", index: 1, start: 10 },
+  ]);
+  expect(match.mandatory).toBe(2);
+  expect(practiceOpenings([overlap], ["late-events", "late-events"], now)).toEqual([]);
+  const same = requirement("monitor   sql data pipelines");
+  expect(
+    practiceOpenings([{ ...overlap, requirements: [overlap.requirements[0], same] }], pair, now),
+  ).toEqual([]);
+});
+
+it("sorts roles by distinct topics then mandatory matches without counting preferences as required", () => {
+  const mixed = exampleOpening({
+    sources: [recent],
+    requirements: [requirement("SQL"), requirement("Build data pipelines", "preferred")],
+  });
+  const triple = exampleOpening({
+    sources: [recent],
+    requirements: [...mixed.requirements, requirement("Monitor latency", "preferred")],
+  });
+  const roles = practiceOpenings([mixed, overlap, triple], [...pair, "throughput"], now);
+  expect(roles.map(({ job, mandatory }) => [job.id, mandatory])).toEqual([
+    [triple.id, 1],
+    [overlap.id, 2],
+    [mixed.id, 1],
+  ]);
+});
+
+it("excludes expired, stale, unverified, withdrawn and demo roles from cross-topic practice", () => {
+  const jobs = [
+    { ...overlap, expiresAt: new Date(now).toISOString() },
+    { ...overlap, sources: [source] },
+    {
+      ...overlap,
+      sources: [{ ...recent, lastValidatedAt: new Date(now - 7 * 86400000 - 1).toISOString() }],
+    },
+    { ...overlap, sources: [{ ...recent, lastValidatedAt: new Date(now + 1).toISOString() }] },
+    { ...overlap, sources: [recent, { ...source, isDemo: true }] },
+    {
+      ...overlap,
+      sources: [
+        recent,
+        {
+          ...source,
+          employerCheck: { status: "not-listed" as const, checkedAt: recent.lastValidatedAt },
+        },
+      ],
+    },
+  ];
+  expect(practiceOpenings(jobs, pair, now)).toEqual([]);
 });

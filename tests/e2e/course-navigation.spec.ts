@@ -1269,3 +1269,83 @@ test("opens feedback in the language of a shared exercise without transferring a
   await tab.close();
   await expect(draft).toHaveValue("private edit");
 });
+
+test("decision report finds distinct practiced topics in recent jobs without sending choices or notes", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { authoredJob } = await import("../support/authored-job");
+  const job = {
+    ...authoredJob,
+    requirements: [
+      { ...authoredJob.requirements[0], text: "Design data pipelines" },
+      { ...authoredJob.requirements[1], text: "Monitor SQL queries" },
+    ],
+    sources: [{ ...authoredJob.sources[0], lastValidatedAt: new Date().toISOString() }],
+  };
+  const reads: string[] = [];
+  const leaks: string[] = [];
+  page.on("request", (r) => {
+    if ((r.url() + (r.postData() ?? "")).includes("private-marker")) leaks.push(r.url());
+  });
+  await page.route("**/api/v1/jobs/**", (route) => {
+    const request = route.request();
+    reads.push(request.method() + " " + new URL(request.url()).search);
+    return route.fulfill({
+      json: {
+        data: [
+          job,
+          {
+            ...job,
+            id: crypto.randomUUID(),
+            versionId: crypto.randomUUID(),
+            sources: authoredJob.sources,
+          },
+        ],
+        nextCursor: null,
+        revision: 1,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/role-practice/#case=late-events");
+  const area = page.locator("article[aria-labelledby=practice-title]");
+  const choices = area.locator('[aria-labelledby="practice-scenario"] button');
+  const toggle = area.locator('[aria-controls="practice-topic-results"]');
+  await choices.first().click();
+  await expect(toggle).toHaveCount(0);
+  await area.getByRole("button", { name: "Try another scenario" }).click();
+  await choices.last().click();
+  await area.locator("textarea").first().fill("private-marker");
+  await area.getByText("View decision report", { exact: true }).click();
+  expect(reads).toEqual([]);
+  await toggle.click();
+  const panel = area.locator("#practice-topic-results");
+  await expect(panel.locator("details")).toHaveCount(1);
+  await panel.locator("summary").click();
+  await expect(panel.locator("mark")).toHaveText(["data pipelines", "SQL"]);
+  await expect(panel.locator('a[href^="/roles/"]').last()).toHaveAttribute(
+    "href",
+    "/roles/" + job.id + "/#requirement-" + job.versionId + "-1",
+  );
+  await expect(panel.locator('a[href^="/warmup/"]').first()).toHaveAttribute(
+    "href",
+    "/warmup/?job=" + job.id + "&version=" + job.versionId + "&requirement=0",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await panel.getByRole("button", { name: "Save in this browser", exact: true }).click();
+  await expect(panel.getByText("Saved in this browser.", { exact: true })).toBeVisible();
+  await area.locator('[aria-controls="practice-job-results"]').click();
+  await expect(area.locator("#practice-job-results mark").first()).toHaveText("SQL");
+  expect(reads).toEqual(["GET ?sort=newest&limit=50"]);
+  expect(leaks).toEqual([]);
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state])),
+  ).not.toContain("private-marker");
+  await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+  await expect(area).toHaveAttribute("lang", "ja");
+  await expect(toggle).toHaveCount(0);
+});

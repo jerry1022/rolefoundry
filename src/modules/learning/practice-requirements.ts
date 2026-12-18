@@ -1,5 +1,9 @@
 import type { PublishedJob } from "../jobs/model";
-import { discoverableOpening, latestSourceCheck } from "../jobs/source-checks";
+import {
+  discoverableOpening,
+  hasRecentSourceValidation,
+  latestSourceCheck,
+} from "../jobs/source-checks";
 import { companyKey } from "../jobs/company-directory";
 import type { PracticeCase } from "./role-practice";
 
@@ -134,4 +138,68 @@ export function practiceRequirements(
     seen.add(key);
   }
   return groups.flat();
+}
+
+type Topic = PracticeCase["id"];
+type Evidence = { topic: Topic; index: number; term: string; start: number };
+
+// Find one distinct requirement per practiced topic. A broad requirement may cover two
+// topics, so reassign it when another line can support the previous topic instead.
+export function practiceOpenings(
+  jobs: readonly PublishedJob[],
+  topics: readonly Topic[],
+  now: number,
+) {
+  const patterns = new Map(
+    Array.from(
+      new Set(topics),
+      (topic) => [topic, practiceTerms[topic].map((term) => literal(term, true))] as const,
+    ),
+  );
+  if (patterns.size < 2) return [];
+  const rows = jobs.flatMap((job) => {
+    if (!discoverableOpening(job, now) || !hasRecentSourceValidation(job.sources, now)) return [];
+    const candidates = new Map<Topic, Evidence[]>();
+    const keys = job.requirements.map((row) => row.text.trim().replace(/\s+/g, " ").toLowerCase());
+    for (const [topic, rules] of patterns) {
+      const matches: Evidence[] = [];
+      job.requirements.forEach(({ text }, index) => {
+        for (const rule of rules) {
+          const match = rule.exec(text);
+          if (!match) continue;
+          matches.push({ topic, index, term: match[0], start: match.index });
+          break;
+        }
+      });
+      if (matches.length) candidates.set(topic, matches);
+    }
+    if (candidates.size < 2) return [];
+    const required = ({ index }: Evidence) =>
+      Number(job.requirements[index].priority === "mandatory");
+    const evidence = new Map<string, Evidence>();
+    function assign(topic: Topic, seen: Set<string>): boolean {
+      const options = [...(candidates.get(topic) ?? [])].sort(
+        (a, b) =>
+          required(b) - required(a) ||
+          Number(evidence.has(keys[a.index])) - Number(evidence.has(keys[b.index])),
+      );
+      for (const row of options) {
+        const key = keys[row.index];
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const previous = evidence.get(key);
+        if (previous && !assign(previous.topic, seen)) continue;
+        evidence.set(key, row);
+        return true;
+      }
+      return false;
+    }
+    for (const topic of candidates.keys()) assign(topic, new Set());
+    if (evidence.size < 2) return [];
+    const examples = Array.from(evidence.values()).sort(
+      (a, b) => required(b) - required(a) || a.index - b.index,
+    );
+    return [{ job, examples, mandatory: examples.filter(required).length }];
+  });
+  return rows.sort((a, b) => b.examples.length - a.examples.length || b.mandatory - a.mandatory);
 }

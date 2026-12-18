@@ -141,6 +141,19 @@ includes completed review choices and explanations. The optional
 Files without the field still load. Challenge links, calendar entries and
 the sample feedback link exclude both sets of answers.
 
+After trying two different questions in one language, open **View decision
+report** and choose **Find jobs that use several topics I practiced**.
+This shares the single-question lookup's public batches. Each job needs a
+source check in the last 168 hours and two separate requirement texts
+mentioning different practiced topics. Repeated lines count once. Jobs
+with more distinct topics appear first, then those with more mandatory
+matches. Each excerpt links to the original posting version and the
+corresponding warm-up. Visitors can also save a job in this browser.
+
+Topic matching runs locally. The catalog request contains no topic, pick,
+score or answer. A keyword overlap is only a reason to inspect the posting.
+It cannot establish qualifications or current availability.
+
 **View sample feedback** opens a separate fictional written-answer review.
 It does not send drafts or grades to a model, request access or spend credits.
 The [English sample](https://rolefoundry.vercel.app/interviews/sample/),

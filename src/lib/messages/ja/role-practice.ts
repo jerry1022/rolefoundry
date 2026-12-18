@@ -1,5 +1,9 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
+  "Find jobs that use several topics I practiced": "練習した複数のテーマに関連する求人を探す",
+  "Each job mentions at least two practiced topics in separate requirements. Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.": "異なる要件に練習済みのテーマが2つ以上含まれ、過去7日間に掲載元を確認した求人です。照合にはテーマの用語だけを使い、回答と点数はこのページに残ります。",
+  "No job in this sample mentions two practiced topics in separate requirements. Try the search for one exercise below.": "この範囲には、異なる要件で2つの練習テーマに触れる求人がありません。下の設問別検索もお試しください。",
+  "Show more matching jobs": "該当する求人をもっと見る",
   "Apply the same skill to a new scenario": "別の事例で同じスキルを試す",
   "Choose a topic to revisit": "復習するテーマを選ぶ",
   "Topics you missed come first. Your latest choice here is separate from your original score.": "初回に間違えたテーマを先に表示します。ここでの最新の選択は元のスコアに影響しません。",

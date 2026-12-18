@@ -7,7 +7,10 @@ import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
 import { usePublicCatalogSample } from "@/components/jobs/use-public-catalog-sample";
 import { BrowserSaveOffer } from "@/components/jobs/browser-save-offer";
-import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
+import {
+  publicRoleRequirementHref,
+  requirementPracticeHref,
+} from "@/modules/jobs/requirement-focus";
 import {
   catalogOpeningSource,
   discoverableOpening,
@@ -16,22 +19,109 @@ import {
 import type { CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
   practiceRequirements,
+  practiceOpenings,
   practiceTerms,
   type PracticeMatch,
 } from "@/modules/learning/practice-requirements";
 import type { PracticeCase } from "@/modules/learning/role-practice";
 import { OpeningStatus } from "@/components/jobs/opening-status";
 import type { useOpeningChecks } from "@/components/jobs/use-opening-checks";
+import { prompts } from "./practice-prompts";
 import styles from "./practice-requirements.module.css";
 
 const catalog = createCatalogClient();
+
+export function usePracticeSearch(
+  cache: CatalogSample | undefined,
+  remember: (sample: CatalogSample) => void,
+) {
+  return usePublicCatalogSample(catalog, cache, remember);
+}
+type PracticeSearch = ReturnType<typeof usePracticeSearch>;
+
+function LookupStatus({ search }: { search: PracticeSearch }) {
+  const { t } = useI18n();
+  const { status, load } = search;
+  return (
+    <>
+      {status === "busy" && <p role="status">{t("Loading job requirements…")}</p>}
+      {status === "failed" && (
+        <div role="alert">
+          <p>{t("Could not refresh job requirements. Your practice notes are still here.")}</p>
+          <button className="text-link" type="button" onClick={() => void load()}>
+            {t("Retry job lookup")}
+          </button>
+        </div>
+      )}
+      {status === "changed" && (
+        <p role="alert">
+          {t("The catalog changed. Refresh postings to start again. Your notes are still here.")}
+        </p>
+      )}
+      {status === "moreFailed" && (
+        <p role="alert">
+          {t("Could not load the next postings. You can retry without losing your results.")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function LookupControls({
+  cache,
+  search,
+  count,
+}: {
+  cache: CatalogSample;
+  search: PracticeSearch;
+  count: number;
+}) {
+  const { t } = useI18n();
+  const { status, load } = search;
+  return (
+    <>
+      <div className={styles.summary}>
+        <span role="status">
+          {t("{count} postings with a matching requirement", { count: count })}
+        </span>
+        <button
+          type="button"
+          className="text-link"
+          disabled={status === "busy"}
+          onClick={() => void load()}
+        >
+          <RefreshCw size={14} aria-hidden="true" />
+          {t("Refresh postings")}
+        </button>
+      </div>
+      <div className={styles.pagination}>
+        <span role="status">{t("Postings searched · {count}", { count: cache.jobs.length })}</span>
+        {cache.nextCursor && status !== "changed" && (
+          <button
+            type="button"
+            className="text-link"
+            disabled={status === "busy"}
+            onClick={() => void load(true)}
+          >
+            {t("Search the next 50 postings")}
+          </button>
+        )}
+      </div>
+      {cache.limited && (
+        <p>
+          {t("You reached the 300-posting limit. Browse all jobs to search beyond this sample.")}
+        </p>
+      )}
+    </>
+  );
+}
 
 export function PracticeRequirements({
   item,
   pinned,
   pin,
   cache,
-  remember,
+  search,
   triggerLabel,
   checks,
 }: {
@@ -41,7 +131,7 @@ export function PracticeRequirements({
   pinned?: PracticeMatch;
   pin: (match?: PracticeMatch) => void;
   cache?: CatalogSample;
-  remember: (cache: CatalogSample) => void;
+  search: PracticeSearch;
 }) {
   const { t } = useI18n();
   const [open, toggle] = useState(false);
@@ -58,10 +148,7 @@ export function PracticeRequirements({
     [item.id, cache, openedAt, keyword],
   );
 
-  const { status, load } = usePublicCatalogSample(catalog, cache, (next, more) => {
-    remember(next);
-    if (!more) setLimit(3);
-  });
+  const { status, load } = search;
 
   function expand() {
     toggle(!open);
@@ -183,29 +270,7 @@ export function PracticeRequirements({
                 "Search requirements in batches of 50 postings, newest first. A mention alone cannot establish eligibility.",
               )}
             </p>
-            {status === "busy" && <p role="status">{t("Loading job requirements…")}</p>}
-            {status === "failed" && (
-              <div role="alert">
-                <p>
-                  {t("Could not refresh job requirements. Your practice notes are still here.")}
-                </p>
-                <button className="text-link" type="button" onClick={() => void load()}>
-                  {t("Retry job lookup")}
-                </button>
-              </div>
-            )}
-            {status === "changed" && (
-              <p role="alert">
-                {t(
-                  "The catalog changed. Refresh postings to start again. Your notes are still here.",
-                )}
-              </p>
-            )}
-            {status === "moreFailed" && (
-              <p role="alert">
-                {t("Could not load the next postings. You can retry without losing your results.")}
-              </p>
-            )}
+            <LookupStatus search={search} />
             {cache && (
               <>
                 <details>
@@ -240,42 +305,7 @@ export function PracticeRequirements({
                     {t("Use the exercise terms again")}
                   </button>
                 )}
-                <div className={styles.summary}>
-                  <span role="status">
-                    {t("{count} postings with a matching requirement", { count: results.length })}
-                  </span>
-                  <button
-                    type="button"
-                    className="text-link"
-                    disabled={status === "busy"}
-                    onClick={() => void load()}
-                  >
-                    <RefreshCw size={14} aria-hidden="true" />
-                    {t("Refresh postings")}
-                  </button>
-                </div>
-                <div className={styles.pagination}>
-                  <span role="status">
-                    {t("Postings searched · {count}", { count: cache.jobs.length })}
-                  </span>
-                  {cache.nextCursor && status !== "changed" && (
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={status === "busy"}
-                      onClick={() => void load(true)}
-                    >
-                      {t("Search the next 50 postings")}
-                    </button>
-                  )}
-                </div>
-                {cache.limited && (
-                  <p>
-                    {t(
-                      "You reached the 300-posting limit. Browse all jobs to search beyond this sample.",
-                    )}
-                  </p>
-                )}
+                <LookupControls search={search} cache={cache} count={results.length} />
                 {!results.length && cache.nextCursor && status !== "changed" ? (
                   <p>{t("No matches yet. Search more postings or try another term.")}</p>
                 ) : !results.length ? (
@@ -321,6 +351,155 @@ export function PracticeRequirements({
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+export function PracticeOpenings({
+  topics,
+  cache,
+  search,
+  checks,
+}: {
+  topics: PracticeCase["id"][];
+  cache?: CatalogSample;
+  search: PracticeSearch;
+  checks: ReturnType<typeof useOpeningChecks>;
+}) {
+  const { t } = useI18n();
+  const [openedAt, setOpenedAt] = useState(0);
+  const [limit, setLimit] = useState(3);
+  const open = openedAt > 0;
+  const asOf = Math.max(openedAt, cache?.asOf ?? 0);
+  // Typing in an answer doesn't change the topics, so don't rescan postings on every keystroke.
+  const topicKey = topics.join(",");
+  const matches = useMemo(
+    () =>
+      open && cache
+        ? practiceOpenings(cache.jobs, topicKey.split(",") as PracticeCase["id"][], asOf)
+        : [],
+    [open, cache, topicKey, asOf],
+  );
+  const results = matches.filter(
+    ({ job }) => !checks(job, catalogOpeningSource(job, asOf)?.id)?.withdrawn,
+  );
+  return (
+    <div className={styles.bridge}>
+      <button
+        className={styles.toggle}
+        type="button"
+        aria-expanded={open}
+        aria-controls="practice-topic-results"
+        onClick={() => {
+          setOpenedAt(open ? 0 : Date.now());
+          if (!open && !cache && search.status !== "busy") void search.load();
+        }}
+      >
+        <BriefcaseBusiness size={18} aria-hidden="true" />
+        {t("Find jobs that use several topics I practiced")}
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      <div id="practice-topic-results" hidden={!open}>
+        {open && (
+          <>
+            <p>
+              {t(
+                "Each job mentions at least two practiced topics in separate requirements. Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.",
+              )}
+            </p>
+            <LookupStatus search={search} />
+            {cache && (
+              <>
+                <LookupControls search={search} cache={cache} count={results.length} />
+                {!results.length && (
+                  <p>
+                    {t(
+                      "No job in this sample mentions two practiced topics in separate requirements. Try the search for one exercise below.",
+                    )}
+                  </p>
+                )}
+                {results.slice(0, limit).map(({ job, examples }) => {
+                  const source = catalogOpeningSource(job, asOf);
+                  const checking = checks(job, source?.id)?.result === "checking";
+                  return (
+                    <details key={job.versionId} className={styles.match}>
+                      <summary>
+                        <strong lang="en">
+                          {job.company} · {job.title}
+                        </strong>
+                        <span lang="en">
+                          {[job.location, job.level].filter(Boolean).join(" · ")}
+                        </span>
+                        <span>
+                          {examples.map(({ topic }) => t(prompts[topic].label)).join(" · ")}
+                        </span>
+                      </summary>
+                      {source && <OpeningStatus job={job} sourceId={source.id} checks={checks} />}
+                      <ul>
+                        {examples.map(({ topic, index, term, start }) => {
+                          const row = job.requirements[index];
+                          const label = t(prompts[topic].label);
+                          return (
+                            <li key={index}>
+                              <strong>{label}</strong> ·{" "}
+                              {row.priority === "mandatory" ? t("Mandatory") : t("Preferred")}
+                              <blockquote lang="en">
+                                {row.text.slice(0, start)}
+                                <mark>{term}</mark>
+                                {row.text.slice(start + term.length)}
+                              </blockquote>
+                              <div className={styles.links}>
+                                <Link
+                                  className="text-link"
+                                  href={publicRoleRequirementHref(job, index)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  prefetch={false}
+                                >
+                                  {t("Read the requirement in context")}
+                                  <span className="sr-only">
+                                    {" "}
+                                    · {label} · {t("Opens separately")}
+                                  </span>
+                                </Link>
+                                {!checking && (
+                                  <Link
+                                    className="text-link"
+                                    href={requirementPracticeHref(job, index)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    prefetch={false}
+                                  >
+                                    {t("Practice this requirement")}
+                                    <span className="sr-only">
+                                      {" "}
+                                      · {label} · {t("Opens separately")}
+                                    </span>
+                                  </Link>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {!checking && <BrowserSaveOffer job={job} fromPractice />}
+                    </details>
+                  );
+                })}
+                {results.length > limit && (
+                  <button
+                    className="text-link"
+                    type="button"
+                    onClick={() => setLimit((n) => n + 3)}
+                  >
+                    {t("Show more matching jobs")}
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

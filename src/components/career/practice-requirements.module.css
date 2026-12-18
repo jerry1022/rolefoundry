@@ -136,3 +136,23 @@
   background: var(--accent-soft);
   font-weight: 650;
 }
+.match {
+  border-top: 1px solid var(--line);
+}
+.match summary span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.83rem;
+  font-weight: 500;
+}
+.match summary span[lang] {
+  color: var(--muted);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.links a {
+  min-height: 44px;
+}
