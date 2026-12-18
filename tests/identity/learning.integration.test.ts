@@ -4435,6 +4435,12 @@ it("publishes a course career guide only for live versions and keeps interview n
     const taipei = results.locator('a[href*="job=' + nearby + '"]');
     await results.getByRole("button", { name: /Show more jobs/ }).click();
     await webExpect(taipei).toBeVisible();
+    const selectRole = (id: string) =>
+      results.locator("article").filter({ has: page.locator('a[href*="job=' + id + '"]') })
+        .locator("button[aria-pressed]");
+    await selectRole(nearby).click();
+    const comparison = results.locator("#guide-comparison");
+    await webExpect(comparison.locator("summary")).toHaveCount(0);
     await results.getByText("Filter and follow jobs", { exact: true }).click();
     const location = results.getByLabel("City or country");
     await location.fill("臺北");
@@ -4473,6 +4479,31 @@ it("publishes a course career guide only for live versions and keeps interview n
       "href",
       /skill=content/,
     );
+    await selectRole(role).click();
+    await webExpect(comparison.locator("a[href^='/compare/']")).toHaveAttribute(
+      "href",
+      "/compare/?jobs=" + nearby + "," + role + "&lang=en",
+    );
+    await comparison.locator("summary").click();
+    const preview = comparison.getByLabel("Study invitation preview");
+    const invitation = await preview.inputValue();
+    expect(invitation).toContain(fixture.draft.title);
+    expect(invitation).not.toMatch(/draft stays private|東京|臺北|requiredSkill=|location=/);
+    const links = invitation.split("\n").filter((line) => line.startsWith("https://"));
+    expect(links).toHaveLength(3);
+    expect(new URL(links[0]).searchParams.get("jobs")).toBe(nearby + "," + role);
+    expect(new URL(links[1]).pathname).toBe(route);
+    expect(new URL(links[1]).hash).toBe("#exercise");
+    expect(links[2]).toBe(
+      fixture.draft.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_study_invite",
+    );
+    await comparison.getByRole("button", { name: "Copy study invitation" }).click();
+    await webExpect(comparison.getByText("Invitation copied.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(invitation);
+    expect((await new AxeBuilder({ page }).include("#guide-comparison").analyze()).violations).toEqual([]);
+    await selectRole(role).click();
+    await webExpect(preview).toHaveCount(0);
+    await webExpect(input).toHaveValue("draft stays private");
     await page.getByRole("button", { name: "Copy public guide link" }).click();
     await webExpect(page.getByText("Guide link copied")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(

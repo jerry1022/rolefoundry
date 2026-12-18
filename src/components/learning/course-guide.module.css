@@ -232,3 +232,32 @@
   align-items: center;
   min-height: 44px;
 }
+.invite {
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+.invite summary {
+  padding-block: 0.8rem;
+  font-weight: 650;
+  color: var(--accent-strong);
+  cursor: pointer;
+}
+.invite summary svg {
+  vertical-align: middle;
+  margin-inline-end: 0.5rem;
+}
+.invite textarea {
+  display: block;
+  margin-top: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}

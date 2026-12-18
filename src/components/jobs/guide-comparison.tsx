@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpRight, Copy, GitCompareArrows, Share2, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { maxComparedRoles } from "@/modules/jobs/comparison";
@@ -206,7 +206,13 @@ function ShareActions({ selection }: { selection: Selection }) {
   );
 }
 
-export function GuideComparison({ selection }: { selection: Selection }) {
+export function GuideComparison({
+  selection,
+  children,
+}: {
+  selection: Selection;
+  children?: ReactNode;
+}) {
   const { copy, picked, locale, clear, toggle } = selection;
   if (!picked.length) return null;
   return (
@@ -230,7 +236,10 @@ export function GuideComparison({ selection }: { selection: Selection }) {
         </button>
       </div>
       {picked.length >= 2 && (
-        <ShareActions key={locale + picked.map((row) => row.id).join()} selection={selection} />
+        <>
+          <ShareActions key={locale + picked.map((row) => row.id).join()} selection={selection} />
+          {children}
+        </>
       )}
     </section>
   );

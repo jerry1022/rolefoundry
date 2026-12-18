@@ -12,6 +12,7 @@ import {
   loadGuides,
   shareGuide,
 } from "../../src/modules/learning/course-guide";
+import { studyInvitation } from "../../src/modules/learning/study-invite";
 import { catalogCourseHref } from "../../src/modules/learning/course-referral";
 
 const course = {
@@ -237,4 +238,69 @@ it("keeps location, workplace, pay and the selected requirement aligned for prac
     requiredSkill: "python",
   });
   expect(courseExamples(course, rows, { ...filter, location: "UK" }).jobs).toBe(0);
+});
+
+it("limits study invitations to two or three matching public roles in pick order", () => {
+  const origin = "https://example.com";
+  const openings = courseOpenings(
+    course,
+    ["Osaka", "London", "Paris", "Taipei"].map(
+      (company) =>
+        ({
+          id: crypto.randomUUID(),
+          company,
+          title: "Engineer",
+          translatedTitle: "工程師",
+          location: "hidden city",
+          required: [
+            { skill: "python", index: 3, en: "Python" },
+            { skill: "sql", index: 0 },
+          ],
+          recent: true,
+        }) as CompanyOpening,
+    ),
+  );
+  const ids = [openings[2].id, openings[0].id];
+  const args = {
+    course: { ...course, title: "Course name" },
+    openings,
+    ids,
+    origin,
+    locale: "zh-TW" as const,
+  };
+  const text = studyInvitation(args)!;
+  expect(text).toContain("Paris · 工程師 · Python\n• Osaka · 工程師 · Python");
+  expect(text).not.toMatch(/London|Taipei|hidden city|SQL/);
+  const links = text.split("\n").filter((l) => l.startsWith("https://"));
+  expect(links).toHaveLength(3);
+  expect(new URL(links[0]).searchParams.get("lang")).toBe("zh-TW");
+  expect(new URL(links[0]).searchParams.get("jobs")).toBe(ids.join(","));
+  expect(new URL(links[1]).pathname).toBe("/courses/jobs/test-guide/");
+  expect(new URL(links[1]).hash).toBe("#exercise");
+  expect(links[2]).toBe(
+    course.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=course_study_invite",
+  );
+  for (const link of links.slice(0, 2)) {
+    const recorded = safeAnalyticsEvent({ type: "pageview", url: link }, origin)?.url;
+    expect(new URL(recorded!).search).toBe(
+      "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=course_study_invite",
+    );
+    expect(recorded).not.toContain("#");
+  }
+  expect(studyInvitation({ ...args, locale: "ja" })).toContain("/courses/jobs/test-guide/ja/");
+  expect(studyInvitation({ ...args, ids: [...ids, openings[1].id] })).toContain("London");
+  for (const selection of [
+    [ids[0]],
+    [ids[0], ids[0]],
+    [...ids, crypto.randomUUID()],
+    openings.map((o) => o.id),
+  ])
+    expect(studyInvitation({ ...args, ids: selection })).toBeNull();
+  expect(studyInvitation({ ...args, course: { ...args.course, skills: ["sql"] } })).toBeNull();
+  expect(
+    studyInvitation({ ...args, course: { ...args.course, url: course.url + "?input=private" } }),
+  ).toBeNull();
+  expect(
+    studyInvitation({ ...args, course: { ...args.course, availability: "retired" } }),
+  ).toBeNull();
 });

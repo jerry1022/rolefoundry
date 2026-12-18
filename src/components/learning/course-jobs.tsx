@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { EmployerCheckStatus } from "@/components/jobs/employer-check-status";
+import { GuideComparison, GuidePick, useGuideComparison } from "../jobs/guide-comparison";
+import { StudyInvite } from "./study-invite";
 import { SearchFeed } from "@/components/jobs/search-feed";
 import { workplaces } from "@/modules/jobs/model";
 import { jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
@@ -20,12 +22,14 @@ import { skillLabel } from "@/modules/skills/model";
 import styles from "./course-guide.module.css";
 
 export function CourseJobs({
+  origin,
   course,
   openings,
   partial,
   locale,
   ready,
 }: {
+  origin: string;
   course: LearningCourse;
   openings: CourseOpening[];
   partial: boolean;
@@ -34,6 +38,7 @@ export function CourseJobs({
 }) {
   const { t } = useI18n();
   const labels = guideCopy[locale];
+  const selection = useGuideComparison(openings, locale);
   const newTab = <span className="sr-only"> · {labels.newTab}</span>;
   const [filters, setFilters] = useState<GuideFilters>({});
   const [extra, setExtra] = useState(0);
@@ -217,10 +222,20 @@ export function CourseJobs({
           )}
         </details>
       )}
+      <GuideComparison selection={selection}>
+        <StudyInvite
+          origin={origin}
+          course={course}
+          locale={locale}
+          openings={openings}
+          ids={selection.picked.map((item) => item.id)}
+        />
+      </GuideComparison>
       {!matches.jobs && <p>{active ? labels.none : labels.empty}</p>}
       <div className={styles.grid} ref={grid}>
         {matches.examples.map(
           ({
+            id,
             company,
             title,
             translatedTitle,
@@ -279,6 +294,13 @@ export function CourseJobs({
                 </span>
                 {newTab}
               </Link>
+              {ready && openings.length >= 2 && (
+                <GuidePick
+                  selection={selection}
+                  id={id}
+                  title={(locale === "zh-TW" && translatedTitle) || title}
+                />
+              )}
             </article>
           ),
         )}

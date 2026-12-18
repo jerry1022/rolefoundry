@@ -84,3 +84,21 @@ status on the original listing before applying.
 Select a required skill to carry these filters into job search, Radar or RSS.
 A single-skill guide already has that skill selected. Clearing the filters restores
 the course examples and leaves private interview notes untouched.
+
+## Invite a study partner from a course guide
+
+On a course career guide with two or more matching public openings, select
+**Compare** for two or three jobs. Picks stay in page memory while you filter.
+Open **Review picks** and **Invite a study partner · 20 min**. The invitation
+includes the selected roles and relevant required skills, a comparison link,
+a link to the portfolio exercise and the reviewed DeepLearning.AI course.
+It suggests five minutes to pick a requirement, ten to explain how to test
+the work and five to give feedback and choose a skill to review.
+
+Review the text before copying it into a conversation. Filters and interview
+drafts stay out of the invitation. Reloading clears the selection. If the
+guide has no published translation for the active language, the exercise
+link opens the English guide. The comparison retains the active language.
+The fixed `course_study_invite` campaign distinguishes these referrals.
+RoleFoundry analytics drops selection IDs, language and the exercise fragment.
+The course link includes fixed referral parameters and omits job IDs.

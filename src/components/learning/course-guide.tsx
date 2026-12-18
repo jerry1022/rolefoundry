@@ -172,6 +172,7 @@ export function CourseGuide({ course, slug, origin, initial, openings, partial }
         </div>
       </header>
       <CourseJobs
+        origin={origin}
         course={course}
         openings={openings}
         partial={partial}
