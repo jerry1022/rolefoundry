@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
-import { useI18n } from "@/lib/i18n";
+import type { useI18n } from "@/lib/i18n";
 import { retryRows, originalTrace, fixedTrace } from "@/modules/learning/python-retries";
 import styles from "./interview-challenge.module.css";
 
-export function PythonRetryTrace() {
-  const { t } = useI18n();
+export function PythonRetryTrace({ t }: { t: ReturnType<typeof useI18n>["t"] }) {
   const [step, setStep] = useState(retryRows.length - 1);
   return (
     <section className={styles.trace} aria-labelledby="retry-title">

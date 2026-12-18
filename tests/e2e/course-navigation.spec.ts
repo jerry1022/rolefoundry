@@ -1450,3 +1450,11 @@ test("reveals a local Python replay and lets the candidate download runnable tes
   expect(await download.failure()).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("uses the public question's language in the Python trace on first answer", async ({ page }) => {
+  test.skip(!catalogEnabled, "Needs public challenge routes.");
+  await page.goto("/courses/challenges/python-retries/zh-tw/");
+  await page.getByRole("button", { name: "if key not in seen:" }).click();
+  await expect(page.locator("#retry-title")).toHaveText("逐筆比較兩種判斷");
+  await expect(page.getByRole("columnheader", { name: "總和" })).toBeVisible();
+});

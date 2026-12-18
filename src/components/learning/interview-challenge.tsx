@@ -211,7 +211,7 @@ export function ChallengePage({
               </>
             )}
           </div>
-          {selected !== null && item.slug === "python-retries" && <PythonRetryTrace />}
+          {selected !== null && item.slug === "python-retries" && <PythonRetryTrace t={t} />}
           {selected !== null && discussion && (
             <div className={styles.followUp}>
               <p>{t(content.followUp)}</p>
