@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { chromium, expect as webExpect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { LocalFixtures, type LocalMember } from "../support/local-fixtures";
-import { publicationFields, publishedJobSchema } from "../../src/modules/jobs/model";
+import { publicationFields, publishedJobSchema, type JobDraft } from "../../src/modules/jobs/model";
 import {
   courseFields,
   courseSchema,
@@ -178,6 +178,7 @@ async function job(
   requirement = "Demonstrate the listed skills",
   priority: "mandatory" | "preferred" = "mandatory",
   location: string | null = null,
+  otherRequirements: JobDraft["requirements"] = [],
 ) {
   const policy = await stack.request("admin/catalog/sources", admin, "POST", {
     name: `${prefix}-jobs-${++sequence}`,
@@ -204,7 +205,7 @@ async function job(
       salary: null,
       summary: "Fictional target for learning",
       responsibilities: [],
-      requirements: [{ text: requirement, priority, skills }],
+      requirements: [{ text: requirement, priority, skills }, ...otherRequirements],
       conditions: { workAuthorization: null, education: null, experienceYears: null },
       expiresAt: null,
     },
@@ -4503,3 +4504,95 @@ it("publishes a course career guide only for live versions and keeps interview n
   expect((await fetch(url, bot)).status).toBe(404);
   expect(await (await fetch(stack.origin + "/sitemap.xml")).text()).not.toContain(route);
 }, 90000);
+
+it("links checklist practice to the selected public course only on request and keeps saved choices private", async () => {
+  const role = await job([], false, "Discuss the team culture", "preferred", null, [
+    { text: "Deploying machine learning models in production.", skills: [], priority: "mandatory" },
+    { text: "Record a private question", skills: [], priority: "mandatory" },
+  ]);
+  const course = await publishedProductionMLCourse();
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 840 } });
+    const page = await context.newPage();
+    const reads: string[] = [],
+      writes: string[] = [],
+      leaks: string[] = [];
+    const marker = "my-private-interview-question";
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/courses/")) reads.push(r.url());
+      if (r.method() !== "GET") writes.push(r.method());
+      if (r.url().includes(marker)) leaks.push(r.url());
+    });
+    const path = stack.origin + "/roles/" + role + "/#preparation-checklist";
+    await page.goto(path);
+    const list = page.locator("#preparation-checklist");
+    const fields = list.locator("ol select");
+    await fields.nth(0).selectOption("practice");
+    await fields.nth(1).selectOption("practice");
+    await fields.nth(2).selectOption("clarify");
+    await list.locator(".role-inquiry button[aria-expanded]").click();
+    await list.locator(".role-inquiry textarea").fill(marker);
+    await list.getByRole("button", { name: "Save role and choices in this browser" }).click();
+    await webExpect(list).toContainText("Choices saved in this browser");
+    await page.reload();
+    await webExpect(fields.nth(1)).toHaveValue("practice");
+    const study = list.locator(".checklist-study");
+    const toggle = study.locator("button[aria-expanded]");
+    await webExpect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(reads).toEqual([]);
+    let fail = true;
+    await page.route("**/api/v1/courses/**", async (route) => {
+      if (fail) {
+        fail = false;
+        await route.fulfill({ status: 503, json: {} });
+      } else await route.continue();
+    });
+    await toggle.click();
+    await study.getByRole("button", { name: "Retry course suggestions" }).click();
+    const choice = study.getByLabel("Choose a requirement to practice");
+    await webExpect(choice).toHaveValue("1");
+    await webExpect(choice.locator("option")).toHaveCount(2);
+    const external = study.getByRole("link", {
+      name: /DeepLearning.AI · Machine Learning in Production/,
+    });
+    await webExpect(external).toHaveAttribute(
+      "href",
+      "https://www.deeplearning.ai/courses/machine-learning-in-production?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_checklist",
+    );
+    await webExpect(external).toHaveAttribute("rel", "noopener noreferrer");
+    await webExpect(external).toHaveAttribute("target", "_blank");
+    const next = study.getByRole("link", { name: /Rehearse this excerpt with the course/ });
+    const url = new URL((await next.getAttribute("href"))!, stack.origin);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      job: role,
+      requirement: "1",
+      course: course.id,
+      topic: "production-ml-deployment",
+    });
+    expect(url.searchParams.has("utm_source")).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include(".checklist-study").analyze()).violations,
+    ).toEqual([]);
+    await choice.selectOption("0");
+    await webExpect(external).toHaveCount(0);
+    await webExpect(study).toContainText("No reviewed course mapping");
+    await webExpect(study.getByRole("link", { name: /Practice this requirement/ })).toHaveAttribute(
+      "href",
+      /requirement=0/,
+    );
+    await fields.nth(0).selectOption("example");
+    await webExpect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(reads.map((u) => Object.fromEntries(new URL(u).searchParams))).toEqual(
+      Array(2).fill({ q: "Machine Learning in Production" }),
+    );
+    expect(writes).toEqual([]);
+    expect(leaks).toEqual([]);
+    expect(page.url()).toBe(path);
+  } finally {
+    await browser.close();
+  }
+}, 60000);

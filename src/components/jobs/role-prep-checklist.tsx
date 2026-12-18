@@ -12,7 +12,7 @@ import {
   type BrowserRole,
   type ChecklistChoice,
 } from "./browser-roles";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n, useLocaleChange } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
@@ -24,6 +24,34 @@ import { roleRequirementExercise } from "@/lib/requirement-workshops";
 import { PracticeCalendar, publicPracticeUrl } from "./practice-calendar";
 import { RequirementInquiry } from "./requirement-inquiry";
 import "./role-prep-checklist.css";
+
+const ChecklistCourse = lazy(() => import("./checklist-course"));
+
+// Remount closed when the practice set changes. Only an explicit request should
+// trigger a course search, including after restoring a saved checklist.
+function ChecklistStudy({ job, indices }: { job: PublishedJob; indices: number[] }) {
+  const { t } = useI18n();
+  const [show, setShow] = useState(false);
+  return (
+    <div className="checklist-study">
+      <button
+        className="text-link"
+        type="button"
+        aria-expanded={show}
+        onClick={() => setShow(!show)}
+      >
+        {show
+          ? t("Hide course suggestions")
+          : t("Find a DeepLearning.AI course for my practice list")}
+      </button>
+      {show && (
+        <Suspense fallback={<p role="status">{t("Checking courses for this role…")}</p>}>
+          <ChecklistCourse job={job} indices={indices} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
 
 const choices = {
   later: msg("Decide later"),
@@ -105,8 +133,13 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
     return { index, row, priority, choice, path, exercise };
   });
   const reviewed = items.filter((entry) => entry.choice !== "later").length;
-  const practice = items.filter((entry) => entry.choice === "practice");
-  const next = practice.find((item) => item.row.priority === "mandatory") ?? practice[0];
+  const practice = items
+    .filter((entry) => entry.choice === "practice")
+    .sort(
+      (a, b) => Number(b.row.priority === "mandatory") - Number(a.row.priority === "mandatory"),
+    );
+  const indices = practice.map((item) => item.index);
+  const next = practice[0];
   const summary = t("{reviewed} of {total} reviewed · {count} to practice", {
     reviewed,
     total: items.length,
@@ -279,6 +312,7 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
             {next.exercise ? t(next.exercise.label) : t("Practice this requirement")}
             <span className="sr-only"> · {t("Opens in a new tab")}</span>
           </Link>
+          <ChecklistStudy key={indices.join(",")} job={job} indices={indices} />
           <PracticeCalendar
             key={next.path}
             exercise={next.path}

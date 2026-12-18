@@ -268,6 +268,15 @@ opens the role at its checklist. If the role changes, review it and explicitly
 replace the saved version to start a fresh checklist. Clearing choices or replacing
 the version preserves the saved role and its application progress.
 
+**Find a DeepLearning.AI course for my practice list** checks one requirement
+marked for practice, starting with mandatory requirements. Changing the practice
+set closes the suggestions. Opening a saved checklist alone makes no course
+request. The catalog receives a public topic or skill and, if needed, a page
+cursor. The external link uses the fixed `role_checklist` referral campaign for
+eligible DeepLearning.AI pages. It excludes the job, selections, questions and
+browser list. The separate rehearsal link opens the matching public requirement.
+Without a reviewed match the visitor can still practice the requirement.
+
 For the priority exercise, choose a future local time to download a 25-minute
 calendar event. Import the ICS file into your own calendar. The private event
 includes a generic prompt and links to the exercise and published requirement.

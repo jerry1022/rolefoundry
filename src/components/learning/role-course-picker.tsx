@@ -17,6 +17,7 @@ import {
   requirementPracticeHref,
 } from "@/modules/jobs/requirement-focus";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
+import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { localizedCourseText } from "@/modules/learning/model";
 import type { CourseCatalog } from "@/modules/learning/ports";
@@ -100,6 +101,7 @@ type Props = {
   job: Pick<PublishedJob, "id" | "versionId">;
   catalog: Catalog;
   newTab?: boolean;
+  fromChecklist?: boolean;
 };
 const externalTab = { target: "_blank", rel: "noopener noreferrer" } as const;
 
@@ -160,7 +162,14 @@ export function RequirementOptions(props: Props) {
   );
 }
 
-function TargetCourse({ job, target, catalog, choice, newTab }: Props & { choice: number }) {
+function TargetCourse({
+  job,
+  target,
+  catalog,
+  choice,
+  newTab,
+  fromChecklist,
+}: Props & { choice: number }) {
   const { t, locale } = useI18n();
   const shortlist = useCourseShortlist();
   const [failed, setFailed] = useState(false);
@@ -208,7 +217,13 @@ function TargetCourse({ job, target, catalog, choice, newTab }: Props & { choice
   return (
     <article>
       <h3>
-        <a className="text-link" href={course.url} rel="noopener noreferrer" target="_blank">
+        <a
+          className="text-link"
+          href={fromChecklist ? catalogCourseHref(course, "role_checklist") : course.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {fromChecklist && "DeepLearning.AI · "}
           {course.title}
           <span className="sr-only"> · {t("Opens in a new tab")}</span>
         </a>
