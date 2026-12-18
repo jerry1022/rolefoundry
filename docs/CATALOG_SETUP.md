@@ -141,13 +141,22 @@ includes completed review choices and explanations. The optional
 Files without the field still load. Challenge links, calendar entries and
 the sample feedback link exclude both sets of answers.
 
-After trying two different questions in one language, open **View decision
-report** and choose **Find jobs that use several topics I practiced**.
-This shares the single-question lookup's public batches. Each job needs a
-source check in the last 168 hours and two separate requirement texts
-mentioning different practiced topics. Repeated lines count once. Jobs
+After answering one scenario, open **View decision report** and choose
+**Find jobs for this topic and see what to practice next**. The lookup
+shares public batches with the single-question search. Every result needs
+a source check in the last 168 hours.
+
+With two or more attempted topics, the report first looks for separate
+requirements mentioning different topics. Repeated lines count once. Jobs
 with more distinct topics appear first, then those with more mandatory
-matches. Each excerpt links to the original posting version and the
+matches. If none qualify, the report labels single-topic results separately.
+
+In single-topic results a different requirement in the same posting can
+suggest an untried question. Choosing to pin it keeps existing drafts and
+takes the visitor to that question. An existing pin or imported reference
+takes precedence. New suggestions do not count as attempts.
+
+Each excerpt links to the original posting version and the
 corresponding warm-up. A language fragment on the warm-up link keeps the
 report language in a new tab without changing the browser preference.
 Visitors can also save a job in this browser.

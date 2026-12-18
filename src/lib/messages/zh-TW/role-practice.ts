@@ -1,8 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
+  "Find jobs for this topic and see what to practice next": "找相關職缺，看看下一題可以練什麼",
+  "Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.": "來源已於過去 7 天內查核。比對只用主題關鍵字，作答和分數都留在此頁。",
+  "One practiced topic per job": "各職缺符合一個已練習主題",
+  "Two or more practiced topics in separate requirements": "不同要求符合兩個以上的練習主題",
+  "No job here matches two practiced topics. These jobs mention one. Look for another requirement to practice next.": "這批職缺沒有同時符合兩個主題。以下職缺各符合一個主題，可以從其他要求挑選下一題。",
+  "No recent requirement in this sample mentions a practiced topic. Try your own keyword in the search below.": "這批近期查核的職缺沒有提到練過的主題。可以在下方輸入關鍵字再找一次。",
+  "Another requirement in this job": "這份職缺的另一項要求",
+  "Pin this requirement and try {topic}": "釘選這項要求並練習「{topic}」",
+  "Keep my pinned notes and try {topic}": "保留原本的釘選內容並練習「{topic}」",
   "Find jobs that use several topics I practiced": "找出同時用到多個練習主題的職缺",
-  "Each job mentions at least two practiced topics in separate requirements. Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.": "每份職缺都在不同要求中提到至少兩個練習主題，來源已於過去 7 天內查核。比對只用主題關鍵字，作答和分數都留在此頁。",
-  "No job in this sample mentions two practiced topics in separate requirements. Try the search for one exercise below.": "這批職缺沒有在不同要求中提到兩個練習主題。也可以在下方用單題搜尋。",
   "Show more matching jobs": "顯示更多符合的職缺",
   "Apply the same skill to a new scenario": "換個情境，練習同一項能力",
   "Choose a topic to revisit": "選擇要複習的主題",
@@ -57,8 +64,8 @@ export const rolePractice = {
   "Question and choices copied.": "已複製題目和選項。",
   "Select and copy the challenge preview above.": "請選取並複製上方的挑戰內容。",
   "9 interview questions for AI careers": "9 題 AI 求職面試練習",
-  "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
-    "練習資料工程、AI 營運與設計面試。選一個答案，立刻看解析，再下載附有 DeepLearning.AI 課程建議的複習報告。",
+  "Practice data engineering, AI operations and design interviews. Answer one question, then open your report to find related jobs and DeepLearning.AI courses.":
+    "練習資料工程、AI 營運與設計面試。答完一題就能看解析，打開報告還能找相關職缺和 DeepLearning.AI 課程。",
   "Try 9 interview questions and get a practice report": "試答 9 道面試題，取得複習報告",
   "Practice with an employer example": "用職缺實例練面試",
   "AI interviews": "AI 面試練習",

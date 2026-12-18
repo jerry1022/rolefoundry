@@ -1,8 +1,15 @@
 import type { Messages } from "../zh-TW/types";
 export const rolePractice = {
+  "Find jobs for this topic and see what to practice next": "関連する求人と次の練習問題を探す",
+  "Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.": "過去7日間に掲載元を確認した求人です。照合にはテーマの用語だけを使い、回答と点数はこのページに残ります。",
+  "One practiced topic per job": "練習済みのテーマが1つ該当する求人",
+  "Two or more practiced topics in separate requirements": "異なる要件で練習済みのテーマが2つ以上該当する求人",
+  "No job here matches two practiced topics. These jobs mention one. Look for another requirement to practice next.": "2つのテーマに該当する求人がないため、1つに該当する求人を表示しています。他の要件から次の問題を選べます。",
+  "No recent requirement in this sample mentions a practiced topic. Try your own keyword in the search below.": "今回確認した求人には練習したテーマの記載がありません。下の検索欄にキーワードを入力してみてください。",
+  "Another requirement in this job": "この求人の別の要件",
+  "Pin this requirement and try {topic}": "この要件を固定して「{topic}」を練習する",
+  "Keep my pinned notes and try {topic}": "固定済みのメモを残して「{topic}」を練習する",
   "Find jobs that use several topics I practiced": "練習した複数のテーマに関連する求人を探す",
-  "Each job mentions at least two practiced topics in separate requirements. Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.": "異なる要件に練習済みのテーマが2つ以上含まれ、過去7日間に掲載元を確認した求人です。照合にはテーマの用語だけを使い、回答と点数はこのページに残ります。",
-  "No job in this sample mentions two practiced topics in separate requirements. Try the search for one exercise below.": "この範囲には、異なる要件で2つの練習テーマに触れる求人がありません。下の設問別検索もお試しください。",
   "Show more matching jobs": "該当する求人をもっと見る",
   "Apply the same skill to a new scenario": "別の事例で同じスキルを試す",
   "Choose a topic to revisit": "復習するテーマを選ぶ",
@@ -57,8 +64,8 @@ export const rolePractice = {
   "Question and choices copied.": "問題と選択肢をコピーしました。",
   "Select and copy the challenge preview above.": "上のプレビューを選択してコピーしてください。",
   "9 interview questions for AI careers": "AI 職種の面接練習 9 問",
-  "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.":
-    "データエンジニアリング、AI 運用、デザインの面接練習です。選択するとすぐに解説が表示され、関連する DeepLearning.AI 講座を含む復習レポートをダウンロードできます。",
+  "Practice data engineering, AI operations and design interviews. Answer one question, then open your report to find related jobs and DeepLearning.AI courses.":
+    "データエンジニアリング、AI 運用、デザインの面接練習です。1問答えると解説が表示され、振り返りから関連する求人や DeepLearning.AI の講座を探せます。",
   "Try 9 interview questions and get a practice report":
     "面接 9 問に挑戦して復習レポートを受け取る",
   "Practice with an employer example": "求人例で面接を練習",

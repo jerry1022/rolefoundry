@@ -3,6 +3,7 @@ import { exampleOpening } from "../support/example-opening";
 import { appendCatalogPage, type CatalogSample } from "../../src/modules/jobs/catalog-sample";
 import {
   practiceOpenings,
+  practiceSuggestions,
   practiceRequirements,
 } from "../../src/modules/learning/practice-requirements";
 import { practiceSources } from "../../src/modules/learning/role-practice";
@@ -223,4 +224,33 @@ it("excludes expired, stale, unverified, withdrawn and demo roles from cross-top
     },
   ];
   expect(practiceOpenings(jobs, pair, now)).toEqual([]);
+});
+
+it("suggests only an untried topic from a separate requirement on the same recent job", () => {
+  const job = exampleOpening({
+    sources: [recent],
+    requirements: [requirement("UX research"), requirement("Build AI agents")],
+  });
+  const partial = exampleOpening({ sources: [recent], requirements: [requirement("UX research")] });
+  const other = exampleOpening({ sources: [recent], requirements: [requirement("AI agents")] });
+  const rows = practiceSuggestions([partial, other, job], ["undo", "formats"], now);
+  expect(rows.map((row) => row.job.id)).toEqual([job.id, partial.id]);
+  expect(rows[0].examples).toEqual([{ topic: "undo", term: "UX", index: 0, start: 0 }]);
+  expect(rows[0].suggestion).toEqual({ topic: "support", term: "AI agents", index: 1, start: 6 });
+  expect(rows[1].suggestion).toBeUndefined();
+  expect(practiceSuggestions([job], ["undo", "support"], now)[0].suggestion).toBeUndefined();
+  expect(practiceSuggestions([job], [], now)).toEqual([]);
+  expect(practiceSuggestions([job], ["voice"], now)).toEqual([]);
+  expect(practiceSuggestions([job], ["undo"], now + 7 * 86400000 + 1)).toEqual([]);
+  expect(
+    practiceSuggestions([{ ...job, expiresAt: new Date(now).toISOString() }], ["undo"], now),
+  ).toEqual([]);
+});
+it("does not suggest a second topic from duplicates or the same requirement", () => {
+  const job = exampleOpening({
+    sources: [recent],
+    requirements: [requirement("Data pipelines and SQL"), requirement("DATA  PIPELINES AND SQL")],
+  });
+  const [match] = practiceSuggestions([job], ["late-events"], now);
+  expect(match.suggestion).toBeUndefined();
 });

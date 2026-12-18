@@ -20,10 +20,13 @@ import type { CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
   practiceRequirements,
   practiceOpenings,
+  practiceSuggestions,
+  practiceCheckDate,
+  type PracticeEvidence,
   practiceTerms,
   type PracticeMatch,
 } from "@/modules/learning/practice-requirements";
-import type { PracticeCase } from "@/modules/learning/role-practice";
+import { practiceSources, type PracticeCase } from "@/modules/learning/role-practice";
 import { OpeningStatus } from "@/components/jobs/opening-status";
 import type { useOpeningChecks } from "@/components/jobs/use-opening-checks";
 import { prompts } from "./practice-prompts";
@@ -357,11 +360,15 @@ export function PracticeRequirements({
 
 export function PracticeOpenings({
   topics,
+  tryTopic,
+  hasPin,
   cache,
   search,
   checks,
 }: {
   topics: PracticeCase["id"][];
+  tryTopic: (next: PracticeCase, pin?: PracticeMatch) => void;
+  hasPin: (id: PracticeCase["id"]) => boolean;
   cache?: CatalogSample;
   search: PracticeSearch;
   checks: ReturnType<typeof useOpeningChecks>;
@@ -373,16 +380,63 @@ export function PracticeOpenings({
   const asOf = Math.max(openedAt, cache?.asOf ?? 0);
   // Typing in an answer doesn't change the topics, so don't rescan postings on every keystroke.
   const topicKey = topics.join(",");
+  const tried = useMemo(() => {
+    const active = new Set(topicKey.split(","));
+    return practiceSources.filter(({ id }) => active.has(id)).map(({ id }) => id);
+  }, [topicKey]);
   const matches = useMemo(
-    () =>
-      open && cache
-        ? practiceOpenings(cache.jobs, topicKey.split(",") as PracticeCase["id"][], asOf)
-        : [],
-    [open, cache, topicKey, asOf],
+    () => (open && cache ? practiceOpenings(cache.jobs, tried, asOf) : []),
+    [open, cache, tried, asOf],
   );
-  const results = matches.filter(
-    ({ job }) => !checks(job, catalogOpeningSource(job, asOf)?.id)?.withdrawn,
+  const available = ({ job }: { job: PracticeMatch["job"] }) =>
+    !checks(job, catalogOpeningSource(job, asOf)?.id)?.withdrawn;
+  const multiple = matches.filter(available);
+  const single = multiple.length === 0;
+  const alternatives = useMemo(
+    () => (open && single && cache ? practiceSuggestions(cache.jobs, tried, asOf) : []),
+    [open, single, cache, tried, asOf],
   );
+  const results = single ? alternatives.filter(available) : multiple;
+  function suggestion(job: PracticeMatch["job"], example: PracticeEvidence, disabled: boolean) {
+    const item = practiceSources.find((row) => row.id === example.topic);
+    if (!item) return null;
+    const row = job.requirements[example.index];
+    const existing = hasPin(item.id);
+    const { start, term, index } = example;
+    return (
+      <div className={styles.next}>
+        <strong>{t("Another requirement in this job")}</strong> ·{" "}
+        {row.priority === "mandatory" ? t("Mandatory") : t("Preferred")}
+        <blockquote lang="en">
+          {row.text.slice(0, start)}
+          <mark>{term}</mark>
+          {row.text.slice(start + term.length)}
+        </blockquote>
+        <button
+          type="button"
+          className="text-link"
+          disabled={disabled || search.status !== "idle"}
+          onClick={() => {
+            const now = Date.now();
+            if (!discoverableOpening(job, now) || !hasRecentSourceValidation(job.sources, now)) {
+              setOpenedAt(now);
+              return;
+            }
+            tryTopic(
+              item,
+              existing
+                ? undefined
+                : { job, index, start, term, checked: practiceCheckDate(job, now) },
+            );
+          }}
+        >
+          {existing
+            ? t("Keep my pinned notes and try {topic}", { topic: t(prompts[item.id].label) })
+            : t("Pin this requirement and try {topic}", { topic: t(prompts[item.id].label) })}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className={styles.bridge}>
       <button
@@ -396,7 +450,9 @@ export function PracticeOpenings({
         }}
       >
         <BriefcaseBusiness size={18} aria-hidden="true" />
-        {t("Find jobs that use several topics I practiced")}
+        {topics.length === 1
+          ? t("Find jobs for this topic and see what to practice next")
+          : t("Find jobs that use several topics I practiced")}
         <ChevronDown size={16} aria-hidden="true" />
       </button>
       <div id="practice-topic-results" hidden={!open}>
@@ -404,21 +460,40 @@ export function PracticeOpenings({
           <>
             <p>
               {t(
-                "Each job mentions at least two practiced topics in separate requirements. Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.",
+                "Sources were checked in the past 7 days. Matches use topic terms only. Your answers and score stay here.",
               )}
             </p>
             <LookupStatus search={search} />
             {cache && (
               <>
+                {!!results.length && (
+                  <strong>
+                    {single
+                      ? t("One practiced topic per job")
+                      : t("Two or more practiced topics in separate requirements")}
+                  </strong>
+                )}
+                {single && topics.length > 1 && !!results.length && (
+                  <p>
+                    {t(
+                      "No job here matches two practiced topics. These jobs mention one. Look for another requirement to practice next.",
+                    )}
+                  </p>
+                )}
                 <LookupControls search={search} cache={cache} count={results.length} />
                 {!results.length && (
                   <p>
                     {t(
-                      "No job in this sample mentions two practiced topics in separate requirements. Try the search for one exercise below.",
-                    )}
+                      "No recent requirement in this sample mentions a practiced topic. Try your own keyword in the search below.",
+                    )}{" "}
+                    <Link href="/jobs/" prefetch={false} target="_blank" rel="noopener noreferrer">
+                      {t("Browse all jobs")}
+                      <span className="sr-only"> · {t("Opens separately")}</span>
+                    </Link>
                   </p>
                 )}
-                {results.slice(0, limit).map(({ job, examples }) => {
+                {results.slice(0, limit).map((result) => {
+                  const { job, examples } = result;
                   const source = catalogOpeningSource(job, asOf);
                   const checking = checks(job, source?.id)?.result === "checking";
                   return (
@@ -484,6 +559,7 @@ export function PracticeOpenings({
                           );
                         })}
                       </ul>
+                      {result.suggestion && suggestion(job, result.suggestion, checking)}
                       {!checking && <BrowserSaveOffer job={job} fromPractice />}
                     </details>
                   );

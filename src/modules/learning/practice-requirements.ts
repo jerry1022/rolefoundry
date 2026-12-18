@@ -5,7 +5,7 @@ import {
   latestSourceCheck,
 } from "../jobs/source-checks";
 import { companyKey } from "../jobs/company-directory";
-import type { PracticeCase } from "./role-practice";
+import { practiceSources, type PracticeCase } from "./role-practice";
 
 // These are literal terms to look for, not a claim of qualification or title equivalence.
 export const practiceTerms = {
@@ -84,6 +84,14 @@ export type PracticeMatch = {
   checked: string | null;
 };
 
+export function practiceCheckDate(job: PublishedJob, now: number) {
+  return latestSourceCheck(
+    job.sources.filter(
+      (s) => s.freshness === "current" && Date.parse(s.lastValidatedAt ?? "") <= now,
+    ),
+  );
+}
+
 function literal(term: string, allowHyphen: boolean) {
   const text = term
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -115,11 +123,7 @@ export function practiceRequirements(
             index,
             term: match[0],
             start: match.index,
-            checked: latestSourceCheck(
-              job.sources.filter(
-                (s) => s.freshness === "current" && Date.parse(s.lastValidatedAt ?? "") <= now,
-              ),
-            ),
+            checked: practiceCheckDate(job, now),
           };
         }
       }
@@ -141,7 +145,39 @@ export function practiceRequirements(
 }
 
 type Topic = PracticeCase["id"];
-type Evidence = { topic: Topic; index: number; term: string; start: number };
+export type PracticeEvidence = { topic: Topic; index: number; term: string; start: number };
+
+type PracticeOpening = {
+  job: PublishedJob;
+  examples: PracticeEvidence[];
+  mandatory: number;
+  suggestion?: PracticeEvidence;
+};
+
+const topicRules = new Map(
+  practiceSources.map(({ id }) => [id, practiceTerms[id].map((term) => literal(term, true))]),
+);
+function lineKey(text: string) {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function topicEvidence(job: PublishedJob, topics: Iterable<Topic>) {
+  const candidates = new Map<Topic, PracticeEvidence[]>();
+  for (const topic of topics) {
+    const patterns = topicRules.get(topic) ?? [];
+    const matches: PracticeEvidence[] = [];
+    job.requirements.forEach(({ text }, index) => {
+      for (const pattern of patterns) {
+        const match = pattern.exec(text);
+        if (!match) continue;
+        matches.push({ topic, index, term: match[0], start: match.index });
+        break;
+      }
+    });
+    if (matches.length) candidates.set(topic, matches);
+  }
+  return candidates;
+}
 
 // Find one distinct requirement per practiced topic. A broad requirement may cover two
 // topics, so reassign it when another line can support the previous topic instead.
@@ -149,34 +185,17 @@ export function practiceOpenings(
   jobs: readonly PublishedJob[],
   topics: readonly Topic[],
   now: number,
-) {
-  const patterns = new Map(
-    Array.from(
-      new Set(topics),
-      (topic) => [topic, practiceTerms[topic].map((term) => literal(term, true))] as const,
-    ),
-  );
-  if (patterns.size < 2) return [];
+): PracticeOpening[] {
+  const attempted = new Set(topics);
+  if (attempted.size < 2) return [];
   const rows = jobs.flatMap((job) => {
     if (!discoverableOpening(job, now) || !hasRecentSourceValidation(job.sources, now)) return [];
-    const candidates = new Map<Topic, Evidence[]>();
-    const keys = job.requirements.map((row) => row.text.trim().replace(/\s+/g, " ").toLowerCase());
-    for (const [topic, rules] of patterns) {
-      const matches: Evidence[] = [];
-      job.requirements.forEach(({ text }, index) => {
-        for (const rule of rules) {
-          const match = rule.exec(text);
-          if (!match) continue;
-          matches.push({ topic, index, term: match[0], start: match.index });
-          break;
-        }
-      });
-      if (matches.length) candidates.set(topic, matches);
-    }
+    const candidates = topicEvidence(job, attempted);
+    const keys = job.requirements.map((row) => lineKey(row.text));
     if (candidates.size < 2) return [];
-    const required = ({ index }: Evidence) =>
+    const required = ({ index }: PracticeEvidence) =>
       Number(job.requirements[index].priority === "mandatory");
-    const evidence = new Map<string, Evidence>();
+    const evidence = new Map<string, PracticeEvidence>();
     function assign(topic: Topic, seen: Set<string>): boolean {
       const options = [...(candidates.get(topic) ?? [])].sort(
         (a, b) =>
@@ -202,4 +221,40 @@ export function practiceOpenings(
     return [{ job, examples, mandatory: examples.filter(required).length }];
   });
   return rows.sort((a, b) => b.examples.length - a.examples.length || b.mandatory - a.mandatory);
+}
+
+// When no multi-topic role is available, show one practiced topic per job.
+// A suggestion must come from a separate line of that same publication.
+export function practiceSuggestions(
+  jobs: readonly PublishedJob[],
+  topics: readonly Topic[],
+  now: number,
+): PracticeOpening[] {
+  const tried = new Set(topics);
+  if (!tried.size) return [];
+  const untried = practiceSources.filter((item) => !tried.has(item.id));
+  const rows = jobs.flatMap((job) => {
+    if (!discoverableOpening(job, now) || !hasRecentSourceValidation(job.sources, now)) return [];
+    const required = ({ index }: PracticeEvidence) =>
+      Number(job.requirements[index].priority === "mandatory");
+    const options = Array.from(topicEvidence(job, tried).values())
+      .flat()
+      .sort((a, b) => required(b) - required(a));
+    if (!options.length) return [];
+    const extra = topicEvidence(
+      job,
+      untried.map((item) => item.id),
+    );
+    const next = Array.from(extra.values())
+      .flat()
+      .sort((a, b) => required(b) - required(a));
+    const key = (row: PracticeEvidence) => lineKey(job.requirements[row.index].text);
+    const primary =
+      options.find((row) => next.some((other) => key(row) !== key(other))) ?? options[0];
+    const suggestion = next.find((other) => key(primary) !== key(other));
+    return [{ job, examples: [primary], suggestion, mandatory: required(primary) }];
+  });
+  return rows.sort(
+    (a, b) => Number(!!b.suggestion) - Number(!!a.suggestion) || b.mandatory - a.mandatory,
+  );
 }

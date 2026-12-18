@@ -30,6 +30,7 @@ import { courseTasks, decisions } from "./practice-decisions";
 import { DecisionInvite } from "./decision-invite";
 import { DecisionReport, type PickedCase } from "./decision-report";
 import { useOpeningChecks } from "@/components/jobs/use-opening-checks";
+import type { PracticeMatch } from "@/modules/learning/practice-requirements";
 import { PracticeRequirements, PracticeOpenings, usePracticeSearch } from "./practice-requirements";
 import type { CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
@@ -115,6 +116,17 @@ export function RolePractice({
       question.current?.focus({ preventScroll: true });
       question.current?.scrollIntoView({ block: "start" });
     });
+  }
+  function tryTopic(next: PracticeCase, pinned?: PracticeMatch) {
+    if (pinned) {
+      const target = locale + "/" + next.id;
+      save((previous) => {
+        const draft = previous[target] ?? blank;
+        if (draft.pinned || draft.reference || draft.first !== undefined) return previous;
+        return { ...previous, [target]: { ...draft, pinned } };
+      });
+    }
+    jump(next);
   }
   const picks = practiceSources.flatMap<PickedCase>((row) => {
     const draft = drafts[locale + "/" + row.id];
@@ -220,7 +232,7 @@ export function RolePractice({
         <h1 id="practice-title">{t("9 interview questions for AI careers")}</h1>
         <p>
           {t(
-            "Try data engineering, AI operations and design interviews. Pick a response, see the evidence and get a review with DeepLearning.AI courses.",
+            "Practice data engineering, AI operations and design interviews. Answer one question, then open your report to find related jobs and DeepLearning.AI courses.",
           )}
         </p>
         <PracticeReturn
@@ -325,14 +337,17 @@ export function RolePractice({
               <DecisionReport
                 picks={picks}
                 openings={
-                  picks.length >= 2 && (
-                    <PracticeOpenings
-                      topics={picks.map(({ item }) => item.id)}
-                      checks={checks}
-                      cache={cache}
-                      search={search}
-                    />
-                  )
+                  <PracticeOpenings
+                    topics={picks.map(({ item }) => item.id)}
+                    tryTopic={tryTopic}
+                    hasPin={(id) => {
+                      const draft = drafts[locale + "/" + id];
+                      return !!(draft?.pinned || draft?.reference);
+                    }}
+                    checks={checks}
+                    cache={cache}
+                    search={search}
+                  />
                 }
                 onReview={(row, reviewChoice) => {
                   const target = locale + "/" + row.id;

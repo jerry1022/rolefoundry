@@ -1316,7 +1316,7 @@ test("decision report finds distinct practiced topics in recent jobs without sen
   const choices = area.locator('[aria-labelledby="practice-scenario"] button');
   const toggle = area.locator('[aria-controls="practice-topic-results"]');
   await choices.first().click();
-  await expect(toggle).toHaveCount(0);
+  await expect(toggle).toHaveText("Find jobs for this topic and see what to practice next");
   await area.getByRole("button", { name: "Try another scenario" }).click();
   await choices.last().click();
   await area.locator("textarea").first().fill("private-marker");
@@ -1348,4 +1348,78 @@ test("decision report finds distinct practiced topics in recent jobs without sen
   await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
   await expect(area).toHaveAttribute("lang", "ja");
   await expect(toggle).toHaveCount(0);
+});
+
+test("decision report turns a single-topic match into a pinned next question without losing notes", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 860 });
+  const { authoredJob } = await import("../support/authored-job");
+  const job = {
+    ...authoredJob,
+    requirements: [
+      { ...authoredJob.requirements[0], text: "Improve UX research" },
+      { ...authoredJob.requirements[1], text: "Build AI agents" },
+    ],
+    sources: [{ ...authoredJob.sources[0], lastValidatedAt: new Date().toISOString() }],
+  };
+  const reads: string[] = [];
+  await page.route("**/api/v1/jobs/**", (route) => {
+    reads.push(route.request().url());
+    return route.fulfill({
+      json: {
+        data: [job],
+        revision: 1,
+        nextCursor: null,
+        recipe: "lexical-v1",
+        appliedFilters: {},
+        counts: {},
+      },
+    });
+  });
+  await page.goto("/courses/role-practice/#case=undo");
+  const area = page.locator("article[aria-labelledby=practice-title]");
+  const note = area.locator("textarea").first();
+  const choices = area.locator('[aria-labelledby="practice-scenario"] button');
+  const panel = area.locator("#practice-topic-results");
+  const open = async () => {
+    await area.getByText("View decision report", { exact: true }).click();
+    await area.locator('[aria-controls="practice-topic-results"]').click();
+    await panel.locator("summary").first().click();
+  };
+  await expect(area.getByRole("button", { name: /Undo an AI edit/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await note.fill("private-marker");
+  await choices.first().click();
+  await open();
+  await expect(panel.getByText("One practiced topic per job")).toBeVisible();
+  await expect(panel.locator("mark")).toHaveText(["UX", "AI agents"]);
+  await area.getByRole("button", { name: "Try another scenario" }).click();
+  await choices.first().click();
+  await open();
+  await expect(panel.getByText(/^No job here matches two/)).toBeVisible();
+  await panel.getByRole("button", { name: "Pin this requirement and try Support tickets" }).click();
+  await expect(page).toHaveURL(/#case=support$/);
+  await expect(area.locator("section h2").first()).toBeFocused();
+  await expect(area.getByText("Build AI agents", { exact: true })).toBeVisible();
+  await note.fill("second marker");
+  const design = area.getByRole("button", { name: "AI design interviews", exact: true });
+  await design.click();
+  await expect(note).toHaveValue("private-marker");
+  await open();
+  await panel.getByRole("button", { name: "Keep my pinned notes and try Support tickets" }).click();
+  await expect(note).toHaveValue("second marker");
+  await choices.last().click();
+  await open();
+  await expect(
+    panel.getByText("Two or more practiced topics in separate requirements"),
+  ).toBeVisible();
+  await expect(panel.locator('a[href^="/warmup/"]')).toHaveCount(2);
+  await expect(panel.getByText("Another requirement in this job")).toHaveCount(0);
+  expect(reads).toHaveLength(1);
+  expect(reads[0]).toMatch(/\/jobs\/\?sort=newest&limit=50$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
