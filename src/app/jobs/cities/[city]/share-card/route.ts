@@ -40,7 +40,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cit
         createElement(
           "div",
           { style: { fontSize: 32, color: "#b9d6fb" } },
-          "Openings · Required skills · Interview practice",
+          "Openings · Skills · Interview practice",
         ),
       ),
       createElement(
