@@ -550,6 +550,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(page).toHaveURL(stack.origin + href);
       const row = page.getByRole("group", { name: "Check a SQL data pipeline" });
       await webExpect(row).toBeFocused();
+      await webExpect(row).toHaveCSS("outline-style", "solid");
       const back = row.getByRole("link", { name: "Back to results" });
       await webExpect(back).toBeInViewport();
       await back.click();
@@ -563,6 +564,7 @@ describe("module 03 published catalog and private bookmarks", () => {
       // A fresh visit to the same shared URL must not inherit the previous search.
       await page.goto(stack.origin + href);
       await webExpect(row).toBeFocused();
+      await webExpect(row).toHaveCSS("outline-style", "solid");
       await webExpect(back).toHaveCount(0);
       await webExpect(page.locator(".role-topbar a").first()).toHaveAttribute("href", "/jobs/");
     } finally {

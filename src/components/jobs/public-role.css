@@ -330,7 +330,8 @@
 #role-overview {
   scroll-margin-block-start: 7rem;
 }
-.public-role-requirement:target {
+/* Client-side history changes can set the fragment without updating :target. */
+.public-role-requirement[aria-current="location"] {
   outline: 2px solid var(--accent);
   outline-offset: 0.3rem;
   border-top-color: transparent;
