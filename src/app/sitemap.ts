@@ -13,6 +13,8 @@ import type { MetadataRoute } from "next";
 import { publicCatalogContext } from "@/modules/jobs/server";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
 import { sampleHref } from "@/modules/interview/sample-href";
+import { earlyGuideHref, loadEarlyGuide } from "@/modules/jobs/early-career";
+import { cityLanguages } from "@/modules/jobs/city-guide";
 import { publicRoleSitemap } from "@/modules/jobs/sitemap";
 import {
   agentEvaluationPracticeHref,
@@ -36,10 +38,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog =
     process.env.NEXT_PUBLIC_CATALOG_ENABLED === "true" ? publicCatalogContext() : null;
   const origin = publicSiteOrigin();
-  const [entries, guides] = await Promise.all([
+  const [entries, guides, early] = await Promise.all([
     publicRoleSitemap(catalog, origin),
     catalog ? loadGuides(publicLearningContext()) : null,
+    catalog && process.env.VERCEL_ENV !== "preview" ? loadEarlyGuide(catalog) : null,
   ]);
+  if (early?.indexable) {
+    for (const locale of cityLanguages) entries.push({ url: origin + earlyGuideHref(locale) });
+  }
   for (const [slug, course] of guides ?? []) {
     for (const locale of guideLocales(course))
       entries.push({ url: origin + guidePath(slug, locale) });

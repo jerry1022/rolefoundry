@@ -2,6 +2,23 @@
 
 Module 03 adds persistent, source-traceable AI roles, server-rendered public browsing and owner-scoped bookmarks. The ten original specializations and their learning/evidence guides remain available even when no job is published in a category. The static demo keeps its eight explicitly fictional fixtures.
 
+## Internships and early-career jobs
+
+The [English guide](https://rolefoundry.vercel.app/jobs/early-career/),
+[Traditional Chinese guide](https://rolefoundry.vercel.app/jobs/early-career/zh-tw/)
+and [Japanese guide](https://rolefoundry.vercel.app/jobs/early-career/ja/) separate
+published Intern and Entry roles from openings with no level and an explicit minimum
+of two years or less. The third group omits senior or managerial title signals.
+An unspecified minimum never counts as zero. Enrollment and work authorization
+language is provided for review, with links to the posting, preparation checklist
+and practice for a required skill where available.
+
+The guide scans up to six pages of 50 recently validated public jobs at one
+revision. Incomplete results are labeled. Indexing and sitemap inclusion require
+a complete scan with at least two distinct employers outside preview deployments.
+The location and employer filters run locally. The RSS link is for all recently
+checked internships regardless of local filters.
+
 ## Setup
 
 Use [Identity setup](IDENTITY_SETUP.md), then review/apply the pending local migration:

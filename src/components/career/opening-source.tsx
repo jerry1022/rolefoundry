@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
+import { earlyGuideHref } from "@/modules/jobs/early-career";
+import { earlyCopy } from "@/modules/jobs/early-copy";
 import { remoteGuideHref } from "@/modules/jobs/remote-guide";
 import { remoteCopy } from "@/modules/jobs/remote-copy";
 import { cityGuideHref, jobCities } from "@/modules/jobs/city-guide";
@@ -128,6 +130,10 @@ export function CityLinks({ locale }: { locale: Locale }) {
     <nav className="button-row" aria-label={cityCopy("taipei", locale).guides}>
       <Link className="text-link" prefetch={false} href={remoteGuideHref(locale)}>
         {remoteCopy(locale).title}
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+      <Link className="text-link" prefetch={false} href={earlyGuideHref(locale)}>
+        {earlyCopy(locale).title}
         <ArrowUpRight size={16} aria-hidden="true" />
       </Link>
       {jobCities.map((city) => (

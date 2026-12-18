@@ -40,6 +40,8 @@ import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/s
 import { comparisonHref, comparisonStudyHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
+import { earlyGuideHref } from "@/modules/jobs/early-career";
+import { earlyCopy } from "@/modules/jobs/early-copy";
 import { remoteGuideHref } from "@/modules/jobs/remote-guide";
 import { payCopy } from "@/modules/jobs/pay-copy";
 import { remoteCopy } from "@/modules/jobs/remote-copy";
@@ -586,6 +588,11 @@ export function CatalogScreen({
                   apply(undefined, nextFilters);
                 }}
               />
+              {(query.level === "Intern" || query.level === "Entry") && (
+                <Link className="text-link" prefetch={false} href={earlyGuideHref(locale)}>
+                  {earlyCopy(locale).title}
+                </Link>
+              )}
               {query.workplace === "Remote" && (
                 <Link className="text-link" prefetch={false} href={remoteGuideHref(locale)}>
                   {remoteCopy(locale).title}

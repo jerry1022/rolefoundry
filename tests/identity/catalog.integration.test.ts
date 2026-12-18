@@ -5074,3 +5074,145 @@ it("filters remote work locally with exact evidence, a separate worldwide group 
     );
   }
 });
+
+it("separates internships and explicitly junior jobs from low years, with local filters and public links", async () => {
+  const sourceId = await source(publicationFields, false);
+  const intern = await published(
+    {
+      title: "ML student placement",
+      level: "Intern",
+      location: "Taipei, Taiwan",
+      company: "Coastal ML",
+      conditions: { workAuthorization: null, education: null, experienceYears: null },
+      requirements: [
+        {
+          text: "Must remain enrolled as a student until the end of the internship.",
+          skills: [],
+          priority: "mandatory",
+        },
+        { text: "Build an API in Python", skills: ["python"], priority: "mandatory" },
+      ],
+    },
+    sourceId,
+  );
+  const entry = await published(
+    { title: "Graduate engineer", level: "Entry", company: "Hill ML", location: "Tokyo" },
+    sourceId,
+  );
+  const role = await published(
+    {
+      title: "AI engineer",
+      level: null,
+      conditions: { ...baseJob.conditions, experienceYears: 2 },
+      requirements: [{ text: "2 years with Python.", skills: ["python"], priority: "mandatory" }],
+    },
+    sourceId,
+  );
+  const other = await published(
+    {
+      title: "Researcher",
+      level: null,
+      conditions: { ...baseJob.conditions, experienceYears: 2 },
+      requirements: [
+        {
+          text: "7 years in AI, including 2 years leading a team.",
+          skills: [],
+          priority: "mandatory",
+        },
+      ],
+    },
+    sourceId,
+  );
+  const ids = [intern.id, entry.id, role.id, other.id];
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now()-interval '1 minute' where job_id=any($1::uuid[])",
+    [ids],
+  );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 820 } });
+    const page = await context.newPage();
+    const leaks: string[] = [];
+    page.on("request", (req) => {
+      const url = new URL(req.url());
+      if (
+        url.pathname.startsWith("/api/v1/") ||
+        url.href.includes("private-city") ||
+        req.method() !== "GET"
+      )
+        leaks.push(req.url());
+    });
+    const base = stack.origin + "/jobs/early-career/";
+    const res = await page.goto(base + "zh-tw/");
+    expect(res?.status()).toBe(200);
+    await webExpect(page.getByRole("heading", { level: 1 })).toHaveText("AI 實習與初階職缺");
+    await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/jobs\/early-career\/zh-tw\/$/,
+    );
+    await webExpect(page.locator('link[hreflang="ja"]')).toHaveAttribute(
+      "href",
+      /\/jobs\/early-career\/ja\/$/,
+    );
+    const guide = page.locator('article[lang="zh-TW"]');
+    const internRow = guide.locator("#early-" + intern.id);
+    const entryRow = guide.locator("#early-" + entry.id);
+    const roleRow = guide.locator("#early-" + role.id);
+    await webExpect(internRow).toContainText("Must remain enrolled");
+    await webExpect(entryRow).toBeVisible();
+    await webExpect(roleRow).toContainText("2 years with Python.");
+    await webExpect(guide.locator("#early-" + other.id)).toHaveCount(0);
+    await webExpect(internRow.locator('a[href*="preparation-checklist"]')).toHaveAttribute(
+      "href",
+      "/roles/" + intern.id + "/#preparation-checklist",
+    );
+    await webExpect(internRow.locator('a[href^="/warmup/"]')).toHaveAttribute(
+      "href",
+      /requirement=1$/,
+    );
+    await webExpect(internRow.locator('a[target="_blank"]')).toHaveAttribute(
+      "rel",
+      "noopener noreferrer",
+    );
+    const place = guide.getByRole("searchbox");
+    await place.fill("台北");
+    await webExpect(entryRow).toHaveCount(0);
+    await webExpect(internRow).toBeVisible();
+    await place.fill("private-city");
+    await webExpect(internRow).toHaveCount(0);
+    await guide.getByRole("button", { name: /清除/ }).click();
+    await guide.getByRole("button", { name: /^年資門檻/ }).click();
+    await webExpect(roleRow).toBeVisible();
+    await webExpect(internRow).toHaveCount(0);
+    await guide.getByRole("button", { name: /^實習 ·/ }).click();
+    await webExpect(roleRow).toHaveCount(0);
+    await webExpect(internRow).toBeVisible();
+    await guide.getByRole("checkbox").check();
+    await webExpect(internRow).toHaveCount(0);
+    await guide.getByRole("checkbox").uncheck();
+    await guide.locator("details summary").click();
+    await webExpect(guide.locator('a[href*="/jobs/feed.xml"]')).toHaveAttribute(
+      "href",
+      "/jobs/feed.xml?level=Intern&sort=newest&freshness=recent-validation",
+    );
+    expect(page.url()).toBe(base + "zh-tw/");
+    expect(leaks).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include('article[lang="zh-TW"]').analyze()).violations,
+    ).toEqual([]);
+    expect((await page.request.get(base + "fr/")).status()).toBe(404);
+    const sitemap = await page.request.get(stack.origin + "/sitemap.xml");
+    const xml = await sitemap.text();
+    for (const lang of ["", "zh-tw/", "ja/"])
+      expect(xml).toContain("/jobs/early-career/" + lang + "</loc>");
+  } finally {
+    await browser.close();
+    await stack.sql.query(
+      "update public.jobs set expires_at=now()-interval '1 day' where id=any($1::uuid[])",
+      [ids],
+    );
+  }
+}, 60000);
