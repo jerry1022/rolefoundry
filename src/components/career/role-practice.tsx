@@ -31,7 +31,7 @@ import { DecisionInvite } from "./decision-invite";
 import { DecisionReport, type PickedCase } from "./decision-report";
 import { useOpeningChecks } from "@/components/jobs/use-opening-checks";
 import { PracticeRequirements } from "./practice-requirements";
-import type { PracticeCatalog } from "@/modules/learning/practice-requirements";
+import type { CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
   mergeProgress,
   type PracticeNotes as Notes,
@@ -77,7 +77,7 @@ export function RolePractice({
   const reviseFocus = useRef(false);
   const question = useRef<HTMLHeadingElement>(null);
   const checks = useOpeningChecks();
-  const [cache, remember] = useState<PracticeCatalog>();
+  const [cache, remember] = useState<CatalogSample>();
   const [drafts, save] = useState<PracticeDrafts>({});
   useEffect(() => {
     setLocale(initial, { remember: false });

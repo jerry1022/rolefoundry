@@ -166,7 +166,13 @@ over that limit produces an unavailable result.
 Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.
 
 In **Employer posting checks**, use **Find direct postings without scheduled checks**
-to review the newest 50 results for an optional search term. The list includes supported
+to review the newest 50 results for an optional search term. Continue in batches
+of 50 for up to 300 roles. An edited keyword applies on the next new search.
+The list keeps its original query and revision when requesting more pages.
+Filter for links without a source validation in the last seven days, then
+use the individual employer check to inspect a listing on demand. This
+read-only lookup does not enroll the source in scheduled checks or change
+its recorded validation date. The list includes supported
 direct links from current, non-demo sources on unexpired jobs. It skips links with
 existing checks. Opening the list or selecting a row does not schedule a check.
 Confirm the employer, role and location on the linked board before saving each row.

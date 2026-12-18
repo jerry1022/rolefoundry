@@ -13,9 +13,8 @@ import {
   discoverableOpening,
   hasRecentSourceValidation,
 } from "@/modules/jobs/source-checks";
+import { appendCatalogPage, type CatalogSample } from "@/modules/jobs/catalog-sample";
 import {
-  practiceCatalogPage,
-  type PracticeCatalog,
   practiceRequirements,
   practiceTerms,
   type PracticeMatch,
@@ -41,8 +40,8 @@ export function PracticeRequirements({
   checks: ReturnType<typeof useOpeningChecks>;
   pinned?: PracticeMatch;
   pin: (match?: PracticeMatch) => void;
-  cache?: PracticeCatalog;
-  remember: (cache: PracticeCatalog) => void;
+  cache?: CatalogSample;
+  remember: (cache: CatalogSample) => void;
 }) {
   const { t } = useI18n();
   const [open, toggle] = useState(false);
@@ -81,7 +80,7 @@ export function PracticeRequirements({
         AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
       );
       if (controller.signal.aborted) return;
-      const next = practiceCatalogPage(more ? cache : undefined, page, Date.now());
+      const next = appendCatalogPage(more ? cache : undefined, page, Date.now());
       if (!next) return setStatus("changed");
       remember(next);
       if (!more) setLimit(3);

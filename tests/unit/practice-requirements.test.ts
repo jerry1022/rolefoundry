@@ -1,10 +1,7 @@
 import { expect, it } from "vitest";
 import { exampleOpening } from "../support/example-opening";
-import {
-  practiceRequirements,
-  practiceCatalogPage,
-  type PracticeCatalog,
-} from "../../src/modules/learning/practice-requirements";
+import { appendCatalogPage, type CatalogSample } from "../../src/modules/jobs/catalog-sample";
+import { practiceRequirements } from "../../src/modules/learning/practice-requirements";
 import { practiceSources } from "../../src/modules/learning/role-practice";
 import { publicRoleRequirementHref } from "../../src/modules/jobs/requirement-focus";
 const now = Date.parse("2026-12-13T10:00:00Z");
@@ -110,32 +107,37 @@ it("shows distinct employers within each priority and skips future openings", ()
     [0, 2, 1, 3, 4, 5].map((i) => rows[i].id),
   );
 });
+it("rejects a catalog batch beyond the requested limit", () => {
+  const data = Array.from({ length: 51 }, () => withText("SQL"));
+  expect(appendCatalogPage(undefined, { data, revision: 1, nextCursor: null }, now)).toBeNull();
+});
+
 it("deduplicates page boundaries but rejects mixed snapshots, repeated cursors and version changes", () => {
   const a = withText("SQL"),
     b = withText("UX");
-  const first = practiceCatalogPage(
+  const first = appendCatalogPage(
     undefined,
     { data: [a, a], revision: 1, nextCursor: "second" },
     now,
   )!;
   const page = { data: [a, b], revision: 1, nextCursor: "third" };
-  const second = practiceCatalogPage(first, page, now + 1)!;
+  const second = appendCatalogPage(first, page, now + 1)!;
   expect(second.jobs).toEqual([a, b]);
   expect(first.jobs).toEqual([a]);
   expect(second.asOf).toBe(now + 1);
-  expect(practiceCatalogPage(second, { ...page, nextCursor: "second" }, now + 2)).toBeNull();
-  expect(practiceCatalogPage(first, { ...page, revision: 2 }, now + 2)).toBeNull();
+  expect(appendCatalogPage(second, { ...page, nextCursor: "second" }, now + 2)).toBeNull();
+  expect(appendCatalogPage(first, { ...page, revision: 2 }, now + 2)).toBeNull();
   expect(
-    practiceCatalogPage(first, { ...page, data: [{ ...a, versionId: b.versionId }] }, now + 2),
+    appendCatalogPage(first, { ...page, data: [{ ...a, versionId: b.versionId }] }, now + 2),
   ).toBeNull();
-  const done = practiceCatalogPage(second, { ...page, nextCursor: null }, now + 2)!;
+  const done = appendCatalogPage(second, { ...page, nextCursor: null }, now + 2)!;
   expect(done.limited).toBe(false);
-  expect(practiceCatalogPage(done, page, now + 3)).toBeNull();
+  expect(appendCatalogPage(done, page, now + 3)).toBeNull();
 });
 it("limits the sample to six requested batches and signals truncation only if there is another page", () => {
-  let cache: PracticeCatalog | undefined;
+  let cache: CatalogSample | undefined;
   for (let i = 0; i < 5; i++) {
-    cache = practiceCatalogPage(
+    cache = appendCatalogPage(
       cache,
       {
         revision: 2,
@@ -146,11 +148,11 @@ it("limits the sample to six requested batches and signals truncation only if th
     )!;
   }
   const end = Array.from({ length: 50 }, () => withText("UX"));
-  const limited = practiceCatalogPage(cache, { revision: 2, data: end, nextCursor: "six" }, now)!;
+  const limited = appendCatalogPage(cache, { revision: 2, data: end, nextCursor: "six" }, now)!;
   expect(limited.jobs).toHaveLength(300);
   expect(limited.nextCursor).toBeNull();
   expect(limited.limited).toBe(true);
-  expect(
-    practiceCatalogPage(cache, { revision: 2, data: end, nextCursor: null }, now)?.limited,
-  ).toBe(false);
+  expect(appendCatalogPage(cache, { revision: 2, data: end, nextCursor: null }, now)?.limited).toBe(
+    false,
+  );
 });

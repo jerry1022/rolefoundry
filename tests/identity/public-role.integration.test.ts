@@ -1787,6 +1787,93 @@ it("compares the same required skills on demand and keeps existing comparison ch
   }
 });
 
+it("pages through direct postings with the original query and no automatic changes", async () => {
+  const { exampleOpening } = await import("../support/example-opening");
+  const recent = exampleOpening({ title: "Current posting" });
+  const older = exampleOpening({ title: "Older posting" });
+  recent.sources[0].lastValidatedAt = new Date(Date.now() - 3600000).toISOString();
+  recent.sources[0].url = "https://job-boards.greenhouse.io/example/jobs/12345";
+  older.sources[0].url = "https://job-boards.greenhouse.io/example/jobs/12346";
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 850 } });
+    await page.context().addCookies(
+      admin.cookie.split("; ").map((part) => {
+        const i = part.indexOf("=");
+        return { name: part.slice(0, i), value: part.slice(i + 1), url: stack.origin };
+      }),
+    );
+    const writes: string[] = [],
+      checks: string[] = [],
+      queries: (string | null)[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("employer-checks/") && r.method() !== "GET") writes.push(r.method());
+    });
+    await page.route("**/api/v1/jobs/**", (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith("/availability/")) {
+        checks.push(url.pathname);
+        return route.fulfill({
+          json: {
+            data: {
+              status: "not-listed",
+              checkedAt: new Date().toISOString(),
+              url: older.sources[0].url,
+            },
+          },
+        });
+      }
+      if (url.pathname !== "/api/v1/jobs/" || url.searchParams.get("sort") !== "newest")
+        return route.fallback();
+      const cursor = url.searchParams.get("cursor");
+      queries.push(url.searchParams.get("q"));
+      return route.fulfill({
+        json: {
+          data: cursor === "older" ? [recent, older] : [recent],
+          nextCursor: cursor ? "third" : "older",
+          revision: cursor === "third" ? 2 : 1,
+          recipe: "lexical-v1",
+          appliedFilters: {},
+          counts: {},
+        },
+      });
+    });
+    await page.goto(stack.origin + "/admin/");
+    await page.getByText("Employer posting checks", { exact: true }).click();
+    const input = page.getByLabel("Find a published job", { exact: true });
+    await input.fill("original");
+    const load = page.getByRole("button", {
+      name: "Find direct postings without scheduled checks",
+    });
+    const results = page.getByRole("region", { name: "Direct postings to review" });
+    const more = results.getByRole("button", { name: "Search the next 50 postings" });
+    const cards = results.getByRole("article");
+    await load.click();
+    await webExpect(cards).toHaveCount(1);
+    await input.fill("changed");
+    await more.click();
+    await webExpect(cards).toHaveCount(2);
+    await webExpect(results).toContainText("Search used for this list · original");
+    await results.getByRole("button", { name: /Only links without a check in 7 days · 1/ }).click();
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards).toContainText("Older posting");
+    expect(checks).toEqual([]);
+    await cards.getByRole("button", { name: /Check the employer/ }).click();
+    await webExpect(cards).toContainText("Posting was not found at the employer");
+    expect(checks).toEqual(["/api/v1/jobs/" + older.id + "/availability/"]);
+    await more.click();
+    await webExpect(results).toContainText("The catalog changed.");
+    await webExpect(more).toHaveCount(0);
+    await load.click();
+    await webExpect(cards).toContainText("Current posting");
+    await webExpect(more).toBeVisible();
+    expect(queries).toEqual(["original", "original", "original", "changed"]);
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 it("reviews only eligible direct postings and rechecks a scheduled link before saving", async () => {
   const keyword = "review" + crypto.randomUUID().slice(0, 8);
   const url = "https://job-boards.greenhouse.io/example/jobs/12345";

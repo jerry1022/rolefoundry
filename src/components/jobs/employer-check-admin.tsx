@@ -7,6 +7,9 @@ import { employerPostingUrl, employerCheckAdminSchema } from "@/modules/jobs/emp
 import { querySchema, type PublishedJob } from "@/modules/jobs/model";
 import type { CatalogClient, EmployerPostingClient } from "@/modules/jobs/ports";
 import { unlinkedDirectPostings } from "@/modules/jobs/direct-posting-review";
+import { appendCatalogPage, type CatalogSample } from "@/modules/jobs/catalog-sample";
+import { hasRecentSourceValidation } from "@/modules/jobs/source-checks";
+import { OpeningStatus } from "./opening-status";
 import { EmployerCheckStatus } from "./employer-check-status";
 import type { z } from "zod";
 
@@ -23,9 +26,11 @@ export function EmployerCheckAdministration({
   const [results, setResults] = useState<PublishedJob[] | null>(null);
   const [review, setReview] = useState<{
     entries: ReturnType<typeof unlinkedDirectPostings>;
-    scanned: number;
-    more: boolean;
+    sample: CatalogSample;
+    keyword: string;
+    stale: boolean;
   } | null>(null);
+  const [olderOnly, showOlderOnly] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [url, setUrl] = useState("");
   const [check, setCheck] = useState<z.infer<typeof employerCheckAdminSchema> | null>(null);
@@ -51,17 +56,40 @@ export function EmployerCheckAdministration({
     }
   }
 
-  async function loadDirectSources() {
-    const page = await catalog.list(
-      querySchema.parse({ q: query.trim() || undefined, sort: "newest", limit: 50 }),
-    );
-    setReview({
-      entries: unlinkedDirectPostings(page.data, Date.now()),
-      scanned: page.data.length,
-      more: Boolean(page.nextCursor),
+  async function loadDirectSources(more = false) {
+    const previous = more ? review : null;
+    if (more && (!previous?.sample.nextCursor || previous.stale)) return;
+    const keyword = previous?.keyword ?? query.trim();
+    const request = querySchema.parse({
+      q: keyword || undefined,
+      sort: "newest",
+      limit: 50,
+      cursor: previous?.sample.nextCursor ?? undefined,
     });
-    setResults(null);
-    setSelection(null);
+    try {
+      const page = await catalog.list(request);
+      const sample = appendCatalogPage(previous?.sample, page, Date.now());
+      if (!sample) {
+        if (previous) setReview({ ...previous, stale: true });
+        else setError(msg("This posting changed. Reload the review list before continuing."));
+        return;
+      }
+      setReview({
+        entries: unlinkedDirectPostings(sample.jobs, sample.asOf),
+        sample,
+        keyword,
+        stale: false,
+      });
+      if (!previous) showOlderOnly(false);
+      setResults(null);
+      setSelection(null);
+    } catch (error) {
+      if (previous && error instanceof ApplicationError && [400, 409].includes(error.status)) {
+        setReview({ ...previous, stale: true });
+        return;
+      }
+      throw error;
+    }
   }
 
   async function open(next: Selection, proposedUrl = "") {
@@ -102,6 +130,7 @@ export function EmployerCheckAdministration({
     if (updated && review) {
       setReview({
         ...review,
+        stale: !!review.sample.nextCursor,
         entries: review.entries.filter(({ source }) => source.id !== active.sourceLinkId),
       });
       setSelection(null);
@@ -114,6 +143,10 @@ export function EmployerCheckAdministration({
     );
   }
 
+  const older =
+    review?.entries.filter(
+      ({ source }) => !hasRecentSourceValidation([source], review.sample.asOf),
+    ) ?? [];
   return (
     <div>
       <p>
@@ -167,15 +200,57 @@ export function EmployerCheckAdministration({
             {t(
               "Reviewed {scanned} search results. Direct posting links without scheduled checks · {count}",
               {
-                scanned: review.scanned,
+                scanned: review.sample.jobs.length,
                 count: review.entries.length,
               },
             )}
           </p>
-          {review.more && (
-            <p>
-              {t("Only the newest 50 results were scanned. Narrow your search for other postings.")}
-            </p>
+          {!selection && (
+            <>
+              {review.keyword && (
+                <p>{t("Search used for this list · {term}", { term: review.keyword })}</p>
+              )}
+              <div className="button-row">
+                {review.sample.nextCursor && !review.stale && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => void perform(() => loadDirectSources(true))}
+                  >
+                    {t("Search the next 50 postings")}
+                  </button>
+                )}
+                {(olderOnly || older.length > 0) && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    aria-pressed={olderOnly}
+                    onClick={() => showOlderOnly(!olderOnly)}
+                  >
+                    {olderOnly
+                      ? t("Show all direct links")
+                      : t("Only links without a check in 7 days · {count}", {
+                          count: older.length,
+                        })}
+                  </button>
+                )}
+              </div>
+              {review.stale && (
+                <p role="status">
+                  {t("The catalog changed. Run the search again before loading more links.")}
+                </p>
+              )}
+              {review.sample.limited && (
+                <p>
+                  {t(
+                    "Only the newest 300 results were scanned. Narrow your search for other postings.",
+                  )}
+                </p>
+              )}
+              {olderOnly && !older.length && <p>{t("No older links in these results.")}</p>}
+            </>
           )}
           <p>
             {t(
@@ -195,7 +270,7 @@ export function EmployerCheckAdministration({
               {t("Back to the review list")}
             </button>
           )}
-          {review.entries
+          {(olderOnly ? older : review.entries)
             .filter(({ source }) => !selection || selection.sourceLinkId === source.id)
             .map(({ job, source, href }) => (
               <article key={source.id}>
@@ -205,6 +280,10 @@ export function EmployerCheckAdministration({
                 <p>
                   {job.location || t("Location not specified")} · {source.name}
                 </p>
+                {!hasRecentSourceValidation([source], review.sample.asOf) && (
+                  <p>{t("No source verification in the past 7 days.")}</p>
+                )}
+                <OpeningStatus job={job} sourceId={source.id} />
                 <div className="button-row">
                   <a className="text-link" href={href} target="_blank" rel="noopener noreferrer">
                     {t("View original opening")}
