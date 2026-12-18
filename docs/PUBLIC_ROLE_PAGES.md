@@ -39,8 +39,9 @@ from the original employer's posting date. Source freshness and the actual valid
 remain visible. A Remote tag never establishes work eligibility. No Google JobPosting
 eligibility, hiring probability or automatic application is claimed.
 
-`/sitemap.xml` includes the public entry points and up to 500 current, non-demo roles from a
-revision-consistent paginated catalog scan. Role indexing, company guides and RSS exclude
+`/sitemap.xml` includes the public entry points and up to 500 current, non-demo roles.
+It uses the directory snapshot when complete and scans revision-consistent catalog pages
+if the snapshot is truncated or unavailable. Role indexing, company guides and RSS exclude
 future publication dates, demo sources, roles lacking a current public source and roles
 with a recorded employer delisting. An interactive check in one visitor's browser does
 not edit that catalog. The same scan includes [skill guides](SHAREABLE_JOB_SEARCH.md)

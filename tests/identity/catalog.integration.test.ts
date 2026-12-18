@@ -4317,7 +4317,17 @@ it("tracks new openings on this device and reviews a company only in an unfilter
 it("connects an employer skill to a reviewed course and a versioned interview exercise", async () => {
   const term = prefix + "-study";
   const policy = await source(publicationFields, false);
-  const first = await published({ title: term + " First", company: term + " One" }, policy);
+  const first = await published(
+    {
+      title: term + " First",
+      company: term + " One",
+      requirements: [
+        ...baseJob.requirements,
+        { text: "Write SQL queries", priority: "mandatory", skills: ["sql"] },
+      ],
+    },
+    policy,
+  );
   const second = await published({ title: term + " Second", company: term + " Two" }, policy);
   const course = {
     id: crypto.randomUUID(),
@@ -4350,6 +4360,15 @@ it("connects an employer skill to a reviewed course and a versioned interview ex
       isDemo: false,
     },
   };
+  const joint = {
+    ...course,
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    title: "Data Analytics",
+    url: "https://www.deeplearning.ai/specializations/data-analytics",
+    skills: ["python", "sql"],
+    practice: { prompt: "Compare daily aggregates", completionCriteria: "Match both totals", minutes: 20 },
+  };
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({
@@ -4361,7 +4380,7 @@ it("connects an employer skill to a reviewed course and a versioned interview ex
       requests.push(new URL(route.request().url()).search);
       if (requests.length === 1) return route.fulfill({ status: 503, json: {} });
       return route.fulfill({
-        json: { data: [course], nextCursor: null, revision: 1, dictionaryVersion: 1 },
+        json: { data: [course, joint], nextCursor: null, revision: 1, dictionaryVersion: 1 },
       });
     });
     // A native summary is already operable while the JS bundle is still downloading.
@@ -4395,6 +4414,23 @@ it("connects an employer skill to a reviewed course and a versioned interview ex
       .getByLabel("Choose a company for practice")
       .selectOption({ label: first.job.company });
     await webExpect(exercise).toHaveAttribute("href", new RegExp("job=" + first.id));
+    const selectCourse = main.getByLabel("Choose a course · 2");
+    await webExpect(selectCourse).toHaveValue(joint.id);
+    await webExpect(main.getByRole("link", { name: /Data Analytics/ })).toHaveAttribute(
+      "href",
+      joint.url + "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=company_skills",
+    );
+    await webExpect(main.locator("#company-skills li")).toHaveText(["Python", "SQL"]);
+    const jointParams = new URL((await exercise.getAttribute("href"))!, stack.origin).searchParams;
+    expect(jointParams.get("courseVersion")).toBe(joint.versionId);
+    expect(jointParams.has("lesson")).toBe(false);
+    await main.getByText("What to build after studying").click();
+    await webExpect(main.getByText(joint.practice.completionCriteria)).toBeVisible();
+    await selectCourse.selectOption(course.id);
+    await webExpect(link).toBeVisible();
+    await webExpect(main.getByText(joint.practice.completionCriteria)).toHaveCount(0);
+    await webExpect(main.locator("#company-skills li")).toHaveText(["Python"]);
+    expect(requests).toEqual(["?skill=python", "?skill=python"]);
     const params = new URL((await exercise.getAttribute("href"))!, stack.origin).searchParams;
     expect(params.get("courseVersion")).toBe(course.versionId);
     expect(params.get("lesson")).toBe("python-file-handling");

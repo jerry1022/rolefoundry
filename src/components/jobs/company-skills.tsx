@@ -16,7 +16,8 @@ import {
   requirementPracticeHref,
 } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
-import { matchingCourseLesson, courseLessons } from "@/modules/learning/course-lessons";
+import { companyCourseChoices } from "@/modules/learning/company-courses";
+import { courseLessons } from "@/modules/learning/course-lessons";
 import { skillCoursesHref, coursePracticeHref } from "@/modules/learning/course-links";
 import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
@@ -86,7 +87,8 @@ function SkillPractice({
 }) {
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState("");
-  const [course, setCourse] = useState<LearningCourse | null | "error">();
+  const [courses, setCourses] = useState<LearningCourse[] | "error">();
+  const [picked, setPicked] = useState<{ version: string; course: string }>();
   const [attempt, setAttempt] = useState(0);
   const { skill, examples } = row;
   const entries = Array.from(examples.entries());
@@ -94,18 +96,26 @@ function SkillPractice({
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
-    void roleCourses(catalog, skill, signal, 10)
+    void roleCourses(catalog, skill, signal, 20)
       .then((courses) => {
-        if (!signal.aborted)
-          setCourse(courses.find((c) => matchingCourseLesson(c.url, skill)) ?? courses[0] ?? null);
+        if (!signal.aborted) setCourses(courses);
       })
       .catch(() => {
-        if (!signal.aborted) setCourse("error");
+        if (!signal.aborted) setCourses("error");
       });
     return () => controller.abort();
   }, [skill, attempt]);
-  const result = course && course !== "error" ? course : null;
-  const lesson = result && matchingCourseLesson(result.url, skill);
+  const choices = companyCourseChoices(Array.isArray(courses) ? courses : [], skill, role.required);
+  const chosen =
+    choices.find(
+      (item) => picked?.version === role.versionId && picked.course === item.course.id,
+    ) ?? choices[0];
+  const result = chosen?.course;
+  const lesson = chosen?.lesson;
+  const matches = chosen?.overlap.map((id) => {
+    const tag = role.required.find((row) => row.skill === id);
+    return (locale === "zh-TW" && tag?.zh) || t(tag?.en || skillLabel(id));
+  });
   const text = result && localizedCourseText(result, locale);
   const practice = requirementPracticeHref(role, index);
   const guide = companyShareSkill(skill);
@@ -126,25 +136,41 @@ function SkillPractice({
       <Link href={publicRoleRequirementHref(role, index)} className="text-link" prefetch={false}>
         {title} <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
-      {course === undefined && <p role="status">{t("Checking DeepLearning.AI courses…")}</p>}
-      {course === "error" && (
+      {courses === undefined && <p role="status">{t("Checking DeepLearning.AI courses…")}</p>}
+      {courses === "error" && (
         <button
           type="button"
           className="text-link"
           onClick={() => {
-            setCourse(undefined);
+            setCourses(undefined);
             setAttempt(attempt + 1);
           }}
         >
           {t("Retry course lookup")}
         </button>
       )}
-      {course === null && (
+      {Array.isArray(courses) && !choices.length && (
         <p>{t("No reviewed DeepLearning.AI course was found in this preview.")}</p>
       )}
       {result && text && (
         <div className={styles.course}>
           <span>DeepLearning.AI</span>
+          {choices.length > 1 && (
+            <label className={styles.courseChoice}>
+              {t("Choose a course · {count}", { count: choices.length })}
+              <select
+                value={result.id}
+                onChange={(e) => setPicked({ version: role.versionId, course: e.target.value })}
+              >
+                {choices.map(({ course }) => (
+                  <option key={course.id} value={course.id}>
+                    {course.difficulty === "Unknown" ? "" : t(course.difficulty) + " · "}
+                    {course.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <a
             href={catalogCourseHref(result, "company_skills")}
             rel="noopener noreferrer"
@@ -154,15 +180,28 @@ function SkillPractice({
             <ArrowUpRight size={17} aria-hidden="true" />
             <span className="sr-only">{t("Opens in a new tab")}</span>
           </a>
+          <div className={styles.relevance} aria-live="polite">
+            <small>{t("Required skills in this course")}</small>
+            <ul>
+              {matches.map((name, i) => (
+                <li key={chosen.overlap[i]}>{name}</li>
+              ))}
+            </ul>
+          </div>
           {lesson && (
             <p>
               {t("Lesson · {minutes} min", { minutes: courseLessons[lesson].minutes })} ·{" "}
               <span lang="en">{courseLessons[lesson].title}</span>
             </p>
           )}
-          <details>
+          <details key={result.versionId} className={styles.assignment}>
             <summary>{t("What to build after studying")}</summary>
+            <p className="muted">
+              {t("Practice · {minutes} min", { minutes: result.practice.minutes })}
+            </p>
             <p lang={text.lang}>{text.practicePrompt}</p>
+            <strong>{t("How to check your work")}</strong>
+            <p lang={text.lang}>{text.completionCriteria}</p>
           </details>
         </div>
       )}

@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import type { PublishedJob } from "../../src/modules/jobs/model";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import type { CourseCatalog } from "../../src/modules/learning/ports";
+import { companyCourseChoices } from "../../src/modules/learning/company-courses";
 import { matchingCourseLesson } from "../../src/modules/learning/course-lessons";
 import {
   courseMatchesRequirement,
@@ -476,4 +477,22 @@ it("leaves generic, unrelated and explicitly waived experience out of named cour
       { text: "Work with production ML systems", priority: "preferred" },
     ]).map(({ topic }) => topic.key),
   ).toEqual(["production-ml-monitoring"]);
+});
+
+it("ranks courses by mandatory skill overlap, then a matching lesson, then catalog order", () => {
+  const course = (path: string, skills: string[]) =>
+    ({ url: "https://www.deeplearning.ai/" + path, skills }) as LearningCourse;
+  const a = course("courses/a", ["python"]);
+  const b = course("courses/b", ["python", "agents"]);
+  const intro = course("courses/ai-python-for-beginners", ["python", "automation"]);
+  const joint = course("specializations/data-analytics", ["sql", "python"]);
+  const irrelevant = course("courses/other", ["sql", "agents"]);
+  const options = [a, b, intro, joint, irrelevant];
+  const ranked = companyCourseChoices(options, "python", [{ skill: "python" }, { skill: "sql" }]);
+  expect(ranked.map((r) => r.course)).toEqual([joint, intro, a, b]);
+  expect(ranked[0].overlap).toEqual(["python", "sql"]);
+  expect(ranked[1].lesson).toBe("python-file-handling");
+  expect(ranked[2].overlap).toEqual(["python"]);
+  expect(companyCourseChoices(options, "python", [{ skill: "python" }])[0].course).toBe(intro);
+  expect(options[0]).toBe(a);
 });

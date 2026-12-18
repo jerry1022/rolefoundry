@@ -53,10 +53,15 @@ count. Changing filters updates the chart. A missing tag does not establish that
 does not use a skill.
 
 Choose a skill to look up reviewed DeepLearning.AI courses. The request uses only the skill
-ID and any catalog cursor. The preview prefers a matching lesson and links to the official
-course with fixed referral parameters. Select another company to practice the same skill
-against that employer's newest matching requirement. Practice links identify the exact
-public job version, requirement and, when available, course version.
+ID and any catalog cursor. Choose a company to see its newest matching job. The preview
+ranks up to 20 reviewed courses by the number of required skill tags they share with that
+job. Ties favor a matching lesson, then catalog order. When several courses match, use
+**Choose a course** to change the lesson, exercise and completion criteria. Changing
+companies or courses uses the results already loaded in this tab.
+
+The official course link includes fixed referral parameters. **Practice this requirement**
+opens the exact public job version, requirement and, when available, selected course
+version. **What to build after studying** shows the exercise time and how to check the work.
 
 For a standard skill, **Copy skill guide link** creates a public URL like
 [this Python guide](https://rolefoundry.vercel.app/jobs/companies/?requiredSkill=python&utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=company_skills#company-skills).
