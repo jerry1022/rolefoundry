@@ -12,11 +12,27 @@ lead to local resume matching, pasting a job description, browsing by skill,
 and interview warm-up. The connected catalog enables these public search
 controls immediately. Private workspace controls retain their readiness checks.
 
+The three search shortcuts use a rolling seven-day validation window. Each
+links to the same newest-first catalog search used to define its count. The
+employer search requires a positive observation on the validated source.
+Remote and salary searches use a recent source check together with the
+published workplace or pay disclosure. One role can be in several searches.
+Remote work may still have location restrictions.
+
+An independent server component reads the anonymous company directory and
+sends only three counts, a UTC timestamp and a partial-result flag. A warm
+server can reuse the counts for one minute. Counts from a partial directory
+are lower bounds marked with a plus sign. Empty categories are omitted.
+While loading or if this projection fails, ordinary search links remain
+available without a number. A failing summary cannot block the hero or the
+opening cards.
+
 **Browse roles** jumps directly to the live preview. The homepage reads one
 anonymous `catalog_recent_jobs(12)` batch, ordered by `jobs.published_at` descending and
 UUID ascending for ties. It excludes demo/expired roles and requires an active, permitted,
-valid non-demo source. The preview gives the first six distinct employers one slot each.
-If there are fewer employers, the newest remaining roles fill the other slots. **Browse by
+valid non-demo source. The preview gives the first six distinct employers with usable jobs one slot each.
+If there are fewer employers, the newest remaining usable roles fill the other slots.
+Unconfirmed listings appear last, with their source warnings. **Browse by
 company** opens the larger directory with employer follows and skill practice.
 The visible section label says “Recently added
 to RoleFoundry”: this timestamp records publication on this platform, not an employer’s

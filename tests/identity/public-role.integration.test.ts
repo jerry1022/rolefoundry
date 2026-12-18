@@ -512,6 +512,10 @@ it("gives a new visitor public value before sign-in, without private workspace r
       reducedMotion: "reduce",
     });
   try {
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=now()-interval '1 minute' where job_id=$1",
+      [role],
+    );
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const privateRequests: string[] = [];
@@ -522,6 +526,14 @@ it("gives a new visitor public value before sign-in, without private workspace r
     });
     const response = await page.goto(stack.origin + "/");
     expect(response?.status()).toBe(200);
+    const highlights = page.locator(".search-highlights");
+    const remote = highlights.locator('a[href*="workplace=Remote"]');
+    await webExpect(remote.locator("strong")).toHaveText(/^[1-9][0-9]*[+]?$/);
+    await webExpect(remote).toHaveAttribute(
+      "href",
+      "/jobs/?workplace=Remote&sort=newest&freshness=recent-validation",
+    );
+    await webExpect(highlights.locator("time")).toContainText("UTC");
     await webExpect(
       page.getByRole("heading", { name: "Find AI roles worth your time.", exact: true }),
     ).toBeVisible();
@@ -557,6 +569,7 @@ it("gives a new visitor public value before sign-in, without private workspace r
     await webExpect(
       page.getByRole("heading", { name: "時間をかける価値のあるAI求人を。", exact: true }),
     ).toBeVisible();
+    await webExpect(remote).toContainText("リモート求人");
     expect(privateRequests).toEqual([]);
     await page.getByRole("button", { name: /English/ }).click();
     await page.getByRole("link", { name: "Paste a job description", exact: true }).click();
@@ -572,6 +585,9 @@ it("gives a new visitor public value before sign-in, without private workspace r
       page.getByRole("button", { name: "Save preparation", exact: true }),
     ).toBeDisabled();
   } finally {
+    await stack.sql.query("update public.job_sources set last_validated_at=null where job_id=$1", [
+      role,
+    ]);
     await context.close();
     await browser.close();
   }

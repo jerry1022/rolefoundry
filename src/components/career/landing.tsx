@@ -7,11 +7,18 @@ import { CareerOpenings } from "./openings";
 import { LandingPractice } from "./landing-practice";
 import { LandingCourses } from "./landing-courses";
 import "./landing.css";
-export function CareerLanding({ children }: { children?: ReactNode }) {
+export function CareerLanding({
+  children,
+  highlights,
+}: {
+  children?: ReactNode;
+  highlights?: ReactNode;
+}) {
   const { t, locale } = useI18n();
   return (
     <div className="career-landing">
       <LandingHero t={t} locale={locale} />
+      {highlights}
       <LandingCourses t={t} locale={locale} />
       <LandingPractice t={t} locale={locale} />
       <div id="openings">{children ?? <CareerOpenings />}</div>

@@ -130,3 +130,25 @@ it("gives recent employers one card each before filling remaining preview slots"
   expect(preview(a, a, duplicate, b)).toEqual([a.id, b.id, duplicate.id]);
   expect(preview()).toEqual([]);
 });
+
+it("keeps unconfirmed openings behind usable roles even when their employer is new", () => {
+  const now = Date.parse("2026-12-03T00:00:00Z");
+  const current = exampleOpening(),
+    second = exampleOpening();
+  const missing = exampleOpening({
+    company: "Missing",
+    sources: [
+      {
+        ...current.sources[0],
+        employerCheck: { status: "not-listed", checkedAt: "2026-12-02T00:00:00Z" },
+      },
+    ],
+  });
+  const uncertain = exampleOpening({
+    company: "Uncertain",
+    sources: [{ ...current.sources[0], freshness: "uncertain" }],
+  });
+  expect(
+    recentRolePreviews([missing, uncertain, current, second], now).map((job) => job.id),
+  ).toEqual([current.id, second.id, missing.id, uncertain.id]);
+});

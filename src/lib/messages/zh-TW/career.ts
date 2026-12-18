@@ -1,4 +1,9 @@
 export const career = {
+  "Sources checked in the last 7 days": "近 7 天已查核來源",
+  "Listed on employer sites": "雇主網站有刊登",
+  "Remote roles": "遠端職缺",
+  "Salary published": "有標示薪資",
+  "At least": "至少",
   "Activity unavailable": "暫時無法取得活動資料",
   "Some activity could not be loaded. Refresh to check your next steps.":
     "部分活動資料無法載入，請重新整理以確認下一步。",

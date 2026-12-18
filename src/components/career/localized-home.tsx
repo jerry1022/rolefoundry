@@ -7,7 +7,8 @@ import { zhTW } from "@/lib/messages/zh-TW/index";
 import { ja } from "@/lib/messages/ja/index";
 import type { Locale } from "@/lib/i18n";
 import { homeLocalePaths } from "@/lib/home-locales";
-import { homeRolePreviews } from "@/modules/jobs/home-preview";
+import { SearchHighlights } from "./search-highlights";
+import { homeRolePreviews, homeSearchSummary } from "@/modules/jobs/home-preview";
 import { CityLinks, OpeningLinks, OpeningPractice, OpeningSource } from "./opening-source";
 import { LocaleHomeLinks } from "./locale-home-links";
 import { LandingPractice } from "./landing-practice";
@@ -23,6 +24,9 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
   return (
     <div className="career-landing" lang={locale === "zh-TW" ? "zh-Hant" : "ja"}>
       <LandingHero t={t} locale={locale} />
+      <Suspense fallback={<SearchHighlights t={t} locale={locale} />}>
+        <LocalizedHighlights locale={locale} />
+      </Suspense>
       <LandingCourses t={t} locale={locale} />
       <LandingPractice t={t} locale={locale} />
       <div id="openings">
@@ -57,6 +61,13 @@ export function LocalizedCareerHome({ locale }: { locale: HomeLocale }) {
     </div>
   );
 }
+async function LocalizedHighlights({ locale }: { locale: HomeLocale }) {
+  await connection();
+  return (
+    <SearchHighlights t={translator(locale)} locale={locale} summary={await homeSearchSummary()} />
+  );
+}
+
 async function LocalizedOpenings({ locale }: { locale: HomeLocale }) {
   await connection();
   const t = translator(locale);

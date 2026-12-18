@@ -8,6 +8,7 @@ for (const name of ["API_URL", "DB_URL"])
     throw Error("Streaming checks only accept local fixture services");
 const target = new URL(env.API_URL);
 if (target.protocol !== "http:") throw Error("Only the local HTTP fixture is supported");
+let unavailableSummaries = 0;
 let failCatalog = false,
   failedCatalogRequests = 0;
 let delayed = 0,
@@ -17,6 +18,13 @@ let delayed = 0,
 // Let the browser restore a saved language before the streamed section arrives.
 let catalogGate;
 const proxy = createServer((req, res) => {
+  // Simulate a deployment without the optional directory projection.
+  if (req.url?.startsWith("/rest/v1/rpc/catalog_company_directory")) {
+    unavailableSummaries++;
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end("{}");
+    return;
+  }
   const forward = () => {
     const upstream = httpRequest(
       {
@@ -163,6 +171,10 @@ try {
         await expect(section).toHaveAttribute("aria-busy", "false", { timeout: 15000 });
         await expect(section.locator("h2")).toHaveText(heading);
         await page.waitForLoadState("load");
+        const searches = page.locator(".search-highlights");
+        await expect(searches.locator("a")).toHaveCount(3);
+        await expect(searches.locator("a strong")).toHaveCount(0);
+        await expect(searches).toContainText(locale === "ja" ? "リモート求人" : "遠端職缺");
         expect(errors).toEqual([]);
       } finally {
         gate.resolve();
@@ -179,6 +191,7 @@ try {
   if (
     !unavailable.ok ||
     !failedCatalogRequests ||
+    !unavailableSummaries ||
     !recovery.includes("Find AI roles worth your time.") ||
     !recovery.includes('id="landing-practice-heading"') ||
     !recovery.includes("Published roles could not load. Please try again.") ||
@@ -196,6 +209,7 @@ try {
     exercisesBeforeCatalogReply,
     delayedCatalogRequests: delayed,
     failedCatalogRecovery: true,
+    unavailableSummaryRecovery: true,
   };
   await writeFile(".local/home-streaming-proof.json", JSON.stringify(proof, null, 2), {
     mode: 0o600,

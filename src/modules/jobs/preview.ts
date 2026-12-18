@@ -1,7 +1,11 @@
 import type { PublishedJob } from "./model";
 import { companyKey } from "./company-directory";
 import { requirementPracticeHref } from "./requirement-focus";
-import { hasRecentSourceValidation, preferredOpeningSource } from "./source-checks";
+import {
+  discoverableOpening,
+  hasRecentSourceValidation,
+  preferredOpeningSource,
+} from "./source-checks";
 export interface PublicRolePreview {
   id: string;
   company: string;
@@ -31,6 +35,7 @@ export function recentRolePreviews(jobs: PublishedJob[], now: number) {
   const seen = new Set<string>();
   const first: PublishedJob[] = [];
   const others: PublishedJob[] = [];
+  const unconfirmed: PublishedJob[] = [];
   for (const job of jobs) {
     if (
       seen.has(job.id) ||
@@ -40,6 +45,10 @@ export function recentRolePreviews(jobs: PublishedJob[], now: number) {
     )
       continue;
     seen.add(job.id);
+    if (!discoverableOpening(job, now)) {
+      unconfirmed.push(job);
+      continue;
+    }
     const key = companyKey(job.company);
     if (companies.has(key)) others.push(job);
     else {
@@ -49,7 +58,7 @@ export function recentRolePreviews(jobs: PublishedJob[], now: number) {
     }
   }
   return first
-    .concat(others)
+    .concat(others, unconfirmed)
     .slice(0, 6)
     .map((job) => publicRolePreview(job, now));
 }

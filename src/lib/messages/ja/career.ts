@@ -1,4 +1,9 @@
 export const career = {
+  "Sources checked in the last 7 days": "過去7日間に掲載元を確認",
+  "Listed on employer sites": "企業サイトに掲載",
+  "Remote roles": "リモート求人",
+  "Salary published": "給与の記載あり",
+  "At least": "少なくとも",
   "Activity unavailable": "アクティビティを取得できません",
   "Some activity could not be loaded. Refresh to check your next steps.":
     "一部のアクティビティを読み込めませんでした。更新して次のステップを確認してください。",
