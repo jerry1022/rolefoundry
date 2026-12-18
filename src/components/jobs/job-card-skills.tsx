@@ -5,7 +5,15 @@ import type { JobQuery, PublishedJob } from "@/modules/jobs/model";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { labelsForLocale, skillLabel } from "@/modules/skills/model";
 
-export function JobCardSkills({ job, query }: { job: PublishedJob; query: JobQuery }) {
+export function JobCardSkills({
+  job,
+  query,
+  onNavigate,
+}: {
+  job: PublishedJob;
+  query: JobQuery;
+  onNavigate: () => void;
+}) {
   const { t, locale } = useI18n();
   const mandatory = new Map<string, number>();
   const preferred = new Map<string, number>();
@@ -33,6 +41,7 @@ export function JobCardSkills({ job, query }: { job: PublishedJob; query: JobQue
         className="catalog-skill-link"
         prefetch={false}
         href={publicRoleRequirementHref(job, index)}
+        onNavigate={onNavigate}
         aria-label={t("View the {skill} requirement for {title}", {
           skill: label,
           title: job.title,

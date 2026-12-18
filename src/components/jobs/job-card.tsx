@@ -89,6 +89,9 @@ export function JobCard({
   });
   const checkDate = lastCheck ? dateFormat.format(Date.parse(lastCheck)) + " UTC" : null;
   const remember = useRememberSearch();
+  function rememberSearch() {
+    if (search) remember({ id: job.id, search: jobSearchHref(search) });
+  }
   const addedAt = Date.parse(job.publishedAt);
   return (
     <article
@@ -143,7 +146,7 @@ export function JobCard({
           <span className="pill">{t("Freshness uncertain")}</span>
         )}
       </div>
-      {search && <JobCardSkills job={job} query={search} />}
+      {search && <JobCardSkills job={job} query={search} onNavigate={rememberSearch} />}
       {applicationMentions}
       {!collapsed && <p lang={text.lang}>{text.summary}</p>}
       <div className="catalog-facts">
@@ -230,9 +233,7 @@ export function JobCard({
           className="text-link"
           prefetch={false}
           href={`/roles/${job.id}/`}
-          onNavigate={() => {
-            if (search) remember({ id: job.id, search: jobSearchHref(search) });
-          }}
+          onNavigate={rememberSearch}
         >
           {compact ? t("Role details") : t("Full role details and sources")}
         </Link>

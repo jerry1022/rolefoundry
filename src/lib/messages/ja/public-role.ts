@@ -453,6 +453,7 @@ export const publicRole = {
   "Copy link to this requirement": "この応募条件のリンクをコピー",
   "Requirement link copied.": "応募条件のリンクをコピーしました。",
   "Copy this requirement link manually": "この応募条件のリンクを手動でコピー",
+  "Back to results": "検索結果に戻る",
   "Role overview": "求人概要",
   "Open source posting": "掲載元を開く",
   "View original opening": "元の求人を見る",

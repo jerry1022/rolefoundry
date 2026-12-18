@@ -24,6 +24,7 @@ import { headlineEmployerCheck } from "@/modules/jobs/source-checks";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ArrowLeft,
   ArrowUp,
   ArrowUpRight,
   Link2,
@@ -476,6 +477,12 @@ export function PublicRolePage({
                       <span className="eyebrow">{job.company}</span>
                       <strong lang={text.lang}>{text.title}</strong>
                       <div>
+                        {searchReturn && (
+                          <Link className="text-link" href={searchReturn} prefetch={false}>
+                            <ArrowLeft size={15} aria-hidden="true" />
+                            {t("Back to results")}
+                          </Link>
+                        )}
                         <a className="text-link" href="#role-overview">
                           <ArrowUp size={15} aria-hidden="true" />
                           {t("Role overview")}

@@ -545,9 +545,26 @@ describe("module 03 published catalog and private bookmarks", () => {
       await webExpect(sql).toHaveText("SQL");
       const href = `/roles/${role.id}/#requirement-${item.versionId}-2`;
       await webExpect(sql).toHaveAttribute("href", href);
+      await page.locator("#catalog-keyword").fill("unsubmitted-draft");
       await sql.click();
       await webExpect(page).toHaveURL(stack.origin + href);
-      await webExpect(page.getByRole("group", { name: "Check a SQL data pipeline" })).toBeFocused();
+      const row = page.getByRole("group", { name: "Check a SQL data pipeline" });
+      await webExpect(row).toBeFocused();
+      const back = row.getByRole("link", { name: "Back to results" });
+      await webExpect(back).toBeInViewport();
+      await back.click();
+      await webExpect(page.locator("#opening-" + role.id)).toBeFocused();
+      const restored = new URL(page.url());
+      expect(restored.hash).toBe("#opening-" + role.id);
+      expect(restored.searchParams.get("q")?.toLowerCase()).toBe(title.toLowerCase());
+      expect(restored.searchParams.get("requiredSkill")).toBe("sql");
+      await webExpect(page.locator(restored.hash)).toBeInViewport();
+
+      // A fresh visit to the same shared URL must not inherit the previous search.
+      await page.goto(stack.origin + href);
+      await webExpect(row).toBeFocused();
+      await webExpect(back).toHaveCount(0);
+      await webExpect(page.locator(".role-topbar a").first()).toHaveAttribute("href", "/jobs/");
     } finally {
       await browser.close();
     }

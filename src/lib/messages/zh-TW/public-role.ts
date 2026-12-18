@@ -450,6 +450,7 @@ export const publicRole = {
   "Copy link to this requirement": "複製這項要求的連結",
   "Requirement link copied.": "已複製這項要求的連結。",
   "Copy this requirement link manually": "手動複製這項要求的連結",
+  "Back to results": "回到搜尋結果",
   "Role overview": "職缺概覽",
   "Open source posting": "前往原始職缺",
   "View original opening": "查看原始職缺",
