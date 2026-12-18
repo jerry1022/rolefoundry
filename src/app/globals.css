@@ -6715,6 +6715,8 @@ textarea:focus-visible {
   font-family: var(--font-mono);
 }
 @media (prefers-reduced-motion: reduce) {
+  .button:hover:not(:disabled),
+  .button:active:not(:disabled),
   .stat-card:hover,
   .job-card:hover,
   .course-card:hover,

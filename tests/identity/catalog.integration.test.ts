@@ -4087,9 +4087,10 @@ it("offers multilingual job titles after an empty search without sharing private
 });
 
 it("subscribes to the applied public job filters without a session", async () => {
+  const feedKey = prefix + "-rss";
   const policy = await source(publicationFields, false);
-  const first = await published({ title: prefix + " R&D" }, policy);
-  const demo = await published({ title: prefix + " Demo" });
+  const first = await published({ title: feedKey + " R&D" }, policy);
+  const demo = await published({ title: feedKey + " Demo" });
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 844 } });
@@ -4098,9 +4099,9 @@ it("subscribes to the applied public job filters without a session", async () =>
         value: { writeText: (text: string) => (document.body.dataset.copied = text) },
       });
     });
-    await page.goto(stack.origin + "/jobs/?q=" + prefix);
+    await page.goto(stack.origin + "/jobs/?q=" + feedKey);
     await page.getByText("Follow new jobs via RSS", { exact: true }).click();
-    const url = stack.origin + "/jobs/feed.xml?q=" + prefix + "&sort=newest";
+    const url = stack.origin + "/jobs/feed.xml?q=" + feedKey + "&sort=newest";
     await webExpect(page.getByLabel("RSS subscription link")).toHaveValue(url);
     await page.getByRole("button", { name: "Copy RSS link" }).click();
     await webExpect(page.locator("body")).toHaveAttribute("data-copied", url);
@@ -4125,6 +4126,54 @@ it("subscribes to the applied public job filters without a session", async () =>
     expect(conditional.status).toBe(304);
     expect((await fetch(url + "&q=other")).status).toBe(400);
     expect((await fetch(url + "&owner=private")).status).toBe(400);
+  } finally {
+    await browser.close();
+  }
+});
+
+it("opens the company directory with applied filters and groups active public roles", async () => {
+  const directoryKey = prefix + "-directory";
+  const policy = await source(publicationFields, false);
+  const older = await published({ title: directoryKey + " Older", workplace: "Remote" }, policy);
+  const latest = await published(
+    { title: directoryKey + " Latest", workplace: "Hybrid" },
+    policy,
+  );
+  const demo = await published({ title: directoryKey + " Excluded" });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    await page.goto(stack.origin + "/jobs/?q=" + directoryKey);
+    const link = page.getByRole("link", { name: "Browse by company" });
+    await webExpect(link).toHaveAttribute("href", "/jobs/companies/?q=" + directoryKey);
+    await link.click();
+    const main = page.locator("main");
+    await webExpect(main.getByRole("article")).toHaveCount(1);
+    await webExpect(main.getByRole("article").getByRole("heading")).toHaveText(prefix);
+    await webExpect(main.getByRole("link", { name: latest.job.title })).toHaveAttribute(
+      "href",
+      "/roles/" + latest.id + "/",
+    );
+    await webExpect(main.getByText(demo.job.title, { exact: true })).toHaveCount(0);
+    await main.locator("article summary").click();
+    await webExpect(main.getByRole("link", { name: older.job.title })).toBeVisible();
+    await main.getByRole("button", { name: "Remote only" }).click();
+    await webExpect(main.getByRole("link", { name: latest.job.title })).toHaveCount(0);
+    await webExpect(main.getByRole("link", { name: older.job.title })).toHaveAttribute(
+      "href",
+      "/roles/" + older.id + "/",
+    );
+    await main.getByRole("searchbox").fill("no such employer");
+    await webExpect(main.getByText("No active companies match these filters.")).toBeVisible();
+    await main.getByRole("button", { name: "Clear local filters" }).click();
+    await webExpect(main.getByRole("link", { name: latest.job.title })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await webExpect(main.getByRole("link", { name: "Browse roles" })).toHaveAttribute(
+      "href",
+      "/jobs/?q=" + directoryKey,
+    );
   } finally {
     await browser.close();
   }

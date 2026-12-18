@@ -23,6 +23,20 @@ Filtered and invalid search pages are noindex with a canonical unfiltered catalo
 individual public role pages retain their own indexing rules. The static demo still builds
 without reading dynamic search parameters and uses its existing fictional local catalog.
 
+## Browse by company
+
+Select **Browse by company** from a connected search to keep its applied public filters on
+`/jobs/companies/`. The directory shows one newest matching job per employer. Expand a card to see
+the other openings. Search within the results by company, title or location and switch between
+newest and alphabetical order. Local refinements stay on the page. The link back restores the
+original public search.
+
+The server checks up to six pages of 50 jobs in newest order and never combines catalog revisions.
+A later failure, repeated cursor, revision change or further page beyond this limit produces a partial
+results notice. The directory omits demos, expired and future jobs, openings without an active source
+and listings flagged as removed by an employer. Employer grouping normalizes Unicode width, whitespace
+and case. It does not infer corporate ownership. Source validation follows the catalog's 168-hour rule.
+
 ## Subscribe to a public search
 
 On the connected jobs page, apply filters and expand **Follow new jobs via RSS**. Check the address before sharing it with a feed reader. It contains the applied public filters, including any keywords. **Copy RSS link** copies the address without contacting a reader. The feed is also available via the page's RSS alternate link.

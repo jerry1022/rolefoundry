@@ -409,6 +409,13 @@ export function CatalogScreen({
             >
               {t("My saved roles")}
             </a>
+            <Link
+              className="button secondary"
+              href={currentSearchHref.replace(/^\/jobs\//, "/jobs/companies/")}
+              prefetch={false}
+            >
+              {t("Browse by company")}
+            </Link>
             <Link className="button secondary" href="/radar/" prefetch={false}>
               {t("Personal job radar")}
             </Link>

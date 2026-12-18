@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   entries.push({ url: origin + interviewReportSampleHref }, { url: origin + "/follow-up/" });
   if (catalog) {
     entries.push(
+      { url: origin + "/jobs/companies/" },
       ...(["en", "zh-TW", "ja"] as const).map((locale) => ({
         url: origin + roleFinderHref(locale),
       })),
