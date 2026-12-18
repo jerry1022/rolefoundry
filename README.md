@@ -19,6 +19,8 @@ An open-source career workspace that connects **AI jobs → skill evidence → l
 
 </div>
 
+**Looking for companies that need your skills?** [Browse AI jobs by employer](https://rolefoundry.vercel.app/jobs/companies/?utm_source=github&utm_medium=referral&utm_campaign=company_skills), compare required skills across companies and practice for a specific opening with a DeepLearning.AI course. Follow employers in this browser to spot new jobs on your next visit.
+
 **Can you spot a misleading conversion rate?** [Try it in your browser](https://rolefoundry.vercel.app/courses/portfolio-labs/#lab=data-analytics-science) or [browse ten AI portfolio projects in three languages](examples/portfolio-labs/). Each includes a small dataset, a Python notebook and a related DeepLearning.AI course.
 
 **Unsure which AI job to search for?** Choose two tasks to find a career guide with a portfolio project, practice question and a course. Try the role finder in [English](https://rolefoundry.vercel.app/courses/role-finder/), [Traditional Chinese](https://rolefoundry.vercel.app/courses/role-finder/zh-tw/) or [Japanese](https://rolefoundry.vercel.app/courses/role-finder/ja/).

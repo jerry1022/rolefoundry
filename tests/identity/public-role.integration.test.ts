@@ -526,6 +526,10 @@ it("gives a new visitor public value before sign-in, without private workspace r
     await webExpect(page.locator("article.landing-role").filter({ hasText: prefix })).toHaveCount(
       1,
     );
+    await webExpect(page.getByRole("link", { name: "Browse by company", exact: true })).toHaveAttribute(
+      "href",
+      "/jobs/companies/",
+    );
     await page.getByRole("link", { name: "Browse roles", exact: true }).click();
     await webExpect(page.locator("article.landing-role").first()).toBeInViewport();
     await page.evaluate(() => window.scrollTo(0, 0));

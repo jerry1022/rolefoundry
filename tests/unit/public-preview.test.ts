@@ -1,5 +1,6 @@
+import { exampleOpening } from "../support/example-opening";
 import { it, expect } from "vitest";
-import { publicRolePreview } from "../../src/modules/jobs/preview";
+import { publicRolePreview, recentRolePreviews } from "../../src/modules/jobs/preview";
 import type { PublishedJob } from "../../src/modules/jobs/model";
 it("keeps landing payloads small and uses only reviewed current-version translations", () => {
   const job = {
@@ -111,4 +112,21 @@ it("bases the verification badge on the displayed source and hides the employer 
   expect(alternative.source.publisher).toBe(uncertain.publisher);
   expect(alternative.practiceHref).toBeNull();
   expect(JSON.stringify(fallback)).not.toContain("private-target");
+});
+
+it("gives recent employers one card each before filling remaining preview slots", () => {
+  const now = Date.parse("2026-12-03T00:00:00Z");
+  const [a, duplicate, b, c, d, e, f, g] = ["Example", "ＥXAMPLE", "B", "C", "D", "E", "F", "G"].map(
+    (company) => exampleOpening({ company }),
+  );
+  const hidden = [
+    exampleOpening({ sources: [{ ...a.sources[0], isDemo: true }] }),
+    exampleOpening({ expiresAt: "2026-12-02T00:00:00Z" }),
+    exampleOpening({ publishedAt: "2026-12-04T00:00:00Z" }),
+  ];
+  const preview = (...jobs: PublishedJob[]) =>
+    recentRolePreviews([...hidden, ...jobs], now).map((role) => role.id);
+  expect(preview(a, duplicate, b, a, c, d, e, f, g)).toEqual([a, b, c, d, e, f].map((j) => j.id));
+  expect(preview(a, a, duplicate, b)).toEqual([a.id, b.id, duplicate.id]);
+  expect(preview()).toEqual([]);
 });

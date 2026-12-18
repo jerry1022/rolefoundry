@@ -1,4 +1,5 @@
 import type { PublishedJob } from "./model";
+import { companyKey } from "./company-directory";
 import { requirementPracticeHref } from "./requirement-focus";
 import { hasRecentSourceValidation, preferredOpeningSource } from "./source-checks";
 export interface PublicRolePreview {
@@ -23,6 +24,35 @@ const excerpt = (text: string) => {
   const points = Array.from(text);
   return points.slice(0, 360).join("") + (points.length > 360 ? "…" : "");
 };
+
+/** Prefer a different employer in each slot, then fill in from the newest remaining jobs. */
+export function recentRolePreviews(jobs: PublishedJob[], now: number) {
+  const companies = new Set<string>();
+  const seen = new Set<string>();
+  const first: PublishedJob[] = [];
+  const others: PublishedJob[] = [];
+  for (const job of jobs) {
+    if (
+      seen.has(job.id) ||
+      !job.sources.some((source) => !source.isDemo) ||
+      (job.expiresAt && !(Date.parse(job.expiresAt) > now)) ||
+      !(Date.parse(job.publishedAt) <= now)
+    )
+      continue;
+    seen.add(job.id);
+    const key = companyKey(job.company);
+    if (companies.has(key)) others.push(job);
+    else {
+      companies.add(key);
+      first.push(job);
+      if (first.length === 6) break;
+    }
+  }
+  return first
+    .concat(others)
+    .slice(0, 6)
+    .map((job) => publicRolePreview(job, now));
+}
 /** Landing payloads omit full requirements and resume-independent catalog details. */
 export function publicRolePreview(job: PublishedJob, now = Date.now()): PublicRolePreview {
   const source = preferredOpeningSource(job.sources, now);

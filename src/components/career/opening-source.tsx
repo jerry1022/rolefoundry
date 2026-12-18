@@ -19,6 +19,12 @@ export function OpeningLinks({
         <ArrowUpRight size={16} aria-hidden="true" />
       </Link>
       {showVerified && (
+        <Link prefetch={false} className="text-link" href="/jobs/companies/">
+          {t("Browse by company")}
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
+      )}
+      {showVerified && (
         <Link prefetch={false} className="button secondary" href={jobSearchHref(widerJobSearch())}>
           {t("Browse verified roles")}
         </Link>

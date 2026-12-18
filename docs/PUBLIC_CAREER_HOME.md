@@ -13,9 +13,12 @@ and interview warm-up. The connected catalog enables these public search
 controls immediately. Private workspace controls retain their readiness checks.
 
 **Browse roles** jumps directly to the live preview. The homepage reads one
-anonymous `catalog_recent_jobs(6)` batch, ordered by `jobs.published_at` descending and
+anonymous `catalog_recent_jobs(12)` batch, ordered by `jobs.published_at` descending and
 UUID ascending for ties. It excludes demo/expired roles and requires an active, permitted,
-valid non-demo source before limiting the result to six. The visible section label says “Recently added
+valid non-demo source. The preview gives the first six distinct employers one slot each.
+If there are fewer employers, the newest remaining roles fill the other slots. **Browse by
+company** opens the larger directory with employer follows and skill practice.
+The visible section label says “Recently added
 to RoleFoundry”: this timestamp records publication on this platform, not an employer’s
 original posting date. Ordinary catalog search and its cursor order remain unchanged. It
 never invents a listing, a market-wide count or hiring outcomes. Each card links to the real

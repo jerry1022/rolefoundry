@@ -4278,9 +4278,21 @@ it("connects an employer skill to a reviewed course and a versioned interview ex
         json: { data: [course], nextCursor: null, revision: 1, dictionaryVersion: 1 },
       });
     });
-    await page.goto(stack.origin + "/jobs/companies/?q=" + term);
+    // A native summary is already operable while the JS bundle is still downloading.
+    let release!: () => void;
+    const scripts = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      await scripts;
+      await route.continue();
+    });
     const main = page.locator("main");
-    await main.getByText("Which skills do these companies require?").click();
+    try {
+      await page.goto(stack.origin + "/jobs/companies/?q=" + term, { waitUntil: "commit" });
+      await main.getByText("Which skills do these companies require?").click();
+      await webExpect(main.getByRole("button", { name: /Python.*2.*2/ })).toBeDisabled();
+    } finally {
+      release();
+    }
     await webExpect(main.getByRole("button", { name: /RAG/ })).toHaveCount(0);
     expect(requests).toEqual([]);
     await main.getByRole("button", { name: /Python.*2.*2/ }).click();

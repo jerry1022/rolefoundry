@@ -16,6 +16,7 @@ import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { roleCourses } from "@/modules/learning/role-resources";
 import { skillLabel } from "@/modules/skills/model";
+import { useDetailsOpen } from "./use-details-open";
 import styles from "./company-skills.module.css";
 
 type Row = ReturnType<typeof companySkills>[number];
@@ -124,7 +125,7 @@ function SkillPractice({ row, label }: { row: Row; label: string }) {
 export function CompanySkills({ openings, total }: { openings: CompanyOpening[]; total: number }) {
   const { t, locale } = useI18n();
   const [skill, setSkill] = useState("");
-  const [open, setOpen] = useState(false);
+  const { details, open, setOpen } = useDetailsOpen();
   const rows = companySkills(openings);
   if (!rows.length) return null;
   const chosen = rows.find((row) => row.skill === skill);
@@ -132,7 +133,12 @@ export function CompanySkills({ openings, total }: { openings: CompanyOpening[];
     return (locale === "zh-TW" && row.zh) || t(row.en || skillLabel(row.skill));
   }
   return (
-    <details className={styles.skills} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details
+      ref={details}
+      className={styles.skills}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
       <summary>
         <ChartColumn size={17} aria-hidden="true" /> {t("Which skills do these companies require?")}
       </summary>
