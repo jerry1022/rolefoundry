@@ -4967,3 +4967,83 @@ it("refreshes only reviewed direct pages with a current lease and unchanged sour
     ).rowCount,
   ).toBe(0);
 });
+
+it("filters remote work locally with exact evidence, a separate worldwide group and a public feed", async () => {
+  const sourceId = await source(publicationFields, false);
+  const one = await published(
+    {
+      title: "Remote guide analyst",
+      location: "Taipei, Taiwan",
+      summary: "We build tools. You must live in Taiwan. Other public information.",
+      salary: { min: null, max: 100000, currency: "USD", interval: "year" },
+    },
+    sourceId,
+  );
+  const two = await published(
+    { company: prefix + " Wider", title: "Worldwide engineer", location: "Anywhere" },
+    sourceId,
+  );
+  const three = await published(
+    { title: "Regional role", location: "Anywhere in Canada" },
+    sourceId,
+  );
+  const hybrid = await published({ title: "Office role", workplace: "Hybrid" }, sourceId);
+  const ids = [one.id, two.id, three.id, hybrid.id];
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now()-interval '1 minute' where job_id=any($1::uuid[])",
+    [ids],
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 810 } });
+    const leaks: string[] = [];
+    page.on("request", (req) => {
+      const u = new URL(req.url());
+      if (u.pathname.startsWith("/api/v1/") || u.href.includes("private-location"))
+        leaks.push(u.pathname);
+    });
+    const res = await page.goto(stack.origin + "/jobs/remote/zh-tw/");
+    expect(res?.status()).toBe(200);
+    await webExpect(page.getByRole("heading", { level: 1 })).toHaveText("依工作地點找遠端 AI 職缺");
+    await webExpect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/jobs\/remote\/zh-tw\/$/,
+    );
+    await webExpect(page.locator('link[hreflang="ja"]')).toHaveAttribute(
+      "href",
+      /\/jobs\/remote\/ja\/$/,
+    );
+    const guide = page.locator('article[lang="zh-TW"]');
+    const card = (id: string) => guide.locator(`a[href="/roles/${id}/"]`);
+    await webExpect(card(hybrid.id)).toHaveCount(0);
+    await webExpect(card(three.id)).toBeVisible();
+    await webExpect(guide.locator("q").filter({ hasText: "You must live in Taiwan." })).toHaveCount(
+      1,
+    );
+    const place = guide.getByRole("searchbox");
+    await place.fill("台灣");
+    await webExpect(card(one.id)).toBeVisible();
+    await webExpect(card(three.id)).toHaveCount(0);
+    await webExpect(card(two.id)).toBeVisible();
+    await guide.getByRole("checkbox", { name: "只看有標示薪資的職缺" }).check();
+    await webExpect(card(two.id)).toHaveCount(0);
+    await webExpect(card(one.id)).toBeVisible();
+    await place.fill("private-location");
+    await webExpect(card(one.id)).toHaveCount(0);
+    await guide.locator("details summary").filter({ hasText: "RSS" }).click();
+    const link = new URL(await guide.locator("input[readonly]").inputValue());
+    expect(link.searchParams.get("workplace")).toBe("Remote");
+    expect(link.searchParams.get("salaryDisclosure")).toBe("stated");
+    expect(link.searchParams.has("location")).toBe(false);
+    expect(leaks).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+    await stack.sql.query(
+      "update public.jobs set expires_at=now()-interval '1 day' where id=any($1::uuid[])",
+      [ids],
+    );
+  }
+});

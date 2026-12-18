@@ -5,6 +5,7 @@ import {
   type CompanyOpening,
 } from "./company-directory";
 import { cityGuideHref, cityLanguages, jobCities, cityOpenings, employerCount } from "./city-guide";
+import { remoteGuideHref } from "./remote-guide";
 import { companyGuideHref, companyGuideSkills } from "./company-share";
 /** Bounded public discovery, independent of Next metadata and private owner state. */
 export async function publicRoleSitemap(
@@ -28,6 +29,10 @@ export async function publicRoleSitemap(
       ? snapshot.openings.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       : await scanSitemap(catalog, now);
   for (const job of openings) entries.push({ url: origin + "/roles/" + job.id + "/" });
+  const remote = openings.filter((job) => job.workplace === "Remote" && job.recent);
+  if (employerCount(remote) >= 2) {
+    for (const locale of cityLanguages) entries.push({ url: origin + remoteGuideHref(locale) });
+  }
   for (const city of jobCities) {
     if (employerCount(cityOpenings(city, openings)) < 2) continue;
     for (const locale of cityLanguages) entries.push({ url: origin + cityGuideHref(city, locale) });

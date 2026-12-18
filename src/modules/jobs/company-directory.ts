@@ -164,6 +164,17 @@ export async function loadCompanyDirectory(
     const snapshot = await directorySnapshot(catalog, requiredSkill, clock);
     if (snapshot) return { checkedAt, ...snapshot };
   }
+  const { jobs, partial } = await loadCatalogWindow(catalog, query);
+  const now = clock();
+  return {
+    checkedAt,
+    openings: jobs.map((job) => summarizeOpening(job, now)).filter((item) => item !== null),
+    partial,
+  };
+}
+
+/** Fetch at most six public pages from one revision, without repeating a role or cursor. */
+export async function loadCatalogWindow(catalog: Pick<DirectoryCatalog, "list">, query: JobQuery) {
   const seen = new Set<string>();
   const cursors = new Set<string>();
   const jobs: PublishedJob[] = [];
@@ -197,10 +208,5 @@ export async function loadCompanyDirectory(
       break;
     }
   }
-  const now = clock();
-  return {
-    checkedAt,
-    openings: jobs.map((job) => summarizeOpening(job, now)).filter((item) => item !== null),
-    partial,
-  };
+  return { jobs, partial };
 }

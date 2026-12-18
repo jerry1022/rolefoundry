@@ -40,6 +40,8 @@ import { jobSearchQuery, jobSearchHref, radarSearchHref } from "@/modules/jobs/s
 import { comparisonHref, comparisonStudyHref, maxComparedRoles } from "@/modules/jobs/comparison";
 import { JobCard, levelLabels } from "./job-card";
 import { JobDetails } from "./job-details";
+import { remoteGuideHref } from "@/modules/jobs/remote-guide";
+import { remoteCopy } from "@/modules/jobs/remote-copy";
 import { cityGuideHref, cityNames, jobCities } from "@/modules/jobs/city-guide";
 import { cityCopy } from "@/modules/jobs/city-copy";
 import { knownLocationMatches } from "@/modules/jobs/location";
@@ -583,6 +585,11 @@ export function CatalogScreen({
                   apply(undefined, nextFilters);
                 }}
               />
+              {query.workplace === "Remote" && (
+                <Link className="text-link" prefetch={false} href={remoteGuideHref(locale)}>
+                  {remoteCopy(locale).title}
+                </Link>
+              )}
               {jobCities.map((city) =>
                 query.location && knownLocationMatches(cityNames[city].en, query.location) ? (
                   <Link key={city} className="text-link" prefetch={false} href={cityGuideHref(city, locale)}>

@@ -57,3 +57,28 @@ so no database-backed role pages, sitemap or robots metadata are baked into that
 Validation covers anonymous server HTML and escaped source markup, canonical metadata,
 unpublished/expired/missing roles, demo exclusion, sitemap pagination and origin restrictions,
 real-browser unavailable states, clipboard fallback, mobile layout and all UI languages.
+
+## Remote work by location
+
+The remote guide lives at `/jobs/remote/`, `/jobs/remote/zh-tw/` and
+`/jobs/remote/ja/`. Open it from the home location links or a remote
+catalog search. The guide reads up to 300 remote jobs from one revision
+of the newest-first public search. It includes only discoverable openings
+with a source check in the past seven days. A partial result is labelled.
+The guide requests indexing only for a complete result from at least two
+employers outside preview deployments.
+
+Enter a city or region to match the employer's location field. The filter
+uses the existing location aliases. A separate group can include jobs whose
+entire location is a label such as “Anywhere” or “Worldwide”. For example,
+“Anywhere in Canada” remains a Canadian location. The labels cannot establish
+eligibility, residence rules, work authorization or working hours. Each job
+links to its public detail page for original sources. Where available the
+guide shows the published work authorization field, a short original excerpt
+about working hours or location, and pay in the original currency and period.
+Excerpts are keyword matches and may miss conditions elsewhere in the posting.
+
+Location input stays in the current tab. The full search and RSS links include
+remote work, the validation window, newest-first ordering and the optional
+pay disclosure filter. They cover all locations. Visitors can copy a question
+about their location and working hours. The site sends no message to employers.
