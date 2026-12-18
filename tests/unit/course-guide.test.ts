@@ -114,3 +114,20 @@ it("ranks mandatory overlaps with one example per employer and pins both version
     requirement: "3",
   });
 });
+
+it("describes a matching lesson only when the practice URL selects it", () => {
+  const python = { ...course, url: "https://www.deeplearning.ai/courses/ai-python-for-beginners" };
+  const job = {
+    company: "Test",
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    required: [{ skill: "python", index: 0 }],
+    recent: true,
+  } as CompanyOpening;
+  const example = courseExamples(python, [job]).examples[0];
+  expect(example.lesson).toMatchObject({ title: "Using files in Python", minutes: 5 });
+  expect(example.practice).toContain("lesson=python-file-handling");
+  const other = courseExamples(course, [job]).examples[0];
+  expect(other.lesson).toBeUndefined();
+  expect(other.practice).not.toContain("lesson=");
+});

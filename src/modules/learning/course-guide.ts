@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n";
 import { companyKey, type CompanyOpening } from "../jobs/company-directory";
 import { publicRoleRequirementHref, requirementPracticeHref } from "../jobs/requirement-focus";
-import { matchingCourseLesson } from "./course-lessons";
+import { courseLessons, matchingCourseLesson } from "./course-lessons";
 import { coursePracticeHref } from "./course-links";
 import type { LearningCourse } from "./model";
 import type { CourseCatalog } from "./ports";
@@ -85,7 +85,9 @@ export function courseExamples(course: LearningCourse, openings: CompanyOpening[
     seen.add(key);
     if (examples.length === 4) continue;
     const { skill, index } = tags[0];
+    const lesson = matchingCourseLesson(course.url, skill);
     examples.push({
+      lesson: lesson ? courseLessons[lesson] : undefined,
       company: role.company,
       title: role.title,
       translatedTitle: role.translatedTitle,
@@ -93,12 +95,7 @@ export function courseExamples(course: LearningCourse, openings: CompanyOpening[
       recent: role.recent,
       tags,
       href: publicRoleRequirementHref(role, index),
-      practice: coursePracticeHref(
-        requirementPracticeHref(role, index),
-        course,
-        skill,
-        matchingCourseLesson(course.url, skill) || undefined,
-      ),
+      practice: coursePracticeHref(requirementPracticeHref(role, index), course, skill, lesson),
     });
   }
   return { examples, employers: seen.size, jobs: matches.length };

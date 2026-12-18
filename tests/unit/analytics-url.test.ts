@@ -28,6 +28,7 @@ it("only reconstructs fixed campaign values and rejects duplicate labels", () =>
   for (const tracking of [
     "utm_source=github&utm_medium=referral&utm_campaign=project_about",
     "utm_source=github&utm_medium=referral&utm_campaign=company_skills",
+    "utm_source=github&utm_medium=referral&utm_campaign=course_jobs",
     "utm_source=rolefoundry_feed&utm_medium=rss",
   ]) {
     const href = origin + "/?" + tracking;

@@ -182,10 +182,21 @@ export function CourseGuide({ course, slug, origin, initial, matches, partial }:
         <p>{partial ? labels.partial : matches.jobs ? labels.about : labels.empty}</p>
         <div className={styles.grid}>
           {matches.examples.map(
-            ({ company, title, translatedTitle, location, recent, tags, href, practice }) => (
+            ({
+              company,
+              title,
+              translatedTitle,
+              location,
+              recent,
+              tags,
+              href,
+              practice,
+              lesson,
+            }) => (
               <article className={styles.job} key={href}>
                 <div>
-                  {company} · {location}
+                  {company}
+                  {location && <> · {location}</>}
                 </div>
                 <h3>
                   <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer">
@@ -202,6 +213,12 @@ export function CourseGuide({ course, slug, origin, initial, matches, partial }:
                     </span>
                   ))}
                 </div>
+                {lesson && (
+                  <small>
+                    {labels.lesson} · <span lang="en">{lesson.title}</span> · {lesson.minutes}{" "}
+                    {labels.minutes}
+                  </small>
+                )}
                 <Link
                   className="text-link"
                   prefetch={false}

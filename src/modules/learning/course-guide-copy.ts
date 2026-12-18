@@ -16,6 +16,7 @@ const en = {
   partial: "Only some listings loaded. Check the jobs page for more openings.",
   empty: "No examples to show right now. You can still practice with the project below.",
   older: "Recheck availability with the employer",
+  lesson: "Suggested lesson",
   rehearse: "Practice this requirement",
   browse: "Browse jobs",
   project: "Portfolio exercise",
@@ -28,7 +29,7 @@ const en = {
   tested: "What did you test and what happened?",
   next: "What limitation would you address next?",
   save: "Download notes",
-  warmup: "Practice with this course",
+  warmup: "Practice explaining this project",
   newTab: "Opens in a new tab",
 };
 type Labels = typeof en;
@@ -49,6 +50,7 @@ export const guideCopy: Record<Locale, Labels> = {
     partial: "目前只載入部分職缺，可到職缺列表查看更多。",
     empty: "目前沒有可顯示的範例，仍可用下方的作品練習準備面試。",
     older: "請向公司確認是否仍在招募",
+    lesson: "建議單元",
     rehearse: "針對這項要求練面試",
     browse: "瀏覽職缺",
     project: "作品練習",
@@ -60,7 +62,7 @@ export const guideCopy: Record<Locale, Labels> = {
     tested: "你測試了什麼？觀察到什麼結果？",
     next: "下一步你會改善哪個限制？",
     save: "下載草稿",
-    warmup: "用這門課練面試",
+    warmup: "練習在面試中介紹這份作品",
     newTab: "在新分頁開啟",
   },
   ja: {
@@ -79,6 +81,7 @@ export const guideCopy: Record<Locale, Labels> = {
     partial: "一部の求人のみ表示しています。ほかの募集は求人一覧でご確認ください。",
     empty: "現在表示できる求人例はありません。下の課題で面接の準備を進められます。",
     older: "募集状況を企業にご確認ください",
+    lesson: "おすすめのレッスン",
     rehearse: "この必須条件で面接練習",
     browse: "求人を見る",
     project: "ポートフォリオ課題",
@@ -91,7 +94,7 @@ export const guideCopy: Record<Locale, Labels> = {
     tested: "何をテストし、どんな結果が得られましたか？",
     next: "次にどの制約を改善しますか？",
     save: "メモをダウンロード",
-    warmup: "この講座で面接練習",
+    warmup: "面接でこの作品を説明する練習",
     newTab: "新しいタブで開きます",
   },
 };

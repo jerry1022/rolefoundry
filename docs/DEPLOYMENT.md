@@ -64,7 +64,8 @@ The long-lived Node grading/matching/learning/resume worker is hosted separately
 
 On Vercel builds, a client-side [Web Analytics filter](https://vercel.com/docs/analytics/redacting-sensitive-data)
 removes query strings and fragments from the event URL. It reconstructs only the fixed GitHub
-project, GitHub company guide, shared skill guide and RSS campaign parameters. It drops cross-origin URLs, account
+project, company guide, course guide, interview practice and RSS campaign parameters.
+It drops cross-origin URLs, account
 and admin pages, API paths, proof pages and share links. This filter applies to Web Analytics
 event URLs. It does not modify the address bar, normal HTTP requests or hosting logs.
 

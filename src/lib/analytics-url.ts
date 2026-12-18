@@ -4,6 +4,7 @@ import type { BeforeSendEvent } from "@vercel/analytics/next";
 const campaigns = [
   { utm_source: "github", utm_medium: "referral", utm_campaign: "project_about" },
   { utm_source: "github", utm_medium: "referral", utm_campaign: "company_skills" },
+  { utm_source: "github", utm_medium: "referral", utm_campaign: "course_jobs" },
   { utm_source: "rolefoundry_feed", utm_medium: "rss" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "company_skills" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "role_practice" },

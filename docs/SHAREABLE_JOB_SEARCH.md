@@ -81,6 +81,21 @@ to find jobs requiring both. The counts cover distinct openings after local filt
 Two separate jobs at one employer cannot satisfy a pair. Preferred skills do not count.
 The second filter stays on this device and is excluded from shared links.
 
+### From a course to a job requirement
+
+Choose **Related jobs and portfolio exercise** on a public course card or in a company skill
+guide. For example, the [Agentic AI guide](https://rolefoundry.vercel.app/courses/jobs/agentic-ai/)
+matches skills taught in the course against mandatory job requirements. Counts cover public
+openings in the current directory. The guide shows up to four examples, each from a different
+employer. Examples with more matching skills come first, followed by recently checked postings.
+The match says nothing about employer endorsement or the other qualifications you may need.
+
+Open the job title to read the requirement or practice against that specific job and course
+version in a new tab. The exercise time covers the independent project only. Use **Download
+notes** before reloading or leaving the guide. The draft lives in the current tab and the
+download contains your answers in plain text. **Copy public guide link** shares the course,
+language and fixed referral labels. The recipient sees current openings and a blank exercise.
+
 ### Follow companies in this browser
 
 Use **Follow on this device** to track up to 30 employers. The directory keeps just the public
