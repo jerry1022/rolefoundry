@@ -1,9 +1,11 @@
 import { localizedJobText, type JobQuery, type PublishedJob } from "./model";
 import type { CatalogRepository } from "./ports";
+import { parseEmployerPosting, employerPostingUrl } from "./employer-posting";
 import {
   hasRecentSourceValidation,
   hasUsablePublicSource,
   headlineEmployerCheck,
+  preferredOpeningSource,
 } from "./source-checks";
 
 export type CompanyOpening = Pick<
@@ -12,6 +14,11 @@ export type CompanyOpening = Pick<
 > & {
   translatedTitle?: string;
   recent: boolean;
+  direct?: {
+    id: string;
+    url: string;
+    specialization: PublishedJob["specialization"];
+  };
   salaryDisclosed: boolean;
   required: { skill: string; index: number; en?: string; zh?: string }[];
 };
@@ -70,6 +77,9 @@ function summarize(job: PublishedJob, now: number): CompanyOpening | null {
   )
     return null;
   const zh = localizedJobText(job, "zh-TW");
+  const recent = hasRecentSourceValidation(job.sources, now);
+  const source = preferredOpeningSource(job.sources, now);
+  const posting = !recent && parseEmployerPosting(source.url);
   const required: CompanyOpening["required"] = [];
   const skills = new Set<string>();
   for (const [index, item] of job.requirements.entries()) {
@@ -96,7 +106,11 @@ function summarize(job: PublishedJob, now: number): CompanyOpening | null {
     workplace: job.workplace,
     publishedAt: job.publishedAt,
     salaryDisclosed: !!job.salary,
-    recent: hasRecentSourceValidation(job.sources, now),
+    recent,
+    ...(posting &&
+      employerPostingUrl(posting) === source.url && {
+        direct: { id: source.id, url: source.url, specialization: job.specialization },
+      }),
   };
 }
 

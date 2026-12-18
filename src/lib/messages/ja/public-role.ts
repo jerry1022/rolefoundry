@@ -1,4 +1,6 @@
 export const publicRole = {
+  "No source verification in the past 7 days.": "直近 7 日間の掲載元の確認記録がありません。",
+  "Listings absent from employer boards are excluded from skill counts and interview suggestions.": "企業の採用ページで見つからない求人は、スキルの集計と面接練習の候補から除外しています。",
   "Copy skill guide link": "スキルガイドのリンクをコピー",
   "Skill link copied.": "スキルガイドのリンクをコピーしました。",
   "Select and copy the skill link below.": "下のスキルガイドのリンクを選択してコピーしてください。",
@@ -48,8 +50,8 @@ export const publicRole = {
   "Latest openings first": "新着求人順",
   "Company name": "企業名",
   "No active companies match these filters.": "該当する募集中の企業はありません。",
-  "1 open role": "求人 1 件",
-  "{count} open roles": "求人 {count} 件",
+  "1 listing": "求人 1 件",
+  "{count} listings": "求人 {count} 件",
   "More jobs at {company} · {count}": "{company} の他の求人 · {count} 件",
   "Counts use public listings with active sources. A recent source check does not guarantee the employer is still accepting applications.": "有効な情報源の公開求人のみを集計しています。最近確認した求人でも、応募前に受付状況をご確認ください。",
   "Follow new jobs via RSS": "新着求人を RSS で購読",

@@ -1,4 +1,6 @@
 export const publicRole = {
+  "No source verification in the past 7 days.": "過去 7 天內沒有來源驗證紀錄。",
+  "Listings absent from employer boards are excluded from skill counts and interview suggestions.": "已從技能統計與面試練習推薦中排除雇主官網查無的職缺。",
   "Copy skill guide link": "複製技能指南連結",
   "Skill link copied.": "已複製技能指南連結。",
   "Select and copy the skill link below.": "請選取並複製下方的技能指南連結。",
@@ -47,8 +49,8 @@ export const publicRole = {
   "Latest openings first": "最新職缺優先",
   "Company name": "公司名稱",
   "No active companies match these filters.": "沒有符合這些條件的徵才公司。",
-  "1 open role": "1 個職缺",
-  "{count} open roles": "{count} 個職缺",
+  "1 listing": "1 個職缺",
+  "{count} listings": "{count} 個職缺",
   "More jobs at {company} · {count}": "{company} 的其他職缺 · {count} 個",
   "Counts use public listings with active sources. A recent source check does not guarantee the employer is still accepting applications.": "統計只涵蓋來源有效的公開職缺。即使近期查核過來源，投遞前也請確認公司是否仍在收件。",
   "Follow new jobs via RSS": "用 RSS 追蹤新職缺",

@@ -3349,3 +3349,58 @@ it("starts a preparation preview from a chosen opening only while the packet is 
     await browser.close();
   }
 });
+
+it("checks older direct listings on request and keeps missing roles out of company skill practice", async () => {
+  const employerUrl = "https://job-boards.greenhouse.io/example/jobs/668881";
+  const title = "Review old link " + crypto.randomUUID();
+  const id = await create(false, true, undefined, { employerUrl, title });
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now()-interval '9 days' where job_id=$1",
+    [id],
+  );
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 820 },
+      reducedMotion: "reduce",
+    });
+    const statuses = ["not-listed", "unavailable", "listed"];
+    let index = 0;
+    await page.route("**/api/v1/jobs/**/availability**", (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            url: employerUrl,
+            status: statuses[index++],
+            checkedAt: "2026-12-13T00:02:00.000Z",
+          },
+        },
+      }),
+    );
+    await page.goto(stack.origin + "/jobs/companies/?" + new URLSearchParams({ q: title }));
+    const main = page.locator("main");
+    const check = main.getByRole("button", { name: /Check the employer’s listing/ });
+    const skills = main.getByText("Which skills do these companies require?");
+    await webExpect(check).toBeVisible();
+    await webExpect(skills).toBeVisible();
+    expect(index).toBe(0);
+    await check.click();
+    await webExpect(skills).toHaveCount(0);
+    await webExpect(main.getByText(/Listings absent from employer boards/)).toBeVisible();
+    await webExpect(main.getByRole("link", { name: title, exact: true })).toHaveAttribute(
+      "href",
+      "/roles/" + id + "/",
+    );
+    await check.click();
+    await webExpect(check).toBeEnabled();
+    await webExpect(skills).toHaveCount(0);
+    await check.click();
+    await webExpect(skills).toBeVisible();
+    expect(index).toBe(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+});

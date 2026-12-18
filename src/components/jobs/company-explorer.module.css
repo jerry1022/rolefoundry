@@ -234,3 +234,21 @@
   margin-block: 0.3rem;
   line-height: 1.5;
 }
+.recheck {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 0.7rem;
+  margin-top: 0.85rem;
+}
+.recheck p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.recheck button,
+.recheck a {
+  min-width: 0;
+  flex-wrap: wrap;
+  min-height: 44px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

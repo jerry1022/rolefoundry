@@ -109,3 +109,26 @@ it("ranks mandatory skills by distinct employers and keeps one exercise per empl
     "sql",
   ]);
 });
+
+it("offers checks for older canonical employer links without sharing query strings or source internals", async () => {
+  const source = { ...exampleOpening().sources[0], rightsSummary: "Internal fixture rights note" };
+  const url = "https://job-boards.greenhouse.io/example/jobs/4242";
+  const simple = exampleOpening({ sources: [{ ...source, url }] });
+  const tagged = exampleOpening({ sources: [{ ...source, url: url + "?ref=private" }] });
+  const recent = exampleOpening({
+    sources: [{ ...source, url, lastValidatedAt: "2026-12-04T00:00:00Z" }],
+  });
+  const list = vi
+    .fn()
+    .mockResolvedValue({ data: [simple, tagged, recent], revision: 3, nextCursor: null });
+  const data = await loadCompanyDirectory({ list }, query, clock);
+  expect(data.openings[0].direct).toEqual({
+    id: source.id,
+    url,
+    specialization: simple.specialization,
+  });
+  expect(data.openings[1].direct).toBeUndefined();
+  expect(data.openings[2].direct).toBeUndefined();
+  expect(JSON.stringify(data)).not.toContain("private");
+  expect(JSON.stringify(data)).not.toContain(source.rightsSummary);
+});

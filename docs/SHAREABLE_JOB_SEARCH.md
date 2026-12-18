@@ -37,6 +37,13 @@ results notice. The directory omits demos, expired and future jobs, openings wit
 and listings flagged as removed by an employer. Employer grouping normalizes Unicode width, whitespace
 and case. It does not infer corporate ownership. Source validation follows the catalog's 168-hour rule.
 
+For older sources without a successful check in the last seven days, the directory offers
+**Check the employer’s listing** on supported canonical employer links. Opening the directory
+makes no employer request. A negative check leaves the original card available but removes
+that version from the skill chart and practice suggestions while this page remains open.
+An unavailable retry does not reverse that decision. A listed result restores the role.
+These checks reuse the current tab's catalog observations and do not change the stored posting.
+
 ### Compare required skills across employers
 
 Expand **Which skills do these companies require?** to see the mandatory skill tags on the

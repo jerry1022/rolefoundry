@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ArrowUpRight, Building2, Check, Search, Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -11,9 +11,19 @@ import {
 } from "@/modules/jobs/company-directory";
 import styles from "./company-explorer.module.css";
 import { CompanySkills } from "./company-skills";
+import { OpeningStatus } from "./opening-status";
 import { changeCompanyFollow, companyFollowLimit, useCompanyFollows } from "./followed-companies";
 
-function Opening({ role, through }: { role: CompanyOpening; through?: number }) {
+type OnCheck = (version: string, listed: boolean) => void;
+function Opening({
+  role,
+  through,
+  onCheck,
+}: {
+  role: CompanyOpening;
+  through?: number;
+  onCheck: OnCheck;
+}) {
   const { t, locale, fmt } = useI18n();
   const title = locale === "zh-TW" && role.translatedTitle ? role.translatedTitle : role.title;
   return (
@@ -43,6 +53,24 @@ function Opening({ role, through }: { role: CompanyOpening; through?: number }) 
         )}
         {role.salaryDisclosed && <span>{t("Salary disclosed")}</span>}
       </div>
+      {role.direct && (
+        <div className={styles.recheck}>
+          <p>{t("No source verification in the past 7 days.")}</p>
+          <OpeningStatus
+            job={{
+              id: role.id,
+              versionId: role.versionId,
+              title,
+              company: role.company,
+              specialization: role.direct.specialization,
+              sources: [{ id: role.direct.id, url: role.direct.url, isDemo: false }],
+            }}
+            sourceId={role.direct.id}
+            shareInCatalog
+            onListingCheck={onCheck}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -66,6 +94,16 @@ export function CompanyExplorer({
   const [salary, setSalary] = useState(false);
   const [recent, setRecent] = useState(false);
   const [alpha, setAlpha] = useState(false);
+  const [missing, setMissing] = useState<Set<string>>(() => new Set());
+  const onCheck = useCallback<OnCheck>((version, listed) => {
+    setMissing((previous) => {
+      if (previous.has(version) === !listed) return previous;
+      const next = new Set(previous);
+      if (listed) next.delete(version);
+      else next.add(version);
+      return next;
+    });
+  }, []);
   const follows = useCompanyFollows();
   const following = new Map(follows?.map((row) => [companyKey(row.company), row.through]));
   const [showFollowed, setShowFollowed] = useState(false);
@@ -90,10 +128,11 @@ export function CompanyExplorer({
         ).includes(needle)),
   );
   const groups = groupCompanies(visible);
+  const practice = visible.filter((job) => !missing.has(job.versionId));
   if (alpha) groups.sort((a, b) => a.key.localeCompare(b.key, locale));
   const refinements = !!(keyword || remote || salary || recent);
   const canReview = back === "/jobs/" && !directory?.partial && !refinements;
-  const newCount = visible.filter((role) => {
+  const newCount = practice.filter((role) => {
     const through = following.get(companyKey(role.company));
     return through !== undefined && Date.parse(role.publishedAt) > through;
   }).length;
@@ -225,10 +264,19 @@ export function CompanyExplorer({
           {following.size >= companyFollowLimit && (
             <p>{t("Following 30 companies. Unfollow one to add another.")}</p>
           )}
+          {practice.length !== visible.length && (
+            <p role="status">
+              {t(
+                "Listings absent from employer boards are excluded from skill counts and interview suggestions.",
+              )}
+            </p>
+          )}
           <CompanySkills
             key={back}
-            openings={visible}
-            total={groups.length}
+            openings={practice}
+            total={
+              practice.length === visible.length ? groups.length : groupCompanies(practice).length
+            }
             origin={origin}
             initialSkill={initialSkill}
           />
@@ -263,11 +311,11 @@ export function CompanyExplorer({
                     <h2>{lead.company}</h2>
                     <span>
                       {roles.length === 1
-                        ? t("1 open role")
-                        : t("{count} open roles", { count: roles.length })}
+                        ? t("1 listing")
+                        : t("{count} listings", { count: roles.length })}
                     </span>
                   </div>
-                  <Opening role={lead} through={through} />
+                  <Opening role={lead} through={through} onCheck={onCheck} />
                   {!!rest.length && (
                     <details>
                       <summary>
@@ -278,7 +326,7 @@ export function CompanyExplorer({
                       </summary>
                       <div>
                         {rest.map((role) => (
-                          <Opening role={role} key={role.id} through={through} />
+                          <Opening role={role} key={role.id} through={through} onCheck={onCheck} />
                         ))}
                       </div>
                     </details>
