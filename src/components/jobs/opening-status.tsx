@@ -8,6 +8,7 @@ import type { OpeningAvailability } from "@/modules/jobs/employer-posting";
 import { useOpeningChecks } from "./use-opening-checks";
 import { querySchema, type JobQuery, type PublishedJob } from "@/modules/jobs/model";
 import { jobSearchHref } from "@/modules/jobs/search-link";
+import { EmployerCheckStatus } from "./employer-check-status";
 import { employerStatusLabel } from "./employer-status-label";
 
 export function OpeningStatus({
@@ -18,7 +19,9 @@ export function OpeningStatus({
   checks,
   onObservation,
   shareInCatalog,
+  initialCheck,
 }: {
+  initialCheck?: PublishedJob["sources"][number]["employerCheck"];
   shareInCatalog?: boolean;
   job: Pick<PublishedJob, "id" | "versionId" | "title" | "company" | "specialization"> & {
     sources: Pick<PublishedJob["sources"][number], "id" | "isDemo" | "url">[];
@@ -39,7 +42,8 @@ export function OpeningStatus({
     if (response && response.status !== "unavailable")
       onListingCheck?.(job.versionId, response.status === "listed");
   }, [job.versionId, response, onListingCheck]);
-  if (!check) return null;
+  const observation = initialCheck && <EmployerCheckStatus check={initialCheck} />;
+  if (!check) return observation ?? null;
   const { url, run } = check;
   const busy = result === "checking";
   const inList = Boolean(search || checks || onObservation || onListingCheck);
@@ -47,6 +51,7 @@ export function OpeningStatus({
   const Icon = status === "listed" ? CircleCheck : CircleHelp;
   return (
     <div className="opening-status">
+      {!result && observation}
       <button
         className="text-link"
         type="button"

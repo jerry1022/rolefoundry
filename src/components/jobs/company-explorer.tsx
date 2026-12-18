@@ -17,6 +17,7 @@ import { skillCoursesHref } from "@/modules/learning/course-links";
 import { companyQuestion } from "./company-questions";
 import styles from "./company-explorer.module.css";
 import { CompanySkills } from "./company-skills";
+import { EmployerCheckStatus } from "./employer-check-status";
 import { OpeningStatus } from "./opening-status";
 import { changeCompanyFollow, companyFollowLimit, useCompanyFollows } from "./followed-companies";
 
@@ -59,6 +60,7 @@ function Opening({
         )}
         {role.salaryDisclosed && <span>{t("Salary disclosed")}</span>}
       </div>
+      {!role.direct && role.employerCheck && <EmployerCheckStatus check={role.employerCheck} />}
       {role.direct && (
         <div className={styles.recheck}>
           <p>{t("No source verification in the past 7 days.")}</p>
@@ -72,6 +74,7 @@ function Opening({
               sources: [{ id: role.direct.id, url: role.direct.url, isDemo: false }],
             }}
             sourceId={role.direct.id}
+            initialCheck={role.employerCheck}
             shareInCatalog
             onListingCheck={onCheck}
           />

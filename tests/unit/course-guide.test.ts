@@ -137,6 +137,19 @@ it("describes a matching lesson only when the practice URL selects it", () => {
   expect(other.practice).not.toContain("lesson=");
 });
 
+it("keeps dated employer evidence independent of the source validation window", () => {
+  const job = {
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    company: "Example",
+    required: [{ skill: "python", index: 0 }],
+    recent: false,
+    employerCheck: { status: "listed", checkedAt: "2026-12-18T18:00:00Z" },
+  } as CompanyOpening;
+  const { examples } = courseExamples(course, courseOpenings(course, [job]));
+  expect(examples[0]).toMatchObject({ recent: false, employerCheck: job.employerCheck });
+});
+
 it("reveals every matching opening without duplicate sources or unrelated tags", () => {
   const openings = Array.from(
     { length: 19 },

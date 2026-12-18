@@ -98,6 +98,7 @@ export function courseOpenings(course: LearningCourse, openings: CompanyOpening[
       location,
       workplace,
       recent,
+      employerCheck,
       salaryDisclosed,
     } = role;
     rows.push({
@@ -109,6 +110,7 @@ export function courseOpenings(course: LearningCourse, openings: CompanyOpening[
       location,
       workplace,
       recent,
+      employerCheck,
       salaryDisclosed,
       required,
     });

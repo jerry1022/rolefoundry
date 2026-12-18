@@ -169,7 +169,10 @@ For a syndicated listing, an administrator can link the matching employer's Gree
 Lever, or Ashby posting in **Employer posting checks**. Confirm the employer, role, and
 location before saving the link. RoleFoundry shows the employer check separately from
 the syndicated source and keeps the original application link. A missing employer posting
-raises a warning without closing the job. A linked source only qualifies for the recent
+raises a warning without closing the job. If a subsequent scheduled check cannot reach
+the board, the warning keeps the original observation date. The posting stays out of
+recommendations until the board lists it again or an administrator corrects the link.
+A linked source only qualifies for the recent
 filter when both the source check and the employer's listed observation are recent.
 Ashby checks read the official public board with a 24 MiB response limit. A response
 over that limit produces an unavailable result.

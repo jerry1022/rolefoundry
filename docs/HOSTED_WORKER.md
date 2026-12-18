@@ -47,5 +47,7 @@ At an idle tick, the worker can lease one due employer check registered by an ad
 It uses unauthenticated GET requests to fixed provider API hosts, rejects redirects, and
 uses a six-second request timeout. Listed postings become due again after 24 hours.
 Missing or unavailable results become due after six hours and leave the original
-source's state and attribution intact. The database migration must be applied before
-starting the updated worker.
+source's state and attribution intact. With migration
+`20261218190000_preserve_missing_employer_checks.sql`, an unavailable retry after a
+missing result records an audit event and releases the lease while preserving the
+missing result and its timestamp. A later listed observation clears the warning.

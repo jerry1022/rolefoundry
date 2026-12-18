@@ -4,6 +4,7 @@ import type { CatalogRepository } from "./ports";
 import { parseEmployerPosting, employerPostingUrl } from "./employer-posting";
 import {
   hasRecentSourceValidation,
+  headlineEmployerCheck,
   discoverableOpening,
   preferredOpeningSource,
 } from "./source-checks";
@@ -14,6 +15,7 @@ export type CompanyOpening = Pick<
 > & {
   translatedTitle?: string;
   recent: boolean;
+  employerCheck?: PublishedJob["sources"][number]["employerCheck"];
   direct?: {
     id: string;
     url: string;
@@ -113,6 +115,7 @@ function summarizeCandidate(job: CompanyCandidate, now: number): CompanyOpening 
     publishedAt: job.publishedAt,
     salaryDisclosed: job.salaryDisclosed,
     recent,
+    employerCheck: headlineEmployerCheck(job.sources),
     ...(posting &&
       employerPostingUrl(posting) === source.url && {
         direct: { id: source.id, url: source.url, specialization: job.specialization },

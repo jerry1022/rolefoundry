@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { useI18n, type Locale } from "@/lib/i18n";
+import { EmployerCheckStatus } from "@/components/jobs/employer-check-status";
 import { SearchFeed } from "@/components/jobs/search-feed";
 import { workplaces } from "@/modules/jobs/model";
 import { jobSearchHref, radarSearchHref } from "@/modules/jobs/search-link";
@@ -206,6 +207,7 @@ export function CourseJobs({
             workplace,
             salaryDisclosed,
             recent,
+            employerCheck,
             required,
             tag,
             href,
@@ -225,7 +227,11 @@ export function CourseJobs({
                   {newTab}
                 </Link>
               </h3>
-              {!recent && <small>{labels.older}</small>}
+              {employerCheck ? (
+                <EmployerCheckStatus check={employerCheck} />
+              ) : (
+                !recent && <small>{labels.older}</small>
+              )}
               {salaryDisclosed && <small>{t("Salary disclosed")}</small>}
               <div className={styles.tags}>
                 {required.map((item) => (

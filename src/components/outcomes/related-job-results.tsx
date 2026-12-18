@@ -14,7 +14,7 @@ import { workplaces, localizedJobText, type PublishedJob } from "@/modules/jobs/
 import { searchSkills } from "@/modules/jobs/search-skills";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model";
-import { preferredOpeningSource } from "@/modules/jobs/source-checks";
+import { headlineEmployerCheck, preferredOpeningSource } from "@/modules/jobs/source-checks";
 import { OpeningStatus } from "../jobs/opening-status";
 import { GuardedLink } from "../ui/navigation-guard";
 import { RelatedCatalogControls, useRelatedCatalog, type RelatedCatalog } from "./related-catalog";
@@ -243,6 +243,7 @@ export function RelatedJobResults({
         const position = roles.indexOf(item);
         if (position < 0 && !viewed && !check) return null;
         const content = localizedJobText(job, locale);
+        const employerCheck = headlineEmployerCheck(job.sources);
         return (
           <article key={job.versionId} className={styles.match} hidden={position < 0}>
             <Heading
@@ -303,7 +304,7 @@ export function RelatedJobResults({
                 </span>
               </button>
             </div>
-            {!check && (
+            {!check && !employerCheck && (
               <small className="muted">
                 {item.recent
                   ? t("Source verified in the past 7 days")
@@ -313,6 +314,7 @@ export function RelatedJobResults({
             <OpeningStatus
               job={job}
               sourceId={preferredOpeningSource(job.sources, asOf).id}
+              initialCheck={!check ? employerCheck : undefined}
               onObservation={(result) => {
                 // An error or inconclusive retry must not undo an earlier negative check.
                 setChecks((current) => {

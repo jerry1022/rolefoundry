@@ -1270,6 +1270,28 @@ describe("module 03 published catalog and private bookmarks", () => {
     expect(Object.keys(updated.sources[0].employerCheck!)).toHaveLength(2);
     expect(await recent()).not.toContain(job.id);
 
+    // An outage is not evidence of a reopening. Do not refresh the negative timestamp.
+    await stack.sql.query(
+      "update public.job_employer_checks set next_check_at=now() where source_link_id=$1",
+      [sourceLink],
+    );
+    const retry = await stack.privileged.rpc("catalog_employer_claim");
+    expect(retry.error).toBeNull();
+    expect(retry.data.id).toBe(sourceLink);
+    expect((await settle(retry.data, "unavailable")).data).toBe(true);
+    expect((await settle(retry.data, "listed")).data).toBe(false);
+    expect(((await (await find(job.id)).json()).data as PublishedJob).sources).toEqual(
+      updated.sources,
+    );
+    expect(await recent("employer-confirmed")).not.toContain(job.id);
+    const schedule = await stack.sql.query(
+      `select lease_token, lease_until, next_check_at between now() + interval '5 hours'
+         and now() + interval '6 hours' as retry_due
+       from public.job_employer_checks where source_link_id=$1`,
+      [sourceLink],
+    );
+    expect(schedule.rows).toEqual([{ lease_token: null, lease_until: null, retry_due: true }]);
+
     const otherJob = await published({ title: "Independent comparison opening" });
     const browser = await chromium.launch();
     try {
