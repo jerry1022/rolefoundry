@@ -609,6 +609,7 @@ it("shows verified and missing employer postings on each landing version without
     expect(settled.data).toBe(true);
   }
   const browser = await chromium.launch();
+  let replacement: string | undefined;
   try {
     await observe("listed");
     const pages = [
@@ -652,6 +653,19 @@ it("shows verified and missing employer postings on each landing version without
       await context.close();
     }
     await observe("not-listed");
+    replacement = await create(false, true, undefined, {
+      title: "Verified Python alternative",
+      employerUrl: "https://jobs.test.invalid/replacement",
+      requirements: [
+        { text: "Optional Python", priority: "preferred", skills: ["python"] },
+        { text: "Python data quality", priority: "mandatory", skills: ["python"] },
+      ],
+    });
+    await stack.sql.query(
+      "update public.job_sources set last_validated_at=$2,freshness='current' where job_id=$1",
+      [replacement, checkedAt],
+    );
+    const version = (await (await stack.request(`jobs/${replacement}`)).json()).data.versionId;
     const page = await browser.newPage();
     await page.goto(stack.origin + "/");
     const card = page
@@ -665,6 +679,15 @@ it("shows verified and missing employer postings on each landing version without
     ).toHaveCount(0);
 
     await page.goto(`${stack.origin}/roles/${role}/`);
+    const suggestions = page.locator(".opening-alternatives");
+    await webExpect(suggestions).toContainText("Both require Python");
+    await webExpect(
+      suggestions.getByRole("link", { name: "Verified Python alternative", exact: true }),
+    ).toHaveAttribute("href", `/roles/${replacement}/#requirement-${version}-1`);
+    await webExpect(suggestions.locator(`a[href*="job=${replacement}"]`)).toHaveAttribute(
+      "href",
+      `/warmup/?job=${replacement}&version=${version}&requirement=1`,
+    );
     const verifiedRoles = page.getByRole("link", { name: "Browse verified roles", exact: true });
     await webExpect(verifiedRoles).toHaveAttribute(
       "href",
@@ -702,6 +725,11 @@ it("shows verified and missing employer postings on each landing version without
     }
   } finally {
     await browser.close();
+    if (replacement) {
+      await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+        replacement,
+      ]);
+    }
     expect((await configure(null)).status).toBe(200);
     await stack.sql.query("update public.job_sources set last_validated_at=null where id=$1", [
       source.id,
@@ -1603,6 +1631,7 @@ it("checks a supported public opening only on demand and keeps missing and unkno
     expect(calls).toBe(0);
     await button.click();
     await webExpect(panel).toContainText("Posting was not found at the employer");
+    await webExpect(page.locator(".opening-alternatives")).toBeVisible();
     await webExpect(panel.getByRole("link", { name: "Find similar roles" })).toHaveAttribute(
       "href",
       "/jobs/?specialization=ai-llm-applications&sort=newest",
@@ -1612,6 +1641,7 @@ it("checks a supported public opening only on demand and keeps missing and unkno
     await webExpect(panel.getByRole("link")).toHaveCount(0);
     await button.click();
     await webExpect(panel).toContainText("Posting found at the employer");
+    await webExpect(page.locator(".opening-alternatives")).toHaveCount(0);
     await webExpect(panel.locator("time")).toHaveAttribute("datetime", "2026-12-12T00:01:00.000Z");
     await webExpect(page.getByRole("link", { name: "View original opening" })).toHaveAttribute(
       "href",

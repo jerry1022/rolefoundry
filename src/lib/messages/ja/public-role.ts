@@ -1,4 +1,12 @@
 export const publicRole = {
+  "Other roles to consider": "ほかの求人を検討する",
+  "We couldn’t confirm this opening. Check the original listing before applying.":
+    "この求人が募集中か確認できませんでした。応募前に元の掲載ページをご確認ください。",
+  "Looking for recently checked roles…": "最近確認した求人を探しています…",
+  "Found on employer site · {date}": "企業サイトで掲載を確認 · {date}",
+  "Source checked · {date}": "掲載元を確認 · {date}",
+  "Both require {skill}": "共通の必須スキル · {skill}",
+  "Same field · compare the requirements": "同じ職種分野 · 必須条件をご確認ください",
   "Related jobs and portfolio exercise": "関連求人とポートフォリオ課題",
   "Companies hiring for {skill}": "{skill} を必須とする求人のある企業",
   "Compare companies by required skill": "必須スキル別に企業を比較",

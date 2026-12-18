@@ -1,4 +1,5 @@
 "use client";
+import type { OpeningAlternative } from "@/modules/jobs/opening-alternatives";
 import {
   createBookmarkClient,
   createSourceReportClient,
@@ -14,7 +15,12 @@ export function PublicRoleWorkspace({
 }: {
   job: PublishedJob;
   shareUrl: string;
-  opening: { sourceId: string; url: string; recentlyVerified: boolean };
+  opening: {
+    sourceId: string;
+    url: string;
+    recentlyVerified: boolean;
+    alternatives?: OpeningAlternative[];
+  };
 }) {
   return (
     <PublicRolePage

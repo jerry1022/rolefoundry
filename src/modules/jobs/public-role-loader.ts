@@ -1,4 +1,7 @@
 import "server-only";
+import type { PublishedJob } from "./model";
+import { hasUsablePublicSource } from "./source-checks";
+import { openingAlternatives } from "./opening-alternatives";
 import { cache } from "react";
 import { connection } from "next/server";
 import { z } from "zod";
@@ -18,3 +21,14 @@ export const loadPublicRole = cache(async (id: string) => {
     throw e;
   }
 });
+
+/** An optional projection failure must not prevent access to a saved role. */
+export async function loadOpeningAlternatives(job: PublishedJob, now: number) {
+  if (job.sources.some((source) => source.isDemo) || hasUsablePublicSource(job, now)) return;
+  try {
+    const snapshot = await publicCatalogContext().directory();
+    return openingAlternatives(job, snapshot?.data ?? [], now);
+  } catch {
+    return [];
+  }
+}

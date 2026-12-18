@@ -1,4 +1,5 @@
 "use client";
+import type { OpeningAlternative } from "@/modules/jobs/opening-alternatives";
 import { briefs } from "@/lib/lab-briefs";
 import { labLibraryHref } from "@/modules/learning/lab-quiz";
 import { roleRequirementExercise } from "@/lib/requirement-workshops";
@@ -7,6 +8,8 @@ import { BrowserSaveOffer } from "./browser-save-offer";
 import { RelatedRoles } from "./related-roles";
 import { RolePrepChecklist } from "./role-prep-checklist";
 import { ApplicationMentions } from "./application-mentions";
+import { OpeningAlternatives } from "./opening-alternatives";
+import { useOpeningChecks } from "./use-opening-checks";
 import { OpeningStatus } from "./opening-status";
 import { InterviewerQuestions } from "./interviewer-questions";
 import { RoleLearning } from "./role-learning";
@@ -72,7 +75,12 @@ export function PublicRolePage({
 }: {
   job: PublishedJob;
   shareUrl: string;
-  opening: { sourceId: string; url: string; recentlyVerified: boolean };
+  opening: {
+    sourceId: string;
+    url: string;
+    recentlyVerified: boolean;
+    alternatives?: OpeningAlternative[];
+  };
   client: BookmarkClient;
   reports: SourceReportClient;
 }) {
@@ -131,6 +139,13 @@ export function PublicRolePage({
   const selectedForComparison = compared.some(({ id }) => id === job.id);
   const comparisonFull = !selectedForComparison && compared.length >= maxComparedRoles;
   const employerCheck = headlineEmployerCheck(job.sources);
+  const checks = useOpeningChecks(true);
+  const live = checks(job, opening.sourceId)?.result;
+  const observed = typeof live === "object" ? live.status : null;
+  const showAlternatives =
+    hasPublicSource &&
+    observed !== "listed" &&
+    (opening.alternatives !== undefined || observed === "not-listed");
   const practiceUrl = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/warmup/?job=${job.id}`;
   async function copy() {
     try {
@@ -204,13 +219,27 @@ export function PublicRolePage({
           : t("Salary undisclosed")}
       </p>
       <OpeningStatus
-        shareInCatalog
+        standalone
+        checks={checks}
         key={opening.sourceId + opening.url}
         job={job}
         sourceId={opening.sourceId}
       />
+      {showAlternatives && (
+        <>
+          {employerCheck?.status === "not-listed" && observed !== "not-listed" && (
+            <EmployerCheckStatus check={employerCheck} />
+          )}
+          <OpeningAlternatives job={job} initial={opening.alternatives} />
+        </>
+      )}
       <div className="button-row role-next-actions">
-        <a className="button primary" href={opening.url} target="_blank" rel="noopener noreferrer">
+        <a
+          className={showAlternatives ? "button secondary" : "button primary"}
+          href={opening.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {t("View original opening")}
           <ArrowUpRight size={16} aria-hidden="true" />
         </a>
@@ -265,8 +294,10 @@ export function PublicRolePage({
           </section>
         )}
       </div>
-      {employerCheck && <EmployerCheckStatus check={employerCheck} />}
-      {hasPublicSource && !opening.recentlyVerified && (
+      {!showAlternatives && !observed && employerCheck && (
+        <EmployerCheckStatus check={employerCheck} />
+      )}
+      {!showAlternatives && hasPublicSource && !opening.recentlyVerified && (
         <p className="muted">
           <Link className="text-link" href={jobSearchHref(widerJobSearch())} prefetch={false}>
             {t("Browse verified roles")}

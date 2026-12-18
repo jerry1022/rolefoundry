@@ -48,3 +48,16 @@ export function missingReviewCountries(location: string) {
     )
     .map(({ country }) => country);
 }
+
+/** Only compare names explicitly mentioned by both listings. */
+export function shareLocationName(a: string | null, b: string | null) {
+  if (!a || !b) return false;
+  if (normalize(a) === normalize(b)) return true;
+  const left = ` ${phrase(a)} `;
+  const right = ` ${phrase(b)} `;
+  return groups.some(
+    (names) =>
+      names.some((name) => left.includes(` ${name} `)) &&
+      names.some((name) => right.includes(` ${name} `)),
+  );
+}

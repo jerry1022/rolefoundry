@@ -18,10 +18,12 @@ export function OpeningStatus({
   onListingCheck,
   checks,
   onObservation,
+  standalone,
   shareInCatalog,
   initialCheck,
 }: {
   initialCheck?: PublishedJob["sources"][number]["employerCheck"];
+  standalone?: boolean;
   shareInCatalog?: boolean;
   job: Pick<PublishedJob, "id" | "versionId" | "title" | "company" | "specialization"> & {
     sources: Pick<PublishedJob["sources"][number], "id" | "isDemo" | "url">[];
@@ -46,7 +48,7 @@ export function OpeningStatus({
   if (!check) return observation ?? null;
   const { url, run } = check;
   const busy = result === "checking";
-  const inList = Boolean(search || checks || onObservation || onListingCheck);
+  const inList = !standalone && Boolean(search || checks || onObservation || onListingCheck);
   const status = response?.status ?? "unavailable";
   const Icon = status === "listed" ? CircleCheck : CircleHelp;
   return (

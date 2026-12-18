@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PublicRoleWorkspace } from "@/components/jobs/public-role-entry";
 import { publicSiteOrigin } from "@/modules/jobs/public-site";
-import { loadPublicRole } from "@/modules/jobs/public-role-loader";
+import { loadPublicRole, loadOpeningAlternatives } from "@/modules/jobs/public-role-loader";
 import {
   discoverableOpening,
   hasRecentSourceValidation,
@@ -50,6 +50,7 @@ export default async function RolePage({ params }: Props) {
   return createElement(PublicRoleWorkspace, {
     job,
     opening: {
+      alternatives: await loadOpeningAlternatives(job, now),
       sourceId: source.id,
       url: source.url,
       recentlyVerified: hasRecentSourceValidation([source], now),

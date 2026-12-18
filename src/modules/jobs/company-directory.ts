@@ -72,6 +72,10 @@ export function companySkills(openings: readonly CompanyOpening[]) {
 }
 
 export function summarizeOpening(job: PublishedJob, now: number): CompanyOpening | null {
+  return summarizeCandidate(companyCandidate(job), now);
+}
+
+export function companyCandidate(job: PublishedJob): CompanyCandidate {
   const zh = localizedJobText(job, "zh-TW");
   const required: CompanyOpening["required"] = [];
   const skills = new Set<string>();
@@ -88,15 +92,12 @@ export function summarizeOpening(job: PublishedJob, now: number): CompanyOpening
       });
     }
   }
-  return summarizeCandidate(
-    {
-      ...job,
-      required,
-      salaryDisclosed: !!job.salary,
-      ...(zh.lang === "zh-Hant" && { translatedTitle: zh.title }),
-    },
-    now,
-  );
+  return {
+    ...job,
+    required,
+    salaryDisclosed: !!job.salary,
+    ...(zh.lang === "zh-Hant" && { translatedTitle: zh.title }),
+  };
 }
 
 function summarizeCandidate(job: CompanyCandidate, now: number): CompanyOpening | null {

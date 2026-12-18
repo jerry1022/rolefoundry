@@ -107,3 +107,21 @@ The location filter uses the same place names and aliases as the catalog.
 A remote role can have geographic restrictions. Review the source location
 before applying. Changing filters keeps the separate resume pairings until
 you edit or clear your example text, or leave the page.
+
+## When a shared opening can no longer be confirmed
+
+A published role with no usable public source keeps its original link and
+preparation tools. **Other roles to consider** appears before those actions.
+The server selects up to three suggestions from the public directory. If the
+directory is unavailable, the link to recently checked jobs still works.
+A visitor who checks an employer and gets a missing result also sees this
+section. That lookup uses the public specialization and up to two mandatory
+skill tags, with up to 12 results per query. It sends no resume or practice text.
+
+Each suggestion needs a recent source check within seven days and no contrary
+employer observation. The displayed date distinguishes an employer listing from
+a source check. Neither guarantees that applications are still open. Shared
+mandatory skills take priority, followed by explicit location matches. A
+location match does not establish permission to work there. The job link and
+practice link target the same published requirement and version. A suggestion
+based only on the same field links to the job without claiming a skill match.

@@ -1,4 +1,12 @@
 export const publicRole = {
+  "Other roles to consider": "也值得看看的職缺",
+  "We couldn’t confirm this opening. Check the original listing before applying.":
+    "目前無法確認這份職缺是否仍在招募。投遞前請先查看原始公告。",
+  "Looking for recently checked roles…": "正在尋找近期查核過的職缺…",
+  "Found on employer site · {date}": "雇主網站有刊登 · {date}",
+  "Source checked · {date}": "已查核刊登來源 · {date}",
+  "Both require {skill}": "共同必備技能 · {skill}",
+  "Same field · compare the requirements": "同職類 · 請比較必備條件",
   "Related jobs and portfolio exercise": "相關職缺與作品練習",
   "Companies hiring for {skill}": "徵求 {skill} 技能的公司",
   "Compare companies by required skill": "依必備技能比較徵才公司",
