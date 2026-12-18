@@ -4268,3 +4268,101 @@ it("shares a clean challenge without leaking answers or making third-party reque
     await browser.close();
   }
 });
+
+it("localizes exact editorial text once and preserves reviews, changed prompts and removals", async () => {
+  const migration = await readFile(
+    "supabase/migrations/20261218181000_localize_course_exercises.sql",
+    "utf8",
+  );
+  const { readdir } = await import("node:fs/promises");
+  const files = (await readdir("data/courses")).filter(
+    (name) => name.startsWith("deeplearning-ai-") && name.endsWith(".json"),
+  );
+  const versions = (
+    await Promise.all(
+      files.map(async (file) => {
+        const bundle = JSON.parse(await readFile("data/courses/" + file, "utf8"));
+        return bundle.courses.map((item: { course: CourseDraft }) => item.course) as CourseDraft[];
+      }),
+    )
+  )
+    .flat()
+    .filter((c) => migration.includes('"url":"' + c.url + '"'));
+  expect(versions.length).toBe(44);
+  const connection = await stack.sql.connect();
+  try {
+    await connection.query("begin");
+    const marker = "translation-" + crypto.randomUUID();
+    const provider = "deeplearning-ai";
+    const source = crypto.randomUUID();
+    await connection.query(
+      "insert into public.sources(id,kind,name,publisher,authorization_basis,rights_summary,allowed_hosts,permitted_fields) values($1,'courses',$2,'Fixture','Fixture','Fixture',$3,$4)",
+      [source, marker, [...new Set(versions.map((c) => new URL(c.url).hostname))], courseFields],
+    );
+    await connection.query("insert into public.course_source_providers values($1,$2)", [
+      source,
+      provider,
+    ]);
+    const fixture = [...versions, versions[0], versions[1], versions[2]].map((c, i) => ({
+      course: crypto.randomUUID(),
+      version: crypto.randomUUID(),
+      key: marker + i,
+      metadata: i === 44 ? { ...c, practice: { ...c.practice, prompt: "New exercise" } } : c,
+    }));
+    await connection.query(
+      "insert into public.courses(id,provider_id,canonical_key,published_version,stage,availability) select (f->>'course')::uuid,$1,f->>'key',1,'published','available' from jsonb_array_elements($2) f",
+      [provider, JSON.stringify(fixture)],
+    );
+    await connection.query(
+      "insert into public.course_versions(id,course_id,version,source_id,metadata,dictionary_version) select (f->>'version')::uuid,(f->>'course')::uuid,1,$1,f->'metadata',public.dictionary_current_version() from jsonb_array_elements($2) f",
+      [source, JSON.stringify(fixture)],
+    );
+    await connection.query(
+      "insert into public.course_audit(action,resource_id,reason) values('course.translation_removed',$1,'Removed by editor')",
+      [fixture[45].course],
+    );
+    await connection.query(
+      "insert into public.course_version_translations(course_version_id,locale,summary,practice_prompt,completion_criteria,review_note) values($1,'ja','Edited','Task','Criteria','Local review')",
+      [fixture[46].version],
+    );
+    const catalogRevision = async () =>
+      (await connection.query("select revision from public.course_catalog_state where singleton"))
+        .rows[0].revision;
+    const revision = await catalogRevision();
+    await connection.query(migration);
+    await connection.query(migration);
+    const rows = await connection.query(
+      "select course_version_id,locale,summary,practice_prompt,completion_criteria from public.course_version_translations where course_version_id=any($1::uuid[])",
+      [fixture.map((f) => f.version)],
+    );
+    expect(rows.rows).toHaveLength(90);
+    for (const { version } of fixture.slice(0, 44)) {
+      const pair = rows.rows.filter((row) => row.course_version_id === version);
+      expect(pair.map((row) => row.locale).sort()).toEqual(["ja", "zh-TW"]);
+      for (const item of pair) {
+        for (const text of [item.summary, item.practice_prompt, item.completion_criteria]) {
+          expect(text).toMatch(item.locale === "ja" ? /[ぁ-んァ-ン]/u : /\p{Script=Han}/u);
+        }
+      }
+    }
+    expect(
+      rows.rows.filter(
+        (row) => row.course_version_id === fixture[46].version && row.locale === "ja",
+      )[0].summary,
+    ).toBe("Edited");
+    expect(
+      rows.rows.some((row) =>
+        [fixture[44].version, fixture[45].version].includes(row.course_version_id),
+      ),
+    ).toBe(false);
+    const logs = await connection.query(
+      "select count(*)::int as n from public.course_audit where resource_id=any($1::uuid[]) and action='course.translated' and actor_id is null",
+      [fixture.map((f) => f.course)],
+    );
+    expect(logs.rows[0].n).toBe(89);
+    expect(await catalogRevision()).toBe(revision);
+  } finally {
+    await connection.query("rollback");
+    connection.release();
+  }
+});

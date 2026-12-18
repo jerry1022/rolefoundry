@@ -113,6 +113,10 @@ A draft has `key, providerId, sourceId, title, url, summary, skills, prerequisit
 
 ### Reviewed course translations
 
+Migration `20261218181000_localize_course_exercises.sql` supplies AI-assisted Traditional Chinese and Japanese editorial notes for 44 published DeepLearning.AI resources. It checks the URL and a SHA-256 digest of the English title, summary, prompt, completion criteria and exercise minutes, separated by ASCII 31. Each insertion references the current published version and records an audit reason with no human reviewer attribution. Existing translations, previous removals, demo content and changed texts are skipped.
+
+This migration only affects eligible versions present when it runs. Later publications and new installations that load courses after the migration use the administrator workflow below. A translation updates the course search revision and leaves the planning revision unchanged.
+
 The **Course translations** section of `/admin/` stores reviewed Traditional Chinese and Japanese versions of RoleFoundry's summaries, practice prompts and completion criteria. Japanese review requires migration `20261206000000`. Official titles, provider names and URLs stay in the provider's language because they name the linked page.
 
 - A translation belongs to the **published** course version (`course_version_translations`). Saving with any other `versionId` returns 409. Publishing a new version hides it until someone reviews the new version, while a pending draft leaves the published translation in place.

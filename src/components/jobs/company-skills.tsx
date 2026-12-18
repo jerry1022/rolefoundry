@@ -196,7 +196,7 @@ function SkillPractice({
           )}
           <details key={result.versionId} className={styles.assignment}>
             <summary>{t("What to build after studying")}</summary>
-            <p className="muted">
+            <p>
               {t("Practice · {minutes} min", { minutes: result.practice.minutes })}
             </p>
             <p lang={text.lang}>{text.practicePrompt}</p>

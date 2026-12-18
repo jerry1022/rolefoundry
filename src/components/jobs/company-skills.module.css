@@ -180,7 +180,7 @@
   margin-block: 0.6rem;
 }
 .relevance small {
-  color: var(--muted);
+  color: var(--ink);
 }
 .relevance ul {
   display: flex;
