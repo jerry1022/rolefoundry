@@ -60,3 +60,18 @@ export function formatCreditSubtotal(locale: string, currency: string, subtotalM
   const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
   return formatter.format(subtotalMinor / 10 ** digits);
 }
+
+/** One report beyond the free allowance uses one credit. Packs are sold whole. */
+export function reportCreditEstimate(
+  reports: number,
+  available: number,
+  offer: z.infer<typeof interviewCreditOfferSchema>,
+) {
+  const deficit = Math.max(0, reports - available);
+  const packs = Math.ceil(deficit / offer.credits);
+  return {
+    packs,
+    subtotalMinor: packs * offer.subtotalMinor,
+    remaining: available + packs * offer.credits - reports,
+  };
+}

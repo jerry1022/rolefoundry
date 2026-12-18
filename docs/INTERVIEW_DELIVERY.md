@@ -47,6 +47,12 @@ Reproduce local database checks with `node scripts/test-interview-db.mjs`. Repro
 
 Completed saved reports can be downloaded explicitly as an [offline text review](OFFLINE_INTERVIEW_REPORT.md), after a fresh owner-authorized read. No new AI call is made.
 
+## Preview report options
+
+Connected guest practice pages and sample feedback link to the invitation form. Opening the form sends no access request and carries no interview answers or job parameters.
+
+Signed-in users with reporting and a live credit wallet can open **Estimate the cost of extra reports** before starting a session. The calculator reads the wallet on demand, checks the owner and live mode, and deducts existing credits from the requested reports beyond the free allowance. It rounds up to whole packs and displays the subtotal before any added tax. It creates no checkout, loads no payment SDK and reserves no credits. Reopening the calculator refreshes the offer. A paused wallet shows only the available balance and purchase status.
+
 ## Check Paddle sandbox configuration
 
 Set `ROLEFOUNDRY_APP_ORIGIN` to the deployment's bare HTTPS origin and run

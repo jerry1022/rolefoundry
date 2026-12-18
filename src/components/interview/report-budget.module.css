@@ -1,0 +1,62 @@
+.budget {
+  margin-block: 1rem;
+  padding-inline: clamp(1rem, 3vw, 1.5rem);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.budget summary {
+  color: var(--accent-strong);
+  padding-block: 1rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+.budget p {
+  max-width: 68ch;
+  margin: 0 0 1rem;
+}
+.budget label {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-weight: 600;
+  margin-bottom: 0.8rem;
+}
+.budget select {
+  min-height: 44px;
+  min-width: 5rem;
+  width: auto;
+  font-size: 1rem;
+}
+.result {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: var(--accent-soft);
+  border-radius: 0.75rem;
+}
+.result strong {
+  color: var(--accent-strong);
+  font-size: 1.15rem;
+}
+.invitation {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+}
+.invitation h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+.invitation p {
+  margin-block: 0.5rem;
+}
+.invitation a {
+  margin-top: 0.5rem;
+  white-space: normal;
+}

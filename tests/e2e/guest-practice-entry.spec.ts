@@ -49,3 +49,21 @@ test("guests can reach local interview practice from private practice entry page
   expect(writes).toEqual([]);
   expect(warmupDocuments).toBe(2);
 });
+
+test("invitation links are public and do not transfer interview context", async ({ page }) => {
+  test.skip(process.env.ROLEFOUNDRY_IDENTITY_ENABLED !== "true", "Hosted invitation flow");
+  await page.route("**/api/v1/**", (route) =>
+    route.fulfill({
+      status: 401,
+      json: { error: { code: "RF_UNAUTHORIZED", message: "Sign in to continue." } },
+    }),
+  );
+  await page.goto("/interviews/");
+  const invitation = page.locator('main a[href="/request-access/"]');
+  await expect(invitation).toBeVisible();
+  await page.goto("/interviews/sample/");
+  await expect(invitation).toHaveAccessibleName("Request workspace access");
+  await invitation.click();
+  await expect(page).toHaveURL(/\/request-access\/$/);
+  await expect(page.getByRole("textbox", { name: "Email address" })).toHaveValue("");
+});

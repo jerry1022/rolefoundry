@@ -650,3 +650,87 @@ test("live checkout isolates sandbox attempts and preserves existing credits whe
   await expect.poll(() => reportCalls).toBe(1);
   expect(checkoutCalls).toBe(1);
 });
+
+test("previews extra report packs on demand without loading checkout or accepting a stale wallet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  let walletReads = 0;
+  let mode: "live" | "sandbox" = "live";
+  let paused = false;
+  let owner = ownerId;
+  const unexpected: string[] = [];
+  await page.route(sdkUrl, (route) => {
+    unexpected.push("sdk");
+    return route.abort();
+  });
+  await page.route("**/api/v1/interviews**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/\/$/, "");
+    if (
+      request.method() !== "GET" ||
+      !["/api/v1/interviews", "/api/v1/interviews/credit-wallet"].includes(path)
+    ) {
+      unexpected.push(request.method() + " " + path);
+      return route.abort();
+    }
+    if (path.endsWith("/credit-wallet")) {
+      walletReads++;
+      return route.fulfill({
+        json: {
+          data: {
+            mode,
+            ownerId: owner,
+            available: 2,
+            ...(paused
+              ? { checkoutPaused: true }
+              : {
+                  clientToken: mode === "live" ? "live_000000000000000000000001" : token,
+                  offer: { credits: 4, currency: "USD", subtotalMinor: 1600 },
+                }),
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        data: {
+          ownerId,
+          sessions: [],
+          reportEnabled: true,
+          creditWalletMode: "live",
+          recipients: ["Fixture provider"],
+        },
+      },
+    });
+  });
+  await page.goto("/interviews/");
+  const toggle = page.getByText("Estimate the cost of extra reports", { exact: true });
+  await expect(toggle).toBeVisible();
+  expect(walletReads).toBe(0);
+  await toggle.click();
+  await expect(page.getByText("Your balance covers these reports.")).toBeVisible();
+  const count = page.getByLabel("Reports beyond your free allowance");
+  await count.selectOption("7");
+  await expect(page.getByText("Estimated subtotal · $32.00")).toBeVisible();
+  await expect(page.getByText("Packs needed · 2 · Credits left after use · 3")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(walletReads).toBe(1);
+  await toggle.click();
+  await expect(count).toHaveCount(0);
+  for (const scenario of ["another owner", "sandbox", "paused"]) {
+    owner = scenario === "another owner" ? anotherOwner : ownerId;
+    paused = scenario === "paused";
+    mode = scenario === "sandbox" ? "sandbox" : "live";
+    await toggle.click();
+    const outcome = page.getByText(
+      paused ? /while purchases are paused/ : /Could not check the current offer/,
+    );
+    await expect(outcome).toBeVisible();
+    await expect(count).toHaveCount(0);
+    await toggle.click();
+    await expect(outcome).toHaveCount(0);
+  }
+  expect(walletReads).toBe(4);
+  expect(unexpected).toEqual([]);
+});

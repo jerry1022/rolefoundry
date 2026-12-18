@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { courseLessons } from "@/modules/learning/course-lessons";
 import { ragPortfolioPathHref } from "@/modules/learning/rag-portfolio-path";
+import { ReportInvitation } from "./warmup-link";
 
 const lesson = courseLessons["advanced-rag-pipeline"];
 
@@ -85,6 +86,7 @@ export function InterviewReportSample() {
             {t("Start a guest warm-up")}
           </Link>
         </div>
+        <ReportInvitation />
       </section>
     </div>
   );

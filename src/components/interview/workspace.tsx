@@ -27,6 +27,7 @@ import {
   trackedRoleTarget,
 } from "./tracked-role-offer";
 import { InterviewWarmupLink } from "./warmup-link";
+import { ReportBudget } from "./report-budget";
 import { ReportProgress } from "./report-progress";
 import { ReportAllowanceReset } from "./report-allowance-reset";
 import { InterviewRetakeReflection } from "./retake-reflection";
@@ -684,6 +685,9 @@ export function InterviewWorkspace() {
             {t("Reload")}
           </button>
         </div>
+      )}
+      {!session && enabled && ownerId && creditWalletMode === "live" && (
+        <ReportBudget key={ownerId} ownerId={ownerId} scope={{ request, isCurrent }} />
       )}
       {creditHistoryMode && ownerId && (
         <InterviewCreditHistory
