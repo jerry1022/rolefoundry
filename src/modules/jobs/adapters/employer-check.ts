@@ -50,13 +50,18 @@ const ashbyBoard = z.object({
 });
 const directPosting = z.object({ id: z.union([z.string(), z.number().int()]) });
 
-export async function probeEmployerPosting(
-  candidate: EmployerPosting,
+// A board response can answer many independent leases. Never infer absence
+// from an unexpected board, a partial response or an ambiguous posting ID.
+async function probePostings(
+  postings: EmployerPosting[],
   signal: AbortSignal,
-  fetcher: typeof fetch = fetch,
-): Promise<Observation> {
+  fetcher: typeof fetch,
+): Promise<Observation[]> {
+  const posting = postings[0];
+  if (postings.some((item) => apiUrl(item) !== apiUrl(posting)))
+    throw Error("Employer checks must share an endpoint.");
+  const unavailable = () => postings.map(() => "unavailable" as const);
   try {
-    const posting = employerPostingSchema.parse(candidate);
     const response = await fetcher(apiUrl(posting), {
       headers: { Accept: "application/json" },
       redirect: "error",
@@ -64,52 +69,76 @@ export async function probeEmployerPosting(
       signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
     });
     const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-    if (!response.ok || mediaType !== "application/json") {
+    if (response.status !== 200 || mediaType !== "application/json") {
       await response.body?.cancel();
-      return response.status === 404 && posting.provider !== "ashby" ? "not-listed" : "unavailable";
+      return response.status === 404 && posting.provider !== "ashby"
+        ? ["not-listed"]
+        : unavailable();
     }
     const data = await jsonWithin(
       response,
       posting.provider === "ashby" ? ashbyBoardBytes : directPostingBytes,
     );
     if (posting.provider !== "ashby") {
-      return String(directPosting.parse(data).id) === posting.postingId ? "listed" : "unavailable";
+      return [
+        String(directPosting.parse(data).id) === posting.postingId ? "listed" : "unavailable",
+      ];
     }
     const board = ashbyBoard.parse(data);
-    return board.jobs.some(({ jobUrl, isListed }) => {
+    const seen = new Map<string, boolean>();
+    for (const { jobUrl, isListed } of board.jobs) {
       const item = parseEmployerPosting(jobUrl);
-      return (
-        isListed !== false &&
-        item?.provider === "ashby" &&
-        item.board === posting.board &&
-        item.postingId === posting.postingId
-      );
-    })
-      ? "listed"
-      : "not-listed";
+      if (item?.provider !== "ashby" || item.board !== posting.board || seen.has(item.postingId))
+        return unavailable();
+      seen.set(item.postingId, isListed !== false);
+    }
+    return postings.map(({ postingId }) => (seen.get(postingId) ? "listed" : "not-listed"));
   } catch {
-    return "unavailable";
+    return unavailable();
   }
 }
+
+export async function probeEmployerPosting(
+  candidate: EmployerPosting,
+  signal: AbortSignal,
+  fetcher: typeof fetch = fetch,
+): Promise<Observation> {
+  const posting = employerPostingSchema.safeParse(candidate);
+  if (!posting.success) return "unavailable";
+  return (await probePostings([posting.data], signal, fetcher))[0];
+}
+
+const batchSchema = z
+  .array(claimSchema)
+  .max(100)
+  .refine(
+    (claims) =>
+      claims.length < 2 ||
+      claims.every(
+        ({ posting }) => posting.provider === "ashby" && posting.board === claims[0].posting.board,
+      ),
+  );
 
 export async function runEmployerCheck(
   client: SupabaseClient,
   signal: AbortSignal,
-  fetcher?: typeof fetch,
+  fetcher: typeof fetch = fetch,
 ) {
-  const { data, error } = await client.rpc("catalog_employer_claim").abortSignal(signal);
+  const { data, error } = await client.rpc("catalog_employer_claim_batch").abortSignal(signal);
   if (error) throw Error("Employer check lease unavailable.");
-  if (!data) return 0;
-  const claim = claimSchema.parse(data);
-  const status = await probeEmployerPosting(claim.posting, signal, fetcher);
+  const claims = batchSchema.parse(data);
+  if (!claims.length || signal.aborted) return 0;
+  const results = await probePostings(
+    claims.map(({ posting }) => posting),
+    signal,
+    fetcher,
+  );
   if (signal.aborted) return 0;
   const { data: recorded, error: failure } = await client
-    .rpc("catalog_employer_settle", {
-      p_id: claim.id,
-      p_token: claim.token,
-      p_status: status,
+    .rpc("catalog_employer_settle_batch", {
+      p_results: claims.map(({ id, token }, index) => ({ id, token, status: results[index] })),
     })
     .abortSignal(signal);
   if (failure) throw Error("Employer check result unavailable.");
-  return recorded === true ? 1 : 0;
+  return z.number().int().min(0).max(claims.length).parse(recorded);
 }

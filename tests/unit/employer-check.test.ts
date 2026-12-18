@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseEmployerPosting } from "../../src/modules/jobs/employer-posting";
-import { probeEmployerPosting } from "../../src/modules/jobs/adapters/employer-check";
+import {
+  probeEmployerPosting,
+  runEmployerCheck,
+} from "../../src/modules/jobs/adapters/employer-check";
 
 vi.mock("server-only", () => ({}));
 
@@ -100,5 +103,95 @@ describe("employer posting checks", () => {
     await expect(probeEmployerPosting(posting, signal, fetcher)).resolves.toBe("listed");
     await expect(probeEmployerPosting(posting, signal, fetcher)).resolves.toBe("unavailable");
     expect(cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe("scheduled employer observations", () => {
+  const claim = (board = "example") => ({
+    id: crypto.randomUUID(),
+    token: crypto.randomUUID(),
+    posting: { provider: "ashby", board, postingId: crypto.randomUUID() },
+  });
+  function worker(claims: unknown[]) {
+    const rpc = vi.fn((name: string, _args?: unknown) => ({
+      abortSignal: async () => ({
+        data: name === "catalog_employer_claim_batch" ? claims : claims.length,
+        error: null,
+      }),
+    }));
+    const client = { rpc } as unknown as Parameters<typeof runEmployerCheck>[0];
+    return { rpc, client };
+  }
+
+  it("observes 100 leases in one fetch and one settlement with independent results", async () => {
+    const claims = Array.from({ length: 100 }, () => claim());
+    const { client, rpc } = worker(claims);
+    const jobs = claims
+      .slice(0, 80)
+      .reverse()
+      .map(({ posting }) => ({
+        jobUrl: `https://jobs.ashbyhq.com/example/${posting.postingId}`,
+      }));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ jobs }));
+    expect(await runEmployerCheck(client, signal, fetcher)).toBe(100);
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenLastCalledWith("catalog_employer_settle_batch", {
+      p_results: claims.map(({ id, token }, index) => ({
+        id,
+        token,
+        status: index < 80 ? "listed" : "not-listed",
+      })),
+    });
+  });
+
+  it("does not declare jobs missing based on partial, ambiguous or mismatched boards", async () => {
+    const claims = [claim(), claim()];
+    const jobUrl = `https://jobs.ashbyhq.com/example/${claims[0].posting.postingId}`;
+    for (const response of [
+      Response.json({ jobs: [{ jobUrl }] }, { status: 206 }),
+      Response.json({ jobs: [{ jobUrl }, { jobUrl, isListed: false }] }),
+      Response.json({ jobs: [{ jobUrl: jobUrl.replace("/example/", "/other/") }] }),
+      Response.json({ jobs: [{ jobUrl: "https://example.org/unknown" }] }),
+      Response.json({}, { status: 429 }),
+    ]) {
+      const { client, rpc } = worker(claims);
+      await runEmployerCheck(client, signal, async () => response);
+      expect(rpc).toHaveBeenLastCalledWith("catalog_employer_settle_batch", {
+        p_results: claims.map(({ id, token }) => ({ id, token, status: "unavailable" })),
+      });
+    }
+  });
+
+  it("refuses mixed boards and oversized batches before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const claims of [
+      [claim(), claim("different")],
+      [claim(), { ...claim(), posting: greenhouse }],
+      Array.from({ length: 101 }, () => claim()),
+    ]) {
+      const { client, rpc } = worker(claims);
+      await expect(runEmployerCheck(client, signal, fetcher)).rejects.toThrow();
+      expect(rpc).toHaveBeenCalledOnce();
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("keeps single-posting endpoints separate and leaves aborted leases unsettled", async () => {
+    const lease = { ...claim(), posting: greenhouse };
+    const { client, rpc } = worker([lease]);
+    expect(await runEmployerCheck(client, signal, async () => Response.json({ id: 1234 }))).toBe(1);
+    expect(rpc).toHaveBeenLastCalledWith("catalog_employer_settle_batch", {
+      p_results: [{ id: lease.id, token: lease.token, status: "listed" }],
+    });
+    const controller = new AbortController();
+    const pending = worker([claim()]);
+    expect(
+      await runEmployerCheck(pending.client, controller.signal, async () => {
+        controller.abort();
+        return Response.json({ jobs: [] });
+      }),
+    ).toBe(0);
+    expect(pending.rpc).toHaveBeenCalledOnce();
   });
 });

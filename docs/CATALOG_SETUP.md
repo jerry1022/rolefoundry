@@ -174,6 +174,8 @@ the board, the warning keeps the original observation date. The posting stays ou
 recommendations until the board lists it again or an administrator corrects the link.
 A linked source only qualifies for the recent
 filter when both the source check and the employer's listed observation are recent.
+A scheduled Ashby check can cover up to 100 due links on the same board in one request.
+Each result refers to its own posting ID. On-demand checks still return one observation.
 Ashby checks read the official public board with a 24 MiB response limit. A response
 over that limit produces an unavailable result.
 Apply `20261205200000_employer_posting_checks.sql` before deploying this feature.

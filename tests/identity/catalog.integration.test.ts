@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import { beforeAll, afterAll, describe, it, expect, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import AxeBuilder from "@axe-core/playwright";
 import { spawn } from "node:child_process";
@@ -13,6 +13,7 @@ import locationAliases from "../../src/modules/jobs/location-aliases.json";
 import { locationMatches } from "../../src/modules/jobs/location";
 import { careerPaths } from "../../src/modules/jobs/specializations";
 import { emptyRadarPreferences } from "../../src/modules/outcomes/radar";
+vi.mock("server-only", () => ({}));
 let stack: LocalFixtures, admin: LocalMember, owner: LocalMember, other: LocalMember;
 const prefix = `rf-cat-${crypto.randomUUID()}`;
 
@@ -1191,6 +1192,79 @@ describe("module 03 published catalog and private bookmarks", () => {
       available: false,
     });
     expect(archived.sources[0].employerCheck).toBeUndefined();
+  });
+
+  it("shares one Ashby response across due links while fencing changed links and other boards", async () => {
+    const { runEmployerCheck } = await import("../../src/modules/jobs/adapters/employer-check");
+    const signal = new AbortController().signal;
+    const sourceId = await source(publicationFields, false);
+    const board = "fixture-" + crypto.randomUUID();
+    const register = async (name: string) => {
+      const job = await published({ title: "Board check " + crypto.randomUUID() }, sourceId);
+      const read = async () =>
+        ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
+      const link = await read();
+      const url = `https://jobs.ashbyhq.com/${name}/${crypto.randomUUID()}`;
+      const set = async (target: string | null) => {
+        const response = await stack.request(
+          `admin/catalog/employer-checks/${link.id}`,
+          admin,
+          "PATCH",
+          {
+            jobId: job.id,
+            url: target,
+          },
+        );
+        expect(response.status).toBe(200);
+      };
+      await set(url);
+      return { read, set, url, link };
+    };
+    const listed = await register(board);
+    const otherBoard = await register(board + "-other");
+    const missing = await register(board);
+    const edited = await register(board);
+    const later = await register(board);
+    const all = [listed, otherBoard, missing, edited, later];
+    try {
+      await stack.sql.query(
+        "update public.job_employer_checks set next_check_at=now()+interval '1 day' where source_link_id=$1",
+        [later.link.id],
+      );
+      expect((await owner.client.rpc("catalog_employer_claim_batch")).error).not.toBeNull();
+      expect(
+        (await admin.client.rpc("catalog_employer_settle_batch", { p_results: [] })).error?.code,
+      ).toBe("42501");
+      const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => {
+        await edited.set(`https://jobs.ashbyhq.com/${board}/${crypto.randomUUID()}`);
+        return Response.json({
+          jobs: [
+            { jobUrl: listed.url },
+            { jobUrl: missing.url, isListed: false },
+            { jobUrl: edited.url },
+          ],
+        });
+      });
+      expect(await runEmployerCheck(stack.privileged, signal, fetcher)).toBe(2);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher).toHaveBeenCalledWith(
+        `https://api.ashbyhq.com/posting-api/job-board/${board}`,
+        expect.objectContaining({ redirect: "error" }),
+      );
+      expect((await listed.read()).employerCheck?.status).toBe("listed");
+      expect((await missing.read()).employerCheck?.status).toBe("not-listed");
+      for (const row of [edited, otherBoard, later]) {
+        expect((await row.read()).employerCheck).toEqual({ status: "pending", checkedAt: null });
+      }
+      const next = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ jobs: [{ jobUrl: otherBoard.url }] }));
+      expect(await runEmployerCheck(stack.privileged, signal, next)).toBe(1);
+      expect((await otherBoard.read()).employerCheck?.status).toBe("listed");
+      expect((await listed.read()).lastValidatedAt).toBe(listed.link.lastValidatedAt);
+    } finally {
+      for (const row of all) await row.set(null);
+    }
   });
 
   it("checks an employer posting independently of its public source and recent-validation filter", async () => {

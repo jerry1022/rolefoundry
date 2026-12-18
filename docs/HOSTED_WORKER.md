@@ -43,8 +43,15 @@ for admission, native/fallback configuration and the separate proof required for
 
 ## Employer posting maintenance
 
-At an idle tick, the worker can lease one due employer check registered by an administrator.
-It uses unauthenticated GET requests to fixed provider API hosts, rejects redirects, and
+At an idle tick, the worker leases the oldest due employer check registered by an administrator.
+Apply `20261218191000_batch_ashby_checks.sql` before deploying the batch worker. For Ashby
+the same request covers up to 99 more due links on the exact same board. Other providers
+return an individual posting. The worker reuses no board data across ticks. Each link
+has a separate 45-second lease. Settlement rechecks the current URL, permissions, lease
+and visibility, so edits in flight do not overwrite a new association. An ambiguous
+board, a partial HTTP response or an unexpected board URL yields an unavailable result.
+
+The worker uses unauthenticated GET requests to fixed provider API hosts, rejects redirects, and
 uses a six-second request timeout. Listed postings become due again after 24 hours.
 Missing or unavailable results become due after six hours and leave the original
 source's state and attribution intact. With migration
