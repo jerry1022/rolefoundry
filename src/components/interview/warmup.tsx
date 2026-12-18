@@ -35,7 +35,7 @@ import { serializeWarmupDraft } from "@/modules/outcomes/portable-warmup";
 import { warmupPracticeReturnHref } from "@/modules/interview/practice-portfolio";
 import { projectPracticeReturnHref } from "@/modules/outcomes/projects";
 import { workSamplePortfolioHref } from "@/modules/outcomes/work-sample-portfolio";
-import { requirementExerciseHref } from "@/modules/jobs/requirement-focus";
+import { requirementExerciseHref, requirementTargetJobId } from "@/modules/jobs/requirement-focus";
 import { localizedCourseText } from "@/modules/learning/model";
 import { lessonPractice, lessonPracticeCriteria } from "@/lib/course-lesson-practice";
 import { courseLessons } from "@/modules/learning/course-lessons";
@@ -219,15 +219,18 @@ function WarmupPractice() {
   const { t, locale, fmt, setLocale } = useI18n();
   const { loading: switching, failed: languageFailed } = useLocaleChange();
   const params = useSearchParams();
-  // A guide opens practice in a separate tab. Keep its language out of the
-  // versioned course query and leave the visitor's saved preference intact.
+  // Public guides and decision reports open a new tab. Apply the fragment language
+  // only to its intended target without changing the saved browser preference.
   const courseId = params.get("course");
+  const practiceJob = !courseId && params.size === 3 && requirementTargetJobId(params);
   useEffect(() => {
-    if (!courseId) return;
-    const hash = window.location.hash;
-    const language = (["en", "zh-TW", "ja"] as const).find((key) => hash === "#course-" + key);
+    if (!courseId && !practiceJob) return;
+    const prefix = courseId ? "#course-" : "#practice-";
+    const language = (["en", "zh-TW", "ja"] as const).find(
+      (key) => window.location.hash === prefix + key,
+    );
     if (language) setLocale(language, { remember: false });
-  }, [courseId, setLocale]);
+  }, [courseId, practiceJob, setLocale]);
   const regression = llmRegressionWarmupMode(params);
   const simulation = warmupSimulation(params, regression, t, fmt.number);
   const linkedCourse = useWarmupPublicCourse();

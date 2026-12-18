@@ -682,3 +682,23 @@ test("career hints keep drafts private and link to the selected course and exerc
   await expect(hint).toHaveCount(0);
   expect(requests.filter((url) => /private-replay-marker|api\/v1\/courses/.test(url))).toEqual([]);
 });
+
+test("keeps a decision report's language in the versioned warm-up without changing preferences", async ({
+  context,
+  page,
+}) => {
+  const requests = await setup(context, page);
+  await page.evaluate(() => localStorage.setItem("rolefoundry.locale.v1", "en"));
+  const target = "/warmup/?job=" + id + "&version=" + job.versionId + "&requirement=0";
+  for (const language of ["zh-TW", "ja"]) {
+    const tab = await context.newPage();
+    await tab.goto(target + "#practice-" + language);
+    await expect(tab.locator("html")).toHaveAttribute("lang", language);
+    await expect(tab.getByText(job.requirements[0].text, { exact: true }).first()).toBeVisible();
+    expect(await tab.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("en");
+    await tab.close();
+  }
+  await page.goto(target + "&requirement=1#practice-ja");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(requests.every(({ path }) => !path.includes("practice-"))).toBe(true);
+});

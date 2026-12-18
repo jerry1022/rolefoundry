@@ -148,7 +148,9 @@ source check in the last 168 hours and two separate requirement texts
 mentioning different practiced topics. Repeated lines count once. Jobs
 with more distinct topics appear first, then those with more mandatory
 matches. Each excerpt links to the original posting version and the
-corresponding warm-up. Visitors can also save a job in this browser.
+corresponding warm-up. A language fragment on the warm-up link keeps the
+report language in a new tab without changing the browser preference.
+Visitors can also save a job in this browser.
 
 Topic matching runs locally. The catalog request contains no topic, pick,
 score or answer. A keyword overlap is only a reason to inspect the posting.

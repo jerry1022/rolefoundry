@@ -1333,7 +1333,7 @@ test("decision report finds distinct practiced topics in recent jobs without sen
   );
   await expect(panel.locator('a[href^="/warmup/"]').first()).toHaveAttribute(
     "href",
-    "/warmup/?job=" + job.id + "&version=" + job.versionId + "&requirement=0",
+    "/warmup/?job=" + job.id + "&version=" + job.versionId + "&requirement=0#practice-en",
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await panel.getByRole("button", { name: "Save in this browser", exact: true }).click();

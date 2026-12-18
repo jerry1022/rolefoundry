@@ -366,7 +366,7 @@ export function PracticeOpenings({
   search: PracticeSearch;
   checks: ReturnType<typeof useOpeningChecks>;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [openedAt, setOpenedAt] = useState(0);
   const [limit, setLimit] = useState(3);
   const open = openedAt > 0;
@@ -465,7 +465,9 @@ export function PracticeOpenings({
                                 {!checking && (
                                   <Link
                                     className="text-link"
-                                    href={requirementPracticeHref(job, index)}
+                                    href={
+                                      requirementPracticeHref(job, index) + "#practice-" + locale
+                                    }
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     prefetch={false}
