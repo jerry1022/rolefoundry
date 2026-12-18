@@ -49,10 +49,14 @@ function Opening({ role, through }: { role: CompanyOpening; through?: number }) 
 
 export function CompanyExplorer({
   directory,
+  origin,
+  initialSkill,
   invalid,
   back,
 }: {
   directory: CompanyDirectory | null;
+  origin: string;
+  initialSkill?: string;
   invalid: boolean;
   back: string;
 }) {
@@ -221,7 +225,13 @@ export function CompanyExplorer({
           {following.size >= companyFollowLimit && (
             <p>{t("Following 30 companies. Unfollow one to add another.")}</p>
           )}
-          <CompanySkills openings={visible} total={groups.length} />
+          <CompanySkills
+            key={back}
+            openings={visible}
+            total={groups.length}
+            origin={origin}
+            initialSkill={initialSkill}
+          />
           <div className={styles.results}>
             <strong role="status">
               {t("Companies · {companies} / Openings · {jobs}", {

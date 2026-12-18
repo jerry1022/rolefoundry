@@ -1,4 +1,5 @@
 .skills {
+  scroll-margin-top: 6rem;
   margin-top: 0.85rem;
   border-radius: 1rem;
   background: var(--surface);
@@ -143,4 +144,26 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     align-items: start;
   }
+}
+.share {
+  border-top: 1px solid var(--line);
+  padding-top: 0.25rem;
+}
+.share button, .share input {
+  min-height: 44px;
+  white-space: normal;
+}
+.share input {
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 0.7rem;
+  border: 1px solid var(--line);
+  padding: 0.6rem;
+  width: 100%;
+  min-width: 0;
+}
+.share p {
+  font-size: 0.81rem;
+  margin: 0;
 }

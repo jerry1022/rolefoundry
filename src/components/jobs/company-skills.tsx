@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, ChartColumn } from "lucide-react";
+import { ArrowUpRight, ChartColumn, Link2 } from "lucide-react";
+import {
+  companySharing,
+  companyShareSkill,
+  companySkillAnchor,
+} from "@/modules/jobs/company-share";
 import { useI18n } from "@/lib/i18n";
 import { companySkills, type CompanyOpening } from "@/modules/jobs/company-directory";
 import {
@@ -22,7 +27,52 @@ import styles from "./company-skills.module.css";
 type Row = ReturnType<typeof companySkills>[number];
 const catalog = createCourseClient();
 
-function SkillPractice({ row, label }: { row: Row; label: string }) {
+function SkillShare({ skill, origin }: { skill: string; origin: string }) {
+  const { t } = useI18n();
+  const [copy, setCopy] = useState<"pending" | "done" | "manual">();
+  const topic = companyShareSkill(skill);
+  if (!topic) return null;
+  const { share } = companySharing(origin, topic);
+  async function copyLink() {
+    setCopy("pending");
+    try {
+      await navigator.clipboard.writeText(share);
+      setCopy("done");
+    } catch {
+      setCopy("manual");
+    }
+  }
+  return (
+    <div className={styles.share}>
+      <button
+        type="button"
+        className="text-link"
+        disabled={copy === "pending"}
+        onClick={() => void copyLink()}
+      >
+        <Link2 size={16} aria-hidden="true" />
+        {t("Copy skill guide link")}
+      </button>
+      <p role="status">
+        {copy === "done"
+          ? t("Skill link copied.")
+          : copy === "manual"
+            ? t("Select and copy the skill link below.")
+            : t("Shares this skill only. Your searches and followed companies stay private.")}
+      </p>
+      {copy === "manual" && (
+        <input
+          aria-label={t("Public skill guide link")}
+          readOnly
+          value={share}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
+
+function SkillPractice({ row, label, origin }: { row: Row; label: string; origin: string }) {
   const { t, locale } = useI18n();
   const [selected, setSelected] = useState("");
   const [course, setCourse] = useState<LearningCourse | null | "error">();
@@ -118,14 +168,37 @@ function SkillPractice({ row, label }: { row: Row; label: string }) {
           {t("Browse courses for {skill}", { skill: label })}
         </Link>
       </div>
+      <SkillShare skill={skill} origin={origin} />
     </div>
   );
 }
 
-export function CompanySkills({ openings, total }: { openings: CompanyOpening[]; total: number }) {
+export function CompanySkills({
+  openings,
+  total,
+  origin,
+  initialSkill,
+}: {
+  openings: CompanyOpening[];
+  total: number;
+  origin: string;
+  initialSkill?: string;
+}) {
   const { t, locale } = useI18n();
   const [skill, setSkill] = useState("");
   const { details, open, setOpen } = useDetailsOpen();
+  useEffect(() => {
+    if (!initialSkill) return;
+    function navigate() {
+      if (initialSkill && window.location.hash === "#" + companySkillAnchor) {
+        setSkill(initialSkill);
+        setOpen(true);
+      }
+    }
+    navigate();
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, [initialSkill, setOpen]);
   const rows = companySkills(openings);
   if (!rows.length) return null;
   const chosen = rows.find((row) => row.skill === skill);
@@ -134,6 +207,7 @@ export function CompanySkills({ openings, total }: { openings: CompanyOpening[];
   }
   return (
     <details
+      id={companySkillAnchor}
       ref={details}
       className={styles.skills}
       open={open}
@@ -171,7 +245,9 @@ export function CompanySkills({ openings, total }: { openings: CompanyOpening[];
             ))}
           </div>
         </div>
-        {open && chosen && <SkillPractice key={chosen.skill} row={chosen} label={label(chosen)} />}
+        {open && chosen && (
+          <SkillPractice key={chosen.skill} row={chosen} label={label(chosen)} origin={origin} />
+        )}
       </div>
     </details>
   );

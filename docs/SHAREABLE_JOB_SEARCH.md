@@ -51,6 +51,15 @@ course with fixed referral parameters. Select another company to practice the sa
 against that employer's newest matching requirement. Practice links identify the exact
 public job version, requirement and, when available, course version.
 
+For a standard skill, **Copy skill guide link** creates a public URL like
+[this Python guide](https://rolefoundry.vercel.app/jobs/companies/?requiredSkill=python&utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=company_skills#company-skills).
+It includes the selected skill and fixed referral labels. It excludes your search terms, chosen
+employer, follows and other filters. If automatic copying fails, select the URL manually.
+
+The recipient sees the current public results for that skill. Where a matching opening exists,
+the skill panel opens with a practice example. Social preview images use fixed skill labels only.
+The directory remains the canonical page for search indexing.
+
 ### Follow companies in this browser
 
 Use **Follow on this device** to track up to 30 employers. The directory keeps just the public

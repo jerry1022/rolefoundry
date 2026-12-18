@@ -1,4 +1,9 @@
 export const publicRole = {
+  "Copy skill guide link": "スキルガイドのリンクをコピー",
+  "Skill link copied.": "スキルガイドのリンクをコピーしました。",
+  "Select and copy the skill link below.": "下のスキルガイドのリンクを選択してコピーしてください。",
+  "Shares this skill only. Your searches and followed companies stay private.": "このスキルのみを共有します。検索条件やフォロー中の企業は含まれません。",
+  "Public skill guide link": "スキルガイドの公開リンク",
   "Loading companies…": "企業を読み込み中…",
   "Which skills do these companies require?": "これらの企業が求めるスキルは？",
   "Each company counts once per required skill in these results. Choose a skill to see an opening and a DeepLearning.AI course.": "必須スキルごとに各社を一度だけ数え、企業数の多い順に表示します。スキルを選ぶと、該当する求人と DeepLearning.AI の講座を確認できます。",

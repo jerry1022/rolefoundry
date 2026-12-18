@@ -1,4 +1,9 @@
 export const publicRole = {
+  "Copy skill guide link": "複製技能指南連結",
+  "Skill link copied.": "已複製技能指南連結。",
+  "Select and copy the skill link below.": "請選取並複製下方的技能指南連結。",
+  "Shares this skill only. Your searches and followed companies stay private.": "只分享這項技能，不包含你的搜尋條件和追蹤清單。",
+  "Public skill guide link": "公開技能指南連結",
   "Loading companies…": "正在載入公司…",
   "Which skills do these companies require?": "這些公司要求哪些技能？",
   "Each company counts once per required skill in these results. Choose a skill to see an opening and a DeepLearning.AI course.": "每項必備技能按公司數排序，同一家公司只計一次。選擇技能，查看相符的職缺和 DeepLearning.AI 課程。",

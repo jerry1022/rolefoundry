@@ -4324,3 +4324,73 @@ it("connects an employer skill to a reviewed course and a versioned interview ex
     await browser.close();
   }
 });
+
+it("shares just the selected skill, restores practice and serves a fixed social card", async () => {
+  const term = prefix + "-guide";
+  const policy = await source(publicationFields, false);
+  await published({ title: term + " First", company: term + " One" }, policy);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 812 },
+      reducedMotion: "reduce",
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async () => {
+            throw Error("blocked");
+          },
+        },
+      });
+    });
+    await page.route("**/api/v1/courses/**", (route) =>
+      route.fulfill({ json: { data: [], nextCursor: null, revision: 1, dictionaryVersion: 1 } }),
+    );
+    const base = "/jobs/companies/";
+    await page.goto(stack.origin + base + "?q=" + term);
+    const main = page.locator("main");
+    await main.getByText("Which skills do these companies require?").click();
+    await main.getByRole("button", { name: /Python.*1.*1/ }).click();
+    const copy = main.getByRole("button", { name: "Copy skill guide link" });
+    await copy.click();
+    const field = main.getByLabel("Public skill guide link");
+    const expected =
+      "https://rolefoundry.vercel.app/jobs/companies/?requiredSkill=python&utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=company_skills#company-skills";
+    await webExpect(field).toHaveValue(expected);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (v: string) => {
+            document.body.dataset.copied = v;
+          },
+        },
+      });
+    });
+    await copy.click();
+    await webExpect(page.locator("body")).toHaveAttribute("data-copied", expected);
+    const shared = new URL(expected);
+    await page.goto(stack.origin + shared.pathname + shared.search + shared.hash);
+    await webExpect(main.getByRole("button", { name: /Python/, pressed: true })).toBeVisible({
+      timeout: 12000,
+    });
+    await webExpect(main.getByRole("link", { name: "Practice this requirement" })).toBeVisible();
+    await webExpect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "https://rolefoundry.vercel.app/jobs/companies/share-card/?skill=python",
+    );
+    const url = stack.origin + base + "share-card/";
+    const response = await fetch(url + "?skill=python");
+    expect(response.headers.get("content-type")).toContain("image/png");
+    const png = Buffer.from(await response.arrayBuffer());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    for (const invalid of ["?skill=private", "?skill=python&skill=sql", "?q=private"])
+      expect((await fetch(url + invalid)).status).toBe(404);
+  } finally {
+    await browser.close();
+  }
+});
