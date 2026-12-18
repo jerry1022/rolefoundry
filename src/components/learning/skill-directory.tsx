@@ -14,6 +14,7 @@ import {
   type SkillDirectory,
 } from "@/modules/learning/skill-directory";
 import { directoryCopy } from "@/modules/learning/skill-directory-copy";
+import { DirectoryProject } from "./directory-project";
 import styles from "./skill-directory.module.css";
 
 const empty = { skill: "", company: "", confirmed: false, job: "" };
@@ -217,6 +218,14 @@ export function SkillDirectoryPage({
               </span>
             ))}
           </div>
+          {target && report.courses.length > 0 && (
+            <DirectoryProject
+              key={JSON.stringify([target.versionId, filter.skill])}
+              rows={report.courses}
+              skills={skills}
+              locale={locale}
+            />
+          )}
           <p className="muted">{copy.scope}</p>
           {!report.courses.length && <p>{copy.empty}</p>}
           <section aria-label={copy.results} className={styles.grid}>

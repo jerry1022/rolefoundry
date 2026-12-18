@@ -47,6 +47,7 @@ export function skillDirectory(guides: Map<string, LearningCourse>, directory: C
         languages: guideLocales(course),
         skills: course.skills,
         minutes: course.practice.minutes,
+        difficulty: course.difficulty,
         url: catalogCourseHref(course, "skill_directory"),
       },
     ];
@@ -155,4 +156,38 @@ export function directoryPracticeHref(
     lesson,
   );
   return href + "#course-" + locale;
+}
+
+export type DirectoryMatch = ReturnType<typeof directoryMatches>["courses"][number];
+export function projectChoices(rows: DirectoryMatch[], budget: number, difficulty: string) {
+  const eligible = rows.filter(({ course }) => !difficulty || course.difficulty === difficulty);
+  const choices = eligible
+    .filter(({ course }) => course.minutes <= budget)
+    .sort(
+      (a, b) =>
+        b.counts.length - a.counts.length ||
+        a.course.minutes - b.course.minutes ||
+        a.course.title.localeCompare(b.course.title, "en"),
+    );
+  return {
+    choices,
+    shortest: eligible.length ? Math.min(...eligible.map((row) => row.course.minutes)) : null,
+  };
+}
+
+// The time estimate covers the guide project. A named lesson has a different
+// exercise, so do not request a lesson override for this handoff.
+export function directoryProjectHref(
+  { course, example: { role, requirement } }: DirectoryMatch,
+  locale: Locale,
+) {
+  return (
+    coursePracticeHref(
+      requirementPracticeHref(role, requirement.index),
+      course,
+      requirement.skill,
+    ) +
+    "#course-" +
+    locale
+  );
 }

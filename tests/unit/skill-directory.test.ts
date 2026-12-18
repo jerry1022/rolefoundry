@@ -4,6 +4,8 @@ import type { CompanyOpening } from "../../src/modules/jobs/company-directory";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import {
   directoryJobHref,
+  directoryProjectHref,
+  projectChoices,
   readDirectoryTarget,
   directoryMatches,
   directoryOptions,
@@ -20,6 +22,7 @@ function guide(slug: string, skills: string[]) {
     availability: "available",
     url: "https://www.deeplearning.ai/courses/" + slug + "/",
     title: slug,
+    difficulty: "Beginner",
     practice: { minutes: 15 },
     skills,
   } as LearningCourse;
@@ -151,4 +154,39 @@ it("shares just the job version in the fragment and drops it before analytics", 
     );
   expect(readDirectoryTarget("#job=unknown&version=none", directory.roles)).toBe("missing");
   expect(readDirectoryTarget("#main", directory.roles)).toBeNull();
+});
+
+it("ranks projects by distinct matched tags then time, with a separate budget and course level", () => {
+  const { courses } = directoryMatches(directory, { ...all, job: one.id });
+  const multi = courses.find((row) => row.counts.length === 2)!;
+  const simple = courses.find((row) => row.counts.length === 1)!;
+  const middle = {
+    ...multi,
+    course: { ...multi.course, minutes: 25, difficulty: "Intermediate" as const },
+  };
+  const short = { ...simple, course: { ...simple.course, minutes: 10 } };
+  const long = { ...middle, course: { ...middle.course, minutes: 30 } };
+  const rows = [long, short, middle];
+  expect(projectChoices(rows, 30, "").choices).toEqual([middle, long, short]);
+  expect(projectChoices(rows, 25, "Intermediate").choices).toEqual([middle]);
+  expect(projectChoices(rows, 20, "Intermediate")).toEqual({ choices: [], shortest: 25 });
+  expect(projectChoices(rows, 25, "Advanced")).toEqual({ choices: [], shortest: null });
+  expect(rows).toEqual([long, short, middle]);
+});
+
+it("uses the published course project instead of overriding it with a lesson-specific exercise", () => {
+  const slug = "agent-memory-building-memory-aware-agents";
+  const model = skillDirectory(new Map([[slug, guide(slug, ["agents"])]]), {
+    checkedAt: 1,
+    partial: false,
+    openings: [one],
+  });
+  const row = directoryMatches(model, all).courses[0];
+  expect(directoryPracticeHref(row.course, row.example, "ja")).toContain(
+    "lesson=agent-tool-memory",
+  );
+  const link = directoryProjectHref(row, "ja");
+  expect(link).toContain("requirement=4&course=" + row.course.id);
+  expect(link).toContain("&skill=agents#course-ja");
+  expect(link).not.toContain("lesson=");
 });

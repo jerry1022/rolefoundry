@@ -4761,3 +4761,115 @@ it("finds reviewed courses by employer and required skill with the original requ
     await browser.close();
   }
 }, 60000);
+
+it("chooses a timed project for one job, retries a lookup and rejects changed versions", async () => {
+  const id = await job(["content"], false, "Write editorial content.", "mandatory", null, [
+    { text: "Build a content checker using Python.", skills: ["python"], priority: "mandatory" },
+  ]);
+  await stack.sql.query("update public.job_sources set last_validated_at=now() where job_id=$1", [
+    id,
+  ]);
+  const policy = await source(false);
+  const project = await course({
+    sourceId: policy,
+    title: "Directory project " + crypto.randomUUID(),
+    skills: ["content", "python"],
+    difficulty: "Advanced",
+    url: "https://www.deeplearning.ai/courses/" + prefix + "-project/",
+    practice: {
+      prompt: "Build the timed Python content checker",
+      completionCriteria: "Keep two valid and two invalid examples",
+      minutes: 25,
+    },
+  });
+  const other = await course({
+    sourceId: policy,
+    title: "Another project " + crypto.randomUUID(),
+    skills: ["content", "python"],
+    difficulty: "Advanced",
+    url: "https://www.deeplearning.ai/courses/" + prefix + "-other/",
+    practice: {
+      prompt: "Another project for the same job",
+      completionCriteria: "Check the result",
+      minutes: 30,
+    },
+  });
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 844 },
+      colorScheme: "dark",
+    });
+    const page = await context.newPage();
+    const reads: string[] = [];
+    let fail = true,
+      stale = false;
+    await page.route("**/api/v1/courses/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url());
+      reads.push(request.method() + " " + path.pathname + path.search);
+      if (fail) {
+        fail = false;
+        return route.abort();
+      }
+      if (stale) {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.data.versionId = crypto.randomUUID();
+        return route.fulfill({ response, json: body });
+      }
+      return route.continue();
+    });
+    await page.goto(stack.origin + "/courses/by-skill/");
+    const select = page.getByRole("combobox", { name: "Target job", exact: true });
+    await select.selectOption(id);
+    const panel = page
+      .locator("article details")
+      .filter({ hasText: "Pick one project for this job" })
+      .first();
+    expect(reads).toEqual([]);
+    await panel.locator("summary").click();
+    const level = panel.getByRole("combobox", { name: "Course level", exact: true });
+    const time = panel.getByRole("combobox", { name: "Time to build", exact: true });
+    await panel.getByRole("button", { name: "Retry project" }).click();
+    await webExpect(panel.locator("h2")).toBeVisible();
+    await level.selectOption("Advanced");
+    await webExpect(panel).toContainText(project.draft.practice.prompt);
+    await time.selectOption("15");
+    await webExpect(panel).toContainText("The shortest project takes about 25 min");
+    await webExpect(panel.getByRole("link")).toHaveCount(0);
+    await time.selectOption("30");
+    await webExpect(panel).toContainText(project.draft.practice.completionCriteria);
+    const focus = panel.getByRole("combobox", { name: "Skill to rehearse" });
+    await focus.selectOption("content");
+    await webExpect(panel.locator('a[href^="/warmup/"]')).toHaveAttribute("href", /requirement=0&.*skill=content#course-en$/);
+    const beforeFocus = reads.length;
+    await focus.selectOption("python");
+    expect(reads.length).toBe(beforeFocus);
+    await webExpect(panel.locator('a[href^="/roles/"]')).toHaveAttribute("href", /-1$/);
+    await webExpect(panel.locator('a[href^="/warmup/"]')).toHaveAttribute(
+      "href",
+      new RegExp("requirement=1&course=" + project.id + "&courseVersion=.+&skill=python#course-en$"),
+    );
+    await panel.getByRole("button", { name: "Next project", exact: true }).click();
+    await webExpect(panel).toContainText(other.draft.practice.prompt);
+    await webExpect(panel).not.toContainText(project.draft.practice.prompt);
+    expect(
+      (await new AxeBuilder({ page }).include("article details").analyze()).violations,
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    stale = true;
+    await panel.getByRole("button", { name: "Previous project", exact: true }).click();
+    await webExpect(panel).toContainText("This project has changed");
+    await webExpect(panel.getByRole("link")).toHaveCount(0);
+    expect(reads.every((path) => /^GET \/api\/v1\/courses\/[a-f0-9-]{36}\/$/.test(path))).toBe(
+      true,
+    );
+    await select.selectOption("");
+    await webExpect(panel).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+}, 60000);

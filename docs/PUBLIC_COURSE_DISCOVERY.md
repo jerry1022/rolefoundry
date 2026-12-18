@@ -140,3 +140,19 @@ version, leaving out skill and employer filters. The recipient sees the current
 list for the same version. A missing version shows a notice and the general
 directory. The job reference stays in the URL fragment. Analytics keeps the
 fixed `role_courses` referral campaign and strips the fragment.
+
+### Choose a project for a target job
+
+Select a target job and expand **Pick one project for this job**. Set the
+time available to build and optionally choose a course level. Projects that
+fit appear in order of distinct matching skill tags, then shortest practice
+time and course title. This covers tagged skills only. Confirm alternatives
+in the original requirement. The time estimate excludes course study.
+
+Opening this panel requests one public course by ID at a time. The request
+excludes the selected job, filters and time budget. The preview shows the
+published project and its completion criteria after verifying the course
+version. If several tags match, choose **Skill to rehearse** to set the
+requirement link and the focus of the project warm-up. Individual course
+cards may offer a different, lesson-specific exercise. If the course version
+changes, reload the directory before choosing again.
