@@ -4791,7 +4791,9 @@ it("connects a localized city guide to confirmed roles, requirement practice and
     await webExpect(card(second.id)).toBeVisible();
     await webExpect(card(missing.id)).toHaveCount(0);
     await webExpect(card(unchecked.id)).toHaveCount(0);
-    const sql = article.getByRole("button", { name: /SQL/ });
+    const sql = article
+      .getByRole("group", { name: "依必備技能篩選" })
+      .getByRole("button", { name: /SQL/ });
     await sql.click();
     await webExpect(sql).toHaveAttribute("aria-pressed", "true");
     await webExpect(card(first.id)).toHaveCount(0);
@@ -5208,6 +5210,114 @@ it("separates internships and explicitly junior jobs from low years, with local 
     const xml = await sitemap.text();
     for (const lang of ["", "zh-tw/", "ja/"])
       expect(xml).toContain("/jobs/early-career/" + lang + "</loc>");
+  } finally {
+    await browser.close();
+    await stack.sql.query(
+      "update public.jobs set expires_at=now()-interval '1 day' where id=any($1::uuid[])",
+      [ids],
+    );
+  }
+}, 60000);
+
+it("shares only guide picks across filters and opens the chosen comparison language without saving it", async () => {
+  const sourceId = await source(publicationFields, false);
+  const items = await Promise.all(
+    ["Taipei", "Tokyo", "Singapore", "Paris"].map((location, i) =>
+      published(
+        { company: "Selected " + i, title: "Internship " + i, level: "Intern", location },
+        sourceId,
+      ),
+    ),
+  );
+  const ids = items.map((row) => row.id);
+  await stack.sql.query(
+    "update public.job_sources set last_validated_at=now()-interval '1 minute' where job_id=any($1::uuid[])",
+    [ids],
+  );
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem("rolefoundry.locale.v1", "ja");
+      Object.defineProperty(navigator, "share", {
+        value: async () => {
+          throw new DOMException("Canceled", "AbortError");
+        },
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            if (document.body.dataset.block) throw Error("denied");
+            document.body.dataset.copied = text;
+          },
+        },
+      });
+    });
+    const calls: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/") || r.url().includes("/compare/") || r.method() !== "GET")
+        calls.push(r.url());
+    });
+    await page.goto(stack.origin + "/jobs/early-career/zh-tw/?inbound=secret#private");
+    const guide = page.locator('article[lang="zh-TW"]');
+    const pick = (i: number) => guide.locator("#early-" + ids[i] + " button[aria-pressed]");
+    const panel = guide.locator("#guide-comparison");
+    const copy = panel.getByRole("button", { name: "複製比較連結" });
+    const text = () => page.locator("body").getAttribute("data-copied");
+    const place = guide.getByRole("searchbox");
+    await pick(0).click();
+    await webExpect(copy).toHaveCount(0);
+    await place.fill("Tokyo");
+    await webExpect(pick(0)).toHaveCount(0);
+    await pick(1).click();
+    await place.fill("private-filter");
+    await webExpect(panel).toContainText("Selected 0");
+    await webExpect(panel).toContainText("Selected 1");
+    await panel.getByRole("button", { name: "分享", exact: true }).click();
+    expect(await text()).toBeNull();
+    await copy.click();
+    const short = "/compare/?jobs=" + ids.slice(0, 2).join(",") + "&lang=zh-TW";
+    const campaign =
+      "&utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=guide_comparison";
+    await webExpect(page.locator("body")).toHaveAttribute(
+      "data-copied",
+      stack.origin + short + campaign,
+    );
+    await webExpect(panel.getByRole("link")).toHaveAttribute("href", short);
+    await webExpect(panel.getByRole("link")).toHaveAttribute("target", "_blank");
+    await place.fill("");
+    await pick(2).click();
+    await webExpect(pick(3)).toBeDisabled();
+    await webExpect(panel).not.toContainText("已複製連結");
+    await page.evaluate(() => {
+      document.body.dataset.block = "1";
+    });
+    await copy.click();
+    await webExpect(panel.getByRole("textbox")).toHaveValue(
+      stack.origin + "/compare/?jobs=" + ids.slice(0, 3).join(",") + "&lang=zh-TW" + campaign,
+    );
+    await pick(2).click();
+    await webExpect(panel.getByRole("textbox")).toHaveCount(0);
+    await webExpect(pick(3)).toBeEnabled();
+    expect(
+      await page.evaluate(() => localStorage.getItem("rolefoundry:job-comparison:v1")),
+    ).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include("#guide-comparison").analyze()).violations,
+    ).toEqual([]);
+    expect(calls).toEqual([]);
+    const viewer = await context.newPage();
+    await viewer.goto((await text())!);
+    await webExpect(viewer.getByRole("heading", { level: 1 })).toHaveText("比較之後，再決定投遞。");
+    await webExpect(viewer.locator("#compared-" + ids[1])).toContainText("Selected 1");
+    expect(await viewer.evaluate(() => localStorage.getItem("rolefoundry.locale.v1"))).toBe("ja");
+    await panel.getByRole("button", { name: "清除選取" }).click();
+    await webExpect(panel).toHaveCount(0);
+    await webExpect(pick(0)).toHaveAttribute("aria-pressed", "false");
   } finally {
     await browser.close();
     await stack.sql.query(

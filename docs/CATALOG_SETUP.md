@@ -2,6 +2,19 @@
 
 Module 03 adds persistent, source-traceable AI roles, server-rendered public browsing and owner-scoped bookmarks. The ten original specializations and their learning/evidence guides remain available even when no job is published in a category. The static demo keeps its eight explicitly fictional fixtures.
 
+## Compare and share from a job guide
+
+On the internship, remote, Taipei and Tokyo guides, select two or three openings
+and follow **Review picks**. Changing filters preserves the selections in page
+memory. This selection stays separate from saved browser roles and the main job
+search comparison. Open the public comparison in a new tab, copy its link or use
+the device share sheet. Canceling the share sheet does not copy the link.
+
+The link includes public job IDs in selection order and a language. The recipient
+sees current versions and availability without changing their saved language.
+Copies and shares include the fixed `guide_comparison` referral campaign.
+The analytics filter drops job IDs, language, location, salary and other parameters.
+
 ## Internships and early-career jobs
 
 The [English guide](https://rolefoundry.vercel.app/jobs/early-career/),

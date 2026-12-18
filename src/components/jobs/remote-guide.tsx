@@ -1,4 +1,5 @@
 "use client";
+import { GuideComparison, GuidePick, useGuideComparison } from "./guide-comparison";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Copy, Globe2, MapPin, Mic, Search } from "lucide-react";
@@ -67,6 +68,7 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
     setReady(true);
   }, [initial, setLocale]);
   const locale = !ready || loading === initial || failed === initial ? initial : current;
+  const selection = useGuideComparison(openings, locale);
   const labels = remoteCopy(locale);
   const [place, setPlace] = useState("");
   const [include, setInclude] = useState(true);
@@ -150,6 +152,7 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
               </a>
             )}
           </div>
+          <GuidePick selection={selection} id={job.id} title={title} />
         </article>
       );
     });
@@ -256,6 +259,7 @@ export function RemoteGuide({ initial, openings, partial, unavailable }: Props) 
           {isAnywhere(place) && <p>{labels.caution}</p>}
         </>
       )}
+      <GuideComparison selection={selection} />
       <div className={styles.columns}>
         <div id="remote-results" className={styles.results} tabIndex={-1}>
           {!unavailable && (

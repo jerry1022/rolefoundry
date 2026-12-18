@@ -1,4 +1,5 @@
 "use client";
+import { GuideComparison, GuidePick, useGuideComparison } from "./guide-comparison";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ArrowRight, BookOpen, Link2, MapPin, Mic, CheckCircle2 } from "lucide-react";
@@ -106,6 +107,7 @@ export function CityGuide({
     setReady(true);
   }, [setLocale, initial]);
   const locale = !ready || loading === initial || failed === initial ? initial : current;
+  const selection = useGuideComparison(openings, locale);
   const labels = cityCopy(city, locale);
   const label = (tag: Tag) => (locale === "zh-TW" && tag.zh) || t(tag.en || skillLabel(tag.skill));
   const results = selected
@@ -170,6 +172,7 @@ export function CityGuide({
           </h2>
         </>
       )}
+      <GuideComparison selection={selection} />
       <div className={styles.layout}>
         <div className={styles.results}>
           {!unavailable && !openings.length && <p>{labels.empty}</p>}
@@ -230,6 +233,7 @@ export function CityGuide({
                     </Link>
                   )}
                 </div>
+                <GuidePick selection={selection} id={job.id} title={title} />
               </article>
             );
           })}

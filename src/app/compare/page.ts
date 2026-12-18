@@ -1,3 +1,4 @@
+import { guideLocale } from "@/modules/jobs/guide-comparison";
 import { skillIdSchema } from "@/modules/skills/model";
 import { createElement } from "react";
 import { notFound } from "next/navigation";
@@ -15,7 +16,7 @@ export default async function ComparePage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   if (process.env.NEXT_PUBLIC_CATALOG_ENABLED !== "true") notFound();
-  const { jobs, study, skill } = await searchParams;
+  const { jobs, study, skill, lang } = await searchParams;
   const focus = skillIdSchema.safeParse(skill);
   const ids = comparisonIds(jobs);
   if (!ids) return createElement(RoleComparison, { entries: null });
@@ -43,6 +44,7 @@ export default async function ComparePage({
       .map((entry) => (entry.state === "available" ? entry.job.versionId : entry.id))
       .join(","),
     entries,
+    initial: guideLocale(lang),
     openStudy: study === "1",
     focus: study === "1" && focus.success ? focus.data : undefined,
   });

@@ -1,4 +1,5 @@
 "use client";
+import { GuideComparison, GuidePick, useGuideComparison } from "./guide-comparison";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -24,7 +25,15 @@ import styles from "./remote-guide.module.css";
 
 type Props = { initial: Locale; openings: EarlyOpening[]; partial: boolean; unavailable: boolean };
 
-function Opening({ job, locale }: { job: EarlyOpening; locale: Locale }) {
+function Opening({
+  job,
+  locale,
+  selection,
+}: {
+  job: EarlyOpening;
+  locale: Locale;
+  selection: ReturnType<typeof useGuideComparison>;
+}) {
   const labels = earlyCopy(locale),
     common = remoteCopy(locale),
     links = payCopy(locale);
@@ -116,6 +125,7 @@ function Opening({ job, locale }: { job: EarlyOpening; locale: Locale }) {
           </Link>
         )}
       </div>
+      <GuidePick selection={selection} id={job.id} title={title} />
     </article>
   );
 }
@@ -129,6 +139,7 @@ export function EarlyGuide({ initial, openings, partial, unavailable }: Props) {
     setReady(true);
   }, [initial, setLocale]);
   const locale = !ready || loading === initial || failed === initial ? initial : current;
+  const selection = useGuideComparison(openings, locale);
   const labels = earlyCopy(locale),
     common = remoteCopy(locale);
   const [group, setGroup] = useState<EarlyGroup | "all">("all");
@@ -215,6 +226,7 @@ export function EarlyGuide({ initial, openings, partial, unavailable }: Props) {
               {labels.subscribe} ↓
             </a>
           </div>
+          <GuideComparison selection={selection} />
           <div className={styles.columns}>
             <div className={styles.results}>
               {!visible.length && <p>{common.empty}</p>}
@@ -228,7 +240,7 @@ export function EarlyGuide({ initial, openings, partial, unavailable }: Props) {
                     </h2>
                     {key === "years" && <p>{labels.notice}</p>}
                     {items.map((job) => (
-                      <Opening key={job.id} job={job} locale={locale} />
+                      <Opening key={job.id} job={job} locale={locale} selection={selection} />
                     ))}
                   </section>
                 );

@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { CircleCheck, CircleHelp, CircleMinus, SearchCheck } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useI18n, type Locale } from "@/lib/i18n";
 import { downloadFile } from "@/lib/download-file";
 import {
   publicRoleRequirementHref,
@@ -132,14 +132,19 @@ function CompareCondition({
 
 export function RoleComparison({
   entries,
+  initial,
   openStudy = false,
   focus,
 }: {
   entries: ComparisonEntry[] | null;
+  initial?: Locale;
   openStudy?: boolean;
   focus?: string;
 }) {
-  const { t, fmt, locale } = useI18n();
+  const { t, fmt, locale, setLocale } = useI18n();
+  useEffect(() => {
+    if (initial) setLocale(initial, { remember: false });
+  }, [initial, setLocale]);
   const learning = useMemo(
     () => (entries ? sharedRequiredSkills(entries, focus) : null),
     [entries, focus],
