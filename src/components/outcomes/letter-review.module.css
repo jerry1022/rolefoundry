@@ -1,0 +1,84 @@
+.panel {
+  margin: 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.65rem clamp(0.8rem, 2vw, 1.2rem);
+  background: linear-gradient(125deg, var(--accent-soft), var(--surface) 63%);
+  overflow-wrap: anywhere;
+}
+.panel summary,
+.panel button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  text-align: start;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--accent-strong);
+  white-space: normal;
+}
+.panel summary {
+  gap: 0.6rem;
+}
+.panel summary::-webkit-details-marker {
+  display: none;
+}
+.panel summary svg {
+  flex-shrink: 0;
+}
+.panel summary svg:last-child {
+  margin-inline-start: auto;
+}
+.panel[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.panel :is(h4, p, ul) {
+  margin: 0.4rem 0;
+  line-height: 1.55;
+}
+.panel ul {
+  list-style: none;
+  padding: 0;
+}
+.panel section {
+  padding: 0.85rem;
+  margin: 0.6rem 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  min-width: 0;
+}
+.panel :is(li, .target) + :is(li, .target) {
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.panel blockquote {
+  margin: 0.4rem 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--accent);
+  white-space: pre-wrap;
+  max-block-size: 12rem;
+  overflow: auto;
+}
+.target {
+  display: grid;
+  justify-items: start;
+}
+.panel label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel input {
+  min-width: 0;
+  width: 100%;
+  max-width: 15rem;
+}
+.panel button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  column-gap: 0.8rem;
+}

@@ -1383,3 +1383,125 @@ it("links local JD keywords to translated decision scenarios and fixed courses w
     await browser.close();
   }
 });
+
+it("reviews an edited letter locally against completed resume facts without changing the export", async () => {
+  const doc = crypto.randomUUID(),
+    version = crypto.randomUUID(),
+    fact = crypto.randomUUID(),
+    learning = crypto.randomUUID();
+  const browser = await chromium.launch();
+  try {
+    await stack.sql.query(
+      "insert into public.resume_documents(id,user_id,filename,source_kind,request_key,request_hash,status,current_version) values($1,$2,'letter-check.txt','text',$3,'authored','confirmed',1)",
+      [doc, owner.id, crypto.randomUUID()],
+    );
+    const content = {
+      facts: [
+        {
+          id: fact,
+          text: "Synthetic Python service reduced latency by 12.5%.",
+          kind: "project",
+          state: "completed",
+          skillIds: ["python"],
+          sourceBlockId: null,
+        },
+        {
+          id: learning,
+          text: "Target improvement of 25%.",
+          kind: "project",
+          state: "learning",
+          skillIds: ["python"],
+          sourceBlockId: null,
+        },
+      ],
+      sections: [{ id: fact, heading: "Projects", factIds: [fact, learning] }],
+    };
+    await stack.sql.query(
+      "insert into public.resume_versions(id,document_id,version,content,dictionary_version) values($1,$2,1,$3,(select max(version) from public.dictionary_versions))",
+      [version, doc, content],
+    );
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    await context.addCookies(
+      owner.cookie.split("; ").map((part) => {
+        const index = part.indexOf("=");
+        return {
+          name: part.slice(0, index),
+          value: part.slice(index + 1),
+          url: stack.origin,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        };
+      }),
+    );
+    const page = await context.newPage();
+    const leaks: string[] = [];
+    page.on("request", (r) => {
+      if ((r.url() + (r.postData() ?? "")).includes("private-letter-marker"))
+        leaks.push(r.method());
+    });
+    await page.goto(stack.origin + "/prepare/");
+    await page.getByLabel("Role title", { exact: true }).fill(input.title);
+    await page.getByLabel("Company", { exact: true }).fill(input.company);
+    await page.getByLabel("Job description", { exact: true }).fill(input.description);
+    await page.getByLabel("Confirmed resume version", { exact: true }).selectOption(version);
+    await page.getByRole("button", { name: "Build preparation packet", exact: true }).click();
+    const letter = page.locator("#packet-letter");
+    await webExpect(letter).toHaveValue(/Synthetic Python service/);
+    const line = "🧪 private-letter-marker １２．５％";
+    const value = [input.title, line, "", line, "25%"].join("\n");
+    await letter.fill(value);
+    const review = page.locator("#packet-letter-review");
+    await review.locator("summary").click();
+    await webExpect(review.locator("blockquote")).toHaveText([
+      content.facts[0].text,
+      content.facts[0].text,
+    ]);
+    await webExpect(
+      review.getByText("No matching percentage in completed resume entries."),
+    ).toBeVisible();
+    await webExpect(
+      review.getByText("Exact wording missing. Check the intended recipient."),
+    ).toHaveCount(1);
+    const selected = () =>
+      letter.evaluate((el: HTMLTextAreaElement) => [
+        el.selectionStart,
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      ]);
+    await review.getByRole("button", { name: "Select line 4 repeated from line 2" }).click();
+    expect(await selected()).toEqual([value.lastIndexOf(line), line]);
+    await review.getByRole("button", { name: "Select １２．５％ on line 4" }).click();
+    expect(await selected()).toEqual([value.lastIndexOf("１２．５％"), "１２．５％"]);
+    await review.getByRole("button", { name: "Select 25% on line 5" }).click();
+    expect(await selected()).toEqual([value.indexOf("25%"), "25%"]);
+    const cap = review.getByRole("textbox");
+    await cap.fill("0");
+    await webExpect(cap).toHaveAttribute("aria-invalid", "true");
+    await cap.fill(String(value.length - 3));
+    await review.getByRole("button", { name: "Select text beyond the limit" }).click();
+    expect(await selected()).toEqual([value.length - 3, "25%"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      (await new AxeBuilder({ page }).include("#packet-letter-review").analyze()).violations.map(
+        (v) => v.id,
+      ),
+    ).toEqual([]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download letter only" }).click(),
+    ]);
+    expect(await readFile(await download.path(), "utf8")).toBe(value);
+    await page.getByRole("button", { name: "日本語 日本語", exact: true }).click();
+    await webExpect(review.locator("summary")).toHaveText("応募前に応募文を確認");
+    await webExpect(cap).toHaveValue(String(value.length - 3));
+    await webExpect(letter).toHaveValue(value);
+    expect(leaks).toEqual([]);
+  } finally {
+    await browser.close();
+    await stack.sql.query("delete from public.resume_documents where id=$1 and user_id=$2", [
+      doc,
+      owner.id,
+    ]);
+  }
+});

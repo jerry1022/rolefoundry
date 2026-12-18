@@ -70,3 +70,17 @@ and case fragment. The course link is a fixed DeepLearning.AI URL. Neither
 link includes the excerpt, employer, resume or application ID. Topic matching
 requires no additional API call. Question selections do not change the
 letter, the saved packet or its download.
+
+## Review the letter before applying
+
+Open **Check the letter before applying** below the draft. The panel checks
+the role and company wording, highlights later copies of nonblank lines and
+lets you enter a form's character limit. Counts follow browser textarea
+length, including line breaks. Selecting excess text keeps a split emoji
+surrogate pair together. Nothing is removed or sent.
+
+For percentage figures, compare the context against the first completed,
+non-contact entry in the linked resume with the same figure. A match does
+not establish that the claim is true. Without a linked resume, use your own
+records. The limit and review results stay in this tab and are excluded from
+the letter download and saved packet. Opening another packet resets the limit.

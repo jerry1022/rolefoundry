@@ -40,6 +40,7 @@ import { ApplicationMentions } from "../jobs/application-mentions";
 import { RelatedJobSearch } from "./related-job-search";
 import { ResumeExamples } from "./resume-examples";
 import { RequirementRehearsal } from "./requirement-rehearsal";
+import { LetterReview } from "./letter-review";
 import { PreparationLearning, packetTopics } from "./preparation-learning";
 import { PreparationScenarios } from "./preparation-scenarios";
 import { PreparationRequirements } from "./preparation-requirements";
@@ -1175,6 +1176,15 @@ export function PreparationScreen({ catalog, packets, skills, resumes, applicati
               </button>
             </div>
           )}
+          <LetterReview
+            key={previewId}
+            field={letterRef}
+            letter={letter}
+            company={input.company}
+            title={input.title}
+            version={version}
+            busy={busy}
+          />
           <div className="button-row">
             <button
               className="button secondary"
