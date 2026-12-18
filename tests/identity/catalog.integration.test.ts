@@ -1521,7 +1521,9 @@ describe("module 03 published catalog and private bookmarks", () => {
   });
 
   it("shows actual source validation dates in public cards while retaining failed-check warnings", async () => {
-    const job = await published({}, await source(publicationFields, false));
+    // The shared suite prefix can span multiple pages with UUID tie-breakers.
+    const company = prefix + "-validation-dates";
+    const job = await published({ company }, await source(publicationFields, false));
     const browser = await chromium.launch();
     try {
       const context = await browser.newContext({
@@ -1540,7 +1542,7 @@ describe("module 03 published catalog and private bookmarks", () => {
           renderErrors.push(message.text());
       });
       // Search the unique fixture company; canonical keys are intentionally not public search text.
-      await page.goto(stack.origin + "/jobs/?q=" + encodeURIComponent(prefix));
+      await page.goto(stack.origin + "/jobs/?q=" + encodeURIComponent(company));
       const card = page.locator(".catalog-job-card").filter({
         has: page.locator(`a[href="/roles/${job.id}/"]`),
       });
