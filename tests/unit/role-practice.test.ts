@@ -1,3 +1,4 @@
+import { reviewCases } from "../../src/components/career/review-cases";
 import { decisionInvitation } from "../../src/components/career/decision-invitation";
 import { safeAnalyticsEvent } from "../../src/lib/analytics-url";
 
@@ -104,3 +105,16 @@ it.each(practiceSources)(
     }
   },
 );
+
+it.each(practiceSources)("provides a distinct translated second exercise for $id", ({ id }) => {
+  const extra = reviewCases[id];
+  expect(extra.scenario).not.toBe(decisions[id].scenario);
+  expect(new Set(extra.options).size).toBe(2);
+  expect(extra.options[extra.supported]).toBeTruthy();
+  for (const locale of [zh, ja] as Record<string, string>[]) {
+    for (const key of [extra.scenario, ...extra.options, extra.reasoning]) {
+      expect(locale[key]?.trim()).toBeTruthy();
+    }
+    expect(locale[extra.options[0]]).not.toBe(locale[extra.options[1]]);
+  }
+});

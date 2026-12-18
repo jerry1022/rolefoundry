@@ -410,3 +410,53 @@
   gap: 0.35rem 0.85rem;
   margin-bottom: 0.65rem;
 }
+.retry {
+  min-width: 0;
+  margin: 0.9rem 0;
+  padding: clamp(0.75rem, 2vw, 1rem);
+  background: var(--surface);
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+}
+.retry h4 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+.retry label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 650;
+}
+.retry select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.retry > p[id],
+.retry [role="status"]:not(:empty) {
+  margin: 0.7rem 0;
+}
+.lesson,
+.sample {
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+.lesson strong {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--accent-strong);
+  margin-bottom: 0.45rem;
+}
+.lesson p,
+.sample p {
+  margin: 0;
+}

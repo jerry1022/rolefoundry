@@ -22,11 +22,13 @@ const entry = z
     revision: text.optional(),
     first: choice.optional(),
     choice: choice.optional(),
+    reviewChoice: choice.optional(),
     reference: reference.optional(),
   })
   .refine(
     (row) =>
       (row.choice === undefined) === (row.first === undefined) &&
+      (row.reviewChoice === undefined || row.first !== undefined) &&
       (row.revealed || (!row.follow && row.revision === undefined && !row.checked.some(Boolean))) &&
       (!row.checked[2] || !!row.follow.trim()) &&
       (!(row.checked[0] || row.checked[1]) || !!row.answer.trim()),
@@ -70,6 +72,7 @@ export function practiceProgress(
       revealed: row.revealed,
       revision: row.revision,
       choice: row.choice,
+      reviewChoice: row.reviewChoice,
       first: row.first,
       reference: pin
         ? { id: pin.job.id, versionId: pin.job.versionId, index: pin.index }

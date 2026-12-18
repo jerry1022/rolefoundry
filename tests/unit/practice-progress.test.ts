@@ -92,3 +92,14 @@ it.each([
 ])("rejects an incompatible file without accepting a partial draft %#", (patch) => {
   expect(readProgress(JSON.stringify({ ...progress, ...patch }))).toBeNull();
 });
+
+it("preserves review choices separately and rejects reviews without a first attempt", () => {
+  const original = progress.entries[0];
+  const file = (patch: object) => JSON.stringify({ ...progress, entries: [{ ...original, ...patch }] });
+  const parsed = readProgress(file({ reviewChoice: 0 }))!;
+  const resumed = mergeProgress(parsed, {}, "en");
+  expect(resumed["en/late-events"]).toMatchObject({ first: 0, choice: 1, reviewChoice: 0 });
+  expect(practiceProgress(resumed, "en", "late-events").entries[0]).toEqual(parsed.entries[0]);
+  expect(readProgress(file({ reviewChoice: 2 }))).toBeNull();
+  expect(readProgress(file({ reviewChoice: 1, first: undefined, choice: undefined }))).toBeNull();
+});

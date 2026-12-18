@@ -1153,3 +1153,93 @@ test("looks beyond the first practice results, preserves notes, and saves only a
   ]);
   expect(leaks).toEqual([]);
 });
+
+test("revisits missed decisions first with new evidence while keeping the original score", async ({
+  page,
+}) => {
+  test.skip(!catalogEnabled, "Requires public practice pages.");
+  await page.setViewportSize({ width: 320, height: 850 });
+  const disclosed: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (
+      url.hostname.endsWith("deeplearning.ai") ||
+      url.pathname.includes("/interviews/") ||
+      url.pathname.startsWith("/api/v1/jobs/") ||
+      (url.href + (req.postData() ?? "")).includes("private-revision")
+    )
+      disclosed.push(req.url());
+  });
+  await page.goto("/courses/role-practice/?q=secret#case=late-events");
+  const area = page.locator("article[aria-labelledby=practice-title]");
+  const first = area.locator('[aria-labelledby="practice-scenario"] button');
+  const review = area.getByText("View decision report", { exact: true });
+  const group = area.locator('[aria-labelledby="review-scenario"]');
+  const menu = area.getByLabel("Choose a topic to revisit");
+  const exercise = area.locator("details:has(#review-scenario)");
+  const course = exercise.locator('a[href*="deeplearning.ai"]');
+  await first.last().click();
+  await area.getByRole("button", { name: "AI operations interviews" }).click();
+  await area.getByRole("button", { name: /Support tickets/ }).click();
+  await area.locator("textarea").first().fill("private-revision");
+  await first.last().click();
+  await review.click();
+  await expect(menu).toHaveValue("support");
+  await expect(
+    exercise.getByRole("heading", { name: /First choices supported.*1 \/ 2/ }),
+  ).toBeVisible();
+  await expect(course).toHaveAttribute(
+    "href",
+    /event-driven-agentic-document-workflows\?utm_source=rolefoundry&utm_medium=referral&utm_campaign=role_practice$/,
+  );
+  await expect(course).toHaveAttribute("rel", "noopener noreferrer");
+  await group.getByRole("button").first().click();
+  await expect(exercise.getByText("Recheck the evidence in the new scenario.")).toBeVisible();
+  await group.getByRole("button").last().click();
+  await expect(exercise.getByText("This choice fits the new facts.")).toBeVisible();
+  await menu.selectOption("late-events");
+  await expect(course).toHaveAttribute(
+    "href",
+    /specializations\/data-engineering\?utm_source=rolefoundry/,
+  );
+  await group.getByRole("button", { name: "63 distinct IDs" }).click();
+  await menu.selectOption("support");
+  await expect(group.getByRole("button").last()).toHaveAttribute("aria-pressed", "true");
+  await expect(first.last()).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    exercise.getByRole("heading", { name: /First choices supported.*1 \/ 2/ }),
+  ).toBeVisible();
+  const sample = exercise.getByRole("link", { name: /View sample feedback/ });
+  await expect(sample).toHaveAttribute("href", "/interviews/sample/");
+  await expect(sample).toHaveAttribute("target", "_blank");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    exercise.getByRole("button", { name: "Download decision report" }).click(),
+  ]);
+  const { readFile } = await import("node:fs/promises");
+  const text = await readFile(await download.path(), "utf8");
+  expect(text).toContain("New scenario · latest choice · 63 distinct IDs");
+  expect(text).toContain("New scenario · latest choice · It fell from 10% to 5%");
+  expect(text).not.toMatch(/private-revision|secret/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await area.locator('[aria-controls="return-tools"]').click();
+  const [saved] = await Promise.all([
+    page.waitForEvent("download"),
+    area.getByRole("button", { name: "Save progress (JSON)" }).click(),
+  ]);
+  const buffer = await readFile(await saved.path());
+  expect(
+    JSON.parse(buffer.toString()).entries.map((e: { reviewChoice: number }) => e.reviewChoice),
+  ).toEqual([0, 1]);
+  await page.reload();
+  await area.locator('[aria-controls="return-tools"]').click();
+  await area
+    .locator('input[type="file"]')
+    .setInputFiles({ buffer, name: "progress.json", mimeType: "application/json" });
+  await area.getByRole("button", { name: "Resume these questions" }).click();
+  await review.click();
+  await expect(menu).toHaveValue("support");
+  await expect(group.getByRole("button").last()).toHaveAttribute("aria-pressed", "true");
+  await expect(area.locator("textarea").first()).toHaveValue("private-revision");
+  expect(disclosed).toEqual([]);
+});

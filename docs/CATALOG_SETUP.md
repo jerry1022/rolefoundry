@@ -77,6 +77,20 @@ language, even if the visitor tries the other option. It excludes free text.
 No automated assessment is applied to written responses. Every course task
 is an independent prompt for applying a lesson to the interview question.
 
+The report offers a second fictional scenario per attempted question, with
+first-choice misses listed first. Selecting a topic updates its exercise,
+reasoning and DeepLearning.AI course. Selecting an option records the latest
+review choice separately from the original decision. The report download
+includes completed review choices and explanations. The optional
+`reviewChoice` field in the private progress file requires a first attempt.
+Files without the field still load. Challenge links, calendar entries and
+the sample feedback link exclude both sets of answers.
+
+**View sample feedback** opens a separate fictional written-answer review.
+It does not send drafts or grades to a model, request access or spend credits.
+The sample can point interested visitors to the invitation form when identity
+is enabled.
+
 Visitors can opt into a private JSON progress download for one language.
 It contains written responses, selections and any pinned posting identifiers
 in plain text. Keep the file private. The browser previews a file of up to

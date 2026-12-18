@@ -116,8 +116,10 @@ export function RolePractice({
     });
   }
   const picks = practiceSources.flatMap<PickedCase>((row) => {
-    const first = drafts[locale + "/" + row.id]?.first;
-    return first === undefined ? [] : [{ item: row, first }];
+    const draft = drafts[locale + "/" + row.id];
+    return draft?.first === undefined
+      ? []
+      : [{ item: row, first: draft.first, reviewChoice: draft.reviewChoice }];
   });
   const position = practiceSources.findIndex((row) => row.id === item.id);
   const nextCase = [
@@ -321,6 +323,15 @@ export function RolePractice({
             {picks.length > 0 && (
               <DecisionReport
                 picks={picks}
+                onReview={(row, reviewChoice) => {
+                  const target = locale + "/" + row.id;
+                  save((previous) => {
+                    const draft = previous[target];
+                    return draft?.first === undefined
+                      ? previous
+                      : { ...previous, [target]: { ...draft, reviewChoice } };
+                  });
+                }}
                 jump={jump}
                 t={t}
                 locale={locale}
