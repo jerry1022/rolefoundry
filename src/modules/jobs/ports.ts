@@ -11,7 +11,9 @@ import type {
 import type { employerCheckAdminSchema, EmployerPosting } from "./employer-posting";
 import type { z } from "zod";
 import type { sourcePolicySchema, sourceLinkSchema } from "./model";
+import type { CompanySnapshot } from "./company-snapshot";
 export interface CatalogRepository {
+  directory?(requiredSkill?: string): Promise<CompanySnapshot | null>;
   recent(limit: number): Promise<PublishedJob[]>;
   list(query: JobQuery): Promise<CatalogPage>;
   find(id: string): Promise<PublishedJob>;

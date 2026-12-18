@@ -141,6 +141,10 @@ jobs:
         timeout-minutes: 12
         run: bash .github/scripts/install-playwright.sh chromium
       - run: npm run identity:start
+      - name: Verify the public directory limit and job rendering cost
+        run: |
+          docker exec -i supabase_db_rolefoundry-identity psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/catalog/company-directory.sql
+          docker exec -i supabase_db_rolefoundry-identity psql -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/catalog/job-json-cost.sql
       - run: npm run identity:test
       - name: Verify public hero streams before a delayed catalog
         run: npm run home:streaming:test

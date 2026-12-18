@@ -66,10 +66,12 @@ export function hasRecentSourceValidation(
 }
 
 /** Choose a published link from the strongest available source evidence. */
-export function preferredOpeningSource(
-  sources: readonly PublishedJob["sources"][number][],
-  now: number,
-) {
+export function preferredOpeningSource<
+  T extends Pick<
+    PublishedJob["sources"][number],
+    "isDemo" | "freshness" | "lastValidatedAt" | "employerCheck"
+  >,
+>(sources: readonly T[], now: number) {
   const publicSources = sources.filter((source) => !source.isDemo);
   const eligible = publicSources.filter((source) => source.employerCheck?.status !== "not-listed");
   return (
@@ -83,11 +85,12 @@ export function preferredOpeningSource(
   );
 }
 
+type DiscoverySources = Pick<PublishedJob, "expiresAt"> & {
+  sources: Pick<PublishedJob["sources"][number], "isDemo" | "freshness" | "employerCheck">[];
+};
+
 /** Older listings can serve as examples without implying a recent verification. */
-export function hasUsablePublicSource(
-  job: Pick<PublishedJob, "sources" | "expiresAt">,
-  now: number,
-) {
+export function hasUsablePublicSource(job: DiscoverySources, now: number) {
   return (
     (!job.expiresAt || Date.parse(job.expiresAt) > now) &&
     job.sources.some(
@@ -110,7 +113,10 @@ export function catalogOpeningSource(
 }
 
 /** Discovery requires a usable role and no contrary employer observation. */
-export function discoverableOpening(job: PublishedJob, now: number) {
+export function discoverableOpening(
+  job: DiscoverySources & Pick<PublishedJob, "publishedAt">,
+  now: number,
+) {
   return (
     Date.parse(job.publishedAt) <= now &&
     !job.sources.some((source) => source.isDemo) &&

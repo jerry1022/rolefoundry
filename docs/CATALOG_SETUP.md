@@ -28,6 +28,16 @@ docker exec -i supabase_db_rolefoundry-identity psql -U postgres -v ON_ERROR_STO
 
 For a deployed catalog, check `GET /api/v1/jobs/?sort=newest&limit=50` without a session. Compare the first 20 jobs with the 20-job query at the same revision and follow `nextCursor` to check for duplicate IDs.
 
+## Company directory and sitemap
+
+Apply `20261218175500_company_directory.sql` before deploying the web release. The public directory reads up to 300 visible job summaries in one snapshot. It can filter by one mandatory skill. Other search filters and installations without the function use the regular catalog pages. The sitemap uses the same summary data when complete and retains its separate 500-role scan if the directory is truncated. Neither path caches expired postings.
+
+Run this test against the migrated local fixture stack. The transaction rolls back its 301 synthetic openings and checks that the directory never invokes the full job renderer.
+
+```bash
+docker exec -i supabase_db_rolefoundry-identity psql -U postgres -v ON_ERROR_STOP=1 < tests/catalog/company-directory.sql
+```
+
 ## Public API
 
 | Method/path | Contract |

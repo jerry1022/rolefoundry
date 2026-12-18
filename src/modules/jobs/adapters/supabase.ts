@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeDatabaseError } from "../../platform/database-errors";
 import { ApplicationError } from "../../platform/errors";
+import { companySnapshotSchema } from "../company-snapshot";
 import { skillIdSchema } from "../../skills/model";
 import {
   bookmarkPageSchema,
@@ -31,6 +32,12 @@ function decode<T>(schema: z.ZodType<T>, cursor: string): T {
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 export class SupabaseCatalogRepository implements CatalogRepository {
   constructor(private readonly client: SupabaseClient) {}
+  async directory(requiredSkill?: string) {
+    const result = await rpc(this.client, "catalog_company_directory", {
+      p_required_skill: requiredSkill ?? null,
+    });
+    return companySnapshotSchema.parse(result);
+  }
   async recent(limit: number) {
     return z
       .array(publishedJobSchema)

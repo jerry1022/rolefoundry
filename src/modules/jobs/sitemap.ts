@@ -1,9 +1,13 @@
-import { summarizeOpening, type CompanyOpening } from "./company-directory";
+import {
+  directorySnapshot,
+  summarizeOpening,
+  type DirectoryCatalog,
+  type CompanyOpening,
+} from "./company-directory";
 import { companyGuideHref, companyGuideSkills } from "./company-share";
-import type { CatalogRepository } from "./ports";
 /** Bounded public discovery, independent of Next metadata and private owner state. */
 export async function publicRoleSitemap(
-  catalog: Pick<CatalogRepository, "list"> | null,
+  catalog: DirectoryCatalog | null,
   origin: string,
   now = Date.now(),
 ) {
@@ -16,6 +20,20 @@ export async function publicRoleSitemap(
     { url: origin + "/ja/" },
     { url: origin + "/courses/" },
   );
+  const snapshot = await directorySnapshot(catalog, undefined, () => now);
+  // A partial directory must not reduce existing sitemap coverage (up to 500 jobs).
+  const openings =
+    snapshot && !snapshot.partial
+      ? snapshot.openings.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      : await scanSitemap(catalog, now);
+  for (const job of openings) entries.push({ url: origin + "/roles/" + job.id + "/" });
+  for (const skill of companyGuideSkills(openings)) {
+    entries.push({ url: origin + companyGuideHref(skill) });
+  }
+  return entries;
+}
+
+async function scanSitemap(catalog: DirectoryCatalog, now: number) {
   const openings: CompanyOpening[] = [];
   let cursor: string | undefined, revision: number | undefined;
   const seen = new Set<string>(),
@@ -31,15 +49,11 @@ export async function publicRoleSitemap(
       if (!opening) continue;
       ids.add(job.id);
       openings.push(opening);
-      entries.push({ url: `${origin}/roles/${job.id}/` });
     }
     if (!page.nextCursor) break;
     if (seen.has(page.nextCursor)) throw Error("Repeated sitemap cursor");
     seen.add(page.nextCursor);
     cursor = page.nextCursor;
   }
-  for (const skill of companyGuideSkills(openings)) {
-    entries.push({ url: origin + companyGuideHref(skill) });
-  }
-  return entries;
+  return openings;
 }

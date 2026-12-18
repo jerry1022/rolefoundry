@@ -132,3 +132,87 @@ it("offers checks for older canonical employer links without sharing query strin
   expect(JSON.stringify(data)).not.toContain("private");
   expect(JSON.stringify(data)).not.toContain(source.rightsSummary);
 });
+
+it("uses one directory snapshot for guides while keeping every additional search constraint", async () => {
+  const list = vi.fn().mockResolvedValue({ data: [], revision: 3, nextCursor: null });
+  const directory = vi.fn().mockResolvedValue({ data: [], partial: false });
+  const guide = { q: "", requiredSkill: "sql", limit: 20 };
+  expect((await loadCompanyDirectory({ list, directory }, guide, clock)).partial).toBe(false);
+  expect(directory).toHaveBeenCalledWith("sql");
+  expect(list).not.toHaveBeenCalled();
+  for (const filter of [
+    { q: "query" },
+    { location: "Taipei" },
+    { workplace: "Remote" as const },
+    { salaryDisclosure: "stated" as const },
+    { freshness: "employer-confirmed" as const },
+  ]) {
+    await loadCompanyDirectory({ list, directory }, { ...guide, ...filter }, clock);
+    expect(list).toHaveBeenLastCalledWith({ ...guide, ...filter, sort: "newest", limit: 50 });
+  }
+  expect(directory).toHaveBeenCalledTimes(1);
+  directory.mockRejectedValueOnce(Error("missing RPC"));
+  await loadCompanyDirectory({ list, directory }, guide, clock);
+  expect(list).toHaveBeenLastCalledWith({ ...guide, sort: "newest", limit: 50 });
+});
+
+it("keeps sitemap coverage beyond a partial projection and uses a complete projection directly", async () => {
+  const { publicRoleSitemap } = await import("../../src/modules/jobs/sitemap");
+  const { companySnapshotSchema } = await import("../../src/modules/jobs/company-snapshot");
+  const job = exampleOpening(),
+    other = exampleOpening({ company: "Second" });
+  const {
+    id,
+    versionId,
+    title,
+    company,
+    location,
+    workplace,
+    specialization,
+    expiresAt,
+    publishedAt,
+  } = job;
+  const source = job.sources[0];
+  const candidate = {
+    id,
+    versionId,
+    title,
+    company,
+    location,
+    workplace,
+    specialization,
+    expiresAt,
+    publishedAt,
+    salaryDisclosed: false,
+    required: [],
+    sources: [
+      {
+        id: source.id,
+        isDemo: false,
+        url: source.url,
+        freshness: "current",
+        lastValidatedAt: null,
+      },
+    ],
+  };
+  const snapshot = companySnapshotSchema.parse({ data: [candidate], partial: false });
+  const directory = vi.fn().mockResolvedValue(snapshot);
+  const list = vi.fn().mockResolvedValue({ data: [job, other], revision: 1, nextCursor: null });
+  const origin = "https://example.com";
+  expect(await publicRoleSitemap({ list, directory }, origin, clock())).toContainEqual({
+    url: origin + "/roles/" + job.id + "/",
+  });
+  expect(list).not.toHaveBeenCalled();
+  directory.mockResolvedValueOnce({ ...snapshot, partial: true });
+  expect(await publicRoleSitemap({ list, directory }, origin, clock())).toContainEqual({
+    url: origin + "/roles/" + other.id + "/",
+  });
+  expect(list).toHaveBeenCalledTimes(1);
+  for (const data of [
+    [candidate, candidate],
+    [{ ...candidate, summary: "unrequested field" }],
+    Array(301).fill(candidate),
+  ]) {
+    expect(companySnapshotSchema.safeParse({ data, partial: false }).success).toBe(false);
+  }
+});

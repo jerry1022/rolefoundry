@@ -40,6 +40,8 @@ For optional invitation-only authentication, local Supabase setup, runtime secre
 
 ## Vercel
 
+The hosted RoleFoundry project uses a single function region, Sydney (`syd1`), alongside Supabase in `ap-southeast-2`. When deploying a fork, set `regions` in `vercel.json` to the [Vercel region](https://vercel.com/docs/regions) closest to your database. Check a dynamic page's `x-vercel-id` after deployment and measure both server response time and complete page load from your users' locations.
+
 Import `jerry1022/rolefoundry` into Vercel, select Next.js, keep the repository root as Root Directory, and use the default install/build settings (`npm ci`, `npm run build`). Choose Node.js 24. No environment variables are needed for the demo. Leave `STATIC_EXPORT` and `NEXT_PUBLIC_BASE_PATH` unset. The repository's Deploy button opens this import flow; it does not imply that a deployment already exists.
 
 Vercel skips automatic deployments for commits on `feat/**` and `fix/**`

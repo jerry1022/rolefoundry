@@ -1514,6 +1514,92 @@ describe("module 03 published catalog and private bookmarks", () => {
       await browser.close();
     }
   });
+  it("projects the same directory as public search with the original skill positions and source permissions", async () => {
+    const { companySnapshotSchema } = await import("../../src/modules/jobs/company-snapshot");
+    const { loadCompanyDirectory, summarizeOpening } =
+      await import("../../src/modules/jobs/company-directory");
+    const real = await source(publicationFields, false);
+    const job = await published(
+      {
+        requirements: [
+          baseJob.requirements[1],
+          baseJob.requirements[0],
+          { text: "More Python", priority: "mandatory", skills: ["python", "sql"] },
+        ],
+        salary: { min: 70000, max: null, currency: "USD", interval: "year" },
+      },
+      real,
+    );
+    const missing = await published({}, real);
+    const expired = await published({}, real);
+    const revokedSource = await source(publicationFields, false);
+    const revoked = await published({}, revokedSource);
+    const restricted = await source(["title"], false);
+    await stack.sql.query(
+      "insert into public.job_sources(job_id,source_id,external_id,original_url) values($1,$2,$3,'https://jobs.test.invalid/hidden')",
+      [job.id, restricted, prefix + "-hidden"],
+    );
+    await stack.sql.query("update public.jobs set expires_at=now()-interval '1 day' where id=$1", [
+      expired.id,
+    ]);
+    await stack.sql.query("update public.sources set status='revoked' where id=$1", [
+      revokedSource,
+    ]);
+    await stack.sql.query(
+      "insert into public.job_employer_checks(source_link_id,source_url,provider,board,posting_id,status,checked_at) select id,original_url,'greenhouse','test','132','not-listed',now() from public.job_sources where job_id=$1",
+      [missing.id],
+    );
+    await stack.sql.query(
+      "insert into public.job_version_translations(job_version_id,locale,title,summary,responsibilities,review_note) select id,'zh-TW','已審核的職稱','測試內容',array['測試職責'],'Private fixture' from public.job_versions where job_id=$1",
+      [job.id],
+    );
+    const anon = createClient(stack.env.API_URL, stack.env.ANON_KEY, {
+      auth: { persistSession: false },
+    });
+    const response = await find(job.id);
+    const full = (await response.json()).data;
+    const now = Date.now();
+    const expected = summarizeOpening(full, now);
+    expect(expected?.translatedTitle).toBe("已審核的職稱");
+    expect(expected?.required.map(({ skill, index }) => [skill, index])).toEqual([
+      ["python", 1],
+      ["sql", 2],
+    ]);
+    for (const skill of [null, "python", "rag"]) {
+      const response = await anon.rpc("catalog_company_directory", { p_required_skill: skill });
+      expect(response.error).toBeNull();
+      const snapshot = companySnapshotSchema.parse(response.data);
+      const raw = snapshot.data.find((row) => row.id === job.id);
+      expect(snapshot.data.some((row) => [expired.id, revoked.id].includes(row.id))).toBe(false);
+      if (skill === "rag") {
+        expect(raw).toBeUndefined();
+        continue;
+      }
+      expect(raw?.sources).toHaveLength(1);
+      expect(JSON.stringify(raw)).not.toMatch(
+        /hidden|Private fixture|70000|reliable retrieval workflows/,
+      );
+      expect(
+        snapshot.data.find((row) => row.id === missing.id)?.sources[0].employerCheck?.status,
+      ).toBe("not-listed");
+      const directory = await loadCompanyDirectory(
+        {
+          directory: async () => snapshot,
+          list: async () => {
+            throw Error("unexpected full catalog search");
+          },
+        },
+        { q: "", limit: 20, requiredSkill: skill ?? undefined },
+        () => now,
+      );
+      expect(directory.openings.find((row) => row.id === job.id)).toEqual(expected);
+      expect(directory.openings.some((row) => row.id === missing.id)).toBe(false);
+    }
+    const invalid = await anon.rpc("catalog_company_directory", {
+      p_required_skill: "not a skill",
+    });
+    expect(invalid.error?.message).toContain("RF_INVALID_INPUT");
+  });
   it("returns recent real openings in publication order with deterministic ties and safe source eligibility", async () => {
     const real = await source(publicationFields, false);
     const openings = await Promise.all([

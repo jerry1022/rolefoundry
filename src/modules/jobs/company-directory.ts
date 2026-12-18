@@ -1,4 +1,5 @@
 import { localizedJobText, type JobQuery, type PublishedJob } from "./model";
+import type { CompanyCandidate } from "./company-snapshot";
 import type { CatalogRepository } from "./ports";
 import { parseEmployerPosting, employerPostingUrl } from "./employer-posting";
 import {
@@ -68,11 +69,7 @@ export function companySkills(openings: readonly CompanyOpening[]) {
 }
 
 export function summarizeOpening(job: PublishedJob, now: number): CompanyOpening | null {
-  if (!discoverableOpening(job, now)) return null;
   const zh = localizedJobText(job, "zh-TW");
-  const recent = hasRecentSourceValidation(job.sources, now);
-  const source = preferredOpeningSource(job.sources, now);
-  const posting = !recent && parseEmployerPosting(source.url);
   const required: CompanyOpening["required"] = [];
   const skills = new Set<string>();
   for (const [index, item] of job.requirements.entries()) {
@@ -88,17 +85,33 @@ export function summarizeOpening(job: PublishedJob, now: number): CompanyOpening
       });
     }
   }
+  return summarizeCandidate(
+    {
+      ...job,
+      required,
+      salaryDisclosed: !!job.salary,
+      ...(zh.lang === "zh-Hant" && { translatedTitle: zh.title }),
+    },
+    now,
+  );
+}
+
+function summarizeCandidate(job: CompanyCandidate, now: number): CompanyOpening | null {
+  if (!discoverableOpening(job, now)) return null;
+  const recent = hasRecentSourceValidation(job.sources, now);
+  const source = preferredOpeningSource(job.sources, now);
+  const posting = !recent && parseEmployerPosting(source.url);
   return {
     id: job.id,
     versionId: job.versionId,
-    required,
+    required: job.required,
     company: job.company,
     title: job.title,
-    ...(zh.lang === "zh-Hant" && { translatedTitle: zh.title }),
+    ...(job.translatedTitle && { translatedTitle: job.translatedTitle }),
     location: job.location,
     workplace: job.workplace,
     publishedAt: job.publishedAt,
-    salaryDisclosed: !!job.salary,
+    salaryDisclosed: job.salaryDisclosed,
     recent,
     ...(posting &&
       employerPostingUrl(posting) === source.url && {
@@ -107,13 +120,44 @@ export function summarizeOpening(job: PublishedJob, now: number): CompanyOpening
   };
 }
 
+export type DirectoryCatalog = Pick<CatalogRepository, "list" | "directory">;
+
+export async function directorySnapshot(
+  catalog: DirectoryCatalog,
+  skill: string | undefined,
+  clock: () => number,
+) {
+  // Deployments without the projection continue to use revision-checked public pages.
+  if (!catalog.directory) return null;
+  try {
+    const snapshot = await catalog.directory(skill);
+    if (!snapshot) return null;
+    const now = clock();
+    return {
+      partial: snapshot.partial,
+      openings: snapshot.data
+        .map((job) => summarizeCandidate(job, now))
+        .filter((job) => job !== null),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadCompanyDirectory(
-  catalog: Pick<CatalogRepository, "list">,
+  catalog: DirectoryCatalog,
   query: JobQuery,
   clock: () => number = Date.now,
 ): Promise<CompanyDirectory> {
   // Never mix revisions. A failed later request can still show a clearly labelled sample.
   const checkedAt = clock();
+  // The projection handles unfiltered browsing and a single mandatory skill.
+  // Any additional search constraint must go through the full search engine.
+  const { q, requiredSkill, sort: _sort, limit: _limit, cursor: _ignored, ...extra } = query;
+  if (!q && !Object.values(extra).some((value) => value !== undefined)) {
+    const snapshot = await directorySnapshot(catalog, requiredSkill, clock);
+    if (snapshot) return { checkedAt, ...snapshot };
+  }
   const seen = new Set<string>();
   const cursors = new Set<string>();
   const jobs: PublishedJob[] = [];
