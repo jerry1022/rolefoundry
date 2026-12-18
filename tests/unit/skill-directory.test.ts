@@ -1,7 +1,10 @@
+import { safeAnalyticsEvent } from "../../src/lib/analytics-url";
 import { it, expect } from "vitest";
 import type { CompanyOpening } from "../../src/modules/jobs/company-directory";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import {
+  directoryJobHref,
+  readDirectoryTarget,
   directoryMatches,
   directoryOptions,
   directoryPracticeHref,
@@ -128,4 +131,24 @@ it("pins a lesson only for its matching course and selected skill", () => {
   expect(plan("agents")).toContain("&skill=agents&lesson=agent-tool-memory#course-ja");
   expect(plan("rag")).not.toContain("lesson=");
   expect(plan("rag")).toContain("requirement=3&");
+});
+
+it("shares just the job version in the fragment and drops it before analytics", () => {
+  const origin = "https://example.com";
+  const link = new URL(directoryJobHref("ja", one, true), origin);
+  expect(link.pathname).toBe("/courses/by-skill/ja/");
+  expect(readDirectoryTarget(link.hash, directory.roles)).toBe(one.id);
+  expect(safeAnalyticsEvent({ type: "pageview", url: link.href }, origin)?.url).toBe(
+    origin +
+      "/courses/by-skill/ja/?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=role_courses",
+  );
+  expect(directoryJobHref("en", one)).toBe("/courses/by-skill/" + link.hash);
+  expect(readDirectoryTarget(link.hash, [])).toBe("missing");
+  expect(readDirectoryTarget(link.hash.replace(one.id, two.id), directory.roles)).toBe("missing");
+  for (const param of ["job", "version", "notes"])
+    expect(readDirectoryTarget(link.hash + "&" + param + "=private", directory.roles)).toBe(
+      "missing",
+    );
+  expect(readDirectoryTarget("#job=unknown&version=none", directory.roles)).toBe("missing");
+  expect(readDirectoryTarget("#main", directory.roles)).toBeNull();
 });

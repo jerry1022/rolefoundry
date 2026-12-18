@@ -131,3 +131,12 @@ Each course guide covers its broader set of public jobs and a portfolio exercise
 The duration shown here belongs to the exercise. The provider link uses the
 fixed `skill_directory` campaign. Partial catalogs show a warning and pages
 with missing, partial or empty results request no indexing.
+
+On a recently verified public job, expand **Courses for required skills**.
+When the skill results include a reviewed course guide, **See courses for
+this job** opens the directory with that posting version selected.
+**Copy all course matches for this job** shares the language and public job
+version, leaving out skill and employer filters. The recipient sees the current
+list for the same version. A missing version shows a notice and the general
+directory. The job reference stays in the URL fragment. Analytics keeps the
+fixed `role_courses` referral campaign and strips the fragment.

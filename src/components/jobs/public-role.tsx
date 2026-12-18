@@ -372,7 +372,14 @@ export function PublicRolePage({
               </Link>
             )}
           </section>
-          {hasPublicSource && <RoleLearning job={job} />}
+          {hasPublicSource && (
+            <RoleLearning
+              job={job}
+              directoryEligible={
+                opening.recentlyVerified && !showAlternatives && employerCheck?.status !== "not-listed"
+              }
+            />
+          )}
           <section className="panel">
             <h2
               ref={requirementsHeading}

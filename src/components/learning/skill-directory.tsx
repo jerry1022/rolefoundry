@@ -6,6 +6,8 @@ import { type Locale, useI18n, useLocaleChange } from "@/lib/i18n";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { guidePath } from "@/modules/learning/course-guide";
 import {
+  directoryJobHref,
+  readDirectoryTarget,
   directoryMatches,
   directoryOptions,
   directoryPracticeHref,
@@ -15,10 +17,45 @@ import { directoryCopy } from "@/modules/learning/skill-directory-copy";
 import styles from "./skill-directory.module.css";
 
 const empty = { skill: "", company: "", confirmed: false, job: "" };
+function JobListLink({ href, locale }: { href: string; locale: Locale }) {
+  const copy = directoryCopy[locale];
+  const [status, setStatus] = useState<"copied" | "manual">();
+  async function copyList() {
+    try {
+      await navigator.clipboard.writeText(href);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
+  }
+  return (
+    <div className={styles.target}>
+      <button type="button" className="text-link" onClick={copyList}>
+        {copy.copyList}
+      </button>
+      <p role="status">
+        {status === "copied" ? copy.copied : status === "manual" ? copy.manual : null}
+      </p>
+      {status === "manual" && (
+        <input
+          className="text-input"
+          type="url"
+          readOnly
+          value={href}
+          aria-label={copy.manual}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
+
 export function SkillDirectoryPage({
   initial,
   data,
+  origin,
 }: {
+  origin: string;
   initial: Locale;
   data: SkillDirectory | null;
 }) {
@@ -33,12 +70,25 @@ export function SkillDirectoryPage({
   const copy = directoryCopy[locale];
   const [filter, setFilter] = useState(empty);
   const [changed, setChanged] = useState(false);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    function read() {
+      const id = readDirectoryTarget(window.location.hash, data?.roles ?? []);
+      setMissing(id === "missing");
+      setChanged(false);
+      setFilter(id && id !== "missing" ? { ...empty, job: id } : empty);
+    }
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [data]);
   const options = data ? directoryOptions(data, filter) : [];
   const target = options.find((role) => role.id === filter.job);
   const report = data && directoryMatches(data, filter);
   function update(next: typeof empty) {
     const removed =
       !!next.job && !!data && !directoryOptions(data, next).some((role) => role.id === next.job);
+    setMissing(false);
     setChanged(removed);
     setFilter(removed ? { ...next, job: "" } : next);
   }
@@ -121,6 +171,18 @@ export function SkillDirectoryPage({
                 </select>
               </label>
               {target && <p className={styles.target}>{roleText(target)}</p>}
+              {target && (
+                <JobListLink
+                  key={target.versionId + locale}
+                  locale={locale}
+                  href={origin + directoryJobHref(locale, target, true)}
+                />
+              )}
+              {missing && (
+                <p role="status" className={styles.target}>
+                  {copy.missing}
+                </p>
+              )}
               {changed && (
                 <p role="status" className={styles.target}>
                   {copy.changed}

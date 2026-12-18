@@ -4665,6 +4665,9 @@ it("finds reviewed courses by employer and required skill with the original requ
   try {
     const context = await browser.newContext({ viewport: { width: 320, height: 854 } });
     const page = await context.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => { document.body.dataset.link = text; } },
+    }));
     await page.goto(href);
     const root = page.locator('article[lang="en"]');
     const card = page.locator("article article").filter({ hasText: fixture.draft.title });
@@ -4694,6 +4697,23 @@ it("finds reviewed courses by employer and required skill with the original requ
     );
     const target = root.getByRole("combobox", { name: "Target job", exact: true });
     await target.selectOption(id);
+    await root.getByRole("button", { name: "Copy all course matches for this job" }).click();
+    const fragment = "#job=" + id + "&version=" + version;
+    const shared = path + "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=role_courses" + fragment;
+    await webExpect(page.locator("body")).toHaveAttribute("data-link", "https://rolefoundry.vercel.app" + shared);
+    const guest = await context.newPage();
+    await guest.goto(stack.origin + shared);
+    const guestTarget = guest.getByRole("combobox", { name: "Target job", exact: true });
+    await webExpect(guestTarget).toHaveValue(id);
+    await webExpect(guest.getByRole("combobox", { name: "Required skill", exact: true })).toHaveValue("");
+    await webExpect(guest.getByRole("combobox", { name: "Employer", exact: true })).toHaveValue("");
+    await guest.goto(stack.origin + shared.replace(version, crypto.randomUUID()));
+    await webExpect(guestTarget).toHaveValue("");
+    await webExpect(guest.getByText(/^This posting version has no current matches/)).toBeVisible();
+    await guest.goto(stack.origin + "/roles/" + id + "/");
+    await guest.locator("details.public-role-learning > summary").click();
+    await webExpect(guest.getByRole("link", { name: /^See courses for this job/ })).toHaveAttribute("href", path + fragment);
+    await guest.close();
     await webExpect(target.locator("option:checked")).toContainText("Tokyo");
     const link = card.locator('a[href^="/warmup/"]');
     const practice = "/warmup/?job=" + id + "&version=" + version +
@@ -4740,4 +4760,4 @@ it("finds reviewed courses by employer and required skill with the original requ
   } finally {
     await browser.close();
   }
-});
+}, 60000);

@@ -63,5 +63,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
 }
 export default async function Page(props: Props) {
-  return createElement(SkillDirectoryPage, await details(props));
+  return createElement(SkillDirectoryPage, {
+    ...(await details(props)),
+    origin: publicSiteOrigin(),
+  });
 }

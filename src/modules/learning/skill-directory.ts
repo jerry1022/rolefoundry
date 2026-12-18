@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Locale } from "@/lib/i18n";
 import { companyKey, type CompanyDirectory } from "../jobs/company-directory";
 import { skillLabel } from "../skills/model";
@@ -10,6 +11,28 @@ import type { LearningCourse } from "./model";
 
 export function skillDirectoryHref(locale: Locale) {
   return "/courses/by-skill/" + (locale === "en" ? "" : locale.toLowerCase() + "/");
+}
+
+type JobRef = { id: string; versionId: string };
+export function directoryJobHref(locale: Locale, job: JobRef, shared = false) {
+  const ref = new URLSearchParams({ job: job.id, version: job.versionId });
+  const campaign = shared
+    ? "?utm_source=rolefoundry_share&utm_medium=referral&utm_campaign=role_courses"
+    : "";
+  return skillDirectoryHref(locale) + campaign + "#" + ref;
+}
+
+// A job from a shared fragment must still match the same public version.
+// Resolve only from this directory, without looking up arbitrary IDs.
+export function readDirectoryTarget(hash: string, roles: readonly JobRef[]) {
+  if (!hash.startsWith("#job=")) return null;
+  if (hash.length > 120) return "missing";
+  const params = new URLSearchParams(hash.slice(1));
+  const id = params.get("job"),
+    version = params.get("version");
+  if (params.size !== 2 || !z.uuid().safeParse(id).success || !z.uuid().safeParse(version).success)
+    return "missing";
+  return roles.find((job) => job.id === id && job.versionId === version)?.id ?? "missing";
 }
 
 export function skillDirectory(guides: Map<string, LearningCourse>, directory: CompanyDirectory) {

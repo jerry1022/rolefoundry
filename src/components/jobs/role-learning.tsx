@@ -9,6 +9,9 @@ import type { PublishedJob } from "@/modules/jobs/model";
 import { requirementExerciseHref, requirementPracticeHref } from "@/modules/jobs/requirement-focus";
 import { createCourseClient } from "@/modules/learning/adapters/http-client";
 import type { ComparisonStudyTopic } from "@/modules/learning/comparison-week";
+import { courseSlug } from "@/modules/learning/course-guide";
+import { directoryJobHref } from "@/modules/learning/skill-directory";
+import { directoryCopy } from "@/modules/learning/skill-directory-copy";
 import { matchingCourseLesson } from "@/modules/learning/course-lessons";
 import {
   coursePracticeHref,
@@ -38,12 +41,14 @@ type Resources = {
 };
 export function RoleLearning({
   job,
+  directoryEligible = false,
   planOnly = false,
   initialOpen = false,
   focusSkill,
   progress,
 }: {
   job: PublishedJob;
+  directoryEligible?: boolean;
   planOnly?: boolean;
   initialOpen?: boolean;
   focusSkill?: string;
@@ -191,6 +196,20 @@ export function RoleLearning({
         )}
       </p>
       {open && !results && <p role="status">{t("Checking courses for this role…")}</p>}
+      {directoryEligible && results?.bySkill.some((item) => item.courses.some(courseSlug)) && (
+        <div className="role-learning-actions">
+          <Link
+            className="text-link"
+            prefetch={false}
+            href={directoryJobHref(locale, job)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {directoryCopy[locale].viewRoleCourses}
+            <span className="sr-only"> · {t("Opens in a new tab")}</span>
+          </Link>
+        </div>
+      )}
       <WeeklyStudyPlan
         anchorId={roleStudyPlanId}
         topics={studyTopics}

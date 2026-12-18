@@ -46,6 +46,10 @@
 .target {
   grid-column: 1 / -1;
 }
+.target input {
+  width: 100%;
+  min-width: 0;
+}
 .practice {
   font-weight: 650;
   font-size: 0.94rem;

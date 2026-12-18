@@ -8,6 +8,7 @@ const campaigns = [
   { utm_source: "rolefoundry_feed", utm_medium: "rss" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "company_skills" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "role_practice" },
+  { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "role_courses" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "course_jobs" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "course_study_invite" },
   { utm_source: "rolefoundry_share", utm_medium: "referral", utm_campaign: "city_jobs" },
