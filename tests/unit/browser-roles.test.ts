@@ -7,6 +7,7 @@ import {
   weekAfter,
   dueBrowserRoles,
   setBrowserProgress,
+  saveBrowserChecklist,
   keepBrowserRole,
   forgetBrowserRole,
 } from "../../src/components/jobs/browser-roles";
@@ -95,6 +96,82 @@ it("keeps progress when a public version changes and rejects stale edits from an
     expect(forgetBrowserRole(job.id)).toBe(true);
     expect(setBrowserProgress(job, { stage: "Applied" })).toBe(false);
     expect(parseBrowserRoles(data)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps only versioned choices, independently of application dates, and guards against stale saves", () => {
+  let data = "[]";
+  vi.stubGlobal("window", {
+    localStorage: {
+      getItem: () => data,
+      setItem: (_: string, value: string) => {
+        data = value;
+      },
+    },
+    dispatchEvent: vi.fn(),
+  });
+  try {
+    const opening = exampleOpening(job);
+    const row = () => parseBrowserRoles(data)[0];
+    expect(saveBrowserChecklist(opening, undefined, ["later"])).toBe(false);
+    expect(saveBrowserChecklist(opening, undefined, ["practice", "later"])).toBe(false);
+    expect(saveBrowserChecklist(opening, undefined, ["practice"])).toBe(true);
+    const first = row();
+    expect(first).toEqual({ ...job, checklist: ["practice"] });
+    expect(keepBrowserRole(opening)).toBe(true);
+    expect(row()).toEqual(first);
+    const progress = { stage: "Interview" as const, followUp: "2028-02-01" };
+    expect(setBrowserProgress(first, progress)).toBe(true);
+    expect(saveBrowserChecklist(opening, first, ["example"])).toBe(true);
+    expect(saveBrowserChecklist(opening, first, ["clarify"])).toBe(false);
+    expect(saveBrowserChecklist(opening, first)).toBe(false);
+    expect(row()).toEqual({ ...job, checklist: ["example"], progress });
+    const next = exampleOpening({ ...job, versionId: crypto.randomUUID() });
+    expect(saveBrowserChecklist(next, row(), ["example"])).toBe(false);
+    expect(keepBrowserRole(next)).toBe(false);
+    expect(keepBrowserRole(next, first)).toBe(false);
+    expect(keepBrowserRole(next, row())).toBe(true);
+    expect(row()).toEqual({ ...job, versionId: next.versionId, progress });
+    expect(saveBrowserChecklist(next, row(), ["clarify"])).toBe(true);
+    expect(saveBrowserChecklist(next, row())).toBe(true);
+    expect(row()).toEqual({ ...job, versionId: next.versionId, progress });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("rejects private text, invalid storage, full lists and disabled storage without replacing any entries", () => {
+  for (const checklist of [
+    [],
+    ["my private question"],
+    [{ note: "practice" }],
+    Array(21).fill("practice"),
+  ]) {
+    expect(parseBrowserRoles(JSON.stringify([{ ...job, checklist }]))).toEqual([]);
+  }
+  const full = Array.from({ length: browserRoleLimit }, () => ({
+    ...job,
+    id: crypto.randomUUID(),
+  }));
+  const write = vi.fn();
+  const opening = exampleOpening(job);
+  try {
+    for (const data of [JSON.stringify(full), "broken", null]) {
+      vi.stubGlobal("window", {
+        localStorage: {
+          getItem: () => {
+            if (data === null) throw new Error("disabled");
+            return data;
+          },
+          setItem: write,
+        },
+        dispatchEvent: vi.fn(),
+      });
+      expect(saveBrowserChecklist(opening, undefined, ["practice"])).toBe(false);
+    }
+    expect(write).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
   }

@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n";
 import Form from "next/form";
+import { ResumeChecklists } from "../jobs/resume-checklists";
 import Link from "next/link";
 import { challengeHref, challenges } from "@/modules/learning/interview-challenges";
 import { courseTrailIndexHref } from "@/modules/learning/course-trails";
@@ -87,6 +88,7 @@ export function LandingHero({ t, locale }: { t: (key: string) => string; locale:
           </Form>
         )}
         <div className="landing-shortcuts">
+          {catalog && <ResumeChecklists locale={locale} label={t("Continue saved preparation")} />}
           <a className="text-link" href="#openings">
             {t("Browse roles")} <ArrowDown size={15} aria-hidden="true" />
           </a>

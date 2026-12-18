@@ -30,8 +30,12 @@ export function BrowserSaveOffer({
   const full = !current && roles.length >= browserRoleLimit;
   const action = () => {
     if (
-      current?.progress &&
-      !window.confirm(t("Remove this role and its application progress from this browser?"))
+      (current?.progress || current?.checklist) &&
+      !window.confirm(
+        current.checklist
+          ? t("Remove this role, its checklist and any application progress from this browser?")
+          : t("Remove this role and its application progress from this browser?"),
+      )
     )
       return;
     setFailed(!(current ? forgetBrowserRole(job.id) : keepBrowserRole(job)));

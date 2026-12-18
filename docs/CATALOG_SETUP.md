@@ -257,7 +257,16 @@ for the employer or a decision for later. The first mandatory item marked for pr
 takes priority, followed by preferred items. The checklist opens the same work sample
 or practice scenario as the requirement, falling back to a focused warm-up. These
 links open in a separate tab. Download a plain text checklist to keep the selections
-and links to individual requirements. Choices clear on reload.
+and links to individual requirements. Unsaved choices clear on reload.
+
+**Save role and choices in this browser** adds the public role to the same twelve-role
+browser list and stores one choice per requirement for that version. Anyone using the
+browser profile can see the list. Typed questions stay on the page. The save makes no
+network request and adds no choices to calendar or application tracker exports.
+**Continue saved preparation** on the home page opens the list. **Resume checklist**
+opens the role at its checklist. If the role changes, review it and explicitly
+replace the saved version to start a fresh checklist. Clearing choices or replacing
+the version preserves the saved role and its application progress.
 
 For the priority exercise, choose a future local time to download a 25-minute
 calendar event. Import the ICS file into your own calendar. The private event

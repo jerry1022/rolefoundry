@@ -52,6 +52,9 @@ export function weekAfter(day: string) {
   date.setDate(date.getDate() + 7);
   return browserDay(date);
 }
+export const checklistAnchor = "preparation-checklist";
+const step = z.enum(["later", "practice", "example", "clarify"]);
+export type ChecklistChoice = z.infer<typeof step>;
 const entry = z
   .object({
     id,
@@ -59,6 +62,7 @@ const entry = z
     title: z.string().trim().min(1).max(200),
     company: z.string().trim().min(1).max(200),
     progress: browserProgressSchema.optional(),
+    checklist: z.array(step).min(1).max(20).optional(),
   })
   .strict();
 const list = z
@@ -118,14 +122,31 @@ function persist(rows: BrowserRole[]) {
   return true;
 }
 
-export function keepBrowserRole(job: PublishedJob) {
+export function sameChecklist(a?: BrowserRole, b?: BrowserRole) {
+  return (
+    a?.id === b?.id &&
+    a?.versionId === b?.versionId &&
+    JSON.stringify(a?.checklist) === JSON.stringify(b?.checklist)
+  );
+}
+
+export function keepBrowserRole(job: PublishedJob, replacing?: BrowserRole) {
   const current = read();
   if (current === null || job.sources.some((source) => source.isDemo)) return false;
   const rows = parseBrowserRoles(current);
   const { id, versionId, title, company } = job;
-  const progress = rows.find((row) => row.id === id)?.progress;
+  const previous = rows.find((row) => row.id === id);
+  if (replacing && !sameChecklist(previous, replacing)) return false;
+  if (previous?.checklist && previous.versionId !== versionId && !replacing) return false;
   return persist([
-    { id, versionId, title, company, progress },
+    {
+      id,
+      versionId,
+      title,
+      company,
+      progress: previous?.progress,
+      checklist: previous?.versionId === versionId ? previous.checklist : undefined,
+    },
     ...rows.filter((row) => row.id !== id),
   ]);
 }
@@ -144,4 +165,32 @@ export function forgetBrowserRole(id: string) {
 }
 export function clearBrowserRoles() {
   return persist([]);
+}
+
+// Edits to application dates are independent of preparation decisions. Check
+// the saved version and the original choices before changing this one field.
+export function saveBrowserChecklist(
+  job: PublishedJob,
+  base: BrowserRole | undefined,
+  choices?: ChecklistChoice[],
+) {
+  const raw = read();
+  if (raw === null || !job.sources.length || job.sources.some((s) => s.isDemo)) return false;
+  const rows = parseBrowserRoles(raw);
+  if (!rows.length && raw !== "[]") return false;
+  const row = rows.find((item) => item.id === job.id);
+  if (!sameChecklist(row, base) || (row && row.versionId !== job.versionId)) return false;
+  if (!choices) {
+    if (!row?.checklist) return false;
+    delete row.checklist;
+    return persist(rows);
+  }
+  if (choices.length !== job.requirements.length || !choices.some((choice) => choice !== "later"))
+    return false;
+  if (row) row.checklist = choices;
+  else {
+    const { id, versionId, title, company } = job;
+    rows.unshift({ id, versionId, title, company, checklist: choices });
+  }
+  return persist(rows);
 }

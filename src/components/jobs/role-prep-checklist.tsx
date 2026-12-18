@@ -2,7 +2,17 @@
 import { useDetailsOpen } from "./use-details-open";
 
 import Link from "next/link";
-import { useState } from "react";
+import {
+  browserListHash,
+  browserRoleLimit,
+  checklistAnchor,
+  sameChecklist,
+  saveBrowserChecklist,
+  useBrowserRoles,
+  type BrowserRole,
+  type ChecklistChoice,
+} from "./browser-roles";
+import { useEffect, useState } from "react";
 import { downloadFile } from "@/lib/download-file";
 import { msg, useI18n, useLocaleChange } from "@/lib/i18n";
 import { localizedJobText, type PublishedJob } from "@/modules/jobs/model";
@@ -21,7 +31,7 @@ const choices = {
   practice: msg("I need practice"),
   clarify: msg("Ask the employer"),
 };
-type Choice = keyof typeof choices;
+type Choice = ChecklistChoice;
 const actionPrompts = {
   example: msg("Describe your contribution, the result and how you measured it."),
   practice: msg("Try a small task, record a result and explain one limitation."),
@@ -34,12 +44,49 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
   const { loading } = useLocaleChange();
   const { details, open, setOpen } = useDetailsOpen(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
-  const [selection, setSelection] = useState<Record<number, Choice>>({});
+  const roles = useBrowserRoles();
+  const saved = roles.find((role) => role.id === job.id);
+  const outdated = saved && saved.versionId !== job.versionId;
+  const full = !saved && roles.length >= browserRoleLimit;
+  const stored =
+    !outdated && saved?.checklist?.length === job.requirements.length ? saved.checklist : undefined;
+  const [draft, setDraft] = useState<{ base?: BrowserRole; steps: Choice[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const conflict = draft && !sameChecklist(draft.base, saved);
+  const selection = draft?.steps ?? stored ?? job.requirements.map(() => "later" as const);
+  const dirty = draft && !selection.every((step, i) => step === (stored?.[i] ?? "later"));
+  function resetDraft() {
+    setDraft(null);
+    setFailed(false);
+  }
+  function persist(steps?: Choice[]) {
+    if (!saveBrowserChecklist(job, draft ? draft.base : saved, steps)) setFailed(true);
+    else resetDraft();
+  }
+  useEffect(() => {
+    let frame: number;
+    function resume() {
+      if (window.location.hash !== "#" + checklistAnchor || !details.current) return;
+      details.current.open = true;
+      setOpen(true);
+      frame = requestAnimationFrame(() => {
+        details.current?.scrollIntoView({ block: "start" });
+        details.current?.querySelector("summary")?.focus({ preventScroll: true });
+      });
+    }
+    resume();
+    window.addEventListener("hashchange", resume);
+    return () => {
+      window.removeEventListener("hashchange", resume);
+      cancelAnimationFrame(frame);
+    };
+  }, [details, setOpen]);
   if (!job.requirements.length) return null;
   const title = t("Build my preparation checklist");
   if (!open)
     return (
       <details
+        id={checklistAnchor}
         ref={details}
         className="role-prep-list"
         onToggle={(event) => setOpen(event.currentTarget.open)}
@@ -106,6 +153,7 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
   }
   return (
     <details
+      id={checklistAnchor}
       ref={details}
       className="role-prep-list"
       onToggle={(event) => setOpen(event.currentTarget.open)}
@@ -113,7 +161,7 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
       <summary>{title}</summary>
       <p className="muted">
         {t(
-          "Choose a next step for each requirement. Your choices stay on this page. Download the checklist before leaving.",
+          "Choose a next step for each requirement. If you save, anyone using this browser can see the role and your choices. Questions you type stay on this page.",
         )}
       </p>
       <ol>
@@ -127,7 +175,10 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
                 value={choice}
                 onChange={(event) => {
                   const value = event.currentTarget.value as Choice;
-                  setSelection((prev) => ({ ...prev, [index]: value }));
+                  const steps = [...selection];
+                  steps[index] = value;
+                  setDraft({ base: draft ? draft.base : saved, steps });
+                  setFailed(false);
                 }}
               >
                 {Object.entries(choices).map(([value, label]) => (
@@ -151,6 +202,69 @@ export function RolePrepChecklist({ job }: { job: PublishedJob }) {
         ))}
       </ol>
       <p role="status">{summary}</p>
+      <div className="checklist-save">
+        <span aria-live="polite">
+          {conflict
+            ? t("Saved choices changed in another tab. Load them before editing again.")
+            : outdated
+              ? t(
+                  "This role has changed. Replace the saved version in your browser list before saving new choices.",
+                )
+              : full
+                ? t("Your browser list is full. Remove a role before saving this checklist.")
+                : failed
+                  ? t("Could not save changes. Check browser storage or download your checklist.")
+                  : dirty
+                    ? t("Unsaved choices")
+                    : stored
+                      ? t("Choices saved in this browser")
+                      : null}
+        </span>
+        {conflict ? (
+          <button type="button" className="button secondary" onClick={resetDraft}>
+            {t("Load latest choices")}
+          </button>
+        ) : (
+          !outdated &&
+          !full && (
+            <>
+              {(!stored || dirty) && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={!reviewed}
+                  onClick={() => persist(selection)}
+                >
+                  {stored ? t("Update saved choices") : t("Save role and choices in this browser")}
+                </button>
+              )}
+              {stored && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        t(
+                          "Clear the checklist? The saved role and application progress will stay in this browser.",
+                        ),
+                      )
+                    )
+                      persist();
+                  }}
+                >
+                  {t("Clear saved choices")}
+                </button>
+              )}
+            </>
+          )
+        )}
+        {(stored || outdated || full) && (
+          <Link className="text-link" prefetch={false} href={"/jobs/" + browserListHash(locale)}>
+            {t("View my browser list")}
+          </Link>
+        )}
+      </div>
       {next && (
         <div className="role-prep-next">
           <strong>{t("Practice this one first")}</strong>

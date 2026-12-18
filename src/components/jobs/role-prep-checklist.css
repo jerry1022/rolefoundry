@@ -108,3 +108,29 @@
   min-height: 44px;
   white-space: normal;
 }
+.role-prep-list {
+  scroll-margin-top: 6rem;
+}
+.checklist-save {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.checklist-save span:not(:empty) {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.checklist-save .button,
+.checklist-save .text-link {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  margin: 0;
+}
+.checklist-save a {
+  display: inline-flex;
+  align-items: center;
+}

@@ -3791,3 +3791,84 @@ it("expands local matching across anonymous pages and preserves private examples
     await browser.close();
   }
 }, 60000);
+
+it("resumes the saved checklist from home without persisting typed questions or overwriting a newer tab", async () => {
+  const id = await create(false, true, undefined, {
+    requirements: [
+      { text: "Build a Python package", skills: ["python"], priority: "mandatory" },
+      { text: "Ask about rotating shifts", skills: [], priority: "preferred" },
+    ],
+  });
+  const job = (await (await stack.request(`jobs/${id}`)).json()).data;
+  const path = "/roles/" + id + "/#preparation-checklist";
+  const key = "rolefoundry:browser-roles:v1";
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await context.newPage();
+    const read = () => page.evaluate((k) => localStorage.getItem(k), key);
+    const marker = "private-checklist-draft";
+    const api: string[] = [];
+    await page.goto(stack.origin + path);
+    const list = page.locator("#preparation-checklist");
+    const fields = list.getByRole("combobox");
+    await webExpect(fields).toHaveCount(2);
+    page.on("request", (request) => {
+      if (request.url().includes(marker) || new URL(request.url()).pathname.startsWith("/api/v1/"))
+        api.push(request.url());
+    });
+    await fields.first().selectOption("practice");
+    await fields.last().selectOption("clarify");
+    const inquiry = list.locator(".role-inquiry");
+    await inquiry.locator("button[aria-expanded]").click();
+    await inquiry.getByRole("textbox").fill(marker);
+    expect(await read()).toBeNull();
+    await list.getByRole("button", { name: "Save role and choices in this browser" }).click();
+    await webExpect(list).toContainText("Choices saved in this browser");
+    expect(JSON.parse((await read())!)).toEqual([
+      {
+        id,
+        versionId: job.versionId,
+        title: job.title,
+        company: job.company,
+        checklist: ["practice", "clarify"],
+      },
+    ]);
+    expect(api).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.goto(stack.origin + "/");
+    await page.getByRole("link", { name: "Continue saved preparation" }).click();
+    const saved = page.locator("#browser-roles");
+    await webExpect(saved).toContainText("2 of 2 reviewed · 1 to practice");
+    const resume = saved.getByRole("link", { name: /Resume checklist/ });
+    await webExpect(resume).toHaveAttribute("href", path);
+    await resume.click();
+    await webExpect(fields.first()).toHaveValue("practice");
+    await webExpect(fields.last()).toHaveValue("clarify");
+    await inquiry.locator("button[aria-expanded]").click();
+    await webExpect(inquiry.getByRole("textbox")).not.toHaveValue(marker);
+    await fields.first().selectOption("example");
+    const other = await context.newPage();
+    await other.goto(stack.origin + path);
+    const second = other.locator("#preparation-checklist");
+    await webExpect(second.getByRole("combobox").first()).toHaveValue("practice");
+    await second.getByRole("combobox").first().selectOption("clarify");
+    await second.getByRole("button", { name: "Update saved choices" }).click();
+    await webExpect(list.getByRole("button", { name: "Load latest choices" })).toBeVisible();
+    await webExpect(fields.first()).toHaveValue("example");
+    await list.getByRole("button", { name: "Load latest choices" }).click();
+    await webExpect(fields.first()).toHaveValue("clarify");
+    page.once("dialog", (d) => d.accept());
+    await list.getByRole("button", { name: "Clear saved choices" }).click();
+    await webExpect(fields.first()).toHaveValue("later");
+    expect(JSON.parse((await read())!)).toEqual([
+      { id, versionId: job.versionId, title: job.title, company: job.company },
+    ]);
+    await page.goto(stack.origin + "/");
+    await webExpect(page.getByRole("link", { name: "Continue saved preparation" })).toHaveCount(0);
+  } finally {
+    await browser.close();
+  }
+}, 60000);

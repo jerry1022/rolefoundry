@@ -20,6 +20,7 @@ import {
   useBrowserRoles,
   browserRoleLimit,
   browserRolesAnchor,
+  checklistAnchor,
   savedExamplesAnchor,
   keepBrowserRole,
   forgetBrowserRole,
@@ -130,13 +131,17 @@ export function BrowserRoleList({
           onClick={() => {
             if (
               window.confirm(
-                tracking
+                roles.some((role) => role.checklist)
                   ? t(
-                      "Clear all roles and their application progress from this browser? Account bookmarks will stay in place.",
+                      "Clear all roles, checklists and application progress from this browser? Account bookmarks will stay in place.",
                     )
-                  : t(
-                      "Clear the browser list? Account bookmarks and your separate comparison will stay in place.",
-                    ),
+                  : tracking
+                    ? t(
+                        "Clear all roles and their application progress from this browser? Account bookmarks will stay in place.",
+                      )
+                    : t(
+                        "Clear the browser list? Account bookmarks and your separate comparison will stay in place.",
+                      ),
               )
             )
               setFailed(!clearBrowserRoles());
@@ -226,9 +231,13 @@ export function BrowserRoleList({
             onCompare={onCompare}
             onRemove={() => {
               if (
-                !row.progress ||
+                (!row.progress && !row.checklist) ||
                 window.confirm(
-                  t("Remove this role and its application progress from this browser?"),
+                  row.checklist
+                    ? t(
+                        "Remove this role, its checklist and any application progress from this browser?",
+                      )
+                    : t("Remove this role and its application progress from this browser?"),
                 )
               )
                 setFailed(!forgetBrowserRole(row.id));
@@ -276,6 +285,23 @@ function SavedRoleRow({
           {title}
         </Link>
       </h3>
+      {row.checklist && (!job || row.versionId === job.versionId) && (
+        <p>
+          {t("{reviewed} of {total} reviewed · {count} to practice", {
+            reviewed: row.checklist.filter((step) => step !== "later").length,
+            total: row.checklist.length,
+            count: row.checklist.filter((step) => step === "practice").length,
+          })}{" "}
+          <Link
+            prefetch={false}
+            className="text-link"
+            href={"/roles/" + row.id + "/#" + checklistAnchor}
+          >
+            {t("Resume checklist")}
+            <span className="sr-only"> · {title}</span>
+          </Link>
+        </p>
+      )}
       <BrowserProgressEditor role={row} today={today} />
       {sample && !job && <BrowserRoleLookup title={title} lookup={lookup} checkOne={checkOne} />}
       {job && (
@@ -291,7 +317,18 @@ function SavedRoleRow({
                 <button
                   className="text-link"
                   type="button"
-                  onClick={() => setUpdateFailed(!keepBrowserRole(job))}
+                  onClick={() => {
+                    if (
+                      row.checklist &&
+                      !window.confirm(
+                        t(
+                          "Replacing the saved version clears its checklist. Application progress is kept. Continue?",
+                        ),
+                      )
+                    )
+                      return;
+                    setUpdateFailed(!keepBrowserRole(job, row));
+                  }}
                 >
                   {t("Replace saved version in this browser")}
                   <span className="sr-only"> · {title}</span>
