@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
-import type { PublishedJob } from "@/modules/jobs/model";
+import type { CatalogPage } from "@/modules/jobs/model";
 import type { CatalogClient } from "@/modules/jobs/ports";
 import type { RequirementEvidence } from "@/modules/outcomes/planner";
 import type { SkillDictionary } from "@/modules/skills/model";
@@ -23,7 +23,7 @@ export function RelatedJobSearch({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [jobs, setJobs] = useState<PublishedJob[] | null>(null);
+  const [jobs, setJobs] = useState<CatalogPage | null>(null);
   const [failed, setFailed] = useState(false);
   const skills = useMemo(
     () =>
@@ -41,7 +41,7 @@ export function RelatedJobSearch({
     void catalog
       .list({ q: "", limit: 50 }, AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
       .then((result) => {
-        if (!controller.signal.aborted) setJobs(result.data.filter((job) => job.id !== originId));
+        if (!controller.signal.aborted) setJobs(result);
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
@@ -56,12 +56,14 @@ export function RelatedJobSearch({
         <>
           <p>
             {t(
-              "The browser compares skill terms in the visible excerpts with required tags in up to 50 public jobs. Your description stays out of the search request.",
+              "The browser compares skill terms in the visible excerpts with required tags in public jobs. Your description stays out of the search request.",
             )}
           </p>
           {jobs ? (
             <RelatedJobResults
-              jobs={jobs}
+              page={jobs}
+              catalog={catalog}
+              originId={originId}
               dictionary={dictionary}
               skills={skills}
               heading="h3"

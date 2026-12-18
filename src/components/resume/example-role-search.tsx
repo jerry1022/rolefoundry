@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n";
 import { RelatedJobResults } from "../outcomes/related-job-results";
-import type { PublishedJob } from "@/modules/jobs/model";
+import type { CatalogClient } from "@/modules/jobs/ports";
+import type { CatalogPage } from "@/modules/jobs/model";
 import { taggedResumeExamples } from "@/modules/outcomes/resume-examples";
 import type { SkillDictionary } from "@/modules/skills/model";
 import { ExampleEntry } from "../outcomes/resume-examples";
@@ -11,9 +12,14 @@ import { savedExamplesAnchor, useBrowserRoles } from "../jobs/browser-roles";
 import { SavedRoleExamples } from "./saved-role-examples";
 import { RoleExampleReview } from "./role-example-review";
 
-type Catalog = { jobs: PublishedJob[]; dictionary: SkillDictionary };
+type Catalog = {
+  page: CatalogPage;
+  catalog: Pick<CatalogClient, "list">;
+  dictionary: SkillDictionary;
+};
 export function ExampleRoleSearch({
-  jobs,
+  page,
+  catalog,
   dictionary,
   dirty,
 }: Catalog & { dirty: RefObject<boolean> }) {
@@ -55,11 +61,16 @@ export function ExampleRoleSearch({
           <>
             {rows.length > 0 && (
               <div hidden={!showSaved}>
-                <SavedRoleExamples jobs={jobs} dictionary={dictionary} text={text} rows={rows} />
+                <SavedRoleExamples
+                  jobs={page.data}
+                  dictionary={dictionary}
+                  text={text}
+                  rows={rows}
+                />
               </div>
             )}
             <div hidden={showSaved}>
-              <Matches text={text} jobs={jobs} dictionary={dictionary} />
+              <Matches text={text} page={page} catalog={catalog} dictionary={dictionary} />
             </div>
           </>
         )}
@@ -68,7 +79,7 @@ export function ExampleRoleSearch({
   );
 }
 
-function Matches({ jobs, dictionary, text }: Catalog & { text: string }) {
+function Matches({ page, catalog, dictionary, text }: Catalog & { text: string }) {
   const { t } = useI18n();
   const skills = useMemo(
     () => new Set(taggedResumeExamples(text, dictionary).flatMap((line) => line.skills)),
@@ -76,7 +87,8 @@ function Matches({ jobs, dictionary, text }: Catalog & { text: string }) {
   );
   return (
     <RelatedJobResults
-      jobs={jobs}
+      page={page}
+      catalog={catalog}
       dictionary={dictionary}
       skills={skills}
       heading="h2"

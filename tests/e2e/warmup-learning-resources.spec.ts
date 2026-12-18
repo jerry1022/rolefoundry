@@ -576,12 +576,14 @@ test("uses an edited resume line for local matching only on request and clears o
       });
     return route.fulfill({
       json: {
-        data: [job],
+        data: queries.length === 3
+          ? [{ ...job, id: crypto.randomUUID(), versionId: crypto.randomUUID(), title: "Additional public role" }]
+          : [job],
         recipe: "lexical-v1",
         revision: 1,
         counts: {},
         appliedFilters: {},
-        nextCursor: null,
+        nextCursor: queries.length === 2 ? "more" : null,
       },
     });
   });
@@ -630,13 +632,21 @@ test("uses an edited resume line for local matching only on request and clears o
     "target",
     "_blank",
   );
+  await box.getByRole("button", { name: "Compare more public jobs" }).click();
+  await expect(card).toHaveCount(2);
+  await expect(card.last()).toContainText("Additional public role");
   await line.fill("private-marker");
   await expect(card).toHaveCount(0);
   await expect(find).toHaveAttribute("aria-expanded", "false");
   await find.click();
   await expect(box.getByText(/No required skill tags matched/)).toBeVisible();
   await expect(box.getByRole("link", { name: /Search jobs/ })).toHaveAttribute("href", "/jobs/");
-  expect(queries).toEqual(["?limit=50", "?limit=50", "?limit=50"]);
+  expect(queries.map((q) => Object.fromEntries(new URLSearchParams(q)))).toEqual([
+    { limit: "50" },
+    { limit: "50" },
+    { limit: "50", cursor: "more" },
+    { limit: "50" },
+  ]);
   expect(leaks).toEqual([]);
 });
 

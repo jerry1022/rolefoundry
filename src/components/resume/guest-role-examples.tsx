@@ -2,19 +2,22 @@
 import { useEffect, type RefObject } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { SkillDictionary } from "@/modules/skills/model";
-import type { PublishedJob } from "@/modules/jobs/model";
+import type { CatalogClient } from "@/modules/jobs/ports";
+import type { CatalogPage, PublishedJob } from "@/modules/jobs/model";
 import { ExampleRoleSearch } from "./example-role-search";
 import { GuardedLink, useNavigationCheck } from "../ui/navigation-guard";
 import { RoleExampleReview } from "./role-example-review";
 
 export function GuestRoleExamples({
   job,
-  jobs,
+  page,
+  catalog,
   dictionary,
   dirty,
 }: {
   job: PublishedJob | null;
-  jobs: PublishedJob[];
+  page: CatalogPage | null;
+  catalog: Pick<CatalogClient, "list">;
   dictionary: SkillDictionary;
   dirty: RefObject<boolean>;
 }) {
@@ -31,7 +34,12 @@ export function GuestRoleExamples({
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, []);
-  if (!job) return <ExampleRoleSearch jobs={jobs} dictionary={dictionary} dirty={dirty} />;
+  if (!job)
+    return (
+      page && (
+        <ExampleRoleSearch page={page} catalog={catalog} dictionary={dictionary} dirty={dirty} />
+      )
+    );
   return (
     <section
       className="panel"

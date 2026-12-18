@@ -551,7 +551,8 @@ export function ResumeWorkspaceScreen({
             <GuestRoleExamples
               key={target?.versionId ?? "discover"}
               job={target}
-              jobs={jobs?.data ?? []}
+              page={jobs}
+              catalog={catalog}
               dictionary={dictionary}
               dirty={guestDirty}
             />

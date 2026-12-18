@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { createCatalogClient } from "@/modules/jobs/adapters/http-client";
-import type { PublishedJob } from "@/modules/jobs/model";
+import type { CatalogPage } from "@/modules/jobs/model";
 import { preparationSkillMatcher } from "@/modules/outcomes/preparation-skills";
 import { createSkillClient } from "@/modules/skills/adapters/http-client";
 import type { SkillDictionary } from "@/modules/skills/model";
 import { RelatedJobResults } from "../outcomes/related-job-results";
 import styles from "../outcomes/resume-examples.module.css";
 
-type List = { jobs: PublishedJob[]; dictionary: SkillDictionary };
+type List = { page: CatalogPage; dictionary: SkillDictionary };
 const catalog = createCatalogClient();
 
 export default function WarmupLineJobs({ line }: { line: string }) {
@@ -29,7 +29,7 @@ export default function WarmupLineJobs({ line }: { line: string }) {
       // Both requests are identical for every guest. Match terms only after the catalog is loaded.
       void Promise.all([catalog.list({ q: "", limit: 50 }, signal), skills.get()])
         .then(([page, dictionary]) => {
-          if (!controller.signal.aborted) setList({ jobs: page.data, dictionary });
+          if (!controller.signal.aborted) setList({ page, dictionary });
         })
         .catch(() => {
           if (!controller.signal.aborted) setFailed(true);
@@ -52,11 +52,12 @@ export default function WarmupLineJobs({ line }: { line: string }) {
     <div className={styles.box}>
       <p>
         {t(
-          "The browser compares this line with up to 50 public roles. Skill matches can guide practice but do not establish experience.",
+          "The browser compares this line with public roles. Skill matches can guide practice but do not establish experience.",
         )}
       </p>
       <RelatedJobResults
-        jobs={list.jobs}
+        page={list.page}
+        catalog={catalog}
         dictionary={list.dictionary}
         skills={tags}
         heading="h3"

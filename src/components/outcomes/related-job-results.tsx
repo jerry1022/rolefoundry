@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   comparisonHref,
@@ -17,17 +17,20 @@ import { localizedSkillName, type SkillDictionary } from "@/modules/skills/model
 import { preferredOpeningSource } from "@/modules/jobs/source-checks";
 import { OpeningStatus } from "../jobs/opening-status";
 import { GuardedLink } from "../ui/navigation-guard";
+import { RelatedCatalogControls, useRelatedCatalog, type RelatedCatalog } from "./related-catalog";
 import styles from "./resume-examples.module.css";
 
 export function RelatedJobResults({
-  jobs,
+  catalog,
+  page,
+  originId,
   dictionary,
   skills,
   review,
   empty,
   heading: Heading,
-}: {
-  jobs: PublishedJob[];
+}: RelatedCatalog & {
+  originId?: string | null;
   dictionary: SkillDictionary;
   skills: ReadonlySet<string>;
   empty: string;
@@ -35,7 +38,12 @@ export function RelatedJobResults({
   heading: "h2" | "h3";
 }) {
   const { t, locale } = useI18n();
-  const [asOf] = useState(() => Date.now());
+  const scan = useRelatedCatalog({ catalog, page });
+  const [initialTime] = useState(() => Date.now());
+  const asOf = scan.sample?.asOf ?? initialTime;
+  const jobs = scan.sample?.jobs ?? page.data;
+  const [offset, setOffset] = useState(0);
+  useEffect(() => setOffset(0), [jobs, skills]);
   const [location, setLocation] = useState("");
   const [workplace, setWorkplace] = useState("");
   const [visited, setVisited] = useState(new Set<string>());
@@ -45,17 +53,23 @@ export function RelatedJobResults({
   const headings = useRef(new Map<string, HTMLElement>());
   const filtered = Boolean(location.trim() || workplace);
   const { total, ranked } = useMemo(() => {
-    const { eligible, total } = searchSkills(jobs, asOf);
+    const { eligible, total } = searchSkills(
+      originId ? jobs.filter((job) => job.id !== originId) : jobs,
+      asOf,
+    );
     return { total, ranked: rankedExampleRoles(eligible, skills, asOf) };
-  }, [skills, jobs, asOf]);
+  }, [skills, jobs, asOf, originId]);
   const matching = ranked.filter(
     ({ job }) =>
       (!workplace || job.workplace === workplace) &&
       (!location.trim() || locationMatches(job.location ?? "", location)),
   );
-  const roles = matching
-    .filter(({ job }) => !skipped.has(job.versionId))
-    .slice(0, maxComparedRoles);
+  const available = matching.filter(({ job }) => !skipped.has(job.versionId));
+  const start = Math.min(
+    offset,
+    Math.floor(Math.max(0, available.length - 1) / maxComparedRoles) * maxComparedRoles,
+  );
+  const roles = available.slice(start, start + maxComparedRoles);
   const comparable = roles.filter(({ job }) => checks.get(job.versionId) !== "not-listed");
   const ids = comparable.map(({ job }) => job.id);
   // Match the study page exactly. Its URL includes public role IDs only, never the visitor's terms.
@@ -71,9 +85,9 @@ export function RelatedJobResults({
       : [];
   function focusResult(position: number) {
     requestAnimationFrame(() => {
-      const visible = [...headings.current.values()].filter(
-        (element) => !element.closest("[hidden]"),
-      );
+      const visible = [...headings.current.values()]
+        .filter((element) => !element.closest("[hidden]"))
+        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
       const target = visible[Math.min(position, visible.length - 1)] ?? restore.current;
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: "nearest" });
@@ -149,6 +163,7 @@ export function RelatedJobResults({
             type="button"
             className="text-link"
             onClick={() => {
+              setOffset(0);
               setLocation("");
               setWorkplace("");
             }}
@@ -168,16 +183,51 @@ export function RelatedJobResults({
       </p>
       <p className="muted">
         {t(
-          "Compared {count} public roles on this page. Up to three are ordered by shared required skill tags. Check the full requirements and current availability.",
+          "Compared {count} public roles. Shared required skills determine the order. Check the full requirements and current availability.",
           { count: total },
         )}
       </p>
+      <RelatedCatalogControls scan={scan} />
+      {available.length > maxComparedRoles && (
+        <div className={styles.pages}>
+          <button
+            type="button"
+            className="text-link"
+            disabled={start === 0}
+            onClick={() => {
+              setOffset(start - maxComparedRoles);
+              focusResult(0);
+            }}
+          >
+            {t("Previous matches")}
+          </button>
+          <span aria-live="polite">
+            {t("Matches {from}–{to} of {count}", {
+              from: start + 1,
+              to: start + roles.length,
+              count: available.length,
+            })}
+          </span>
+          <button
+            type="button"
+            className="text-link"
+            disabled={start + roles.length >= available.length}
+            onClick={() => {
+              setOffset(start + maxComparedRoles);
+              focusResult(0);
+            }}
+          >
+            {t("Next matches")}
+          </button>
+        </div>
+      )}
       {skipped.size > 0 && (
         <button
           ref={restore}
           type="button"
           className="text-link"
           onClick={() => {
+            setOffset(0);
             setSkipped(new Set());
             focusResult(0);
           }}
@@ -214,6 +264,19 @@ export function RelatedJobResults({
                 skills: matches.map((id) => names.get(id) ?? id).join(" · "),
               })}
             </strong>
+            {item.remaining.length > 0 && (
+              <p>
+                {t("Other required tags")} ·{" "}
+                {item.remaining.map((id) => names.get(id) ?? id).join(" · ")}
+              </p>
+            )}
+            {item.untagged.length > 0 && (
+              <p>
+                {t("Other mandatory requirements without skill tags · {count}", {
+                  count: item.untagged.length,
+                })}
+              </p>
+            )}
             <blockquote lang="en">{job.requirements[exampleIndex].text}</blockquote>
             <div className={styles.active}>
               <GuardedLink

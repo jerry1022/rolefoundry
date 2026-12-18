@@ -215,7 +215,7 @@ export const warmup = {
   "Practice questions for this career path":
     "この職種の面接を練習する",
   "Find roles from this line privately": "この一文を端末内で求人と照合",
-  "The browser compares this line with up to 50 public roles. Skill matches can guide practice but do not establish experience.": "ブラウザー内でこの一文を最大50件の公開求人と照合します。スキルの一致は練習の参考になりますが、実務経験の証明にはなりません。",
+  "The browser compares this line with public roles. Skill matches can guide practice but do not establish experience.": "ブラウザー内でこの一文を公開求人と照合します。スキルの一致は練習の参考になりますが、実務経験の証明にはなりません。",
   "Simulated exercise": "シミュレーション演習",
   "Practice project": "練習プロジェクト",
   "Replace your edited resume line with the current action and result?": "編集した履歴書の一文を現在の行動と成果で置き換えますか？",

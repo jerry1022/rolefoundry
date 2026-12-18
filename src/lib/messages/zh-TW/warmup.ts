@@ -215,7 +215,7 @@ export const warmup = {
   "Practice questions for this career path":
     "練習這個職涯方向的面試題",
   "Find roles from this line privately": "私下比對這句履歷和職缺",
-  "The browser compares this line with up to 50 public roles. Skill matches can guide practice but do not establish experience.": "瀏覽器會用這句履歷比對最多 50 筆公開職缺。符合的技能可作為練習方向，無法證明工作經驗。",
+  "The browser compares this line with public roles. Skill matches can guide practice but do not establish experience.": "瀏覽器會用這句履歷比對公開職缺。符合的技能可作為練習方向，無法證明工作經驗。",
   "Simulated exercise": "模擬練習",
   "Practice project": "練習專案",
   "Replace your edited resume line with the current action and result?": "要用目前的行動和成果取代已編輯的履歷句子嗎？",

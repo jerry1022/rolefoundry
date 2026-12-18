@@ -51,9 +51,19 @@ On the resume page, visitors can enter a few examples and select **Find roles
 from my examples**. The browser compares recognized skills with mandatory tags
 from the first 20 public results already requested by the workspace. Only
 eligible, distinct jobs count. Demo, expired and delisted entries are excluded.
-Up to three results show the shared terms and a source excerpt. Recent checks
+Each group of up to three results shows shared terms, other required skills,
+the number of untagged requirements and a source excerpt. Recent checks
 break ties. Review the full role and verify availability before applying.
 
+When more listings are available, select **Compare more public jobs** to extend
+the comparison. This also works for related jobs in a preparation preview and
+for a resume line in interview practice. It reads up to six pages in total,
+including the initial page. Additional requests contain only a public cursor
+and page size. You can cancel a scan or retry from the last successful page.
+If the catalog changes, restart the search to use one consistent version.
+
+Use **Next matches** and **Previous matches** to review other results without
+skipping a suggestion. Comparisons and shared practice use the visible group.
 Expand each suggestion to pair examples independently. Practice opens in a new
 tab using the public job ID, version and original requirement index. A relevant
 project or scenario takes priority over the general interview warm-up. No
@@ -85,14 +95,14 @@ line may have different excerpts for different topics. All positions refer
 to the original text.
 
 With the catalog enabled, **Find public jobs with similar requirements**
-requests one generic page of up to 50 roles when opened. The job search request
+starts with one generic page of up to 50 roles when opened. The job search request
 contains no description, extracted terms, resume or letter. The browser compares
 the current preview's visible skills with mandatory tags. The required-only
 filter updates this comparison without a new request. The current linked role
 is excluded when its public ID is known. Open a matched requirement or compare
 two or three results in a separate tab without losing your edits.
 
-Location and workplace filters apply locally before the three-result limit.
+Location and workplace filters apply locally before grouping results.
 The location filter uses the same place names and aliases as the catalog.
 A remote role can have geographic restrictions. Review the source location
 before applying. Changing filters keeps the separate resume pairings until

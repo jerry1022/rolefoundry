@@ -3630,3 +3630,118 @@ it("checks older direct listings on request and keeps missing roles out of compa
     await browser.close();
   }
 });
+
+it("expands local matching across anonymous pages and preserves private examples through revisions", async () => {
+  const seed = (await (await stack.request("jobs/" + role)).json()).data;
+  const jobs = Array.from({ length: 6 }, (_, i) => ({
+    ...seed,
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    title: "Pipeline developer " + i,
+    location: i === 5 ? "Taipei, Taiwan" : "Tokyo",
+    requirements: [
+      {
+        ...seed.requirements.find((r: { skills: string[] }) => r.skills.includes("python")),
+        priority: "mandatory",
+        text: "Use Python for reporting",
+        skills: i === 3 ? ["python", "sql"] : ["python"],
+        skillLabels: { python: "Python", sql: "SQL" },
+      },
+    ],
+  }));
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 844 } });
+    const page = await ctx.newPage();
+    const requests: string[] = [],
+      leaks: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() !== "GET" || req.url().includes("private-marker")) leaks.push(req.url());
+    });
+    let step = 0;
+    await page.route(/\/api\/v1\/jobs\/?\?/, async (route) => {
+      const url = new URL(route.request().url());
+      requests.push(url.search);
+      step++;
+      if (step === 2)
+        return route.fulfill({
+          status: 503,
+          json: { error: { code: "RF_UNAVAILABLE", message: "Fixture outage" } },
+        });
+      const data =
+        step === 1
+          ? jobs.slice(0, 1)
+          : step === 3
+            ? [jobs[1]]
+            : step === 4
+              ? jobs.slice(0, 3)
+              : [jobs[2], ...jobs.slice(3)];
+      return route.fulfill({
+        json: {
+          data,
+          revision: step === 1 ? 10 : 11,
+          recipe: "lexical-v1",
+          appliedFilters: {},
+          counts: {},
+          nextCursor: step === 1 ? "initial" : step === 4 ? "next" : null,
+        },
+      });
+    });
+    await page.goto(stack.origin + "/resume/");
+    const area = page.getByRole("region", { name: "Find roles from my examples" });
+    const field = area.getByRole("textbox");
+    await field.fill("Automated reports with Python private-marker");
+    await area.getByRole("button", { name: "Find roles from my examples" }).click();
+    const cards = area.getByRole("article");
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards.first()).toContainText("Pipeline developer 0");
+    expect(requests).toEqual(["?limit=20"]);
+    await area.getByText("Filter by location or workplace").click();
+    const location = area.getByRole("searchbox");
+    await location.fill("臺北");
+    await webExpect(cards).toHaveCount(0);
+    await area.getByRole("button", { name: "Compare more public jobs" }).click();
+    await area.getByRole("button", { name: "Retry loading jobs" }).click();
+    await webExpect(area).toContainText("The catalog changed");
+    await webExpect(area).toContainText("Compared 1 public roles");
+    await area.getByRole("button", { name: "Restart job search" }).click();
+    await webExpect(cards).toHaveCount(1);
+    await webExpect(cards.first()).toContainText("Pipeline developer 5");
+    await webExpect(area).toContainText("Compared 6 public roles");
+    await webExpect(location).toHaveValue("臺北");
+    await area.getByRole("button", { name: "Reset filters" }).click();
+    await webExpect(cards).toHaveCount(3);
+    await cards.first().locator("summary").click();
+    await webExpect(cards.first().getByRole("checkbox")).toHaveCount(0);
+    await cards.first().getByRole("combobox").first().selectOption("0");
+    await area.getByRole("button", { name: "Next matches" }).click();
+    await webExpect(cards.first()).toContainText("Pipeline developer 3");
+    await webExpect(cards.first()).toContainText("Other required tags · SQL");
+    await webExpect(area.getByRole("link", { name: /Compare these roles/ })).toHaveAttribute(
+      "href",
+      "/compare/?jobs=" +
+        jobs
+          .slice(3)
+          .map((j) => j.id)
+          .join(","),
+    );
+    await area.getByRole("button", { name: "Previous matches" }).click();
+    await webExpect(cards.first().getByRole("combobox").first()).toHaveValue("0");
+    await webExpect(area.getByRole("textbox")).toHaveValue(
+      "Automated reports with Python private-marker",
+    );
+    expect(requests.map((q) => Object.fromEntries(new URLSearchParams(q)))).toEqual([
+      { limit: "20" },
+      { limit: "50", cursor: "initial" },
+      { limit: "50", cursor: "initial" },
+      { limit: "50" },
+      { limit: "50", cursor: "next" },
+    ]);
+    expect(leaks).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await browser.close();
+  }
+}, 60000);
