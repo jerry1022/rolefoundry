@@ -43,6 +43,19 @@
   background:
     radial-gradient(ellipse at right top, var(--accent-soft), transparent 80%), var(--surface);
 }
+.target {
+  grid-column: 1 / -1;
+}
+.practice {
+  font-weight: 650;
+  font-size: 0.94rem;
+  color: var(--accent-strong);
+  padding-block: 0.6rem;
+  text-underline-offset: 0.22rem;
+}
+.practice:hover {
+  text-decoration: underline;
+}
 .filters label {
   min-width: 0;
   font-weight: 600;

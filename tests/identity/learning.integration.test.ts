@@ -4651,6 +4651,7 @@ it("finds reviewed courses by employer and required skill with the original requ
     id,
   ]);
   const version = (await (await stack.request("jobs/" + id)).json()).data.versionId;
+  const lesson = (await (await stack.request("courses/" + fixture.id)).json()).data;
   const path = "/courses/by-skill/";
   const href = stack.origin + path;
   const bot = { headers: { "user-agent": "Twitterbot/1.0" } };
@@ -4691,10 +4692,22 @@ it("finds reviewed courses by employer and required skill with the original requ
       fixture.draft.url +
         "?utm_source=rolefoundry&utm_medium=referral&utm_campaign=skill_directory",
     );
+    const target = root.getByRole("combobox", { name: "Target job", exact: true });
+    await target.selectOption(id);
+    await webExpect(target.locator("option:checked")).toContainText("Tokyo");
+    const link = card.locator('a[href^="/warmup/"]');
+    const practice = "/warmup/?job=" + id + "&version=" + version +
+      "&requirement=2&course=" + fixture.id + "&courseVersion=" + lesson.versionId + "&skill=content";
+    await webExpect(link).toHaveAttribute("href", practice + "#course-en");
+    await webExpect(link).toHaveAttribute("target", "_blank");
     const confirmed = root.getByRole("checkbox");
     await confirmed.check();
     await webExpect(card).toHaveCount(0);
+    await webExpect(target).toHaveValue("");
+    await webExpect(root.getByText(/^That job no longer matches/)).toBeVisible();
     await confirmed.uncheck();
+    await webExpect(target).toHaveValue("");
+    await target.selectOption(id);
     await webExpect(card).toBeVisible();
     expect((await new AxeBuilder({ page }).include("article[lang]").analyze()).violations).toEqual(
       [],
@@ -4706,7 +4719,18 @@ it("finds reviewed courses by employer and required skill with the original requ
     await webExpect(page.getByRole("combobox", { name: "必須スキル", exact: true })).toHaveValue(
       "content",
     );
+    await webExpect(page.getByRole("combobox", { name: "目標の求人", exact: true })).toHaveValue(id);
+    await webExpect(link).toHaveAttribute("href", practice + "#course-ja");
+    const [exercise] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+    await webExpect(exercise.locator("html")).toHaveAttribute("lang", "ja");
+    await webExpect(exercise.locator(".warmup-role-requirement")).toHaveText("Write content");
+    await exercise.getByRole("button", { name: "この求人で練習する", exact: true }).click();
+    await webExpect(exercise.locator(".warmup-course-exercise").first()).toContainText(
+      fixture.draft.practice.prompt,
+    );
+    await exercise.close();
     await page.getByRole("button", { name: "絞り込みを解除", exact: true }).click();
+    await webExpect(page.getByRole("combobox", { name: "目標の求人", exact: true })).toHaveValue("");
     await webExpect(page.getByRole("combobox", { name: "企業", exact: true })).toHaveValue("");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       320,

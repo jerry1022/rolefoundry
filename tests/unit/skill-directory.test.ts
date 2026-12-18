@@ -1,10 +1,17 @@
 import { it, expect } from "vitest";
 import type { CompanyOpening } from "../../src/modules/jobs/company-directory";
 import type { LearningCourse } from "../../src/modules/learning/model";
-import { directoryMatches, skillDirectory } from "../../src/modules/learning/skill-directory";
+import {
+  directoryMatches,
+  directoryOptions,
+  directoryPracticeHref,
+  skillDirectory,
+} from "../../src/modules/learning/skill-directory";
 
 function guide(slug: string, skills: string[]) {
   return {
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
     providerId: "deeplearning-ai",
     source: { isDemo: false },
     availability: "available",
@@ -82,4 +89,43 @@ it("intersects the selected skill, employer and validation status before picking
   });
   expect(directoryMatches(directory, { ...all, company: "first", skill: "agents" }).roles).toBe(1);
   expect(directoryMatches(directory, { ...all, skill: "unrelated" }).roles).toBe(0);
+});
+
+it("filters the target picker by required skill and excludes unmatched jobs from practice", () => {
+  const filter = { ...all, company: "first", skill: "agents", job: one.id };
+  expect(directoryOptions(directory, filter).map((role) => role.id)).toEqual([one.id]);
+  expect(directoryMatches(directory, { ...filter, job: two.id }).roles).toBe(0);
+  const { courses } = directoryMatches(directory, { ...all, job: two.id });
+  expect(courses).toHaveLength(1);
+  expect(courses[0].example.role.id).toBe(two.id);
+  expect(courses[0].counts).toEqual([["agents", 1]]);
+  const href = new URL(
+    directoryPracticeHref(courses[0].course, courses[0].example, "zh-TW"),
+    "https://example.com",
+  );
+  expect(href.hash).toBe("#course-zh-TW");
+  expect(Object.fromEntries(href.searchParams)).toEqual({
+    job: two.id,
+    version: two.versionId,
+    course: guides.get("agents")!.id,
+    courseVersion: guides.get("agents")!.versionId,
+    requirement: "2",
+    skill: "agents",
+  });
+});
+
+it("pins a lesson only for its matching course and selected skill", () => {
+  const slug = "agent-memory-building-memory-aware-agents";
+  const model = skillDirectory(new Map([[slug, guide(slug, ["agents", "rag"])]]), {
+    checkedAt: 1,
+    partial: false,
+    openings: [one],
+  });
+  function plan(skill: string) {
+    const { course, example } = directoryMatches(model, { ...all, skill, job: one.id }).courses[0];
+    return directoryPracticeHref(course, example, "ja");
+  }
+  expect(plan("agents")).toContain("&skill=agents&lesson=agent-tool-memory#course-ja");
+  expect(plan("rag")).not.toContain("lesson=");
+  expect(plan("rag")).toContain("requirement=3&");
 });

@@ -1,6 +1,9 @@
 import type { Locale } from "@/lib/i18n";
 import { companyKey, type CompanyDirectory } from "../jobs/company-directory";
 import { skillLabel } from "../skills/model";
+import { requirementPracticeHref } from "../jobs/requirement-focus";
+import { coursePracticeHref } from "./course-links";
+import { matchingCourseLesson } from "./course-lessons";
 import { courseSlug, guideLocales } from "./course-guide";
 import { catalogCourseHref } from "./course-referral";
 import type { LearningCourse } from "./model";
@@ -15,6 +18,8 @@ export function skillDirectory(guides: Map<string, LearningCourse>, directory: C
     return [
       {
         slug,
+        id: course.id,
+        versionId: course.versionId,
         title: course.title,
         languages: guideLocales(course),
         skills: course.skills,
@@ -43,6 +48,7 @@ export function skillDirectory(guides: Map<string, LearningCourse>, directory: C
         id: job.id,
         versionId: job.versionId,
         company: key,
+        location: job.location,
         title: job.title,
         zh: job.translatedTitle,
         confirmed: !!job.employerConfirmed,
@@ -59,12 +65,20 @@ export function skillDirectory(guides: Map<string, LearningCourse>, directory: C
   };
 }
 export type SkillDirectory = ReturnType<typeof skillDirectory>;
-export type DirectoryFilter = { skill: string; company: string; confirmed: boolean };
-export function directoryMatches(data: SkillDirectory, filter: DirectoryFilter) {
-  const roles = data.roles.filter(
+export type DirectoryFilter = { skill: string; company: string; confirmed: boolean; job?: string };
+
+export function directoryOptions(data: SkillDirectory, filter: DirectoryFilter) {
+  return data.roles.filter(
     (job) =>
-      (!filter.company || job.company === filter.company) && (!filter.confirmed || job.confirmed),
+      (!filter.company || job.company === filter.company) &&
+      (!filter.confirmed || job.confirmed) &&
+      (!filter.skill || job.required.some((tag) => tag.skill === filter.skill)),
   );
+}
+
+export function directoryMatches(data: SkillDirectory, filter: DirectoryFilter) {
+  const options = directoryOptions(data, filter);
+  const roles = filter.job ? options.filter((role) => role.id === filter.job) : options;
   const ids = new Set<string>(),
     employers = new Set<string>();
   const courses = data.courses.flatMap((course) => {
@@ -102,4 +116,20 @@ export function directoryMatches(data: SkillDirectory, filter: DirectoryFilter) 
       a.course.title.localeCompare(b.course.title, "en"),
   );
   return { courses, roles: ids.size, employers: employers.size };
+}
+
+export function directoryPracticeHref(
+  course: SkillDirectory["courses"][number],
+  example: ReturnType<typeof directoryMatches>["courses"][number]["example"],
+  locale: Locale,
+) {
+  const { role, requirement } = example;
+  const lesson = matchingCourseLesson(course.url, requirement.skill);
+  const href = coursePracticeHref(
+    requirementPracticeHref(role, requirement.index),
+    course,
+    requirement.skill,
+    lesson,
+  );
+  return href + "#course-" + locale;
 }

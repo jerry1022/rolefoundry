@@ -110,7 +110,16 @@ Open the skills directory in [English](https://rolefoundry.vercel.app/courses/by
 or [Japanese](https://rolefoundry.vercel.app/courses/by-skill/ja/). Choose
 an employer, a required skill or both. Optionally narrow the results to
 listings observed on the employer’s website in the past seven days.
-Filters run in the page. They stay out of URLs, storage and course referrals.
+Select **Target job** to narrow the courses to a specific role. Each option
+includes the published location when available. A filter change that excludes
+the selected job clears it and shows a notice. Switching languages keeps it.
+
+**Practice this requirement** opens a warm-up for the same requirement shown
+on the course card. This link includes the public job and course versions,
+requirement index, matched skill, optional lesson and language. It opens
+in another tab so the directory stays available. Check the original wording
+and choose **Use this role for practice** to start. Filters run in the page
+and stay out of browser storage and provider referrals.
 
 The directory matches reviewed DeepLearning.AI course skills against mandatory
 tags on public openings whose source passed validation within seven days.

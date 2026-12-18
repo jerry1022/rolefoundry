@@ -5,11 +5,16 @@ import { ArrowUpRight, BookOpen, Clock3 } from "lucide-react";
 import { type Locale, useI18n, useLocaleChange } from "@/lib/i18n";
 import { publicRoleRequirementHref } from "@/modules/jobs/requirement-focus";
 import { guidePath } from "@/modules/learning/course-guide";
-import { directoryMatches, type SkillDirectory } from "@/modules/learning/skill-directory";
+import {
+  directoryMatches,
+  directoryOptions,
+  directoryPracticeHref,
+  type SkillDirectory,
+} from "@/modules/learning/skill-directory";
 import { directoryCopy } from "@/modules/learning/skill-directory-copy";
 import styles from "./skill-directory.module.css";
 
-const empty = { skill: "", company: "", confirmed: false };
+const empty = { skill: "", company: "", confirmed: false, job: "" };
 export function SkillDirectoryPage({
   initial,
   data,
@@ -27,11 +32,24 @@ export function SkillDirectoryPage({
   const locale = !ready || loading === initial || failed === initial ? initial : current;
   const copy = directoryCopy[locale];
   const [filter, setFilter] = useState(empty);
+  const [changed, setChanged] = useState(false);
+  const options = data ? directoryOptions(data, filter) : [];
+  const target = options.find((role) => role.id === filter.job);
   const report = data && directoryMatches(data, filter);
+  function update(next: typeof empty) {
+    const removed =
+      !!next.job && !!data && !directoryOptions(data, next).some((role) => role.id === next.job);
+    setChanged(removed);
+    setFilter(removed ? { ...next, job: "" } : next);
+  }
   const skills = new Map(
     data?.skills.map((tag) => [tag.id, (locale === "zh-TW" && tag.zh) || tag.en]),
   );
   const companies = new Map(data?.companies);
+  const roleText = (role: SkillDirectory["roles"][number]) =>
+    [companies.get(role.company), (locale === "zh-TW" && role.zh) || role.title, role.location]
+      .filter(Boolean)
+      .join(" · ");
   const tab = <span className="sr-only"> · {copy.tab}</span>;
   return (
     <article lang={locale} className={styles.page}>
@@ -55,7 +73,7 @@ export function SkillDirectoryPage({
                 {copy.skill}
                 <select
                   value={filter.skill}
-                  onChange={(event) => setFilter({ ...filter, skill: event.target.value })}
+                  onChange={(event) => update({ ...filter, skill: event.target.value })}
                 >
                   <option value="">{copy.allSkills}</option>
                   {Array.from(skills)
@@ -71,7 +89,7 @@ export function SkillDirectoryPage({
                 {copy.company}
                 <select
                   value={filter.company}
-                  onChange={(event) => setFilter({ ...filter, company: event.target.value })}
+                  onChange={(event) => update({ ...filter, company: event.target.value })}
                 >
                   <option value="">{copy.allCompanies}</option>
                   {Array.from(companies)
@@ -83,19 +101,44 @@ export function SkillDirectoryPage({
                     ))}
                 </select>
               </label>
+              <label className={styles.target}>
+                {copy.target}
+                <select
+                  value={filter.job}
+                  disabled={!options.length}
+                  onChange={(event) => update({ ...filter, job: event.target.value })}
+                >
+                  <option value="">
+                    {copy.anyRole} · {options.length}
+                  </option>
+                  {options
+                    .sort((a, b) => roleText(a).localeCompare(roleText(b), locale))
+                    .map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {roleText(role)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {target && <p className={styles.target}>{roleText(target)}</p>}
+              {changed && (
+                <p role="status" className={styles.target}>
+                  {copy.changed}
+                </p>
+              )}
               <label className={styles.check}>
                 <input
                   type="checkbox"
                   checked={filter.confirmed}
-                  onChange={(event) => setFilter({ ...filter, confirmed: event.target.checked })}
+                  onChange={(event) => update({ ...filter, confirmed: event.target.checked })}
                 />
                 {copy.confirmed}
               </label>
               <button
                 type="button"
                 className="text-link"
-                onClick={() => setFilter(empty)}
-                disabled={!filter.company && !filter.skill && !filter.confirmed}
+                onClick={() => update(empty)}
+                disabled={!filter.company && !filter.skill && !filter.confirmed && !filter.job}
               >
                 {copy.reset}
               </button>
@@ -115,63 +158,76 @@ export function SkillDirectoryPage({
           <p className="muted">{copy.scope}</p>
           {!report.courses.length && <p>{copy.empty}</p>}
           <section aria-label={copy.results} className={styles.grid}>
-            {report.courses.map(
-              ({ course, example: { role, requirement }, employers, roles, counts }) => {
-                const href = guidePath(
-                  course.slug,
-                  course.languages.includes(locale) ? locale : "en",
-                );
-                return (
-                  <article key={course.slug} className={styles.card}>
-                    <div className={styles.numbers}>
-                      {copy.employers} {employers} · {copy.roles} {roles}
-                    </div>
-                    <h2 lang="en">{course.title}</h2>
-                    <ul aria-label={copy.mentions}>
-                      {counts.map(([id, n]) => (
-                        <li key={id}>
-                          {skills.get(id)} · {n}
-                        </li>
-                      ))}
-                    </ul>
-                    <Link
-                      className={styles.example}
-                      href={publicRoleRequirementHref(role, requirement.index)}
-                      prefetch={false}
+            {report.courses.map(({ course, example, employers, roles, counts }) => {
+              const { role, requirement } = example;
+              const href = guidePath(
+                course.slug,
+                course.languages.includes(locale) ? locale : "en",
+              );
+              return (
+                <article key={course.slug} className={styles.card}>
+                  <div className={styles.numbers}>
+                    {copy.employers} {employers} · {copy.roles} {roles}
+                  </div>
+                  <h2 lang="en">{course.title}</h2>
+                  <ul aria-label={copy.mentions}>
+                    {counts.map(([id, n]) => (
+                      <li key={id}>
+                        {skills.get(id)} · {n}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    className={styles.example}
+                    href={publicRoleRequirementHref(role, requirement.index)}
+                    prefetch={false}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>
+                      {copy.example} · {skills.get(requirement.skill)}{" "}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </span>
+                    {roleText(role)}
+                    {tab}
+                  </Link>
+                  <Link
+                    className={styles.practice}
+                    href={directoryPracticeHref(course, example, locale)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    prefetch={false}
+                  >
+                    {copy.rehearse} · {skills.get(requirement.skill)}{" "}
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                    <span className="sr-only">
+                      {" "}
+                      · {course.title} · {roleText(role)}
+                    </span>
+                    {tab}
+                  </Link>
+                  <div className={styles.time}>
+                    <Clock3 size={16} aria-hidden="true" /> {course.minutes} {copy.time}
+                  </div>
+                  <div className={styles.links}>
+                    <Link className="button secondary" prefetch={false} href={href}>
+                      {copy.guide}
+                      <span className="sr-only"> · {course.title}</span>
+                    </Link>
+                    <a
+                      className="text-link"
+                      href={course.url}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      <span>
-                        {copy.example} · {skills.get(requirement.skill)}{" "}
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </span>
-                      {companies.get(role.company)} ·{" "}
-                      {(locale === "zh-TW" && role.zh) || role.title}
+                      {copy.study} <ArrowUpRight size={15} aria-hidden="true" />
+                      <span className="sr-only"> · {course.title}</span>
                       {tab}
-                    </Link>
-                    <div className={styles.time}>
-                      <Clock3 size={16} aria-hidden="true" /> {course.minutes} {copy.time}
-                    </div>
-                    <div className={styles.links}>
-                      <Link className="button secondary" prefetch={false} href={href}>
-                        {copy.guide}
-                        <span className="sr-only"> · {course.title}</span>
-                      </Link>
-                      <a
-                        className="text-link"
-                        href={course.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {copy.study} <ArrowUpRight size={15} aria-hidden="true" />
-                        <span className="sr-only"> · {course.title}</span>
-                        {tab}
-                      </a>
-                    </div>
-                  </article>
-                );
-              },
-            )}
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
           </section>
         </>
       )}
