@@ -4368,6 +4368,7 @@ it("localizes exact editorial text once and preserves reviews, changed prompts a
 });
 
 it("publishes a course career guide only for live versions and keeps interview notes private", async () => {
+  const nearby = await job(["content"], false, undefined, "mandatory", "Taipei, Taiwan");
   const role = await job(["python", "content"], false, undefined, "mandatory", "Tokyo");
   const fixture = await course({
     sourceId: await source(false),
@@ -4429,6 +4430,39 @@ it("publishes a course career guide only for live versions and keeps interview n
     );
     const input = page.getByLabel("What did you build, and for whom?");
     await input.fill("draft stays private");
+    const results = page.locator('section[aria-labelledby="guide-jobs-heading"]');
+    const taipei = results.locator('a[href*="job=' + nearby + '"]');
+    await results.getByRole("button", { name: /Show more jobs/ }).click();
+    await webExpect(taipei).toBeVisible();
+    await results.getByText("Filter and follow jobs", { exact: true }).click();
+    const location = results.getByLabel("City or country");
+    await location.fill("臺北");
+    await webExpect(taipei).toBeVisible();
+    await webExpect(results.locator('a[href*="job=' + role + '"]')).toHaveCount(0);
+    await webExpect(results.getByText("Follow new jobs via RSS")).toHaveCount(0);
+    await results.getByLabel("Required skill").selectOption("content");
+    await webExpect(taipei).toHaveAttribute("href", /skill=content/);
+    await results.getByText("Follow new jobs via RSS").click();
+    const feed = results.getByLabel("RSS subscription link");
+    await webExpect(feed).toBeVisible();
+    const rss = new URL(await feed.inputValue());
+    expect(rss.pathname).toBe("/jobs/feed.xml");
+    expect(rss.searchParams.get("location")).toBe("臺北");
+    expect(rss.searchParams.get("requiredSkill")).toBe("content");
+    await results.getByLabel("Salary disclosed").check();
+    await webExpect(results.getByText(/No matches with these filters/)).toBeVisible();
+    await webExpect(feed).toHaveCount(0);
+    await webExpect(results.getByRole("link", { name: /Preview in job radar/ })).toHaveAttribute(
+      "href",
+      /salaryDisclosure=stated/,
+    );
+    await results.getByRole("button", { name: "Clear filters" }).click();
+    await location.fill("東京");
+    await results.getByLabel("Required skill").selectOption("content");
+    await webExpect(results.locator('a[href*="job=' + role + '"]')).toHaveAttribute(
+      "href",
+      /skill=content/,
+    );
     await page.getByRole("button", { name: "Copy public guide link" }).click();
     await webExpect(page.getByText("Guide link copied")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(

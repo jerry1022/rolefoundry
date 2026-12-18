@@ -16,7 +16,8 @@ import { downloadFile } from "@/lib/download-file";
 import { requiredSkillJobsHref } from "@/modules/jobs/search-link";
 import { localizedCourseText, type LearningCourse } from "@/modules/learning/model";
 import { publicCoursePracticeHref } from "@/modules/learning/course-links";
-import { type courseExamples, guideLocales, shareGuide } from "@/modules/learning/course-guide";
+import { CourseJobs } from "./course-jobs";
+import { type CourseOpening, guideLocales, shareGuide } from "@/modules/learning/course-guide";
 import { guideCopy } from "@/modules/learning/course-guide-copy";
 import { catalogCourseHref } from "@/modules/learning/course-referral";
 import { skillLabel } from "@/modules/skills/model";
@@ -27,7 +28,7 @@ type Props = {
   slug: string;
   initial: Locale;
   origin: string;
-  matches: ReturnType<typeof courseExamples>;
+  openings: CourseOpening[];
   partial: boolean;
 };
 
@@ -111,7 +112,7 @@ function Notes({
   );
 }
 
-export function CourseGuide({ course, slug, origin, initial, matches, partial }: Props) {
+export function CourseGuide({ course, slug, origin, initial, openings, partial }: Props) {
   const { locale: current, setLocale, t } = useI18n();
   const { loading, failed } = useLocaleChange();
   const [ready, setReady] = useState(false);
@@ -170,82 +171,13 @@ export function CourseGuide({ course, slug, origin, initial, matches, partial }:
           </a>
         </div>
       </header>
-      <section className={styles.roles}>
-        <div className={styles.row}>
-          <h2>{labels.roles}</h2>
-          {!partial && matches.jobs > 0 && (
-            <strong>
-              {matches.employers} {labels.employers} · {matches.jobs} {labels.jobs}
-            </strong>
-          )}
-        </div>
-        <p>{partial ? labels.partial : matches.jobs ? labels.about : labels.empty}</p>
-        <div className={styles.grid}>
-          {matches.examples.map(
-            ({
-              company,
-              title,
-              translatedTitle,
-              location,
-              recent,
-              tags,
-              href,
-              practice,
-              lesson,
-            }) => (
-              <article className={styles.job} key={href}>
-                <div>
-                  {company}
-                  {location && <> · {location}</>}
-                </div>
-                <h3>
-                  <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer">
-                    {(locale === "zh-TW" && translatedTitle) || title}{" "}
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                    {newTab}
-                  </Link>
-                </h3>
-                {!recent && <small>{labels.older}</small>}
-                <div className={styles.tags}>
-                  {tags.map((tag) => (
-                    <span key={tag.skill}>
-                      {(locale === "zh-TW" && tag.zh) || t(tag.en || skillLabel(tag.skill))}
-                    </span>
-                  ))}
-                </div>
-                {lesson && (
-                  <small>
-                    {labels.lesson} · <span lang="en">{lesson.title}</span> · {lesson.minutes}{" "}
-                    {labels.minutes}
-                  </small>
-                )}
-                <Link
-                  className="text-link"
-                  prefetch={false}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={practice + "#course-" + locale}
-                >
-                  {labels.rehearse} ·{" "}
-                  {(locale === "zh-TW" && tags[0].zh) || t(tags[0].en || skillLabel(tags[0].skill))}
-                  <span className="sr-only"> · {company}</span>
-                  {newTab}
-                </Link>
-              </article>
-            ),
-          )}
-        </div>
-        <Link
-          href="/jobs/"
-          prefetch={false}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-link"
-        >
-          {labels.browse} <ArrowUpRight size={16} aria-hidden="true" />
-          {newTab}
-        </Link>
-      </section>
+      <CourseJobs
+        course={course}
+        openings={openings}
+        partial={partial}
+        locale={locale}
+        ready={ready}
+      />
       <div className={styles.exercise} id="exercise">
         <section>
           <div className={styles.kicker}>

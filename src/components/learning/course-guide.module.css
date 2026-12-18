@@ -156,3 +156,78 @@
     gap: 1rem;
   }
 }
+.roles h2,
+.job {
+  scroll-margin-top: 6rem;
+}
+.roles {
+  min-width: 0;
+}
+.filters {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  font-size: 0.93rem;
+}
+.filters > summary {
+  cursor: pointer;
+  padding-block: 0.78rem;
+  font-weight: 650;
+  color: var(--accent-strong);
+}
+.filters > summary svg {
+  vertical-align: text-bottom;
+  margin-inline: 0.2rem;
+}
+.filters[open] {
+  padding-bottom: 0.8rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.fields label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-weight: 650;
+}
+.fields :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  font-weight: 400;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.filters > .row {
+  margin-block: 0.75rem;
+}
+.salary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.salary input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.follow {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.follow .actions {
+  gap: 0.2rem 1.5rem;
+}
+.follow .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

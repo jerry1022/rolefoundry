@@ -4,6 +4,8 @@ import type { CompanyOpening } from "../../src/modules/jobs/company-directory";
 import type { LearningCourse } from "../../src/modules/learning/model";
 import {
   courseExamples,
+  courseOpenings,
+  guideJobQuery,
   courseGuideHref,
   courseSlug,
   guideLocales,
@@ -91,13 +93,16 @@ it("ranks mandatory overlaps with one example per employer and pins both version
       required: skills.map((skill, i) => ({ skill, index: i + 2 })),
     }) as CompanyOpening;
   const first = role("Test Ltd", ["sql", "python", "agents"]);
-  const result = courseExamples(course, [
-    role("other", ["agents"], false),
-    role("TEST  LTD", ["python"]),
-    role("x", ["sql"]),
-    first,
-    role("y", ["agents"]),
-  ]);
+  const result = courseExamples(
+    course,
+    courseOpenings(course, [
+      role("other", ["agents"], false),
+      role("TEST  LTD", ["python"]),
+      role("x", ["sql"]),
+      first,
+      role("y", ["agents"]),
+    ]),
+  );
   expect(result).toMatchObject({ jobs: 4, employers: 3 });
   expect(result.examples.map((x) => x.company)).toEqual(["Test Ltd", "y", "other"]);
   expect(result.examples[0].href).toBe(
@@ -130,4 +135,89 @@ it("describes a matching lesson only when the practice URL selects it", () => {
   const other = courseExamples(course, [job]).examples[0];
   expect(other.lesson).toBeUndefined();
   expect(other.practice).not.toContain("lesson=");
+});
+
+it("reveals every matching opening without duplicate sources or unrelated tags", () => {
+  const openings = Array.from(
+    { length: 19 },
+    (_, i) =>
+      ({
+        id: crypto.randomUUID(),
+        versionId: crypto.randomUUID(),
+        company: "Company " + (i % 6),
+        required: [
+          { skill: "python", index: 1 },
+          { skill: "sql", index: 2 },
+        ],
+        recent: true,
+        location: i % 2 === 0 ? "Taipei, Taiwan" : "Tokyo",
+        direct: { url: "https://example.com" },
+      }) as CompanyOpening,
+  );
+  const rows = courseOpenings(course, [
+    ...openings,
+    openings[0],
+    { ...openings[0], id: "unrelated", required: [{ skill: "other", index: 1 }] },
+  ]);
+  expect(rows).toHaveLength(19);
+  expect(rows[0].required).toEqual([{ skill: "python", index: 1 }]);
+  expect(rows[0]).not.toHaveProperty("direct");
+  const preview = courseExamples(course, rows);
+  expect(preview.examples).toHaveLength(4);
+  expect(preview).toMatchObject({ jobs: 19, employers: 6 });
+  const expanded = courseExamples(course, rows, {}, 8);
+  expect(expanded.examples).toHaveLength(12);
+  expect(expanded.examples.slice(0, 4)).toEqual(preview.examples);
+  const all = courseExamples(course, rows, {}, 16);
+  expect(new Set(all.examples.map((x) => x.id))).toEqual(new Set(openings.map((x) => x.id)));
+  expect(courseExamples(course, rows, { location: "臺北" }).jobs).toBe(10);
+  expect(courseExamples(course, rows, { location: "東京" }).jobs).toBe(9);
+  expect(courseExamples(course, rows, { location: "Tok" }).jobs).toBe(9);
+  expect(courseExamples(course, rows, { location: "," }).jobs).toBe(0);
+});
+
+it("keeps location, workplace, pay and the selected requirement aligned for practice and tracking", () => {
+  const target = {
+    id: crypto.randomUUID(),
+    versionId: crypto.randomUUID(),
+    company: "One",
+    location: "US Only",
+    workplace: "Remote",
+    salaryDisclosed: true,
+    recent: true,
+    required: [
+      { skill: "python", index: 2 },
+      { skill: "agents", index: 5 },
+    ],
+  } as CompanyOpening;
+  const rows = courseOpenings(course, [
+    target,
+    { ...target, id: "other", workplace: "Hybrid" },
+    { ...target, id: "missing", location: null },
+    { ...target, id: "private", salaryDisclosed: false },
+  ]);
+  const filter = {
+    skill: "agents",
+    location: " 美國 ",
+    workplace: "Remote",
+    salary: true,
+  } as const;
+  const result = courseExamples(course, rows, filter);
+  expect(result.jobs).toBe(1);
+  expect(result.examples[0].href).toMatch(/-5$/);
+  expect(result.examples[0].practice).toContain("requirement=5");
+  expect(result.examples[0].practice).toContain("skill=agents");
+  expect(guideJobQuery(course, filter)).toMatchObject({
+    requiredSkill: "agents",
+    location: "美國",
+    workplace: "Remote",
+    salaryDisclosure: "stated",
+  });
+  expect(guideJobQuery(course, {})).toBeNull();
+  expect(guideJobQuery(course, { skill: "sql" })).toBeNull();
+  expect(guideJobQuery(course, { ...filter, location: "x".repeat(201) })).toBeNull();
+  expect(guideJobQuery({ ...course, skills: ["python"] }, {})).toMatchObject({
+    requiredSkill: "python",
+  });
+  expect(courseExamples(course, rows, { ...filter, location: "UK" }).jobs).toBe(0);
 });

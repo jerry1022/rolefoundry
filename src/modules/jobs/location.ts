@@ -15,6 +15,15 @@ export function knownLocationMatches(location: string, preference: string): bool
   const haystack = ` ${phrase(location)} `;
   return group.some((name) => haystack.includes(` ${name} `));
 }
+/** Mirrors catalog_location_matches for public search and feed previews. */
+export function catalogLocationMatches(location: string, preference: string) {
+  if (!phrase(preference)) return false;
+  return (
+    knownLocationMatches(location, preference) ??
+    location.toLowerCase().includes(preference.toLowerCase())
+  );
+}
+
 /** Unknown names retain the radar's literal phrase boundaries, including punctuation. */
 export function locationMatches(location: string, preference: string) {
   const known = knownLocationMatches(location, preference);

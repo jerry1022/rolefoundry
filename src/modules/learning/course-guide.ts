@@ -1,5 +1,7 @@
 import type { Locale } from "@/lib/i18n";
 import { companyKey, type CompanyOpening } from "../jobs/company-directory";
+import { catalogLocationMatches } from "../jobs/location";
+import { querySchema, type JobQuery } from "../jobs/model";
 import { publicRoleRequirementHref, requirementPracticeHref } from "../jobs/requirement-focus";
 import { courseLessons, matchingCourseLesson } from "./course-lessons";
 import { coursePracticeHref } from "./course-links";
@@ -70,33 +72,99 @@ export async function loadGuides(catalog: Pick<CourseCatalog, "list">) {
   throw new Error("Incomplete public course catalog");
 }
 
-export function courseExamples(course: LearningCourse, openings: CompanyOpening[]) {
-  const matches = openings
-    .flatMap((role) => {
-      const tags = role.required.filter((tag) => course.skills.includes(tag.skill));
-      return tags.length ? [{ role, tags }] : [];
-    })
-    .sort((a, b) => b.tags.length - a.tags.length || Number(b.role.recent) - Number(a.role.recent));
+export type CourseOpening = Omit<CompanyOpening, "direct" | "publishedAt">;
+export type GuideFilters = {
+  skill?: string;
+  location?: string;
+  workplace?: JobQuery["workplace"];
+  salary?: boolean;
+};
+
+// Project once on the server. Only send openings and requirement tags for this
+// course, without duplicating the practice URLs or every employer's source data.
+export function courseOpenings(course: LearningCourse, openings: CompanyOpening[]) {
+  const rows: CourseOpening[] = [];
   const seen = new Set<string>();
-  const examples = [];
-  for (const { role, tags } of matches) {
-    const key = companyKey(role.company);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (examples.length === 4) continue;
-    const { skill, index } = tags[0];
-    const lesson = matchingCourseLesson(course.url, skill);
-    examples.push({
-      lesson: lesson ? courseLessons[lesson] : undefined,
-      company: role.company,
-      title: role.title,
-      translatedTitle: role.translatedTitle,
-      location: role.location,
-      recent: role.recent,
-      tags,
-      href: publicRoleRequirementHref(role, index),
-      practice: coursePracticeHref(requirementPracticeHref(role, index), course, skill, lesson),
+  for (const role of openings) {
+    const required = role.required.filter((tag) => course.skills.includes(tag.skill));
+    if (!required.length || seen.has(role.id)) continue;
+    seen.add(role.id);
+    const {
+      id,
+      versionId,
+      company,
+      title,
+      translatedTitle,
+      location,
+      workplace,
+      recent,
+      salaryDisclosed,
+    } = role;
+    rows.push({
+      id,
+      versionId,
+      company,
+      title,
+      translatedTitle,
+      location,
+      workplace,
+      recent,
+      salaryDisclosed,
+      required,
     });
   }
-  return { examples, employers: seen.size, jobs: matches.length };
+  return rows.sort(
+    (a, b) => b.required.length - a.required.length || Number(b.recent) - Number(a.recent),
+  );
+}
+
+// The existing catalog and feed support one required skill. Never silently
+// turn a multi-skill course into an unrelated, site-wide subscription.
+export function guideJobQuery(course: LearningCourse, filters: GuideFilters): JobQuery | null {
+  const requiredSkill =
+    filters.skill || (course.skills.length === 1 ? course.skills[0] : undefined);
+  if (!requiredSkill || !course.skills.includes(requiredSkill)) return null;
+  const parsed = querySchema.safeParse({
+    requiredSkill,
+    location: filters.location?.trim() || undefined,
+    workplace: filters.workplace,
+    salaryDisclosure: filters.salary ? "stated" : undefined,
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+export function courseExamples(
+  course: LearningCourse,
+  openings: CourseOpening[],
+  filters: GuideFilters = {},
+  extra = 0,
+) {
+  const leading: CourseOpening[] = [],
+    more: CourseOpening[] = [];
+  const companies = new Set<string>();
+  const location = filters.location?.trim();
+  for (const row of openings) {
+    if (filters.skill && !row.required.some((tag) => tag.skill === filters.skill)) continue;
+    if (location && !catalogLocationMatches(row.location ?? "", location)) continue;
+    if (filters.workplace && filters.workplace !== row.workplace) continue;
+    if (filters.salary && !row.salaryDisclosed) continue;
+    const key = companyKey(row.company);
+    if (!companies.has(key)) leading.push(row);
+    else more.push(row);
+    companies.add(key);
+  }
+  const preview = Math.min(4, leading.length);
+  const examples = [...leading, ...more].slice(0, preview + extra).map((role) => {
+    const tag = role.required.find((item) => item.skill === filters.skill) ?? role.required[0];
+    const { skill, index } = tag;
+    const lesson = matchingCourseLesson(course.url, skill);
+    return {
+      ...role,
+      tag,
+      lesson: lesson ? courseLessons[lesson] : undefined,
+      href: publicRoleRequirementHref(role, index),
+      practice: coursePracticeHref(requirementPracticeHref(role, index), course, skill, lesson),
+    };
+  });
+  return { examples, employers: companies.size, jobs: leading.length + more.length };
 }

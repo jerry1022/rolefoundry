@@ -9,7 +9,7 @@ import { loadCompanyDirectory } from "../jobs/company-directory";
 import { publicCatalogContext } from "../jobs/server";
 import { publicSiteOrigin } from "../jobs/public-site";
 import { publicLearningContext } from "./server";
-import { courseExamples, guideLocales, guidePath, guideSlug, loadGuides } from "./course-guide";
+import { courseOpenings, guideLocales, guidePath, guideSlug, loadGuides } from "./course-guide";
 import { guideCopy } from "./course-guide-copy";
 import { localizedCourseText } from "./model";
 
@@ -82,7 +82,7 @@ export default async function Guide(props: Props) {
       initial: locale,
       slug,
       origin,
-      matches: courseExamples(course, directory?.openings ?? []),
+      openings: courseOpenings(course, directory?.openings ?? []),
       partial: directory?.partial ?? true,
     }),
   );

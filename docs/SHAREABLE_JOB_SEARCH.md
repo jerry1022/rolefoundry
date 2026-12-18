@@ -86,9 +86,16 @@ The second filter stays on this device and is excluded from shared links.
 Choose **Related jobs and portfolio exercise** on a public course card or in a company skill
 guide. For example, the [Agentic AI guide](https://rolefoundry.vercel.app/courses/jobs/agentic-ai/)
 matches skills taught in the course against mandatory job requirements. Counts cover public
-openings in the current directory. The guide shows up to four examples, each from a different
-employer. Examples with more matching skills come first, followed by recently checked postings.
+openings in the current directory. The guide starts with up to four examples from different
+employers, prioritizing skill overlap and recent source checks. **Show more jobs** reveals
+the other openings, including additional roles at the same company.
 The match says nothing about employer endorsement or the other qualifications you may need.
+
+Use **Filter and follow jobs** to narrow the list by city or country, workplace, pay
+disclosure and a skill taught in the course. Selecting a skill focuses the practice links on
+that requirement. Remote postings may still have location restrictions. Choose one skill to
+preview that search in the job radar or follow it via RSS. The search, radar and RSS links
+contain the selected filters, including the location. The public guide link excludes them.
 
 Open the job title to read the requirement or practice against that specific job and course
 version in a new tab. The exercise time covers the independent project only. Use **Download
