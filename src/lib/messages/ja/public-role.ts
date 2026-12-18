@@ -1,4 +1,13 @@
 export const publicRole = {
+  "RoleFoundry reminder": "RoleFoundry リマインダー",
+  "Add follow-ups to my calendar": "フォローアップをカレンダーに追加",
+  "Use one time for all selected dates. One event per day with a 15-minute alert. Overdue dates are excluded.": "選択した日付に共通の時刻を指定します。1 日 1 件にまとめ、15 分前の通知を設定します。過去の日付は含みません。",
+  "Reminder time · {zone}": "予定時刻 · {zone}",
+  "Follow-up dates": "フォローアップ日",
+  "Alert time has passed": "通知時刻を過ぎています",
+  "Choose another time or deselect this date.": "別の時刻を選ぶか、この日の選択を解除してください。",
+  "The file contains a generic reminder and a link back to this browser list. It omits job details. Import it once. Changes here do not update your calendar.": "ファイルには一般的な通知と、このブラウザのリストへのリンクのみが含まれます。求人情報は含みません。一度だけインポートしてください。以後の変更はカレンダーに同期されません。",
+  "Download follow-ups (.ics)": "フォローアップをダウンロード (.ics)",
   "No source verification in the past 7 days.": "直近 7 日間の掲載元の確認記録がありません。",
   "Listings absent from employer boards are excluded from skill counts and interview suggestions.": "企業の採用ページで見つからない求人は、スキルの集計と面接練習の候補から除外しています。",
   "Copy skill guide link": "スキルガイドのリンクをコピー",

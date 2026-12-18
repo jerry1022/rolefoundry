@@ -256,6 +256,17 @@ Visitors can select **Save role** on a public opening and choose **Save in this 
 
 **Review oldest** opens the earliest outstanding follow-up, including today. A closed application has no follow-up. **Clear progress** keeps the public role. Removing a role also deletes its progress. The CSV download includes recorded stages and dates, so store it privately.
 
+**Add follow-ups to my calendar** is available when this browser list has dates today or later.
+Select days and a local time for all included dates. The file groups tasks by day, with one
+15-minute event and a display alert 15 minutes before it. A day with a past alert time or
+an ambiguous or skipped time must be deselected or assigned a different time before download.
+This uses the same 2000–2100 time conversion range as deadline reminders.
+
+The calendar file contains a private, generic reminder and a link to this browser's list.
+It contains no company, title, stage or job ID. Import the file once in a calendar app.
+Changes to your browser list cannot update imported entries. Opening the link in a different
+browser profile does not transfer any saved roles.
+
 **Review saved roles with my resume examples** opens the guest resume page
 with the saved view selected. It reuses the first 20 public roles and offers
 an explicit lookup for each missing ID. Only the saved publication version

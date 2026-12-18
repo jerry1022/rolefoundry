@@ -1,4 +1,13 @@
 export const publicRole = {
+  "RoleFoundry reminder": "RoleFoundry 提醒",
+  "Add follow-ups to my calendar": "將追蹤日期加入行事曆",
+  "Use one time for all selected dates. One event per day with a 15-minute alert. Overdue dates are excluded.": "選取日期並設定共用時間。每天合併為一個行程，提前 15 分鐘提醒，不含已逾期的日期。",
+  "Reminder time · {zone}": "行程時間 · {zone}",
+  "Follow-up dates": "追蹤日期",
+  "Alert time has passed": "提醒時間已過",
+  "Choose another time or deselect this date.": "請改選時間或取消勾選這一天。",
+  "The file contains a generic reminder and a link back to this browser list. It omits job details. Import it once. Changes here do not update your calendar.": "檔案只含一般提醒和返回此瀏覽器清單的連結，不含職缺內容。請匯入一次即可，日後修改不會自動同步到行事曆。",
+  "Download follow-ups (.ics)": "下載追蹤行程 (.ics)",
   "No source verification in the past 7 days.": "過去 7 天內沒有來源驗證紀錄。",
   "Listings absent from employer boards are excluded from skill counts and interview suggestions.": "已從技能統計與面試練習推薦中排除雇主官網查無的職缺。",
   "Copy skill guide link": "複製技能指南連結",

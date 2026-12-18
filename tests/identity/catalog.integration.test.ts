@@ -4394,3 +4394,58 @@ it("shares just the selected skill, restores practice and serves a fixed social 
     await browser.close();
   }
 });
+
+it("exports guest follow-up dates without leaking company names or application stages", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 810 },
+      timezoneId: "Asia/Taipei",
+      reducedMotion: "reduce",
+    });
+    const jobs = ["2092-02-28", "2092-02-28", "2092-02-29", "2020-01-01"].map((day) => ({
+      id: crypto.randomUUID(),
+      versionId: crypto.randomUUID(),
+      company: "Private employer",
+      title: "Private job",
+      progress: { stage: "Interview", followUp: day },
+    }));
+    const writes: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") writes.push(r.method());
+    });
+    await page.addInitScript(
+      (rows) => localStorage.setItem("rolefoundry:browser-roles:v1", JSON.stringify(rows)),
+      jobs,
+    );
+    await page.goto(stack.origin + "/jobs/#browser-roles");
+    const list = page.locator("#browser-roles");
+    await list.getByText("Add follow-ups to my calendar", { exact: true }).click();
+    const days = list.getByRole("group", { name: "Follow-up dates" }).getByRole("checkbox");
+    await webExpect(days).toHaveCount(2);
+    const download = list.getByRole("button", { name: "Download follow-ups (.ics)" });
+    await webExpect(download).toBeDisabled();
+    await list.getByLabel("Reminder time · Asia/Taipei").fill("10:00");
+    await days.nth(1).uncheck();
+    await days.first().uncheck();
+    await webExpect(download).toBeDisabled();
+    await days.nth(1).check();
+    const pending = page.waitForEvent("download");
+    await download.click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe("rolefoundry-follow-ups.ics");
+    const text = (await readFile(await file.path(), "utf8")).replaceAll("\r\n ", "");
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(text).toContain("DTSTART:20920229T020000Z");
+    expect(text).toContain("TRIGGER:-PT15M");
+    expect(text).toContain(stack.origin + "/jobs/#browser-roles");
+    expect(text).not.toMatch(/Private employer|Private job|Interview|20920228/);
+    for (const job of jobs) expect(text).not.toContain(job.id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(writes).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});

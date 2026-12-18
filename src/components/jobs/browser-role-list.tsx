@@ -25,6 +25,7 @@ import {
   clearBrowserRoles,
 } from "./browser-roles";
 import styles from "./browser-role-list.module.css";
+import { BrowserFollowUpCalendar } from "./browser-follow-up-calendar";
 import { BrowserAgenda, BrowserProgressEditor, useBrowserDay } from "./browser-progress";
 
 const BrowserRoleStudy = dynamic(() =>
@@ -167,6 +168,7 @@ export function BrowserRoleList({
         {t("Roles saved in this browser")} · {roles.length}/{browserRoleLimit}
       </h2>
       <BrowserAgenda roles={roles} today={today} />
+      <BrowserFollowUpCalendar roles={roles} today={today} />
       <p>
         {t(
           "Anyone using this browser can see these saved roles. They stay separate from your account.",
