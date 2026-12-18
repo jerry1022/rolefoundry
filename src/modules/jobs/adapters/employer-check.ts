@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { textWithin } from "./employer-response";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   employerPostingSchema,
@@ -23,25 +24,6 @@ function apiUrl({ provider, board, postingId }: EmployerPosting) {
       return `https://api.lever.co/v0/postings/${board}/${postingId}?mode=json`;
     case "lever-eu":
       return `https://api.eu.lever.co/v0/postings/${board}/${postingId}?mode=json`;
-  }
-}
-
-async function jsonWithin(response: Response, maximum: number) {
-  const reader = response.body?.getReader();
-  if (!reader) throw Error("Empty employer response.");
-  try {
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) return JSON.parse(Buffer.concat(chunks, size).toString("utf8")) as unknown;
-      size += value.byteLength;
-      if (size > maximum) throw Error("Employer response exceeded its size limit.");
-      chunks.push(value);
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
   }
 }
 
@@ -75,9 +57,11 @@ async function probePostings(
         ? ["not-listed"]
         : unavailable();
     }
-    const data = await jsonWithin(
-      response,
-      posting.provider === "ashby" ? ashbyBoardBytes : directPostingBytes,
+    const data: unknown = JSON.parse(
+      await textWithin(
+        response,
+        posting.provider === "ashby" ? ashbyBoardBytes : directPostingBytes,
+      ),
     );
     if (posting.provider !== "ashby") {
       return [

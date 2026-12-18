@@ -68,6 +68,7 @@ import {
 } from "../../../src/modules/ingestion/adapters/identity";
 import { SupabaseImportExecutionStore } from "../../../src/modules/ingestion/adapters/supabase";
 import { notificationDelivery } from "../../../src/modules/notifications/adapters/delivery";
+import { refreshDirectPages } from "../../../src/modules/jobs/adapters/direct-page";
 import { runEmployerCheck } from "../../../src/modules/jobs/adapters/employer-check";
 import { accessInvitationDelivery } from "../../../src/modules/identity/access-requests-delivery";
 import { readCourseLinkPolicies } from "../../../src/modules/course-links/config";
@@ -214,6 +215,7 @@ export async function runWorker(options: WorkerRunOptions = {}) {
     );
   }
   let nextEmployerCheckAt = 0,
+    nextDirectPageAt = 0,
     nextCourseLinkAt = 0,
     courseChecks = 0;
   const controller = new AbortController();
@@ -433,6 +435,19 @@ export async function runWorker(options: WorkerRunOptions = {}) {
             if (!controller.signal.aborted)
               console.error(
                 JSON.stringify({ event: "course_links.unavailable", code: "RF_UNAVAILABLE" }),
+              );
+          }
+        }
+        if (full && count === 0 && Date.now() >= nextDirectPageAt && !controller.signal.aborted) {
+          nextDirectPageAt = Date.now() + 300000;
+          try {
+            const confirmed = await refreshDirectPages(client, controller.signal);
+            if (confirmed)
+              console.log(JSON.stringify({ event: "direct_pages.confirmed", confirmed }));
+          } catch {
+            if (!controller.signal.aborted)
+              console.error(
+                JSON.stringify({ event: "direct_pages.unavailable", code: "RF_UNAVAILABLE" }),
               );
           }
         }

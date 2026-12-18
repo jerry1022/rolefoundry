@@ -4830,3 +4830,140 @@ it("connects a localized city guide to confirmed roles, requirement practice and
     await browser.close();
   }
 });
+
+it("refreshes only reviewed direct pages with a current lease and unchanged source", async () => {
+  const { refreshDirectPages } = await import("../../src/modules/jobs/adapters/direct-page");
+  const sourceId = await source(publicationFields, false);
+  const job = await published({ title: "Direct validation fixture" }, sourceId);
+  const read = async () => ((await (await find(job.id)).json()).data as PublishedJob).sources[0];
+  const { id } = await read();
+  const board = "fixture-" + crypto.randomUUID();
+  const postingId = crypto.randomUUID();
+  const url = `https://jobs.ashbyhq.com/${board}/${postingId}`;
+  await stack.sql.query(
+    "update public.sources set allowed_hosts=array['jobs.ashbyhq.com'] where id=$1",
+    [sourceId],
+  );
+  await stack.sql.query(
+    "update public.job_sources set original_url=$2,last_validated_at=now()-interval '9 days' where id=$1",
+    [id, url],
+  );
+  await stack.sql.query(
+    `insert into public.job_employer_checks(source_link_id,source_url,provider,board,posting_id,status,checked_at,next_check_at)
+    values($1,$2,'ashby',$3,$4,'listed',now(),now()+interval '1 day')`,
+    [id, url, board, postingId],
+  );
+  const claim = async () => {
+    const result = await stack.privileged.rpc("catalog_direct_page_claim");
+    expect(result.error).toBeNull();
+    return result.data;
+  };
+  const settle = async (token: string) => {
+    const result = await stack.privileged.rpc("catalog_direct_page_settle", {
+      p_id: id,
+      p_token: token,
+      p_outcome: "confirmed",
+    });
+    expect(result.error).toBeNull();
+    return result.data;
+  };
+  const due = () =>
+    stack.sql.query(
+      "update public.job_direct_page_checks set next_check_at=now() where source_link_id=$1",
+      [id],
+    );
+  expect((await admin.client.rpc("catalog_direct_page_claim")).error?.code).toBe("42501");
+  expect(
+    (
+      await owner.client.rpc("catalog_direct_page_settle", {
+        p_id: id,
+        p_token: crypto.randomUUID(),
+        p_outcome: "confirmed",
+      })
+    ).error?.code,
+  ).toBe("42501");
+  expect(await claim()).toBeNull();
+  await stack.sql.query(
+    `insert into public.job_direct_page_checks(source_link_id,version_id,source_url)
+     select source_link_id,version_id,source_url from public.catalog_direct_page_candidates where source_link_id=$1`,
+    [id],
+  );
+  const first = await claim();
+  expect(first).toMatchObject({ id, url, title: job.job.title, company: prefix });
+  expect(await claim()).toBeNull();
+  await stack.sql.query("update public.job_sources set last_attempt_at=now() where id=$1", [id]);
+  expect(await settle(first.token)).toBe(false);
+  await stack.sql.query(
+    "update public.job_direct_page_checks set lease_until=now() where source_link_id=$1",
+    [id],
+  );
+  const retry = await claim();
+  expect(await settle(first.token)).toBe(false);
+  await stack.sql.query(
+    "update public.job_employer_checks set status='not-listed' where source_link_id=$1",
+    [id],
+  );
+  expect(await settle(retry.token)).toBe(false);
+  await stack.sql.query(
+    "update public.job_direct_page_checks set lease_until=now() where source_link_id=$1",
+    [id],
+  );
+  expect(await claim()).toBeNull();
+  await stack.sql.query(
+    "update public.job_employer_checks set status='listed' where source_link_id=$1",
+    [id],
+  );
+  const original = await read();
+  const page = (title: string) =>
+    new Response(
+      "<script>window.__appData = " +
+        JSON.stringify({
+          organization: { name: prefix },
+          posting: {
+            id: postingId,
+            title,
+            locationName: "Taipei",
+            isListed: true,
+            isConfidential: false,
+          },
+        }) +
+        ";</script>",
+      { headers: { "content-type": "text/html" } },
+    );
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(page("Changed title"))
+    .mockResolvedValueOnce(page(job.job.title));
+  const refresh = () => refreshDirectPages(stack.privileged, new AbortController().signal, fetcher);
+  for (const [outcome, hours] of [
+    ["unavailable", 12],
+    ["mismatch", 24],
+    ["confirmed", 72],
+  ] as const) {
+    await due();
+    expect(await refresh()).toBe(outcome === "confirmed" ? 1 : 0);
+    const { rows } = await stack.sql.query(
+      `select outcome,lease_token,extract(epoch from next_check_at-attempted_at)::int as seconds
+      from public.job_direct_page_checks where source_link_id=$1`,
+      [id],
+    );
+    expect(rows).toEqual([{ outcome, lease_token: null, seconds: hours * 3600 }]);
+    if (outcome !== "confirmed") expect(await read()).toEqual(original);
+  }
+  const updated = await read();
+  expect(Date.parse(updated.lastValidatedAt!)).toBeGreaterThan(
+    Date.parse(original.lastValidatedAt!),
+  );
+  expect(updated.lastValidatedAt).toBe(updated.lastSeenAt);
+  expect(updated.employerCheck).toEqual(original.employerCheck);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  await stack.sql.query("delete from public.job_employer_checks where source_link_id=$1", [id]);
+  expect(
+    (
+      await stack.sql.query("select 1 from public.job_direct_page_checks where source_link_id=$1", [
+        id,
+      ])
+    ).rowCount,
+  ).toBe(0);
+});

@@ -58,3 +58,46 @@ source's state and attribution intact. With migration
 `20261218190000_preserve_missing_employer_checks.sql`, an unavailable retry after a
 missing result records an audit event and releases the lease while preserving the
 missing result and its timestamp. A later listed observation clears the warning.
+
+## Original posting page refresh
+
+Apply `20261218193200_direct_page_refresh.sql` before deploying this worker.
+An operator can opt a reviewed Greenhouse or Ashby posting into separate page
+checks. This is for direct editorial references that have no enabled feed.
+The worker fetches the canonical original HTML page separately from the employer
+API and checks the posting ID, employer, title and location. Greenhouse must have
+a matching application form. A reviewed two-city option must still appear in the
+posting text if its header lists just one city. Ashby must indicate public listing
+and no confidentiality restriction. The worker reads bounded JSON literals from
+the HTML without executing scripts. It accepts no redirects or additional links.
+
+To enroll one link, verify the current public job and original application page.
+Use the reviewed source link ID, published version ID and exact canonical URL as
+parameters in an operator database session. Check that the insert returns the
+expected row. An existing association is never overwritten.
+
+```sql
+insert into public.job_direct_page_checks(source_link_id,version_id,source_url)
+select source_link_id, version_id, source_url
+from public.catalog_direct_page_candidates
+where source_link_id=$1 and version_id=$2 and source_url=$3
+on conflict(source_link_id) do nothing
+returning source_link_id;
+```
+
+Remove the specific row from `job_direct_page_checks` to stop page checks.
+Removing the employer check also removes this association. A new version or URL
+requires a new review. Check `attempted_at`, `outcome` and `next_check_at` in the
+same table to verify actual execution. Page HTML is discarded after inspection.
+
+The full worker processes at most six due links sequentially on idle ticks, up to
+once every five minutes. Each GET has a six-second timeout and a 1 MiB response
+limit. The whole page-check pass is bounded to 20 seconds. Each lease is valid for
+30 seconds. Both claim and settlement require a visible job with an active source,
+the same version and target, and a listed employer observation from the previous
+168 hours. A manual source update during a lease invalidates that result.
+
+A successful match updates source timestamps and schedules another check after
+72 hours. Mismatches retry after 24 hours and unavailable pages after 12 hours.
+Both leave previous validation dates untouched. No refresh changes the employer
+observation, edits job content, marks a job closed or reopens a source.
